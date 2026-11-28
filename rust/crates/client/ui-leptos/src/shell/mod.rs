@@ -6,6 +6,7 @@
 use std::{cell::Cell, rc::Rc};
 
 use dsh_client_ui_core::layout::{ShellLayout, layout_width_class, layout_x_class};
+use dsh_client_ui_core::locale::BrowserChromeCopy;
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, closure::Closure};
 
@@ -26,6 +27,7 @@ pub enum ShellTrack {
 pub fn ShellDragHandle(
     track: ShellTrack,
     #[prop(into)] left: Signal<f32>,
+    #[prop(into)] label: Signal<String>,
     on_start: Callback<()>,
     on_drag: Callback<f32>,
     on_end: Callback<()>,
@@ -69,6 +71,7 @@ pub fn ShellDragHandle(
             data-dragging=move || active.get().then_some("")
             class=move || format!("dsh-shell-resize-handle {}", layout_x_class(left.get()))
             role="separator"
+            aria-label=move || label.get()
             aria-orientation="vertical"
             tabindex="0"
             on:pointerdown={
@@ -171,6 +174,7 @@ type ResizeSlot = StoredValue<Option<ResizeObservation>, LocalStorage>;
 #[component]
 pub fn AppFrame(
     layout: RwSignal<ShellLayout>,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
     sidebar: ChildrenFn,
     main: ChildrenFn,
     #[prop(optional)] rightbar: Option<ChildrenFn>,
@@ -311,6 +315,7 @@ pub fn AppFrame(
                         <ShellDragHandle
                             track=ShellTrack::Sidebar
                             left=sidebar_left
+                            label=move || copy.with(|copy| copy.resize_sidebar.clone())
                             on_start=Callback::new(move |_| {
                                 sidebar_base.set(current.columns.sidebar);
                                 dragging.set(true);
@@ -332,6 +337,7 @@ pub fn AppFrame(
                         <ShellDragHandle
                             track=ShellTrack::Rightbar
                             left=rightbar_left
+                            label=move || copy.with(|copy| copy.resize_rightbar.clone())
                             on_start=Callback::new(move |_| {
                                 rightbar_base.set(current.available_rightbar);
                                 dragging.set(true);

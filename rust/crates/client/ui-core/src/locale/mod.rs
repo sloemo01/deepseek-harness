@@ -260,6 +260,8 @@ pub enum PresentationCopy {
     RowArchived,
     RowPinned,
     ChatLoadOlder,
+    ResizeSidebar,
+    ResizeRightbar,
 }
 
 impl PresentationCopy {
@@ -324,6 +326,8 @@ impl PresentationCopy {
             RowArchived => ("workspace", "row.archived"),
             RowPinned => ("workspace", "row.pinned"),
             ChatLoadOlder => ("chat", "chat.loadOlder"),
+            ResizeSidebar => ("shell", "native.resizeSidebar"),
+            ResizeRightbar => ("shell", "native.resizeRightbar"),
         }
     }
 
@@ -392,6 +396,8 @@ pub struct BrowserChromeCopy {
     pub role_process: String,
     pub role_notice: String,
     pub role_error: String,
+    pub resize_sidebar: String,
+    pub resize_rightbar: String,
 }
 
 impl BrowserChromeCopy {
@@ -447,6 +453,8 @@ impl BrowserChromeCopy {
             role_process: resolve(RoleProcess),
             role_notice: resolve(RoleNotice),
             role_error: resolve(RoleError),
+            resize_sidebar: resolve(ResizeSidebar),
+            resize_rightbar: resolve(ResizeRightbar),
         }
     }
 
@@ -500,6 +508,8 @@ impl BrowserChromeCopy {
             &self.role_process,
             &self.role_notice,
             &self.role_error,
+            &self.resize_sidebar,
+            &self.resize_rightbar,
         ]
         .iter()
         .map(|value| value.len())

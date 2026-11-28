@@ -696,6 +696,77 @@ pub const BROWSER_MESSAGES: &[(&str, &str, &str, &str)] = &[
         "native.workspacePathPlaceholder",
         "/path/to/workspace",
     ),
+    ("shell", "en", "native.resizeSidebar", "Resize sidebar"),
+    ("shell", "en", "native.resizeRightbar", "Resize right panel"),
+    ("shell", "zh", "native.resizeSidebar", "调整侧边栏宽度"),
+    ("shell", "zh", "native.resizeRightbar", "调整右侧面板宽度"),
+    (
+        "shell",
+        "ja",
+        "native.resizeSidebar",
+        "サイドバーの幅を調整",
+    ),
+    ("shell", "ja", "native.resizeRightbar", "右パネルの幅を調整"),
+    (
+        "shell",
+        "es",
+        "native.resizeSidebar",
+        "Cambiar el ancho de la barra lateral",
+    ),
+    (
+        "shell",
+        "es",
+        "native.resizeRightbar",
+        "Cambiar el ancho del panel derecho",
+    ),
+    (
+        "shell",
+        "fr",
+        "native.resizeSidebar",
+        "Redimensionner la barre latérale",
+    ),
+    (
+        "shell",
+        "fr",
+        "native.resizeRightbar",
+        "Redimensionner le panneau droit",
+    ),
+    (
+        "shell",
+        "de",
+        "native.resizeSidebar",
+        "Breite der Seitenleiste ändern",
+    ),
+    (
+        "shell",
+        "de",
+        "native.resizeRightbar",
+        "Breite des rechten Bereichs ändern",
+    ),
+    (
+        "shell",
+        "ru",
+        "native.resizeSidebar",
+        "Изменить ширину боковой панели",
+    ),
+    (
+        "shell",
+        "ru",
+        "native.resizeRightbar",
+        "Изменить ширину правой панели",
+    ),
+    (
+        "shell",
+        "pt",
+        "native.resizeSidebar",
+        "Redimensionar a barra lateral",
+    ),
+    (
+        "shell",
+        "pt",
+        "native.resizeRightbar",
+        "Redimensionar o painel direito",
+    ),
 ];
 
 /// Lookup one overlay row. Missing keys return `None` so the generated oracle
