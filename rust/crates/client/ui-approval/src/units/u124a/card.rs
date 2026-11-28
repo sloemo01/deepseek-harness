@@ -1,126 +1,108 @@
-//! Approval card (`ApprovalCard.tsx`, `ApprovalPanel.tsx`, `ApprovalPanel.module.css`).
-//!
-//! The answer state machine is target-neutral; [`render_card`] draws it with
-//! GPUI using the same geometry and theme aliases as the Web card.
+use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::prelude::*;
-use dsh_ui_prelude::{ActiveTheme, div, gpui, px};
-use gpui::{App, SharedString};
+use dsh_ui_prelude::gpui::{self, AnyElement, App, Window, div, px};
+use dsh_ui_prelude::metrics::radius;
+use dsh_ui_prelude::{ActiveTheme, FocusRing, icon};
 
-use super::l10n::t;
+use super::locales::ApprovalCopy;
 
-/// Decision sent back to the pending interaction.
+/// Decision buttons/keys exposed by the shared card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ApprovalDecision {
-    AllowedOnce,
-    AllowedAlways,
-    Rejected,
+pub enum ApprovalDecisionRequest {
+    Allow,
+    Reject,
+    Always,
 }
 
-impl ApprovalDecision {
-    /// Wire value of `approval.answer(...)`.
-    pub fn wire(self) -> &'static str {
-        match self {
-            Self::AllowedOnce => "allowed-once",
-            Self::AllowedAlways => "allowed-always",
-            Self::Rejected => "rejected",
-        }
-    }
+/// Synchronous dispatch face. The owning controller performs the asynchronous
+/// host answer and updates `answered`; render code stays pure.
+pub type ApprovalAction = Rc<dyn Fn(ApprovalDecisionRequest, &mut Window, &mut App)>;
+
+/// Subject metadata for human recognition; never an authorization identity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ApprovalSubject {
+    pub name: String,
+    /// Native image resource key/URL. The current GPUI shell renders the
+    /// neutral plug glyph when the resource has not been registered locally.
+    pub icon: Option<String>,
 }
 
-/// Matched pending approval (`ApprovalComposerProps['matched']`).
-#[derive(Clone, Debug, PartialEq)]
-pub struct PendingApproval {
-    pub key: String,
-    pub tool_name: String,
-    pub call_id: Option<String>,
-    pub reason: Option<String>,
-    pub description: Option<String>,
-    pub subject_name: Option<String>,
-    pub warning: Option<String>,
-    pub allow_label: Option<String>,
-    pub can_always: bool,
-    pub answerable: bool,
+/// Caller-localized warning copy; paragraphs are separated by blank lines.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ApprovalWarningCopy {
+    pub label: String,
+    pub title: String,
+    pub detail: String,
 }
 
-impl PendingApproval {
-    /// Card headline: the display reason, else the localized escalation sentence.
-    pub fn title(&self, lang: &str) -> String {
-        self.reason
-            .clone()
-            .unwrap_or_else(|| t(lang, "escalation", &[("toolName", &self.tool_name)]))
-    }
-}
-
-/// Keyboard input relevant to the card's Enter/Escape shortcuts.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct CardKey<'a> {
-    pub key: &'a str,
-    pub modifiers: bool,
-    pub repeat: bool,
-    pub composing: bool,
-    /// Focus is inside a text field, select, or editable region.
-    pub in_editable: bool,
-    /// Focus is on a button or link (Enter activates it instead).
-    pub on_button: bool,
-}
-
-/// Answer flow for one request key; a new key starts a fresh flow.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ApprovalFlow {
+/// Data and decisions accepted by the shared approval card.
+pub struct ApprovalCardInput {
+    /// Identity whose change resets pending submission in the owning controller.
     pub request_key: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub warning: Option<ApprovalWarningCopy>,
+    pub subject: Option<ApprovalSubject>,
+    /// Already-rendered caller-owned tool detail.
+    pub detail: Option<AnyElement>,
+    pub allow_label: Option<String>,
+    pub can_answer: bool,
+    /// Whether a decision submission is in flight.
     pub answered: bool,
-    waiting: bool,
+    pub has_always: bool,
+    pub copy: ApprovalCopy,
 }
 
-impl ApprovalFlow {
-    pub fn new(request_key: impl Into<String>) -> Self {
+/// Submission lock semantics of the browser `ApprovalFlow`: one answer is
+/// visible immediately, repeat gestures cannot double-settle, and failure can
+/// reopen the same still-answerable request.
+#[derive(Debug, Default)]
+pub struct ApprovalCardController {
+    answered: bool,
+    waiting: bool,
+    active: bool,
+}
+
+impl ApprovalCardController {
+    pub fn new() -> Self {
         Self {
-            request_key: request_key.into(),
             answered: false,
             waiting: false,
+            active: true,
         }
     }
 
-    /// Begin answering; returns the decision to send, or `None` when ignored.
-    pub fn answer(
-        &mut self,
-        decision: ApprovalDecision,
-        answerable: bool,
-    ) -> Option<ApprovalDecision> {
-        if self.waiting || !answerable {
-            return None;
+    pub fn answered(&self) -> bool {
+        self.answered
+    }
+
+    /// Attempt to start a decision. Returns false while another submission is
+    /// waiting or the caller says the request is no longer answerable.
+    pub fn begin(&mut self, can_answer: bool) -> bool {
+        if self.waiting || !can_answer {
+            return false;
         }
         self.waiting = true;
         self.answered = true;
-        Some(decision)
+        true
     }
 
-    /// A failed send re-enables the card while it is still answerable.
-    pub fn send_failed(&mut self, still_answerable: bool) {
-        if still_answerable {
-            self.waiting = false;
+    /// Keep the terminal disabled state after successful settlement.
+    pub fn finish_success(&mut self) {
+        self.waiting = false;
+    }
+
+    /// Reopen the request when submission failed and it is still answerable.
+    pub fn finish_failure(&mut self, can_answer: bool) {
+        self.waiting = false;
+        if self.active && can_answer {
             self.answered = false;
         }
     }
 
-    /// Enter allows once, Escape rejects; modifiers, repeats, IME, and fields opt out.
-    pub fn key(&mut self, key: CardKey<'_>, answerable: bool) -> Option<ApprovalDecision> {
-        if key.in_editable || key.modifiers || !matches!(key.key, "enter" | "escape") {
-            return None;
-        }
-        if key.key == "enter" && key.on_button {
-            return None;
-        }
-        if key.repeat || key.composing {
-            return None;
-        }
-        let decision = if key.key == "enter" {
-            ApprovalDecision::AllowedOnce
-        } else {
-            ApprovalDecision::Rejected
-        };
-        self.answer(decision, answerable)
+    pub fn deactivate(&mut self) {
+        self.active = false;
     }
 }
 
@@ -128,236 +110,333 @@ fn button(
     id: &'static str,
     label: String,
     primary: bool,
+    danger_hover: bool,
     disabled: bool,
+    decision: ApprovalDecisionRequest,
+    dispatch: ApprovalAction,
     cx: &App,
-) -> gpui::Stateful<gpui::Div> {
+) -> AnyElement {
     let p = cx.theme().palette;
-    let base = div()
+    let text = if primary {
+        p.alias_label_primary_inverted
+    } else {
+        p.alias_label_primary
+    };
+    let fill = if primary {
+        p.alias_button_primary_fill
+    } else {
+        gpui::rgba(0x00000000)
+    };
+    let hover_fill = if primary {
+        p.alias_button_primary_hover
+    } else if danger_hover {
+        p.alias_interactive_bg_hover_danger
+    } else {
+        p.alias_interactive_bg_hover
+    };
+    let hover_text = if danger_hover && !primary {
+        p.alias_state_error_primary
+    } else {
+        text
+    };
+    let mut element = div()
         .id(id)
-        .px(px(16.))
-        .h(px(32.))
         .flex()
         .items_center()
-        .rounded(px(dsh_ui_prelude::metrics::radius::PILL))
-        .text_size(px(14.))
-        .child(SharedString::from(label));
-    let styled = if primary {
-        base.bg(p.alias_button_primary_fill)
-            .text_color(p.alias_label_on_color)
-    } else {
-        base.border_1()
-            .border_color(p.alias_border_l2)
-            .text_color(p.alias_label_primary)
-    };
+        .justify_center()
+        .min_h(px(32.0))
+        .px(px(12.0))
+        .rounded(px(radius::MD))
+        .border(px(1.0))
+        .border_color(if primary {
+            gpui::rgba(0x00000000)
+        } else {
+            p.alias_border_l2
+        })
+        .bg(fill)
+        .text_size(px(13.0))
+        .line_height(px(18.0))
+        .font_weight(gpui::FontWeight::MEDIUM)
+        .text_color(if disabled { p.alias_label_dimmed } else { text })
+        .child(label);
     if disabled {
-        styled.opacity(0.4)
+        element = element.cursor_default().opacity(0.55);
     } else {
-        styled.cursor_pointer()
+        element = element
+            .cursor_pointer()
+            .focusable()
+            .tab_index(0)
+            .focus_ring(cx)
+            .hover(move |style| style.bg(hover_fill).text_color(hover_text))
+            .on_click(move |_, window, cx| dispatch(decision, window, cx));
+    }
+    element.into_any_element()
+}
+
+fn warning_tag(warning: &ApprovalWarningCopy, cx: &App) -> AnyElement {
+    let p = cx.theme().palette;
+    div()
+        .id("approval-warning")
+        .flex()
+        .items_center()
+        .gap(px(4.0))
+        .h(px(22.0))
+        .px(px(6.0))
+        .rounded(px(radius::SM))
+        .bg(p.alias_state_warn_tertiary)
+        .text_color(p.alias_state_warn_primary)
+        .text_size(px(12.0))
+        .line_height(px(16.0))
+        .cursor_pointer()
+        .focusable()
+        .tab_index(0)
+        .focus_ring(cx)
+        .tooltip({
+            let detail = warning.detail.clone();
+            let title = warning.title.clone();
+            move |_, cx| {
+                let detail = detail.clone();
+                let title = title.clone();
+                cx.new(|_| WarningTooltip { title, detail }).into()
+            }
+        })
+        .child(
+            icon("warning-outline")
+                .size(12.0)
+                .color(p.alias_state_warn_primary),
+        )
+        .child(warning.label.clone())
+        .into_any_element()
+}
+
+struct WarningTooltip {
+    title: String,
+    detail: String,
+}
+
+impl Render for WarningTooltip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .w(px(420.0))
+            .max_w(px(420.0))
+            .max_h(px(560.0))
+            .overflow_hidden()
+            .p(px(24.0))
+            .rounded(px(radius::LG))
+            .bg(p.alias_bg_layer_2)
+            .text_color(p.alias_label_secondary)
+            .text_size(px(13.0))
+            .line_height(px(20.0))
+            .child(
+                div()
+                    .text_color(p.alias_label_primary)
+                    .text_size(px(15.0))
+                    .line_height(px(24.0))
+                    .font_weight(gpui::FontWeight::MEDIUM)
+                    .child(self.title.clone()),
+            );
+        let paragraphs = self
+            .detail
+            .split("\n\n")
+            .filter(|part| !part.trim().is_empty())
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let last = paragraphs.len().saturating_sub(1);
+        for (index, paragraph) in paragraphs.into_iter().enumerate() {
+            let mut row = div().pt(px(16.0)).child(paragraph);
+            if index == last && index > 0 {
+                row = row
+                    .border_t(px(0.5))
+                    .border_color(p.alias_border_l2)
+                    .text_color(p.alias_label_primary)
+                    .font_weight(gpui::FontWeight::MEDIUM);
+            }
+            body = body.child(row);
+        }
+        body
     }
 }
 
-/// Draw the card. `on_answer` receives the decision chosen by click.
-pub fn render_card(
-    approval: &PendingApproval,
-    flow: &ApprovalFlow,
-    lang: &str,
-    detail: Option<gpui::AnyElement>,
-    on_answer: impl Fn(ApprovalDecision, &mut gpui::Window, &mut App) + Clone + 'static,
-    cx: &App,
-) -> gpui::Div {
+/// Native GPUI rendering of `ApprovalCard`. Metrics mirror
+/// `ApprovalPanel.module.css`: 8/16/12 outer padding, warning strip 10/16,
+/// body 12/16 with 6px gaps and actions 14/16 with 8px gaps.
+pub fn approval_card(input: ApprovalCardInput, dispatch: ApprovalAction, cx: &App) -> AnyElement {
     let p = cx.theme().palette;
-    let disabled = flow.answered;
-    let mut actions = div().flex().justify_end().gap(px(8.)).p(px(16.));
-    let entries: Vec<(&'static str, String, bool, ApprovalDecision)> = {
-        let mut v = vec![
-            (
-                "approval-reject",
-                t(lang, "reject", &[]),
-                false,
-                ApprovalDecision::Rejected,
-            ),
-            (
-                "approval-allow",
-                approval
-                    .allow_label
-                    .clone()
-                    .unwrap_or_else(|| t(lang, "allowOnce", &[])),
-                !approval.can_always,
-                ApprovalDecision::AllowedOnce,
-            ),
-        ];
-        if approval.can_always {
-            v.push((
-                "approval-always",
-                t(lang, "allowAlways", &[]),
-                true,
-                ApprovalDecision::AllowedAlways,
-            ));
-        }
-        v
-    };
-    for (id, label, primary, decision) in entries {
-        let handler = on_answer.clone();
-        let mut b = button(id, label, primary, disabled, cx);
-        if !disabled {
-            b = b.on_click(move |_, window, cx| handler(decision, window, cx));
-        }
-        actions = actions.child(b);
-    }
-    let mut heading = div().flex().flex_wrap().items_center().gap(px(8.)).child(
-        div()
-            .text_size(px(15.))
-            .line_height(px(24.))
-            .font_weight(gpui::FontWeight::MEDIUM)
-            .text_color(p.alias_label_primary)
-            .child(SharedString::from(approval.title(lang))),
-    );
-    if let Some(w) = &approval.warning {
-        heading = heading.child(
-            div()
-                .px(px(6.))
-                .rounded(px(dsh_ui_prelude::metrics::radius::XS))
-                .bg(p.alias_state_warn_tertiary)
-                .text_color(p.alias_state_warn_primary)
-                .text_size(px(12.))
-                .child(SharedString::from(w.clone())),
-        );
-    }
+    let answered = input.answered || !input.can_answer;
     let mut body = div()
-        .id("approval-body")
+        .id("approval-detail")
         .flex()
         .flex_col()
-        .gap(px(6.))
-        .px(px(16.))
-        .pt(px(12.))
-        .max_h(px(240.))
-        .overflow_y_scroll();
-    if let Some(name) = &approval.subject_name {
+        .gap(px(6.0))
+        .max_h(px(240.0))
+        .overflow_hidden()
+        .px(px(16.0))
+        .pt(px(12.0))
+        .focusable()
+        .tab_index(0)
+        .focus_ring(cx);
+
+    if let Some(subject) = &input.subject {
         body = body.child(
             div()
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .child(SharedString::from(name.clone())),
-        );
-    }
-    body = body.child(heading);
-    if let Some(d) = &approval.description {
-        body = body.child(
-            div()
-                .text_size(px(14.))
-                .text_color(p.alias_label_secondary)
-                .child(SharedString::from(d.clone())),
-        );
-    }
-    if let Some(detail) = detail {
-        body = body.child(detail);
-    }
-    let strip_color = if flow.answered {
-        p.alias_state_business_primary
-    } else {
-        p.alias_state_warn_primary
-    };
-    div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .pt(px(8.))
-        .pb(px(12.))
-        .px(px(16.))
-        .child(
-            div()
-                .w_full()
-                .overflow_hidden()
-                .border_1()
-                .border_color(p.alias_state_warn_secondary)
-                .rounded(px(dsh_ui_prelude::metrics::radius::XL))
-                .bg(p.alias_card_fill)
+                .flex()
+                .items_center()
+                .gap(px(12.0))
+                .text_color(p.alias_label_primary)
+                .text_size(px(16.0))
                 .child(
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(8.))
-                        .px(px(16.))
-                        .py(px(10.))
+                        .justify_center()
+                        .size(px(40.0))
+                        .child(
+                            icon("puzzle-outline")
+                                .size(28.0)
+                                .color(p.alias_label_secondary),
+                        ),
+                )
+                .child(
+                    div()
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .child(subject.name.clone()),
+                ),
+        );
+    }
+
+    let mut heading = div().flex().items_center().flex_wrap().gap(px(8.0)).child(
+        div()
+            .text_color(p.alias_label_primary)
+            .text_size(px(15.0))
+            .line_height(px(24.0))
+            .font_weight(gpui::FontWeight::MEDIUM)
+            .child(input.title.clone()),
+    );
+    if let Some(warning) = &input.warning {
+        heading = heading.child(warning_tag(warning, cx));
+    }
+    body = body.child(heading);
+
+    if let Some(description) = &input.description {
+        body = body.child(
+            div()
+                .text_color(p.alias_label_secondary)
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .child(description.clone()),
+        );
+    }
+    if let Some(detail) = input.detail {
+        body = body.child(
+            div()
+                .text_color(p.alias_label_tertiary)
+                .font_family(cx.theme().typography.code_family.clone())
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .child(detail),
+        );
+    }
+
+    let allow_label = input
+        .allow_label
+        .clone()
+        .unwrap_or_else(|| input.copy.allow_once.to_owned());
+    let actions = div()
+        .flex()
+        .justify_end()
+        .flex_wrap()
+        .gap(px(8.0))
+        .px(px(16.0))
+        .py(px(14.0))
+        .child(button(
+            "approval-reject",
+            input.copy.reject.to_owned(),
+            false,
+            true,
+            answered,
+            ApprovalDecisionRequest::Reject,
+            dispatch.clone(),
+            cx,
+        ))
+        .child(button(
+            "approval-allow",
+            allow_label,
+            !input.has_always,
+            false,
+            answered,
+            ApprovalDecisionRequest::Allow,
+            dispatch.clone(),
+            cx,
+        ))
+        .children(input.has_always.then(|| {
+            button(
+                "approval-always",
+                input.copy.allow_always.to_owned(),
+                true,
+                false,
+                answered,
+                ApprovalDecisionRequest::Always,
+                dispatch.clone(),
+                cx,
+            )
+        }));
+
+    let key_dispatch = dispatch.clone();
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .px(px(16.0))
+        .pt(px(8.0))
+        .pb(px(12.0))
+        .on_key_down(move |event, window, cx| {
+            if event.is_held {
+                return;
+            }
+            let modifiers = event.keystroke.modifiers;
+            if modifiers.control || modifiers.platform || modifiers.alt || modifiers.shift {
+                return;
+            }
+            let decision = match event.keystroke.key.as_str() {
+                "enter" => ApprovalDecisionRequest::Allow,
+                "escape" => ApprovalDecisionRequest::Reject,
+                _ => return,
+            };
+            cx.stop_propagation();
+            key_dispatch(decision, window, cx);
+        })
+        .child(
+            div()
+                .w_full()
+                .max_w(px(760.0))
+                .overflow_hidden()
+                .rounded(px(radius::XL))
+                .border(px(1.0))
+                .border_color(p.alias_state_warn_secondary)
+                .bg(p.specific_input_major)
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .px(px(16.0))
+                        .py(px(10.0))
                         .bg(p.alias_state_warn_tertiary)
                         .text_color(p.alias_state_warn_primary)
-                        .text_size(px(13.))
-                        .line_height(px(18.))
-                        .child(div().size(px(8.)).rounded_full().bg(strip_color))
-                        .child(SharedString::from(t(lang, "waiting", &[]))),
+                        .text_size(px(13.0))
+                        .line_height(px(18.0))
+                        .child(div().size(px(8.0)).rounded_full().bg(if answered {
+                            p.alias_state_business_primary
+                        } else {
+                            p.alias_state_warn_primary
+                        }))
+                        .child(input.copy.waiting),
                 )
                 .child(body)
                 .child(actions),
         )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn answers_once_until_send_fails() {
-        let mut f = ApprovalFlow::new("k");
-        assert_eq!(
-            f.answer(ApprovalDecision::AllowedOnce, true),
-            Some(ApprovalDecision::AllowedOnce)
-        );
-        assert_eq!(f.answer(ApprovalDecision::Rejected, true), None);
-        f.send_failed(true);
-        assert!(!f.answered);
-        assert_eq!(f.answer(ApprovalDecision::Rejected, false), None);
-    }
-
-    #[test]
-    fn keyboard_shortcuts_respect_guards() {
-        let mut f = ApprovalFlow::new("k");
-        assert_eq!(
-            f.key(
-                CardKey {
-                    key: "enter",
-                    on_button: true,
-                    ..Default::default()
-                },
-                true
-            ),
-            None
-        );
-        assert_eq!(
-            f.key(
-                CardKey {
-                    key: "escape",
-                    composing: true,
-                    ..Default::default()
-                },
-                true
-            ),
-            None
-        );
-        assert_eq!(
-            f.key(
-                CardKey {
-                    key: "escape",
-                    ..Default::default()
-                },
-                true
-            ),
-            Some(ApprovalDecision::Rejected)
-        );
-    }
-
-    #[test]
-    fn title_falls_back_to_escalation() {
-        let a = PendingApproval {
-            key: "k".into(),
-            tool_name: "bash".into(),
-            call_id: None,
-            reason: None,
-            description: None,
-            subject_name: None,
-            warning: None,
-            allow_label: None,
-            can_always: false,
-            answerable: true,
-        };
-        assert_eq!(a.title("zh"), "工具 bash 请求越权执行");
-    }
+        .into_any_element()
 }

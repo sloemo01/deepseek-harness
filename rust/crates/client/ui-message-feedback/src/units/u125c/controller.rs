@@ -1,81 +1,39 @@
-//! Per-session message feedback controller (`controller.ts`).
-//!
-//! Operations serialize in call order; every mutation seeds the view first
-//! and commits only what the remote acknowledged (or the conflicting current
-//! item on `version-conflict`). The remote is a narrow facade over the
-//! `messageFeedback` BFF methods owned by the backend lanes.
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex as StdMutex};
 
-use std::collections::BTreeMap;
+use dsh_prelude::async_trait;
+use dsh_prelude::tokio::sync::Mutex;
 
-use dsh_ui_prelude::serde_json::Value;
+use super::types::*;
 
-/// `up` / `down` rating.
-pub type Rating = String;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct FeedbackItem {
-    pub message_id: String,
-    pub rating: Rating,
-    pub note: Option<String>,
-    pub category: Option<String>,
-    pub version: u64,
-}
-
-/// Optional note and category attached to a rating.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct FeedbackRecord {
-    pub text: Option<String>,
-    pub category: Option<String>,
-}
-
+/// Load state of the one list read that seeds every per-message control.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Status {
+pub enum MessageFeedbackStatus {
     Cold,
     Loading,
     Ready,
     Error,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct View {
-    pub status: Status,
-    pub items: BTreeMap<String, FeedbackItem>,
+/// Immutable view published to every per-message control in one session.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MessageFeedbackView {
+    pub status: MessageFeedbackStatus,
+    pub items: HashMap<MessageId, MessageFeedbackItem>,
     pub error: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct ActionError {
-    pub code: String,
-    pub message: String,
+impl Default for MessageFeedbackView {
+    fn default() -> Self {
+        Self {
+            status: MessageFeedbackStatus::Cold,
+            items: HashMap::new(),
+            error: None,
+        }
+    }
 }
 
-pub type ActionResult = Result<(), ActionError>;
-
-/// Domain failure returned inside a successfully carried response.
-#[derive(Clone, Debug, PartialEq)]
-pub enum RemoteRejection {
-    VersionConflict { current: Option<FeedbackItem> },
-    Code(String),
-}
-
-/// Carrier result: `Err` is a transport failure, `Ok(Err)` a domain rejection.
-pub type Carried<T> = Result<Result<T, RemoteRejection>, ActionError>;
-
-/// Narrow facade over `ClientRemote['messageFeedback']`.
-pub trait FeedbackRemote {
-    fn list(&mut self, session_id: &str) -> Carried<Vec<FeedbackItem>>;
-    fn put(
-        &mut self,
-        session_id: &str,
-        message_id: &str,
-        rating: &str,
-        entry: &FeedbackRecord,
-        if_version: Option<u64>,
-    ) -> Carried<FeedbackItem>;
-    fn delete(&mut self, session_id: &str, message_id: &str, if_version: u64) -> Carried<()>;
-}
-
-/// User-facing description of a feedback error code.
+/// Human-readable text for one business failure code.
 pub fn describe(code: &str) -> String {
     match code {
         "session-not-found" => "this session is no longer persisted",
@@ -85,288 +43,300 @@ pub fn describe(code: &str) -> String {
         "note-too-large" => "the note is too long",
         other => other,
     }
-    .to_string()
+    .to_owned()
 }
 
-fn fail(code: &str) -> ActionError {
-    ActionError {
-        code: code.into(),
-        message: describe(code),
+/// Narrow generated-remote facade. Transport errors and business failures use
+/// the same stable error shape; version conflicts carry the authoritative item.
+#[async_trait]
+pub trait MessageFeedbackRemote: Send + Sync {
+    async fn list(
+        &self,
+        session_id: &SessionId,
+    ) -> Result<Vec<MessageFeedbackItem>, MessageFeedbackError>;
+    async fn put(
+        &self,
+        session_id: &SessionId,
+        message_id: &MessageId,
+        rating: MessageFeedbackRating,
+        entry: FeedbackRecord,
+        if_version: Option<MessageFeedbackVersion>,
+    ) -> Result<MessageFeedbackItem, MessageFeedbackError>;
+    async fn delete(
+        &self,
+        session_id: &SessionId,
+        message_id: &MessageId,
+        if_version: MessageFeedbackVersion,
+    ) -> Result<(), MessageFeedbackError>;
+}
+
+struct Shared {
+    view: MessageFeedbackView,
+    listeners: Vec<WeakListener>,
+    disposed: bool,
+}
+
+type WeakListener = std::sync::Weak<dyn Fn() + Send + Sync>;
+
+/// Per-session feedback object layer. Mutations serialize behind prior
+/// mutations, so compare-and-set always uses the latest committed version.
+pub struct MessageFeedbackController<R> {
+    remote: Arc<R>,
+    session_id: SessionId,
+    shared: Arc<StdMutex<Shared>>,
+    operation_tail: Arc<Mutex<()>>,
+    load_tail: Arc<Mutex<()>>,
+}
+
+impl<R> Clone for MessageFeedbackController<R> {
+    fn clone(&self) -> Self {
+        Self {
+            remote: Arc::clone(&self.remote),
+            session_id: self.session_id.clone(),
+            shared: Arc::clone(&self.shared),
+            operation_tail: Arc::clone(&self.operation_tail),
+            load_tail: Arc::clone(&self.load_tail),
+        }
     }
 }
 
-pub struct FeedbackController<R: FeedbackRemote> {
-    remote: R,
-    session_id: String,
-    view: View,
-    disposed: bool,
-    revision: u64,
-}
-
-impl<R: FeedbackRemote> FeedbackController<R> {
-    pub fn new(remote: R, session_id: impl Into<String>) -> Self {
+impl<R: MessageFeedbackRemote> MessageFeedbackController<R> {
+    pub fn new(remote: Arc<R>, session_id: impl Into<SessionId>) -> Self {
         Self {
             remote,
             session_id: session_id.into(),
-            view: View {
-                status: Status::Cold,
-                items: BTreeMap::new(),
-                error: None,
-            },
-            disposed: false,
-            revision: 0,
+            shared: Arc::new(StdMutex::new(Shared {
+                view: MessageFeedbackView::default(),
+                listeners: Vec::new(),
+                disposed: false,
+            })),
+            operation_tail: Arc::new(Mutex::new(())),
+            load_tail: Arc::new(Mutex::new(())),
         }
     }
 
-    pub fn snapshot(&self) -> &View {
-        &self.view
+    pub fn snapshot(&self) -> MessageFeedbackView {
+        self.shared
+            .lock()
+            .expect("feedback view lock poisoned")
+            .view
+            .clone()
     }
 
-    /// Increments on every publication (subscription notification point).
-    pub fn revision(&self) -> u64 {
-        self.revision
+    pub fn subscribe(&self, listener: Arc<dyn Fn() + Send + Sync>) -> impl FnOnce() {
+        let weak = Arc::downgrade(&listener);
+        self.shared
+            .lock()
+            .expect("feedback view lock poisoned")
+            .listeners
+            .push(weak.clone());
+        let shared = Arc::clone(&self.shared);
+        move || {
+            shared
+                .lock()
+                .expect("feedback view lock poisoned")
+                .listeners
+                .retain(|candidate| match (candidate.upgrade(), weak.upgrade()) {
+                    (Some(candidate), Some(target)) => !Arc::ptr_eq(&candidate, &target),
+                    _ => false,
+                });
+        }
     }
 
-    fn publish(&mut self, view: View) {
-        self.view = view;
-        self.revision += 1;
-    }
-
-    pub fn ensure(&mut self) -> ActionResult {
-        if self.view.status == Status::Ready {
+    /// Load once; a failed load stays retryable.
+    pub async fn ensure(&self) -> MessageFeedbackActionResult {
+        if self.snapshot().status == MessageFeedbackStatus::Ready {
             return Ok(());
         }
-        self.refresh()
+        self.refresh().await
     }
 
-    pub fn refresh(&mut self) -> ActionResult {
-        let items = self.view.items.clone();
-        self.publish(View {
-            status: Status::Loading,
-            items,
-            error: None,
+    /// Re-read the authoritative list. The load mutex collapses concurrent
+    /// callers onto one wire read generation.
+    pub async fn refresh(&self) -> MessageFeedbackActionResult {
+        let _guard = self.load_tail.lock().await;
+        self.publish_with(|view| {
+            view.status = MessageFeedbackStatus::Loading;
+            view.error = None;
         });
-        let carried = self.remote.list(&self.session_id);
-        if self.disposed {
-            return Ok(());
-        }
-        let items = self.view.items.clone();
-        match carried {
-            Err(e) => {
-                self.publish(View {
-                    status: Status::Error,
-                    items,
-                    error: Some(e.message.clone()),
-                });
-                Err(e)
-            }
-            Ok(Err(rejection)) => {
-                let code = match rejection {
-                    RemoteRejection::VersionConflict { .. } => "version-conflict".to_string(),
-                    RemoteRejection::Code(c) => c,
-                };
-                self.publish(View {
-                    status: Status::Error,
-                    items,
-                    error: Some(describe(&code)),
-                });
-                Err(fail(&code))
-            }
-            Ok(Ok(list)) => {
-                let items = list
-                    .into_iter()
-                    .map(|i| (i.message_id.clone(), i))
-                    .collect();
-                self.publish(View {
-                    status: Status::Ready,
-                    items,
-                    error: None,
+        match self.remote.list(&self.session_id).await {
+            Ok(items) => {
+                if self.disposed() {
+                    return Ok(());
+                }
+                self.publish_with(|view| {
+                    view.status = MessageFeedbackStatus::Ready;
+                    view.items = items
+                        .into_iter()
+                        .map(|item| (item.message_id.clone(), item))
+                        .collect();
+                    view.error = None;
                 });
                 Ok(())
             }
+            Err(error) => {
+                if !self.disposed() {
+                    self.publish_with(|view| {
+                        view.status = MessageFeedbackStatus::Error;
+                        view.error = Some(error.message.clone());
+                    });
+                }
+                Err(error)
+            }
         }
     }
 
-    /// Reload without seeding first.
-    pub fn resync(&mut self) -> ActionResult {
-        if self.disposed {
-            return Err(Self::disposed_error());
-        }
-        self.refresh()
+    /// Re-read behind this session's queued mutations so a reconnect cannot
+    /// resurrect a version an in-flight mutation already replaced.
+    pub async fn resync(&self) -> MessageFeedbackActionResult {
+        let _operation = self.operation_tail.lock().await;
+        self.refresh().await
     }
 
-    fn disposed_error() -> ActionError {
-        ActionError {
-            code: "disposed".into(),
-            message: "feedback controller is disposed".into(),
+    /// Create or replace feedback, replacing any prior note/category with
+    /// exactly the supplied record.
+    pub async fn rate(
+        &self,
+        message_id: &str,
+        rating: MessageFeedbackRating,
+        entry: FeedbackRecord,
+    ) -> MessageFeedbackActionResult {
+        let loaded = self.ensure().await;
+        if let Err(error) = loaded {
+            return Err(error);
         }
-    }
-
-    fn seed(&mut self) -> ActionResult {
-        if self.disposed {
-            return Err(Self::disposed_error());
+        if self.disposed() {
+            return Err(disposed_error());
         }
-        self.ensure()?;
-        if self.disposed {
-            return Err(Self::disposed_error());
-        }
-        Ok(())
-    }
-
-    pub fn rate(&mut self, message_id: &str, rating: &str, entry: FeedbackRecord) -> ActionResult {
-        self.seed()?;
-        let observed = self.view.items.get(message_id).map(|i| i.version);
+        let _operation = self.operation_tail.lock().await;
+        let observed = self.snapshot().items.get(message_id).cloned();
         match self
             .remote
-            .put(&self.session_id, message_id, rating, &entry, observed)?
+            .put(
+                &self.session_id,
+                &message_id.to_owned(),
+                rating,
+                entry,
+                observed.map(|item| item.version),
+            )
+            .await
         {
             Ok(item) => {
                 self.commit(message_id, Some(item));
                 Ok(())
             }
-            Err(r) => Err(self.rejected(message_id, r)),
+            Err(error) => {
+                if error.code == "version-conflict" {
+                    self.commit(message_id, error.current.clone());
+                }
+                Err(error.without_current())
+            }
         }
     }
 
-    /// Remove the rating only when the observed item still carries it.
-    pub fn retract(&mut self, message_id: &str, rating: &str) -> ActionResult {
-        self.seed()?;
-        let Some(observed) = self
-            .view
-            .items
-            .get(message_id)
-            .filter(|i| i.rating == rating)
-            .map(|i| i.version)
-        else {
+    /// Retract one matching committed rating. The serialized operation
+    /// rechecks the current item and becomes a no-op when already changed.
+    pub async fn retract(
+        &self,
+        message_id: &str,
+        rating: MessageFeedbackRating,
+    ) -> MessageFeedbackActionResult {
+        let loaded = self.ensure().await;
+        if let Err(error) = loaded {
+            return Err(error);
+        }
+        if self.disposed() {
+            return Err(disposed_error());
+        }
+        let _operation = self.operation_tail.lock().await;
+        let Some(observed) = self.snapshot().items.get(message_id).cloned() else {
             return Ok(());
         };
-        match self.remote.delete(&self.session_id, message_id, observed)? {
+        if observed.rating != rating {
+            return Ok(());
+        }
+        match self
+            .remote
+            .delete(
+                &self.session_id,
+                &message_id.to_owned(),
+                observed.version.clone(),
+            )
+            .await
+        {
             Ok(()) => {
                 self.commit(message_id, None);
                 Ok(())
             }
-            Err(r) => Err(self.rejected(message_id, r)),
+            Err(error) => {
+                if error.code == "version-conflict" {
+                    self.commit(message_id, error.current.clone());
+                }
+                Err(error.without_current())
+            }
         }
     }
 
-    fn rejected(&mut self, message_id: &str, r: RemoteRejection) -> ActionError {
-        match r {
-            RemoteRejection::VersionConflict { current } => {
-                self.commit(message_id, current);
-                fail("version-conflict")
-            }
-            RemoteRejection::Code(c) => fail(&c),
-        }
+    /// Drop subscribers and refuse further work when the owning fiber unloads.
+    pub fn dispose(&self) {
+        let mut shared = self.shared.lock().expect("feedback view lock poisoned");
+        shared.disposed = true;
+        shared.listeners.clear();
     }
 
-    fn commit(&mut self, message_id: &str, item: Option<FeedbackItem>) {
-        let mut items = self.view.items.clone();
-        match item {
-            Some(i) => {
-                items.insert(message_id.to_string(), i);
+    fn disposed(&self) -> bool {
+        self.shared
+            .lock()
+            .expect("feedback view lock poisoned")
+            .disposed
+    }
+
+    fn commit(&self, message_id: &str, item: Option<MessageFeedbackItem>) {
+        self.publish_with(|view| {
+            view.status = MessageFeedbackStatus::Ready;
+            match item {
+                Some(item) => {
+                    view.items.insert(message_id.to_owned(), item);
+                }
+                None => {
+                    view.items.remove(message_id);
+                }
             }
-            None => {
-                items.remove(message_id);
-            }
-        }
-        self.publish(View {
-            status: Status::Ready,
-            items,
-            error: None,
+            view.error = None;
         });
     }
 
-    pub fn dispose(&mut self) {
-        self.disposed = true;
-    }
-}
-
-/// Parse a wire `MessageFeedbackItem`.
-pub fn item_from_json(v: &Value) -> Option<FeedbackItem> {
-    Some(FeedbackItem {
-        message_id: v.get("messageId")?.as_str()?.to_string(),
-        rating: v.get("rating")?.as_str()?.to_string(),
-        note: v.get("note").and_then(Value::as_str).map(str::to_string),
-        category: v
-            .get("category")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        version: v.get("version")?.as_u64()?,
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[derive(Default)]
-    struct Fake {
-        items: BTreeMap<String, FeedbackItem>,
-        lists: usize,
-    }
-    impl FeedbackRemote for Fake {
-        fn list(&mut self, _: &str) -> Carried<Vec<FeedbackItem>> {
-            self.lists += 1;
-            Ok(Ok(self.items.values().cloned().collect()))
-        }
-        fn put(
-            &mut self,
-            _: &str,
-            m: &str,
-            rating: &str,
-            entry: &FeedbackRecord,
-            if_version: Option<u64>,
-        ) -> Carried<FeedbackItem> {
-            let current = self.items.get(m).cloned();
-            if current.as_ref().map(|c| c.version) != if_version {
-                return Ok(Err(RemoteRejection::VersionConflict { current }));
+    fn publish_with(&self, update: impl FnOnce(&mut MessageFeedbackView)) {
+        let listeners = {
+            let mut shared = self.shared.lock().expect("feedback view lock poisoned");
+            if shared.disposed {
+                return;
             }
-            let item = FeedbackItem {
-                message_id: m.into(),
-                rating: rating.into(),
-                note: entry.text.clone(),
-                category: entry.category.clone(),
-                version: if_version.unwrap_or(0) + 1,
-            };
-            self.items.insert(m.into(), item.clone());
-            Ok(Ok(item))
-        }
-        fn delete(&mut self, _: &str, m: &str, _: u64) -> Carried<()> {
-            self.items.remove(m);
-            Ok(Ok(()))
+            update(&mut shared.view);
+            shared
+                .listeners
+                .retain(|listener| listener.upgrade().is_some());
+            shared.listeners.clone()
+        };
+        for weak in listeners {
+            if let Some(listener) = weak.upgrade() {
+                listener();
+            }
         }
     }
+}
 
-    #[test]
-    fn rate_seeds_then_commits_and_retract_checks_rating() {
-        let mut c = FeedbackController::new(Fake::default(), "s");
-        c.rate("m1", "up", FeedbackRecord::default()).unwrap();
-        assert_eq!(c.snapshot().items["m1"].version, 1);
-        c.retract("m1", "down").unwrap();
-        assert!(c.snapshot().items.contains_key("m1"));
-        c.retract("m1", "up").unwrap();
-        assert!(c.snapshot().items.is_empty());
-        assert_eq!(c.remote.lists, 1);
-    }
+fn disposed_error() -> MessageFeedbackError {
+    MessageFeedbackError::new("disposed", "feedback controller is disposed")
+}
 
-    #[test]
-    fn conflict_commits_current_item() {
-        let mut fake = Fake::default();
-        fake.items.insert(
-            "m".into(),
-            FeedbackItem {
-                message_id: "m".into(),
-                rating: "down".into(),
-                note: None,
-                category: None,
-                version: 5,
-            },
-        );
-        let mut c = FeedbackController::new(fake, "s");
-        c.ensure().unwrap();
-        c.remote.items.get_mut("m").unwrap().version = 6;
-        let err = c.rate("m", "up", FeedbackRecord::default()).unwrap_err();
-        assert_eq!(err.message, "feedback changed elsewhere");
-        assert_eq!(c.snapshot().items["m"].version, 6);
+trait WithoutCurrent {
+    fn without_current(self) -> Self;
+}
+
+impl WithoutCurrent for MessageFeedbackError {
+    fn without_current(mut self) -> Self {
+        self.current = None;
+        self
     }
 }

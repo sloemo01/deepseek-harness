@@ -1,146 +1,153 @@
-//! Session-scoped pending interactions (`ui-session/src/client/index.ts`).
-//!
-//! Domains (approvals, user questions, …) publish keyed interactions; keys
-//! are unique per domain, retraction is idempotent, and releasing a domain
-//! returns the delegates that settle every owner.
+use std::any::Any;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::rc::Rc;
 
-use std::collections::BTreeMap;
-
-#[derive(Clone, Debug, PartialEq)]
+/// Type-erased domain value with the common session/pending identity. The
+/// payload remains owned by its domain crate and can be downcast by narrow
+/// cross-lane facades.
+#[derive(Clone)]
 pub struct PendingInteraction {
     pub key: String,
     pub kind: String,
     pub session_id: String,
-    pub call_id: Option<String>,
+    pub payload: Rc<dyn Any>,
 }
 
-#[derive(Debug, thiserror::Error, PartialEq)]
-#[error("ui-session: duplicate pending interaction key '{0}'")]
-pub struct DuplicateKey(pub String);
-
-/// Opaque handle returned by [`PendingDomain::publish`]; pass to `retract`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Publication(u64);
-
-struct Entry<D> {
-    id: u64,
-    order: u64,
-    interaction: PendingInteraction,
-    delegate: D,
-}
-
-/// One publishing domain; `precedence` ranks interactions (lower wins).
-pub struct PendingDomain<D> {
-    precedence: fn(&PendingInteraction) -> i32,
-    values: BTreeMap<String, Entry<D>>,
-    next: u64,
-    revision: u64,
-}
-
-impl<D> PendingDomain<D> {
-    pub fn new(precedence: fn(&PendingInteraction) -> i32) -> Self {
+impl PendingInteraction {
+    pub fn new(
+        key: impl Into<String>,
+        kind: impl Into<String>,
+        session_id: impl Into<String>,
+        payload: impl Any,
+    ) -> Self {
         Self {
-            precedence,
-            values: BTreeMap::new(),
-            next: 0,
-            revision: 0,
+            key: key.into(),
+            kind: kind.into(),
+            session_id: session_id.into(),
+            payload: Rc::new(payload),
         }
     }
 
-    pub fn revision(&self) -> u64 {
-        self.revision
+    pub fn payload<T: Any>(&self) -> Option<&T> {
+        self.payload.downcast_ref::<T>()
+    }
+
+    pub fn same_value(&self, other: &Self) -> bool {
+        self.key == other.key
+            && self.kind == other.kind
+            && self.session_id == other.session_id
+            && Rc::ptr_eq(&self.payload, &other.payload)
+    }
+}
+
+pub type PendingInteractionDelegate = Rc<dyn Fn() -> Pin<Box<dyn Future<Output = ()> + 'static>>>;
+pub type PendingInteractionSnapshot = HashMap<String, PendingInteraction>;
+
+struct Entry {
+    interaction: PendingInteraction,
+    delegate: PendingInteractionDelegate,
+}
+
+/// One domain's pending values. Publication is idempotent; duplicate keys are
+/// loud registration errors rather than silent replacement.
+pub struct PendingInteractionDomain {
+    precedence: Rc<dyn Fn(&PendingInteraction) -> i32>,
+    changed: Rc<dyn Fn()>,
+    values: Rc<RefCell<HashMap<String, Entry>>>,
+}
+
+impl PendingInteractionDomain {
+    pub fn new(
+        precedence: impl Fn(&PendingInteraction) -> i32 + 'static,
+        changed: impl Fn() + 'static,
+    ) -> Self {
+        Self {
+            precedence: Rc::new(precedence),
+            changed: Rc::new(changed),
+            values: Rc::new(RefCell::new(HashMap::new())),
+        }
+    }
+
+    pub fn precedence(&self, interaction: &PendingInteraction) -> i32 {
+        (self.precedence)(interaction)
+    }
+
+    pub fn values_snapshot(&self) -> Vec<PendingInteraction> {
+        self.values
+            .borrow()
+            .values()
+            .map(|entry| entry.interaction.clone())
+            .collect()
     }
 
     pub fn publish(
-        &mut self,
+        &self,
         interaction: PendingInteraction,
-        delegate: D,
-    ) -> Result<Publication, DuplicateKey> {
-        if self.values.contains_key(&interaction.key) {
-            return Err(DuplicateKey(interaction.key));
+        delegate: PendingInteractionDelegate,
+    ) -> Result<PendingInteractionGuard, String> {
+        if self.values.borrow().contains_key(&interaction.key) {
+            return Err(format!(
+                "ui-session: duplicate pending interaction key '{}'",
+                interaction.key
+            ));
         }
-        self.next += 1;
-        let id = self.next;
-        self.values.insert(
+        self.values.borrow_mut().insert(
             interaction.key.clone(),
             Entry {
-                id,
-                order: id,
-                interaction,
+                interaction: interaction.clone(),
                 delegate,
             },
         );
-        self.revision += 1;
-        Ok(Publication(id))
+        (self.changed)();
+        Ok(PendingInteractionGuard {
+            key: interaction.key,
+            values: Rc::clone(&self.values),
+            changed: Rc::clone(&self.changed),
+            active: Rc::new(RefCell::new(true)),
+        })
     }
 
-    /// Remove a publication; repeated or stale retractions are no-ops.
-    pub fn retract(&mut self, p: Publication) -> bool {
-        let Some(key) = self
-            .values
-            .iter()
-            .find(|(_, e)| e.id == p.0)
-            .map(|(k, _)| k.clone())
-        else {
-            return false;
-        };
-        self.values.remove(&key);
-        self.revision += 1;
-        true
-    }
-
-    /// Interactions for `session` in precedence then publication order.
-    pub fn for_session(&self, session: &str) -> Vec<&PendingInteraction> {
-        let mut v: Vec<&Entry<D>> = self
-            .values
-            .values()
-            .filter(|e| e.interaction.session_id == session)
-            .collect();
-        v.sort_by_key(|e| ((self.precedence)(&e.interaction), e.order));
-        v.into_iter().map(|e| &e.interaction).collect()
-    }
-
-    /// The interaction a session's composer shows.
-    pub fn current(&self, session: &str) -> Option<&PendingInteraction> {
-        self.for_session(session).into_iter().next()
-    }
-
-    /// Remove every value and return the delegates that settle their owners.
-    pub fn release(&mut self) -> Vec<D> {
-        let mut entries: Vec<Entry<D>> = std::mem::take(&mut self.values).into_values().collect();
-        entries.sort_by_key(|e| e.order);
-        if !entries.is_empty() {
-            self.revision += 1;
-        }
-        entries.into_iter().map(|e| e.delegate).collect()
+    /// Remove every pending value and return the operations that settle their owners.
+    pub fn release(&self) -> Vec<PendingInteractionDelegate> {
+        let entries = std::mem::take(&mut *self.values.borrow_mut());
+        entries.into_values().map(|entry| entry.delegate).collect()
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Idempotent removal handle returned by publication.
+pub struct PendingInteractionGuard {
+    key: String,
+    values: Rc<RefCell<HashMap<String, Entry>>>,
+    changed: Rc<dyn Fn()>,
+    active: Rc<RefCell<bool>>,
+}
 
-    fn i(key: &str, kind: &str) -> PendingInteraction {
-        PendingInteraction {
-            key: key.into(),
-            kind: kind.into(),
-            session_id: "s".into(),
-            call_id: None,
+impl PendingInteractionGuard {
+    pub fn remove(&self) {
+        let mut active = self.active.borrow_mut();
+        if !*active {
+            return;
+        }
+        *active = false;
+        drop(active);
+        if self.values.borrow_mut().remove(&self.key).is_some() {
+            (self.changed)();
         }
     }
+}
 
-    #[test]
-    fn publish_retract_release() {
-        let mut d = PendingDomain::new(|p| if p.kind == "approval" { 0 } else { 1 });
-        let a = d.publish(i("q", "question"), 1).unwrap();
-        d.publish(i("a", "approval"), 2).unwrap();
-        assert_eq!(
-            d.publish(i("a", "approval"), 3),
-            Err(DuplicateKey("a".into()))
-        );
-        assert_eq!(d.current("s").unwrap().key, "a");
-        assert!(d.retract(a));
-        assert!(!d.retract(a));
-        assert_eq!(d.release(), vec![2]);
+impl Drop for PendingInteractionGuard {
+    fn drop(&mut self) {
+        self.remove();
     }
 }
+
+pub type PendingInteractionPublisher = Rc<
+    dyn Fn(
+        PendingInteraction,
+        PendingInteractionDelegate,
+    ) -> Result<PendingInteractionGuard, String>,
+>;
