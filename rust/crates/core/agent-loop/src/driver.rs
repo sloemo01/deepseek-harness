@@ -73,25 +73,33 @@ impl Driver<'_> {
         turn: u64,
         messages: Vec<Message>,
     ) -> Result<TurnEndReason, TurnError> {
-        if messages.is_empty() {
-            return Ok(TurnEndReason::Completed);
-        }
-
         let mut messages = messages;
         let mut position = StepPosition { turn, step: 1 };
-        if messages.iter().any(|message| {
-            !matches!(
-                message.role,
-                MessageRole::System | MessageRole::Developer | MessageRole::User
-            )
-        }) {
-            return Err(work(
-                position,
-                WorkStage::StepAdmission,
-                Failure::new("INVALID_INPUT_ROLE", "invalid message role in turn input"),
-            ));
+        if messages.is_empty() {
+            messages = self
+                .services
+                .session
+                .claim_step_input(position)
+                .await
+                .map_err(|failure| session_error("claim step input", failure))?;
+            if messages.is_empty() {
+                return Ok(TurnEndReason::Completed);
+            }
         }
+        let mut terminal = None;
         while self.signal.cause().is_none() {
+            if messages.iter().any(|message| {
+                !matches!(
+                    message.role,
+                    MessageRole::System | MessageRole::Developer | MessageRole::User
+                )
+            }) {
+                return Err(work(
+                    position,
+                    WorkStage::StepAdmission,
+                    Failure::new("INVALID_INPUT_ROLE", "invalid message role in turn input"),
+                ));
+            }
             let tools = self
                 .services
                 .tools
@@ -105,19 +113,34 @@ impl Driver<'_> {
                 .dispose()
                 .await
                 .map_err(|failure| work(position, WorkStage::ToolDisposal, failure));
-            match combine(result, disposal)? {
-                StepOutcome::Complete => return Ok(TurnEndReason::Completed),
-                StepOutcome::MaxTokens => return Ok(TurnEndReason::MaxTokens),
-                StepOutcome::Continue => {
-                    if position.step == MAX_SAFE_INTEGER {
-                        return Err(work(
-                            position,
-                            WorkStage::StepAdmission,
-                            Failure::new("STEP_LIMIT", "the next step exceeds the session limit"),
-                        ));
-                    }
-                    position.step += 1;
+            let outcome = combine(result, disposal)?;
+            terminal = match outcome {
+                StepOutcome::Complete if terminal != Some(TurnEndReason::MaxTokens) => {
+                    Some(TurnEndReason::Completed)
                 }
+                StepOutcome::MaxTokens => Some(TurnEndReason::MaxTokens),
+                StepOutcome::Continue if terminal != Some(TurnEndReason::MaxTokens) => None,
+                _ => terminal,
+            };
+            if self.signal.cause().is_some() {
+                return Ok(TurnEndReason::Completed);
+            }
+            if position.step == MAX_SAFE_INTEGER {
+                return Err(work(
+                    position,
+                    WorkStage::StepAdmission,
+                    Failure::new("STEP_LIMIT", "the next step exceeds the session limit"),
+                ));
+            }
+            position.step += 1;
+            messages = self
+                .services
+                .session
+                .claim_step_input(position)
+                .await
+                .map_err(|failure| session_error("claim step input", failure))?;
+            if terminal.is_some() && messages.is_empty() {
+                return Ok(terminal.expect("terminal checked"));
             }
         }
         Ok(TurnEndReason::Completed)
@@ -270,9 +293,9 @@ impl Driver<'_> {
         }
         drop(stream);
         let interrupted = self.signal.cause().is_some();
-        let max_tokens = attempt.finish() == &FinishReason::MaxTokens;
+        let max_tokens = attempt.finish() == FinishReason::MaxTokens;
         let failure = stream_failure.or_else(|| match attempt.finish() {
-            FinishReason::Aborted { failure } | FinishReason::Error { failure } => {
+            FinishReason::Aborted { ref failure } | FinishReason::Error { ref failure } => {
                 Some(failure.clone())
             }
             _ => None,

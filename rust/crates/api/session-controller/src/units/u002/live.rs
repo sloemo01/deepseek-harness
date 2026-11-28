@@ -20,7 +20,7 @@ use dsh_core::session_header::{
 };
 use dsh_core_agent::units::u031b::{AgentOptions, AgentRuntimeStatus};
 use dsh_core_agent::{
-    Agent, AgentError, AgentLifecycleEdge, CancelCause, InboxTarget, LiveAgentRegistry, UserMessage,
+    Agent, AgentError, AgentLifecycleEdge, CancelCause, LiveAgentRegistry, UserMessage,
 };
 use dsh_core_session::units::u023a::{LiveSession, SessionStore};
 use dsh_fs_fs::FileSystem;
@@ -127,19 +127,6 @@ impl LiveAgentFacade {
             .then_some(())
             .ok_or_else(|| "agent has no production turn composition services".into())
     }
-
-    fn splice_lane(
-        &self,
-        target: InboxTarget,
-        position: usize,
-        removed: usize,
-        inserted: Vec<UserMessage>,
-    ) -> Result<(), String> {
-        self.agent
-            .splice_inbox(target, position, removed, inserted)
-            .map(|_| ())
-            .map_err(|error| error.to_string())
-    }
 }
 
 impl CommandAgentFacade for LiveAgentFacade {
@@ -226,10 +213,7 @@ impl CommandAgentFacade for LiveAgentFacade {
 
     fn replace_inbox(&self, item_id: &str, content: Vec<Value>) -> Result<(), String> {
         let state = self.agent.inbox_state();
-        for (target, lane) in [
-            (InboxTarget::NextTurn, &state.next_turn),
-            (InboxTarget::NextStep, &state.next_step),
-        ] {
+        for lane in [&state.next_turn, &state.next_step] {
             if let Some(position) = lane.iter().position(|message| message.id() == item_id) {
                 let mut raw = lane[position].as_value().clone();
                 raw.as_object_mut()
@@ -237,7 +221,11 @@ impl CommandAgentFacade for LiveAgentFacade {
                     .insert("content".into(), Value::Array(content));
                 let replacement =
                     UserMessage::from_value(raw).map_err(|error| error.to_string())?;
-                return self.splice_lane(target, position, 1, vec![replacement]);
+                return self
+                    .agent
+                    .replace_inbox_message(item_id, replacement)
+                    .map(|_| ())
+                    .map_err(|error| error.to_string());
             }
         }
         Err(format!("inbox message \"{item_id}\" not found"))
@@ -245,13 +233,17 @@ impl CommandAgentFacade for LiveAgentFacade {
 
     fn remove_inbox(&self, item_id: &str) -> Result<(), String> {
         let state = self.agent.inbox_state();
-        for (target, lane) in [
-            (InboxTarget::NextTurn, &state.next_turn),
-            (InboxTarget::NextStep, &state.next_step),
-        ] {
-            if let Some(position) = lane.iter().position(|message| message.id() == item_id) {
-                return self.splice_lane(target, position, 1, Vec::new());
-            }
+        if state
+            .next_turn
+            .iter()
+            .chain(state.next_step.iter())
+            .any(|message| message.id() == item_id)
+        {
+            return self
+                .agent
+                .remove_inbox_message(item_id)
+                .map(|_| ())
+                .map_err(|error| error.to_string());
         }
         Err(format!("inbox message \"{item_id}\" not found"))
     }

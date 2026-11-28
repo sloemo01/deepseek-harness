@@ -37,8 +37,6 @@ use dsh_prelude::tokio;
 use dsh_prelude::uuid::Uuid;
 use tokio_util::sync::CancellationToken;
 
-use crate::units::u002::assistant_stream::{AssistantStreamAccumulator, TimedStreamChunk};
-
 fn failure(code: impl Into<String>, message: impl Into<String>) -> Failure {
     Failure::new(code, message)
 }
@@ -106,23 +104,20 @@ pub fn loop_message_from_user(value: &Value) -> Result<LoopMessage, Failure> {
     })
 }
 
-fn compact_stream(stream: &[dsh_core_agent_loop::TimedChunk]) -> Result<Vec<Value>, Failure> {
-    let mut compact = AssistantStreamAccumulator::default();
-    for timed in stream {
-        let chunk = dsh_prelude::serde_json::to_value(&timed.chunk).map_err(|error| {
-            failure(
-                "STREAM_SERIALIZATION_FAILED",
-                format!("failed to serialize assistant stream chunk: {error}"),
-            )
-        })?;
-        compact
-            .push(TimedStreamChunk {
-                time: timed.time,
-                chunk,
+fn compact_stream(
+    stream: &[dsh_core_agent_loop::AssistantStreamRecord],
+) -> Result<Vec<Value>, Failure> {
+    stream
+        .iter()
+        .map(|record| {
+            dsh_prelude::serde_json::to_value(record).map_err(|error| {
+                failure(
+                    "STREAM_SERIALIZATION_FAILED",
+                    format!("failed to serialize assistant stream record: {error}"),
+                )
             })
-            .map_err(|error| failure("STREAM_COMPACTION_FAILED", error))?;
-    }
-    Ok(compact.snapshot())
+        })
+        .collect()
 }
 
 fn position(position: StepPosition) -> (u64, u64) {
@@ -504,6 +499,17 @@ impl TurnSession for LiveAgentTurnSession {
             }));
         }
         Ok(None)
+    }
+
+    async fn claim_step_input(&self, position: StepPosition) -> Result<Vec<LoopMessage>, Failure> {
+        let claimed = self
+            .agent
+            .claim_inbox(InboxTarget::NextStep, position.turn)
+            .map_err(session_failure)?;
+        claimed
+            .iter()
+            .map(|message| loop_message_from_user(message.as_value()))
+            .collect()
     }
 
     async fn model_messages(&self) -> Result<Vec<dsh_core_agent_loop::ModelMessage>, Failure> {
@@ -1222,13 +1228,10 @@ impl AgentTurnComposer {
                 reasoning_effort: selection.reasoning_effort,
                 max_tokens: self.agent.options().max_tokens,
             };
-            let driver = self.driver.clone();
-            let cancellation_bridge = tokio::spawn(async move {
-                let cause = signal.cancelled().await;
-                driver.cancel(cause);
-            });
-            let result = self.driver.run_turn(TurnInput { route, messages }).await;
-            cancellation_bridge.abort();
+            let result = self
+                .driver
+                .run_turn_with_cancellation(TurnInput { route, messages }, Some(signal))
+                .await;
             let committed_turn = self.agent.turn_boundary().last_turn;
             self.agent.end_driver_turn(committed_turn);
             match result {

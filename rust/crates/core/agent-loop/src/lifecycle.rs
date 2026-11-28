@@ -2,7 +2,7 @@ use crate::{
     CancelCause, ModelAdapter, ToolResolver, TurnEndReason, TurnError, TurnInput, TurnSession,
 };
 use dsh_core::{SessionId, ids::MAX_SAFE_INTEGER};
-use dsh_core_agent::CancelSource;
+use dsh_core_agent::{CancelSource, Cancellation};
 use dsh_prelude::tokio::{runtime::Handle, sync::watch};
 use std::sync::{Arc, Mutex};
 
@@ -71,8 +71,23 @@ impl AgentLoop {
     /// Admits one turn, then awaits its result. Dropping this future after
     /// admission leaves settlement with the driver; use `cancel` to stop work.
     pub async fn run_turn(&self, input: TurnInput) -> Result<TurnEndReason, TurnError> {
+        self.run_turn_with_cancellation(input, None).await
+    }
+
+    /// Admits one turn linked to an external owner cancellation, normally the
+    /// live Agent phase signal. Cancellation already present on either owner is
+    /// visible before admission; no forwarding task can miss it.
+    pub async fn run_turn_with_cancellation(
+        &self,
+        input: TurnInput,
+        external: Option<Cancellation>,
+    ) -> Result<TurnEndReason, TurnError> {
         let runtime = Handle::try_current().map_err(|_| TurnError::NoRuntime)?;
         let (cancel, signal) = CancelSource::new();
+        let signal = match external {
+            Some(external) => signal.linked_with(external),
+            None => signal,
+        };
         let (done, completion) = watch::channel(false);
         let (turn, mut progress) = {
             let mut state = self.state.lock().expect("agent state lock poisoned");
