@@ -14,15 +14,15 @@ use crate::icons::{
 pub const BRAND_FONTS: &[(&str, &[u8])] = &[
     (
         "fonts/montserrat-light.woff2",
-        include_bytes!("../../../../packages/client/ui-theme/src/styles/montserrat-light.woff2"),
+        include_bytes!("../assets/fonts/montserrat-light.woff2"),
     ),
     (
         "fonts/montserrat-regular.woff2",
-        include_bytes!("../../../../packages/client/ui-theme/src/styles/montserrat-regular.woff2"),
+        include_bytes!("../assets/fonts/montserrat-regular.woff2"),
     ),
     (
         "fonts/montserrat-medium.woff2",
-        include_bytes!("../../../../packages/client/ui-theme/src/styles/montserrat-medium.woff2"),
+        include_bytes!("../assets/fonts/montserrat-medium.woff2"),
     ),
 ];
 
@@ -33,97 +33,97 @@ pub const STATIC_ASSETS: &[(&str, &[u8])] = &[
     (
         "assets/ui-brand-official/breach-atlas.webp",
         include_bytes!(
-            "../../../../packages/client/ui-brand-official/src/client/assets/breach-atlas.webp"
+            "../assets/ui-brand-official/breach-atlas.webp"
         ),
     ),
     (
         "assets/ui-chat/running-whale@2x.png",
         include_bytes!(
-            "../../../../packages/client/ui-chat/src/client/assets/running-whale@2x.png"
+            "../assets/ui-chat/running-whale@2x.png"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-back.svg",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-back.svg"
+            "../assets/ui-settings-account/onboarding-back.svg"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-code.svg",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-code.svg"
+            "../assets/ui-settings-account/onboarding-code.svg"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-compact.svg",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-compact.svg"
+            "../assets/ui-settings-account/onboarding-compact.svg"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-detailed.svg",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-detailed.svg"
+            "../assets/ui-settings-account/onboarding-detailed.svg"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-office.svg",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-office.svg"
+            "../assets/ui-settings-account/onboarding-office.svg"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-recharge.webp",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-recharge.webp"
+            "../assets/ui-settings-account/onboarding-recharge.webp"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-recharge-dark.webp",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-recharge-dark.webp"
+            "../assets/ui-settings-account/onboarding-recharge-dark.webp"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-recharge-zh.webp",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-recharge-zh.webp"
+            "../assets/ui-settings-account/onboarding-recharge-zh.webp"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-recharge-zh-dark.webp",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-recharge-zh-dark.webp"
+            "../assets/ui-settings-account/onboarding-recharge-zh-dark.webp"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-standard.svg",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-standard.svg"
+            "../assets/ui-settings-account/onboarding-standard.svg"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-welcome.webp",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-welcome.webp"
+            "../assets/ui-settings-account/onboarding-welcome.webp"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-welcome-dark.webp",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-welcome-dark.webp"
+            "../assets/ui-settings-account/onboarding-welcome-dark.webp"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-welcome-zh.webp",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-welcome-zh.webp"
+            "../assets/ui-settings-account/onboarding-welcome-zh.webp"
         ),
     ),
     (
         "assets/ui-settings-account/onboarding-welcome-zh-dark.webp",
         include_bytes!(
-            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-welcome-zh-dark.webp"
+            "../assets/ui-settings-account/onboarding-welcome-zh-dark.webp"
         ),
     ),
 ];
