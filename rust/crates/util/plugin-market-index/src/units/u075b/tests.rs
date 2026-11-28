@@ -329,6 +329,48 @@ fn install_targets_pin_exact_npm_versions_and_git_commits() {
 }
 
 #[test]
+fn validated_records_serialize_in_format_one_json_shape() {
+    let version = MarketVersion {
+        version: "1.0.0".into(),
+        publish_timestamp: 0,
+        source: MarketSource::Git {
+            url: "https://github.com/o/r".into(),
+            commit: COMMIT.into(),
+            path: None,
+        },
+        engines: MarketEngines {
+            dsh: Some(">=1".into()),
+        },
+    };
+    assert_eq!(
+        dsh_prelude::serde_json::to_value(&version).unwrap(),
+        json!({
+            "version": "1.0.0",
+            "publishTimestamp": 0,
+            "source": { "type": "git", "url": "https://github.com/o/r", "commit": COMMIT },
+            "engines": { "dsh": ">=1" }
+        })
+    );
+    assert_eq!(
+        dsh_prelude::serde_json::to_value(MarketSortKeyDeclaration {
+            title: dsh_util_package_manifest::LocalizedText::Plain("Downloads".into()),
+            order: MarketSortOrder::Desc,
+        })
+        .unwrap(),
+        json!({ "title": "Downloads", "order": "desc" })
+    );
+}
+
+#[test]
+fn proto_ids_are_ordinary_data_keys() {
+    let raw = r#"{"format":1,"title":"T","metadata":{"labels":{"__proto__":{"title":"Proto"}},"sortKeys":{"__proto__":{"title":"P","order":"asc"}}},"plugins":[{"name":"a","versions":[{"version":"1.0.0","publishTimestamp":0,"source":{"type":"npm"}}],"metadata":{"labels":["__proto__"],"sortKeys":{"__proto__":3}}}]}"#;
+    let value: Value = dsh_prelude::serde_json::from_str(raw).unwrap();
+    let index = parse_market_index(&value, INDEX_URL).unwrap();
+    assert_eq!(index.plugins[0].metadata.labels, vec!["__proto__"]);
+    assert_eq!(index.plugins[0].metadata.sort_keys["__proto__"], 3.0);
+}
+
+#[test]
 fn recognizes_git_index_addresses() {
     for (address, expected) in [
         (

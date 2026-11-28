@@ -132,6 +132,32 @@ fn valid_xrange_identifier(text: &str) -> bool {
     matches!(text, "x" | "X" | "*") || (text.len() <= 16 && numeric_identifier(text).is_some())
 }
 
+fn valid_range_prerelease_part(text: &str) -> bool {
+    if text.is_empty()
+        || !text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    {
+        return false;
+    }
+    if text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return text.len() <= 257 && prerelease_part(text).is_some();
+    }
+    let bytes = text.as_bytes();
+    let leading_digits = bytes
+        .iter()
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
+    if leading_digits > 256 || leading_digits == bytes.len() {
+        return false;
+    }
+    let first_non_numeric = bytes[leading_digits];
+    if !(first_non_numeric.is_ascii_alphabetic() || first_non_numeric == b'-') {
+        return false;
+    }
+    bytes.len() - leading_digits - 1 <= 250
+}
+
 /// Match npm semver's strict `XRANGEPLAIN` grammar closely enough for validation.
 fn valid_xrange_plain(mut text: &str, enforce_x_order: bool) -> bool {
     while let Some(rest) = text.strip_prefix(['v', '=']) {
@@ -162,6 +188,17 @@ fn valid_xrange_plain(mut text: &str, enforce_x_order: bool) -> bool {
     {
         return false;
     }
+    const MAX_SAFE_INTEGER: u128 = 9_007_199_254_740_991;
+    if parts.iter().all(|part| numeric_identifier(part).is_some())
+        && parts.iter().any(|part| {
+            part.parse::<u128>().is_err()
+                || part
+                    .parse::<u128>()
+                    .is_ok_and(|number| number > MAX_SAFE_INTEGER)
+        })
+    {
+        return false;
+    }
     fn is_x(part: Option<&&str>) -> bool {
         matches!(part, Some(&"x") | Some(&"X") | Some(&"*") | None)
     }
@@ -176,11 +213,173 @@ fn valid_xrange_plain(mut text: &str, enforce_x_order: bool) -> bool {
         if parts.len() != 3 || prerelease.is_empty() {
             return false;
         }
-        return prerelease
+        if !prerelease
             .split('.')
-            .all(|part| prerelease_part(part).is_some());
+            .all(|part| valid_range_prerelease_part(part))
+        {
+            return false;
+        }
+        if parts.iter().all(|part| numeric_identifier(part).is_some())
+            && core.len() + 1 + prerelease.len() > 256
+        {
+            return false;
+        }
     }
     true
+}
+
+fn split_xrange_parts(text: &str) -> Option<(Vec<&str>, Option<&str>)> {
+    let mut text = text;
+    while let Some(rest) = text.strip_prefix(['v', '=']) {
+        text = rest;
+    }
+    let without_build = text.split('+').next()?;
+    let (core, prerelease) = match without_build.find('-') {
+        Some(position) => (
+            &without_build[..position],
+            Some(&without_build[position + 1..]),
+        ),
+        None => (without_build, None),
+    };
+    Some((core.split('.').collect(), prerelease))
+}
+
+fn xrange_part_is_x(part: Option<&&str>) -> bool {
+    matches!(part, Some(&"x") | Some(&"X") | Some(&"*") | None)
+}
+
+fn xrange_number(part: &str) -> Option<u128> {
+    if matches!(part, "x" | "X" | "*") {
+        return None;
+    }
+    part.parse().ok()
+}
+
+fn within_safe_integer(part: &str) -> bool {
+    xrange_number(part).is_some_and(|number| number <= 9_007_199_254_740_991)
+}
+
+fn can_increment(part: &str) -> bool {
+    xrange_number(part).is_some_and(|number| number < 9_007_199_254_740_991)
+}
+
+fn numeric_components_within_safe_integer(parts: &[&str], count: usize) -> bool {
+    parts
+        .iter()
+        .take(count)
+        .all(|part| within_safe_integer(part))
+}
+
+/// Validate the `Number.MAX_SAFE_INTEGER` consequences of expanding an
+/// x-range with a comparator operator. The expansion arithmetic is part of
+/// npm's range grammar, not merely an evaluation detail.
+fn xrange_operator_numbers_valid(parts: &[&str], operator: &str) -> bool {
+    let major = parts.first();
+    let minor = parts.get(1);
+    let patch = parts.get(2);
+    if parts.len() == 3 && parts.iter().all(|part| xrange_number(part).is_some()) {
+        return numeric_components_within_safe_integer(parts, 3);
+    }
+    if xrange_part_is_x(major) {
+        return true;
+    }
+    let major = major.expect("non-wildcard major");
+    if !within_safe_integer(major) {
+        return false;
+    }
+    if xrange_part_is_x(minor) {
+        return match operator {
+            "" | "=" | ">" | "<=" => can_increment(major),
+            _ => true,
+        };
+    }
+    let minor = minor.expect("present minor");
+    if !within_safe_integer(minor) {
+        return false;
+    }
+    if xrange_part_is_x(patch) {
+        return match operator {
+            "" | "=" | ">" | "<=" => can_increment(minor),
+            _ => true,
+        };
+    }
+    true
+}
+
+fn tilde_numbers_valid(parts: &[&str]) -> bool {
+    let major = parts.first();
+    if xrange_part_is_x(major) {
+        return true;
+    }
+    let major = major.expect("non-wildcard major");
+    if !within_safe_integer(major) {
+        return false;
+    }
+    let minor = parts.get(1);
+    if xrange_part_is_x(minor) {
+        return can_increment(major);
+    }
+    let minor = minor.expect("present minor");
+    if !within_safe_integer(minor) {
+        return false;
+    }
+    can_increment(minor)
+}
+
+fn caret_numbers_valid(parts: &[&str]) -> bool {
+    let major = parts.first();
+    if xrange_part_is_x(major) {
+        return true;
+    }
+    let major = major.expect("non-wildcard major");
+    if !within_safe_integer(major) {
+        return false;
+    }
+    let minor = parts.get(1);
+    if xrange_part_is_x(minor) {
+        return can_increment(major);
+    }
+    let minor = minor.expect("present minor");
+    if !within_safe_integer(minor) {
+        return false;
+    }
+    let patch = parts.get(2);
+    let increment_major = if xrange_part_is_x(patch) {
+        xrange_number(major) != Some(0)
+    } else {
+        xrange_number(major) != Some(0) || xrange_number(minor) != Some(0)
+    };
+    if increment_major {
+        can_increment(major)
+    } else if xrange_part_is_x(patch) || xrange_number(minor) != Some(0) {
+        can_increment(minor)
+    } else {
+        can_increment(patch.expect("exact zero-series patch"))
+    }
+}
+
+fn hyphen_endpoint_numbers_valid(parts: &[&str], upper: bool) -> bool {
+    let major = parts.first();
+    if xrange_part_is_x(major) {
+        return true;
+    }
+    let major = major.expect("non-wildcard major");
+    if !within_safe_integer(major) {
+        return false;
+    }
+    let minor = parts.get(1);
+    if xrange_part_is_x(minor) {
+        return !upper || can_increment(major);
+    }
+    let minor = minor.expect("present minor");
+    if !within_safe_integer(minor) {
+        return false;
+    }
+    let patch = parts.get(2);
+    if xrange_part_is_x(patch) {
+        return !upper || can_increment(minor);
+    }
+    within_safe_integer(patch.expect("present patch"))
 }
 
 fn valid_simple(token: &str) -> bool {
@@ -188,17 +387,25 @@ fn valid_simple(token: &str) -> bool {
         return false;
     }
     if let Some(rest) = token.strip_prefix("^") {
-        return valid_xrange_plain(rest, false);
+        let valid = valid_xrange_plain(rest, false);
+        return valid
+            && split_xrange_parts(rest).is_some_and(|(parts, _)| caret_numbers_valid(&parts));
     }
     if let Some(rest) = token.strip_prefix("~>").or_else(|| token.strip_prefix('~')) {
-        return valid_xrange_plain(rest, false);
+        let valid = valid_xrange_plain(rest, false);
+        return valid
+            && split_xrange_parts(rest).is_some_and(|(parts, _)| tilde_numbers_valid(&parts));
     }
     for operator in [">=", "<=", ">", "<", "="] {
         if let Some(rest) = token.strip_prefix(operator) {
-            return valid_xrange_plain(rest, true);
+            return valid_xrange_plain(rest, true)
+                && split_xrange_parts(rest)
+                    .is_some_and(|(parts, _)| xrange_operator_numbers_valid(&parts, operator));
         }
     }
     valid_xrange_plain(token, true)
+        && split_xrange_parts(token)
+            .is_some_and(|(parts, _)| xrange_operator_numbers_valid(&parts, ""))
 }
 
 fn valid_comparator_set(tokens: &[&str]) -> bool {
@@ -278,7 +485,12 @@ fn valid_range_set(text: &str) -> bool {
         if tokens.len() != 3 || tokens[1] != "-" {
             return false;
         }
-        return valid_xrange_plain(tokens[0], false) && valid_xrange_plain(tokens[2], false);
+        return valid_xrange_plain(tokens[0], false)
+            && valid_xrange_plain(tokens[2], false)
+            && split_xrange_parts(tokens[0])
+                .is_some_and(|(parts, _)| hyphen_endpoint_numbers_valid(&parts, false))
+            && split_xrange_parts(tokens[2])
+                .is_some_and(|(parts, _)| hyphen_endpoint_numbers_valid(&parts, true));
     }
     valid_comparator_set(&tokens)
 }

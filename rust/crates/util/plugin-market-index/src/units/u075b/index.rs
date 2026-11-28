@@ -30,6 +30,11 @@ impl MarketIndexError {
             reason: reason.into(),
         }
     }
+
+    /// JavaScript `Error.prototype.name` assigned by the TypeScript class.
+    pub fn name(&self) -> &'static str {
+        "MarketIndexError"
+    }
 }
 
 impl Display for MarketIndexError {
