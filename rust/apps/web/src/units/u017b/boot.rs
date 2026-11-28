@@ -11,6 +11,8 @@ use dsh_prelude::async_trait;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::Value;
 
+use crate::webhost::security::inline_style_boot_error;
+
 /// Exact browser failure for a missing root element.
 pub const MISSING_ROOT_ERROR: &str = "web app: missing #root";
 /// Exact Desktop readiness failure.
@@ -194,13 +196,25 @@ pub async fn apply_index_injections<S: IndexInjectionSink + Send>(
     rows: &[IndexInjection],
     sink: &mut S,
 ) -> Result<(), WebBootError> {
+    if let Some((row, bytes)) = rows
+        .iter()
+        .enumerate()
+        .find_map(|(row, injection)| match injection {
+            IndexInjection::Style { text } => Some((row, text.len())),
+            _ => None,
+        })
+    {
+        return Err(WebBootError(inline_style_boot_error(row, bytes)));
+    }
     for row in rows {
         match row {
             IndexInjection::Global { name, value } => sink.assign_global(name, value.clone()),
             IndexInjection::Script { placement, text } => sink.inline_script(*placement, text),
             IndexInjection::ScriptSrc { src, .. } => sink.load_script(src).await?,
             IndexInjection::ScriptPreload { .. } => {}
-            IndexInjection::Style { text } => sink.style(text),
+            IndexInjection::Style { .. } => {
+                unreachable!("inline styles rejected before application")
+            }
             IndexInjection::Html { placement, html } => sink.html(*placement, html),
         }
     }
@@ -219,7 +233,26 @@ pub enum DesktopBootGate {
 
 impl DesktopBootGate {
     /// Begin applying the exact ordered injection table.
+    ///
+    /// Product styles are compile-time external assets. A legacy runtime `style`
+    /// row is a security-contract violation, so the gate rejects before any row
+    /// is applied instead of executing part of a poisoned table.
     pub fn begin(ready: &DesktopBootReady) -> (Self, Vec<IndexInjectionEffect>) {
+        if let Some((row, bytes)) =
+            ready
+                .injections
+                .iter()
+                .enumerate()
+                .find_map(|(row, injection)| match injection {
+                    IndexInjection::Style { text } => Some((row, text.len())),
+                    _ => None,
+                })
+        {
+            return (
+                Self::Rejected(inline_style_boot_error(row, bytes)),
+                Vec::new(),
+            );
+        }
         let effects = index_injection_effects(&ready.injections);
         (
             Self::Applying {
@@ -447,7 +480,10 @@ mod tests {
     #[test]
     fn desktop_plan_installs_transport_before_effects() {
         let ready = DesktopBootReady {
-            injections: vec![IndexInjection::Style { text: "x".into() }],
+            injections: vec![IndexInjection::Html {
+                placement: IndexInjectionPlacement::Body,
+                html: "<span></span>".into(),
+            }],
             stream_base_url: "/stream".into(),
         };
         let plan = DesktopBootPlan::new(&ready);
@@ -459,7 +495,10 @@ mod tests {
     fn gate_resolves_after_every_row_and_failure_is_exact() {
         let ready = DesktopBootReady {
             injections: vec![
-                IndexInjection::Style { text: "x".into() },
+                IndexInjection::Html {
+                    placement: IndexInjectionPlacement::Head,
+                    html: "<meta name=\"x\">".into(),
+                },
                 IndexInjection::ScriptSrc {
                     placement: IndexInjectionPlacement::Head,
                     src: "x".into(),
@@ -481,6 +520,80 @@ mod tests {
         assert_eq!(
             gate,
             DesktopBootGate::Rejected("desktop web: failed to load x".into())
+        );
+    }
+
+    #[test]
+    fn interpreter_rejects_inline_style_before_any_sink_effect() {
+        struct Sink {
+            effects: Vec<&'static str>,
+        }
+
+        #[dsh_prelude::async_trait]
+        impl IndexInjectionSink for Sink {
+            fn assign_global(&mut self, _: &str, _: Value) {
+                self.effects.push("global");
+            }
+            fn inline_script(&mut self, _: IndexInjectionPlacement, _: &str) {
+                self.effects.push("script");
+            }
+            fn style(&mut self, _: &str) {
+                self.effects.push("style");
+            }
+            fn html(&mut self, _: IndexInjectionPlacement, _: &str) {
+                self.effects.push("html");
+            }
+            async fn load_script(&mut self, _: &str) -> Result<(), WebBootError> {
+                self.effects.push("load");
+                Ok(())
+            }
+        }
+
+        let rows = [
+            IndexInjection::Global {
+                name: "x".into(),
+                value: Value::Bool(true),
+            },
+            IndexInjection::Style {
+                text: "body{}".into(),
+            },
+        ];
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let mut sink = Sink { effects: Vec::new() };
+            let error = apply_index_injections(&rows, &mut sink).await.unwrap_err();
+            assert_eq!(
+                error.to_string(),
+                "web boot: inline style injection row 1 is forbidden (6 bytes); declare the stylesheet in the external CSS artifact"
+            );
+            assert!(sink.effects.is_empty());
+        });
+    }
+
+    #[test]
+    fn gate_rejects_inline_style_before_applying_any_row() {
+        let ready = DesktopBootReady {
+            injections: vec![
+                IndexInjection::Global {
+                    name: "x".into(),
+                    value: Value::Bool(true),
+                },
+                IndexInjection::Style {
+                    text: "body{}".into(),
+                },
+            ],
+            stream_base_url: "/stream".into(),
+        };
+        let (gate, effects) = DesktopBootGate::begin(&ready);
+        assert!(effects.is_empty());
+        assert_eq!(
+            gate,
+            DesktopBootGate::Rejected(
+                "web boot: inline style injection row 1 is forbidden (6 bytes); declare the stylesheet in the external CSS artifact"
+                    .into()
+            )
         );
     }
 

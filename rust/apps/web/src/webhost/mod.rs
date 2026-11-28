@@ -1,12 +1,8 @@
-//! Native web host composition support.
+//! Web document host security and serving contracts.
 
-pub mod assets;
+pub mod security;
 
-pub use assets::{
-    APPLE_TOUCH_ICON_FILE, BootConfigInjectionHook, ConsumedManifestIcon, FAVICON_DARK_FILE,
-    FAVICON_LIGHT_FILE, WEB_ASSET_MANIFEST_FILE, WebAssetError, WebAssetManifest, WebAssets,
-    WebIconPurpose, WebManifestIcon, boot_config_injection, boot_config_injection_hook,
-    host_boot_config, load_web_assets, oracle_web_asset_manifest, parse_icon_sizes,
-    parse_web_asset_manifest, prepend_boot_config_injection, register_boot_config_injection,
-    validate_fixed_favicons, validate_index_asset_links,
+pub use security::{
+    WEB_SHELL_CSP, WEB_SHELL_SECURITY_HEADERS, WebSecurityHeaders, inline_style_boot_error,
+    validate_no_unsafe_inline, validate_shell_html,
 };

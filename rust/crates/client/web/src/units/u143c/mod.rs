@@ -2,9 +2,12 @@
 
 use std::{collections::BTreeSet, f32::consts::TAU, time::Duration};
 
-use dsh_ui_prelude::gpui::{
-    Div, FontWeight, Hsla, PathBuilder, SharedString, Window, canvas, div, point, prelude::*, px,
-    rgb, rgba,
+use dsh_ui_prelude::{
+    Appearance, Platform, Theme,
+    gpui::{
+        Div, FontWeight, Hsla, PathBuilder, SharedString, Window, canvas, div, point, prelude::*,
+        px,
+    },
 };
 
 pub mod audit;
@@ -41,8 +44,9 @@ pub use composition::{
     declare_settings_slots,
 };
 pub use injections::{
-    IndexInjection, IndexInjectionPlacement, IndexInjectionSink, RecordingInjectionSink,
-    apply_index_injections,
+    IndexInjection, IndexInjectionError, IndexInjectionPlacement, IndexInjectionSink,
+    InlineStyleViolation, RecordingInjectionSink, apply_index_injections,
+    validate_no_inline_style_rows,
 };
 pub use mount::{Attempt, BootOutcome, EntryFailure, MountDisposer, RendererMount, ShellMount};
 pub use platform::{PLATFORM_MODULES, PRELOADED_CLIENT_EXTERNALS, STATIC_MODULE_MANIFEST_EXPORT};
@@ -234,6 +238,22 @@ impl Default for Copy {
     }
 }
 
+/// Browser boot palette resolved from the generated design-token sheet.
+///
+/// The boot page predates the theme service, but it still may not fork color
+/// values. `Platform::Linux` selects the non-vibrancy token layer because this
+/// page models the browser document rather than native macOS window chrome.
+pub fn boot_palette(dark: bool) -> dsh_ui_prelude::Palette {
+    Theme::palette_for(
+        if dark {
+            Appearance::Dark
+        } else {
+            Appearance::Light
+        },
+        Platform::Linux,
+    )
+}
+
 /// GPUI rendering adapter for the framework-free boot page.
 pub fn boot_view(
     progress: &Progress,
@@ -244,23 +264,12 @@ pub fn boot_view(
     code_family: SharedString,
     window: &mut Window,
 ) -> Div {
-    let (background, label, secondary, tertiary, track) = if dark {
-        (
-            rgb(0x151517),
-            rgb(0xf9fafb),
-            rgb(0xcfd3d6),
-            rgb(0xadb2b8),
-            rgba(0xffffff1f),
-        )
-    } else {
-        (
-            rgb(0xffffff),
-            rgb(0x0f1115),
-            rgb(0x61666b),
-            rgb(0x81858c),
-            rgba(0x0000001a),
-        )
-    };
+    let palette = boot_palette(dark);
+    let background = palette.alias_bg_base;
+    let label = palette.alias_label_primary;
+    let secondary = palette.alias_label_secondary;
+    let tertiary = palette.alias_label_tertiary;
+    let track = palette.alias_border_l2;
     let card = div().flex().flex_col().items_center().gap(px(16.)).child(
         div()
             .text_size(px(16.))
@@ -362,6 +371,40 @@ fn spinner(color: Hsla, track: Hsla, offset: f32, arc: u16) -> impl IntoElement 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn boot_palette_uses_the_generated_tokens_for_the_boot_colors() {
+        use dsh_ui_prelude::gpui::{Rgba, rgb};
+
+        fn assert_color_eq(actual: Rgba, expected: Rgba) {
+            for (actual, expected) in [
+                (actual.r, expected.r),
+                (actual.g, expected.g),
+                (actual.b, expected.b),
+                (actual.a, expected.a),
+            ] {
+                assert!(
+                    (actual - expected).abs() < 0.000_01,
+                    "{actual:?} != {expected:?}"
+                );
+            }
+        }
+
+        let light = boot_palette(false);
+        assert_color_eq(light.alias_bg_base, rgb(0xffffff));
+        assert_color_eq(light.alias_label_primary, rgb(0x0f1115));
+        assert_color_eq(light.alias_label_secondary, rgb(0x61666b));
+        assert_color_eq(light.alias_label_tertiary, rgb(0x81858c));
+        assert_eq!(light.alias_border_l2.a, 0.1);
+        assert_eq!(light.alias_border_l2.r, 0.0);
+        let dark = boot_palette(true);
+        assert_color_eq(dark.alias_bg_base, rgb(0x151517));
+        assert_color_eq(dark.alias_label_primary, rgb(0xf9fafb));
+        assert_color_eq(dark.alias_label_secondary, rgb(0xcfd3d6));
+        assert_color_eq(dark.alias_label_tertiary, rgb(0xadb2b8));
+        assert_eq!(dark.alias_border_l2.a, 0.12);
+        assert_eq!(dark.alias_border_l2.r, 1.0);
+    }
 
     #[test]
     fn progress_arc_uses_the_configured_roster_total_and_counts_activation_once() {
