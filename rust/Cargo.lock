@@ -3499,7 +3499,13 @@ dependencies = [
 name = "dsh-jobs-jobs-local"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
