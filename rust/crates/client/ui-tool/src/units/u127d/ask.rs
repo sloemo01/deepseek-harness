@@ -411,7 +411,7 @@ pub fn ask_question_row_model(
     projection: &AskQuestionProjectionSnapshot,
     t: &ConversationTranslate,
 ) -> AskQuestionRowModel {
-    let model = tool_row_model(tool_name, block, None, None);
+    let model = tool_row_model(tool_name, block, None, None, None);
     let code = match block {
         ToolCallBlock::Result(result) => result.error.as_ref().map(|error| error.code.as_str()),
         ToolCallBlock::Running(_) => None,

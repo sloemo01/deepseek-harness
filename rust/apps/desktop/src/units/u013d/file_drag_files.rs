@@ -116,7 +116,7 @@ impl DragFiles {
         if inner.disposed {
             bail!("File transfer closed");
         }
-        let handle = dsh_prelude::uuid::Uuid::new_v4().to_string();
+        let handle = FileDragHandle(dsh_prelude::uuid::Uuid::new_v4().to_string());
         inner.files.insert(
             handle.clone(),
             DragFile {
@@ -133,7 +133,7 @@ impl DragFiles {
     }
 
     /// Resolve a ready owned path. First retained use starts the bounded OS-read grace period.
-    pub fn take(&self, handle: &str, retain: bool) -> Option<PathBuf> {
+    pub fn take(&self, handle: &FileDragHandle, retain: bool) -> Option<PathBuf> {
         let (path, generation) = {
             let mut inner = self.inner.lock().expect("drag files poisoned");
             if inner.disposed {
@@ -173,7 +173,7 @@ impl DragFiles {
     }
 
     /// Release unused preparations immediately; used exports have a bounded read grace period.
-    pub async fn release(&self, handle: &str) -> Result<()> {
+    pub async fn release(&self, handle: &FileDragHandle) -> Result<()> {
         let unused = {
             let inner = self.inner.lock().expect("drag files poisoned");
             inner.files.get(handle).is_some_and(|file| !file.used)
@@ -203,7 +203,7 @@ impl DragFiles {
         }
         let mut first_error = None;
         loop {
-            let handles: Vec<String> = {
+            let handles: Vec<FileDragHandle> = {
                 let inner = self.inner.lock().expect("drag files poisoned");
                 inner
                     .files
@@ -265,7 +265,7 @@ async fn write_drag_file(
             return Err(error);
         }
     };
-    let handle = dsh_prelude::uuid::Uuid::new_v4().to_string();
+    let handle = FileDragHandle(dsh_prelude::uuid::Uuid::new_v4().to_string());
     let path = directory.join(name);
     {
         inner.lock().expect("drag files poisoned").files.insert(
@@ -324,7 +324,7 @@ struct RemovalSnapshot {
 async fn remove_drag_file(
     inner: &Arc<Mutex<Inner>>,
     release_notify: &Arc<dsh_prelude::tokio::sync::Notify>,
-    handle: &str,
+    handle: &FileDragHandle,
     generation: Option<u64>,
 ) -> Result<()> {
     let snapshot = loop {

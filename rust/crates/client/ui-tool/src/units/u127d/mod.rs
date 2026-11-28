@@ -13,4 +13,8 @@ pub mod ask;
 pub mod plan;
 pub mod rows;
 pub mod terminal;
-pub mod view;
+
+// The deepened u127a implementation owns the native GPUI row renderer. The
+// additive fallback adapter in view.rs was written against the narrower u127b/c
+// row API, so it stays as migration evidence rather than compiling a duplicate
+// render surface.

@@ -72,7 +72,7 @@ fn shell_call_facts(name: &str, args: &serde_json::Map<String, Value>) -> Option
 /// Identify a background shell launch whose result acknowledges a job, not its exit.
 pub fn is_background_shell_call(block: &ToolCallBlock) -> bool {
     parsed_tool_call(block)
-        .and_then(|call| shell_call_facts(&call.name, &call.args))
+        .and_then(|call| shell_call_facts(&call.0, &call.1))
         .is_some_and(|facts| facts.background)
 }
 
@@ -85,7 +85,7 @@ pub fn is_settled_persistent_shell_call(block: &ToolCallBlock) -> bool {
         return false;
     }
     parsed_tool_call(block)
-        .and_then(|call| shell_call_facts(&call.name, &call.args))
+        .and_then(|call| shell_call_facts(&call.0, &call.1))
         .is_some_and(|facts| facts.persistent)
 }
 
@@ -160,7 +160,7 @@ pub fn is_spilled_shell_call(block: &ToolCallBlock) -> bool {
     let Some(parsed) = parsed_tool_call(block) else {
         return false;
     };
-    let Some(facts) = shell_call_facts(&parsed.name, &parsed.args) else {
+    let Some(facts) = shell_call_facts(&parsed.0, &parsed.1) else {
         return false;
     };
     if facts.background {
@@ -213,13 +213,13 @@ pub fn terminal_exit_label(
     t: &ConversationTranslate,
 ) -> Option<String> {
     let model = model?;
-    if model.background || !terminal_failed(model) {
+    if model.card.background == Some(true) || !terminal_failed(model) {
         return None;
     }
-    if let Some(signal) = &model.signal {
+    if let Some(signal) = &model.card.signal {
         return Some(tr(t, "terminal.signal", &[("signal", signal.clone())]));
     }
-    match model.exit_code {
+    match model.card.exit_code {
         Some(Some(code)) => Some(tr(t, "terminal.exitCode", &[("code", code.to_string())])),
         Some(None) => Some(tr(t, "terminal.noExitCode", &[])),
         None => None,

@@ -11,11 +11,11 @@ use std::collections::BTreeMap;
 use dsh_prelude::serde_json::{self, Value};
 
 use crate::units::u127a::{
-    DiffCardModel, ImageCardModel, ReadCardModel, SearchCardModel, TerminalCardModel, TodoBaseline,
-    ToolCallBlock, ToolDetailsModel, ToolRowFileTarget, ToolRowModel, ToolRowState, ToolRowVariant,
-    WebCardModel, diff_card_model, image_card_model, parsed_tool_call, read_call_line,
-    read_card_model, search_card_model, terminal_card_model, terminal_failed, todo_diff_model,
-    tool_row_model, web_card_model, web_fetch_href,
+    DiffCardModel, ImageCardModel, ReadCardModel, RunningPhase, SearchCardModel, TerminalCardModel,
+    TodoBaseline, ToolCallBlock, ToolDetailsModel, ToolRowFileTarget, ToolRowModel, ToolRowState,
+    ToolRowVariant, WebCardModelProps, diff_card_model, image_card_model, parsed_tool_call,
+    read_call_line, read_card_model, search_card_model, terminal_card_model, terminal_failed,
+    todo_diff_model, tool_row_model, web_card_model, web_fetch_href,
 };
 
 use super::ask::{
@@ -42,7 +42,7 @@ fn tr_args(t: &ConversationTranslate, key: &str, entries: &[(&str, String)]) -> 
 
 /// Rich card material carried by a specialized row. Variants are exactly the
 /// card seams of the TypeScript `ToolRow` props.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ToolCardMaterial {
     /// Terminal execution card.
     Terminal(TerminalCardModel),
@@ -53,7 +53,7 @@ pub enum ToolCardMaterial {
     /// Search/glob result.
     Search(SearchCardModel),
     /// Web search/fetch result.
-    Web(WebCardModel),
+    Web(WebCardModelProps),
     /// read_image attachments.
     Image(ImageCardModel),
     /// Compact details rows.
@@ -63,7 +63,7 @@ pub enum ToolCardMaterial {
 }
 
 /// Complete platform-neutral assembly consumed by a native row renderer.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ToolRowSpec {
     /// Base row derivation.
     pub model: ToolRowModel,
@@ -138,7 +138,7 @@ impl ToolRowSpec {
 
     fn with_default_title(mut self, t: &ConversationTranslate) -> Self {
         if self.title.is_empty() {
-            self.title = tr(t, self.model.title_key);
+            self.title = tr(t, &self.model.title_key);
         }
         self
     }
@@ -222,15 +222,21 @@ fn result_text_with_image_labels(
 ) -> String {
     let mut parts = Vec::new();
     for block in &result.content {
-        match block {
-            crate::units::u127a::ContentBlock::Text { text } => parts.push(text.clone()),
-            crate::units::u127a::ContentBlock::Image { attachment } => parts.push(
-                image_result_label(attachment, t)
-                    .unwrap_or_else(|| serde_json::to_string_pretty(block).unwrap_or_default()),
-            ),
-            crate::units::u127a::ContentBlock::Other(_) => {
-                parts.push(serde_json::to_string_pretty(block).unwrap_or_default())
+        if block.kind == "text" {
+            if let Some(text) = &block.text {
+                parts.push(text.clone());
             }
+        } else if block.kind == "image" {
+            let fallback = || serde_json::to_string_pretty(&block.to_value()).unwrap_or_default();
+            parts.push(
+                block
+                    .attachment
+                    .as_ref()
+                    .and_then(|attachment| image_result_label(attachment, t))
+                    .unwrap_or_else(fallback),
+            );
+        } else {
+            parts.push(serde_json::to_string_pretty(&block.to_value()).unwrap_or_default())
         }
     }
     if parts.is_empty()
@@ -256,7 +262,7 @@ pub fn generic_tool_row_spec(
     home: Option<&str>,
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
-    let mut model = tool_row_model(tool_name, block, cwd, home);
+    let mut model = tool_row_model(tool_name, block, cwd, home, None);
     if let ToolCallBlock::Result(result) = block {
         let output = result_text_with_image_labels(result, t);
         model.output = (!output.is_empty()).then_some(output);
@@ -321,107 +327,11 @@ fn tool_title_key(tool_name: &str) -> &'static str {
 const CONTENT_FIELDS: [&str; 3] = ["content", "old_string", "new_string"];
 const KILOBYTE: usize = 1024;
 
-fn skip_ws(bytes: &[u8], mut at: usize) -> usize {
-    while bytes.get(at).is_some_and(u8::is_ascii_whitespace) {
-        at += 1;
-    }
-    at
-}
-
-fn scan_json_string(bytes: &[u8], mut at: usize) -> Option<(String, usize)> {
-    if bytes.get(at) != Some(&b'\"') {
-        return None;
-    }
-    at += 1;
-    let mut raw = Vec::new();
-    while at < bytes.len() {
-        match bytes[at] {
-            b'\"' => return String::from_utf8(raw).ok().map(|key| (key, at + 1)),
-            b'\\' => {
-                // The fixed keys read by this row are plain ASCII. Keep escape
-                // bytes opaque while still honoring their quoting behavior.
-                at += 1;
-                if at >= bytes.len() {
-                    return None;
-                }
-                raw.push(bytes[at]);
-                at += 1;
-            }
-            byte => {
-                raw.push(byte);
-                at += 1;
-            }
-        }
-    }
-    None
-}
-
-fn scan_value_end(bytes: &[u8], mut at: usize) -> usize {
-    let mut depth = 0usize;
-    let mut in_string = false;
-    let mut escaped = false;
-    while at < bytes.len() {
-        let byte = bytes[at];
-        if in_string {
-            if escaped {
-                escaped = false;
-            } else if byte == b'\\' {
-                escaped = true;
-            } else if byte == b'\"' {
-                in_string = false;
-            }
-            at += 1;
-            continue;
-        }
-        match byte {
-            b'\"' => in_string = true,
-            b'{' | b'[' => depth += 1,
-            b'}' | b']' => {
-                if depth == 0 {
-                    return at;
-                }
-                depth -= 1;
-            }
-            b',' if depth == 0 => return at,
-            _ => {}
-        }
-        at += 1;
-    }
-    at
-}
-
 /// `PartialArguments.has(key)` for the lazy argument representation already
 /// ported in u127a: true once a string value opens or another value begins,
 /// even when later decoding proves the value invalid.
 fn args_has(args: &crate::units::u127a::ToolArgs, wanted: &str) -> bool {
-    let bytes = args.raw().as_bytes();
-    let mut at = skip_ws(bytes, 0);
-    if bytes.get(at) != Some(&b'{') {
-        return false;
-    }
-    at += 1;
-    loop {
-        at = skip_ws(bytes, at);
-        if bytes.get(at) == Some(&b'}') || at >= bytes.len() {
-            return false;
-        }
-        let Some((key, after_key)) = scan_json_string(bytes, at) else {
-            return false;
-        };
-        at = skip_ws(bytes, after_key);
-        if bytes.get(at) != Some(&b':') {
-            return false;
-        }
-        at = skip_ws(bytes, at + 1);
-        if at < bytes.len() && key == wanted {
-            return true;
-        }
-        at = scan_value_end(bytes, at);
-        match bytes.get(at) {
-            Some(b',') => at += 1,
-            _ => return false,
-        }
-    }
+    args.has(wanted)
 }
 
 fn utf16_len(text: &str) -> usize {
@@ -459,7 +369,7 @@ pub fn file_mutation_row_spec(
     home: Option<&str>,
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
-    let model = tool_row_model(tool_name, block, cwd, home);
+    let model = tool_row_model(tool_name, block, cwd, home, None);
     let mut spec = ToolRowSpec::from_model(
         model,
         tool_name,
@@ -491,13 +401,16 @@ pub fn search_row_spec(
     block: &ToolCallBlock,
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
-    let model = tool_row_model(tool_name, block, None, None);
-    let title_key = match tool_name {
-        "grep" => "tool.title.grep",
-        "glob" => "tool.title.glob",
-        _ => model.title_key,
-    };
-    let mut spec = ToolRowSpec::from_model(model, tool_name, "search-outline", tr(t, title_key), t);
+    let model = tool_row_model(tool_name, block, None, None, None);
+    let title = tr(
+        t,
+        match tool_name {
+            "grep" => "tool.title.grep",
+            "glob" => "tool.title.glob",
+            _ => model.title_key.as_str(),
+        },
+    );
+    let mut spec = ToolRowSpec::from_model(model, tool_name, "search-outline", title, t);
     spec.card = search_card_model(block).map(ToolCardMaterial::Search);
     spec
 }
@@ -541,18 +454,21 @@ pub fn web_row_spec(
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
     let href = web_fetch_href(block);
-    let model = tool_row_model(tool_name, block, None, None);
-    let title_key = match tool_name {
-        "web_search" => "tool.title.webSearch",
-        "web_fetch" => "tool.title.webFetch",
-        _ => model.title_key,
-    };
+    let model = tool_row_model(tool_name, block, None, None, None);
+    let title = tr(
+        t,
+        match tool_name {
+            "web_search" => "tool.title.webSearch",
+            "web_fetch" => "tool.title.webFetch",
+            _ => model.title_key.as_str(),
+        },
+    );
     let icon = if tool_name == "web_fetch" {
         "browse-outline"
     } else {
         "globe-outline"
     };
-    let mut spec = ToolRowSpec::from_model(model, tool_name, icon, tr(t, title_key), t);
+    let mut spec = ToolRowSpec::from_model(model, tool_name, icon, title, t);
     let code = match block {
         ToolCallBlock::Result(result) => result.error.as_ref().map(|error| error.code.as_str()),
         ToolCallBlock::Running(_) => None,
@@ -581,7 +497,7 @@ pub fn read_family_row_spec(
     file_path_line: Option<usize>,
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
-    let model = tool_row_model(tool_name, block, cwd, home);
+    let model = tool_row_model(tool_name, block, cwd, home, None);
     let mut spec = ToolRowSpec::from_model(
         model,
         tool_name,
@@ -726,9 +642,10 @@ fn extract_text_content(block: &ToolCallBlock) -> Option<String> {
     let text = result
         .content
         .iter()
-        .filter_map(|content| match content {
-            crate::units::u127a::ContentBlock::Text { text } => Some(text.as_str()),
-            _ => None,
+        .filter_map(|content| {
+            (content.kind == "text")
+                .then(|| content.text.as_deref())
+                .flatten()
         })
         .collect::<Vec<_>>()
         .join("\n");
@@ -744,7 +661,7 @@ pub fn office_row_spec(
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
     let (title_key, summary, path) = office_row_model(tool_name, block, cwd, home);
-    let row = tool_row_model(tool_name, block, cwd, home);
+    let row = tool_row_model(tool_name, block, cwd, home, None);
     let mut spec = ToolRowSpec::from_model(row, tool_name, "browse-outline", tr(t, title_key), t);
     spec.model.variant = ToolRowVariant::Read;
     spec.summary = summary;
@@ -820,18 +737,15 @@ pub fn todo_row_spec_from_history(
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
     let baseline = history.baseline(block.call_id());
-    let diff = todo_diff_model(
-        block,
-        baseline.as_ref(),
-        has_more,
-        &todo_detail_translate(t),
-    );
+    let detail_translate = |key: &str, args: &[(&str, String)]| {
+        let args = args
+            .iter()
+            .map(|(key, value)| ((*key).to_string(), value.clone()))
+            .collect::<BTreeMap<_, _>>();
+        t(key, &args)
+    };
+    let diff = todo_diff_model(block, baseline.as_ref(), has_more, &detail_translate);
     todo_row_spec(tool_name, block, diff, t)
-}
-
-fn todo_detail_translate(t: &ConversationTranslate) -> crate::units::u127a::DetailTranslate {
-    let t = t.clone();
-    std::rc::Rc::new(move |key, args| t(key, args))
 }
 
 /// Todo row assembly. The diff details/summary are supplied by the todo-history
@@ -842,7 +756,7 @@ pub fn todo_row_spec(
     diff: Option<(ToolDetailsModel, Option<String>)>,
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
-    let model = tool_row_model(tool_name, block, None, None);
+    let model = tool_row_model(tool_name, block, None, None, None);
     let summary = summarize_todo_args(model.body_raw.as_deref(), t).unwrap_or(RowSummary {
         text: model.summary.clone(),
         extra: 0,
@@ -913,7 +827,7 @@ pub fn subagent_summary(block: &ToolCallBlock) -> String {
             return description.lines().next().unwrap_or("").to_string();
         }
     }
-    if matches!(block, ToolCallBlock::Running(call) if call.preparing) {
+    if matches!(block, ToolCallBlock::Running(call) if call.phase == RunningPhase::Preparing) {
         return String::new();
     }
     block
@@ -969,7 +883,7 @@ pub fn details_row_spec(
     details: Option<ToolDetailsModel>,
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
-    let model = tool_row_model(tool_name, block, cwd, home);
+    let model = tool_row_model(tool_name, block, cwd, home, None);
     let task_summary =
         (tool_name == "subagent" || tool_name == "subagent_fork").then(|| subagent_summary(block));
     let details = match (details, &task_summary) {
@@ -979,11 +893,12 @@ pub fn details_row_spec(
         }
         (details, _) => details,
     };
+    let fallback_title_key = model.title_key.clone();
     let operation = (tool_name == "lsp")
         .then(|| parsed_tool_call(block))
         .flatten()
         .and_then(|call| {
-            call.args
+            call.1
                 .get("operation")
                 .and_then(Value::as_str)
                 .map(str::to_string)
@@ -999,14 +914,14 @@ pub fn details_row_spec(
         .unwrap_or_else(|| {
             if tool_name == "cordis_inspect" {
                 let has_query =
-                    parsed_tool_call(block).is_some_and(|call| call.args.contains_key("query"));
+                    parsed_tool_call(block).is_some_and(|call| call.1.contains_key("query"));
                 if has_query {
                     "tool.title.queryRuntime"
                 } else {
                     "tool.title.inspectProviders"
                 }
             } else {
-                model.title_key
+                fallback_title_key.as_str()
             }
         });
     let is_wait = tool_name == "wait_agent";
@@ -1140,7 +1055,7 @@ pub fn bash_row_model(
     session_cwd: Option<&str>,
     t: &ConversationTranslate,
 ) -> BashRowModel {
-    let model = tool_row_model(tool_name, block, None, None);
+    let model = tool_row_model(tool_name, block, None, None, None);
     let terminal_model = if is_spilled_shell_call(block) {
         None
     } else {
@@ -1215,7 +1130,7 @@ pub fn ask_row_spec(
     projection: &AskQuestionProjectionSnapshot,
     t: &ConversationTranslate,
 ) -> ToolRowSpec {
-    let base = tool_row_model(tool_name, block, None, None);
+    let base = tool_row_model(tool_name, block, None, None, None);
     let ask = ask_question_row_model(call_id, tool_name, block, projection, t);
     let mut spec = ToolRowSpec::from_model(
         base,
