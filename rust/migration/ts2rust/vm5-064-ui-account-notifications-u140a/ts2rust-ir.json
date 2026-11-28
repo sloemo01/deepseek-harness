@@ -1,0 +1,1412 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:53:45.976Z",
+  "fileCount": 9,
+  "files": [
+    {
+      "path": "packages/client/ui-account-notifications/src/client/AccountNotifications.tsx",
+      "bytes": 8623,
+      "lines": 176,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "CSSProperties",
+                "local": "CSSProperties"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconCloseOutlineRegular",
+                "local": "IconCloseOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings-account/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./notification-controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountNotice",
+                "local": "AccountNotice"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NotificationKey",
+                "local": "NotificationKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./AccountNotifications.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./notice-transition.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dismissNotice",
+                "local": "dismissNotice"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "AccountNotificationsInjected",
+        "AccountNotificationsProps",
+        "AccountNotifications",
+        "AccountNoticeStack"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AccountNotificationsInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface AccountNotificationsInjected {\n  hooks: { notices: HostObservable<readonly AccountNotice[]> }\n  /** @param id - notification that completed a displayed frame. */\n  shown: (id: AccountNotice['id']) => void\n  /** @param id - foreground notification whose non-dismiss action was clicked. */\n  ctaClicked: (id: AccountNotice['id']) => void\n  /** @param id - notification explicitly closed by the user. */\n  dismiss: (id: AccountNotice['id']) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{ notices: HostObservable<readonly AccountNotice[]> }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shown",
+              "modifiers": [],
+              "type": "(id: AccountNotice['id']) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ctaClicked",
+              "modifiers": [],
+              "type": "(id: AccountNotice['id']) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dismiss",
+              "modifiers": [],
+              "type": "(id: AccountNotice['id']) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AccountNotificationsProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type AccountNotificationsProps = PropsRuntime<'settings.launcher.notifications'>\n  & InjectFace<AccountNotificationsInjected> & PropsLocale<'account.notifications'>",
+          "aliasType": "PropsRuntime<'settings.launcher.notifications'>\n  & InjectFace<AccountNotificationsInjected> & PropsLocale<'account.notifications'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "AccountNotifications",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function AccountNotifications({ active, openAccount, useNotices, shown, ctaClicked, dismiss, t }: AccountNotificationsProps) {\n  const notices = useNotices(value => value)\n  return active && <AccountNoticeStack notices={notices} closeLabel={t('close')}\n    onOpenAccount={openAccount} onShown={shown} onCtaClicked={ctaClicked} onDismiss={dismiss} />\n}",
+          "params": [
+            {
+              "name": "{ active, openAccount, useNotices, shown, ctaClicked, dismiss, t }",
+              "type": "AccountNotificationsProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const notices = useNotices(value => value)\n  return active && <AccountNoticeStack notices={notices} closeLabel={t('close')}\n    onOpenAccount={openAccount} onShown={shown} onCtaClicked={ctaClicked} onDismiss={dismiss} />\n}",
+          "async": false
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap { 'account.notifications': NotificationKey }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap { 'account.notifications': NotificationKey }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertNever",
+          "exported": false,
+          "modifiers": [],
+          "text": "function assertNever(_value: never): never {\n  throw new Error('unsupported account notification target')\n}",
+          "params": [
+            {
+              "name": "_value",
+              "type": "never",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new Error('unsupported account notification target')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "live",
+          "exported": false,
+          "modifiers": [],
+          "text": "function live(displayUntil: string | null): boolean {\n  if (displayUntil === null) return true\n  const expires = Date.parse(displayUntil)\n  // An unparsable timestamp is not evidence of expiry, so the notice still shows.\n  return Number.isNaN(expires) || expires > Date.now()\n}",
+          "params": [
+            {
+              "name": "displayUntil",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (displayUntil === null) return true\n  const expires = Date.parse(displayUntil)\n  // An unparsable timestamp is not evidence of expiry, so the notice still shows.\n  return Number.isNaN(expires) || expires > Date.now()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "afterPaint",
+          "exported": false,
+          "modifiers": [],
+          "text": "function afterPaint(run: () => void): () => void {\n  if (typeof requestAnimationFrame !== 'function') {\n    // Without a frame clock, the following task is the best available paint boundary.\n    const timer = setTimeout(run, 0)\n    return () => { clearTimeout(timer) }\n  }\n  let cancelled = false\n  let timer: ReturnType<typeof setTimeout> | undefined\n  const frame = requestAnimationFrame(() => {\n    // The frame callback runs before its paint; the following task runs after it.\n    timer = setTimeout(() => {\n      if (!cancelled) run()\n    }, 0)\n  })\n  return () => {\n    cancelled = true\n    cancelAnimationFrame(frame)\n    if (timer !== undefined) clearTimeout(timer)\n  }\n}",
+          "params": [
+            {
+              "name": "run",
+              "type": "() => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => void",
+          "body": "{\n  if (typeof requestAnimationFrame !== 'function') {\n    // Without a frame clock, the following task is the best available paint boundary.\n    const timer = setTimeout(run, 0)\n    return () => { clearTimeout(timer) }\n  }\n  let cancelled = false\n  let timer: ReturnType<typeof setTimeout> | undefined\n  const frame = requestAnimationFrame(() => {\n    // The frame callback runs before its paint; the following task runs after it.\n    timer = setTimeout(() => {\n      if (!cancelled) run()\n    }, 0)\n  })\n  return () => {\n    cancelled = true\n    cancelAnimationFrame(frame)\n    if (timer !== undefined) clearTimeout(timer)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "AccountNoticeStack",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function AccountNoticeStack({ notices, closeLabel, onShown, onCtaClicked, onDismiss, onOpenAccount }: {\n  notices: readonly AccountNotice[]\n  closeLabel: string\n  /** Open the account settings route while retaining the notification. */\n  onOpenAccount: () => void\n  /** Called after the foreground card has passed a visible presented frame. */\n  onShown: (id: AccountNotice['id']) => void\n  /** Called when the user clicks any non-dismiss action on the foreground card. */\n  onCtaClicked: (id: AccountNotice['id']) => void\n  /** Called when the user closes the foreground card. */\n  onDismiss: (id: AccountNotice['id']) => void\n}) {\n  const liveNotices = notices.filter(notice => live(notice.displayUntil))\n  return <div className={css.stack}>\n    {liveNotices.map((notice, depth) => <NoticeCard key={notice.id} notice={notice} depth={depth}\n      closeLabel={closeLabel}\n      onShown={onShown} onCtaClicked={onCtaClicked} onDismiss={onDismiss} onOpenAccount={onOpenAccount} />)}\n  </div>\n}",
+          "params": [
+            {
+              "name": "{ notices, closeLabel, onShown, onCtaClicked, onDismiss, onOpenAccount }",
+              "type": "{\n  notices: readonly AccountNotice[]\n  closeLabel: string\n  /** Open the account settings route while retaining the notification. */\n  onOpenAccount: () => void\n  /** Called after the foreground card has passed a visible presented frame. */\n  onShown: (id: AccountNotice['id']) => void\n  /** Called when the user clicks any non-dismiss action on the foreground card. */\n  onCtaClicked: (id: AccountNotice['id']) => void\n  /** Called when the user closes the foreground card. */\n  onDismiss: (id: AccountNotice['id']) => void\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const liveNotices = notices.filter(notice => live(notice.displayUntil))\n  return <div className={css.stack}>\n    {liveNotices.map((notice, depth) => <NoticeCard key={notice.id} notice={notice} depth={depth}\n      closeLabel={closeLabel}\n      onShown={onShown} onCtaClicked={onCtaClicked} onDismiss={onDismiss} onOpenAccount={onOpenAccount} />)}\n  </div>\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "NoticeCard",
+          "exported": false,
+          "modifiers": [],
+          "text": "function NoticeCard({ notice, depth, closeLabel, onShown, onCtaClicked, onDismiss, onOpenAccount }: {\n  notice: AccountNotice\n  depth: number\n  closeLabel: string\n  onOpenAccount: () => void\n  onShown: (id: AccountNotice['id']) => void\n  onCtaClicked: (id: AccountNotice['id']) => void\n  onDismiss: (id: AccountNotice['id']) => void\n}) {\n  const foreground = depth === 0\n  const card = useRef<HTMLElement>(null)\n  const reported = useRef(false)\n  const actionSlots = new Map<string, number>()\n  useEffect(() => {\n    if (!foreground || reported.current || !live(notice.displayUntil)) return\n    const element = card.current\n    /* v8 ignore next -- React attaches the card ref before running this effect. */\n    if (element === null) return\n    let intersecting = false\n    let cancel: (() => void) | undefined\n    const visible = () => intersecting && document.visibilityState !== 'hidden' && !element.closest('[hidden], [inert]')\n    const attempt = () => {\n      if (reported.current || cancel !== undefined || !live(notice.displayUntil)) return\n      if (!visible()) return\n      cancel = afterPaint(() => {\n        cancel = undefined\n        if (reported.current || !visible() || !live(notice.displayUntil)) return\n        reported.current = true\n        onShown(notice.id)\n      })\n    }\n    const observer = new IntersectionObserver((entries) => {\n      for (const entry of entries) {\n        intersecting = entry.isIntersecting\n        attempt()\n      }\n    })\n    observer.observe(element)\n    document.addEventListener('visibilitychange', attempt)\n    return () => {\n      observer.disconnect()\n      document.removeEventListener('visibilitychange', attempt)\n      cancel?.()\n    }\n  }, [foreground, notice.id, notice.displayUntil, onShown])\n  return <aside ref={card} className={css.card} data-front={foreground} aria-hidden={!foreground}\n    style={{ '--notice-depth': depth, '--notice-scale': Math.pow(252 / 260, depth) } as CSSProperties}>\n    <div role=\"status\" className={css.copy}>\n      <div className={css.title}><span className={css.icon} aria-hidden=\"true\">\n        <svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"none\">\n          <path d=\"M3.6355 6.93969C3.6355 4.8398 5.33779 3.1375 7.43768 3.1375C9.53757 3.1375 11.23987 4.8398 11.23987 6.93968V11.363H3.6355V6.93969Z\" fill=\"currentColor\" fillOpacity=\"0.2\" stroke=\"currentColor\" strokeWidth=\"0.875\" />\n          <path d=\"M1.641 11.3645H12.36M5.053 13.3095H8.9479M7.4375 4.27422V2.70137912\" stroke=\"currentColor\" strokeWidth=\"0.875\" />\n        </svg>\n      </span><span>{notice.title}</span></div>\n      <p>{notice.body}</p>\n    </div>\n    {notice.actions.length > 0 && <div className={css.actions}>\n      {notice.actions.map((action) => {\n        const target = JSON.stringify(action.target)\n        const occurrence = actionSlots.get(target) ?? 0\n        actionSlots.set(target, occurrence + 1)\n        return <Button key={`${target}:${occurrence}`} size=\"sm\" className={css.action}\n          variant={action.style === 'primary' ? 'primary' : 'outline'} tabIndex={foreground ? undefined : -1}\n          onClick={(event) => {\n            if (action.target.type !== 'dismiss') onCtaClicked(notice.id)\n            switch (action.target.type) {\n              case 'app_route': onOpenAccount(); break\n              case 'dismiss': dismissNotice(event.currentTarget.closest('aside') as HTMLElement, () => { onDismiss(notice.id) }); break\n              /* v8 ignore next -- the Host validates both supported target variants */\n              default: assertNever(action.target)\n            }\n          }}>{action.label}</Button>\n      })}\n    </div>}\n    <button type=\"button\" tabIndex={foreground ? undefined : -1} className={css.close} aria-label={closeLabel} onClick={(event) => { dismissNotice(event.currentTarget.parentElement as HTMLElement, () => { onDismiss(notice.id) }) }}><IconCloseOutlineRegular size={10} /></button>\n  </aside>\n}",
+          "params": [
+            {
+              "name": "{ notice, depth, closeLabel, onShown, onCtaClicked, onDismiss, onOpenAccount }",
+              "type": "{\n  notice: AccountNotice\n  depth: number\n  closeLabel: string\n  onOpenAccount: () => void\n  onShown: (id: AccountNotice['id']) => void\n  onCtaClicked: (id: AccountNotice['id']) => void\n  onDismiss: (id: AccountNotice['id']) => void\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const foreground = depth === 0\n  const card = useRef<HTMLElement>(null)\n  const reported = useRef(false)\n  const actionSlots = new Map<string, number>()\n  useEffect(() => {\n    if (!foreground || reported.current || !live(notice.displayUntil)) return\n    const element = card.current\n    /* v8 ignore next -- React attaches the card ref before running this effect. */\n    if (element === null) return\n    let intersecting = false\n    let cancel: (() => void) | undefined\n    const visible = () => intersecting && document.visibilityState !== 'hidden' && !element.closest('[hidden], [inert]')\n    const attempt = () => {\n      if (reported.current || cancel !== undefined || !live(notice.displayUntil)) return\n      if (!visible()) return\n      cancel = afterPaint(() => {\n        cancel = undefined\n        if (reported.current || !visible() || !live(notice.displayUntil)) return\n        reported.current = true\n        onShown(notice.id)\n      })\n    }\n    const observer = new IntersectionObserver((entries) => {\n      for (const entry of entries) {\n        intersecting = entry.isIntersecting\n        attempt()\n      }\n    })\n    observer.observe(element)\n    document.addEventListener('visibilitychange', attempt)\n    return () => {\n      observer.disconnect()\n      document.removeEventListener('visibilitychange', attempt)\n      cancel?.()\n    }\n  }, [foreground, notice.id, notice.displayUntil, onShown])\n  return <aside ref={card} className={css.card} data-front={foreground} aria-hidden={!foreground}\n    style={{ '--notice-depth': depth, '--notice-scale': Math.pow(252 / 260, depth) } as CSSProperties}>\n    <div role=\"status\" className={css.copy}>\n      <div className={css.title}><span className={css.icon} aria-hidden=\"true\">\n        <svg width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" fill=\"none\">\n          <path d=\"M3.6355 6.93969C3.6355 4.8398 5.33779 3.1375 7.43768 3.1375C9.53757 3.1375 11.23987 4.8398 11.23987 6.93968V11.363H3.6355V6.93969Z\" fill=\"currentColor\" fillOpacity=\"0.2\" stroke=\"currentColor\" strokeWidth=\"0.875\" />\n          <path d=\"M1.641 11.3645H12.36M5.053 13.3095H8.9479M7.4375 4.27422V2.70137912\" stroke=\"currentColor\" strokeWidth=\"0.875\" />\n        </svg>\n      </span><span>{notice.title}</span></div>\n      <p>{notice.body}</p>\n    </div>\n    {notice.actions.length > 0 && <div className={css.actions}>\n      {notice.actions.map((action) => {\n        const target = JSON.stringify(action.target)\n        const occurrence = actionSlots.get(target) ?? 0\n        actionSlots.set(target, occurrence + 1)\n        return <Button key={`${target}:${occurrence}`} size=\"sm\" className={css.action}\n          variant={action.style === 'primary' ? 'primary' : 'outline'} tabIndex={foreground ? undefined : -1}\n          onClick={(event) => {\n            if (action.target.type !== 'dismiss') onCtaClicked(notice.id)\n            switch (action.target.type) {\n              case 'app_route': onOpenAccount(); break\n              case 'dismiss': dismissNotice(event.currentTarget.closest('aside') as HTMLElement, () => { onDismiss(notice.id) }); break\n              /* v8 ignore next -- the Host validates both supported target variants */\n              default: assertNever(action.target)\n            }\n          }}>{action.label}</Button>\n      })}\n    </div>}\n    <button type=\"button\" tabIndex={foreground ? undefined : -1} className={css.close} aria-label={closeLabel} onClick={(event) => { dismissNotice(event.currentTarget.parentElement as HTMLElement, () => { onDismiss(notice.id) }) }}><IconCloseOutlineRegular size={10} /></button>\n  </aside>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "AccountNoticeStack",
+          "props": {
+            "notices": "{notices}",
+            "closeLabel": "{t('close')}",
+            "onOpenAccount": "{openAccount}",
+            "onShown": "{shown}",
+            "onCtaClicked": "{ctaClicked}",
+            "onDismiss": "{dismiss}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.stack}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "liveNotices.map((notice, depth) => <NoticeCard key={notice.id} notice={notice} depth={depth}\n      closeLabel={closeLabel}\n      onShown={onShown} onCtaClicked={onCtaClicked} onDismiss={onDismiss} onOpenAccount={onOpenAccount} />)"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "aside",
+          "props": {
+            "ref": "{card}",
+            "className": "{css.card}",
+            "data-front": "{foreground}",
+            "aria-hidden": "{!foreground}",
+            "style": "{{ '--notice-depth': depth, '--notice-scale': Math.pow(252 / 260, depth) } as CSSProperties}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "role": "\"status\"",
+                "className": "{css.copy}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.title}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.icon}",
+                        "aria-hidden": "\"true\""
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "svg",
+                          "props": {
+                            "width": "\"14\"",
+                            "height": "\"14\"",
+                            "viewBox": "\"0 0 14 14\"",
+                            "fill": "\"none\""
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "path",
+                              "props": {
+                                "d": "\"M3.6355 6.93969C3.6355 4.8398 5.33779 3.1375 7.43768 3.1375C9.53757 3.1375 11.23987 4.8398 11.23987 6.93968V11.363H3.6355V6.93969Z\"",
+                                "fill": "\"currentColor\"",
+                                "fillOpacity": "\"0.2\"",
+                                "stroke": "\"currentColor\"",
+                                "strokeWidth": "\"0.875\""
+                              },
+                              "children": []
+                            },
+                            {
+                              "type": "element",
+                              "tag": "path",
+                              "props": {
+                                "d": "\"M1.641 11.3645H12.36M5.053 13.3095H8.9479M7.4375 4.27422V2.70137912\"",
+                                "stroke": "\"currentColor\"",
+                                "strokeWidth": "\"0.875\""
+                              },
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "notice.title"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "p",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "notice.body"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "notice.actions.length > 0 && <div className={css.actions}>\n      {notice.actions.map((action) => {\n        const target = JSON.stringify(action.target)\n        const occurrence = actionSlots.get(target) ?? 0\n        actionSlots.set(target, occurrence + 1)\n        return <Button key={`${target}:${occurrence}`} size=\"sm\" className={css.action}\n          variant={action.style === 'primary' ? 'primary' : 'outline'} tabIndex={foreground ? undefined : -1}\n          onClick={(event) => {\n            if (action.target.type !== 'dismiss') onCtaClicked(notice.id)\n            switch (action.target.type) {\n              case 'app_route': onOpenAccount(); break\n              case 'dismiss': dismissNotice(event.currentTarget.closest('aside') as HTMLElement, () => { onDismiss(notice.id) }); break\n              /* v8 ignore next -- the Host validates both supported target variants */\n              default: assertNever(action.target)\n            }\n          }}>{action.label}</Button>\n      })}\n    </div>"
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "tabIndex": "{foreground ? undefined : -1}",
+                "className": "{css.close}",
+                "aria-label": "{closeLabel}",
+                "onClick": "{(event) => { dismissNotice(event.currentTarget.parentElement as HTMLElement, () => { onDismiss(notice.id) }) }}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "IconCloseOutlineRegular",
+                  "props": {
+                    "size": "{10}"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/client/index.ts",
+      "bytes": 3981,
+      "lines": 74,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings-account/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountUiState",
+                "local": "AccountUiState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-config/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SyncedConfig",
+                "local": "SyncedConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountNotificationsConfig",
+                "local": "AccountNotificationsConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./AccountNotifications.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountNotifications",
+                "local": "AccountNotifications"
+              },
+              {
+                "imported": "AccountNotificationsInjected",
+                "local": "AccountNotificationsInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./notification-controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createNotificationController",
+                "local": "createNotificationController"
+              },
+              {
+                "imported": "AccountNotice",
+                "local": "AccountNotice"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { AccountNotificationsInjected, AccountNotificationsProps } from './AccountNotifications.tsx'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ABSENT_POLL_INTERVAL_MS = 600_000",
+          "variables": [
+            {
+              "name": "ABSENT_POLL_INTERVAL_MS",
+              "type": null,
+              "initializer": "600_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['slots', 'locale', 'remote', 'remote.account', 'accountUi']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'remote', 'remote.account', 'accountUi']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: SyncedConfig<AccountNotificationsConfig>): void {\n  ctx.effect(() => ctx.locale.register('account.notifications', { en, zh, ja, es, fr, de, ru, pt }), 'notifications: dictionaries')\n  let snapshot: readonly AccountNotice[] = []\n  const listeners = new Set<() => void>()\n  const controller = createNotificationController({\n    locale: ctx.locale.getSnapshot().active,\n    pollIntervalMs: () => config.notificationPollIntervalMs.get() ?? ABSENT_POLL_INTERVAL_MS,\n    read: async (locale) => {\n      const result = await ctx.remote.account.getNotifications(ctx.accountUi.clientMetadata(locale))\n      if (!result.ok) throw new Error('account notification read failed')\n      return result.value\n    },\n    readContent: async (id, locale) => {\n      const result = await ctx.remote.account.getNotificationContent(id, ctx.accountUi.clientMetadata(locale))\n      if (!result.ok) throw new Error('account notification content read failed')\n      return result.value\n    },\n    reportEvent: async (id, event) => {\n      const result = await ctx.remote.account.reportNotificationEvent(id, event,\n        ctx.accountUi.clientMetadata(ctx.locale.getSnapshot().active))\n      if (!result.ok) throw new Error('account notification event report failed')\n      return result.value\n    },\n    publish: (notices) => { snapshot = notices; for (const listener of listeners) listener() },\n  })\n  const update = (state: AccountUiState, reset: boolean): void => {\n    const signedIn = state.view?.status === 'credential-stored' && !state.failed\n    if (reset || !signedIn) controller.end()\n    if (signedIn && reset) controller.begin()\n  }\n  ctx.effect(() => () => { controller.end() }, 'notifications: account lifetime')\n  ctx.on('account-ui/change', update)\n  ctx.on('account-ui/refresh', () => controller.refresh())\n  ctx.on('locale/change', (state) => { void controller.setLocale(state.active) })\n  update(ctx.accountUi.getSnapshot(), true)\n  const state = {\n    getSnapshot: () => snapshot,\n    subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },\n  }\n  const injected: AccountNotificationsInjected = {\n    hooks: { notices: state },\n    shown: (id) => { controller.shown(id) },\n    ctaClicked: (id) => { controller.ctaClicked(id) },\n    dismiss: (id) => { controller.dismiss(id) },\n  }\n  ctx.slots.inject('settings.launcher.notifications', () => ctx.slots.register({\n    name: 'settings.launcher.notifications', locale: 'account.notifications',\n    inject: () => injected,\n  }, AccountNotifications))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "SyncedConfig<AccountNotificationsConfig>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => ctx.locale.register('account.notifications', { en, zh, ja, es, fr, de, ru, pt }), 'notifications: dictionaries')\n  let snapshot: readonly AccountNotice[] = []\n  const listeners = new Set<() => void>()\n  const controller = createNotificationController({\n    locale: ctx.locale.getSnapshot().active,\n    pollIntervalMs: () => config.notificationPollIntervalMs.get() ?? ABSENT_POLL_INTERVAL_MS,\n    read: async (locale) => {\n      const result = await ctx.remote.account.getNotifications(ctx.accountUi.clientMetadata(locale))\n      if (!result.ok) throw new Error('account notification read failed')\n      return result.value\n    },\n    readContent: async (id, locale) => {\n      const result = await ctx.remote.account.getNotificationContent(id, ctx.accountUi.clientMetadata(locale))\n      if (!result.ok) throw new Error('account notification content read failed')\n      return result.value\n    },\n    reportEvent: async (id, event) => {\n      const result = await ctx.remote.account.reportNotificationEvent(id, event,\n        ctx.accountUi.clientMetadata(ctx.locale.getSnapshot().active))\n      if (!result.ok) throw new Error('account notification event report failed')\n      return result.value\n    },\n    publish: (notices) => { snapshot = notices; for (const listener of listeners) listener() },\n  })\n  const update = (state: AccountUiState, reset: boolean): void => {\n    const signedIn = state.view?.status === 'credential-stored' && !state.failed\n    if (reset || !signedIn) controller.end()\n    if (signedIn && reset) controller.begin()\n  }\n  ctx.effect(() => () => { controller.end() }, 'notifications: account lifetime')\n  ctx.on('account-ui/change', update)\n  ctx.on('account-ui/refresh', () => controller.refresh())\n  ctx.on('locale/change', (state) => { void controller.setLocale(state.active) })\n  update(ctx.accountUi.getSnapshot(), true)\n  const state = {\n    getSnapshot: () => snapshot,\n    subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },\n  }\n  const injected: AccountNotificationsInjected = {\n    hooks: { notices: state },\n    shown: (id) => { controller.shown(id) },\n    ctaClicked: (id) => { controller.ctaClicked(id) },\n    dismiss: (id) => { controller.dismiss(id) },\n  }\n  ctx.slots.inject('settings.launcher.notifications', () => ctx.slots.register({\n    name: 'settings.launcher.notifications', locale: 'account.notifications',\n    inject: () => injected,\n  }, AccountNotifications))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/client/locales.ts",
+      "bytes": 776,
+      "lines": 19,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "NotificationKey"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en = { close: 'Close' }",
+          "variables": [
+            {
+              "name": "en",
+              "type": null,
+              "initializer": "{ close: 'Close' }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh = { close: '关闭' }",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{ close: '关闭' }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja = { close: '閉じる' }",
+          "variables": [
+            {
+              "name": "ja",
+              "type": null,
+              "initializer": "{ close: '閉じる' }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es = { close: 'Cerrar' }",
+          "variables": [
+            {
+              "name": "es",
+              "type": null,
+              "initializer": "{ close: 'Cerrar' }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr = { close: 'Fermer' }",
+          "variables": [
+            {
+              "name": "fr",
+              "type": null,
+              "initializer": "{ close: 'Fermer' }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de = { close: 'Schließen' }",
+          "variables": [
+            {
+              "name": "de",
+              "type": null,
+              "initializer": "{ close: 'Schließen' }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru = { close: 'Закрыть' }",
+          "variables": [
+            {
+              "name": "ru",
+              "type": null,
+              "initializer": "{ close: 'Закрыть' }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt = { close: 'Fechar' }",
+          "variables": [
+            {
+              "name": "pt",
+              "type": null,
+              "initializer": "{ close: 'Fechar' }"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "NotificationKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type NotificationKey = keyof typeof en",
+          "aliasType": "keyof typeof en"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/client/notice-transition.ts",
+      "bytes": 1509,
+      "lines": 35,
+      "imports": [
+        {
+          "module": "react-dom",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "flushSync",
+                "local": "flushSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "dismissNotice"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "dismissNotice",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function dismissNotice(card: HTMLElement, dismiss: () => void): void {\n  if (typeof card.animate !== 'function' || getComputedStyle(card).transitionDuration === '0s') {\n    dismiss()\n    return\n  }\n  const stack = card.parentElement as HTMLElement\n  const before = [...stack.querySelectorAll<HTMLElement>('aside')]\n    .map(element => ({ element, rect: element.getBoundingClientRect() }))\n  for (const { element } of before) {\n    for (const animation of element.getAnimations()) animation.cancel()\n    element.style.transition = 'none'\n  }\n  flushSync(dismiss)\n  for (const { element, rect } of before) {\n    if (!element.isConnected) continue\n    const transform = getComputedStyle(element).transform\n    element.style.transform = 'none'\n    const next = element.getBoundingClientRect()\n    element.style.transform = ''\n    element.animate([\n      { transform: `translate(${rect.x + rect.width / 2 - next.x - next.width / 2}px, ${rect.y - next.y}px) scale(${rect.width / next.width}, ${rect.height / next.height})` },\n      { transform },\n    ], { duration: 250, easing: 'ease-out' })\n    element.style.transition = ''\n  }\n}",
+          "params": [
+            {
+              "name": "card",
+              "type": "HTMLElement",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "dismiss",
+              "type": "() => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (typeof card.animate !== 'function' || getComputedStyle(card).transitionDuration === '0s') {\n    dismiss()\n    return\n  }\n  const stack = card.parentElement as HTMLElement\n  const before = [...stack.querySelectorAll<HTMLElement>('aside')]\n    .map(element => ({ element, rect: element.getBoundingClientRect() }))\n  for (const { element } of before) {\n    for (const animation of element.getAnimations()) animation.cancel()\n    element.style.transition = 'none'\n  }\n  flushSync(dismiss)\n  for (const { element, rect } of before) {\n    if (!element.isConnected) continue\n    const transform = getComputedStyle(element).transform\n    element.style.transform = 'none'\n    const next = element.getBoundingClientRect()\n    element.style.transform = ''\n    element.animate([\n      { transform: `translate(${rect.x + rect.width / 2 - next.x - next.width / 2}px, ${rect.y - next.y}px) scale(${rect.width / next.width}, ${rect.height / next.height})` },\n      { transform },\n    ], { duration: 250, easing: 'ease-out' })\n    element.style.transition = ''\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/client/notification-controller.ts",
+      "bytes": 11471,
+      "lines": 250,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-deepseek-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountNotification",
+                "local": "AccountNotification"
+              },
+              {
+                "imported": "AccountNotificationBatch",
+                "local": "AccountNotificationBatch"
+              },
+              {
+                "imported": "AccountNotificationEvent",
+                "local": "AccountNotificationEvent"
+              },
+              {
+                "imported": "AccountNotificationId",
+                "local": "AccountNotificationId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "AccountNotice",
+        "NotificationControllerOptions",
+        "NotificationController",
+        "createNotificationController"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AccountNotice",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type AccountNotice = AccountNotification",
+          "aliasType": "AccountNotification"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NotificationControllerOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface NotificationControllerOptions {\n  /** @returns the current initial delay in milliseconds; called whenever a poll schedules a read before any server-provided delay. */\n  readonly pollIntervalMs: () => number\n  /** UI language in effect when the controller starts. */\n  readonly locale: string\n  /** Read the signed-in account's unconsumed notifications. @returns the batch, or null when no account is signed in. */\n  read: (locale: string) => Promise<AccountNotificationBatch | null>\n  /**\n   * Query localized content for an existing card without changing consumption.\n   * @param id - notification requested by stable identity.\n   * @param locale - language captured for this request.\n   * @returns content, or null when the account changed; failures reject.\n   */\n  readContent: (id: AccountNotificationId, locale: string) => Promise<AccountNotification | null>\n  /**\n   * Report one notification interaction.\n   * @param id - notification the user interacted with.\n   * @param event - displayed frame, business-action click, or explicit dismissal.\n   * @returns false when the account changed or signed out; a protocol failure rejects.\n   */\n  reportEvent: (id: AccountNotificationId, event: AccountNotificationEvent) => Promise<boolean>\n  /** @param notices - notices in front-to-back order; empty when none are shown. */\n  publish: (notices: readonly AccountNotice[]) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "pollIntervalMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "locale",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "read",
+              "modifiers": [],
+              "type": "(locale: string) => Promise<AccountNotificationBatch | null>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "readContent",
+              "modifiers": [],
+              "type": "(id: AccountNotificationId, locale: string) => Promise<AccountNotification | null>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reportEvent",
+              "modifiers": [],
+              "type": "(id: AccountNotificationId, event: AccountNotificationEvent) => Promise<boolean>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "publish",
+              "modifiers": [],
+              "type": "(notices: readonly AccountNotice[]) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NotificationController",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface NotificationController {\n  /**\n   * Start the signed-in lifecycle and restart polling with an immediate read.\n   * Re-entry retains cards; the caller ends the lifecycle on credential or connection changes.\n   */\n  begin(): void\n  /** Stop the lifecycle, drop the displayed notice, and ignore late event failures. */\n  end(): void\n  /**\n   * Restart polling with an immediate read, retaining cards.\n   * @returns after the immediate read settles, without waiting for later polls.\n   */\n  refresh(): Promise<void>\n  /**\n   * Refresh current cards in a new UI language, retaining order and consumption.\n   * @param locale - active UI language; an unchanged value issues no request.\n   * @returns after content requests settle; failures retain the previous content.\n   */\n  setLocale(locale: string): Promise<void>\n  /** @param id - notice whose card passed a presented frame while visible. */\n  shown(id: AccountNotificationId): void\n  /** @param id - foreground notice whose non-dismiss action was clicked; reports without removing the card. */\n  ctaClicked(id: AccountNotificationId): void\n  /** @param id - foreground notice the user explicitly closed; reports only a dismissed event. */\n  dismiss(id: AccountNotificationId): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "begin",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "end",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "refresh",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "setLocale",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "shown",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "ctaClicked",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dismiss",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NotificationPoll",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface NotificationPoll {\n  /** Delay from the latest successful server response; absent until one arrives. */\n  intervalMs?: number\n  timer?: ReturnType<typeof setTimeout>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "intervalMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timer",
+              "modifiers": [],
+              "type": "ReturnType<typeof setTimeout>",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "expired",
+          "exported": false,
+          "modifiers": [],
+          "text": "function expired(displayUntil: string | null, at: number): boolean {\n  if (displayUntil === null) return false\n  const expires = Date.parse(displayUntil)\n  // An unparsable timestamp is not evidence of expiry, so the notice still shows.\n  return !Number.isNaN(expires) && expires <= at\n}",
+          "params": [
+            {
+              "name": "displayUntil",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "at",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (displayUntil === null) return false\n  const expires = Date.parse(displayUntil)\n  // An unparsable timestamp is not evidence of expiry, so the notice still shows.\n  return !Number.isNaN(expires) && expires <= at\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createNotificationController",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createNotificationController(options: NotificationControllerOptions): NotificationController {\n  let scope: object | undefined\n  let locale = options.locale\n  let contentGeneration = 0\n  /** Notice currently published to the sidebar, including the expiration checked at display time. */\n  let current: readonly AccountNotice[] = []\n  let poll: NotificationPoll | undefined\n  /** Notifications the card on screen already reported, so one mount cannot report display twice. */\n  const reported = new Set<AccountNotificationId>()\n  const setCurrent = (notices: readonly AccountNotice[]): void => {\n    if (notices.length === current.length && notices.every((notice, index) => {\n      return JSON.stringify(notice) === JSON.stringify(current[index])\n    })) return\n    const retained = new Set(notices.map(notice => notice.id))\n    for (const id of reported) if (!retained.has(id)) reported.delete(id)\n    current = notices\n    options.publish(notices)\n  }\n  /**\n   * Keep a presented foreground card until dismissal or expiration, refreshing\n   * its copy when offered again; other live candidates follow in server order.\n   */\n  const apply = (batch: AccountNotificationBatch, preserveCopy: boolean): void => {\n    const notifications = batch.notifications.map((notice) => {\n      const previous = preserveCopy ? current.find(value => value.id === notice.id) : undefined\n      return previous === undefined ? notice : { ...notice, title: previous.title, body: previous.body, actions: previous.actions }\n    })\n    const foreground = current[0]\n    const retained = foreground !== undefined && reported.has(foreground.id)\n      ? notifications.find(notice => notice.id === foreground.id) ?? foreground\n      : undefined\n    const at = Date.now()\n    const candidates = notifications.filter(notice => !expired(notice.displayUntil, at))\n    setCurrent(retained !== undefined && !expired(retained.displayUntil, at)\n      ? [retained, ...candidates.filter(notice => notice.id !== retained.id)]\n      : candidates)\n  }\n\n  /** Refresh only cards that still belong to this account and language when the replies settle. */\n  async function refreshContent(): Promise<void> {\n    const scopeAtCall = scope\n    if (scopeAtCall === undefined || current.length === 0) return\n    const generation = ++contentGeneration\n    const requestedLocale = locale\n    const responses = await Promise.allSettled(current.map(async notice => options.readContent(notice.id, requestedLocale)))\n    if (scope !== scopeAtCall || generation !== contentGeneration) return\n    if (responses.some(response => response.status === 'rejected')) console.error('[deepseek-account] notification content read failed')\n    const updates = responses.flatMap(response => response.status === 'fulfilled' && response.value !== null ? [response.value] : [])\n    setCurrent(current.map((notice) => {\n      const update = updates.find(value => value.id === notice.id)\n      return update == null ? notice : { ...notice, title: update.title, body: update.body, actions: update.actions }\n    }))\n  }\n\n  /**\n   * Read once for the active poll, retaining cards on failure. Replacement and\n   * sign-out discard late replies and prevent another read from being scheduled.\n   * @param pollAtRead - query cycle that owns this read.\n   * @returns after this read settles.\n   */\n  async function runRead(pollAtRead: NotificationPoll): Promise<void> {\n    const requestedLocale = locale\n    let batch: AccountNotificationBatch | null\n    try { batch = await options.read(requestedLocale) }\n    catch (_error) {\n      if (poll !== pollAtRead) return\n      console.error('[deepseek-account] notification read failed; retaining cards and retrying on the next poll')\n      batch = null\n    }\n    if (poll !== pollAtRead) return\n    if (batch !== null) {\n      pollAtRead.intervalMs = batch.nextPollAfterSeconds * 1_000\n      apply(batch, requestedLocale !== locale)\n      if (requestedLocale !== locale) await refreshContent()\n    }\n    if (poll !== pollAtRead) return\n    pollAtRead.timer = setTimeout(() => { void runRead(pollAtRead) }, pollAtRead.intervalMs ?? options.pollIntervalMs())\n  }\n\n  const stopPolling = (): void => {\n    if (poll?.timer !== undefined) clearTimeout(poll.timer)\n    poll = undefined\n  }\n  const restartPolling = (): Promise<void> => {\n    stopPolling()\n    poll = {}\n    return runRead(poll)\n  }\n\n  /** Attempt each interaction once without changing the card on failure. */\n  const report = async (id: AccountNotificationId, event: AccountNotificationEvent): Promise<void> => {\n    const scopeAtReport = scope\n    if (scopeAtReport === undefined || current[0]?.id !== id || (event === 'displayed' && reported.has(id))) return\n    if (event === 'displayed') reported.add(id)\n    try { await options.reportEvent(id, event) }\n    catch (_error) {\n      if (scope === scopeAtReport) {\n        console.error('[deepseek-account] notification event report failed; keeping local state without retry', { event })\n      }\n    }\n  }\n\n  const endLifecycle = (): void => {\n    if (scope === undefined) return\n    stopPolling()\n    scope = undefined\n    contentGeneration++\n    reported.clear()\n    setCurrent([])\n  }\n\n  return {\n    begin() {\n      scope ??= {}\n      void restartPolling()\n    },\n    end: endLifecycle,\n    refresh(): Promise<void> {\n      if (scope === undefined) return Promise.resolve()\n      return restartPolling()\n    },\n    async setLocale(value) {\n      if (value === locale) return\n      locale = value\n      contentGeneration++\n      await refreshContent()\n    },\n    shown(id) {\n      setCurrent(current.filter(notice => !expired(notice.displayUntil, Date.now())))\n      if (current[0]?.id !== id) return\n      void report(id, 'displayed')\n    },\n    ctaClicked(id) {\n      setCurrent(current.filter(notice => !expired(notice.displayUntil, Date.now())))\n      if (current[0]?.id !== id) return\n      void report(id, 'cta_clicked')\n    },\n    dismiss(id) {\n      setCurrent(current.filter(notice => !expired(notice.displayUntil, Date.now())))\n      if (current[0]?.id !== id) return\n      void report(id, 'dismissed')\n      setCurrent(current.slice(1).filter(notice => !expired(notice.displayUntil, Date.now())))\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "NotificationControllerOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "NotificationController",
+          "body": "{\n  let scope: object | undefined\n  let locale = options.locale\n  let contentGeneration = 0\n  /** Notice currently published to the sidebar, including the expiration checked at display time. */\n  let current: readonly AccountNotice[] = []\n  let poll: NotificationPoll | undefined\n  /** Notifications the card on screen already reported, so one mount cannot report display twice. */\n  const reported = new Set<AccountNotificationId>()\n  const setCurrent = (notices: readonly AccountNotice[]): void => {\n    if (notices.length === current.length && notices.every((notice, index) => {\n      return JSON.stringify(notice) === JSON.stringify(current[index])\n    })) return\n    const retained = new Set(notices.map(notice => notice.id))\n    for (const id of reported) if (!retained.has(id)) reported.delete(id)\n    current = notices\n    options.publish(notices)\n  }\n  /**\n   * Keep a presented foreground card until dismissal or expiration, refreshing\n   * its copy when offered again; other live candidates follow in server order.\n   */\n  const apply = (batch: AccountNotificationBatch, preserveCopy: boolean): void => {\n    const notifications = batch.notifications.map((notice) => {\n      const previous = preserveCopy ? current.find(value => value.id === notice.id) : undefined\n      return previous === undefined ? notice : { ...notice, title: previous.title, body: previous.body, actions: previous.actions }\n    })\n    const foreground = current[0]\n    const retained = foreground !== undefined && reported.has(foreground.id)\n      ? notifications.find(notice => notice.id === foreground.id) ?? foreground\n      : undefined\n    const at = Date.now()\n    const candidates = notifications.filter(notice => !expired(notice.displayUntil, at))\n    setCurrent(retained !== undefined && !expired(retained.displayUntil, at)\n      ? [retained, ...candidates.filter(notice => notice.id !== retained.id)]\n      : candidates)\n  }\n\n  /** Refresh only cards that still belong to this account and language when the replies settle. */\n  async function refreshContent(): Promise<void> {\n    const scopeAtCall = scope\n    if (scopeAtCall === undefined || current.length === 0) return\n    const generation = ++contentGeneration\n    const requestedLocale = locale\n    const responses = await Promise.allSettled(current.map(async notice => options.readContent(notice.id, requestedLocale)))\n    if (scope !== scopeAtCall || generation !== contentGeneration) return\n    if (responses.some(response => response.status === 'rejected')) console.error('[deepseek-account] notification content read failed')\n    const updates = responses.flatMap(response => response.status === 'fulfilled' && response.value !== null ? [response.value] : [])\n    setCurrent(current.map((notice) => {\n      const update = updates.find(value => value.id === notice.id)\n      return update == null ? notice : { ...notice, title: update.title, body: update.body, actions: update.actions }\n    }))\n  }\n\n  /**\n   * Read once for the active poll, retaining cards on failure. Replacement and\n   * sign-out discard late replies and prevent another read from being scheduled.\n   * @param pollAtRead - query cycle that owns this read.\n   * @returns after this read settles.\n   */\n  async function runRead(pollAtRead: NotificationPoll): Promise<void> {\n    const requestedLocale = locale\n    let batch: AccountNotificationBatch | null\n    try { batch = await options.read(requestedLocale) }\n    catch (_error) {\n      if (poll !== pollAtRead) return\n      console.error('[deepseek-account] notification read failed; retaining cards and retrying on the next poll')\n      batch = null\n    }\n    if (poll !== pollAtRead) return\n    if (batch !== null) {\n      pollAtRead.intervalMs = batch.nextPollAfterSeconds * 1_000\n      apply(batch, requestedLocale !== locale)\n      if (requestedLocale !== locale) await refreshContent()\n    }\n    if (poll !== pollAtRead) return\n    pollAtRead.timer = setTimeout(() => { void runRead(pollAtRead) }, pollAtRead.intervalMs ?? options.pollIntervalMs())\n  }\n\n  const stopPolling = (): void => {\n    if (poll?.timer !== undefined) clearTimeout(poll.timer)\n    poll = undefined\n  }\n  const restartPolling = (): Promise<void> => {\n    stopPolling()\n    poll = {}\n    return runRead(poll)\n  }\n\n  /** Attempt each interaction once without changing the card on failure. */\n  const report = async (id: AccountNotificationId, event: AccountNotificationEvent): Promise<void> => {\n    const scopeAtReport = scope\n    if (scopeAtReport === undefined || current[0]?.id !== id || (event === 'displayed' && reported.has(id))) return\n    if (event === 'displayed') reported.add(id)\n    try { await options.reportEvent(id, event) }\n    catch (_error) {\n      if (scope === scopeAtReport) {\n        console.error('[deepseek-account] notification event report failed; keeping local state without retry', { event })\n      }\n    }\n  }\n\n  const endLifecycle = (): void => {\n    if (scope === undefined) return\n    stopPolling()\n    scope = undefined\n    contentGeneration++\n    reported.clear()\n    setCurrent([])\n  }\n\n  return {\n    begin() {\n      scope ??= {}\n      void restartPolling()\n    },\n    end: endLifecycle,\n    refresh(): Promise<void> {\n      if (scope === undefined) return Promise.resolve()\n      return restartPolling()\n    },\n    async setLocale(value) {\n      if (value === locale) return\n      locale = value\n      contentGeneration++\n      await refreshContent()\n    },\n    shown(id) {\n      setCurrent(current.filter(notice => !expired(notice.displayUntil, Date.now())))\n      if (current[0]?.id !== id) return\n      void report(id, 'displayed')\n    },\n    ctaClicked(id) {\n      setCurrent(current.filter(notice => !expired(notice.displayUntil, Date.now())))\n      if (current[0]?.id !== id) return\n      void report(id, 'cta_clicked')\n    },\n    dismiss(id) {\n      setCurrent(current.filter(notice => !expired(notice.displayUntil, Date.now())))\n      if (current[0]?.id !== id) return\n      void report(id, 'dismissed')\n      setCurrent(current.slice(1).filter(notice => !expired(notice.displayUntil, Date.now())))\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/css-modules.d.ts",
+      "bytes": 123,
+      "lines": 7,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.module.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.module.css' {\n  const classes: Record<string, string>\n  export default classes\n}",
+          "moduleBody": "{\n  const classes: Record<string, string>\n  export default classes\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.css'",
+          "moduleBody": null
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/index.ts",
+      "bytes": 961,
+      "lines": 21,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "Schema",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountNotificationsConfig",
+                "local": "AccountNotificationsConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type Config = AccountNotificationsConfig",
+          "aliasType": "AccountNotificationsConfig"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config = Schema.object({\n  notificationPollIntervalMs: Schema.natural().min(1).max(2_147_483_647).default(600_000).volatile(),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": null,
+              "initializer": "Schema.object({\n  notificationPollIntervalMs: Schema.natural().min(1).max(2_147_483_647).default(600_000).volatile(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(_ctx: Context, _config: Config): void {}",
+          "params": [
+            {
+              "name": "_ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "_config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/types.ts",
+      "bytes": 421,
+      "lines": 9,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "AccountNotificationsConfig"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AccountNotificationsConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface AccountNotificationsConfig {\n  /** Initial query delay in milliseconds, replaced by each successful server response. */\n  notificationPollIntervalMs: Volatile<number>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "notificationPollIntervalMs",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-account-notifications/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

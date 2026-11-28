@@ -2,17 +2,38 @@
 
 use std::collections::BTreeSet;
 
+pub mod composition;
+pub mod config;
+pub mod lifecycle;
+pub mod locales;
 mod view;
+
+pub use composition::{
+    CREDENTIAL_STORED, account_ui_changed, account_ui_refreshed, initial_account_snapshot,
+    locale_changed, notice_interaction, notification_account_signed_in,
+    notification_plugin_disposed,
+};
+pub use config::{AccountNotificationsConfig, ConfigError, apply_host, validate_config};
+pub use lifecycle::{
+    ABSENT_POLL_INTERVAL_MS, AccountNotification, AccountNotificationAction,
+    AccountNotificationActionStyle, AccountNotificationBatch, AccountNotificationEvent,
+    AccountNotificationId, AccountNotificationTarget, AccountRouteName, Clock, DiagnosticSink,
+    MAX_POLL_INTERVAL_MS, NoticeStore, NoticeSubscription, NotificationAdapter, NotificationClient,
+    NotificationLifecycle, NotificationRemote, StoreNotificationAdapter, apply_batch,
+    create_notification_client, create_notification_client_with_diagnostics, expired,
+    parse_timestamp_ms, stderr_diagnostic, system_time_ms,
+};
+pub use locales::{close_label, entries as locale_entries};
 pub use view::{CardAction, CardCopy, Interaction, NoticeStack, Target};
 
 pub struct Notice<C> {
     pub id: String,
-    pub expires_at_ms: Option<u64>,
+    pub expires_at_ms: Option<i64>,
     pub copy: C,
 }
 
 impl<C> Notice<C> {
-    fn live(&self, now_ms: u64) -> bool {
+    fn live(&self, now_ms: i64) -> bool {
         self.expires_at_ms.is_none_or(|expiry| expiry > now_ms)
     }
 }
@@ -107,11 +128,22 @@ impl<C: Clone> Controller<C> {
         &self.visible
     }
 
+    /// Mirror the authoritative account lifecycle's active bit. Ending clears
+    /// the same presentation state as the source controller; activating does
+    /// not synthesize a network poll because the async lifecycle owns polling.
+    pub fn set_active(&mut self, active: bool) {
+        if active {
+            self.active = true;
+        } else {
+            self.end();
+        }
+    }
+
     pub fn settle(
         &mut self,
         poll: &Poll,
         batch: Option<Batch<C>>,
-        now: u64,
+        now: i64,
         default_ms: u64,
     ) -> Option<(u64, Option<ContentRead>)> {
         if !self.active || poll.generation != self.generation {
@@ -199,7 +231,15 @@ impl<C: Clone> Controller<C> {
         self.visible = notices;
     }
 
-    pub fn interact(&mut self, id: &str, event: Event, now: u64) -> Option<Event> {
+    /// Replace presentation content from the authoritative async lifecycle snapshot.
+    /// This does not infer liveness or ordering here: the lifecycle owns both.
+    pub fn replace_snapshot(&mut self, notices: Vec<Notice<C>>, now: i64) {
+        let mut notices = notices;
+        notices.retain(|notice| notice.live(now));
+        self.publish(notices);
+    }
+
+    pub fn interact(&mut self, id: &str, event: Event, now: i64) -> Option<Event> {
         if !self.active {
             return None;
         }
@@ -219,6 +259,39 @@ impl<C: Clone> Controller<C> {
         }
         Some(event)
     }
+}
+
+/// Project one authoritative account notification into the GPUI presentation model.
+/// Non-localized metadata remains in `AccountNotification`; the card consumes only
+/// the server-localized title, body, and actions plus the parsed display deadline.
+pub fn presentation_notice(notice: &AccountNotification) -> Notice<CardCopy> {
+    Notice {
+        id: notice.id.to_string(),
+        expires_at_ms: parse_timestamp_ms(&notice.display_until),
+        copy: CardCopy {
+            title: notice.title.clone().into(),
+            body: notice.body.clone().into(),
+            actions: notice
+                .actions
+                .iter()
+                .map(|action| CardAction {
+                    label: action.label.clone().into(),
+                    primary: matches!(action.style, AccountNotificationActionStyle::Primary),
+                    target: match action.target {
+                        AccountNotificationTarget::AppRoute {
+                            name: AccountRouteName::Account,
+                        } => Target::Account,
+                        AccountNotificationTarget::Dismiss => Target::Dismiss,
+                    },
+                })
+                .collect(),
+        },
+    }
+}
+
+/// Project a front-to-back roster for `NoticeStack` without reordering or filtering.
+pub fn presentation_notices(notices: &[AccountNotification]) -> Vec<Notice<CardCopy>> {
+    notices.iter().map(presentation_notice).collect()
 }
 
 #[cfg(test)]
