@@ -17,13 +17,14 @@ def worktree_setup(label, branch, start_ref):
     path = f"{WORKTREE_ROOT}/{label}"
     return f"""Shared-VM isolation setup (mandatory):
 1. You are one of at most 3 agents sharing this VM. Never edit or switch branches in `{MAIN_CHECKOUT}` directly, and never touch another agent's worktree.
-2. Create your own isolated worktree exactly at `{path}`:
-   `git -C {MAIN_CHECKOUT} fetch {REMOTE} '+refs/heads/*:refs/remotes/{REMOTE}/*'`
-   `git -C {MAIN_CHECKOUT} worktree remove --force {path} 2>/dev/null || true`
-   `git -C {MAIN_CHECKOUT} worktree add --force -B {branch} {path} {REMOTE}/{start_ref}`
+2. Use your own isolated worktree exactly at `{path}`, preserving prior work if a retry already created it or pushed the branch:
+   - If `{path}` already exists as a git worktree, reuse it and inspect its current state before editing; do not reset it.
+   - Otherwise run `git -C {MAIN_CHECKOUT} fetch {REMOTE} '+refs/heads/*:refs/remotes/{REMOTE}/*'`.
+   - If branch `{branch}` already exists locally or as `refs/remotes/{REMOTE}/{branch}`, add the worktree with `git -C {MAIN_CHECKOUT} worktree add --force {path} {branch}`.
+   - Otherwise create it with `git -C {MAIN_CHECKOUT} worktree add --force -b {branch} {path} {REMOTE}/{start_ref}`.
 3. Work only inside `{path}`. Use `CARGO_TARGET_DIR={CARGO_TARGET}` for every cargo command so agents share compilation cache safely.
-4. Commit there and push with `git push {REMOTE} HEAD:refs/heads/{branch}`. Do not open a PR.
-5. Before finishing, after every change is pushed, remove only your own worktree with `git -C {MAIN_CHECKOUT} worktree remove --force {path}` to preserve shared disk space. Never remove another agent's worktree.
+4. Commit there and push with `git push {REMOTE} HEAD:refs/heads/{branch}`. Do not open a PR. Never use force-push.
+5. Before finishing, after every change is pushed, remove only your own worktree with `git -C {MAIN_CHECKOUT} worktree remove --force {path}` to preserve shared disk space. Never remove another agent's worktree. If you are not finished or have unpushed work, leave the worktree intact and explain why.
 """
 
 USER_REQUEST = """https://github.com/deepseek-ai/deepseek-harness rewrite this application to gpui ui same, backend same all same but in gpui the whole thing should look behave feel and work the same in gpui, u can clone and do what is necessary, and use 100 subagents
