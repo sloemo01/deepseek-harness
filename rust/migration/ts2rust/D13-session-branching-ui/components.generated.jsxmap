@@ -1,0 +1,252 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.root}",
+          "data-turn-tail": "{data.turn}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.root}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.root",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-turn-tail",
+            "text": "{data.turn}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "data.turn",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "Identifier",
+            "text": "tail",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.root}",
+          "data-turn-tail": "{data.turn}",
+          "data-actions-reveal": "{endsWithResponse ? 'always' : 'hover'}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.root}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.root",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-turn-tail",
+            "text": "{data.turn}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "data.turn",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-actions-reveal",
+            "text": "{endsWithResponse ? 'always' : 'hover'}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "endsWithResponse ? 'always' : 'hover'",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "Identifier",
+            "text": "tail",
+            "jsx": []
+          },
+          {
+            "type": "element",
+            "tag": "MessageIconActions",
+            "props": {
+              "text": "{assistantText(closing.blocks)}",
+              "time": "{closing.time}",
+              "clock": "\"end\"",
+              "onBranch": "{forkAllowed ? () => { forkAt(data.seq) } : undefined}",
+              "branchUnavailable": "{data.branchUnavailable || hasLaterChatNode}",
+              "className": "{css.actions}",
+              "extraActions": "{assistantActions}",
+              "usageAction": "{detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}",
+              "t": "{t}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "text",
+                "text": "{assistantText(closing.blocks)}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "assistantText(closing.blocks)",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "time",
+                "text": "{closing.time}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "closing.time",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "clock",
+                "text": "\"end\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "onBranch",
+                "text": "{forkAllowed ? () => { forkAt(data.seq) } : undefined}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ConditionalExpression",
+                  "text": "forkAllowed ? () => { forkAt(data.seq) } : undefined",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "branchUnavailable",
+                "text": "{data.branchUnavailable || hasLaterChatNode}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "BinaryExpression",
+                  "text": "data.branchUnavailable || hasLaterChatNode",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.actions}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.actions",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "extraActions",
+                "text": "{assistantActions}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "assistantActions",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "usageAction",
+                "text": "{detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ConditionalExpression",
+                  "text": "detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "TurnUsagePanel",
+                      "props": {
+                        "usage": "{data.tokenUsage}",
+                        "t": "{t}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "usage",
+                          "text": "{data.tokenUsage}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "data.tokenUsage",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "t",
+                          "text": "{t}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "t",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": []
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "t",
+                "text": "{t}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "t",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    }
+  ]
+}

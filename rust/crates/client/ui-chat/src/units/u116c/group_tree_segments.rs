@@ -145,6 +145,6 @@ mod tests {
         assert_eq!(segments.settle(&[1, 2, 3]), vec![1, 2, 3]);
         assert!(segments.in_latest(Some(2)));
         segments.track(Some(&one), Some(&outside));
-        assert_eq!(segments.settle(&[1, 2, 3]), Vec::new());
+        assert_eq!(segments.settle(&[1, 2, 3]), Vec::<u32>::new());
     }
 }

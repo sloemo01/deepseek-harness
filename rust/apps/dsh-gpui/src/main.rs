@@ -15,20 +15,19 @@ use std::time::Duration;
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
 };
-use dsh_api_workspace_controller::units::u005a::{
-    self as workspace_api, ClientWorkspaceModel, WorkspaceListPhase,
-};
 use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
-use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
+use dsh_client_ui_chat::units::u115a::transcript::{
+    Row, TurnEnd, render_row, render_turn_tail_row, rows_with_turn_tails,
+};
+use dsh_client_ui_chat::units::u116b::controls::RowCallback;
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
-use dsh_client_ui_directory_picker_native::units::u134c::LocalDirectoryPicker;
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
     locales::message as open_in_app_message,
@@ -79,13 +78,9 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
 };
 use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
-use dsh_client_ui_workspace::units::u163a::model as ui_workspace_model;
-use dsh_client_ui_workspace::units::u163a::stores::{
-    FLAT_SESSION_ORDER_KEY, SessionGroupBy, WorkspaceViewStore,
-};
-use dsh_client_ui_workspace::units::u163a::tree::{
-    self as workspace_tree, SearchResultNode, SessionNode, UNGROUPED_KEY,
-};
+use dsh_client_ui_workspace::units::u163a::locales::workspace_copy;
+use dsh_client_ui_workspace::units::u163a::stores::SessionGroupBy;
+use dsh_client_ui_workspace::units::u163a::tree::{SearchResultNode, SessionNode};
 use dsh_client_ui_workspace::units::u163a::{
     WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
 };
@@ -139,9 +134,6 @@ struct ChatRuntime {
     entries: Vec<api::SessionEventLikeEntry>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
-    workspaces: Option<Arc<ClientWorkspaceModel>>,
-    workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
-    active_session_id: Option<api::SessionId>,
     reference: Option<SessionReference>,
     error: Option<String>,
     revision: u64,
@@ -167,6 +159,25 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
             }),
         },
     }
+}
+
+/// Completed-turn boundaries of the durable journal. The simple assembler
+/// consumes `turn/end` as stream state, so the transcript re-reads these
+/// envelopes to project branch-capable turn footers.
+fn turn_end_markers(entries: &[api::SessionEventLikeEntry]) -> Vec<TurnEnd> {
+    entries
+        .iter()
+        .filter_map(|entry| match entry {
+            api::SessionEventLikeEntry::Event(event) if event.event_type == "turn/end" => {
+                Some(TurnEnd {
+                    turn: event.data.get("turn").and_then(Value::as_u64).unwrap_or(0),
+                    seq: event.seq.max(0) as u64,
+                    time: event.time,
+                })
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
@@ -232,9 +243,9 @@ fn install_session_runtime(
     cx: &mut App,
 ) {
     let Ok(reference) = sessions.retain(
-        SessionTarget::Session(session_id.clone()),
-        "mainView",
-        vec!["conversation".into()],
+        SessionTarget::Session(session_id),
+        "dsh-gpui central chat",
+        vec!["chat".into()],
         Some(true),
         None,
     ) else {
@@ -245,10 +256,6 @@ fn install_session_runtime(
         return;
     };
     let entity = runtime_entity.clone();
-    let _ = entity.update(cx, |runtime, cx| {
-        runtime.active_session_id = Some(session_id.clone());
-        cx.notify();
-    });
     cx.spawn(async move |cx| match reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
@@ -294,277 +301,6 @@ fn install_session_runtime(
     .detach();
 }
 
-fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionListState {
-    let by_id = list
-        .by_id
-        .iter()
-        .map(|(id, summary)| {
-            let projection_values = summary
-                .projection_values
-                .as_ref()
-                .map(|values| {
-                    values
-                        .iter()
-                        .filter_map(|(key, value)| {
-                            value.as_str().map(|value| (key.clone(), value.to_owned()))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            (
-                id.as_str().to_owned(),
-                ui_workspace_model::SessionSummary {
-                    id: id.as_str().to_owned(),
-                    title: summary.title.clone(),
-                    blank: summary.blank,
-                    origin: summary
-                        .origin
-                        .map(|_| "subagent".to_owned())
-                        .unwrap_or_default(),
-                    running: summary.running,
-                    updated_at: summary.updated_at.max(0) as u64,
-                    cwd: summary.cwd.clone(),
-                    retained_by: summary.retained_by.clone(),
-                    projection_values,
-                },
-            )
-        })
-        .collect();
-    let projections_by_session = list
-        .projections_by_session
-        .iter()
-        .map(|(id, projection)| {
-            let catalog = projection
-                .values
-                .get("subagentCatalog")
-                .and_then(Value::as_array)
-                .map(|entries| {
-                    entries
-                        .iter()
-                        .filter_map(|entry| {
-                            entry.get("id").and_then(Value::as_str).map(|id| {
-                                ui_workspace_model::SubagentCatalogEntry { id: id.to_owned() }
-                            })
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            (
-                id.as_str().to_owned(),
-                ui_workspace_model::SessionProjectionValues {
-                    subagent_catalog: catalog,
-                },
-            )
-        })
-        .collect();
-    ui_workspace_model::SessionListState {
-        ids: list.ids.iter().map(|id| id.as_str().to_owned()).collect(),
-        by_id,
-        projections_by_session,
-        phase: match list.phase {
-            api::SessionListPhase::Pending => ui_workspace_model::SnapshotPhase::Connecting,
-            api::SessionListPhase::Ready => ui_workspace_model::SnapshotPhase::Ready,
-        },
-    }
-}
-
-fn ui_workspace_views(
-    snapshot: &workspace_api::WorkspaceSnapshot,
-) -> Vec<ui_workspace_model::WorkspaceView> {
-    snapshot
-        .items
-        .iter()
-        .map(|workspace| ui_workspace_model::WorkspaceView {
-            workspace_id: workspace.workspace_id.clone(),
-            path: workspace.path.clone(),
-            title: workspace.title.clone(),
-            created_at: workspace.created_at.clone(),
-            session_ids: workspace.session_ids.clone(),
-        })
-        .collect()
-}
-
-struct WorkspaceBrowserProjection {
-    groups: Vec<workspace_tree::GroupNode>,
-    flat: Vec<SessionNode>,
-    empty: bool,
-    workspaces: Vec<ui_workspace_model::WorkspaceView>,
-}
-
-fn project_workspace_browser(
-    session_list: &api::SessionListState,
-    workspace_snapshot: Option<&workspace_api::WorkspaceSnapshot>,
-    view_store: &WorkspaceViewStore,
-) -> WorkspaceBrowserProjection {
-    let list = ui_session_list(session_list);
-    let mut workspaces = workspace_snapshot
-        .map(ui_workspace_views)
-        .unwrap_or_default();
-    let archived = workspace_snapshot
-        .map(|snapshot| snapshot.archived_session_ids.clone())
-        .unwrap_or_default();
-    let pinned = workspace_snapshot
-        .map(|snapshot| snapshot.pinned_session_ids.clone())
-        .unwrap_or_default();
-    let row_state = workspace_tree::SessionRowState {
-        pinned_session_ids: pinned,
-        archived_session_ids: archived,
-        archived_filter: view_store.state().archived_filter,
-    };
-    let statuses = ui_workspace_model::SessionStatuses::new();
-    let current = list.main_session_id().cloned();
-    let current_blank = current
-        .as_ref()
-        .filter(|id| list.by_id.get(*id).is_some_and(|summary| summary.blank));
-    for workspace in &mut workspaces {
-        let base = workspace_tree::order_by_recency(&workspace.session_ids, &list.by_id);
-        let pin =
-            current_blank.filter(|id| workspace.session_ids.iter().any(|member| member == *id));
-        workspace.session_ids = workspace_tree::pin_current_blank(&base, pin);
-    }
-    let accounted: std::collections::HashSet<&str> = workspaces
-        .iter()
-        .flat_map(|workspace| workspace.session_ids.iter().map(String::as_str))
-        .collect();
-    let ungrouped_members: Vec<String> = list
-        .ids
-        .iter()
-        .filter(|id| !accounted.contains(id.as_str()))
-        .cloned()
-        .collect();
-    let ungrouped_base = workspace_tree::order_by_recency(&ungrouped_members, &list.by_id);
-    let ungrouped_pin =
-        current_blank.filter(|id| ungrouped_members.iter().any(|member| member == *id));
-    let ungrouped_order = workspace_tree::pin_current_blank(&ungrouped_base, ungrouped_pin);
-    let flat_members = workspace_tree::session_member_ids(&list);
-    let flat_base = workspace_tree::order_by_recency(&flat_members, &list.by_id);
-    let flat_pin = current_blank.filter(|id| flat_members.iter().any(|member| member == *id));
-    let flat_order = workspace_tree::pin_current_blank(&flat_base, flat_pin);
-    let current_group = current
-        .as_ref()
-        .map(|id| workspace_tree::owning_group_key(&workspaces, id));
-    let expanded_groups = workspaces
-        .iter()
-        .map(|workspace| workspace.workspace_id.clone())
-        .chain(std::iter::once(UNGROUPED_KEY.to_owned()))
-        .filter(|key| {
-            view_store
-                .state()
-                .group_expansion
-                .get(key)
-                .copied()
-                .unwrap_or_else(|| current_group.as_ref() == Some(key))
-        })
-        .collect();
-    let groups = workspace_tree::derive_groups(
-        &list,
-        &workspaces,
-        &row_state,
-        &statuses,
-        &workspace_tree::TreeView {
-            expanded_groups,
-            ungrouped_order: Some(ungrouped_order),
-        },
-    );
-    let flat = workspace_tree::derive_flat(&list, &flat_order, &row_state, &statuses);
-    let empty = groups.is_empty() && flat.is_empty();
-    WorkspaceBrowserProjection {
-        groups,
-        flat,
-        empty,
-        workspaces,
-    }
-}
-
-fn recent_workspace_id(
-    workspaces: &[workspace_api::WorkspaceView],
-    sessions: &api::SessionListState,
-) -> Option<String> {
-    let mut selected = None;
-    let mut selected_time = i64::MIN;
-    for workspace in workspaces {
-        let mut latest = i64::MIN;
-        for session_id in &workspace.session_ids {
-            if let Some(summary) = sessions
-                .by_id
-                .get(&api::SessionId::new(session_id.as_str()))
-            {
-                latest = latest.max(summary.updated_at);
-            }
-        }
-        if latest == i64::MIN {
-            latest = chrono::DateTime::parse_from_rfc3339(&workspace.created_at)
-                .map(|time| time.timestamp_millis())
-                .unwrap_or(0);
-        }
-        if selected.is_none() || latest > selected_time {
-            selected = Some(workspace.workspace_id.clone());
-            selected_time = latest;
-        }
-    }
-    selected
-}
-
-async fn connect_workspace_session(
-    sessions: Arc<ClientSessions>,
-    workspaces: Arc<ClientWorkspaceModel>,
-    workspace_id: String,
-) -> Result<api::SessionId, String> {
-    let workspace_snapshot = workspaces.snapshot();
-    let workspace = workspace_snapshot
-        .items
-        .iter()
-        .find(|workspace| workspace.workspace_id == workspace_id)
-        .cloned()
-        .ok_or_else(|| format!("unknown workspace {workspace_id}"))?;
-    let session_list = sessions.list_snapshot();
-    let blank = session_list.ids.iter().find(|id| {
-        let Some(summary) = session_list.by_id.get(*id) else {
-            return false;
-        };
-        summary.blank
-            && summary.cwd.as_deref() == Some(workspace.path.as_str())
-            && workspace
-                .session_ids
-                .iter()
-                .any(|member| member == id.as_str())
-            && !workspace_snapshot
-                .archived_session_ids
-                .iter()
-                .any(|archived| archived == id.as_str())
-    });
-    sessions
-        .create(api::SessionCreateRequest {
-            workspace_id: Some(api::WorkspaceId::new(workspace.workspace_id)),
-            cwd: None,
-            session_id: blank.cloned(),
-            agent_preset: None,
-        })
-        .await
-        .map_err(|error| error.to_string())
-}
-
-fn workspace_location_for_session(
-    workspace_snapshot: &workspace_api::WorkspaceSnapshot,
-    sessions: &api::SessionListState,
-    session_id: &api::SessionId,
-) -> Option<(String, String)> {
-    if let Some(workspace) = workspace_snapshot.items.iter().find(|workspace| {
-        workspace
-            .session_ids
-            .iter()
-            .any(|id| id == session_id.as_str())
-    }) {
-        return Some((workspace.workspace_id.clone(), workspace.path.clone()));
-    }
-    let cwd = sessions.by_id.get(session_id)?.cwd.as_deref()?;
-    workspace_snapshot
-        .items
-        .iter()
-        .find(|workspace| workspace.path == cwd)
-        .map(|workspace| (workspace.workspace_id.clone(), workspace.path.clone()))
-}
-
 fn row_resident_bytes(row: &Row) -> usize {
     let text_bytes = match row {
         Row::User { text, .. }
@@ -572,10 +308,10 @@ fn row_resident_bytes(row: &Row) -> usize {
         | Row::Reasoning { text, .. }
         | Row::Notice { text, .. }
         | Row::Error { text, .. } => text.len(),
+        Row::TurnTail(tail) => tail.text.len(),
         Row::Process { title, running, .. } => {
             title.len() + running.as_ref().map_or(0, String::len)
         }
-        _ => 0,
     };
     std::mem::size_of::<Row>() + text_bytes
 }
@@ -705,10 +441,7 @@ struct HarnessShell {
     workspace_browser: Entity<WorkspaceBrowser>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: WorkspaceBrowserSnapshot,
-    workspace_view_store: WorkspaceViewStore,
     workspace_dirty: bool,
-    directory_picker: LocalDirectoryPicker,
-    workspace_action_busy: bool,
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
     terminal_focus: FocusHandle,
@@ -728,6 +461,7 @@ struct HarnessShell {
     central_engine: CentralConversationEngine,
     workflow_panels: HashMap<String, Entity<WorkflowRunPanel>>,
     session_id: SessionId,
+    branch_feedback: Option<String>,
     pending_navigations: Rc<RefCell<Vec<SubagentAddress>>>,
     files_open: bool,
     files_navigator: Entity<FilesNavigatorView>,
@@ -736,8 +470,6 @@ struct HarnessShell {
     open_toast: Entity<OpenInAppToast>,
     open_toast_source: Rc<OpenInAppToastSource>,
     workspace: Option<Arc<WorkspaceBackend>>,
-    file_workspace_key: Option<String>,
-    file_workspace_generation: u64,
     workspace_error: Option<String>,
     workspace_truncated: bool,
     workspace_status: Option<String>,
@@ -795,7 +527,7 @@ impl HarnessShell {
         });
         let workspace_snapshot = WorkspaceBrowserSnapshot {
             empty: true,
-            group_by: SessionGroupBy::Workspace,
+            group_by: SessionGroupBy::Flat,
             ..WorkspaceBrowserSnapshot::default()
         };
         let workspace_browser =
@@ -820,8 +552,8 @@ impl HarnessShell {
                 WorkspaceBrowserEvent::SearchChanged(query) => {
                     this.search_workspace_sessions(query, cx);
                 }
-                WorkspaceBrowserEvent::AddWorkspace => this.add_workspace(cx),
                 WorkspaceBrowserEvent::ArchivedSessionRequested(_)
+                | WorkspaceBrowserEvent::AddWorkspace
                 | WorkspaceBrowserEvent::ClearSearch => {}
             }
             cx.notify();
@@ -949,10 +681,7 @@ impl HarnessShell {
             workspace_browser,
             right_sidebar,
             workspace_snapshot,
-            workspace_view_store: WorkspaceViewStore::new(),
             workspace_dirty: false,
-            directory_picker: LocalDirectoryPicker::new(None),
-            workspace_action_busy: false,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
             terminal_focus: cx.focus_handle().tab_index(4).tab_stop(true),
@@ -972,6 +701,7 @@ impl HarnessShell {
             central_engine,
             workflow_panels: HashMap::new(),
             session_id: SessionId("local".to_owned()),
+            branch_feedback: None,
             pending_navigations: Rc::new(RefCell::new(Vec::new())),
             files_open: true,
             files_navigator,
@@ -979,10 +709,6 @@ impl HarnessShell {
             open_target,
             open_toast,
             open_toast_source,
-            file_workspace_key: workspace
-                .as_ref()
-                .map(|backend| format!("manual:{}", backend.root().display())),
-            file_workspace_generation: 0,
             workspace,
             workspace_error,
             workspace_truncated: false,
@@ -2049,95 +1775,39 @@ impl HarnessShell {
         }
     }
 
-    fn start_workspace_session(&mut self, workspace_id: String, cx: &mut Context<Self>) {
-        let (sessions, workspaces) = {
-            let runtime = self.runtime.read(cx);
-            (runtime.sessions.clone(), runtime.workspaces.clone())
-        };
-        let (Some(sessions), Some(workspaces)) = (sessions, workspaces) else {
-            return;
-        };
-        self.workspace_view_store
-            .set_group_expanded(workspace_id.clone(), true);
-        let runtime_entity = self.runtime.clone();
-        cx.spawn(async move |_, cx| {
-            let result =
-                connect_workspace_session(sessions.clone(), workspaces, workspace_id).await;
-            match result {
-                Ok(session_id) => {
-                    let _ = cx.update(|cx| {
-                        install_session_runtime(runtime_entity, sessions, session_id, cx)
-                    });
-                }
-                Err(error) => {
-                    let _ = runtime_entity.update(cx, |runtime, cx| {
-                        runtime.error = Some(error);
-                        cx.notify();
-                    });
-                }
-            }
-        })
-        .detach();
-    }
-
     fn reset_session(&mut self, cx: &mut Context<Self>) {
         self.composer.update(cx, |input, cx| {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
         });
-        let (sessions, workspaces, active_session) = {
-            let runtime = self.runtime.read(cx);
-            (
-                runtime.sessions.clone(),
-                runtime.workspaces.clone(),
-                runtime.active_session_id.clone(),
-            )
-        };
-        let (Some(sessions), Some(workspaces)) = (sessions, workspaces) else {
+        let sessions = self.runtime.read(cx).sessions.clone();
+        let Some(sessions) = sessions else {
             return;
         };
         let runtime_entity = self.runtime.clone();
         cx.spawn(async move |_, cx| {
-            let target = {
-                let workspace_snapshot = workspaces.snapshot();
-                let session_list = sessions.list_snapshot();
-                active_session
-                    .as_ref()
-                    .and_then(|session| {
-                        workspace_location_for_session(&workspace_snapshot, &session_list, session)
-                    })
-                    .map(|(workspace_id, _)| workspace_id)
-                    .or_else(|| recent_workspace_id(&workspace_snapshot.items, &session_list))
-            };
-            let mut target = target;
-            if target.is_none() {
-                let workspace_snapshot = workspaces.snapshot();
-                let session_list = sessions.list_snapshot();
-                if workspace_snapshot.items.is_empty() && session_list.ids.is_empty() {
-                    if let workspace_api::RemoteResult::Ok(Some(value)) =
-                        workspaces.initialize_default(None).await
-                    {
-                        target = Some(value.workspace.workspace_id);
-                    }
-                }
-            }
-            let Some(target) = target else {
-                let _ = runtime_entity.update(cx, |runtime, cx| {
-                    runtime.error = Some("no workspace is available for a new session".into());
-                    cx.notify();
-                });
-                return;
-            };
-            let result = connect_workspace_session(sessions.clone(), workspaces, target).await;
+            let cwd = std::env::current_dir()
+                .ok()
+                .map(|path| path.display().to_string());
+            let result = sessions
+                .create(api::SessionCreateRequest {
+                    workspace_id: None,
+                    cwd,
+                    session_id: None,
+                    agent_preset: None,
+                })
+                .await;
             match result {
                 Ok(session_id) => {
+                    let runtime_entity = runtime_entity.clone();
+                    let sessions = sessions.clone();
                     let _ = cx.update(|cx| {
                         install_session_runtime(runtime_entity, sessions, session_id, cx)
                     });
                 }
                 Err(error) => {
                     let _ = runtime_entity.update(cx, |runtime, cx| {
-                        runtime.error = Some(error);
+                        runtime.error = Some(error.to_string());
                         cx.notify();
                     });
                 }
@@ -2146,114 +1816,32 @@ impl HarnessShell {
         .detach();
     }
 
-    fn add_workspace(&mut self, cx: &mut Context<Self>) {
-        if self.workspace_action_busy {
-            return;
-        }
-        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
-            return;
-        };
-        self.workspace_action_busy = true;
-        let picker = self.directory_picker.clone();
-        cx.spawn(async move |this, cx| {
-            let picked = picker.pick(cx.clone()).await;
-            let outcome = match picked {
-                Ok(Some(path)) => {
-                    match workspaces
-                        .create(workspace_api::WorkspaceCreateRequest { path })
-                        .await
-                    {
-                        workspace_api::RemoteResult::Ok(value) => Ok(value.workspace.workspace_id),
-                        workspace_api::RemoteResult::Err(error) => {
-                            Err(format!("{}: {}", error.code, error.message))
-                        }
-                    }
-                }
-                Ok(None) => Ok(String::new()),
-                Err(error) => Err(error),
-            };
-            let _ = this.update(cx, |this, cx| {
-                this.workspace_action_busy = false;
-                match outcome {
-                    Ok(workspace_id) if !workspace_id.is_empty() => {
-                        this.start_workspace_session(workspace_id, cx);
-                    }
-                    Ok(_) => {}
-                    Err(error) => {
-                        this.workspace_error = Some(error);
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
     fn sync_workspace_sessions(&mut self, cx: &mut Context<Self>) {
-        let active_session_id = self.runtime.read(cx).active_session_id.clone();
-        let runtime = self.runtime.read(cx);
-        let sessions = match runtime.sessions.as_ref() {
-            Some(sessions) => sessions,
-            None => return,
+        let Some(sessions) = self.runtime.read(cx).sessions.clone() else {
+            return;
         };
         let list = sessions.list_snapshot();
-        let workspace_snapshot = runtime.workspaces.as_ref().map(|model| model.snapshot());
-        let projection = project_workspace_browser(
-            &list,
-            workspace_snapshot.as_ref(),
-            &self.workspace_view_store,
-        );
-        if self.workspace_snapshot.flat != projection.flat
-            || self.workspace_snapshot.groups != projection.groups
-            || self.workspace_snapshot.empty != projection.empty
-        {
-            self.workspace_snapshot.group_by = SessionGroupBy::Workspace;
-            self.workspace_snapshot.groups = projection.groups;
-            self.workspace_snapshot.flat = projection.flat;
-            self.workspace_snapshot.empty = projection.empty;
+        let mut flat = Vec::new();
+        for id in &list.ids {
+            let Some(summary) = list.by_id.get(id) else {
+                continue;
+            };
+            flat.push(SessionNode {
+                id: summary.id.as_str().to_owned(),
+                title: summary.display_title.clone(),
+                blank: summary.blank,
+                running: summary.running,
+                updated_at: summary.updated_at.max(0) as u64,
+                cwd: summary.cwd.clone(),
+                ..SessionNode::default()
+            });
+        }
+        let empty = flat.is_empty();
+        if self.workspace_snapshot.flat != flat || self.workspace_snapshot.empty != empty {
+            self.workspace_snapshot.flat = flat;
+            self.workspace_snapshot.groups.clear();
+            self.workspace_snapshot.empty = empty;
             self.publish_workspace_snapshot(cx);
-        }
-        if let Some(workspace_snapshot) = workspace_snapshot {
-            self.rebind_file_workspace(&workspace_snapshot, &list, active_session_id.as_ref());
-        }
-    }
-
-    fn rebind_file_workspace(
-        &mut self,
-        workspace_snapshot: &workspace_api::WorkspaceSnapshot,
-        sessions: &api::SessionListState,
-        active_session_id: Option<&api::SessionId>,
-    ) {
-        let location = active_session_id.and_then(|session_id| {
-            workspace_location_for_session(workspace_snapshot, sessions, session_id)
-        });
-        let Some((workspace_id, path)) = location else {
-            return;
-        };
-        let key = format!("workspace:{workspace_id}");
-        if self.file_workspace_key.as_deref() == Some(key.as_str()) {
-            return;
-        }
-        match WorkspaceBackend::for_root(&path) {
-            Ok(backend) => {
-                self.file_workspace_generation = self.file_workspace_generation.wrapping_add(1);
-                self.scan_generation = self.scan_generation.wrapping_add(1);
-                self.document_generation = self.document_generation.wrapping_add(1);
-                self.search_generation = self.search_generation.wrapping_add(1);
-                self.workspace = Some(backend);
-                self.file_workspace_key = Some(key);
-                self.workspace_error = None;
-                self.base_entries.clear();
-                self.loaded_dirs.clear();
-                self.loaded_dirs.insert(String::new());
-                self.files_query.clear();
-                self.selected_file = None;
-                self.operation = None;
-                self.active_preview_id = None;
-            }
-            Err(error) => {
-                self.workspace_error = Some(error);
-            }
         }
     }
 
@@ -2295,7 +1883,6 @@ impl HarnessShell {
     }
 
     fn set_workspace_group_expanded(&mut self, key: &str, expanded: bool, cx: &mut Context<Self>) {
-        self.workspace_view_store.set_group_expanded(key, expanded);
         for group in &mut self.workspace_snapshot.groups {
             if group.key == key {
                 group.expanded = expanded;
@@ -2315,6 +1902,47 @@ impl HarnessShell {
         cx.spawn(async move |_, cx| {
             let _ =
                 cx.update(|cx| install_session_runtime(runtime_entity, sessions, session_id, cx));
+        })
+        .detach();
+    }
+
+    /// Branch the live session at one completed-turn boundary, mirroring the
+    /// web client's footer fork: the Host cuts exactly at `at_seq`, the child
+    /// inherits an incremented title, and success navigates to the child.
+    /// Failure leaves the source view unchanged apart from the feedback notice.
+    fn branch_at(&mut self, at_seq: u64, cx: &mut Context<Self>) {
+        let (sessions, session_id) = {
+            let runtime = self.runtime.read(cx);
+            (
+                runtime.sessions.clone(),
+                runtime
+                    .reference
+                    .as_ref()
+                    .map(|reference| reference.session_id().clone()),
+            )
+        };
+        let (Some(sessions), Some(session_id)) = (sessions, session_id) else {
+            let copy = workspace_copy(cx.global::<Catalog>().locale());
+            self.branch_feedback = Some(copy.t("shortcut.forkFailed").to_string());
+            cx.notify();
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let result = sessions
+                .fork(session_id, Some(at_seq as i64), true, None, None)
+                .await;
+            let _ = this.update(cx, |this, cx| match result {
+                Ok(child_id) => {
+                    this.branch_feedback = None;
+                    let child = child_id.as_str().to_owned();
+                    this.select_workspace_session(&child, cx);
+                }
+                Err(_) => {
+                    let copy = workspace_copy(cx.global::<Catalog>().locale());
+                    this.branch_feedback = Some(copy.t("shortcut.forkFailed").to_string());
+                    cx.notify();
+                }
+            });
         })
         .detach();
     }
@@ -4232,15 +3860,20 @@ impl HarnessShell {
         let runtime_state = self.runtime.read(cx);
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
+        let turn_ends = turn_end_markers(&runtime_state.entries);
+        // The desktop client drives its own embedded backend through the owner
+        // credential; the access service always allows owner calls, so a live
+        // session binding is the exact `session/fork` grant.
+        let fork_allowed = runtime_state.session.is_some();
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank = snapshot.nodes.is_empty()
             && snapshot.streaming.is_none()
             && workflow_nodes.is_empty()
             && runtime_error.is_none();
-        let chat_language = cx
+        let chat_locale = cx
             .try_global::<Catalog>()
-            .map_or(Locale::En, |catalog| catalog.locale())
-            .code();
+            .map_or(Locale::En, |catalog| catalog.locale());
+        let chat_language = chat_locale.code();
         let right_expanded = self.right_sidebar.read(cx).controller.is_expanded();
         let clearance = if self.sidebar_open {
             0.0
@@ -4362,9 +3995,13 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
+            let branch_shell = cx.entity();
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in rows(&snapshot, chat_language).into_iter().rev() {
+            for row in rows_with_turn_tails(&snapshot, &turn_ends, chat_language)
+                .into_iter()
+                .rev()
+            {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes
@@ -4392,7 +4029,29 @@ impl HarnessShell {
             }
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    render_row(&transcript_rows[index], None, cx)
+                    match &transcript_rows[index] {
+                        Row::TurnTail(tail) => {
+                            let copy_text = tail.text.clone();
+                            let copy_action: RowCallback = std::rc::Rc::new(move |_, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(copy_text.clone()));
+                            });
+                            let shell = branch_shell.clone();
+                            let at_seq = tail.seq;
+                            let branch_action: RowCallback = std::rc::Rc::new(move |_, cx| {
+                                let _ = shell.update(cx, |this, cx| this.branch_at(at_seq, cx));
+                            });
+                            render_turn_tail_row(
+                                &format!("transcript-tail-{}-{}", tail.turn, tail.seq),
+                                tail,
+                                fork_allowed,
+                                copy_action,
+                                branch_action,
+                                chat_locale,
+                                cx,
+                            )
+                        }
+                        row => render_row(row, cx),
+                    }
                 } else {
                     div()
                         .flex()
@@ -4430,6 +4089,38 @@ impl HarnessShell {
                     transcript_list,
                     cx,
                 ))
+                .when_some(self.branch_feedback.clone(), |column, feedback| {
+                    column.child(
+                        div().flex().justify_center().w_full().pb(px(4.0)).child(
+                            div()
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .gap(px(8.0))
+                                .px(px(12.0))
+                                .py(px(6.0))
+                                .rounded(px(radius::XL))
+                                .bg(p.alias_state_warn_tertiary)
+                                .text_color(p.alias_state_warn_primary)
+                                .text_size(px(12.0))
+                                .child(feedback)
+                                .child(
+                                    icon_button(
+                                        "dismiss-branch-feedback",
+                                        "close-outline",
+                                        12.0,
+                                        cx,
+                                    )
+                                    .on_click(cx.listener(
+                                        |this, _, _, cx| {
+                                            this.branch_feedback = None;
+                                            cx.notify();
+                                        },
+                                    )),
+                                ),
+                        ),
+                    )
+                })
                 .child(
                     div()
                         .px(px(cm::SIDE_CLEARANCE))
@@ -4801,37 +4492,16 @@ fn main() {
                                         let (_, host) = backend.host().ok_or("backend host unavailable")?;
                                         let process = host.process().ok_or("backend process unavailable")?;
                                         let ready = process.ready().await.map_err(|e| e.to_string())?;
-                                        let client = remote::HostUnaryClient::new(ready.url, ready.authentication_cookie);
-                                        let workspace_remote = remote::NativeWorkspaceRemote::new(client.clone());
-                                        let workspaces = Arc::new(workspace_api::ClientWorkspaceModel::new(Arc::new(workspace_remote)));
-                                        let follow = remote::NativeWorkspaceFollowControl::start(client.clone(), workspaces.clone());
-                                        let remotes = remote::native_session_remotes(client.base_url(), client.cookie());
+                                        let remotes = remote::native_session_remotes(ready.url, ready.authentication_cookie);
                                         let sessions = ClientSessions::new(remotes);
-                                        for _ in 0..16 {
-                                            if matches!(workspaces.snapshot().phase, WorkspaceListPhase::Ready) {
-                                                break;
-                                            }
-                                            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-                                        }
-                                        let mut snapshot = workspaces.snapshot();
-                                        let session_list = sessions.list_snapshot();
-                                        if snapshot.items.is_empty() && session_list.ids.is_empty() {
-                                            let _ = workspaces.initialize_default(None).await;
-                                            snapshot = workspaces.snapshot();
-                                        }
-                                        let target = recent_workspace_id(&snapshot.items, &session_list);
-                                        let id = if let Some(target) = target {
-                                            connect_workspace_session(sessions.clone(), workspaces.clone(), target).await?
-                                        } else {
-                                            let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
-                                            sessions.create(api::SessionCreateRequest {
-                                                workspace_id: None,
-                                                cwd,
-                                                session_id: None,
-                                                agent_preset: None,
-                                            }).await.map_err(|e| e.to_string())?
-                                        };
-                                        Ok::<_, String>((sessions, workspaces, follow, id))
+                                        let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
+                                        let id = sessions.create(api::SessionCreateRequest {
+                                            workspace_id: None,
+                                            cwd,
+                                            session_id: None,
+                                            agent_preset: None,
+                                        }).await.map_err(|e| e.to_string())?;
+                                        Ok::<_, String>((sessions, id))
                                     }.await;
                                     let _ = tx.send(result);
                                 });
@@ -4840,12 +4510,7 @@ fn main() {
                         created = created_rx.recv() => {
                             let Some(result) = created else { break };
                             match result {
-                                Ok((sessions, workspaces, follow, id)) => {
-                                    let _ = runtime.update(cx, |runtime, cx| {
-                                        runtime.workspaces = Some(workspaces);
-                                        runtime.workspace_follow = Some(follow);
-                                        cx.notify();
-                                    });
+                                Ok((sessions, id)) => {
                                     let _ = cx.update(|cx| {
                                         install_session_runtime(runtime.clone(), sessions, id, cx)
                                     });

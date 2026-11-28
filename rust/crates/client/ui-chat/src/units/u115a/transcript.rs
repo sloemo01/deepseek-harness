@@ -10,10 +10,14 @@ use dsh_client_ui_conversation::units::u117a::records::{
 };
 use dsh_ui_prelude::gpui::App;
 use dsh_ui_prelude::gpui::prelude::*;
-use dsh_ui_prelude::{ActiveTheme, div, gpui, px};
+use dsh_ui_prelude::{ActiveTheme, Locale, div, gpui, px};
 
 use super::l10n::t;
 use super::process::{process_title, running_title, summarize};
+use crate::units::u116b::controls::RowCallback;
+use crate::units::u116b::message_actions::{
+    BranchAction, MessageClockSide, MessageIconActionsModel, render_message_icon_actions,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Row {
@@ -44,6 +48,127 @@ pub enum Row {
         seq: u64,
         text: String,
     },
+    TurnTail(TurnTailRow),
+}
+
+/// Durable `turn/end` facts carried by the host journal outside the folded
+/// nodes. The simple assembler consumes `turn/end` as stream state only, so
+/// the integration layer re-reads these envelopes when projecting turn tails.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TurnEnd {
+    pub turn: u64,
+    pub seq: u64,
+    pub time: i64,
+}
+
+/// Completed-turn footer projection mirroring `conversation-nodes/turn-tail.ts`:
+/// the fork boundary is the `turn/end` seq, `closing_seq` the final
+/// text-bearing assistant message, and `branch_unavailable` whether visible
+/// transcript content (max-token warnings excluded) follows that closing
+/// message inside the same turn.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TurnTailRow {
+    pub turn: u64,
+    pub seq: u64,
+    pub time: i64,
+    pub text: String,
+    pub closing_seq: u64,
+    pub branch_unavailable: bool,
+    pub ends_with_response: bool,
+}
+
+fn visible_text(blocks: &[AssistantBlock]) -> String {
+    blocks
+        .iter()
+        .filter_map(|block| match block {
+            AssistantBlock::Text(text) => Some(text.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+impl Row {
+    pub fn seq(&self) -> u64 {
+        match self {
+            Row::User { seq, .. }
+            | Row::Assistant { seq, .. }
+            | Row::Reasoning { seq, .. }
+            | Row::Process { seq, .. }
+            | Row::Notice { seq, .. }
+            | Row::Error { seq, .. } => *seq,
+            Row::TurnTail(tail) => tail.seq,
+        }
+    }
+}
+
+/// Derive one footer per completed turn whose closing assistant message bears
+/// visible text. Turns without text-bearing replies render no actions in the
+/// oracle (`closing === null`), so they contribute no row here either.
+pub fn turn_tail_rows(snapshot: &ConversationSnapshot, turn_ends: &[TurnEnd]) -> Vec<TurnTailRow> {
+    let mut ends: Vec<&TurnEnd> = turn_ends.iter().collect();
+    ends.sort_by_key(|end| end.seq);
+    let final_turn = ends.last().map(|end| end.turn);
+    let mut tails = Vec::new();
+    let mut span_open = 0u64;
+    for end in ends {
+        let span_close = end.seq;
+        let closing = snapshot
+            .nodes
+            .iter()
+            .filter_map(|node| match node {
+                ConversationNode::Assistant {
+                    seq, turn, blocks, ..
+                } if *turn == end.turn => Some((*seq, blocks)),
+                _ => None,
+            })
+            .filter(|(_, blocks)| {
+                blocks.iter().any(
+                    |block| matches!(block, AssistantBlock::Text(text) if !text.trim().is_empty()),
+                )
+            })
+            .max_by_key(|(seq, _)| *seq);
+        if let Some((closing_seq, closing_blocks)) = closing {
+            let latest_content = snapshot
+                .nodes
+                .iter()
+                .filter(|node| {
+                    let seq = node.seq();
+                    seq > span_open && seq <= span_close
+                })
+                .filter(|node| !matches!(node, ConversationNode::TurnMaxTokens { .. }))
+                .map(|node| node.seq())
+                .max()
+                .unwrap_or(0);
+            tails.push(TurnTailRow {
+                turn: end.turn,
+                seq: end.seq,
+                time: end.time,
+                text: visible_text(closing_blocks),
+                closing_seq,
+                branch_unavailable: latest_content > closing_seq,
+                ends_with_response: final_turn == Some(end.turn),
+            });
+        }
+        span_open = span_close;
+    }
+    tails
+}
+
+/// Project rows and interleave completed-turn footers in durable seq order.
+pub fn rows_with_turn_tails(
+    snapshot: &ConversationSnapshot,
+    turn_ends: &[TurnEnd],
+    lang: &str,
+) -> Vec<Row> {
+    let mut base = rows(snapshot, lang);
+    for tail in turn_tail_rows(snapshot, turn_ends) {
+        let position = base
+            .iter()
+            .position(|row| row.seq() > tail.seq)
+            .unwrap_or(base.len());
+        base.insert(position, Row::TurnTail(tail));
+    }
+    base
 }
 
 #[derive(Default)]
@@ -183,6 +308,23 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
             .text_color(c.alias_state_warn_primary)
             .child(text.clone())
             .into_any_element(),
+        // Static fallback for host surfaces without interaction plumbing: the
+        // branch action stays hidden and copy/fork gestures are inert. The
+        // GPUI transcript renders tails through `render_turn_tail_row` instead.
+        Row::TurnTail(tail) => {
+            let locale = cx
+                .try_global::<dsh_ui_prelude::locale::Catalog>()
+                .map_or(Locale::En, |catalog| catalog.locale());
+            render_turn_tail_row(
+                &format!("static-{}-{}", tail.turn, tail.seq),
+                tail,
+                false,
+                std::rc::Rc::new(|_: &mut gpui::Window, _: &mut App| {}),
+                std::rc::Rc::new(|_: &mut gpui::Window, _: &mut App| {}),
+                locale,
+                cx,
+            )
+        }
     }
 }
 
@@ -195,6 +337,55 @@ pub fn render_transcript(snapshot: &ConversationSnapshot, lang: &str, cx: &App) 
         .w_full()
         .max_w(px(760.))
         .children(rows(snapshot, lang).iter().map(|r| render_row(r, cx)))
+}
+
+/// Render one completed-turn footer through the migrated `MessageIconActions`
+/// chrome: copy, branch, then end clock, in the oracle's order. The branch
+/// action is hidden without `session/fork` access, visible-but-disabled when
+/// later turn content makes the closing message non-final, and live otherwise.
+/// The web client's `turnTail`/`assistant-actions` slot chains and the
+/// detailed usage pill have no native contributions yet, so they render empty.
+pub fn render_turn_tail_row(
+    key: &str,
+    row: &TurnTailRow,
+    fork_allowed: bool,
+    copy_action: RowCallback,
+    branch_action: RowCallback,
+    locale: Locale,
+    cx: &App,
+) -> gpui::AnyElement {
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0);
+    let mut actions = MessageIconActionsModel::new(
+        row.text.clone(),
+        Some(row.time),
+        now_ms,
+        MessageClockSide::End,
+    );
+    actions.branch = if !fork_allowed {
+        BranchAction::Hidden
+    } else if row.branch_unavailable {
+        BranchAction::Unavailable
+    } else {
+        BranchAction::Available
+    };
+    div()
+        .flex()
+        .flex_col()
+        .min_w_0()
+        .child(render_message_icon_actions(
+            key,
+            &actions,
+            copy_action,
+            fork_allowed.then_some(branch_action),
+            Vec::new(),
+            None,
+            locale,
+            cx,
+        ))
+        .into_any_element()
 }
 
 #[cfg(test)]
@@ -242,5 +433,92 @@ mod tests {
         assert!(matches!(&r[0], Row::User { text, .. } if text == "hi"));
         assert!(matches!(&r[1], Row::Process { calls: 1, .. }));
         assert!(matches!(&r[2], Row::Assistant { text, .. } if text == "done"));
+    }
+
+    fn tail_events() -> (ConversationAssembler, Vec<TurnEnd>) {
+        let a = ConversationAssembler::load([
+            ev(1, "turn/start", json!({"turn": 1})),
+            ev(
+                2,
+                "user/message",
+                json!({"id": "m1", "content": [{"type": "text", "text": "hi"}], "source": {"kind": "user"}}),
+            ),
+            ev(
+                3,
+                "assistant/message",
+                json!({"turn": 1, "step": 1, "message": {"id": "a1", "content": [{"type": "text", "text": "done"}]}}),
+            ),
+            ev(4, "turn/end", json!({"turn": 1})),
+        ]);
+        (
+            a,
+            vec![TurnEnd {
+                turn: 1,
+                seq: 4,
+                time: 4,
+            }],
+        )
+    }
+
+    #[test]
+    fn completed_turn_projects_tail_after_content() {
+        let (a, ends) = tail_events();
+        let r = rows_with_turn_tails(&a.snapshot(), &ends, "en");
+        let tail = r.iter().find_map(|row| match row {
+            Row::TurnTail(tail) => Some(tail),
+            _ => None,
+        });
+        assert!(r.len() == 3, "user + assistant + tail rows");
+        let tail = tail.expect("completed text-bearing turn has a tail");
+        assert_eq!(tail.seq, 4);
+        assert_eq!(tail.closing_seq, 3);
+        assert_eq!(tail.text, "done");
+        assert!(!tail.branch_unavailable);
+        assert!(tail.ends_with_response);
+    }
+
+    #[test]
+    fn later_turn_content_makes_branch_unavailable() {
+        let a = ConversationAssembler::load([
+            ev(1, "turn/start", json!({"turn": 1})),
+            ev(
+                2,
+                "assistant/message",
+                json!({"turn": 1, "step": 1, "message": {"id": "a1", "content": [{"type": "text", "text": "done"}]}}),
+            ),
+            ev(
+                3,
+                "tool/call",
+                json!({"turn": 1, "step": 1, "callId": "c1", "name": "read", "arguments": "{}"}),
+            ),
+            ev(4, "turn/end", json!({"turn": 1})),
+        ]);
+        let ends = [TurnEnd {
+            turn: 1,
+            seq: 4,
+            time: 4,
+        }];
+        let tails = turn_tail_rows(&a.snapshot(), &ends);
+        assert_eq!(tails.len(), 1);
+        assert!(tails[0].branch_unavailable);
+    }
+
+    #[test]
+    fn turns_without_text_replies_project_no_tail() {
+        let a = ConversationAssembler::load([
+            ev(1, "turn/start", json!({"turn": 1})),
+            ev(
+                2,
+                "assistant/message",
+                json!({"turn": 1, "step": 1, "message": {"id": "a1", "content": [{"type": "thinking", "thinking": "hidden"}]}}),
+            ),
+            ev(3, "turn/end", json!({"turn": 1})),
+        ]);
+        let ends = [TurnEnd {
+            turn: 1,
+            seq: 3,
+            time: 3,
+        }];
+        assert!(turn_tail_rows(&a.snapshot(), &ends).is_empty());
     }
 }

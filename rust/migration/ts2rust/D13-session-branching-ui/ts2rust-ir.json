@@ -1,0 +1,1331 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/client/ui-chat/src/client/apply.ts",
+      "bytes": 18678,
+      "lines": 373,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-context-menu/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-file-drag/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-product-analytics/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-attachment",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ImageAttachmentRef",
+                "local": "ImageAttachmentRef"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionBinding",
+                "local": "SessionBinding"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client/directories",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "sessionDirectory",
+                "local": "sessionDirectory"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GroupKey",
+                "local": "GroupKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              },
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar-right/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar-browser/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-input-trigger/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-workspace-path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileAddressFor",
+                "local": "fileAddressFor"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-workspace/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectionHandle",
+                "local": "ConnectionHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatFlowDataInjected",
+                "local": "ChatFlowDataInjected"
+              },
+              {
+                "imported": "ChatFlowInjected",
+                "local": "ChatFlowInjected"
+              },
+              {
+                "imported": "ChatNodeInjected",
+                "local": "ChatNodeInjected"
+              },
+              {
+                "imported": "ChatScrollPosition",
+                "local": "ChatScrollPosition"
+              },
+              {
+                "imported": "ChatViewInjected",
+                "local": "ChatViewInjected"
+              },
+              {
+                "imported": "QuotaNoticeInjected",
+                "local": "QuotaNoticeInjected"
+              },
+              {
+                "imported": "QuotaNoticeState",
+                "local": "QuotaNoticeState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./contract/snapshot.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatSnapshot",
+                "local": "ChatSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./contract/snapshot.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "EMPTY_CHAT_SNAPSHOT",
+                "local": "EMPTY_CHAT_SNAPSHOT"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/ApprovalCommand.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ApprovalCommand",
+                "local": "ApprovalCommand"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./file-path.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "sessionFilePath",
+                "local": "sessionFilePath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/ChatView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatView",
+                "local": "ChatView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/ChatFlow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatFlow",
+                "local": "ChatFlow"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/register-node-renderers.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "registerChatNodeRenderers",
+                "local": "registerChatNodeRenderers"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/UserContent.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserContent",
+                "local": "UserContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/StatsPills.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ActivityPill",
+                "local": "ActivityPill"
+              },
+              {
+                "imported": "UsagePill",
+                "local": "UsagePill"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./conversation-nodes/register.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "registerConversationNodes",
+                "local": "registerConversationNodes"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./fence/register.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "registerFenceLayers",
+                "local": "registerFenceLayers"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/QuotaNoticeHost.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "QuotaNoticeHost",
+                "local": "QuotaNoticeHost"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locale.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "NS",
+                "local": "NS"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./settings/TranscriptViewRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TranscriptViewRow",
+                "local": "TranscriptViewRow"
+              },
+              {
+                "imported": "TranscriptViewRowInjected",
+                "local": "TranscriptViewRowInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stores.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createChatStore",
+                "local": "createChatStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./transcript-view.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TranscriptViewPolicy",
+                "local": "TranscriptViewPolicy"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./presentation-policy.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "derivePresentationPolicy",
+                "local": "derivePresentationPolicy"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../chat-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CHAT_SETTINGS_NAMESPACE",
+                "local": "CHAT_SETTINGS_NAMESPACE"
+              },
+              {
+                "imported": "DEFAULT_LINK_OPENING",
+                "local": "DEFAULT_LINK_OPENING"
+              },
+              {
+                "imported": "DEFAULT_TRANSCRIPT_VIEW_MODE",
+                "local": "DEFAULT_TRANSCRIPT_VIEW_MODE"
+              },
+              {
+                "imported": "ChatSettings",
+                "local": "ChatSettings"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./settings/LinkOpeningRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LinkOpeningRow",
+                "local": "LinkOpeningRow"
+              },
+              {
+                "imported": "LinkOpeningRowInjected",
+                "local": "LinkOpeningRowInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./settings/PerformanceUsageRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PerformanceUsageRow",
+                "local": "PerformanceUsageRow"
+              },
+              {
+                "imported": "PerformanceUsageRowInjected",
+                "local": "PerformanceUsageRowInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./performance-usage.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PerformanceUsagePolicy",
+                "local": "PerformanceUsagePolicy"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/use-turn-data.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useTurnDataValue",
+                "local": "useTurnDataValue"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/use-disclosure.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "bindDisclosure",
+                "local": "bindDisclosure"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat/flow-motion.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useFlowHidden",
+                "local": "useFlowHidden"
+              },
+              {
+                "imported": "useMotionHidden",
+                "local": "useMotionHidden"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "CHAT_FLOW_INJECT",
+        "CHAT_NODE_INJECT",
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "CHAT_FLOW_INJECT",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "CHAT_NODE_INJECT",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const CHAT_FLOW_INJECT: ChatFlowInjected = {\n  hooks: {\n    groupAction: (_standard, { motion }) => function useGroupAction(hidden, reveal) {\n      return useFlowHidden(hidden, reveal, motion)\n    },\n    groupHeaderAction: (_standard, { motion }) => function useGroupHeaderAction(ref, hidden) {\n      useMotionHidden(ref, hidden, motion)\n    },\n  },\n}",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CHAT_FLOW_INJECT",
+              "type": "ChatFlowInjected",
+              "initializer": "{\n  hooks: {\n    groupAction: (_standard, { motion }) => function useGroupAction(hidden, reveal) {\n      return useFlowHidden(hidden, reveal, motion)\n    },\n    groupHeaderAction: (_standard, { motion }) => function useGroupHeaderAction(ref, hidden) {\n      useMotionHidden(ref, hidden, motion)\n    },\n  },\n}",
+              "initializerKind": "ObjectLiteralExpression",
+              "callable": null,
+              "objectLiteral": [
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "hooks",
+                  "text": "hooks: {\n    groupAction: (_standard, { motion }) => function useGroupAction(hidden, reveal) {\n      return useFlowHidden(hidden, reveal, motion)\n    },\n    groupHeaderAction: (_standard, { motion }) => function useGroupHeaderAction(ref, hidden) {\n      useMotionHidden(ref, hidden, motion)\n    },\n  }",
+                  "initializer": "{\n    groupAction: (_standard, { motion }) => function useGroupAction(hidden, reveal) {\n      return useFlowHidden(hidden, reveal, motion)\n    },\n    groupHeaderAction: (_standard, { motion }) => function useGroupHeaderAction(ref, hidden) {\n      useMotionHidden(ref, hidden, motion)\n    },\n  }",
+                  "initializerKind": "ObjectLiteralExpression",
+                  "callable": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const CHAT_NODE_INJECT: ChatNodeInjected = {\n  hooks: {\n    turnData: (_standard, { turnData }) => function useTurnData(key) {\n      return useTurnDataValue(turnData, key)\n    },\n    disclosure: (_standard, { disclosureReset }) => bindDisclosure(disclosureReset),\n    groupAction: (_standard, { useGroupAction }) => useGroupAction,\n  },\n}",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CHAT_NODE_INJECT",
+              "type": "ChatNodeInjected",
+              "initializer": "{\n  hooks: {\n    turnData: (_standard, { turnData }) => function useTurnData(key) {\n      return useTurnDataValue(turnData, key)\n    },\n    disclosure: (_standard, { disclosureReset }) => bindDisclosure(disclosureReset),\n    groupAction: (_standard, { useGroupAction }) => useGroupAction,\n  },\n}",
+              "initializerKind": "ObjectLiteralExpression",
+              "callable": null,
+              "objectLiteral": [
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "hooks",
+                  "text": "hooks: {\n    turnData: (_standard, { turnData }) => function useTurnData(key) {\n      return useTurnDataValue(turnData, key)\n    },\n    disclosure: (_standard, { disclosureReset }) => bindDisclosure(disclosureReset),\n    groupAction: (_standard, { useGroupAction }) => useGroupAction,\n  }",
+                  "initializer": "{\n    turnData: (_standard, { turnData }) => function useTurnData(key) {\n      return useTurnDataValue(turnData, key)\n    },\n    disclosure: (_standard, { disclosureReset }) => bindDisclosure(disclosureReset),\n    groupAction: (_standard, { useGroupAction }) => useGroupAction,\n  }",
+                  "initializerKind": "ObjectLiteralExpression",
+                  "callable": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = [\n  'slots', 'sessions', 'uiWorkspace', 'uiSession', 'uiConversation', 'locale',\n  'configForms', 'connection', 'remote', 'remote.session', 'sidebarRight', 'fileDrag',\n]",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "[\n  'slots', 'sessions', 'uiWorkspace', 'uiSession', 'uiConversation', 'locale',\n  'configForms', 'connection', 'remote', 'remote.session', 'sidebarRight', 'fileDrag',\n]",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  const quotaNotice = createSnapshotStore<QuotaNoticeState | null>(null)\n  let quotaNoticeSeq = 0\n  // Each hold is its own token, so a release can only drop the hold it was\n  // issued for: one arriving after a dismissal or a later acquisition leaves\n  // that newer hold alone.\n  const quotaNoticeHolds = new Set<symbol>()\n  const chatSources = new WeakMap<SessionBinding, ObservableSnapshot<ChatSnapshot>>()\n  const quotaSubscriptions = new Set<() => Promise<void>>()\n  ctx.effect(() => async () => {\n    await Promise.all([...quotaSubscriptions].map(dispose => dispose()))\n  }, 'ui-chat: live quota notices')\n  const chatSource = (binding: SessionBinding): ObservableSnapshot<ChatSnapshot> => {\n    let source = chatSources.get(binding)\n    if (source === undefined) {\n      // One live quota failure publishes one frame-wide notice; history\n      // replacement or paging never does, because an old failure scrolling\n      // back into view is not news.\n      const dispose = binding.ctx.effect(() => {\n        // Live quota failures are reported only while a rendering reference retains the Session's Conversation.\n        const retainInfo = ctx.sessions.retainInfo(binding.sessionId)\n        const retained = (): boolean => ctx.sessions.binding(binding.sessionId) === binding\n          && (retainInfo.getSnapshot().retainedFacets?.conversation ?? 0) > 0\n        let stopEvents: (() => void) | undefined\n        const follow = (): void => {\n          if (!retained()) {\n            stopEvents?.()\n            stopEvents = undefined\n            return\n          }\n          stopEvents ??= binding.eventSource.subscribe(() => {\n            // A dispatch in progress keeps calling copied listeners after unsubscription.\n            if (!retained()) return\n            const { change } = binding.eventSource.getSnapshot()\n            if (change.kind !== 'append') return\n            for (const { event } of change.entries) {\n              if (event.type !== 'turn/end' || event.data.reason.kind !== 'error') continue\n              const { code } = event.data.reason.error\n              if (quotaNoticeHolds.size > 0 || (code !== 'QUOTA' && code !== 'ACCOUNT_QUOTA')) continue\n              quotaNotice.set({ code, seq: ++quotaNoticeSeq })\n            }\n          })\n        }\n        const stopRetained = retainInfo.subscribe(follow)\n        follow()\n        return () => {\n          stopRetained()\n          stopEvents?.()\n          chatSources.delete(binding)\n          quotaSubscriptions.delete(dispose)\n        }\n      }, 'ui-chat: Provider binding quota notices')\n      quotaSubscriptions.add(dispose)\n      const target = ctx.uiConversation.binding(binding).target('chat')\n      source = {\n        getSnapshot: () => target.getSnapshot() ?? EMPTY_CHAT_SNAPSHOT,\n        subscribe: listener => target.subscribe(listener),\n      }\n      chatSources.set(binding, source)\n    }\n    return source\n  }\n  registerConversationNodes(ctx)\n  ctx.uiSession.provide({\n    hooks: ['chat'],\n    resolve: binding => ({ hooks: { chat: chatSource(binding) } }),\n  })\n\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-chat: dictionaries')\n  const t = ctx.locale.bind(NS)\n  const chatStore = createChatStore()\n  const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()\n  const chatSettings = ctx.configForms.get<ChatSettings>(CHAT_SETTINGS_NAMESPACE)\n  const linkOpening = createSnapshotStore(chatSettings.getSnapshot().value?.linkOpening ?? DEFAULT_LINK_OPENING)\n  ctx.effect(() => chatSettings.subscribe(() => {\n    const accepted = chatSettings.getSnapshot().value?.linkOpening\n    if (accepted !== undefined) linkOpening.set(accepted)\n  }))\n  ctx.inject(['sidebarRightTabs'], (scope) => {\n    const tabs = scope.sidebarRightTabs\n    const browserAvailable: ObservableSnapshot<boolean> = {\n      getSnapshot: () => tabs.get('browser') !== undefined,\n      subscribe: listener => tabs.subscribe(listener),\n    }\n    scope.slots.inject('settings.general.item', () => scope.slots.register({\n      name: 'settings.general.item',\n      id: 'link-opening',\n      order: 17,\n      locale: NS,\n      inject: (): LinkOpeningRowInjected => ({\n        hooks: { linkOpening, browserAvailable },\n        setLinkOpening: (destination) => {\n          linkOpening.set(destination)\n          void chatSettings.set('linkOpening', destination).catch((_error: unknown) => {\n            // The local choice remains usable when persistence is unavailable.\n          })\n        },\n      }),\n    }, LinkOpeningRow))\n  })\n  const transcriptView = new TranscriptViewPolicy(chatSettings, 'dshDesktop' in globalThis ? 'standard' : DEFAULT_TRANSCRIPT_VIEW_MODE)\n  const presentation = derivePresentationPolicy(transcriptView.mode, transcriptView.collapseTiming, transcriptView.foldedReplies)\n  const performancePolicy = new PerformanceUsagePolicy(chatSettings)\n  ctx.effect(() => () => { transcriptView.dispose(); performancePolicy.dispose() })\n  const performanceUsage = performancePolicy.mode\n  registerChatNodeRenderers(ctx, performanceUsage, presentation)\n  ctx.slots.registerFactory({\n    name: 'conversation.chat.user.content', scope: 'session', locale: NS,\n    children: { 'conversation.chat.user.images': { kind: 'single', scope: 'session' } },\n  }, UserContent)\n\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item',\n    id: 'performance-usage',\n    order: 30,\n    locale: NS,\n    inject: (): PerformanceUsageRowInjected => ({\n      hooks: { performanceUsage },\n      setPerformanceUsage: (mode) => { performancePolicy.setMode(mode) },\n    }),\n  }, PerformanceUsageRow))\n\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item',\n    id: 'transcript-view',\n    order: 12,\n    locale: NS,\n    inject: (): TranscriptViewRowInjected => ({\n      hooks: {\n        transcriptView: transcriptView.mode,\n        collapseTiming: transcriptView.collapseTiming,\n        foldedReplies: transcriptView.foldedReplies,\n      },\n      setTranscriptView: (mode) => { transcriptView.setMode(mode) },\n      setCollapseTiming: (timing) => { transcriptView.setCollapseTiming(timing) },\n      setFoldedReplies: (replies) => { transcriptView.setFoldedReplies(replies) },\n    }),\n  }, TranscriptViewRow))\n\n  const connectionState = (ctx.get('connection') as ConnectionHandle).state\n  const nodeSources = (binding: SessionBinding): Pick<ChatViewInjected, 'keyedHooks'> => {\n    const chat = chatSource(binding)\n    const conversation = ctx.uiConversation.binding(binding)\n    return {\n      keyedHooks: {\n        chatNode: key => chat.getSnapshot().nodes.source(key),\n        chatNodeBottom: key => chat.getSnapshot().nodes.bottomSource(key),\n        chatNodeProcess: key => chat.getSnapshot().nodes.processSource(key),\n        chatGroup: key => conversation.snapshot.getSnapshot().views.grouped('chat')?.groupSource(key as GroupKey),\n      },\n    }\n  }\n\n  ctx.slots.inject('conversation.chat.flow', () => ctx.slots.register({\n    name: 'conversation.chat.flow', locale: NS, store: chatStore,\n    children: {\n      'conversation.chat.node': { kind: 'keyed', scope: 'session', inject: CHAT_NODE_INJECT },\n    },\n    inject: (sessionId: SessionId): ChatFlowDataInjected => {\n      const binding = ctx.sessions.binding(sessionId)\n      if (binding === undefined) throw new Error(`ui-chat: unknown session \"${sessionId}\"`)\n      return { ...nodeSources(binding), hooks: { presentation, connectionState } }\n    },\n  }, ChatFlow))\n\n  ctx.slots.inject('conversation.view', () => {\n    const disposeView = ctx.slots.register({\n      name: 'conversation.view',\n      id: 'chat',\n      order: 0,\n      label: () => t('view.chat'),\n      locale: NS,\n      children: {\n        'conversation.chat.flow': { kind: 'single', scope: 'session', inject: CHAT_FLOW_INJECT },\n        'conversation.chat.text-interaction': { kind: 'keyed', scope: 'session' },\n        'conversation.chat.markdown.fence': { kind: 'hoc', scope: 'session' },\n        'conversation.chat.aside': { kind: 'single', scope: 'session' },\n      },\n      store: chatStore,\n      inject: (sessionId: SessionId): ChatViewInjected => {\n        const binding = ctx.sessions.binding(sessionId)\n        if (binding === undefined) throw new Error(`ui-chat: unknown session \"${sessionId}\"`)\n        const session = binding.session\n        const chat = chatSource(binding)\n        return {\n          ...nodeSources(binding),\n          fileDrag: ctx.fileDrag.actions,\n          hooks: { presentation, interactionIds: ctx.uiConversation.interactions },\n          dispatchInteraction: gesture => ctx.uiConversation.interactions.dispatch(sessionId, gesture),\n          // Files open in the right Sidebar, not in a desktop application: the\n          // content stays in the product, beside the conversation that produced\n          // it. An absolute path names its file wherever the Session works. A\n          // relative path resolves from the Session's directory at click time,\n          // so one written before a directory move follows the move. The\n          // address, `dsh-resource://file/session/<id>/<absolute path>`,\n          // carries the resolved path: the opened tab keeps its file across\n          // later moves. Which tab type claims the address is the Sidebar's\n          // decision, not this call site's.\n          // A line travels as a navigation parameter, not as part of the\n          // address: the file is one piece of content whether it is opened at\n          // its top or at line 400, so the same tab is revealed and told where\n          // to land.\n          openFile: async (path, options) => {\n            const directory = sessionDirectory(ctx.sessions, sessionId)\n            const url = fileAddressFor(sessionId, directory, path)\n            if (options?.line === undefined) ctx.sidebarRight.openResource(url)\n            else ctx.sidebarRight.openResource(url, { params: { line: options.line } })\n            await Promise.resolve()\n          },\n          resolveFilePath: sessionFilePath(ctx, sessionId),\n          openExternalLink: (url) => {\n            if (linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {\n              ctx.sidebarRight.openTab('browser', { params: { url } })\n            } else {\n              window.open(url, '_blank', 'noopener,noreferrer')\n            }\n          },\n          loadOlder: () => { void session.loadOlder({ deferConsumption: true }) },\n          consumeOlder: () => session.consumeOlder(),\n          loadThrough: seq => session.loadThrough(seq),\n          loadImage: Object.assign(\n            (attachment: ImageAttachmentRef) => ctx.uiConversation.imageUrl(sessionId, attachment),\n            { peek: (attachment: ImageAttachmentRef) => ctx.uiConversation.peekImageUrl(sessionId, attachment) },\n          ),\n          chatScroll: {\n            save: (position) => {\n              if (position === null) chatScrollPositions.delete(sessionId)\n              else chatScrollPositions.set(sessionId, position)\n            },\n            read: () => chatScrollPositions.get(sessionId) ?? null,\n          },\n          forkAt: (seq) => {\n            const turn = [...chat.getSnapshot().timeline.turns.values()].find(turn => turn.end?.seq === seq)\n            const messageId = turn?.data.get('turn-tail')?.closing?.finalNode.messageId\n            ctx.sessions.fork({ sessionId, atSeq: seq, increaseTitle: true, onCreated: (childId) => {\n              ctx.get('productAnalytics')?.track('branch_session_click', { session_id: childId, parent_session_id: sessionId, ...messageId === undefined ? {} : { parent_message_id: messageId }, click_position: 'footer' })\n            } })\n              .then((childId) => { ctx.uiWorkspace.openSession(childId) })\n              .catch(() => {\n                // Fork or child-title failure leaves the source view unchanged.\n              })\n          },\n        }\n      },\n    }, ChatView)\n    return disposeView\n  })\n  registerFenceLayers(ctx)\n\n  // The quota notice host lives in the frame-wide layer so a notice outlives\n  // the Chat panel that reported it. Its chain child lets a package with a\n  // billing surface claim the one live notice without importing Chat.\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'chat.quota-notice', locale: NS,\n    children: { 'shell.quota-notice': { kind: 'chain', scope: 'root' } },\n    inject: (): QuotaNoticeInjected => ({\n      hooks: { notice: quotaNotice },\n      dismissNotice: () => { quotaNoticeHolds.clear(); quotaNotice.set(null) },\n      keepNoticeOpen: () => {\n        // Nothing live to retain: later failures must still publish.\n        if (quotaNotice.getSnapshot() === null) return () => {}\n        const token = Symbol('ui-chat quota notice hold')\n        quotaNoticeHolds.add(token)\n        return () => { quotaNoticeHolds.delete(token) }\n      },\n    }),\n  }, QuotaNoticeHost))\n\n  // One dock entry per pill, so a plugin replaces or adds a single pill by id.\n  const statPillInject = () => ({ hooks: { performanceUsage } })\n  ctx.slots.inject('conversation.composer.dock', function* () {\n    yield ctx.slots.register({\n      name: 'conversation.composer.dock', id: 'activity', order: 0, locale: NS, inject: statPillInject,\n    }, ActivityPill)\n    yield ctx.slots.register({\n      name: 'conversation.composer.dock', id: 'usage', order: 1, locale: NS, inject: statPillInject,\n    }, UsagePill)\n  })\n\n  ctx.slots.inject('conversation.approval.detail', () =>\n    ctx.slots.register({ name: 'conversation.approval.detail' }, ApprovalCommand))\n\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const quotaNotice = createSnapshotStore<QuotaNoticeState | null>(null)\n  let quotaNoticeSeq = 0\n  // Each hold is its own token, so a release can only drop the hold it was\n  // issued for: one arriving after a dismissal or a later acquisition leaves\n  // that newer hold alone.\n  const quotaNoticeHolds = new Set<symbol>()\n  const chatSources = new WeakMap<SessionBinding, ObservableSnapshot<ChatSnapshot>>()\n  const quotaSubscriptions = new Set<() => Promise<void>>()\n  ctx.effect(() => async () => {\n    await Promise.all([...quotaSubscriptions].map(dispose => dispose()))\n  }, 'ui-chat: live quota notices')\n  const chatSource = (binding: SessionBinding): ObservableSnapshot<ChatSnapshot> => {\n    let source = chatSources.get(binding)\n    if (source === undefined) {\n      // One live quota failure publishes one frame-wide notice; history\n      // replacement or paging never does, because an old failure scrolling\n      // back into view is not news.\n      const dispose = binding.ctx.effect(() => {\n        // Live quota failures are reported only while a rendering reference retains the Session's Conversation.\n        const retainInfo = ctx.sessions.retainInfo(binding.sessionId)\n        const retained = (): boolean => ctx.sessions.binding(binding.sessionId) === binding\n          && (retainInfo.getSnapshot().retainedFacets?.conversation ?? 0) > 0\n        let stopEvents: (() => void) | undefined\n        const follow = (): void => {\n          if (!retained()) {\n            stopEvents?.()\n            stopEvents = undefined\n            return\n          }\n          stopEvents ??= binding.eventSource.subscribe(() => {\n            // A dispatch in progress keeps calling copied listeners after unsubscription.\n            if (!retained()) return\n            const { change } = binding.eventSource.getSnapshot()\n            if (change.kind !== 'append') return\n            for (const { event } of change.entries) {\n              if (event.type !== 'turn/end' || event.data.reason.kind !== 'error') continue\n              const { code } = event.data.reason.error\n              if (quotaNoticeHolds.size > 0 || (code !== 'QUOTA' && code !== 'ACCOUNT_QUOTA')) continue\n              quotaNotice.set({ code, seq: ++quotaNoticeSeq })\n            }\n          })\n        }\n        const stopRetained = retainInfo.subscribe(follow)\n        follow()\n        return () => {\n          stopRetained()\n          stopEvents?.()\n          chatSources.delete(binding)\n          quotaSubscriptions.delete(dispose)\n        }\n      }, 'ui-chat: Provider binding quota notices')\n      quotaSubscriptions.add(dispose)\n      const target = ctx.uiConversation.binding(binding).target('chat')\n      source = {\n        getSnapshot: () => target.getSnapshot() ?? EMPTY_CHAT_SNAPSHOT,\n        subscribe: listener => target.subscribe(listener),\n      }\n      chatSources.set(binding, source)\n    }\n    return source\n  }\n  registerConversationNodes(ctx)\n  ctx.uiSession.provide({\n    hooks: ['chat'],\n    resolve: binding => ({ hooks: { chat: chatSource(binding) } }),\n  })\n\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-chat: dictionaries')\n  const t = ctx.locale.bind(NS)\n  const chatStore = createChatStore()\n  const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()\n  const chatSettings = ctx.configForms.get<ChatSettings>(CHAT_SETTINGS_NAMESPACE)\n  const linkOpening = createSnapshotStore(chatSettings.getSnapshot().value?.linkOpening ?? DEFAULT_LINK_OPENING)\n  ctx.effect(() => chatSettings.subscribe(() => {\n    const accepted = chatSettings.getSnapshot().value?.linkOpening\n    if (accepted !== undefined) linkOpening.set(accepted)\n  }))\n  ctx.inject(['sidebarRightTabs'], (scope) => {\n    const tabs = scope.sidebarRightTabs\n    const browserAvailable: ObservableSnapshot<boolean> = {\n      getSnapshot: () => tabs.get('browser') !== undefined,\n      subscribe: listener => tabs.subscribe(listener),\n    }\n    scope.slots.inject('settings.general.item', () => scope.slots.register({\n      name: 'settings.general.item',\n      id: 'link-opening',\n      order: 17,\n      locale: NS,\n      inject: (): LinkOpeningRowInjected => ({\n        hooks: { linkOpening, browserAvailable },\n        setLinkOpening: (destination) => {\n          linkOpening.set(destination)\n          void chatSettings.set('linkOpening', destination).catch((_error: unknown) => {\n            // The local choice remains usable when persistence is unavailable.\n          })\n        },\n      }),\n    }, LinkOpeningRow))\n  })\n  const transcriptView = new TranscriptViewPolicy(chatSettings, 'dshDesktop' in globalThis ? 'standard' : DEFAULT_TRANSCRIPT_VIEW_MODE)\n  const presentation = derivePresentationPolicy(transcriptView.mode, transcriptView.collapseTiming, transcriptView.foldedReplies)\n  const performancePolicy = new PerformanceUsagePolicy(chatSettings)\n  ctx.effect(() => () => { transcriptView.dispose(); performancePolicy.dispose() })\n  const performanceUsage = performancePolicy.mode\n  registerChatNodeRenderers(ctx, performanceUsage, presentation)\n  ctx.slots.registerFactory({\n    name: 'conversation.chat.user.content', scope: 'session', locale: NS,\n    children: { 'conversation.chat.user.images': { kind: 'single', scope: 'session' } },\n  }, UserContent)\n\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item',\n    id: 'performance-usage',\n    order: 30,\n    locale: NS,\n    inject: (): PerformanceUsageRowInjected => ({\n      hooks: { performanceUsage },\n      setPerformanceUsage: (mode) => { performancePolicy.setMode(mode) },\n    }),\n  }, PerformanceUsageRow))\n\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item',\n    id: 'transcript-view',\n    order: 12,\n    locale: NS,\n    inject: (): TranscriptViewRowInjected => ({\n      hooks: {\n        transcriptView: transcriptView.mode,\n        collapseTiming: transcriptView.collapseTiming,\n        foldedReplies: transcriptView.foldedReplies,\n      },\n      setTranscriptView: (mode) => { transcriptView.setMode(mode) },\n      setCollapseTiming: (timing) => { transcriptView.setCollapseTiming(timing) },\n      setFoldedReplies: (replies) => { transcriptView.setFoldedReplies(replies) },\n    }),\n  }, TranscriptViewRow))\n\n  const connectionState = (ctx.get('connection') as ConnectionHandle).state\n  const nodeSources = (binding: SessionBinding): Pick<ChatViewInjected, 'keyedHooks'> => {\n    const chat = chatSource(binding)\n    const conversation = ctx.uiConversation.binding(binding)\n    return {\n      keyedHooks: {\n        chatNode: key => chat.getSnapshot().nodes.source(key),\n        chatNodeBottom: key => chat.getSnapshot().nodes.bottomSource(key),\n        chatNodeProcess: key => chat.getSnapshot().nodes.processSource(key),\n        chatGroup: key => conversation.snapshot.getSnapshot().views.grouped('chat')?.groupSource(key as GroupKey),\n      },\n    }\n  }\n\n  ctx.slots.inject('conversation.chat.flow', () => ctx.slots.register({\n    name: 'conversation.chat.flow', locale: NS, store: chatStore,\n    children: {\n      'conversation.chat.node': { kind: 'keyed', scope: 'session', inject: CHAT_NODE_INJECT },\n    },\n    inject: (sessionId: SessionId): ChatFlowDataInjected => {\n      const binding = ctx.sessions.binding(sessionId)\n      if (binding === undefined) throw new Error(`ui-chat: unknown session \"${sessionId}\"`)\n      return { ...nodeSources(binding), hooks: { presentation, connectionState } }\n    },\n  }, ChatFlow))\n\n  ctx.slots.inject('conversation.view', () => {\n    const disposeView = ctx.slots.register({\n      name: 'conversation.view',\n      id: 'chat',\n      order: 0,\n      label: () => t('view.chat'),\n      locale: NS,\n      children: {\n        'conversation.chat.flow': { kind: 'single', scope: 'session', inject: CHAT_FLOW_INJECT },\n        'conversation.chat.text-interaction': { kind: 'keyed', scope: 'session' },\n        'conversation.chat.markdown.fence': { kind: 'hoc', scope: 'session' },\n        'conversation.chat.aside': { kind: 'single', scope: 'session' },\n      },\n      store: chatStore,\n      inject: (sessionId: SessionId): ChatViewInjected => {\n        const binding = ctx.sessions.binding(sessionId)\n        if (binding === undefined) throw new Error(`ui-chat: unknown session \"${sessionId}\"`)\n        const session = binding.session\n        const chat = chatSource(binding)\n        return {\n          ...nodeSources(binding),\n          fileDrag: ctx.fileDrag.actions,\n          hooks: { presentation, interactionIds: ctx.uiConversation.interactions },\n          dispatchInteraction: gesture => ctx.uiConversation.interactions.dispatch(sessionId, gesture),\n          // Files open in the right Sidebar, not in a desktop application: the\n          // content stays in the product, beside the conversation that produced\n          // it. An absolute path names its file wherever the Session works. A\n          // relative path resolves from the Session's directory at click time,\n          // so one written before a directory move follows the move. The\n          // address, `dsh-resource://file/session/<id>/<absolute path>`,\n          // carries the resolved path: the opened tab keeps its file across\n          // later moves. Which tab type claims the address is the Sidebar's\n          // decision, not this call site's.\n          // A line travels as a navigation parameter, not as part of the\n          // address: the file is one piece of content whether it is opened at\n          // its top or at line 400, so the same tab is revealed and told where\n          // to land.\n          openFile: async (path, options) => {\n            const directory = sessionDirectory(ctx.sessions, sessionId)\n            const url = fileAddressFor(sessionId, directory, path)\n            if (options?.line === undefined) ctx.sidebarRight.openResource(url)\n            else ctx.sidebarRight.openResource(url, { params: { line: options.line } })\n            await Promise.resolve()\n          },\n          resolveFilePath: sessionFilePath(ctx, sessionId),\n          openExternalLink: (url) => {\n            if (linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {\n              ctx.sidebarRight.openTab('browser', { params: { url } })\n            } else {\n              window.open(url, '_blank', 'noopener,noreferrer')\n            }\n          },\n          loadOlder: () => { void session.loadOlder({ deferConsumption: true }) },\n          consumeOlder: () => session.consumeOlder(),\n          loadThrough: seq => session.loadThrough(seq),\n          loadImage: Object.assign(\n            (attachment: ImageAttachmentRef) => ctx.uiConversation.imageUrl(sessionId, attachment),\n            { peek: (attachment: ImageAttachmentRef) => ctx.uiConversation.peekImageUrl(sessionId, attachment) },\n          ),\n          chatScroll: {\n            save: (position) => {\n              if (position === null) chatScrollPositions.delete(sessionId)\n              else chatScrollPositions.set(sessionId, position)\n            },\n            read: () => chatScrollPositions.get(sessionId) ?? null,\n          },\n          forkAt: (seq) => {\n            const turn = [...chat.getSnapshot().timeline.turns.values()].find(turn => turn.end?.seq === seq)\n            const messageId = turn?.data.get('turn-tail')?.closing?.finalNode.messageId\n            ctx.sessions.fork({ sessionId, atSeq: seq, increaseTitle: true, onCreated: (childId) => {\n              ctx.get('productAnalytics')?.track('branch_session_click', { session_id: childId, parent_session_id: sessionId, ...messageId === undefined ? {} : { parent_message_id: messageId }, click_position: 'footer' })\n            } })\n              .then((childId) => { ctx.uiWorkspace.openSession(childId) })\n              .catch(() => {\n                // Fork or child-title failure leaves the source view unchanged.\n              })\n          },\n        }\n      },\n    }, ChatView)\n    return disposeView\n  })\n  registerFenceLayers(ctx)\n\n  // The quota notice host lives in the frame-wide layer so a notice outlives\n  // the Chat panel that reported it. Its chain child lets a package with a\n  // billing surface claim the one live notice without importing Chat.\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'chat.quota-notice', locale: NS,\n    children: { 'shell.quota-notice': { kind: 'chain', scope: 'root' } },\n    inject: (): QuotaNoticeInjected => ({\n      hooks: { notice: quotaNotice },\n      dismissNotice: () => { quotaNoticeHolds.clear(); quotaNotice.set(null) },\n      keepNoticeOpen: () => {\n        // Nothing live to retain: later failures must still publish.\n        if (quotaNotice.getSnapshot() === null) return () => {}\n        const token = Symbol('ui-chat quota notice hold')\n        quotaNoticeHolds.add(token)\n        return () => { quotaNoticeHolds.delete(token) }\n      },\n    }),\n  }, QuotaNoticeHost))\n\n  // One dock entry per pill, so a plugin replaces or adds a single pill by id.\n  const statPillInject = () => ({ hooks: { performanceUsage } })\n  ctx.slots.inject('conversation.composer.dock', function* () {\n    yield ctx.slots.register({\n      name: 'conversation.composer.dock', id: 'activity', order: 0, locale: NS, inject: statPillInject,\n    }, ActivityPill)\n    yield ctx.slots.register({\n      name: 'conversation.composer.dock', id: 'usage', order: 1, locale: NS, inject: statPillInject,\n    }, UsagePill)\n  })\n\n  ctx.slots.inject('conversation.approval.detail', () =>\n    ctx.slots.register({ name: 'conversation.approval.detail' }, ApprovalCommand))\n\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+      "bytes": 3958,
+      "lines": 82,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsRenderSlots",
+                "local": "PropsRenderSlots"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatNodeViewProps",
+                "local": "ChatNodeViewProps"
+              },
+              {
+                "imported": "PerformanceUsageInjected",
+                "local": "PerformanceUsageInjected"
+              },
+              {
+                "imported": "TurnTailOwnerProps",
+                "local": "TurnTailOwnerProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./MessageIconActions.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MessageIconActions",
+                "local": "MessageIconActions"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./TurnUsagePanel.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TurnUsagePanel",
+                "local": "TurnUsagePanel"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./turn-assistant.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assistantText",
+                "local": "assistantText"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/assistant-content.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "hasAssistantReplyContent",
+                "local": "hasAssistantReplyContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/chat-nodes.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatNode",
+                "local": "ChatNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/snapshot.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatSnapshot",
+                "local": "ChatSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./TurnTailNodeView.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "TurnTailNodeView"
+      ],
+      "exportDetails": [
+        {
+          "name": "TurnTailNodeView",
+          "kind": "VariableDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TurnTailNodeViewProps",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type TurnTailNodeViewProps = ChatNodeViewProps<'turn-tail'>\n  & PropsRenderSlots<'conversation.chat.turnTail' | 'conversation.chat.assistant-actions'>\n  & InjectFace<PerformanceUsageInjected>",
+          "aliasType": "ChatNodeViewProps<'turn-tail'>\n  & PropsRenderSlots<'conversation.chat.turnTail' | 'conversation.chat.assistant-actions'>\n  & InjectFace<PerformanceUsageInjected>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lastContent",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function lastContent(snapshot: ChatSnapshot, turn: number, skipWarning: boolean): ChatNode | undefined {\n  const keys = snapshot.locations.getTurn(turn)\n  for (let index = keys.length - 1; index >= 0; index--) {\n    const node = snapshot.nodes.get(keys[index] as string) as ChatNode | undefined\n    if (node === undefined || node.kind === 'turn-tail' || node.kind === 'turn-process'\n      || (skipWarning && node.kind === 'turn-max-tokens')) continue\n    return node\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "snapshot",
+              "type": "ChatSnapshot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "turn",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "skipWarning",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ChatNode | undefined",
+          "body": "{\n  const keys = snapshot.locations.getTurn(turn)\n  for (let index = keys.length - 1; index >= 0; index--) {\n    const node = snapshot.nodes.get(keys[index] as string) as ChatNode | undefined\n    if (node === undefined || node.kind === 'turn-tail' || node.kind === 'turn-process'\n      || (skipWarning && node.kind === 'turn-max-tokens')) continue\n    return node\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const TurnTailNodeView = memo(function TurnTailNodeView({\n  node, openFile, forkAt, renderSlot, t, useAccess, useChat, usePerformanceUsage,\n}: TurnTailNodeViewProps) {\n  const detailed = usePerformanceUsage(mode => mode) === 'detailed'\n  const forkAllowed = useAccess('session/fork')\n  const data = node.data\n  const hasLaterChatNode = useChat(snapshot =>\n    (lastContent(snapshot, data.turn, true)?.anchorSeq ?? -1) > (data.closing?.finalNode.seq ?? data.seq))\n  const endsWithResponse = useChat((snapshot) => {\n    if (snapshot.timeline.turnOrder.at(-1) !== data.turn) return false\n    const last = lastContent(snapshot, data.turn, false)\n    const block = last?.kind === 'assistant-step' ? last.data.blocks.findLast(candidate =>\n      (candidate.kind !== 'text' && candidate.kind !== 'reasoning') || candidate.text.trim() !== '') : undefined\n    return block !== undefined && hasAssistantReplyContent([block])\n  })\n  const turn = node.location.kind === 'turn' || node.location.kind === 'step'\n    ? node.location.turn\n    : undefined\n  if (turn === undefined) return null\n  const closing = data.closing\n  const owner: TurnTailOwnerProps = { turn, seq: closing?.finalNode.seq ?? data.seq, openFile }\n  const tail = renderSlot('conversation.chat.turnTail', owner)\n  if (closing === null) return tail === null ? null : <div className={css.root} data-turn-tail={data.turn}>{tail}</div>\n  // Interruption-frozen partials carry no messageId, so they address no\n  // durable message and contribute no per-message actions.\n  const messageId = closing.finalNode.messageId\n  const assistantActions = messageId === undefined\n    ? null\n    : renderSlot('conversation.chat.assistant-actions', { messageId })\n  return (\n    <div\n      className={css.root}\n      data-turn-tail={data.turn}\n      data-actions-reveal={endsWithResponse ? 'always' : 'hover'}\n    >\n      {tail}\n      <MessageIconActions\n        text={assistantText(closing.blocks)}\n        time={closing.time}\n        clock=\"end\"\n        // The branch action owns boundary resolution: it sends the real\n        // turn/end seq it already has, and the Host cuts exactly there.\n        onBranch={forkAllowed ? () => { forkAt(data.seq) } : undefined}\n        branchUnavailable={data.branchUnavailable || hasLaterChatNode}\n        className={css.actions}\n        extraActions={assistantActions}\n        usageAction={detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}\n        t={t}\n      />\n    </div>\n  )\n})",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TurnTailNodeView",
+              "type": null,
+              "initializer": "memo(function TurnTailNodeView({\n  node, openFile, forkAt, renderSlot, t, useAccess, useChat, usePerformanceUsage,\n}: TurnTailNodeViewProps) {\n  const detailed = usePerformanceUsage(mode => mode) === 'detailed'\n  const forkAllowed = useAccess('session/fork')\n  const data = node.data\n  const hasLaterChatNode = useChat(snapshot =>\n    (lastContent(snapshot, data.turn, true)?.anchorSeq ?? -1) > (data.closing?.finalNode.seq ?? data.seq))\n  const endsWithResponse = useChat((snapshot) => {\n    if (snapshot.timeline.turnOrder.at(-1) !== data.turn) return false\n    const last = lastContent(snapshot, data.turn, false)\n    const block = last?.kind === 'assistant-step' ? last.data.blocks.findLast(candidate =>\n      (candidate.kind !== 'text' && candidate.kind !== 'reasoning') || candidate.text.trim() !== '') : undefined\n    return block !== undefined && hasAssistantReplyContent([block])\n  })\n  const turn = node.location.kind === 'turn' || node.location.kind === 'step'\n    ? node.location.turn\n    : undefined\n  if (turn === undefined) return null\n  const closing = data.closing\n  const owner: TurnTailOwnerProps = { turn, seq: closing?.finalNode.seq ?? data.seq, openFile }\n  const tail = renderSlot('conversation.chat.turnTail', owner)\n  if (closing === null) return tail === null ? null : <div className={css.root} data-turn-tail={data.turn}>{tail}</div>\n  // Interruption-frozen partials carry no messageId, so they address no\n  // durable message and contribute no per-message actions.\n  const messageId = closing.finalNode.messageId\n  const assistantActions = messageId === undefined\n    ? null\n    : renderSlot('conversation.chat.assistant-actions', { messageId })\n  return (\n    <div\n      className={css.root}\n      data-turn-tail={data.turn}\n      data-actions-reveal={endsWithResponse ? 'always' : 'hover'}\n    >\n      {tail}\n      <MessageIconActions\n        text={assistantText(closing.blocks)}\n        time={closing.time}\n        clock=\"end\"\n        // The branch action owns boundary resolution: it sends the real\n        // turn/end seq it already has, and the Host cuts exactly there.\n        onBranch={forkAllowed ? () => { forkAt(data.seq) } : undefined}\n        branchUnavailable={data.branchUnavailable || hasLaterChatNode}\n        className={css.actions}\n        extraActions={assistantActions}\n        usageAction={detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}\n        t={t}\n      />\n    </div>\n  )\n})",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.root}",
+            "data-turn-tail": "{data.turn}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.root}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.root",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-turn-tail",
+              "text": "{data.turn}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "data.turn",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": "Identifier",
+              "text": "tail",
+              "jsx": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.root}",
+            "data-turn-tail": "{data.turn}",
+            "data-actions-reveal": "{endsWithResponse ? 'always' : 'hover'}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.root}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.root",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-turn-tail",
+              "text": "{data.turn}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "data.turn",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-actions-reveal",
+              "text": "{endsWithResponse ? 'always' : 'hover'}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ConditionalExpression",
+                "text": "endsWithResponse ? 'always' : 'hover'",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": "Identifier",
+              "text": "tail",
+              "jsx": []
+            },
+            {
+              "type": "element",
+              "tag": "MessageIconActions",
+              "props": {
+                "text": "{assistantText(closing.blocks)}",
+                "time": "{closing.time}",
+                "clock": "\"end\"",
+                "onBranch": "{forkAllowed ? () => { forkAt(data.seq) } : undefined}",
+                "branchUnavailable": "{data.branchUnavailable || hasLaterChatNode}",
+                "className": "{css.actions}",
+                "extraActions": "{assistantActions}",
+                "usageAction": "{detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}",
+                "t": "{t}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "text",
+                  "text": "{assistantText(closing.blocks)}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "assistantText(closing.blocks)",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "time",
+                  "text": "{closing.time}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "closing.time",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "clock",
+                  "text": "\"end\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "onBranch",
+                  "text": "{forkAllowed ? () => { forkAt(data.seq) } : undefined}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ConditionalExpression",
+                    "text": "forkAllowed ? () => { forkAt(data.seq) } : undefined",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "branchUnavailable",
+                  "text": "{data.branchUnavailable || hasLaterChatNode}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "BinaryExpression",
+                    "text": "data.branchUnavailable || hasLaterChatNode",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.actions}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.actions",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "extraActions",
+                  "text": "{assistantActions}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "assistantActions",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "usageAction",
+                  "text": "{detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ConditionalExpression",
+                    "text": "detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "TurnUsagePanel",
+                        "props": {
+                          "usage": "{data.tokenUsage}",
+                          "t": "{t}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "usage",
+                            "text": "{data.tokenUsage}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "data.tokenUsage",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "t",
+                            "text": "{t}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "t",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "t",
+                  "text": "{t}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "t",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
