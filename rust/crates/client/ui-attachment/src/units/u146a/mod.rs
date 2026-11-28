@@ -9,9 +9,12 @@ mod view;
 
 use std::collections::BTreeSet;
 
+use dsh_prelude::{anyhow, futures::future::LocalBoxFuture};
 use dsh_ui_prelude::Locale;
 
-pub use view::{Attachment, AttachmentEvent, AttachmentView, Presentation, Upload};
+pub use view::{
+    Attachment, AttachmentEvent, AttachmentView, MessageImageGallery, Presentation, Upload,
+};
 
 use copy::message;
 
@@ -147,6 +150,36 @@ pub fn transfer_drag(types: &[&str], over_composer: bool) -> Drag {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DropEffect {
+    Copy,
+    None,
+}
+
+/// The drag-over effect published for a recognized attachment transfer.
+pub fn drop_effect(can_accept: bool) -> DropEffect {
+    if can_accept {
+        DropEffect::Copy
+    } else {
+        DropEffect::None
+    }
+}
+
+/// Viewport-edge test from the document `dragleave` reset rule.
+pub fn left_viewport(
+    client_x: f32,
+    client_y: f32,
+    viewport_width: f32,
+    viewport_height: f32,
+) -> bool {
+    client_x <= 0. || client_y <= 0. || client_x >= viewport_width || client_y >= viewport_height
+}
+
+/// Whether a nonempty intake is forwarded to the owner's add-files callback.
+pub fn forward_dropped<T>(files: &[Dropped<T>]) -> bool {
+    !files.is_empty()
+}
+
 #[derive(Default)]
 pub struct Surface {
     drag_depth: usize,
@@ -245,6 +278,189 @@ pub fn rail_edges(scroll_left: f32, scroll_width: f32, client_width: f32) -> Rai
 /// One viewport minus a card, floored so narrow rails still page usefully.
 pub fn rail_page_distance(client_width: f32) -> f32 {
     (client_width - 64.).max(200.)
+}
+
+/// Coarse file-card presentation categories from `FileTypeIcon`. Detailed
+/// language-specific code glyphs collapse to `Code` in this native port because
+/// GPUI's monochrome SVG pipeline cannot reproduce their multicolor artwork.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileType {
+    Code,
+    Excel,
+    Html,
+    Image,
+    Markdown,
+    Other,
+    Pdf,
+    Ppt,
+    Video,
+    Word,
+}
+
+const CODE_FILE_NAMES: &[&str] = &[
+    ".bash_profile",
+    ".bashrc",
+    ".env",
+    ".gitattributes",
+    ".gitconfig",
+    ".gitignore",
+    ".gitmodules",
+    ".mailmap",
+    ".profile",
+    ".zprofile",
+    ".zshrc",
+    "bsdmakefile",
+    "cmakelists.txt",
+    "commit_editmsg",
+    "compose.yaml",
+    "compose.yml",
+    "docker-compose.yaml",
+    "docker-compose.yml",
+    "dockerfile",
+    "gemfile",
+    "gnumakefile",
+    "guardfile",
+    "makefile",
+    "npm-shrinkwrap.json",
+    "package-lock.json",
+    "package.json",
+    "podfile",
+    "rakefile",
+];
+const CODE_FILE_PREFIXES: &[&str] = &["dockerfile.", ".env."];
+const CODE_FILE_SUFFIXES: &[&str] = &[
+    ".component.ts",
+    ".component.html",
+    ".directive.ts",
+    ".service.ts",
+    ".module.ts",
+    ".pipe.ts",
+    ".guard.ts",
+    ".interceptor.ts",
+    ".dockerfile",
+];
+const CODE_EXTENSIONS: &[&str] = &[
+    "bash", "c", "c++", "cc", "cfg", "cjs", "clj", "cljc", "cljs", "cmake", "cpp", "cs", "csh",
+    "css", "csx", "cts", "cxx", "dart", "dtd", "edn", "env", "erl", "es6", "escript", "ex", "exs",
+    "fish", "gemspec", "go", "gql", "graphql", "h", "h++", "hh", "hpp", "hrl", "hs", "hxx", "ini",
+    "ipp", "java", "js", "json", "json5", "jsonc", "jsx", "ksh", "kt", "kts", "lhs", "lua", "m",
+    "mak", "mjs", "mk", "mm", "mts", "node", "pch", "php", "php3", "php4", "php5", "phps", "phtml",
+    "pl", "plist", "pm", "pod", "proto", "ps1", "psd1", "psm1", "py", "pyi", "pyw", "pyx", "r",
+    "rake", "rb", "rmd", "rs", "sc", "scala", "sh", "sol", "sql", "svelte", "swift", "t", "tcsh",
+    "toml", "tpp", "ts", "tsx", "vue", "wasm", "wast", "wat", "xml", "xsd", "xsl", "xslt", "yaml",
+    "yml", "zig", "zsh",
+];
+const TRADITIONAL_NAME_TYPES: &[(&str, FileType)] = &[
+    ("changelog", FileType::Markdown),
+    ("contributing", FileType::Markdown),
+    ("readme", FileType::Markdown),
+];
+const TRADITIONAL_EXTENSION_TYPES: &[(&str, FileType)] = &[
+    ("scss", FileType::Code),
+    ("sass", FileType::Code),
+    ("less", FileType::Code),
+    ("vue", FileType::Code),
+    ("svelte", FileType::Code),
+    ("astro", FileType::Code),
+    ("bat", FileType::Code),
+    ("cmd", FileType::Code),
+    ("csv", FileType::Excel),
+    ("tsv", FileType::Excel),
+    ("html", FileType::Html),
+    ("htm", FileType::Html),
+    ("png", FileType::Image),
+    ("jpg", FileType::Image),
+    ("jpeg", FileType::Image),
+    ("gif", FileType::Image),
+    ("svg", FileType::Image),
+    ("webp", FileType::Image),
+    ("avif", FileType::Image),
+    ("bmp", FileType::Image),
+    ("ico", FileType::Image),
+    ("tif", FileType::Image),
+    ("tiff", FileType::Image),
+    ("heic", FileType::Image),
+    ("heif", FileType::Image),
+    ("md", FileType::Markdown),
+    ("mdx", FileType::Markdown),
+    ("markdown", FileType::Markdown),
+    ("pdf", FileType::Pdf),
+    ("ppt", FileType::Ppt),
+    ("pptx", FileType::Ppt),
+    ("key", FileType::Ppt),
+    ("mp4", FileType::Video),
+    ("mov", FileType::Video),
+    ("m4v", FileType::Video),
+    ("webm", FileType::Video),
+    ("mkv", FileType::Video),
+    ("avi", FileType::Video),
+    ("mpg", FileType::Video),
+    ("mpeg", FileType::Video),
+    ("doc", FileType::Word),
+    ("docx", FileType::Word),
+    ("rtf", FileType::Word),
+    ("odt", FileType::Word),
+    ("pages", FileType::Word),
+    ("xls", FileType::Excel),
+    ("xlsx", FileType::Excel),
+    ("xlsm", FileType::Excel),
+    ("xlsb", FileType::Excel),
+    ("xlt", FileType::Excel),
+    ("xltx", FileType::Excel),
+    ("xltm", FileType::Excel),
+    ("ods", FileType::Excel),
+    ("ots", FileType::Excel),
+    ("fods", FileType::Excel),
+    ("numbers", FileType::Excel),
+];
+
+/// Basename using either browser-visible path separator.
+pub fn file_basename(path: &str) -> &str {
+    let slash = path.rfind('/').map(|index| index + 1).unwrap_or(0);
+    let backslash = path.rfind('\\').map(|index| index + 1).unwrap_or(0);
+    &path[slash.max(backslash)..]
+}
+
+/// Classify a path exactly to the coarse category owned by the file-card glyph:
+/// lowercase matching, detailed code filename rules before traditional names,
+/// then code/traditional extensions, then `other`.
+pub fn classify_file_type(path: &str) -> FileType {
+    let name = file_basename(path).to_lowercase();
+    let extension = file_extension(&name).to_lowercase();
+    if CODE_FILE_NAMES.contains(&name.as_str())
+        || CODE_FILE_PREFIXES
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+        || CODE_FILE_SUFFIXES
+            .iter()
+            .any(|suffix| name.ends_with(suffix))
+        || CODE_EXTENSIONS.contains(&extension.as_str())
+    {
+        return FileType::Code;
+    }
+    if let Some((_, kind)) = TRADITIONAL_NAME_TYPES.iter().find(|(row, _)| *row == name) {
+        return *kind;
+    }
+    TRADITIONAL_EXTENSION_TYPES
+        .iter()
+        .find(|(row, _)| *row == extension)
+        .map(|(_, kind)| *kind)
+        .unwrap_or(FileType::Other)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScrollBehavior {
+    Auto,
+    Smooth,
+}
+
+/// `pageBehavior()` from the DOM component: reduced motion disables smooth paging.
+pub fn page_behavior(reduced_motion: bool) -> ScrollBehavior {
+    if reduced_motion {
+        ScrollBehavior::Auto
+    } else {
+        ScrollBehavior::Smooth
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -351,6 +567,22 @@ pub fn file_card_meta(locale: Locale, name: &str, bytes: f64, state: FileCardSta
     }
 }
 
+/// Loads a Gateway-authorized durable image URL and may expose a cached URL synchronously.
+///
+/// This is the native form of the React `ImageLoader` function-plus-optional-peek
+/// contract. Loading stays single-threaded/UI-local; callers decide which executor
+/// drives the returned future and settle it into [`MessageImageModel`].
+pub trait ImageLoader {
+    fn peek(&self, _attachment: &ImageAttachmentRef) -> Option<String> {
+        None
+    }
+
+    fn load(
+        &self,
+        attachment: ImageAttachmentRef,
+    ) -> LocalBoxFuture<'static, Result<String, anyhow::Error>>;
+}
+
 /// Display box computed for a lone history image.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SingleFit {
@@ -419,6 +651,15 @@ pub enum MessageImageSpec {
         label: Option<String>,
     },
     Preview(ImagePreview),
+}
+
+/// Stable React key rule shared by native projection and gallery state reconciliation.
+pub fn message_image_key(spec: &MessageImageSpec, index: usize) -> String {
+    let key = match spec {
+        MessageImageSpec::Attachment { attachment, .. } => attachment.attachment_id.as_str(),
+        MessageImageSpec::Preview(preview) => preview.url.as_str(),
+    };
+    format!("{key}:{index}")
 }
 
 impl MessageImageSpec {
@@ -555,6 +796,10 @@ impl MessageImageModel {
         self.attempt
     }
 
+    pub fn load_started(&self) -> bool {
+        self.request_generation != 0
+    }
+
     /// A click opens only after a source exists; loading clicks are ignored.
     pub fn click(&mut self) -> bool {
         if self.source().is_some() && !self.error {
@@ -574,8 +819,12 @@ impl MessageImageModel {
         Some(ImageMenuTarget {
             url,
             name: self.label().to_owned(),
-            media_type: self.durable_media_type().map(str::to_owned),
+            media_type: self.spec.durable_media_type().map(str::to_owned),
         })
+    }
+
+    pub fn set_fallback_label(&mut self, label: impl Into<String>) {
+        self.fallback_label = label.into();
     }
 
     pub fn spec(&self) -> &MessageImageSpec {
@@ -801,7 +1050,14 @@ mod tests {
 
     #[test]
     fn rail_geometry_and_wheel_conversion_match_the_dom_rules() {
-        assert_eq!(rail_edges(0., 400., 200.), RailEdges::default());
+        assert_eq!(
+            rail_edges(0., 400., 200.),
+            RailEdges {
+                left: false,
+                right: true
+            }
+        );
+        assert_eq!(rail_edges(0., 200., 200.), RailEdges::default());
         assert_eq!(
             rail_edges(100., 400., 200.),
             RailEdges {
@@ -955,5 +1211,21 @@ mod tests {
             overlay.desc.as_deref(),
             Some("Image limit: up to 20 images, 5MB each")
         );
+    }
+    #[test]
+    fn file_type_classification_and_drop_effect_match_the_transfer_contract() {
+        assert_eq!(classify_file_type("src/main.rs"), FileType::Code);
+        assert_eq!(classify_file_type("Dockerfile.web"), FileType::Code);
+        assert_eq!(classify_file_type("README"), FileType::Markdown);
+        assert_eq!(classify_file_type("book.xlsx"), FileType::Excel);
+        assert_eq!(classify_file_type("scan.PDF"), FileType::Pdf);
+        assert_eq!(classify_file_type("movie.mov"), FileType::Video);
+        assert_eq!(classify_file_type("notes"), FileType::Other);
+        assert_eq!(file_extension("a\\b/archive.tar.gz"), "gz");
+        assert_eq!(drop_effect(true), DropEffect::Copy);
+        assert_eq!(drop_effect(false), DropEffect::None);
+        assert!(left_viewport(0., 20., 800., 600.));
+        assert!(left_viewport(800., 20., 800., 600.));
+        assert!(!left_viewport(20., 20., 800., 600.));
     }
 }

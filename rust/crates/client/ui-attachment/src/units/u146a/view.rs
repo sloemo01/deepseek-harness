@@ -1,17 +1,20 @@
+use std::{collections::HashMap, sync::Arc, time::Duration};
+
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing, Locale,
     components::truncated,
     gpui::{
-        App, Context, Div, ElementId, EventEmitter, FocusHandle, ImageSource, IntoElement,
-        KeyDownEvent, ObjectFit, Render, ScrollHandle, SharedString, Stateful, Window, div, img,
-        point, prelude::*, px, relative,
+        App, Context, Div, ElementId, Entity, EventEmitter, FocusHandle, ImageSource, IntoElement,
+        KeyDownEvent, ObjectFit, Render, ScrollHandle, SharedString, Stateful, Subscription, Task,
+        Window, div, img, point, prelude::*, px, relative, rgb,
     },
     icon,
 };
 
 use super::{
-    Drag, Dropped, FileCardState, Intake, Surface, copy::message, file_card_meta, rail_edges,
-    rail_page_distance, single_fit,
+    Drag, Dropped, FileCardState, FileType, ImageLoader, ImageVariant, Intake, MessageImageModel,
+    MessageImageSpec, ObjectPosition, Surface, classify_file_type, copy::message, file_card_meta,
+    image_variant, message_image_key, page_behavior, rail_edges, rail_page_distance, single_fit,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -55,6 +58,40 @@ impl Attachment {
             bytes: Some(bytes),
             width: None,
             height: None,
+            refusal: None,
+        }
+    }
+
+    /// Project one message-gallery entry after its authorized URL has resolved.
+    /// Durable history uses that same original URL for the thumbnail and lightbox,
+    /// exactly like the React renderer; a pending or failed read has no source.
+    pub fn message_image(
+        spec: &MessageImageSpec,
+        index: usize,
+        source: Option<ImageSource>,
+        load_failed: bool,
+        fallback_label: &str,
+    ) -> Self {
+        let key = message_image_key(spec, index);
+        let (width, height) = spec.dimensions().unwrap_or((0, 0));
+        let upload = if source.is_some() {
+            Upload::Ready
+        } else if load_failed {
+            Upload::Failed { retryable: true }
+        } else {
+            Upload::Loading(None)
+        };
+        Self {
+            id: key,
+            name: spec.label(fallback_label).to_owned(),
+            detail: String::new(),
+            image: true,
+            thumbnail: source.clone(),
+            original: source,
+            upload,
+            bytes: None,
+            width: (width != 0).then_some(width),
+            height: (height != 0).then_some(height),
             refusal: None,
         }
     }
@@ -107,6 +144,9 @@ pub struct AttachmentView {
     rail_scroll: ScrollHandle,
     item_count: Option<usize>,
     reveal_end: bool,
+    reduced_motion: bool,
+    page_sequence: usize,
+    page_task: Option<Task<()>>,
 }
 
 impl EventEmitter<AttachmentEvent> for AttachmentView {}
@@ -125,6 +165,9 @@ impl AttachmentView {
             rail_scroll: ScrollHandle::new(),
             item_count: None,
             reveal_end: false,
+            reduced_motion: false,
+            page_sequence: 0,
+            page_task: None,
         }
     }
 
@@ -152,6 +195,28 @@ impl AttachmentView {
         if was_open && self.surface.preview().is_none() {
             self.restore_focus(window);
         }
+        self.items = items;
+        self.locale = locale;
+        self.accepting = accepting;
+        self.limits = limits;
+        cx.notify();
+    }
+
+    pub fn set_presentation(&mut self, presentation: Presentation, cx: &mut Context<Self>) {
+        self.presentation = presentation;
+        cx.notify();
+    }
+
+    /// Replace already-owned projections when focus restoration is unavailable,
+    /// primarily asynchronous image-load settlement inside a gallery wrapper.
+    pub fn replace_projection(
+        &mut self,
+        items: Vec<Attachment>,
+        locale: Locale,
+        accepting: bool,
+        limits: Option<(usize, String)>,
+        cx: &mut Context<Self>,
+    ) {
         self.items = items;
         self.locale = locale;
         self.accepting = accepting;
@@ -195,13 +260,50 @@ impl AttachmentView {
         result
     }
 
+    /// Forward the platform reduced-motion preference used by `pageBehavior()`.
+    pub fn set_reduced_motion(&mut self, reduced_motion: bool, cx: &mut Context<Self>) {
+        self.reduced_motion = reduced_motion;
+        cx.notify();
+    }
+
     fn page_rail(&mut self, direction: f32, cx: &mut Context<Self>) {
         let viewport: f32 = self.rail_scroll.bounds().size.width.into();
         let distance = rail_page_distance(viewport);
         let offset = self.rail_scroll.offset();
+        let max: f32 = self.rail_scroll.max_offset().width.into();
+        let current: f32 = (-offset.x).into();
         // GPUI scroll offsets are negative while moving toward the end, opposite DOM scrollLeft.
-        self.rail_scroll
-            .set_offset(point(offset.x - px(direction * distance), offset.y));
+        let target = (current + direction * distance).clamp(0., max);
+        self.page_sequence += 1;
+        let sequence = self.page_sequence;
+        if page_behavior(self.reduced_motion) == super::ScrollBehavior::Auto {
+            self.page_task = None;
+            self.rail_scroll.set_offset(point(-px(target), offset.y));
+            cx.notify();
+            return;
+        }
+        const STEPS: usize = 12;
+        let start: f32 = offset.x.into();
+        let target_x = -target;
+        let y = offset.y;
+        self.page_task = Some(cx.spawn(async move |entity, cx| {
+            for step in 1..=STEPS {
+                cx.background_executor()
+                    .timer(Duration::from_millis(16))
+                    .await;
+                let progress = step as f32 / STEPS as f32;
+                // Ease-out motion approximates browser smooth paging. The sequence
+                // prevents a stale animation from overwriting a newer wheel/page position.
+                let eased = 1. - (1. - progress).powi(3);
+                let _ = entity.update(cx, |this, cx| {
+                    if this.page_sequence == sequence {
+                        this.rail_scroll
+                            .set_offset(point(px(start + (target_x - start) * eased), y));
+                        cx.notify();
+                    }
+                });
+            }
+        }));
         cx.notify();
     }
 
@@ -320,18 +422,47 @@ impl AttachmentView {
                     .justify_center()
             });
         if item.image {
-            frame = frame.children(item.thumbnail.clone().map(|source| {
-                img(source)
-                    .object_fit(if thumbnail_variant {
-                        ObjectFit::Contain
-                    } else {
-                        ObjectFit::Cover
-                    })
-                    .when(tile || single || thumbnail_variant, |image| {
-                        image.size_full()
-                    })
-                    .when(failed, |image| image.opacity(0.4))
-            }));
+            let anchored_crop = single
+                && fit.is_some_and(|fit| {
+                    matches!(
+                        fit.object_position,
+                        ObjectPosition::CenterTop | ObjectPosition::LeftCenter
+                    )
+                });
+            if anchored_crop {
+                // GPUI has no object-position style. For the two extreme-ratio
+                // cases, size the image to its cover rectangle and pin the edge
+                // that CSS would anchor (`center top` / `left center`).
+                if let Some(source) = item.thumbnail.clone() {
+                    let fit = fit.expect("single images always compute a fit");
+                    let natural_width = item.width.unwrap_or(fit.width).max(1) as f32;
+                    let natural_height = item.height.unwrap_or(fit.height).max(1) as f32;
+                    let scale =
+                        (fit.width as f32 / natural_width).max(fit.height as f32 / natural_height);
+                    frame = frame.child(
+                        div().absolute().left(px(0.)).top(px(0.)).child(
+                            img(source)
+                                .w(px(natural_width * scale))
+                                .h(px(natural_height * scale))
+                                .object_fit(ObjectFit::Fill)
+                                .when(failed, |image| image.opacity(0.4)),
+                        ),
+                    );
+                }
+            } else {
+                frame = frame.children(item.thumbnail.clone().map(|source| {
+                    img(source)
+                        .object_fit(if thumbnail_variant {
+                            ObjectFit::Contain
+                        } else {
+                            ObjectFit::Cover
+                        })
+                        .when(tile || single || thumbnail_variant, |image| {
+                            image.size_full()
+                        })
+                        .when(failed, |image| image.opacity(0.4))
+                }));
+            }
             let status = match item.upload {
                 Upload::Loading(_) if item.thumbnail.is_none() => Some("image.loading"),
                 Upload::Failed { .. } if !composer && !thumbnail_variant => {
@@ -408,14 +539,56 @@ impl AttachmentView {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(
-                            icon(match state {
-                                FileCardState::Uploading => "loading-outline",
-                                FileCardState::Error => "warning-outline",
-                                FileCardState::Ready => "paperclip-outline",
-                            })
-                            .size(20.),
-                        ),
+                        .child(if state == FileCardState::Uploading {
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .text_color(p.alias_label_tertiary)
+                                .child(icon("loading-outline").size(20.))
+                        } else {
+                            let kind = classify_file_type(name);
+                            let color = match kind {
+                                FileType::Code | FileType::Html | FileType::Markdown => {
+                                    p.static_deepseek_500
+                                }
+                                FileType::Excel => p.static_green_500,
+                                FileType::Image | FileType::Video => rgb(0x8b76f6),
+                                FileType::Pdf => p.static_red_600,
+                                FileType::Ppt => p.static_amber_500,
+                                FileType::Word => p.static_deepseek_450,
+                                FileType::Other => p.static_neutral_bluish_300,
+                            };
+                            let glyph = match kind {
+                                FileType::Code => "code-outline",
+                                FileType::Excel => "data-outline",
+                                FileType::Html => "globe-outline",
+                                FileType::Image => "browse-outline",
+                                FileType::Markdown => "wrap-lines-outline",
+                                FileType::Pdf | FileType::Word | FileType::Other => {
+                                    "paperclip-outline"
+                                }
+                                FileType::Ppt => "apps-add-outline",
+                                FileType::Video => "play-outline",
+                            };
+                            div()
+                                .size(px(28.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .child(
+                                    div()
+                                        .w(px(22.))
+                                        .h(px(28.))
+                                        .rounded(px(5.))
+                                        .bg(color)
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .text_color(p.static_neutral_00)
+                                        .child(icon(glyph).size(13.)),
+                                )
+                        }),
                 )
                 .child(
                     div()
@@ -589,6 +762,212 @@ impl AttachmentView {
                             .child(text)
                     })),
             )
+    }
+}
+
+/// Native message-image gallery. It owns the React `MessageImage` effect state,
+/// resolves durable URLs through the injected loader, and delegates exact gallery
+/// geometry/preview presentation to [`AttachmentView`].
+pub struct MessageImageGallery {
+    keys: Vec<String>,
+    models: HashMap<String, MessageImageModel>,
+    view: Entity<AttachmentView>,
+    loader: Arc<dyn ImageLoader>,
+    locale: Locale,
+    align_end: bool,
+    compact: bool,
+    thumbnail: bool,
+    _subscription: Subscription,
+}
+
+impl MessageImageGallery {
+    pub fn new(loader: Arc<dyn ImageLoader>, locale: Locale, cx: &mut Context<Self>) -> Self {
+        let view = cx.new(|cx| {
+            AttachmentView::new(
+                Presentation::Gallery {
+                    align_end: false,
+                    tiles: false,
+                },
+                locale,
+                cx,
+            )
+        });
+        let subscription = cx.subscribe(&view, |this, _, event: &AttachmentEvent, cx| {
+            if let AttachmentEvent::Retry(id) = event {
+                this.retry(id, cx);
+            }
+        });
+        Self {
+            keys: Vec::new(),
+            models: HashMap::new(),
+            view,
+            loader,
+            locale,
+            align_end: false,
+            compact: false,
+            thumbnail: false,
+            _subscription: subscription,
+        }
+    }
+
+    /// Replace the ordered gallery input. Keys preserve per-image effect state,
+    /// while a changed durable reference or preview object receives a fresh model,
+    /// matching React's keyed component remount/effect dependency behavior.
+    pub fn set_images(
+        &mut self,
+        specs: Vec<MessageImageSpec>,
+        align_end: bool,
+        compact: bool,
+        thumbnail: bool,
+        locale: Locale,
+        cx: &mut Context<Self>,
+    ) {
+        self.locale = locale;
+        self.align_end = align_end;
+        self.compact = compact;
+        self.thumbnail = thumbnail;
+        let presentation = match image_variant(specs.len(), compact, thumbnail) {
+            Some(ImageVariant::Single) => Presentation::Gallery {
+                align_end,
+                tiles: false,
+            },
+            Some(ImageVariant::Tile) => Presentation::Gallery {
+                align_end,
+                tiles: true,
+            },
+            Some(ImageVariant::Thumbnail) => Presentation::ThumbnailGallery { align_end },
+            None => Presentation::Gallery {
+                align_end,
+                tiles: false,
+            },
+        };
+        self.view
+            .update(cx, |view, cx| view.set_presentation(presentation, cx));
+
+        let fallback = message(locale, "image.label").to_owned();
+        let mut next = HashMap::with_capacity(specs.len());
+        self.keys.clear();
+        for (index, spec) in specs.into_iter().enumerate() {
+            let key = message_image_key(&spec, index);
+            let model = match self.models.remove(&key) {
+                Some(mut model) if model.spec() == &spec => {
+                    model.set_fallback_label(fallback.clone());
+                    model
+                }
+                // The constructor peek is superseded by the first effect arm below,
+                // which reinstalls the current cache value before loading.
+                _ => MessageImageModel::new(spec, fallback.clone(), None),
+            };
+            self.keys.push(key.clone());
+            next.insert(key, model);
+        }
+        self.models = next;
+        self.start_missing_loads(cx);
+        self.refresh_projection(cx);
+    }
+
+    pub fn model(&self, key: &str) -> Option<&MessageImageModel> {
+        self.models.get(key)
+    }
+
+    pub fn keys(&self) -> &[String] {
+        &self.keys
+    }
+
+    fn durable(model: &MessageImageModel) -> Option<super::ImageAttachmentRef> {
+        match model.spec() {
+            MessageImageSpec::Attachment { attachment, .. } => Some(attachment.clone()),
+            MessageImageSpec::Preview(_) => None,
+        }
+    }
+
+    fn start_missing_loads(&mut self, cx: &mut Context<Self>) {
+        let keys = self.keys.clone();
+        for key in keys {
+            let Some(model) = self.models.get_mut(&key) else {
+                continue;
+            };
+            let Some(attachment) = Self::durable(model) else {
+                continue;
+            };
+            if model.load_started() {
+                continue;
+            }
+            let peek = self.loader.peek(&attachment);
+            if let Some(generation) = model.start_load(peek) {
+                Self::spawn_load(self.loader.clone(), key, attachment, generation, cx);
+            }
+        }
+    }
+
+    fn retry(&mut self, key: &str, cx: &mut Context<Self>) {
+        let Some(model) = self.models.get_mut(key) else {
+            return;
+        };
+        let Some(attachment) = Self::durable(model) else {
+            return;
+        };
+        let peek = self.loader.peek(&attachment);
+        if let Some(generation) = model.retry(peek) {
+            Self::spawn_load(
+                self.loader.clone(),
+                key.to_owned(),
+                attachment,
+                generation,
+                cx,
+            );
+        }
+    }
+
+    fn spawn_load(
+        loader: Arc<dyn ImageLoader>,
+        key: String,
+        attachment: super::ImageAttachmentRef,
+        generation: u64,
+        cx: &mut Context<Self>,
+    ) {
+        let future = loader.load(attachment);
+        cx.spawn(async move |entity, cx| {
+            let result = future.await.map_err(|error| error.to_string());
+            let _ = entity.update(cx, |this, cx| {
+                if let Some(model) = this.models.get_mut(&key)
+                    && model.settle_load(generation, result)
+                {
+                    this.refresh_projection(cx);
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn refresh_projection(&mut self, cx: &mut Context<Self>) {
+        let items = self
+            .keys
+            .iter()
+            .enumerate()
+            .filter_map(|(index, key)| {
+                let model = self.models.get(key)?;
+                let label = model.label().to_owned();
+                Some(Attachment::message_image(
+                    model.spec(),
+                    index,
+                    model.source().map(str::to_owned).map(ImageSource::from),
+                    model.error(),
+                    &label,
+                ))
+            })
+            .collect();
+        let locale = self.locale;
+        self.view.update(cx, |view, cx| {
+            view.replace_projection(items, locale, false, None, cx)
+        });
+    }
+}
+
+impl Render for MessageImageGallery {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.view.clone()
     }
 }
 
