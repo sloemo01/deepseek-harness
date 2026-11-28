@@ -1,5 +1,7 @@
 //! Serialized profile and module reloads.
 
+pub mod error;
+pub mod manifest;
 mod modules;
 mod watch;
 
@@ -44,6 +46,15 @@ pub enum TransactionError {
 pub enum RestartReason {
     ModuleComparison,
     PackageMoved,
+}
+
+impl std::fmt::Display for RestartReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::ModuleComparison => "module-comparison",
+            Self::PackageMoved => "package-moved",
+        })
+    }
 }
 
 #[derive(Debug, Default)]
@@ -124,6 +135,11 @@ impl Hmr {
         ready: Option<Arc<AppReady>>,
     ) -> Result<Watcher> {
         let input = tokio::task::spawn_blocking(move || watch::Inputs::new(config)).await??;
+        tracing::info!(
+            roots = ?input.config().roots,
+            base = %input.config().base.display(),
+            "watching module roots"
+        );
         let registration = self.register_paths(input.exact().clone())?;
         Ok(self.spawn_watcher(move |service, closed, stop| async move {
             let _registration = registration;

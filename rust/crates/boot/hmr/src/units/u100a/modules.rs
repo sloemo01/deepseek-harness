@@ -26,6 +26,19 @@ pub struct ModuleGraph {
 pub enum PendingReason {
     HostModule,
     UnmanagedPlugin,
+    /// Loaded modules could not be compared with disk or their replacement
+    /// could not be planned, so changed files keep their previous code.
+    ModuleComparison,
+}
+
+impl std::fmt::Display for PendingReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::HostModule => "host-module",
+            Self::UnmanagedPlugin => "unmanaged-plugin",
+            Self::ModuleComparison => "module-comparison",
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -92,11 +105,14 @@ impl ModuleGraph {
                 .filter(|root| file.starts_with(root))
                 .max_by_key(|root| root.components().count());
             if let Some(root) = root {
+                // Like `packageManifests` in the source, only manifests that
+                // exist on disk are expired.
                 plan.manifests.extend(
                     file.ancestors()
                         .skip(1)
                         .take_while(|directory| directory.starts_with(root))
-                        .map(|directory| directory.join("package.json")),
+                        .map(|directory| directory.join("package.json"))
+                        .filter(|candidate| candidate.try_exists().unwrap_or(false)),
                 );
             }
         }
@@ -124,6 +140,35 @@ impl Stamp {
             inode: metadata.ino(),
         })
     }
+}
+
+/// The current time of the clock the operating system stamps local file
+/// writes with, read from a new marker file that is removed again. The system
+/// clock and file timestamps can differ by a clock tick in either direction,
+/// so module files are compared with this time; when no marker can be
+/// created, the system clock is used. Ported from `ModuleFiles.now()`.
+pub(super) fn file_clock_now() -> SystemTime {
+    let base = std::env::temp_dir();
+    let unique = format!(
+        "dsh-hmr-clock-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default()
+    );
+    let directory = base.join(unique);
+    if fs::create_dir(&directory).is_err() {
+        // An unwritable temporary directory leaves the less precise system clock.
+        return SystemTime::now();
+    }
+    let marker = directory.join("now");
+    let stamped = fs::write(&marker, "")
+        .ok()
+        .and_then(|()| fs::metadata(&marker).ok())
+        .and_then(|metadata| metadata.modified().ok());
+    let _removed = fs::remove_dir_all(&directory);
+    stamped.unwrap_or_else(SystemTime::now)
 }
 
 pub(super) struct Identities {
@@ -156,14 +201,14 @@ fn profile_modules(graph: &ModuleGraph) -> impl Iterator<Item = &PathBuf> {
 
 impl Identities {
     pub fn observe(&mut self, graph: &ModuleGraph) {
-        self.observed_at = SystemTime::now();
+        self.observed_at = file_clock_now();
         self.files = profile_modules(graph)
             .map(|file| (file.clone(), Stamp::read(file).ok()))
             .collect();
     }
 
     pub fn compare(&self, graph: &ModuleGraph) -> Comparison {
-        let at = SystemTime::now();
+        let at = file_clock_now();
         let mut stale = Vec::new();
         let mut seen = HashMap::new();
         let floor = self
