@@ -1,22 +1,56 @@
-//! Per-tab document content and view state.
-//!
-//! State is keyed by tab because two tabs of one file scroll independently.
-//! A tab's view survives body unmounts, while every content reset increments
-//! `load_revision` so stale renderer settlements are ignored exactly as the
-//! TypeScript store does.
+//! Tab-local document content and view state, ported from `client/store.ts`.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
-use crate::units::u164a::model::{DocumentFileBytes, RemoteFailure, TabId, WorkspaceFileText};
-use crate::units::u164a::registry::DocumentLoadMode;
+use dsh_prelude::serde::{Deserialize, Serialize};
+use dsh_prelude::serde_json::Value;
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct TextPage {
-    pub text: String,
-    pub lines: usize,
+use crate::units::u164a::document::DocumentLoadMode;
+
+/// Transport failure shape consumed by the preview. `details` remains JSON so
+/// endpoint-specific fields keep their wire representation.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct RemoteFailure {
+    pub code: String,
+    pub message: String,
+    #[serde(default)]
+    pub details: Value,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+/// One Host text page.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct WorkspaceFileText {
+    pub offset: u32,
+    pub text: String,
+    pub lines: u32,
+    pub eof: bool,
+    pub version: String,
+}
+
+/// Complete workspace bytes and the metadata renderers use for freshness.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct DocumentFileBytes {
+    pub data: Vec<u8>,
+    #[serde(default)]
+    pub version: String,
+    #[serde(default)]
+    pub absolute_path: String,
+}
+
+/// One page as the store keeps it.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct TextPage {
+    pub text: String,
+    pub lines: u32,
+}
+
+/// One tab's pages and view state.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct TextTabState {
     pub auto_refresh: bool,
     pub resources_dirty: bool,
@@ -27,7 +61,7 @@ pub struct TextTabState {
     pub complete: Option<DocumentFileBytes>,
     pub version: Option<String>,
     pub observed_version: Option<String>,
-    pub pages: HashMap<usize, TextPage>,
+    pub pages: BTreeMap<u32, TextPage>,
     pub eof: bool,
     pub loading: bool,
     pub failure: Option<RemoteFailure>,
@@ -36,59 +70,65 @@ pub struct TextTabState {
     pub revision: Option<u64>,
 }
 
-impl Default for TextTabState {
-    fn default() -> Self {
-        Self {
-            auto_refresh: true,
-            resources_dirty: false,
-            renderer_id: None,
-            mode: None,
-            content_renderer_id: None,
-            load_revision: 0,
-            complete: None,
-            version: None,
-            observed_version: None,
-            pages: HashMap::new(),
-            eof: false,
-            loading: false,
-            failure: None,
-            scroll_top: 0.0,
-            wrap: true,
-            revision: None,
-        }
+/// The empty bucket created on first write.
+pub fn fresh_text_tab_state() -> TextTabState {
+    TextTabState {
+        auto_refresh: true,
+        resources_dirty: false,
+        renderer_id: None,
+        mode: None,
+        content_renderer_id: None,
+        load_revision: 0,
+        complete: None,
+        version: None,
+        observed_version: None,
+        pages: BTreeMap::new(),
+        eof: false,
+        loading: false,
+        failure: None,
+        scroll_top: 0.0,
+        wrap: true,
+        revision: None,
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+/// Every tab's state, keyed by tab id.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct TextState {
-    pub by_tab: HashMap<TabId, TextTabState>,
+    pub by_tab: BTreeMap<String, TextTabState>,
 }
 
 impl TextState {
-    pub fn bucket(&mut self, tab: &str) -> &mut TextTabState {
-        self.by_tab.entry(tab.to_owned()).or_default()
+    fn bucket(&mut self, tab_id: &str) -> &mut TextTabState {
+        self.by_tab
+            .entry(tab_id.to_owned())
+            .or_insert_with(fresh_text_tab_state)
     }
 
-    pub fn toggled_auto_refresh(&mut self, tab: &str) {
-        let state = self.bucket(tab);
+    pub fn toggled_auto_refresh(&mut self, tab_id: &str) {
+        let state = self.bucket(tab_id);
         state.auto_refresh = !state.auto_refresh;
     }
-    pub fn resource_changed(&mut self, tab: &str) {
-        self.bucket(tab).resources_dirty = true;
+
+    pub fn resource_changed(&mut self, tab_id: &str) {
+        self.bucket(tab_id).resources_dirty = true;
     }
 
-    pub fn selected(&mut self, tab: &str, renderer: Option<String>) {
-        self.bucket(tab).renderer_id = renderer;
+    /// Record an explicit viewer choice; `None` restores automatic matching.
+    pub fn selected(&mut self, tab_id: &str, renderer_id: Option<String>) {
+        self.bucket(tab_id).renderer_id = renderer_id;
     }
 
+    /// Mark a document read as in flight.
     pub fn loading(
         &mut self,
-        tab: &str,
+        tab_id: &str,
         mode: Option<DocumentLoadMode>,
         observed_version: Option<String>,
         content_renderer_id: Option<String>,
     ) {
-        let state = self.bucket(tab);
+        let state = self.bucket(tab_id);
         if state.version.is_none() && !state.loading {
             state.observed_version = observed_version;
         }
@@ -100,8 +140,9 @@ impl TextState {
         }
     }
 
-    pub fn rendered(&mut self, tab: &str, revision: u64, version: String) {
-        let Some(state) = self.by_tab.get_mut(tab) else {
+    /// A renderer-owned load committed a source version.
+    pub fn rendered(&mut self, tab_id: &str, revision: u64, version: String) {
+        let Some(state) = self.by_tab.get_mut(tab_id) else {
             return;
         };
         if state.mode != Some(DocumentLoadMode::Renderer) || state.load_revision != revision {
@@ -111,8 +152,9 @@ impl TextState {
         state.loading = false;
     }
 
-    pub fn renderer_failed(&mut self, tab: &str, revision: u64) {
-        let Some(state) = self.by_tab.get_mut(tab) else {
+    /// A renderer-owned load ended unsuccessfully.
+    pub fn renderer_failed(&mut self, tab_id: &str, revision: u64) {
+        let Some(state) = self.by_tab.get_mut(tab_id) else {
             return;
         };
         if state.mode != Some(DocumentLoadMode::Renderer) || state.load_revision != revision {
@@ -121,8 +163,9 @@ impl TextState {
         state.loading = false;
     }
 
-    pub fn complete(&mut self, tab: &str, file: DocumentFileBytes) {
-        let state = self.bucket(tab);
+    /// Keep a complete byte result.
+    pub fn complete(&mut self, tab_id: &str, file: DocumentFileBytes) {
+        let state = self.bucket(tab_id);
         state.version = Some(file.version.clone());
         state.complete = Some(file);
         state.eof = true;
@@ -130,10 +173,9 @@ impl TextState {
         state.failure = None;
     }
 
-    /// Keep one page. A page from a newer file invalidates pages of the older
-    /// one so a body never displays two source versions at once.
-    pub fn page(&mut self, tab: &str, page: WorkspaceFileText) {
-        let state = self.bucket(tab);
+    /// Keep one page, invalidating the table when its file version changes.
+    pub fn page(&mut self, tab_id: &str, page: WorkspaceFileText) {
+        let state = self.bucket(tab_id);
         if state
             .version
             .as_deref()
@@ -154,15 +196,16 @@ impl TextState {
         state.failure = None;
     }
 
-    pub fn failed(&mut self, tab: &str, failure: RemoteFailure) {
-        let state = self.bucket(tab);
+    /// Record why a read failed; pages already held stay visible.
+    pub fn failed(&mut self, tab_id: &str, failure: RemoteFailure) {
+        let state = self.bucket(tab_id);
         state.loading = false;
         state.failure = Some(failure);
     }
 
-    /// Drop content while retaining reader position, wrap, refresh and viewer choice.
-    pub fn reset(&mut self, tab: &str) {
-        let state = self.bucket(tab);
+    /// Drop loaded content while preserving view preferences and scroll position.
+    pub fn reset(&mut self, tab_id: &str) {
+        let state = self.bucket(tab_id);
         state.resources_dirty = false;
         state.load_revision += 1;
         state.pages.clear();
@@ -174,100 +217,22 @@ impl TextState {
         state.failure = None;
     }
 
-    pub fn scrolled(&mut self, tab: &str, scroll_top: f32) {
-        self.bucket(tab).scroll_top = scroll_top;
+    pub fn scrolled(&mut self, tab_id: &str, scroll_top: f32) {
+        self.bucket(tab_id).scroll_top = scroll_top;
     }
-    pub fn toggled_wrap(&mut self, tab: &str) {
-        let state = self.bucket(tab);
+
+    pub fn toggled_wrap(&mut self, tab_id: &str) {
+        let state = self.bucket(tab_id);
         state.wrap = !state.wrap;
     }
-    pub fn navigated(&mut self, tab: &str, revision: u64) {
-        self.bucket(tab).revision = Some(revision);
-    }
-    pub fn forget(&mut self, tab: &str) {
-        self.by_tab.remove(tab);
-    }
-}
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum ZoomPreference {
-    FitWidth,
-    Fixed { scale: f32 },
-}
+    pub fn navigated(&mut self, tab_id: &str, revision: u64) {
+        self.bucket(tab_id).revision = Some(revision);
+    }
 
-impl Default for ZoomPreference {
-    fn default() -> Self {
-        Self::FitWidth
-    }
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ZoomState {
-    pub by_tab: HashMap<TabId, ZoomPreference>,
-}
-
-impl ZoomState {
-    pub fn zoom(&mut self, tab: &str, preference: ZoomPreference) {
-        self.by_tab.insert(tab.into(), preference);
-    }
-    pub fn forget(&mut self, tab: &str) {
-        self.by_tab.remove(tab);
-    }
-    pub fn get(&self, tab: &str) -> ZoomPreference {
-        self.by_tab.get(tab).copied().unwrap_or_default()
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct OfficeView {
-    pub revision: u64,
-    pub file: Option<crate::units::u164a::model::OfficeFileBytes>,
-    pub failure: Option<(String, String)>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct OfficeState {
-    pub by_tab: HashMap<TabId, OfficeView>,
-}
-
-impl OfficeState {
-    pub fn loading(&mut self, tab: &str, revision: u64) {
-        self.by_tab.insert(
-            tab.into(),
-            OfficeView {
-                revision,
-                file: None,
-                failure: None,
-            },
-        );
-    }
-    pub fn complete(
-        &mut self,
-        tab: &str,
-        revision: u64,
-        file: crate::units::u164a::model::OfficeFileBytes,
-    ) {
-        self.by_tab.insert(
-            tab.into(),
-            OfficeView {
-                revision,
-                file: Some(file),
-                failure: None,
-            },
-        );
-    }
-    pub fn failed(&mut self, tab: &str, revision: u64, code: String, message: String) {
-        self.by_tab.insert(
-            tab.into(),
-            OfficeView {
-                revision,
-                file: None,
-                failure: Some((code, message)),
-            },
-        );
-    }
-    pub fn forget(&mut self, tab: &str) {
-        self.by_tab.remove(tab);
+    /// Drop a tab whose record has ended.
+    pub fn forget(&mut self, tab_id: &str) {
+        self.by_tab.remove(tab_id);
     }
 }
 
@@ -275,10 +240,10 @@ impl OfficeState {
 mod tests {
     use super::*;
 
-    fn page(version: &str, offset: usize) -> WorkspaceFileText {
+    fn page(offset: u32, version: &str) -> WorkspaceFileText {
         WorkspaceFileText {
             offset,
-            text: "x".into(),
+            text: "line".into(),
             lines: 1,
             eof: false,
             version: version.into(),
@@ -286,32 +251,65 @@ mod tests {
     }
 
     #[test]
-    fn newer_page_version_invalidates_old_pages_but_view_survives_reset() {
+    fn pages_from_a_new_version_replace_the_old_table() {
         let mut state = TextState::default();
-        state.scrolled("tab", 42.0);
-        state.toggled_wrap("tab");
-        state.page("tab", page("a", 1));
-        state.page("tab", page("b", 2));
-        assert_eq!(state.by_tab["tab"].pages.len(), 1);
-        let revision = state.by_tab["tab"].load_revision;
-        state.reset("tab");
-        assert_eq!(state.by_tab["tab"].load_revision, revision + 1);
-        assert_eq!(state.by_tab["tab"].scroll_top, 42.0);
-        assert!(!state.by_tab["tab"].wrap);
+        state.page("tab", page(1, "v1"));
+        state.page("tab", page(2, "v1"));
+        assert_eq!(state.by_tab["tab"].pages.len(), 2);
+        state.page("tab", page(4, "v2"));
+        let tab = &state.by_tab["tab"];
+        assert_eq!(tab.pages.len(), 1);
+        assert!(tab.pages.contains_key(&4));
+        assert_eq!(tab.version.as_deref(), Some("v2"));
     }
 
     #[test]
-    fn renderer_completion_must_match_revision() {
+    fn reset_discards_content_but_not_view_state() {
+        let mut state = TextState::default();
+        state.scrolled("tab", 42.0);
+        state.toggled_wrap("tab");
+        state.navigated("tab", 7);
+        state.page("tab", page(1, "v1"));
+        state.reset("tab");
+        let tab = &state.by_tab["tab"];
+        assert!(tab.pages.is_empty());
+        assert_eq!(tab.scroll_top, 42.0);
+        assert!(!tab.wrap);
+        assert_eq!(tab.revision, Some(7));
+        assert_eq!(tab.load_revision, 1);
+    }
+
+    #[test]
+    fn renderer_results_must_match_the_active_revision() {
         let mut state = TextState::default();
         state.loading(
             "tab",
             Some(DocumentLoadMode::Renderer),
-            None,
-            Some("office".into()),
+            Some("v0".into()),
+            Some("pdf".into()),
         );
-        state.rendered("tab", 1, "v".into());
+        state.rendered("tab", 1, "v1".into());
         assert!(state.by_tab["tab"].loading);
-        state.rendered("tab", 0, "v".into());
+        state.rendered("tab", 0, "v1".into());
         assert!(!state.by_tab["tab"].loading);
+        assert_eq!(state.by_tab["tab"].version.as_deref(), Some("v1"));
+    }
+
+    #[test]
+    fn failure_retains_pages_and_next_page_clears_it() {
+        let mut state = TextState::default();
+        state.page("tab", page(1, "v1"));
+        state.failed(
+            "tab",
+            RemoteFailure {
+                code: "gateway/internal".into(),
+                message: "boom".into(),
+                details: Value::Null,
+            },
+        );
+        assert!(state.by_tab["tab"].failure.is_some());
+        assert_eq!(state.by_tab["tab"].pages.len(), 1);
+        state.page("tab", page(2, "v1"));
+        assert!(state.by_tab["tab"].failure.is_none());
     }
 }
