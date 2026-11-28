@@ -309,7 +309,7 @@ pub enum CordisHalfLifecycle {
 #[serde(rename_all = "camelCase")]
 pub struct CordisHalfState {
     pub status: CordisHalfLifecycle,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub waiting_for: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
@@ -560,7 +560,7 @@ pub enum DynamicCordisRunResponse {
         plugin_id: CordisDynamicPluginId,
         package_id: CordisDynamicPackageId,
         plugin_run_id: CordisDynamicPluginRunId,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[serde(default)]
         waiting_for: Vec<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         client_waiting_for: Option<Vec<String>>,
@@ -703,7 +703,7 @@ pub enum DynamicCordisHostHalfResult {
         plugin_id: CordisDynamicPluginId,
         package_id: CordisDynamicPackageId,
         plugin_run_id: CordisDynamicPluginRunId,
-        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[serde(default)]
         waiting_for: Vec<String>,
         started_here: bool,
     },
@@ -922,6 +922,7 @@ mod tests {
                 "pluginId": "dyn-1",
                 "packageId": "pkg-1",
                 "pluginRunId": "run-1",
+                "waitingFor": [],
                 "currentPackageId": "pkg-1",
                 "mode": "run"
             })

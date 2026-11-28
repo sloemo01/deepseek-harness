@@ -882,9 +882,12 @@ async function evaluate(params) {
   for (const name of activation.declared) {
     if (!(name in activation.services) && activation.availableServices.has(name)) activation.services[name] = {}
   }
-  const ctx = makeContext()
-  if (typeof plugin === 'function') await plugin(ctx)
-  else await plugin.apply(ctx)
+  const missing = [...activation.declared].filter((name) => !activation.availableServices.has(name))
+  if (missing.length === 0) {
+    const ctx = makeContext()
+    if (typeof plugin === 'function') await plugin(ctx)
+    else await plugin.apply(ctx)
+  }
   activation.active = true
   return {
     pluginName: pluginName(plugin),

@@ -279,11 +279,12 @@ pub struct DynamicCordisRegistry {
 impl DynamicCordisRegistry {
     pub fn new() -> Self {
         Self {
+            plugins: Vec::new(),
+            pending_requests: Vec::new(),
             next_plugin: 1,
             next_package: 1,
             next_run: 1,
             next_approval: 1,
-            ..Self::default()
         }
     }
 

@@ -80,14 +80,28 @@ pub struct DynamicCordisSnapshotRow {
     pub latest_run: Option<DynamicCordisRunAttempt>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DynamicCordisSnapshotRun {
     pub plugin_run_id: CordisDynamicPluginRunId,
     pub package_id: CordisDynamicPackageId,
+    /// Host fiber/activation, available to same-process snapshot readers but never serialized.
+    #[serde(skip)]
+    pub fiber: Option<Arc<dyn HostActivation>>,
     pub handlers: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub render_failure: Option<DynamicCordisRenderFailure>,
+}
+
+impl std::fmt::Debug for DynamicCordisSnapshotRun {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DynamicCordisSnapshotRun")
+            .field("plugin_run_id", &self.plugin_run_id)
+            .field("package_id", &self.package_id)
+            .field("handlers", &self.handlers)
+            .field("render_failure", &self.render_failure)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Errors thrown synchronously by define and exact-read methods.
@@ -768,6 +782,21 @@ impl DynamicCordisRunnerService {
         result
     }
 
+    /// Dispose every live Host activation and settle outstanding inspect traffic. This is the
+    /// explicit native analogue of disposing the runner's `cordis-dynamic` fiber group.
+    pub async fn dispose(&self) {
+        let plugin_ids = self
+            .lock_registry()
+            .all()
+            .into_iter()
+            .map(|plugin| plugin.plugin_id.clone())
+            .collect::<Vec<_>>();
+        for plugin_id in plugin_ids {
+            self.retract(&plugin_id).await;
+        }
+        self.inspect_registry.dispose();
+    }
+
     pub fn sync_inspect_manifest(
         &self,
         providers: &[CordisInspectProviderManifest],
@@ -815,6 +844,7 @@ impl DynamicCordisRunnerService {
                 active_run: plugin.run.as_ref().map(|run| DynamicCordisSnapshotRun {
                     plugin_run_id: run.plugin_run_id.clone(),
                     package_id: run.package_id.clone(),
+                    fiber: run.fiber.clone(),
                     handlers: run
                         .fiber
                         .as_ref()
@@ -1186,10 +1216,10 @@ impl DynamicCordisRunnerService {
         let plugin_id = plan.plugin.plugin_id.clone();
         if allow_active_attach {
             let current = self.lock_registry().get(&plugin_id).cloned();
-            if let Some(run) = current.and_then(|plugin| plugin.run).filter(|run| {
-                run.package_id == plan.definition.package_id
-                    && run.plugin_run_id == attempt.plugin_run_id
-            }) {
+            if let Some(run) = current
+                .and_then(|plugin| plugin.run)
+                .filter(|run| run.package_id == plan.definition.package_id)
+            {
                 return DynamicCordisHostHalfResult::ok(
                     plugin_id,
                     plan.definition.package_id,
