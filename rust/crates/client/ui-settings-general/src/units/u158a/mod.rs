@@ -230,6 +230,7 @@ pub fn render_trigger(
 pub fn render_settings_modal(
     rows: &[SettingsSectionRow],
     active_id: Option<&str>,
+    section_icon: &dyn Fn(&str, bool) -> &'static str,
     document: Option<&SettingsDocumentState>,
     nav_scroll: &ScrollHandle,
     options_scroll: &ScrollHandle,
@@ -275,7 +276,7 @@ pub fn render_settings_modal(
             })
             .hover(move |s| s.bg(p.alias_interactive_bg_hover))
             .child(
-                icon(nav_icon_glyph(&row.id))
+                icon(section_icon(&row.id, is_active))
                     .size(16.0)
                     .color(if is_active {
                         p.alias_label_primary

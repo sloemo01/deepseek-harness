@@ -71,6 +71,7 @@ use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
 };
+<<<<<<< /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmp50t728q7/ours
 use dsh_client_ui_settings_models::units::u155b::{
     CredentialOnboardingHost, DeepSeekOnboardingDialog, ModelsCopy, ModelsReply,
     OfficialCredentialTarget, OnboardingComplete, WelcomeNotice, WelcomeNoticeHost, WelcomeStatus,
@@ -78,6 +79,17 @@ use dsh_client_ui_settings_models::units::u155b::{
 use dsh_client_ui_settings_models::units::u155c::{
     self as models_join, ModelsSettingsStore, ModelsStatus,
 };
+||||||| /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmp50t728q7/base
+use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
+use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
+=======
+use dsh_client_ui_settings_general::units::u158b::{
+    SettingsSectionContribution, SettingsSectionFactory, SettingsSectionLabel,
+    SettingsSectionRegistration, SettingsSectionRegistry,
+};
+use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
+use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
+>>>>>>> /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmp50t728q7/theirs
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
@@ -116,10 +128,6 @@ use dsh_client_ui_workspace::units::u163a::tree::{
 };
 use dsh_client_ui_workspace::units::u163a::{
     WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
-};
-use dsh_client_web::units::u143c::{
-    BrowserActivationReport, SETTINGS_SECTIONS_SLOT, SettingsSectionContribution,
-    activate_static_settings_manifest,
 };
 use dsh_host::supervisor::{BackendController, ProcessBackend};
 use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
@@ -961,7 +969,9 @@ struct HarnessShell {
     settings_writable: bool,
     settings_error: Option<String>,
     models_store: Arc<ModelsSettingsStore>,
-    browser_settings_report: BrowserActivationReport,
+    settings_sections: SettingsSectionRegistry,
+    settings_account_section: Option<SettingsSectionRegistration>,
+    _settings_section_registrations: Vec<SettingsSectionRegistration>,
     account_ui: Entity<AccountUi>,
     account_state: Option<Value>,
     account_profile: Option<Value>,
@@ -1046,6 +1056,126 @@ struct HarnessShell {
     open_report: Report,
     runtime_handle: tokio::runtime::Handle,
     _subscriptions: Vec<Subscription>,
+}
+
+type HarnessSectionRender = for<'cx> fn(
+    &mut HarnessShell,
+    &mut Window,
+    &mut Context<'cx, HarnessShell>,
+) -> gpui::AnyElement;
+
+fn harness_section_factory(render: HarnessSectionRender) -> SettingsSectionFactory {
+    Rc::new(move |host, window, section_cx| {
+        let shell = host
+            .downcast_mut::<HarnessShell>()
+            .expect("settings section factory host is the GPUI shell");
+        let cx = section_cx
+            .downcast_mut::<Context<'static, HarnessShell>>()
+            .expect("settings section factory context is the GPUI shell context");
+        render(shell, window, cx)
+    })
+}
+
+fn localized_section_label(resolve: impl Fn(Locale) -> String + 'static) -> SettingsSectionLabel {
+    SettingsSectionLabel::Localized(Rc::new(resolve))
+}
+
+fn render_general_settings_section(
+    shell: &mut HarnessShell,
+    _: &mut Window,
+    cx: &mut Context<'_, HarnessShell>,
+) -> gpui::AnyElement {
+    shell.general_settings_body(cx).into_any_element()
+}
+
+fn render_models_settings_section(
+    shell: &mut HarnessShell,
+    _: &mut Window,
+    cx: &mut Context<'_, HarnessShell>,
+) -> gpui::AnyElement {
+    shell.models_settings_body(cx).into_any_element()
+}
+
+fn render_plugins_settings_section(
+    shell: &mut HarnessShell,
+    _: &mut Window,
+    cx: &mut Context<'_, HarnessShell>,
+) -> gpui::AnyElement {
+    shell.simple_settings_body("plugins", cx).into_any_element()
+}
+
+fn render_agent_presets_settings_section(
+    shell: &mut HarnessShell,
+    window: &mut Window,
+    cx: &mut Context<'_, HarnessShell>,
+) -> gpui::AnyElement {
+    let state = HarnessShell::agent_preset_view_state(
+        &shell.agent_preset_section_controller.store().snapshot(),
+    );
+    shell.agent_preset_section.update(cx, |view, cx| {
+        view.update(state, shell.developer_tools, window, cx);
+    });
+    shell.agent_preset_section.clone().into_any_element()
+}
+
+fn render_account_settings_section(
+    shell: &mut HarnessShell,
+    window: &mut Window,
+    cx: &mut Context<'_, HarnessShell>,
+) -> gpui::AnyElement {
+    shell
+        .account_ui
+        .update(cx, |ui, cx| ui.render_section(window, cx))
+}
+
+fn register_account_settings_section(
+    registry: &SettingsSectionRegistry,
+) -> SettingsSectionRegistration {
+    registry.register(SettingsSectionContribution::new(
+        "account",
+        -10,
+        localized_section_label(|locale| {
+            account_copy(locale, "nav").unwrap_or("Account").to_owned()
+        }),
+        harness_section_factory(render_account_settings_section),
+    ))
+}
+
+/// Commit the native product assembly's settings sections to the dynamic
+/// ledger. Ordering mirrors the web roster exactly, including the Plugins
+/// navigation entry between Models and Agent Presets; feature pages remain in
+/// their feature-owned renderers behind type-erased factories.
+fn register_product_settings_sections(
+    registry: &SettingsSectionRegistry,
+) -> Vec<SettingsSectionRegistration> {
+    vec![
+        registry.register(SettingsSectionContribution::new(
+            "general",
+            0,
+            localized_section_label(|locale| {
+                settings_shell::copy(locale, "general.nav").to_owned()
+            }),
+            harness_section_factory(render_general_settings_section),
+        )),
+        registry.register(SettingsSectionContribution::new(
+            "models",
+            10,
+            localized_section_label(|locale| ModelsCopy(locale).text("nav")),
+            harness_section_factory(render_models_settings_section),
+        )),
+        registry.register(SettingsSectionContribution::new(
+            "plugins",
+            15,
+            localized_section_label(|locale| plugin_copy(locale.code(), "settingsEntry", &[])),
+            harness_section_factory(render_plugins_settings_section),
+        )),
+        registry.register(SettingsSectionContribution::new(
+            "agent-presets",
+            20,
+            localized_section_label(|locale| AgentPresetCopy::new(locale).t("nav").to_string()),
+            harness_section_factory(render_agent_presets_settings_section),
+        )),
+    ]
 }
 
 impl HarnessShell {
@@ -1223,7 +1353,8 @@ impl HarnessShell {
             NativeModelsHost::new(host_bridge.clone()),
             NativeSettingsSchema::new(),
         );
-        let browser_settings_report = activate_static_settings_manifest();
+        let settings_sections = SettingsSectionRegistry::new();
+        let settings_section_registrations = register_product_settings_sections(&settings_sections);
 
         let (workspace, workspace_error) = match WorkspaceBackend::current() {
             Ok(workspace) => (Some(workspace), None),
@@ -1331,7 +1462,9 @@ impl HarnessShell {
             settings_writable: false,
             settings_error: None,
             models_store,
-            browser_settings_report,
+            settings_sections,
+            settings_account_section: None,
+            _settings_section_registrations: settings_section_registrations,
             account_ui,
             account_state: None,
             account_profile: None,
@@ -1698,6 +1831,18 @@ impl HarnessShell {
     }
 
     fn refresh_account_ui(&mut self, cx: &mut Context<Self>) {
+        let signed_in = self
+            .account_state
+            .as_ref()
+            .and_then(|state| state.get("status"))
+            .and_then(Value::as_str)
+            == Some("credential-stored");
+        if signed_in && self.settings_account_section.is_none() {
+            self.settings_account_section =
+                Some(register_account_settings_section(&self.settings_sections));
+        } else if !signed_in {
+            self.settings_account_section = None;
+        }
         let snapshot = Self::account_snapshot(
             self.account_state.as_ref(),
             self.account_profile.as_ref(),
@@ -4898,37 +5043,8 @@ impl HarnessShell {
         cx.notify();
     }
 
-    fn settings_rows(&self, cx: &App) -> Vec<SettingsSectionRow> {
-        let locale = cx.global::<Catalog>().locale();
-        let language = locale.code();
-        let models = ModelsCopy::current(cx);
-        let mut rows = Vec::new();
-        if let Ok(entries) = self
-            .browser_settings_report
-            .registry
-            .entries(SETTINGS_SECTIONS_SLOT)
-        {
-            for entry in entries {
-                let Some(section) = entry.value.downcast_ref::<SettingsSectionContribution>()
-                else {
-                    continue;
-                };
-                let label = match section.id.as_str() {
-                    "account" => account_copy(locale, "nav").unwrap_or("Account").into(),
-                    "general" => settings_shell::copy(locale, "general.nav").into(),
-                    "models" => models.text("nav"),
-                    "agent-presets" => AgentPresetCopy::new(locale).t("nav").to_string().into(),
-                    "plugins" => plugin_copy(language, "settingsEntry", &[]),
-                    _ => continue,
-                };
-                rows.push(SettingsSectionRow {
-                    id: section.id.clone().into(),
-                    order: section.order,
-                    label,
-                });
-            }
-        }
-        rows
+    fn settings_rows(&self, cx: &App) -> Rc<Vec<SettingsSectionRow>> {
+        self.settings_sections.rows(cx.global::<Catalog>().locale())
     }
 
     fn settings_row(
@@ -5551,23 +5667,13 @@ impl HarnessShell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        match active.unwrap_or("general") {
-            "general" => self.general_settings_body(cx).into_any_element(),
-            "models" => self.models_settings_body(cx).into_any_element(),
-            "account" => self
-                .account_ui
-                .update(cx, |ui, cx| ui.render_section(window, cx)),
-            "agent-presets" => {
-                let state = Self::agent_preset_view_state(
-                    &self.agent_preset_section_controller.store().snapshot(),
-                );
-                self.agent_preset_section.update(cx, |view, cx| {
-                    view.update(state, self.developer_tools, window, cx);
-                });
-                self.agent_preset_section.clone().into_any_element()
-            }
-            other => self.simple_settings_body(other, cx).into_any_element(),
-        }
+        let Some(active) = active else {
+            return div().into_any_element();
+        };
+        let registry = self.settings_sections.clone();
+        registry
+            .render_in_context(active, self, window, cx)
+            .unwrap_or_else(|| div().into_any_element())
     }
 
     fn workspace_panel(
@@ -6271,12 +6377,14 @@ impl Render for HarnessShell {
             let rows = self.settings_rows(cx);
             let active = self
                 .settings_state
-                .resolved_active(&rows)
+                .resolved_active(rows.as_slice())
                 .map(str::to_owned);
             let body = self.settings_section_body(active.as_deref(), window, cx);
+            let settings_sections = self.settings_sections.clone();
             root = root.child(settings_shell::render_settings_modal(
-                &rows,
+                rows.as_slice(),
                 active.as_deref(),
+                &move |id, active| settings_sections.icon_glyph(id, active),
                 Some(&self.settings_document),
                 &self.settings_nav_scroll,
                 &self.settings_options_scroll,
@@ -6321,6 +6429,49 @@ impl Render for HarnessShell {
                 );
         }
         root
+    }
+}
+
+#[cfg(test)]
+mod settings_composition_tests {
+    use super::*;
+
+    #[test]
+    fn product_sections_project_the_oracle_roster_order() {
+        let registry = SettingsSectionRegistry::new();
+        let _registrations = register_product_settings_sections(&registry);
+        let rows = registry.rows(Locale::En);
+        assert_eq!(
+            rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(),
+            ["general", "models", "plugins", "agent-presets"]
+        );
+        assert_eq!(
+            rows.iter().map(|row| row.order).collect::<Vec<_>>(),
+            [0, 10, 15, 20]
+        );
+    }
+
+    #[test]
+    fn account_registration_is_conditional_and_dropped_on_sign_out() {
+        let registry = SettingsSectionRegistry::new();
+        let _registrations = register_product_settings_sections(&registry);
+        assert!(
+            !registry
+                .rows(Locale::En)
+                .iter()
+                .any(|row| row.id == "account")
+        );
+        let account = register_account_settings_section(&registry);
+        let rows = registry.rows(Locale::En);
+        assert_eq!(rows.first().map(|row| row.id.as_str()), Some("account"));
+        assert_eq!(rows.first().map(|row| row.order), Some(-10));
+        drop(account);
+        assert!(
+            !registry
+                .rows(Locale::En)
+                .iter()
+                .any(|row| row.id == "account")
+        );
     }
 }
 
