@@ -12,7 +12,7 @@ use dsh_api_gateway::units::u001::types::{
 };
 use dsh_prelude::{async_trait, serde_json::{Value, json}};
 
-use crate::units::u103b::{AgentPresetAgent, Registry};
+use crate::units::u103b::{AgentPresetSelectionAgent, Registry};
 use crate::units::u103b::types::AgentPresetRemoteError;
 
 /// Resolver seam supplied by the production agent/session owner. Gateway
@@ -20,7 +20,7 @@ use crate::units::u103b::types::AgentPresetRemoteError;
 /// resolver is the typed same-process Agent boundary.
 #[async_trait]
 pub trait AgentPresetAgentResolver: Send + Sync {
-    async fn agent(&self, session_id: &str) -> Option<Arc<dyn AgentPresetAgent>>;
+    async fn agent(&self, session_id: &str) -> Option<Arc<dyn AgentPresetSelectionAgent>>;
 }
 
 /// Lookup provider for the `agents` lookup namespace. It validates the wire
@@ -144,7 +144,15 @@ impl RemoteMethodHandler for SelectHandler {
             ))?;
         let selected = self
             .registry
-            .select(agent.as_ref(), requested)
+            .select_external(
+                &agent.session_id(),
+                agent.scope_key(),
+                agent.open_turn_start_seq(),
+                agent.last_turn(),
+                agent.recorded_agent_preset(),
+                requested,
+                |kind, data| async move { agent.append_event(kind, data).await },
+            )
             .await
             .map_err(remote_failure)?;
         Ok(Value::String(selected))

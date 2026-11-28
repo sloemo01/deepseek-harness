@@ -736,25 +736,191 @@ impl AgentPresetRegistry {
         agent: &dyn AgentPresetAgent,
         requested: &str,
     ) -> std::result::Result<String, crate::units::u103b::types::AgentPresetRemoteError> {
-        use crate::units::u103b::types::AgentPresetRemoteError;
         let session_id = agent.session_id();
+        let scope_key = agent.context().scope_key();
+        self.select_external(
+            &session_id,
+            scope_key,
+            agent.open_turn_start_seq(),
+            agent.last_turn(),
+            agent.recorded_agent_preset(),
+            requested,
+            |kind, data| async move { agent.append_event(kind, data).await },
+        )
+        .await
+    }
+
+    /// Create the lifetime owner for a non-Cordis agent execution scope.
+    /// Dropping or closing it removes whichever exact revision is current at
+    /// that time, matching the oracle's context disposal effect.
+    pub fn external_scope(self: &Arc<Self>, scope_key: u64) -> ExternalPresetScope {
+        ExternalPresetScope {
+            registry: Arc::downgrade(self),
+            scope_key,
+            closed: AtomicBool::new(false),
+        }
+    }
+
+    fn install_external_binding(&self, scope_key: u64, lease: Arc<Lease>) {
+        let generation_key = lease.revision.key;
+        let replaced = self.scope_bindings.lock().unwrap().insert(
+            scope_key,
+            ScopeBinding { _lease: lease },
+        );
+        self.scope_parents
+            .lock()
+            .unwrap()
+            .insert(scope_key, generation_key);
+        drop(replaced);
+    }
+
+    /// Bind a revision to a process execution scope that is not represented by
+    /// a Cordis `Context`. The caller must retain the matching
+    /// [`ExternalPresetScope`] for the agent lifetime.
+    pub async fn bind_external(
+        self: &Arc<Self>,
+        requested: Option<&str>,
+        scope_key: u64,
+    ) -> Result<String> {
+        let id = requested
+            .map(str::to_owned)
+            .unwrap_or_else(|| self.default_id());
+        let entry = self.get(&id)?;
+        let revision = match entry.activated().await {
+            Activation::Ready(revision) => revision,
+            Activation::Broken(error) => {
+                return Err(anyhow!("Agent preset {id} is unavailable: {error}"));
+            }
+        };
+        let lease = Lease::new(revision).ok_or_else(|| anyhow!("Agent preset {id} was removed"))?;
+        if let Some(error) = lease.revision.mount.diagnostic().await {
+            lease.close().await;
+            return Err(anyhow!("Agent preset {id} is unavailable: {error}"));
+        }
+        self.install_external_binding(scope_key, lease);
+        Ok(id)
+    }
+
+    /// Recompose an external execution scope and publish the tool-schema
+    /// invalidation notification after the binding succeeds.
+    pub async fn recompose_external(
+        self: &Arc<Self>,
+        scope_key: u64,
+        requested: &str,
+    ) -> Result<String> {
+        let id = self.bind_external(Some(requested), scope_key).await?;
+        if let Some(plane) = self.event_plane.lock().unwrap().clone() {
+            let event = plane.event::<ToolsChangeNotice>("tools/change");
+            if let Err(error) = event.emit(&ToolsChangeNotice) {
+                dsh_prelude::tracing::warn!(%error, "tools/change listener failed during preset recomposition");
+            }
+        }
+        Ok(id)
+    }
+
+    /// Exact generation key of an external execution scope.
+    pub fn generation_key_for_scope(&self, scope_key: u64) -> Option<u64> {
+        self.scope_parents
+            .lock()
+            .unwrap()
+            .get(&scope_key)
+            .copied()
+    }
+
+    /// Preset identity of an external execution scope.
+    pub fn composed_preset_for_scope(&self, scope_key: u64) -> Option<String> {
+        let key = self.generation_key_for_scope(scope_key)?;
+        self.revisions_by_key
+            .lock()
+            .unwrap()
+            .get(&key)
+            .map(|revision| revision.preset_id.clone())
+    }
+
+    /// Type-erased exact service lookup for an external execution scope.
+    pub fn service_for_scope(
+        &self,
+        scope_key: u64,
+        key: &str,
+    ) -> Result<Option<Arc<dyn Any + Send + Sync>>> {
+        let Some(generation) = self.generation_key_for_scope(scope_key) else {
+            return Ok(None);
+        };
+        let revision = self.revision_by_key(generation)?;
+        Ok(revision.mount.service(key))
+    }
+
+    /// Inherit the exact parent revision into an external child scope. The
+    /// returned id is present only when the parent is composed.
+    pub fn compose_from_external(
+        self: &Arc<Self>,
+        child_scope_key: u64,
+        parent_scope_key: u64,
+    ) -> Result<Option<String>> {
+        if child_scope_key == parent_scope_key {
+            return Err(anyhow!("A scope cannot inherit its own agent preset"));
+        }
+        if self
+            .scope_parents
+            .lock()
+            .unwrap()
+            .contains_key(&child_scope_key)
+        {
+            return Err(anyhow!("This scope has already joined an agent preset"));
+        }
+        let Some(key) = self.generation_key_for_scope(parent_scope_key) else {
+            return Ok(None);
+        };
+        let revision = self.revision_by_key(key)?;
+        let lease = Lease::inherited(revision.clone())
+            .ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))?;
+        let preset = revision.preset_id.clone();
+        self.install_external_binding(child_scope_key, lease);
+        Ok(Some(preset))
+    }
+
+    async fn release_external_scope(&self, scope_key: u64) {
+        let binding = self.scope_bindings.lock().unwrap().remove(&scope_key);
+        self.scope_parents.lock().unwrap().remove(&scope_key);
+        if let Some(binding) = binding {
+            binding._lease.close().await;
+        }
+    }
+
+    /// Serialized blank-session selection for an external execution scope.
+    /// `append` commits the durable session event and is invoked only after
+    /// recomposition succeeds.
+    pub async fn select_external<Fut>(
+        self: &Arc<Self>,
+        session_id: &str,
+        scope_key: u64,
+        open_turn_start_seq: Option<u64>,
+        last_turn: u64,
+        recorded_agent_preset: Option<String>,
+        requested: &str,
+        append: impl FnOnce(&'static str, Value) -> Fut,
+    ) -> std::result::Result<String, crate::units::u103b::types::AgentPresetRemoteError>
+    where
+        Fut: std::future::Future<Output = Result<()>>,
+    {
+        use crate::units::u103b::types::AgentPresetRemoteError;
         let lock = self
             .selection_locks
             .lock()
             .unwrap()
-            .entry(session_id.clone())
+            .entry(session_id.to_owned())
             .or_insert_with(|| Arc::new(dsh_prelude::tokio::sync::Mutex::new(())))
             .clone();
         let _selection = lock.lock().await;
         let _lock_cleanup = SelectionLockCleanup {
             registry: Arc::downgrade(self),
-            session_id: session_id.clone(),
+            session_id: session_id.to_owned(),
             lock: lock.clone(),
         };
-        if agent.open_turn_start_seq().is_some() || agent.last_turn() > 0 {
-            return Err(AgentPresetRemoteError::locked(&session_id, requested));
+        if open_turn_start_seq.is_some() || last_turn > 0 {
+            return Err(AgentPresetRemoteError::locked(session_id, requested));
         }
-        let current_key = self.generation_key_of(&agent.context());
+        let current_key = self.generation_key_for_scope(scope_key);
         let current = current_key.and_then(|key| {
             self.revisions_by_key
                 .lock()
@@ -765,9 +931,7 @@ impl AgentPresetRegistry {
         let target_is_current = current
             .as_ref()
             .is_some_and(|(id, _)| id == requested)
-            && agent.recorded_agent_preset().as_deref() == Some(requested);
-        // Replaced definitions produce a new generation key even when their id
-        // is unchanged, so this condition must compare the mounted generation.
+            && recorded_agent_preset.as_deref() == Some(requested);
         let target_key = match self.acquire_scope(Some(requested)).await {
             Ok(lease) => {
                 let key = lease.lease.revision.key;
@@ -785,11 +949,10 @@ impl AgentPresetRegistry {
         if target_is_current && current.is_some_and(|(_, key)| key == target_key) {
             return Ok(requested.to_owned());
         }
-        self.recompose(&agent.context(), requested).await.map_err(|error| {
+        self.recompose_external(scope_key, requested).await.map_err(|error| {
             AgentPresetRemoteError::invalid(requested, &error.to_string())
         })?;
-        agent
-            .append_event(SELECTED_EVENT, json!({"agentPreset":requested}))
+        append(SELECTED_EVENT, json!({"agentPreset":requested}))
             .await
             .map_err(|error| AgentPresetRemoteError::invalid(requested, &error.to_string()))?;
         Ok(requested.to_owned())
@@ -797,6 +960,53 @@ impl AgentPresetRegistry {
 
     pub fn attach_event_plane(&self, plane: Arc<EventPlane>) {
         *self.event_plane.lock().unwrap() = Some(plane);
+    }
+}
+
+/// RAII owner of one external execution scope's preset participation. Keep
+/// this value for exactly the agent/scope lifetime. Closing or dropping it is
+/// the non-Cordis equivalent of the oracle's scoped context effect.
+pub struct ExternalPresetScope {
+    registry: std::sync::Weak<AgentPresetRegistry>,
+    scope_key: u64,
+    closed: AtomicBool,
+}
+
+impl ExternalPresetScope {
+    pub fn scope_key(&self) -> u64 {
+        self.scope_key
+    }
+
+    pub async fn close(&self) {
+        if self.closed.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        if let Some(registry) = self.registry.upgrade() {
+            registry.release_external_scope(self.scope_key).await;
+        }
+    }
+}
+
+impl Drop for ExternalPresetScope {
+    fn drop(&mut self) {
+        if self.closed.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let Some(registry) = self.registry.upgrade() else {
+            return;
+        };
+        let scope_key = self.scope_key;
+        if let Ok(handle) = dsh_prelude::tokio::runtime::Handle::try_current() {
+            handle.spawn(async move {
+                registry.release_external_scope(scope_key).await;
+            });
+        } else {
+            std::thread::spawn(move || {
+                dsh_prelude::futures::executor::block_on(
+                    registry.release_external_scope(scope_key),
+                );
+            });
+        }
     }
 }
 
@@ -826,6 +1036,20 @@ impl Drop for SelectionLockCleanup {
             locks.remove(&self.session_id);
         }
     }
+}
+
+/// Session facts needed by blank-session selection through an external
+/// execution scope. This is the production remote boundary: unlike
+/// [`AgentPresetAgent`], it does not require the core Agent to own a Cordis
+/// `Context` object.
+#[async_trait]
+pub trait AgentPresetSelectionAgent: Send + Sync {
+    fn session_id(&self) -> String;
+    fn scope_key(&self) -> u64;
+    fn open_turn_start_seq(&self) -> Option<u64>;
+    fn last_turn(&self) -> u64;
+    fn recorded_agent_preset(&self) -> Option<String>;
+    async fn append_event(&self, kind: &str, data: Value) -> Result<()>;
 }
 
 /// Agent facts needed by blank-session preset selection. Production session

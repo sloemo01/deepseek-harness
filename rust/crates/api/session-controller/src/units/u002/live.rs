@@ -22,6 +22,7 @@ use dsh_core_agent::units::u031b::{AgentOptions, AgentRuntimeStatus};
 use dsh_core_agent::{
     Agent, AgentError, AgentLifecycleEdge, CancelCause, InboxTarget, LiveAgentRegistry, UserMessage,
 };
+use dsh_core_scope::units::u041a::ScopeKey;
 use dsh_core_session::units::u023a::{LiveSession, SessionStore};
 use dsh_fs_fs::FileSystem;
 use dsh_prelude::async_trait;
@@ -36,6 +37,7 @@ use crate::units::u002::commands::{
 };
 use crate::units::u002::composer::{AgentTurnComposer, TurnCompositionServices};
 use crate::units::u002::error::RemoteError;
+use crate::units::u002::presets::LiveAgentPresetRegistryFacade;
 use crate::units::u002::wire::{
     JsonMap, ModelSelection, SessionOrigin, SessionProjectionBaseline, SessionWireEvent,
     SessionWireHeader,
@@ -281,6 +283,10 @@ impl AgentFacade for LiveAgentFacade {
         self.agent.inherited_event_count().get() as usize
     }
 
+    fn preset_scope_key(&self) -> Option<u64> {
+        Some(self.agent.scope_key().id())
+    }
+
     fn status(&self) -> String {
         match self.agent.status() {
             AgentRuntimeStatus::Idle => "idle",
@@ -517,6 +523,7 @@ pub struct LiveAgentHost {
     fs: Option<Arc<dyn FileSystem>>,
     facades: Arc<FacadeCache>,
     turn_composition: Option<TurnCompositionServices>,
+    presets: Option<Arc<LiveAgentPresetRegistryFacade>>,
 }
 
 impl LiveAgentHost {
@@ -556,12 +563,21 @@ impl LiveAgentHost {
             fs,
             facades: Arc::new(FacadeCache::default()),
             turn_composition: None,
+            presets: None,
         }
     }
 
     /// Attach production turn-execution services to every facade this host creates.
     pub fn with_turn_composition(mut self, services: TurnCompositionServices) -> Self {
         self.turn_composition = Some(services);
+        self
+    }
+
+    /// Attach exact preset composition to every activation. The binder runs
+    /// before Agent registration, so failure leaves neither a live Agent nor
+    /// a retained revision binding.
+    pub fn with_presets(mut self, presets: Arc<LiveAgentPresetRegistryFacade>) -> Self {
+        self.presets = Some(presets);
         self
     }
 
@@ -595,22 +611,49 @@ impl LiveAgentHost {
         Ok(true)
     }
 
-    fn activate_session(
+    async fn activate_session(
         &self,
         session: LiveSession,
         options: AgentOptions,
+        agent_preset: Option<&str>,
     ) -> Result<Arc<LiveAgentFacade>, AgentServiceFailure> {
         let id = session.id();
         if self.registry.get(&id).is_some() {
             return Err(writer_held(id.as_str()));
         }
         let inserted = self.attach_session(&session)?;
-        match self.registry.activate(session, options) {
-            Ok(agent) => Ok(self.facade_for(agent)),
+        let scope_key = ScopeKey::new();
+        let preset_binding = match &self.presets {
+            Some(presets) => Some(
+                presets
+                    .bind_unpublished_scope(agent_preset, scope_key.id())
+                    .await
+                    .map_err(|error| {
+                        if inserted {
+                            self.sessions.remove(&id);
+                        }
+                        AgentServiceFailure::Internal(error)
+                    })?,
+            ),
+            None => None,
+        };
+        match self
+            .registry
+            .activate_with_scope(session, options, scope_key)
+        {
+            Ok(agent) => {
+                if let (Some(presets), Some((_, owner))) = (&self.presets, preset_binding) {
+                    presets.adopt_scope(id.as_str(), owner);
+                }
+                Ok(self.facade_for(agent))
+            }
             Err(error) => {
                 if inserted {
                     self.sessions.remove(&id);
                 }
+                // Dropping the owner releases the temporary exact-revision
+                // binding before the failure becomes visible.
+                drop(preset_binding);
                 Err(activation_error(id.as_str(), error))
             }
         }
@@ -743,7 +786,7 @@ impl AgentHostFacade for LiveAgentHost {
             .map_err(AgentServiceFailure::Internal)?;
         let session = LiveSession::new(header, events)
             .map_err(|error| AgentServiceFailure::Internal(error.to_string()))?;
-        let facade = self.activate_session(session, options_from_model(&request.model))?;
+        let facade = self.activate_session(session, options_from_model(&request.model), request.agent_preset.as_deref()).await?;
         Ok(facade as Arc<dyn AgentFacade>)
     }
 
@@ -768,7 +811,7 @@ impl AgentHostFacade for LiveAgentHost {
                 request.session_id
             )));
         }
-        let facade = self.activate_session(session, options_from_model(&request.model))?;
+        let facade = self.activate_session(session, options_from_model(&request.model), request.agent_preset.as_deref()).await?;
         Ok(facade as Arc<dyn AgentFacade>)
     }
 
@@ -857,7 +900,7 @@ impl CommandAgentResolver for LiveAgentHost {
 mod tests {
     use super::*;
     use crate::units::u002::agent::{
-        AgentHostFacade, ApiSessionAgentController, ApiSessionCreateRequest,
+        AgentHostFacade, AgentPresetRegistryFacade, ApiSessionAgentController, ApiSessionCreateRequest,
     };
     use dsh_core_session::units::u023a::{SessionEventInput, build_fork_seed_events};
 
@@ -1123,4 +1166,128 @@ mod tests {
             .unwrap();
         assert!(Arc::ptr_eq(&created.agent, &reused.agent));
     }
+
+    struct CaptureContext {
+        captured: Arc<Mutex<Option<dsh_cordis::Context>>>,
+    }
+
+    #[async_trait]
+    impl dsh_cordis::Plugin for CaptureContext {
+        fn name(&self) -> &'static str {
+            "capture-context"
+        }
+
+        async fn apply(&self, ctx: &dsh_cordis::Context) -> dsh_prelude::anyhow::Result<()> {
+            *self.captured.lock().unwrap() = Some(ctx.clone());
+            Ok(())
+        }
+    }
+
+    struct PresetTestMounter;
+
+    struct PresetTestMount;
+
+    #[async_trait]
+    impl dsh_preset_agent_preset_registry::units::u103b::PresetMounter for PresetTestMounter {
+        async fn mount(
+            &self,
+            _ctx: &dsh_cordis::Context,
+            _definition: &dsh_preset_agent_preset_registry::units::u103b::Definition,
+        ) -> dsh_prelude::anyhow::Result<Arc<dyn dsh_preset_agent_preset_registry::units::u103b::MountedPreset>> {
+            Ok(Arc::new(PresetTestMount))
+        }
+    }
+
+    #[async_trait]
+    impl dsh_preset_agent_preset_registry::units::u103b::MountedPreset for PresetTestMount {
+        async fn diagnostic(&self) -> Option<String> {
+            None
+        }
+
+        fn bind(&self, _agent: &dsh_cordis::Context) -> dsh_prelude::anyhow::Result<()> {
+            Ok(())
+        }
+
+        async fn dispose(&self) {}
+    }
+
+    async fn preset_registry() -> (
+        Arc<dsh_preset_agent_preset_registry::units::u103b::AgentPresetRegistry>,
+        dsh_cordis::Runtime,
+    ) {
+        let mut runtime = dsh_cordis::Runtime::new();
+        let captured = Arc::new(Mutex::new(None));
+        runtime
+            .mount(&CaptureContext {
+                captured: captured.clone(),
+            })
+            .await
+            .unwrap();
+        let ctx = captured.lock().unwrap().clone().unwrap();
+        let registry = Arc::new(
+            dsh_preset_agent_preset_registry::units::u103b::AgentPresetRegistry::new(
+                Arc::new(PresetTestMounter),
+                "standard".into(),
+                None,
+            ),
+        );
+        for id in ["standard", "other"] {
+            registry
+                .register(
+                    &ctx,
+                    dsh_preset_agent_preset_registry::units::u103b::Definition {
+                        id: id.into(),
+                        name: None,
+                        description: None,
+                        order: None,
+                        plugins: json!([{"name":"tool"}]),
+                    },
+                )
+                .await
+                .unwrap();
+        }
+        (registry, runtime)
+    }
+
+    #[tokio::test]
+    async fn preset_integration_binds_activation_and_selects_blank_sessions() {
+        let (presets, runtime) = preset_registry().await;
+        let agents = LiveAgentRegistry::new();
+        let (preset_facade, _) = crate::units::u002::presets::live_agent_preset_integration(
+            presets.clone(),
+            &agents,
+        );
+        let sessions = Arc::new(MaterializedSessionMap::new());
+        let host = LiveAgentHost::new(
+            agents.clone(),
+            sessions,
+            Arc::new(StaticDefaultModel(model())),
+            None,
+        )
+        .with_presets(preset_facade.clone());
+        let mut request = composition("preset-session");
+        request.agent_preset = Some("standard".into());
+        let agent = host.create_agent(request).await.unwrap();
+        let scope_key = agent.preset_scope_key().unwrap();
+        assert_eq!(
+            presets.composed_preset_for_scope(scope_key),
+            Some("standard".into())
+        );
+        preset_facade.select(&agent, "other").await.unwrap();
+        assert_eq!(
+            presets.composed_preset_for_scope(scope_key),
+            Some("other".into())
+        );
+        assert_eq!(preset_facade.preset_for_session(&agent), Some("other".into()));
+        agents.dispose(&CoreSessionId::from("preset-session"));
+        for _ in 0..20 {
+            dsh_prelude::tokio::task::yield_now().await;
+            if presets.composed_preset_for_scope(scope_key).is_none() {
+                break;
+            }
+        }
+        assert_eq!(presets.composed_preset_for_scope(scope_key), None);
+        runtime.shutdown().await;
+    }
+
 }
