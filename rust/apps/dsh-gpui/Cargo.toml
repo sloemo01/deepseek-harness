@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
+dsh-prelude = { path = "../../crates/prelude" }
 dsh-client-central-workflows = { path = "../../crates/client/central-workflows" }
 dsh-client-ui-workflow-run = { path = "../../crates/client/ui-workflow-run" }
 dsh-client-ui-chat = { path = "../../crates/client/ui-chat" }
