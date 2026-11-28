@@ -296,7 +296,7 @@ impl DynamicCordisPackageRunner {
     pub fn subscribe(
         self: &Arc<Self>,
         listener: Arc<dyn Fn() + Send + Sync>,
-    ) -> impl FnOnce() + Send + 'static {
+    ) -> impl FnMut() + Send + 'static {
         let token = self.next_listener.fetch_add(1, Ordering::Relaxed);
         self.state
             .lock()
@@ -721,13 +721,25 @@ impl DynamicCordisPackageRunner {
     }
 }
 
+/// Arc adapter exposing the runner through the orchestrator's narrow loader trait.
+pub struct PackageRunnerLoader {
+    runner: Arc<DynamicCordisPackageRunner>,
+}
+
+impl PackageRunnerLoader {
+    pub fn new(runner: Arc<DynamicCordisPackageRunner>) -> Self {
+        Self { runner }
+    }
+}
+
 #[async_trait]
-impl DynamicClientHalfLoader for Arc<DynamicCordisPackageRunner> {
+#[async_trait]
+impl DynamicClientHalfLoader for PackageRunnerLoader {
     async fn load(
         &self,
         half: DynamicCordisClientHalf,
     ) -> Result<DynamicCordisLoadResult, CordisErrorDetails> {
-        DynamicCordisPackageRunner::load(self, half).await
+        DynamicCordisPackageRunner::load(&self.runner, half).await
     }
 }
 

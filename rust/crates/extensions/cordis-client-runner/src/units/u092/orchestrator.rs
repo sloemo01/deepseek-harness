@@ -235,7 +235,7 @@ impl CordisRunOrchestrator {
 
     /// Observe activity and failure mutations. The returned disposer removes
     /// exactly this subscription and is idempotent at page teardown.
-    pub fn subscribe(self: &Arc<Self>, listener: Listener) -> impl FnOnce() + Send + 'static {
+    pub fn subscribe(self: &Arc<Self>, listener: Listener) -> impl FnMut() + Send + 'static {
         let token = self
             .next_listener
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);

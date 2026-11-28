@@ -51,8 +51,9 @@ pub use orchestrator::{
     DynamicCordisClientHalf, DynamicCordisLoadErrorCause, DynamicCordisLoadResult,
 };
 pub use plugin::{
-    CordisRunnerFace, DynamicCordisRunnerRemote, RemoteAnswer, RemoteCarrierError,
-    RemoteCordisRunHost, RemoteDynamicHostInvoker, invoke_failure, wire_failure,
+    CordisClientRunnerAssembly, CordisRunnerFace, DynamicCordisRunnerEvents,
+    DynamicCordisRunnerRemote, RemoteAnswer, RemoteCarrierError, RemoteCordisRunHost,
+    RemoteDynamicHostInvoker, RemoteInspectHost, invoke_failure, wire_failure,
 };
 pub use providers::{
     ClientInspectProviderDeps, ClientSlotsInspectionFacade, ClientThemeInspectionFacade,
@@ -61,7 +62,7 @@ pub use providers::{
 pub use runtime::{
     CordisObservable, DynamicCordisLivePackage, DynamicCordisPackageRunner, DynamicCordisRunnerEnv,
     DynamicCordisSlotLedgerRow, DynamicFiber, DynamicGuardHooks, DynamicHostInvoker,
-    DynamicModuleRegistration, DynamicRuntimeBackend, SlotCrashEvent, SlotCrashSupervisor,
-    module_id_of, render_failure_message,
+    DynamicModuleRegistration, DynamicRuntimeBackend, PackageRunnerLoader, SlotCrashEvent,
+    SlotCrashSupervisor, module_id_of, render_failure_message,
 };
 pub use wire::*;

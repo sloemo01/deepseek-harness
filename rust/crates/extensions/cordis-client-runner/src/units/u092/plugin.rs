@@ -9,9 +9,13 @@ use crate::units::u092::{
     runtime::DynamicCordisPackageRunner,
     wire::{
         ApprovalRequestId, CordisDynamicPackageId, CordisDynamicPluginId, CordisDynamicPluginRunId,
-        CordisDynamicRunMode, CordisErrorDetails, DynamicCordisClientSource,
-        DynamicCordisHostHalfResult, DynamicCordisInvokeErrorCode, DynamicCordisInvokeResult,
-        DynamicCordisResolveAck, DynamicCordisRunResolution, DynamicCordisRunResponse, SessionId,
+        CordisDynamicRunMode, CordisErrorDetails, CordisInspectProviderManifest,
+        CordisInspectQueryRequest, CordisInspectQueryResolution, CordisInspectQueryResolved,
+        CordisInspectRequestId, CordisInspectResolveAck, DynamicCordisClientSource,
+        DynamicCordisHostHalfResult, DynamicCordisInventoryRow, DynamicCordisInvokeErrorCode,
+        DynamicCordisInvokeResult, DynamicCordisRequestResolved, DynamicCordisResolveAck,
+        DynamicCordisRunRequest, DynamicCordisRunResolution, DynamicCordisRunResponse,
+        DynamicCordisStopResponse, DynamicCordisUndefineReceipt, SessionId,
     },
 };
 use async_trait::async_trait;
@@ -121,6 +125,71 @@ pub trait DynamicCordisRunnerRemote: Send + Sync {
         plugin_run_id: CordisDynamicPluginRunId,
         failure: CordisErrorDetails,
     ) -> Result<RemoteAnswer<Value>, String>;
+
+    async fn sync_inspect_manifest(
+        &self,
+        providers: Vec<CordisInspectProviderManifest>,
+    ) -> Result<RemoteAnswer<Value>, String>;
+
+    async fn resolve_inspect_query(
+        &self,
+        agent_id: SessionId,
+        request_id: CordisInspectRequestId,
+        resolution: CordisInspectQueryResolution,
+    ) -> Result<RemoteAnswer<CordisInspectResolveAck>, String>;
+
+    async fn inventory(&self) -> Result<RemoteAnswer<Vec<DynamicCordisInventoryRow>>, String>;
+
+    async fn stop_from_panel(
+        &self,
+        agent_id: SessionId,
+        plugin_id: CordisDynamicPluginId,
+    ) -> Result<RemoteAnswer<DynamicCordisStopResponse>, String>;
+
+    async fn undefine_from_panel(
+        &self,
+        agent_id: SessionId,
+        plugin_id: CordisDynamicPluginId,
+    ) -> Result<RemoteAnswer<DynamicCordisUndefineReceipt>, String>;
+}
+
+/// Inspect registry Host backed by the generated `dynamicCordisRunner` remote namespace.
+pub struct RemoteInspectHost {
+    remote: Arc<dyn DynamicCordisRunnerRemote>,
+}
+
+impl RemoteInspectHost {
+    pub fn new(remote: Arc<dyn DynamicCordisRunnerRemote>) -> Self {
+        Self { remote }
+    }
+}
+
+#[async_trait]
+impl crate::units::u092::inspect_registry::ClientCordisInspectHost for RemoteInspectHost {
+    async fn sync(&self, providers: Vec<CordisInspectProviderManifest>) -> Result<(), String> {
+        match self.remote.sync_inspect_manifest(providers).await {
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(error)) => Err(carrier_failure(error)),
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn resolve(
+        &self,
+        session_id: SessionId,
+        request_id: CordisInspectRequestId,
+        resolution: CordisInspectQueryResolution,
+    ) -> Result<(), String> {
+        match self
+            .remote
+            .resolve_inspect_query(session_id, request_id, resolution)
+            .await
+        {
+            Ok(Ok(_)) => Ok(()),
+            Ok(Err(error)) => Err(carrier_failure(error)),
+            Err(error) => Err(error),
+        }
+    }
 }
 
 /// Folded host operations implementing the orchestrator seam exactly as the
@@ -334,6 +403,50 @@ impl CordisRunnerFace {
         self.orchestrator.start_user_run(request).await
     }
 
+    /// Current activity keyed by plugin id, including open approvals.
+    pub fn active_runs(
+        &self,
+    ) -> Arc<
+        std::collections::HashMap<
+            CordisDynamicPluginId,
+            crate::units::u092::orchestrator::CordisRunActivity,
+        >,
+    > {
+        self.orchestrator.active_runs()
+    }
+
+    /// Last settled failure keyed by plugin id.
+    pub fn last_run_errors(
+        &self,
+    ) -> Arc<
+        std::collections::HashMap<
+            CordisDynamicPluginId,
+            crate::units::u092::orchestrator::CordisRunFailure,
+        >,
+    > {
+        self.orchestrator.last_run_errors()
+    }
+
+    /// Render crashes reported by supervised slot components.
+    pub fn render_failures(
+        &self,
+    ) -> Arc<
+        std::collections::HashMap<
+            CordisDynamicPluginId,
+            crate::units::u092::wire::DynamicCordisRenderFailure,
+        >,
+    > {
+        self.runner.render_failures()
+    }
+
+    /// Subscribe to live package inventory and render-failure changes.
+    pub fn subscribe(
+        self: &Arc<Self>,
+        listener: Arc<dyn Fn() + Send + Sync>,
+    ) -> impl FnOnce() + Send + 'static {
+        self.runner.subscribe(listener)
+    }
+
     /// Immutable rows for live Client halves on this page.
     pub fn snapshot(&self) -> Arc<Vec<crate::units::u092::runtime::DynamicCordisLivePackage>> {
         self.runner.snapshot()
@@ -342,6 +455,131 @@ impl CordisRunnerFace {
     /// Whether this page loaded a definition's browser half.
     pub fn is_loaded(&self, plugin_id: &CordisDynamicPluginId) -> bool {
         self.runner.is_loaded(plugin_id)
+    }
+}
+
+/// Strongly typed forwarding seam for the Host events consumed by this plugin.
+/// Implementations are the native protocol/runtime adapter; this type never
+/// owns transport policy.
+pub trait DynamicCordisRunnerEvents: Send + Sync {
+    fn on_request_run(
+        &self,
+        listener: Arc<dyn Fn(DynamicCordisRunRequest) + Send + Sync>,
+    ) -> Result<Box<dyn FnOnce() + Send>, String>;
+
+    fn on_request_run_resolved(
+        &self,
+        listener: Arc<dyn Fn(DynamicCordisRequestResolved) + Send + Sync>,
+    ) -> Result<Box<dyn FnOnce() + Send>, String>;
+
+    fn on_inspect_query(
+        &self,
+        listener: Arc<dyn Fn(CordisInspectQueryRequest) + Send + Sync>,
+    ) -> Result<Box<dyn FnOnce() + Send>, String>;
+
+    fn on_inspect_query_resolved(
+        &self,
+        listener: Arc<dyn Fn(CordisInspectQueryResolved) + Send + Sync>,
+    ) -> Result<Box<dyn FnOnce() + Send>, String>;
+}
+
+/// Complete Client runner assembly built exactly in the order of the
+/// TypeScript `apply` body. Service registration itself remains in the native
+/// composition lane, but every object here is the final behavior owner.
+pub struct CordisClientRunnerAssembly {
+    pub inspect: Arc<crate::units::u092::inspect_registry::ClientCordisInspectRegistry>,
+    pub runner: Arc<DynamicCordisPackageRunner>,
+    pub orchestrator: Arc<CordisRunOrchestrator>,
+    pub face: Arc<CordisRunnerFace>,
+    provider_disposers: Vec<Box<dyn FnOnce() + Send>>,
+    event_disposers: Vec<Box<dyn FnOnce() + Send>>,
+}
+
+impl CordisClientRunnerAssembly {
+    /// Register first-party inspect providers, build the orchestrator and face,
+    /// and connect all forwarded host events.
+    pub fn new(
+        remote: Arc<dyn DynamicCordisRunnerRemote>,
+        events: &dyn DynamicCordisRunnerEvents,
+        runner: Arc<DynamicCordisPackageRunner>,
+        inspect_deps: crate::units::u092::providers::ClientInspectProviderDeps,
+    ) -> Result<Self, String> {
+        let inspect = Arc::new(
+            crate::units::u092::inspect_registry::ClientCordisInspectRegistry::new(Arc::new(
+                RemoteInspectHost::new(Arc::clone(&remote)),
+            )),
+        );
+        let mut provider_disposers = Vec::new();
+        for provider in crate::units::u092::providers::client_inspect_providers(inspect_deps) {
+            provider_disposers
+                .push(Box::new(inspect.register(provider)?) as Box<dyn FnOnce() + Send>);
+        }
+        inspect.publish();
+
+        let host = Arc::new(RemoteCordisRunHost::new(Arc::clone(&remote)));
+        let loader: Arc<dyn crate::units::u092::orchestrator::DynamicClientHalfLoader> = Arc::new(
+            crate::units::u092::runtime::PackageRunnerLoader::new(Arc::clone(&runner)),
+        );
+        let orchestrator = CordisRunOrchestrator::new(loader, host);
+        let face = Arc::new(CordisRunnerFace::new(
+            Arc::clone(&orchestrator),
+            Arc::clone(&runner),
+        ));
+
+        let mut event_disposers = Vec::new();
+        {
+            let orchestrator = Arc::clone(&orchestrator);
+            event_disposers.push(events.on_request_run(Arc::new(move |request| {
+                orchestrator.open(request);
+            }))?);
+        }
+        {
+            let orchestrator = Arc::clone(&orchestrator);
+            event_disposers.push(events.on_request_run_resolved(Arc::new(move |resolved| {
+                orchestrator.close(&resolved.request_id);
+            }))?);
+        }
+        {
+            let inspect = Arc::clone(&inspect);
+            event_disposers.push(events.on_inspect_query(Arc::new(move |request| {
+                let inspect = Arc::clone(&inspect);
+                tokio::spawn(async move {
+                    let _ = inspect.query(request).await;
+                });
+            }))?);
+        }
+        {
+            let inspect = Arc::clone(&inspect);
+            event_disposers.push(events.on_inspect_query_resolved(Arc::new(move |resolved| {
+                inspect.close(&resolved.request_id);
+            }))?);
+        }
+
+        Ok(Self {
+            inspect,
+            runner,
+            orchestrator,
+            face,
+            provider_disposers,
+            event_disposers,
+        })
+    }
+
+    /// Republish the inspect manifest after a connection reset.
+    pub fn connection_reset(&self) {
+        self.inspect.publish();
+    }
+
+    /// Dispose in reverse contribution order. Async runner disposal is awaited;
+    /// registration and event removals remain synchronous exactly like Cordis effects.
+    pub async fn dispose(mut self) {
+        for disposer in self.event_disposers.drain(..).rev() {
+            disposer();
+        }
+        for disposer in self.provider_disposers.drain(..).rev() {
+            disposer();
+        }
+        self.runner.dispose().await;
     }
 }
 

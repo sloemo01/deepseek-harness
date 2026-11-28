@@ -157,7 +157,7 @@ impl ClientCordisInspectRegistry {
     pub fn register(
         self: &Arc<Self>,
         registration: ClientCordisInspectProviderRegistration,
-    ) -> Result<impl FnOnce() + Send + 'static, String> {
+    ) -> Result<impl FnMut() + Send + 'static, String> {
         let manifest = &registration.manifest;
         if manifest.id.trim().is_empty() {
             return Err("Client Cordis inspect provider id must not be empty".to_owned());
@@ -299,12 +299,12 @@ impl ClientCordisInspectRegistry {
                 };
                 match (provider.query)(request.method.clone(), request.input.clone(), context).await
                 {
-                    Ok(data) if controller.is_aborted() => CordisInspectQueryResolution::error(
+                    Ok(_data) if controller.is_aborted() => CordisInspectQueryResolution::error(
                         CordisInspectFailureReason::Cancelled,
                         "Client inspect query was cancelled",
                     ),
                     Ok(data) => CordisInspectQueryResolution::ok(data),
-                    Err(error) if controller.is_aborted() => CordisInspectQueryResolution::error(
+                    Err(_error) if controller.is_aborted() => CordisInspectQueryResolution::error(
                         CordisInspectFailureReason::Cancelled,
                         "Client inspect query was cancelled",
                     ),
@@ -414,7 +414,7 @@ mod tests {
             resolved: StdMutex::new(vec![]),
         });
         let registry = Arc::new(ClientCordisInspectRegistry::new(host.clone()));
-        let dispose = registry.register(provider("A")).unwrap();
+        let mut dispose = registry.register(provider("A")).unwrap();
         tokio::task::yield_now().await;
         tokio::task::yield_now().await;
         assert_eq!(host.synced.lock().unwrap().len(), 1);

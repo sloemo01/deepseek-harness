@@ -496,6 +496,83 @@ pub enum DynamicCordisRunResponse {
     },
 }
 
+/// Result of stopping a Plugin without deleting its Packages.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DynamicCordisStopResponse {
+    Ok {
+        ok: bool,
+    },
+    Err {
+        ok: bool,
+        reason: DynamicCordisStopFailureReason,
+        message: String,
+    },
+}
+
+impl DynamicCordisStopResponse {
+    pub fn ok() -> Self {
+        Self::Ok { ok: true }
+    }
+
+    pub fn error(reason: DynamicCordisStopFailureReason, message: impl Into<String>) -> Self {
+        Self::Err {
+            ok: false,
+            reason,
+            message: message.into(),
+        }
+    }
+}
+
+/// Machine-readable stop failure reason.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DynamicCordisStopFailureReason {
+    #[serde(rename = "plugin-missing")]
+    PluginMissing,
+    #[serde(rename = "not-running")]
+    NotRunning,
+}
+
+/// Answer to removing a plugin and all of its package versions.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DynamicCordisUndefineReceipt {
+    Ok {
+        ok: bool,
+        #[serde(rename = "wasRunning")]
+        was_running: bool,
+    },
+    Err {
+        ok: bool,
+        reason: DynamicCordisUndefineFailureReason,
+        message: String,
+    },
+}
+
+impl DynamicCordisUndefineReceipt {
+    pub fn ok(was_running: bool) -> Self {
+        Self::Ok {
+            ok: true,
+            was_running,
+        }
+    }
+
+    pub fn plugin_missing(message: impl Into<String>) -> Self {
+        Self::Err {
+            ok: false,
+            reason: DynamicCordisUndefineFailureReason::PluginMissing,
+            message: message.into(),
+        }
+    }
+}
+
+/// Machine-readable undefine failure reason.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DynamicCordisUndefineFailureReason {
+    #[serde(rename = "plugin-missing")]
+    PluginMissing,
+}
+
 /// Result of bringing up the Host half before loading the Client half.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
