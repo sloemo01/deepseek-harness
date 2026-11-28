@@ -284,14 +284,20 @@ mod tests {
         assert_eq!(DshHomeCategory::Backup.as_str(), "backup");
     }
 
-    #[dsh_prelude::tokio::test]
-    async fn canonicalizes_missing_suffix_through_existing_ancestor() {
-        let root = std::env::temp_dir().join(format!("dsh-home-paths-{}", std::process::id()));
-        dsh_prelude::tokio::fs::create_dir_all(&root).await.unwrap();
-        let resolved = canonicalize_watch_path(root.join("missing").join("file"))
-            .await
+    #[test]
+    fn canonicalizes_missing_suffix_through_existing_ancestor() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
             .unwrap();
-        assert!(resolved.ends_with(Path::new("missing").join("file")));
-        let _ = dsh_prelude::tokio::fs::remove_dir_all(root).await;
+        runtime.block_on(async {
+            let root = std::env::temp_dir().join(format!("dsh-home-paths-{}", std::process::id()));
+            dsh_prelude::tokio::fs::create_dir_all(&root).await.unwrap();
+            let resolved = canonicalize_watch_path(root.join("missing").join("file"))
+                .await
+                .unwrap();
+            assert!(resolved.ends_with(Path::new("missing").join("file")));
+            let _ = dsh_prelude::tokio::fs::remove_dir_all(root).await;
+        });
     }
 }
