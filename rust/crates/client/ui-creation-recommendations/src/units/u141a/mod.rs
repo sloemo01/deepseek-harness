@@ -11,6 +11,7 @@ pub use info_store::{
 pub use view::{CreatorCard, CreatorDetails, Preference};
 
 use dsh_prelude::serde_json::{Map, Value};
+use dsh_ui_prelude::gpui::AppContext;
 
 pub const ACTION: &str = "create_personalized_page";
 pub const LOCALE: &str = "creationRecommendations";
@@ -457,6 +458,58 @@ pub fn locale_lookup(locale: dsh_ui_prelude::Locale, key: &str) -> Option<&'stat
     (!value.is_empty()).then_some(value)
 }
 
+/// Proposal data supplied by the native action-card frame when it instantiates
+/// one body. `details` remains JSON here so invalid input can select the
+/// frame's fallback instead of being coerced.
+pub struct CardRequest {
+    pub title: String,
+    pub brief: String,
+    pub details: Value,
+    pub decision: Option<DecisionRequest>,
+    pub locale: dsh_ui_prelude::Locale,
+}
+
+pub struct DecisionRequest {
+    pub phase: String,
+    pub data: Option<Value>,
+}
+
+pub type BodyFactory = std::rc::Rc<
+    dyn Fn(
+        CardRequest,
+        &mut dsh_ui_prelude::gpui::App,
+    ) -> Option<dsh_ui_prelude::gpui::Entity<CreatorCard>>,
+>;
+
+/// Create the registrable body factory exactly once for the plugin lifetime.
+/// Every invocation creates a separate card/form while sharing the notice store.
+pub fn body_factory(info_dismissed: CreationInfoStore) -> BodyFactory {
+    std::rc::Rc::new(move |request, cx| {
+        let details = parse_details(&request.details)?;
+        let initial_content = details.initial_content.clone();
+        let entity = cx.new(|entity_cx| {
+            CreatorCard::new(
+                CreatorDetails {
+                    title: request.title.clone(),
+                    brief: request.brief.clone(),
+                    initial_content,
+                },
+                details.slot,
+                request.locale,
+                info_dismissed.clone(),
+                entity_cx,
+            )
+        });
+        if let Some(decision) = request.decision {
+            let decision = Decision::parse(&decision.phase, decision.data.as_ref());
+            entity.update(cx, |card, cx| {
+                card.project(decision.projection(details.slot), request.locale, cx)
+            });
+        }
+        Some(entity)
+    })
+}
+
 /// Registration surface supplied by the native composition owner. Both handles
 /// are retained for one plugin lifetime and dropped together on unload.
 pub trait Registry {
@@ -473,7 +526,7 @@ pub trait Registry {
         &mut self,
         action: &'static str,
         namespace: &'static str,
-        info_dismissed: CreationInfoStore,
+        body: BodyFactory,
     ) -> Self::BodyRegistration;
 }
 
@@ -491,7 +544,7 @@ pub fn mount<R: Registry>(
 ) -> Mounted<R> {
     let info_dismissed = create_creation_info_store(storage);
     let locale = registry.register_locale(LOCALE, locale_lookup);
-    let body = registry.register_body(ACTION, LOCALE, info_dismissed.clone());
+    let body = registry.register_body(ACTION, LOCALE, body_factory(info_dismissed.clone()));
     Mounted {
         locale,
         body,
@@ -675,7 +728,7 @@ mod tests {
     fn mount_registers_copy_and_body_with_one_shared_preference() {
         struct Harness {
             locale: Option<fn(dsh_ui_prelude::Locale, &str) -> Option<&'static str>>,
-            stores: Vec<CreationInfoStore>,
+            stores: Vec<BodyFactory>,
         }
         struct Handle;
         impl Registry for Harness {
@@ -694,11 +747,11 @@ mod tests {
                 &mut self,
                 action: &'static str,
                 namespace: &'static str,
-                info: CreationInfoStore,
+                body: BodyFactory,
             ) -> Handle {
                 assert_eq!(action, ACTION);
                 assert_eq!(namespace, LOCALE);
-                self.stores.push(info);
+                self.stores.push(body);
                 Handle
             }
         }
