@@ -23,8 +23,7 @@ pub use controller::{
     exit_plan_mode_parameters_schema, exit_plan_mode_rendered_output, exit_plan_mode_tool_spec,
     first_heading, present_exit_plan_mode_call, present_exit_plan_mode_result,
     prompt_section_specs, register_prompt_sections, resolve_config, resolve_config_value,
-    valid_exit_plan_markdown,
-    validate_exit_plan_args,
+    valid_exit_plan_markdown, validate_exit_plan_args,
 };
 pub use error::{PlanModeError, PlanModeErrorCode};
 pub use projection::{

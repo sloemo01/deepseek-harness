@@ -3508,6 +3508,8 @@ dependencies = [
 name = "dsh-core-system-prompt"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core-scope",
  "dsh-prelude",
 ]
 
@@ -3585,6 +3587,9 @@ dependencies = [
 name = "dsh-deliverables-deliverable-file-references"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core-scope",
+ "dsh-core-system-prompt",
  "dsh-prelude",
 ]
 
@@ -5073,6 +5078,9 @@ dependencies = [
 name = "dsh-plan-plan-mode"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core-scope",
+ "dsh-core-system-prompt",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -5121,6 +5129,8 @@ name = "dsh-preset-persona"
 version = "0.0.0"
 dependencies = [
  "dsh-cordis",
+ "dsh-core-scope",
+ "dsh-core-system-prompt",
  "dsh-prelude",
  "dsh-vendor-loader",
  "serde",

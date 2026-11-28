@@ -57,8 +57,9 @@ pub struct PlanPromptSectionSpec {
 /// system-prompt owner's order table (`SECTION_ORDERS.PLAN_POLICY` and the
 /// oracle's adjacent `+ 1` status placement).
 pub fn prompt_section_specs() -> [PlanPromptSectionSpec; 2] {
-    let plan_policy_order = dsh_core_system_prompt::units::u042a::render::section_order("PLAN_POLICY")
-        .expect("PLAN_POLICY is an owner-table section order key");
+    let plan_policy_order =
+        dsh_core_system_prompt::units::u042a::render::section_order("PLAN_POLICY")
+            .expect("PLAN_POLICY is an owner-table section order key");
     [
         PlanPromptSectionSpec {
             name: "plan:policy",
@@ -89,16 +90,12 @@ pub fn register_prompt_sections(
     service: &dsh_core_system_prompt::units::u042a::SystemPrompt,
     scope: Option<dsh_core_scope::units::u041a::ScopeKey>,
     policy_text: std::sync::Arc<
-        dyn Fn(
-                &dsh_core_system_prompt::units::u042a::AssembleContext,
-            ) -> Result<String, String>
+        dyn Fn(&dsh_core_system_prompt::units::u042a::AssembleContext) -> Result<String, String>
             + Send
             + Sync,
     >,
     status_text: std::sync::Arc<
-        dyn Fn(
-                &dsh_core_system_prompt::units::u042a::AssembleContext,
-            ) -> Result<String, String>
+        dyn Fn(&dsh_core_system_prompt::units::u042a::AssembleContext) -> Result<String, String>
             + Send
             + Sync,
     >,

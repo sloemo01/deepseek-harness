@@ -190,9 +190,7 @@ struct SystemPromptInner {
 }
 
 impl SystemPromptInner {
-    fn lock<'a>(
-        state: &'a Arc<Mutex<Self>>,
-    ) -> MutexGuard<'a, Self> {
+    fn lock<'a>(state: &'a Arc<Mutex<Self>>) -> MutexGuard<'a, Self> {
         state.lock().expect("system prompt registry poisoned")
     }
 }
@@ -225,7 +223,12 @@ fn dispose_section_registration(
     // 0 means live; orders start at 1 so the stamp doubles as the liveness flag.
     if registration
         .disposed_at
-        .compare_exchange(0, inner.retirement_clock, AtomicOrdering::SeqCst, AtomicOrdering::SeqCst)
+        .compare_exchange(
+            0,
+            inner.retirement_clock,
+            AtomicOrdering::SeqCst,
+            AtomicOrdering::SeqCst,
+        )
         .is_err()
     {
         return false;
@@ -453,10 +456,7 @@ impl SystemPrompt {
     /// complete section fails, and suppression keeps only required contexts.
     /// Providers are evaluated after the registry lock is released so dynamic
     /// text may read other services without re-entering the registry.
-    pub fn assemble(
-        &self,
-        scope: Option<ScopeKey>,
-    ) -> Result<PromptAssembly, SystemPromptError> {
+    pub fn assemble(&self, scope: Option<ScopeKey>) -> Result<PromptAssembly, SystemPromptError> {
         let context = AssembleContext { scope };
         enum ContextProvider {
             Entry(PromptContext),
@@ -478,8 +478,7 @@ impl SystemPrompt {
                     }
                     for registration in registrations {
                         if !registration.is_disposed() {
-                            section_by_name
-                                .insert(name.clone(), registration.definition.clone());
+                            section_by_name.insert(name.clone(), registration.definition.clone());
                         }
                     }
                 }
@@ -512,8 +511,7 @@ impl SystemPrompt {
                 .filter_map(|name| context_map.get(name).cloned())
                 .map(ContextProvider::Entry)
                 .collect();
-            let variables: Vec<(String, VariableProvider)> =
-                variable_map.into_iter().collect();
+            let variables: Vec<(String, VariableProvider)> = variable_map.into_iter().collect();
             (
                 section_insertion
                     .iter()
@@ -707,7 +705,11 @@ mod tests {
             .section(&ctx, None, PromptSection::static_text("s", 1, "global"))
             .unwrap();
         service
-            .section(&ctx, Some(scope), PromptSection::static_text("s", 1, "scoped"))
+            .section(
+                &ctx,
+                Some(scope),
+                PromptSection::static_text("s", 1, "scoped"),
+            )
             .unwrap();
         assert_eq!(
             render_prompt(&service.assemble(Some(scope)).unwrap()).unwrap(),
@@ -749,7 +751,12 @@ mod tests {
             .variable(&ctx, None, "cwd", Arc::new(|_| Some("/global".into())))
             .unwrap();
         service
-            .variable(&ctx, Some(scope), "cwd", Arc::new(|_| Some("/scoped".into())))
+            .variable(
+                &ctx,
+                Some(scope),
+                "cwd",
+                Arc::new(|_| Some("/scoped".into())),
+            )
             .unwrap();
         service
             .section(
@@ -766,7 +773,11 @@ mod tests {
             render_prompt(&service.assemble(None).unwrap()).unwrap(),
             "Work in /global."
         );
-        assert!(service.variable(&ctx, None, "Bad", Arc::new(|_| None)).is_err());
+        assert!(
+            service
+                .variable(&ctx, None, "Bad", Arc::new(|_| None))
+                .is_err()
+        );
     }
 
     #[test]

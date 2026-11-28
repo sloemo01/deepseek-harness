@@ -7,10 +7,10 @@
 // Section names and centrally allocated orders are owned by
 // `dsh-core-system-prompt`; re-exported here exactly as the oracle's persona
 // package re-exports them from `@deepseek-ai/dsh-system-prompt`.
-pub use dsh_core_system_prompt::units::u042a::{PERSONA_PREFIX_SECTION, PERSONA_SUFFIX_SECTION};
 pub use dsh_core_system_prompt::units::u042a::render::{
     DEPLOYMENT_PERSONA_PREFIX_ORDER, DEPLOYMENT_PERSONA_SUFFIX_ORDER,
 };
+pub use dsh_core_system_prompt::units::u042a::{PERSONA_PREFIX_SECTION, PERSONA_SUFFIX_SECTION};
 /// Cordis plugin name.
 pub const PLUGIN_NAME: &str = "persona";
 /// Required prompt registry injection.

@@ -32,14 +32,8 @@ pub enum SystemPromptError {
     DuplicateContext(String),
     BlankRetirement(String),
     InvalidVariableName(String),
-    DuplicateVariableInScope {
-        name: String,
-        scoped: bool,
-    },
-    DuplicateContextInScope {
-        name: String,
-        scoped: bool,
-    },
+    DuplicateVariableInScope { name: String, scoped: bool },
+    DuplicateContextInScope { name: String, scoped: bool },
     EffectRegistration(String),
     ProviderFailed(String),
 }
@@ -74,7 +68,10 @@ impl std::fmt::Display for SystemPromptError {
             }
             Self::DuplicateVariableInScope { name, scoped } => {
                 if *scoped {
-                    write!(f, "prompt variable \"{name}\" is already registered in this scope")
+                    write!(
+                        f,
+                        "prompt variable \"{name}\" is already registered in this scope"
+                    )
                 } else {
                     write!(
                         f,
@@ -84,7 +81,10 @@ impl std::fmt::Display for SystemPromptError {
             }
             Self::DuplicateContextInScope { name, scoped } => {
                 if *scoped {
-                    write!(f, "prompt context \"{name}\" is already registered in this scope")
+                    write!(
+                        f,
+                        "prompt context \"{name}\" is already registered in this scope"
+                    )
                 } else {
                     write!(
                         f,

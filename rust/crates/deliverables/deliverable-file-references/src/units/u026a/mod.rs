@@ -128,10 +128,7 @@ mod tests {
         block_on(async {
             let service = SystemPrompt::new();
             let mut runtime = Runtime::new();
-            runtime
-                .mount(&Provider(service.clone()))
-                .await
-                .unwrap();
+            runtime.mount(&Provider(service.clone())).await.unwrap();
             runtime.mount(&DeliverableFileReferences).await.unwrap();
 
             let assembly = service.assemble(None).unwrap();
@@ -140,11 +137,16 @@ mod tests {
             assert_eq!(section.name, "ui:deliverable-file-references");
             assert_eq!(
                 section.order,
-                service.get_section_order("DELIVERABLE_FILE_REFERENCES").unwrap()
+                service
+                    .get_section_order("DELIVERABLE_FILE_REFERENCES")
+                    .unwrap()
             );
             assert_eq!(section.order, 9000);
             assert_eq!(section.text, FILE_REFERENCE_PROMPT);
-            assert_eq!(render_prompt(&assembly).unwrap(), FILE_REFERENCE_PROMPT.trim());
+            assert_eq!(
+                render_prompt(&assembly).unwrap(),
+                FILE_REFERENCE_PROMPT.trim()
+            );
 
             // Unload withdraws exactly this plugin's registration.
             runtime.shutdown().await;

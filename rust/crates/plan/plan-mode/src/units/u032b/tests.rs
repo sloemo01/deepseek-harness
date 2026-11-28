@@ -697,10 +697,7 @@ fn prompt_sections_register_through_real_loader_composition() {
     block_on(async {
         let service = SystemPrompt::new();
         let mut runtime = Runtime::new();
-        runtime
-            .mount(&Provider(service.clone()))
-            .await
-            .unwrap();
+        runtime.mount(&Provider(service.clone())).await.unwrap();
         let mut controller = PlanModeController::new(PlanModeConfig {
             section: "plan policy".to_owned(),
         })

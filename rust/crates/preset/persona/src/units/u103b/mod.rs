@@ -2,9 +2,7 @@
 
 use dsh_cordis::{Context, Plugin};
 use dsh_core_scope::units::u041a::ScopeKey;
-use dsh_core_system_prompt::units::u042a::{
-    ContributionText, PromptSection, SystemPrompt,
-};
+use dsh_core_system_prompt::units::u042a::{ContributionText, PromptSection, SystemPrompt};
 use dsh_prelude::{
     anyhow::{Result, anyhow},
     async_trait,
@@ -17,11 +15,11 @@ use std::sync::Arc;
 pub const NAME: &str = "persona";
 // Section names and order placements are owned by `dsh-core-system-prompt`;
 // this crate re-exports the names exactly as the oracle's persona package does.
-pub use dsh_core_system_prompt::units::u042a::{PERSONA_PREFIX_SECTION, PERSONA_SUFFIX_SECTION};
 pub use dsh_core_system_prompt::units::u042a::render::{
     DEPLOYMENT_PERSONA_PREFIX_ORDER as PERSONA_PREFIX_ORDER,
     DEPLOYMENT_PERSONA_SUFFIX_ORDER as PERSONA_SUFFIX_ORDER,
 };
+pub use dsh_core_system_prompt::units::u042a::{PERSONA_PREFIX_SECTION, PERSONA_SUFFIX_SECTION};
 pub const SERVICE: &str = "systemPrompt";
 pub const INJECT: [&str; 1] = [SERVICE];
 
@@ -435,20 +433,14 @@ mod tests {
 
     /// Boot the real Loader composition: the production system-prompt service
     /// provided under `systemPrompt` and one persona row mounted against it.
-    async fn boot_production(
-        config: Config,
-        scope: Option<ScopeKey>,
-    ) -> (Runtime, SystemPrompt) {
+    async fn boot_production(config: Config, scope: Option<ScopeKey>) -> (Runtime, SystemPrompt) {
         let service = SystemPrompt::new();
         let mut runtime = Runtime::new();
         runtime
             .mount(&ProductionProvider(service.clone()))
             .await
             .unwrap();
-        runtime
-            .mount(&ProductionRow(config, scope))
-            .await
-            .unwrap();
+        runtime.mount(&ProductionRow(config, scope)).await.unwrap();
         (runtime, service)
     }
 
@@ -827,10 +819,7 @@ mod tests {
             assert_eq!(assembly.sections.len(), 2);
             runtime.shutdown().await;
             // After teardown every registration is withdrawn.
-            assert_eq!(
-                render_prompt(&service.assemble(None).unwrap()).unwrap(),
-                ""
-            );
+            assert_eq!(render_prompt(&service.assemble(None).unwrap()).unwrap(), "");
         });
     }
 
@@ -868,7 +857,10 @@ mod tests {
             runtime.mount(&Deployment).await.unwrap();
             let scope = ScopeKey::new();
             runtime
-                .mount(&ProductionRow(persona_config("scoped persona", None), Some(scope)))
+                .mount(&ProductionRow(
+                    persona_config("scoped persona", None),
+                    Some(scope),
+                ))
                 .await
                 .unwrap();
             use dsh_core_system_prompt::units::u042a::render_prompt;
