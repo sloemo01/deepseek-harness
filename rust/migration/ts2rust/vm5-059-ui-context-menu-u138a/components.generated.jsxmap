@@ -1,0 +1,81 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-context-menu/src/client/Button.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "...attributes": "spread",
+    "type": "\"button\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "IconEllipsisOutlineRegular",
+      "props": {},
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-context-menu/src/client/Button.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{label}",
+    "side": "\"bottom\"",
+    "align": "\"end\"",
+    "portal": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "...attributes": "spread",
+        "size": "\"sm\"",
+        "icon": "{<IconEllipsisOutlineRegular />}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-context-menu/src/client/View.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "Menu",
+      "props": {
+        "key": "{occurrence}",
+        "open": "{target !== null}",
+        "anchor": "{null}",
+        "portal": "true",
+        "autoFocus": "true",
+        "contextual": "true",
+        "returnFocus": "{returnFocus}",
+        "submenuBackLabel": "{t('back')}",
+        "isExternalTrigger": "{isContextMenuTrigger}",
+        "exiting": "{closing ? replacing ? 'replace' : 'dismiss' : undefined}",
+        "anchorPoint": "{point}",
+        "items": "{menuEntries(items.filter(item => !item.afterContent), catalog, renderSlot)}",
+        "footer": "{menuEntries(items.filter(item => item.afterContent), catalog, renderSlot)}",
+        "onClose": "{close}",
+        "onSelect": "{select}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "target !== null && renderSlot('contextMenu.content', { target, dismiss: close }, { entryKey: target.kind })"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "notice !== null && <Toast key={notice.id} text={notice.text}\n      {...notice.action === undefined ? {} : { actions: [notice.action] }}\n      {...notice.success ? { tone: 'success' as const } : {}} onDone={() => { actions.notify(null) }} />"
+    }
+  ]
+}

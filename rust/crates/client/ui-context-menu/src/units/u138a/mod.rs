@@ -6,8 +6,44 @@ use std::{
     rc::{Rc, Weak},
 };
 
+pub mod button;
+pub mod controller;
+pub mod feedback;
+pub mod locales;
+pub mod registry;
+pub mod store;
+pub mod trigger;
+pub mod types;
 mod view;
-pub use view::{Menu, Renderers};
+
+pub use button::{ContextMenuButton, ContextMenuButtonToggle};
+pub use controller::{
+    ABSENT_RESOLUTION_TIMEOUT_MS, ContextMenuController, ContextMenuControllerConfig, ContextMenus,
+    GpuiForegroundSpawner, MenuNoticeAction, REPEATED_GESTURE_DISTANCE_PX, gpui_controller_config,
+};
+pub use feedback::{ContextMenuToast, ToastDone};
+pub use registry::{
+    CancelToken, LocalSpawner, MenuContribution, MenuContributionRegistration, MenuRegistry,
+    MenuResolution, MenuResolve, MenuRuntime, RegistryError,
+};
+pub use store::{
+    MENU_TRANSITION_DISMISS_MS, MENU_TRANSITION_ENTER_MS, MENU_TRANSITION_PREPARE_MS,
+    MENU_TRANSITION_REPLACE_MS, MenuState, MenuStore, Notice, NoticeAction, Observable,
+    SnapshotStore, Subscription, TOAST_FADE_MS, TOAST_HOLD_MS, create_menu_store,
+};
+pub use trigger::{
+    ContextMenuBindings, ContextMenuGesture, ExternalEventNode, KeyboardGesture, TriggerActivation,
+    TriggerRect, TriggerTarget, create_context_menu_bindings, is_context_menu_trigger,
+};
+pub use types::{
+    ContextMenuConfig, ContextMenuIcon, ContextMenuTarget, MenuAction, MenuActionView, MenuEntry,
+    MenuPoint, MenuRun, MenuRunFuture, MenuShortcut, ShortcutCatalogEntry, apply_host,
+    encode_uri_component, menu_entries, menu_target_key, sync_fallible_run, sync_run,
+};
+pub mod overlay;
+
+pub use overlay::ContextMenuOverlay;
+pub use view::{Menu, MenuClosed, MenuExit, Renderers};
 
 struct Provider {
     kind: String,
@@ -127,6 +163,41 @@ pub struct Action<A> {
     pub failure_label: Option<String>,
 }
 
+/// Convert resolved source-contract actions into rows for the native [`Menu`].
+/// The row-local run payload is the action's full encoded id; the owner passes it
+/// back to [`MenuResolution::select`], whose registry decides whether a callback exists.
+pub fn resolved_menu_actions(actions: &[types::MenuActionView]) -> Vec<Action<String>> {
+    fn convert(action: &types::MenuActionView) -> Action<String> {
+        let children = action
+            .children
+            .as_deref()
+            .map(|children| children.iter().map(convert).collect::<Vec<_>>());
+        let leaf = children.is_none();
+        Action {
+            view: Presentation {
+                id: action.id.clone(),
+                label: action.label.clone(),
+                command_id: action.command_id.clone(),
+                icon: action.icon.as_ref().map(|icon| Icon {
+                    key: icon.key.clone(),
+                    source: icon.src.clone(),
+                }),
+                disabled: action.disabled == Some(true),
+                danger: action.danger == Some(true),
+                separator_before: action.separator_before == Some(true),
+                after_content: action.after_content == Some(true),
+            },
+            children,
+            run: leaf.then(|| action.id.clone()),
+            failure_label: None,
+        }
+    }
+    let (primary, footer): (Vec<_>, Vec<_>) = actions
+        .iter()
+        .partition(|action| action.after_content != Some(true));
+    primary.into_iter().chain(footer).map(convert).collect()
+}
+
 struct Group<A> {
     provider: Rc<Provider>,
     active_read: Option<Rc<()>>,
@@ -158,6 +229,32 @@ pub struct Execution<A> {
 }
 
 impl<T, A> Occurrence<T, A> {
+    /// Create a self-contained occurrence around one already resolved action tree.
+    /// This is the adapter used by embedded native menus fed by [`MenuResolution`].
+    pub fn embedded(target: T, actions: Vec<Action<A>>) -> Self {
+        Self {
+            target,
+            groups: vec![Group {
+                provider: Rc::new(Provider {
+                    kind: "embedded".into(),
+                    id: "embedded".into(),
+                    order: 0,
+                    active: Cell::new(true),
+                }),
+                active_read: None,
+                actions,
+            }],
+            closed: false,
+        }
+    }
+
+    /// Replace the embedded occurrence's published rows after a reactive resolution update.
+    pub fn replace_embedded_actions(&mut self, actions: Vec<Action<A>>) {
+        if !self.closed && self.groups.len() == 1 {
+            self.groups[0].actions = actions;
+        }
+    }
+
     pub fn target(&self) -> &T {
         &self.target
     }
@@ -356,5 +453,26 @@ mod tests {
         assert_eq!(menu.settle(read, Some(vec![parent])), Settled::Published);
         assert!(menu.select("actions", &["parent", "child"]).is_none());
         assert_eq!(menu.actions().count(), 1);
+    }
+    #[test]
+    fn resolved_actions_partition_footer_rows_and_preserve_encoded_selection_ids() {
+        let items = vec![
+            types::MenuActionView {
+                id: "provider/pinned".into(),
+                label: "Pinned".into(),
+                after_content: Some(true),
+                ..Default::default()
+            },
+            types::MenuActionView {
+                id: "provider/main".into(),
+                label: "Main".into(),
+                ..Default::default()
+            },
+        ];
+        let converted = resolved_menu_actions(&items);
+        assert_eq!(converted[0].view.id, "provider/main");
+        assert_eq!(converted[0].run.as_deref(), Some("provider/main"));
+        assert_eq!(converted[1].view.id, "provider/pinned");
+        assert!(converted[1].view.after_content);
     }
 }
