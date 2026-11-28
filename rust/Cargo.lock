@@ -3399,7 +3399,12 @@ dependencies = [
 name = "dsh-host-frontend-static"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "dsh-prelude",
+ "serde",
+ "sha1",
+ "thiserror 2.0.21",
+ "url",
 ]
 
 [[package]]
