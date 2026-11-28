@@ -23,7 +23,7 @@ use crate::units::{
     u150a::ModelListHost,
     u155b::{
         CustomProviderCard, CustomProviderEvent, CustomProviderHost, CustomProviderOptions,
-        ModelsCopy,
+        ModelsCopy, onboarding_modal,
     },
 };
 
@@ -967,34 +967,17 @@ impl Render for ModelsSettingsSection {
                 }),
                 &target,
             );
-            let mut dialog = div()
-                .flex()
-                .flex_col()
-                .gap(px(10.))
-                .mt(px(8.))
-                .p(px(14.))
-                .rounded(px(radius::LG))
-                .border(px(0.5))
-                .border_color(p.alias_state_error_primary)
-                .bg(p.alias_bg_module_platform)
-                .child(
-                    div()
-                        .text_size(px(15.))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(p.alias_label_primary)
-                        .child(title),
-                )
-                .child(
-                    div()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
-                        .text_color(p.alias_label_secondary)
-                        .child(description),
-                );
+            let mut body = div().flex().flex_col().gap(px(12.)).child(
+                div()
+                    .text_size(px(13.))
+                    .line_height(px(20.))
+                    .text_color(p.alias_label_secondary)
+                    .child(description),
+            );
             if let Some(failure) = &self.delete_failure {
-                dialog = dialog.child(error_text(failure.clone(), cx));
+                body = body.child(error_text(failure.clone(), cx));
             }
-            dialog = dialog.child(
+            body = body.child(
                 div()
                     .flex()
                     .justify_end()
@@ -1020,7 +1003,7 @@ impl Render for ModelsSettingsSection {
                         },
                     )),
             );
-            section = section.child(dialog);
+            section = section.child(onboarding_modal(title, None, body, window, cx));
         }
         section
     }
