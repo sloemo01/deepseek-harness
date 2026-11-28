@@ -66,6 +66,16 @@ impl Registry {
     pub fn register_default(&mut self, name: impl Into<String>, factory: Arc<dyn NativeFactory>) {
         self.native.entry(name.into()).or_insert(factory);
     }
+
+    pub fn has_native(&self, name: &str) -> bool {
+        self.native.contains_key(name)
+    }
+
+    /// Number of registered native factories. This is inventory metadata only;
+    /// factories themselves remain owned by this registry.
+    pub fn native_factory_count(&self) -> usize {
+        self.native.len()
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -90,9 +100,26 @@ impl std::fmt::Display for StartupError {
 
 impl std::error::Error for StartupError {}
 
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum ActivationKind {
+    Native,
+    Group,
+    Legacy { specifier: String },
+}
+
+/// One successfully mounted composition row. The vec is bounded by the
+/// composed profile entry count and is disposed with `Booted`.
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub struct ActivationRecord {
+    pub id: String,
+    pub name: String,
+    pub kind: ActivationKind,
+}
+
 pub struct Booted {
     pub runtime: Runtime,
     pub active: Vec<String>,
+    pub activations: Vec<ActivationRecord>,
     pub warnings: Vec<Diagnostic>,
 }
 
@@ -271,6 +298,7 @@ pub async fn activate_with(
     for row in &rows {
         row.validate_ids(&mut ids)?;
     }
+    let row_ids = ids.clone();
     let mut runtime = Runtime::new();
     let provider = JsBridgeProvider::new(bridge.clone());
     let reader = ScopeReader(OnceLock::new());
@@ -289,17 +317,18 @@ pub async fn activate_with(
     let facade = provider.facade();
     let mut pending: Vec<Pending> = rows.into_iter().map(Into::into).collect();
     let mut active = Vec::new();
+    let mut activations = Vec::new();
+    let mut disabled_ids = HashSet::new();
     let mut warnings = Vec::new();
     loop {
         let mut progress = false;
         let mut waiting = Vec::new();
-        let mut inactive = Vec::new();
         for Pending { mut row, resolved } in pending {
             let mut scope = base_scope.clone();
             scope.merge_context(context);
             match facade.resolve_disabled(row.disabled.as_ref(), &scope).await {
                 Ok(true) => {
-                    inactive.push(Pending { row, resolved });
+                    disabled_ids.insert(row.id.clone());
                     continue;
                 }
                 Ok(false) => {}
@@ -330,7 +359,7 @@ pub async fn activate_with(
                 });
                 continue;
             }
-            let result = match resolved {
+            let (result, kind) = match resolved {
                 Resolved::Group => {
                     waiting.extend(
                         row.children
@@ -339,7 +368,7 @@ pub async fn activate_with(
                             .into_iter()
                             .map(Pending::from),
                     );
-                    Ok(())
+                    (Ok(()), ActivationKind::Group)
                 }
                 Resolved::Native(factory) => {
                     let config = if factory.defers_config_interpolation() {
@@ -347,27 +376,37 @@ pub async fn activate_with(
                     } else {
                         facade.interpolate_value(&row.config, &scope).await
                     };
-                    match config
+                    let result = match config
                         .map_err(Into::into)
                         .and_then(|config| factory.create(config))
                     {
                         Ok(plugin) => runtime.mount(plugin.as_ref()).await,
                         Err(error) => Err(error.into()),
-                    }
+                    };
+                    (result, ActivationKind::Native)
                 }
                 Resolved::Legacy(module, _) => {
+                    let specifier = module.specifier.clone();
                     let mut spec = JsPluginSpec::new(&row.id, module.specifier)
                         .with_config(row.config.clone())
                         .with_inject(row.inject.clone());
                     spec.base_url = module.base_url;
-                    runtime
-                        .mount(&JsBridgePlugin::new(spec).with_scope(scope))
-                        .await
+                    (
+                        runtime
+                            .mount(&JsBridgePlugin::new(spec).with_scope(scope))
+                            .await,
+                        ActivationKind::Legacy { specifier },
+                    )
                 }
             };
             match result {
                 Ok(()) => {
                     progress = true;
+                    activations.push(ActivationRecord {
+                        id: row.id.clone(),
+                        name: row.name.clone(),
+                        kind,
+                    });
                     active.push(row.id);
                 }
                 Err(error) => warnings.push(row.diagnostic(format!("{error:#}"))),
@@ -390,13 +429,12 @@ pub async fn activate_with(
             }
             break;
         }
-        waiting.extend(inactive);
         pending = waiting;
     }
 
     let failed = required_ids
         .iter()
-        .filter(|id| !active.contains(id))
+        .filter(|id| row_ids.contains(*id) && !disabled_ids.contains(*id) && !active.contains(id))
         .map(|id| {
             warnings
                 .iter()
@@ -416,6 +454,7 @@ pub async fn activate_with(
     Ok(Booted {
         runtime,
         active,
+        activations,
         warnings,
     })
 }
@@ -451,6 +490,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn absent_required_entries_are_ignored() {
+        let boot = activate(
+            vec![],
+            &Registry::default(),
+            Arc::new(DisabledJsBridge::default()),
+            EvalScope::default(),
+            &["agent-loop".into()],
+        )
+        .await
+        .unwrap();
+        assert!(boot.active.is_empty());
+    }
+
+    #[tokio::test]
+    async fn disabled_required_entries_are_ignored_without_resolution() {
+        let boot = activate(
+            vec![json!({"id":"agent-loop", "name":"absent", "disabled":true})],
+            &Registry::default(),
+            Arc::new(DisabledJsBridge::default()),
+            EvalScope::default(),
+            &["agent-loop".into()],
+        )
+        .await
+        .unwrap();
+        assert!(boot.active.is_empty());
+    }
+
+    #[tokio::test]
     async fn an_earlier_entry_waits_for_a_group_provider() {
         let mut registry = Registry::default();
         registry.register("provide", Arc::new(Factory)).unwrap();
@@ -469,6 +536,8 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(boot.active, ["provide", "use"]);
+        assert_eq!(boot.activations[0].kind, ActivationKind::Native);
+        assert_eq!(boot.activations[1].kind, ActivationKind::Group);
         assert_eq!(boot.warnings[0].id, "optional");
         boot.runtime.shutdown().await;
     }

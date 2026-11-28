@@ -23,6 +23,7 @@ const MS_PER_DAY: u64 = 24 * 60 * 60 * 1000;
 
 /// Plugin configuration.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Config {
     /// Root directory. Omitted uses a lazily-created private per-process temp root.
     pub root: Option<PathBuf>,

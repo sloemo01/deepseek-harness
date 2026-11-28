@@ -49,6 +49,8 @@ pub struct RuntimeBootOptions {
 pub struct RuntimeBoot {
     pub booted: Booted,
     pub warnings: Vec<String>,
+    pub inventory: Vec<app_boot::CompositionInventoryRow>,
+    pub boot_diff: Vec<app_boot::BootDiffRow>,
     ready: Arc<AppReady>,
     exit_requests: watch::Receiver<Option<u8>>,
 }
@@ -66,6 +68,33 @@ impl RuntimeBoot {
     /// Exit requested by a mounted application plugin, if any.
     pub fn exit_events(&self) -> watch::Receiver<Option<u8>> {
         self.exit_requests.clone()
+    }
+
+    /// Emit the activation diff summary used to audit native composition coverage.
+    pub fn log_composition_diff(&self) {
+        let mut native = 0usize;
+        let mut groups = 0usize;
+        let mut intentional_legacy = 0usize;
+        let mut unexpected_legacy = 0usize;
+        let mut inactive = 0usize;
+        for row in &self.boot_diff {
+            match row.actual {
+                app_boot::BootDiffResolution::NativeFactory => native += 1,
+                app_boot::BootDiffResolution::DeclarativeGroup => groups += 1,
+                app_boot::BootDiffResolution::IntentionalLegacy => intentional_legacy += 1,
+                app_boot::BootDiffResolution::UnexpectedLegacy => unexpected_legacy += 1,
+                app_boot::BootDiffResolution::Inactive => inactive += 1,
+            }
+        }
+        tracing::info!(
+            composed_rows = self.inventory.len(),
+            native,
+            groups,
+            intentional_legacy,
+            unexpected_legacy,
+            inactive,
+            "profile composition activation diff"
+        );
     }
 
     pub async fn shutdown(self) {
@@ -238,6 +267,11 @@ impl LegacyResolver for RuntimeLegacyResolver {
                 specifier: name.to_owned(),
                 base_url: None,
             }));
+        }
+        if name.starts_with("@deepseek-ai/") && app_boot::legacy_admission(name).is_none() {
+            return Err(anyhow!(
+                "first-party plugin {name:?} has no native factory and no explicit compatibility admission"
+            ));
         }
         let Some(package_root) = valid_package_root(name) else {
             return Ok(None);
@@ -424,6 +458,11 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         &options.home,
     )
     .map_err(|message| anyhow!(message))?;
+    let plugin_packages = dsh_boot_app_boot::units::u093d::PluginPackagesPlugin::new(
+        dsh_boot_app_boot::units::u093d::PluginPackagesConfig {
+            resolution: Some(resolution.clone()),
+        },
+    );
     let packages = resolution
         .entries
         .iter()
@@ -431,6 +470,8 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         .collect();
 
     let mut registry = Registry::default();
+    app_boot::register_builtin_factories(&mut registry);
+    let inventory = app_boot::inventory_composition(&composition, &registry);
     let profile_directory = composition.directory.clone();
     registry.set_legacy_resolver(Arc::new(RuntimeLegacyResolver {
         install_directory: options.install_directory.clone(),
@@ -462,7 +503,7 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         &options.cwd,
         &options.home,
         &required,
-        &[&launcher],
+        &[&plugin_packages, &launcher],
     )
     .await;
     let booted = match booted {
@@ -472,15 +513,33 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
             return Err(error);
         }
     };
+    let unadmitted_legacy = booted
+        .activations
+        .iter()
+        .filter(|activation| {
+            matches!(activation.kind, app_boot::ActivationKind::Legacy { .. })
+                && activation.name.starts_with("@deepseek-ai/")
+                && app_boot::legacy_admission(&activation.name).is_none()
+        })
+        .map(|activation| format!("{} ({})", activation.id, activation.name))
+        .collect::<Vec<_>>();
+    ensure!(
+        unadmitted_legacy.is_empty(),
+        "first-party production rows resolved through Node without an explicit compatibility admission: {}",
+        unadmitted_legacy.join(", ")
+    );
     warnings.extend(
         booted
             .warnings
             .iter()
             .map(|warning| format!("{}: {}", warning.id, warning.message)),
     );
+    let boot_diff = app_boot::boot_diff(&inventory, &booted.activations);
     Ok(RuntimeBoot {
         booted,
         warnings,
+        inventory,
+        boot_diff,
         ready,
         exit_requests,
     })
