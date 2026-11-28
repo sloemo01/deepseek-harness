@@ -40,6 +40,17 @@ pub struct EntryFocusHandles {
 
 pub type EntryFocusLookup = dyn Fn(&str) -> EntryFocusHandles;
 
+/// Complete owner-retained focus identity for one More-menu fragment.
+///
+/// Entry rows use the lookup; the two footer rows have stable handles so the
+/// shell can reproduce the browser Menu's autoFocus, arrow walk, Escape, and
+/// focus restoration behavior across re-renders.
+pub struct EntryMenuFocusHandles<'a> {
+    pub entries: &'a EntryFocusLookup,
+    pub browse: FocusHandle,
+    pub create: FocusHandle,
+}
+
 struct EntryFocusState {
     handles: EntryFocusHandles,
     within: bool,
@@ -104,7 +115,7 @@ pub fn menu_content_with_focus(
     entry_icon: &EntryIcon,
     action: MenuAction,
     hover_capable: bool,
-    focus_lookup: &EntryFocusLookup,
+    focus: &EntryMenuFocusHandles<'_>,
     window: &Window,
     cx: &App,
 ) -> Div {
@@ -116,7 +127,7 @@ pub fn menu_content_with_focus(
         entry_icon,
         action,
         hover_capable,
-        Some((focus_lookup, window)),
+        Some((focus, window)),
         cx,
     )
 }
@@ -130,7 +141,7 @@ fn render_rows(
     entry_icon: &EntryIcon,
     action: MenuAction,
     hover_capable: bool,
-    focus_lookup: Option<(&EntryFocusLookup, &Window)>,
+    focus_lookup: Option<(&EntryMenuFocusHandles<'_>, &Window)>,
     cx: &App,
 ) -> Div {
     div()
@@ -143,7 +154,7 @@ fn render_rows(
                 .map(|entry| match entry {
                     Row::Entry { entry, can_pin } => {
                         let focus = focus_lookup.map(|(lookup, window)| {
-                            let handles = lookup(entry.id);
+                            let handles = (lookup.entries)(entry.id);
                             let within = handles.row.contains_focused(window, cx);
                             let pin_focused = handles.pin.is_focused(window);
                             EntryFocusState {
@@ -165,13 +176,21 @@ fn render_rows(
                         )
                     }
                     Row::Browse { separator_before } | Row::Create { separator_before } => {
+                        let browse = matches!(entry, Row::Browse { .. });
+                        let footer_focus =
+                            focus_lookup.map(
+                                |(focus, _)| {
+                                    if browse { &focus.browse } else { &focus.create }
+                                },
+                            );
                         footer_row(
                             region,
-                            matches!(entry, Row::Browse { .. }),
+                            browse,
                             separator_before,
                             locale,
                             action.clone(),
                             hover_capable,
+                            footer_focus,
                             cx,
                         )
                     }
@@ -463,6 +482,7 @@ fn footer_row(
     locale: Locale,
     action: MenuAction,
     hover_capable: bool,
+    focus: Option<&FocusHandle>,
     cx: &App,
 ) -> AnyElement {
     let id = if browse {
@@ -473,7 +493,7 @@ fn footer_row(
     let callback = action.clone();
     let key_callback = action.clone();
     let key_up_callback = action.clone();
-    let row = menu_button(id, hover_capable, cx)
+    let mut row = menu_button(id, hover_capable, cx)
         .child(item_icon(
             icon(if browse {
                 "plugin-pinwheel-outline"
@@ -535,6 +555,9 @@ fn footer_row(
                 );
             }
         });
+    if let Some(focus) = focus {
+        row = row.track_focus(focus);
+    }
     item_wrap(separator_before, row, cx).into_any_element()
 }
 

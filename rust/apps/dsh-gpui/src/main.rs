@@ -47,6 +47,10 @@ use dsh_client_ui_conversation::units::u117a::assembler::{
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
 use dsh_client_ui_directory_picker_native::units::u134c::LocalDirectoryPicker;
+use dsh_client_ui_entry_customization::units::u139c::{
+    self as entry_customization, Entry as SidebarMenuEntry, EntryFocusHandles, EntryIconRequest,
+    EntryMenuFocusHandles, Region as EntryRegion,
+};
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
     locales::message as open_in_app_message,
@@ -77,6 +81,7 @@ use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_l
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
 };
+use dsh_client_ui_sidebar::units::u168b::official_entry;
 use dsh_client_ui_sidebar_documentpreview::units::u164a::{
     face::document_content,
     model::ExcelLimits,
@@ -122,8 +127,8 @@ use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
     self, App, Application, ClipboardItem, Context, Div, Entity, ExternalPaths, FocusHandle,
     Focusable, FontWeight, KeyBinding, KeyDownEvent, ListAlignment, ListState, MouseButton,
-    ScrollHandle, SharedString, Subscription, Timer, Window, actions, div, linear_color_stop,
-    linear_gradient, prelude::*, px, relative,
+    ScrollHandle, SharedString, Subscription, Timer, Window, actions, anchored, deferred, div,
+    linear_color_stop, linear_gradient, point, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -546,6 +551,7 @@ async fn connect_workspace_session(
     sessions: Arc<ClientSessions>,
     workspaces: Arc<ClientWorkspaceModel>,
     workspace_id: String,
+    agent_preset: Option<String>,
 ) -> Result<api::SessionId, String> {
     let workspace_snapshot = workspaces.snapshot();
     let workspace = workspace_snapshot
@@ -569,13 +575,21 @@ async fn connect_workspace_session(
                 .archived_session_ids
                 .iter()
                 .any(|archived| archived == id.as_str())
+            && agent_preset.as_ref().is_none_or(|preset| {
+                summary
+                    .projection_values
+                    .as_ref()
+                    .and_then(|values| values.get("agentPreset"))
+                    .and_then(Value::as_str)
+                    .is_none_or(|listed| listed == preset)
+            })
     });
     sessions
         .create(api::SessionCreateRequest {
             workspace_id: Some(api::WorkspaceId::new(workspace.workspace_id)),
             cwd: None,
             session_id: blank.cloned(),
-            agent_preset: None,
+            agent_preset,
         })
         .await
         .map_err(|error| error.to_string())
@@ -804,10 +818,31 @@ struct FileOperationState {
     draft: String,
 }
 
+/// Owner-retained focus identity for the sidebar More menu. Handles live for
+/// the shell and the entry map is retained only for currently registered panels,
+/// so pin/unpin churn cannot accumulate stale focus objects.
+struct SidebarMoreFocus {
+    anchor: FocusHandle,
+    browse: FocusHandle,
+    create: FocusHandle,
+    entries: HashMap<String, EntryFocusHandles>,
+}
+
+/// Native occupant identity for the `sidebar.panellist.actions` list slot.
+/// The bundled native shell statically mounts entry customization, mirroring
+/// the web bundle patch; keeping the registration list explicit makes
+/// `has_entry_actions` a reflection of composition rather than a constant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SidebarPanelActionsOccupant {
+    EntryCustomization,
+}
+
 struct HarnessShell {
     sidebar_open: bool,
     sidebar_state: SidebarState,
     sidebar_panels: Vec<SidebarPanelMetadata>,
+    sidebar_panel_actions: Vec<SidebarPanelActionsOccupant>,
+    sidebar_more_focus: SidebarMoreFocus,
     sidebar_dispatch: sidebar_shell::Dispatch,
     settings_state: SettingsShellState,
     settings_document: SettingsDocumentState,
@@ -982,8 +1017,10 @@ impl HarnessShell {
 
         let entity = cx.entity();
         let sidebar_entity = entity.clone();
-        let sidebar_dispatch: sidebar_shell::Dispatch = Rc::new(move |action, _window, cx| {
-            let _ = sidebar_entity.update(cx, |this, cx| this.handle_sidebar_action(action, cx));
+        let sidebar_dispatch: sidebar_shell::Dispatch = Rc::new(move |action, window, cx| {
+            let _ = sidebar_entity.update(cx, |this, cx| {
+                this.handle_sidebar_action(action, window, cx)
+            });
         });
         let settings_entity = entity;
         let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, window, cx| {
@@ -1152,23 +1189,44 @@ impl HarnessShell {
                 trailing_badge: None,
             },
             SidebarPanelMetadata {
-                id: "schedule".into(),
+                id: "schedules".into(),
                 order: 10,
                 label: ScheduleCopy::manager(language).template("panel").to_owned(),
                 icon_glyph: "clock-outline",
                 trailing_badge: None,
             },
         ];
+        let sidebar_panel_actions = vec![SidebarPanelActionsOccupant::EntryCustomization];
         let sidebar_open = f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE;
         let mut sidebar_state = SidebarState::default();
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
+        sidebar_state.has_entry_actions = !sidebar_panel_actions.is_empty();
+        let mut sidebar_more_focus = SidebarMoreFocus {
+            anchor: cx.focus_handle(),
+            browse: cx.focus_handle(),
+            create: cx.focus_handle(),
+            entries: HashMap::new(),
+        };
+        for panel in &sidebar_panels {
+            if panel.id != sidebar_shell::FIXED_PANEL_ID {
+                sidebar_more_focus.entries.insert(
+                    panel.id.clone(),
+                    EntryFocusHandles {
+                        row: cx.focus_handle(),
+                        pin: cx.focus_handle(),
+                    },
+                );
+            }
+        }
         let (host_events, host_rx) = mpsc::channel();
         let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
         let mut this = Self {
             sidebar_open,
             sidebar_state,
             sidebar_panels,
+            sidebar_panel_actions,
+            sidebar_more_focus,
             sidebar_dispatch,
             settings_state: SettingsShellState::default(),
             settings_document: SettingsDocumentState::default(),
@@ -1809,7 +1867,62 @@ impl HarnessShell {
         }
     }
 
-    fn handle_sidebar_action(&mut self, action: SidebarAction, cx: &mut Context<Self>) {
+    fn track_product_event(&self, event_name: &'static str, attributes: Value) {
+        let Some(backend) = self.host_bridge.backend.clone() else {
+            return;
+        };
+        let event = json!({
+            "eventName": event_name,
+            "timestamp": chrono::Utc::now().timestamp_millis(),
+            "attributes": attributes,
+        });
+        self.host_bridge.runtime.spawn(async move {
+            // Product analytics is deliberately fire-and-forget: transport failure
+            // must never interrupt or backfill behind the user action.
+            let _ = host_rpc(&backend, "productAnalytics/report", vec![event]).await;
+        });
+    }
+
+    fn track_sidebar_menu_click(&self, menu_name: &str, position: &'static str) {
+        self.track_product_event(
+            "sidebar_menu_click",
+            json!({ "menu_name": menu_name, "position": position }),
+        );
+    }
+
+    fn track_more_menu_item_click(&self, action: &'static str) {
+        self.track_product_event(
+            "more_menu_item_click",
+            json!({ "region": "sidebar", "action": action }),
+        );
+    }
+
+    fn first_sidebar_menu_focus(&self) -> FocusHandle {
+        if let Some(panel) = self
+            .sidebar_state
+            .unpinned_panels(&self.sidebar_panels)
+            .first()
+            && let Some(handles) = self.sidebar_more_focus.entries.get(&panel.id)
+        {
+            return handles.row.clone();
+        }
+        if self
+            .sidebar_panels
+            .iter()
+            .any(|panel| panel.id == sidebar_shell::FIXED_PANEL_ID)
+        {
+            self.sidebar_more_focus.browse.clone()
+        } else {
+            self.sidebar_more_focus.create.clone()
+        }
+    }
+
+    fn handle_sidebar_action(
+        &mut self,
+        action: SidebarAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match action {
             SidebarAction::ToggleSidebar => {
                 self.sidebar_open = !self.sidebar_open;
@@ -1817,16 +1930,41 @@ impl HarnessShell {
             }
             SidebarAction::StartSession(_) => self.reset_session(cx),
             SidebarAction::SelectPanel(id) => {
+                if let Some(entry) = official_entry(&id) {
+                    self.track_sidebar_menu_click(entry.as_str(), "sidebar");
+                }
                 self.sidebar_state.select_panel(id.clone());
+            }
+            SidebarAction::SelectPanelMore(id) => {
+                if let Some(entry) = official_entry(&id) {
+                    self.track_sidebar_menu_click(entry.as_str(), "sidebar_more");
+                }
+                if self.sidebar_panels.iter().any(|panel| panel.id == id) {
+                    self.sidebar_state.select_panel(id);
+                }
             }
             SidebarAction::SetPinned { id, pinned } => {
                 self.sidebar_state.pins.set_pinned(&id, pinned);
             }
             SidebarAction::ToggleMoreMenu => {
+                self.track_sidebar_menu_click("more", "sidebar");
                 self.sidebar_state.more_open = !self.sidebar_state.more_open;
+                if self.sidebar_state.more_open {
+                    let focus = self.first_sidebar_menu_focus();
+                    window.focus(&focus);
+                }
             }
             SidebarAction::DismissMoreMenu => {
                 self.sidebar_state.more_open = false;
+            }
+            SidebarAction::BrowsePlugins => {
+                self.track_more_menu_item_click("browse_plugins");
+                self.sidebar_state
+                    .select_panel(sidebar_shell::FIXED_PANEL_ID);
+            }
+            SidebarAction::CreatePlugin => {
+                self.track_more_menu_item_click("create_plugin");
+                self.start_creator_draft(cx);
             }
             _ => {}
         }
@@ -2708,6 +2846,7 @@ impl HarnessShell {
         }
         if self.sidebar_state.more_open {
             self.sidebar_state.more_open = false;
+            window.focus(&self.sidebar_more_focus.anchor);
             cx.notify();
             return;
         }
@@ -2738,7 +2877,7 @@ impl HarnessShell {
         let runtime_entity = self.runtime.clone();
         cx.spawn(async move |_, cx| {
             let result =
-                connect_workspace_session(sessions.clone(), workspaces, workspace_id).await;
+                connect_workspace_session(sessions.clone(), workspaces, workspace_id, None).await;
             match result {
                 Ok(session_id) => {
                     let _ = cx.update(|cx| {
@@ -2757,6 +2896,32 @@ impl HarnessShell {
     }
 
     fn reset_session(&mut self, cx: &mut Context<Self>) {
+        self.start_session_with_options(None, None, cx);
+    }
+
+    fn start_creator_draft(&mut self, cx: &mut Context<Self>) {
+        let prompt = entry_customization::creator_prompt(
+            EntryRegion::Sidebar,
+            cx.global::<Catalog>().locale(),
+        );
+        self.start_session_with_options(Some("cordis".to_owned()), Some(prompt.to_owned()), cx);
+    }
+
+    /// Shared workspace-session starter. `draft_prompt` models
+    /// `startSession(undefined, { prompt, whenDraftExists: 'append' })`: the
+    /// current text is retained and the localized Creator instructions are
+    /// appended as new paragraphs after the target blank session is installed.
+    fn start_session_with_options(
+        &mut self,
+        agent_preset: Option<String>,
+        draft_prompt: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let previous_draft = if draft_prompt.is_some() {
+            Some(self.composer.read(cx).draft().text().to_owned())
+        } else {
+            None
+        };
         self.composer.update(cx, |input, cx| {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
@@ -2775,6 +2940,7 @@ impl HarnessShell {
             return;
         };
         let runtime_entity = self.runtime.clone();
+        let composer_entity = self.composer.clone();
         cx.spawn(async move |_, cx| {
             let target = {
                 let workspace_snapshot = workspaces.snapshot();
@@ -2806,12 +2972,23 @@ impl HarnessShell {
                 });
                 return;
             };
-            let result = connect_workspace_session(sessions.clone(), workspaces, target).await;
+            let result =
+                connect_workspace_session(sessions.clone(), workspaces, target, agent_preset).await;
             match result {
                 Ok(session_id) => {
                     let _ = cx.update(|cx| {
                         install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
                     });
+                    if let Some(prompt) = draft_prompt {
+                        let mut draft = previous_draft.unwrap_or_default();
+                        if !draft.is_empty() {
+                            draft.push('\n');
+                        }
+                        draft.push_str(&prompt);
+                        let _ = composer_entity.update(cx, |input, cx| {
+                            input.set_draft(Draft::new(draft), cx);
+                        });
+                    }
                 }
                 Err(error) => {
                     let _ = runtime_entity.update(cx, |runtime, cx| {
@@ -3623,12 +3800,16 @@ impl HarnessShell {
             )
     }
 
-    fn panel_navigation(&self, wide: bool, cx: &App) -> Div {
+    fn panel_navigation(&self, wide: bool, window: &mut Window, cx: &App) -> Div {
         let p = cx.theme().palette;
         let mut list = div().flex().flex_col().gap(px(2.0)).mb(px(6.0));
         if !wide {
             list = list.items_center();
         }
+        let pinned_panel_count = self
+            .sidebar_state
+            .visible_pinned_panels(&self.sidebar_panels)
+            .len();
         for panel in self
             .sidebar_state
             .visible_pinned_panels(&self.sidebar_panels)
@@ -3638,8 +3819,13 @@ impl HarnessShell {
             let id = panel.id.clone();
             let glyph = panel.icon_glyph;
             let label = panel.label.clone();
-            let row = div()
+            let unpin_id = panel.id.clone();
+            let unpin_dispatch = self.sidebar_dispatch.clone();
+            let more_focus = self.sidebar_more_focus.anchor.clone();
+            let mut row = div()
                 .id(SharedString::from(format!("sidebar-panel-{}", panel.id)))
+                .group("sidebar-panel-row")
+                .relative()
                 .flex()
                 .items_center()
                 .justify_center()
@@ -3659,6 +3845,39 @@ impl HarnessShell {
                             p.alias_label_secondary
                         }),
                 );
+            if wide && panel.id != sidebar_shell::FIXED_PANEL_ID {
+                row = row.child(
+                    div()
+                        .id(SharedString::from(format!(
+                            "sidebar-panel-unpin-{}",
+                            panel.id
+                        )))
+                        .absolute()
+                        .right(px(6.0))
+                        .top(px(6.0))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .size(px(22.0))
+                        .rounded(px(radius::XS))
+                        .opacity(0.0)
+                        .group_hover("sidebar-panel-row", |style| style.opacity(1.0))
+                        .hover(move |style| style.bg(p.alias_interactive_bg_active))
+                        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                            cx.stop_propagation();
+                            window.focus(&more_focus);
+                            unpin_dispatch(
+                                SidebarAction::SetPinned {
+                                    id: unpin_id.clone(),
+                                    pinned: false,
+                                },
+                                window,
+                                cx,
+                            );
+                        })
+                        .child(icon("pin-fill").size(14.0).color(p.alias_label_tertiary)),
+                );
+            }
             if wide {
                 list = list.child(
                     row.h(px(34.0))
@@ -3685,6 +3904,7 @@ impl HarnessShell {
                 } else {
                     "sidebar-rail-more"
                 })
+                .track_focus(&self.sidebar_more_focus.anchor)
                 .flex()
                 .items_center()
                 .justify_center()
@@ -3716,87 +3936,208 @@ impl HarnessShell {
                 more.size(px(sb::RAIL_BUTTON))
             });
             if self.sidebar_state.more_open {
-                let mut menu = div()
+                let entries: Vec<SidebarMenuEntry<'_>> = self
+                    .sidebar_panels
+                    .iter()
+                    .filter(|panel| panel.id != sidebar_shell::FIXED_PANEL_ID)
+                    .map(|panel| SidebarMenuEntry {
+                        id: panel.id.as_str(),
+                        label: panel.label.as_str(),
+                        pinned: self.sidebar_state.pins.is_pinned(&panel.id),
+                        active: self
+                            .sidebar_state
+                            .active_panel_id
+                            .as_ref()
+                            .is_some_and(|active| active == &panel.id),
+                    })
+                    .collect();
+                let entry_focus = self.sidebar_more_focus.entries.clone();
+                let focus_lookup = move |id: &str| {
+                    entry_focus
+                        .get(id)
+                        .expect("sidebar More menu entry focus handle")
+                        .clone()
+                };
+                let focus_handles = EntryMenuFocusHandles {
+                    entries: &focus_lookup,
+                    browse: self.sidebar_more_focus.browse.clone(),
+                    create: self.sidebar_more_focus.create.clone(),
+                };
+                let menu_dispatch = self.sidebar_dispatch.clone();
+                let menu_action: entry_customization::MenuAction =
+                    Rc::new(move |_, action, window, cx| {
+                        // EntryMenuContent's contract is dismiss-before-act for
+                        // every row, including pin and footer actions.
+                        menu_dispatch(SidebarAction::DismissMoreMenu, window, cx);
+                        match action {
+                            entry_customization::Action::Open(id) => menu_dispatch(
+                                SidebarAction::SelectPanelMore(id.to_owned()),
+                                window,
+                                cx,
+                            ),
+                            entry_customization::Action::Pin(id) => menu_dispatch(
+                                SidebarAction::SetPinned {
+                                    id: id.to_owned(),
+                                    pinned: true,
+                                },
+                                window,
+                                cx,
+                            ),
+                            entry_customization::Action::Browse => {
+                                menu_dispatch(SidebarAction::BrowsePlugins, window, cx)
+                            }
+                            entry_customization::Action::Create => {
+                                menu_dispatch(SidebarAction::CreatePlugin, window, cx)
+                            }
+                        }
+                    });
+                let panel_icons: HashMap<String, &'static str> = self
+                    .sidebar_panels
+                    .iter()
+                    .map(|panel| (panel.id.clone(), panel.icon_glyph))
+                    .collect();
+                let entry_icon = move |request: EntryIconRequest<'_>| {
+                    let panel_icon = panel_icons
+                        .get(request.id)
+                        .copied()
+                        .unwrap_or("personalization-outline");
+                    icon(panel_icon)
+                        .size(f32::from(request.size))
+                        .color(if request.active {
+                            p.alias_brand_primary
+                        } else {
+                            p.alias_label_secondary
+                        })
+                        .into_any_element()
+                };
+                let content = entry_customization::menu_content_with_focus(
+                    EntryRegion::Sidebar,
+                    &entries,
+                    self.sidebar_panels
+                        .iter()
+                        .any(|panel| panel.id == sidebar_shell::FIXED_PANEL_ID),
+                    cx.global::<Catalog>().locale(),
+                    &entry_icon,
+                    menu_action,
+                    true,
+                    &focus_handles,
+                    window,
+                    cx,
+                );
+
+                let mut focus_walk: Vec<(FocusHandle, SidebarAction)> = Vec::new();
+                for entry in entries.iter().filter(|entry| !entry.pinned) {
+                    if let Some(handles) = self.sidebar_more_focus.entries.get(entry.id) {
+                        focus_walk.push((
+                            handles.row.clone(),
+                            SidebarAction::SelectPanelMore(entry.id.to_owned()),
+                        ));
+                        focus_walk.push((
+                            handles.pin.clone(),
+                            SidebarAction::SetPinned {
+                                id: entry.id.to_owned(),
+                                pinned: true,
+                            },
+                        ));
+                    }
+                }
+                if self
+                    .sidebar_panels
+                    .iter()
+                    .any(|panel| panel.id == sidebar_shell::FIXED_PANEL_ID)
+                {
+                    focus_walk.push((
+                        self.sidebar_more_focus.browse.clone(),
+                        SidebarAction::BrowsePlugins,
+                    ));
+                }
+                focus_walk.push((
+                    self.sidebar_more_focus.create.clone(),
+                    SidebarAction::CreatePlugin,
+                ));
+                if !focus_walk.iter().any(|(focus, _)| focus.is_focused(window))
+                    && let Some((focus, _)) = focus_walk.first()
+                {
+                    window.focus(focus);
+                }
+
+                let menu_max_width = (f32::from(window.viewport_size().width) - 24.0).max(0.0);
+                let outside_dispatch = self.sidebar_dispatch.clone();
+                let key_dispatch = self.sidebar_dispatch.clone();
+                let anchor_focus = self.sidebar_more_focus.anchor.clone();
+                let key_anchor_focus = anchor_focus.clone();
+                let mut panel = div()
+                    .id("sidebar-more-menu")
                     .flex()
                     .flex_col()
+                    .w(px(288.0))
+                    .max_w(px(menu_max_width))
                     .gap(px(2.0))
                     .p(px(4.0))
-                    .mt(px(2.0))
                     .rounded(px(radius::MD))
                     .bg(p.alias_bg_layer_2)
                     .border(px(0.5))
-                    .border_color(p.alias_border_l2);
-                for panel in &self.sidebar_panels {
-                    let pinned = self.sidebar_state.pins.is_pinned(&panel.id);
-                    let open_dispatch = self.sidebar_dispatch.clone();
-                    let pin_dispatch = self.sidebar_dispatch.clone();
-                    let open_id = panel.id.clone();
-                    let pin_id = panel.id.clone();
-                    let mut item = div()
-                        .id(SharedString::from(format!(
-                            "sidebar-more-item-{}",
-                            panel.id
-                        )))
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(8.0))
-                        .h(px(32.0))
-                        .px(px(8.0))
-                        .rounded(px(radius::SM))
-                        .cursor_pointer()
-                        .hover(move |s| s.bg(p.alias_interactive_bg_hover))
-                        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                            open_dispatch(SidebarAction::SelectPanel(open_id.clone()), window, cx);
-                        })
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(8.0))
-                                .min_w_0()
-                                .child(
-                                    icon(panel.icon_glyph)
-                                        .size(15.0)
-                                        .color(p.alias_label_secondary),
-                                )
-                                .child(truncated(panel.label.clone()).text_size(px(13.0))),
-                        );
-                    if panel.id != sidebar_shell::FIXED_PANEL_ID {
-                        item = item.child(
-                            div()
-                                .id(SharedString::from(format!("sidebar-more-pin-{}", panel.id)))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .size(px(22.0))
-                                .rounded(px(radius::XS))
-                                .hover(move |s| s.bg(p.alias_interactive_bg_active))
-                                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                                    cx.stop_propagation();
-                                    pin_dispatch(
-                                        SidebarAction::SetPinned {
-                                            id: pin_id.clone(),
-                                            pinned: !pinned,
-                                        },
-                                        window,
-                                        cx,
-                                    );
-                                })
-                                .child(
-                                    icon(if pinned { "pin-fill" } else { "pin-outline" })
-                                        .size(12.0)
-                                        .color(if pinned {
-                                            p.alias_brand_primary
-                                        } else {
-                                            p.alias_label_tertiary
-                                        }),
-                                ),
-                        );
-                    }
-                    menu = menu.child(item);
-                }
-                list = list.child(menu);
+                    .border_color(p.alias_border_l2)
+                    .on_mouse_down_out(move |_, window, cx| {
+                        outside_dispatch(SidebarAction::DismissMoreMenu, window, cx);
+                    })
+                    .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                        let key = event.keystroke.key.as_str();
+                        if key == "escape" || (key == "tab" && event.keystroke.modifiers.shift) {
+                            cx.stop_propagation();
+                            key_dispatch(SidebarAction::DismissMoreMenu, window, cx);
+                            window.focus(&key_anchor_focus);
+                            return;
+                        }
+                        let focused = focus_walk
+                            .iter()
+                            .position(|(focus, _)| focus.is_focused(window));
+                        if matches!(key, "down" | "up" | "home" | "end") {
+                            cx.stop_propagation();
+                            let next = match key {
+                                "home" => 0,
+                                "end" => focus_walk.len().saturating_sub(1),
+                                "down" => focused.map_or(0, |index| (index + 1) % focus_walk.len()),
+                                _ => focused.map_or(0, |index| {
+                                    if index == 0 {
+                                        focus_walk.len() - 1
+                                    } else {
+                                        index - 1
+                                    }
+                                }),
+                            };
+                            if let Some((focus, _)) = focus_walk.get(next) {
+                                window.focus(focus);
+                            }
+                            return;
+                        }
+                        if key == "tab" {
+                            cx.stop_propagation();
+                            if let Some((_, action)) =
+                                focused.and_then(|index| focus_walk.get(index))
+                            {
+                                key_dispatch(SidebarAction::DismissMoreMenu, window, cx);
+                                key_dispatch(action.clone(), window, cx);
+                            } else if let Some((focus, _)) = focus_walk.first() {
+                                window.focus(focus);
+                            }
+                        }
+                    })
+                    .child(content);
+                let menu_x = if wide {
+                    self.sidebar_state.width + 8.0
+                } else {
+                    layout::SIDEBAR_RAIL + 8.0
+                };
+                let row_height = if wide { 36.0 } else { 38.0 };
+                let menu_y =
+                    if wide { 126.0 } else { 88.0 } + pinned_panel_count as f32 * row_height;
+                list = list.child(deferred(
+                    anchored()
+                        .position(point(px(menu_x), px(menu_y)))
+                        .snap_to_window_with_margin(px(12.0))
+                        .child(panel),
+                ));
             }
         }
         list
@@ -3814,7 +4155,13 @@ impl HarnessShell {
         )
     }
 
-    fn sidebar(&self, width: f32, drawer: bool, cx: &mut Context<Self>) -> impl IntoElement {
+    fn sidebar(
+        &self,
+        width: f32,
+        drawer: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let theme = cx.theme();
         let p = theme.palette;
         let platform = theme.platform;
@@ -3902,7 +4249,7 @@ impl HarnessShell {
                         .flex_1()
                         .min_h_0()
                         .px(px(sb::PAINT_INSET))
-                        .child(self.panel_navigation(true, cx))
+                        .child(self.panel_navigation(true, window, cx))
                         .child(
                             div()
                                 .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
@@ -3940,7 +4287,7 @@ impl HarnessShell {
                 .window_drag_region()
                 .child(self.sidebar_toggle(false, cx))
                 .child(self.new_session_button(false, cx))
-                .child(self.panel_navigation(false, cx))
+                .child(self.panel_navigation(false, window, cx))
                 .child(div().flex_1())
                 .child(self.settings_trigger(false, cx))
         };
@@ -5838,7 +6185,7 @@ impl Render for HarnessShell {
             }))
             .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()));
         if columns.sidebar > 0.0 {
-            root = root.child(self.sidebar(columns.sidebar, false, cx));
+            root = root.child(self.sidebar(columns.sidebar, false, window, cx));
         }
         root = root.child(self.conversation(columns.center, window, cx));
         if right_sidebar_width > 0.0 {
@@ -5892,7 +6239,7 @@ impl Render for HarnessShell {
                         .left_0()
                         .h_full()
                         .shadow(cx.theme().elevation_prominent(p.alias_border_l2))
-                        .child(self.sidebar(width, true, cx)),
+                        .child(self.sidebar(width, true, window, cx)),
                 );
         }
         root
@@ -6104,7 +6451,7 @@ fn main() {
                                         }
                                         let target = recent_workspace_id(&snapshot.items, &session_list);
                                         let id = if let Some(target) = target {
-                                            connect_workspace_session(sessions.clone(), workspaces.clone(), target).await?
+                                            connect_workspace_session(sessions.clone(), workspaces.clone(), target, None).await?
                                         } else {
                                             let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
                                             sessions.create(api::SessionCreateRequest {
