@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-030-tool-workflow-u035c",
+  "file_count": 3,
+  "files": [
+    "packages/workflow/tool-workflow/src/index.ts",
+    "packages/workflow/tool-workflow/src/record.ts",
+    "packages/workflow/tool-workflow/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
