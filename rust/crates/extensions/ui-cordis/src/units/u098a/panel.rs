@@ -176,12 +176,15 @@ pub fn blocking_first(rows: &[RowView]) -> Vec<RowView> {
 /// does: inventory identity wins, while unlisted approval/orchestration remains visible.
 pub fn row_views(
     inventory_rows: &[DynamicCordisInventoryRow],
-    active_runs: &HashMap<CordisDynamicPluginId, CordisRunActivity>,
+    active_runs: &[(CordisDynamicPluginId, CordisRunActivity)],
 ) -> Vec<RowView> {
     let mut by_plugin = HashMap::new();
     let mut order = Vec::new();
     for listed in inventory_rows {
-        let activity = active_runs.get(&listed.plugin_id).cloned();
+        let activity = active_runs
+            .iter()
+            .find(|(plugin_id, _)| plugin_id == &listed.plugin_id)
+            .map(|(_, activity)| activity.clone());
         order.push(listed.plugin_id.clone());
         by_plugin.insert(
             listed.plugin_id.clone(),
@@ -525,5 +528,100 @@ impl PanelRowModel {
             },
             has_client_half,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u098a::events::{
+        CordisDynamicPluginRunId, DynamicCordisActiveRun, DynamicCordisInventoryPackage,
+    };
+
+    fn inventory_row() -> DynamicCordisInventoryRow {
+        DynamicCordisInventoryRow {
+            plugin_id: "plugin-1".into(),
+            agent_id: SessionId::new("session-1"),
+            packages: vec![
+                DynamicCordisInventoryPackage {
+                    package_id: "pkg-1".into(),
+                    name: "One".to_owned(),
+                    purpose: "first".to_owned(),
+                    has_host_half: true,
+                    has_client_half: false,
+                },
+                DynamicCordisInventoryPackage {
+                    package_id: "pkg-2".into(),
+                    name: "Two".to_owned(),
+                    purpose: "second".to_owned(),
+                    has_host_half: true,
+                    has_client_half: true,
+                },
+            ],
+            current_package_id: Some("pkg-1".into()),
+            next_package_id: None,
+            active_run: Some(DynamicCordisActiveRun {
+                plugin_run_id: CordisDynamicPluginRunId::new("run-1"),
+                package_id: "pkg-1".into(),
+            }),
+            latest_run: None,
+        }
+    }
+
+    #[test]
+    fn selected_package_prefers_valid_user_selection_then_transition_state() {
+        let view = RowView {
+            plugin_id: "plugin-1".into(),
+            agent_id: SessionId::new("session-1"),
+            listed: Some(inventory_row()),
+            activity: None,
+        };
+        let mut selected = HashMap::new();
+        selected.insert("plugin-1".into(), "pkg-2".into());
+        assert_eq!(
+            selected_package_id_of(&view, &selected),
+            Some("pkg-2".into())
+        );
+        selected.insert("plugin-1".into(), "missing".into());
+        assert_eq!(
+            selected_package_id_of(&view, &selected),
+            Some("pkg-1".into())
+        );
+    }
+
+    #[test]
+    fn approval_rows_sort_first_stably() {
+        let activity = |plugin: &str, approval: bool| RowView {
+            plugin_id: plugin.into(),
+            agent_id: SessionId::new("session-1"),
+            listed: None,
+            activity: Some(if approval {
+                CordisRunActivity::AwaitingApproval {
+                    request_id: "request".into(),
+                    agent_id: SessionId::new("session-1"),
+                    package_id: "pkg".into(),
+                    mode: CordisDynamicRunMode::Run,
+                    name: plugin.to_owned(),
+                    purpose: String::new(),
+                }
+            } else {
+                CordisRunActivity::Orchestrating {
+                    agent_id: SessionId::new("session-1"),
+                    package_id: "pkg".into(),
+                    mode: CordisDynamicRunMode::Run,
+                }
+            }),
+        };
+        let rows = blocking_first(&[
+            activity("a", false),
+            activity("b", true),
+            activity("c", false),
+        ]);
+        assert_eq!(
+            rows.iter()
+                .map(|row| row.plugin_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["b", "a", "c"]
+        );
     }
 }

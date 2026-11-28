@@ -352,3 +352,78 @@ pub struct CordisUserRunRequest {
     pub mode: CordisDynamicRunMode,
     pub has_client_half: bool,
 }
+
+/// Reason stopping a Plugin did not complete.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DynamicCordisStopReason {
+    PluginMissing,
+    NotRunning,
+}
+
+/// Result of stopping a Plugin without deleting its Packages.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum DynamicCordisStopResponse {
+    Ok {
+        ok: bool,
+    },
+    Err {
+        ok: bool,
+        reason: DynamicCordisStopReason,
+        message: String,
+    },
+}
+
+impl DynamicCordisStopResponse {
+    pub fn ok() -> Self {
+        Self::Ok { ok: true }
+    }
+
+    pub fn error(reason: DynamicCordisStopReason, message: impl Into<String>) -> Self {
+        Self::Err {
+            ok: false,
+            reason,
+            message: message.into(),
+        }
+    }
+}
+
+/// Reason removing a Plugin failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DynamicCordisUndefineReason {
+    PluginMissing,
+}
+
+/// Answer to removing a plugin and all of its package versions.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged, rename_all = "camelCase")]
+pub enum DynamicCordisUndefineReceipt {
+    Ok {
+        ok: bool,
+        was_running: bool,
+    },
+    Err {
+        ok: bool,
+        reason: DynamicCordisUndefineReason,
+        message: String,
+    },
+}
+
+impl DynamicCordisUndefineReceipt {
+    pub fn ok(was_running: bool) -> Self {
+        Self::Ok {
+            ok: true,
+            was_running,
+        }
+    }
+
+    pub fn error(reason: DynamicCordisUndefineReason, message: impl Into<String>) -> Self {
+        Self::Err {
+            ok: false,
+            reason,
+            message: message.into(),
+        }
+    }
+}

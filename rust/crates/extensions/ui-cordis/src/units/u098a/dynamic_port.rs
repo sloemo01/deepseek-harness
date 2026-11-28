@@ -1,0 +1,138 @@
+//! Transport folding for the Host operations used directly by the Cordis panel.
+
+use serde::{Deserialize, Serialize};
+
+use super::events::{
+    DynamicCordisStopReason, DynamicCordisStopResponse, DynamicCordisUndefineReceipt,
+};
+use super::inventory::CordisActionResult;
+
+/// Structured transport failure produced by the Remote layer.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CordisRemoteError {
+    pub code: String,
+    pub message: String,
+}
+
+/// Folded Remote answer shape used by the client composition.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum CordisRemoteAnswer<T> {
+    Ok { ok: bool, value: T },
+    Err { ok: bool, error: CordisRemoteError },
+}
+
+impl<T> CordisRemoteAnswer<T> {
+    pub fn ok(value: T) -> Self {
+        Self::Ok { ok: true, value }
+    }
+
+    pub fn error(code: impl Into<String>, message: impl Into<String>) -> Self {
+        Self::Err {
+            ok: false,
+            error: CordisRemoteError {
+                code: code.into(),
+                message: message.into(),
+            },
+        }
+    }
+}
+
+fn transport_failure(error: &CordisRemoteError) -> CordisActionResult {
+    CordisActionResult::error(format!("{}: {}", error.code, error.message))
+}
+
+/// Fold one Stop response exactly as `stopFromPanel` is folded in the React
+/// composition: stopping an already stopped plugin is idempotent success.
+pub fn fold_stop_response(response: DynamicCordisStopResponse) -> CordisActionResult {
+    match response {
+        DynamicCordisStopResponse::Ok { .. } => CordisActionResult::ok(),
+        DynamicCordisStopResponse::Err {
+            reason: DynamicCordisStopReason::NotRunning,
+            ..
+        } => CordisActionResult::ok(),
+        DynamicCordisStopResponse::Err { message, .. } => CordisActionResult::error(message),
+    }
+}
+
+/// Fold the Remote answer around Stop.
+pub fn fold_stop_answer(
+    answer: CordisRemoteAnswer<DynamicCordisStopResponse>,
+) -> CordisActionResult {
+    match answer {
+        CordisRemoteAnswer::Ok { value, .. } => fold_stop_response(value),
+        CordisRemoteAnswer::Err { error, .. } => transport_failure(&error),
+    }
+}
+
+/// Fold one Remove response exactly as `undefineFromPanel` is folded.
+pub fn fold_remove_response(response: DynamicCordisUndefineReceipt) -> CordisActionResult {
+    match response {
+        DynamicCordisUndefineReceipt::Ok { .. } => CordisActionResult::ok(),
+        DynamicCordisUndefineReceipt::Err { message, .. } => CordisActionResult::error(message),
+    }
+}
+
+/// Fold the Remote answer around Remove.
+pub fn fold_remove_answer(
+    answer: CordisRemoteAnswer<DynamicCordisUndefineReceipt>,
+) -> CordisActionResult {
+    match answer {
+        CordisRemoteAnswer::Ok { value, .. } => fold_remove_response(value),
+        CordisRemoteAnswer::Err { error, .. } => transport_failure(&error),
+    }
+}
+
+/// Fold the Remote answer around the inventory call. Transport failure text is
+/// the exact `code: message` Error message the browser inventory receives.
+pub fn fold_inventory_answer<T>(answer: CordisRemoteAnswer<T>) -> Result<T, String> {
+    match answer {
+        CordisRemoteAnswer::Ok { value, .. } => Ok(value),
+        CordisRemoteAnswer::Err { error, .. } => Err(format!("{}: {}", error.code, error.message)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u098a::events::DynamicCordisUndefineReason;
+
+    #[test]
+    fn stop_not_running_is_idempotent() {
+        assert!(
+            fold_stop_response(DynamicCordisStopResponse::error(
+                DynamicCordisStopReason::NotRunning,
+                "not running",
+            ))
+            .is_ok()
+        );
+        assert!(
+            !fold_stop_response(DynamicCordisStopResponse::error(
+                DynamicCordisStopReason::PluginMissing,
+                "missing",
+            ))
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn remote_failure_uses_code_and_message() {
+        let answer =
+            CordisRemoteAnswer::<DynamicCordisUndefineReceipt>::error("boom", "socket closed");
+        assert_eq!(
+            fold_remove_answer(answer),
+            CordisActionResult::error("boom: socket closed")
+        );
+        assert_eq!(
+            DynamicCordisUndefineReceipt::error(
+                DynamicCordisUndefineReason::PluginMissing,
+                "missing"
+            ),
+            DynamicCordisUndefineReceipt::Err {
+                ok: false,
+                reason: DynamicCordisUndefineReason::PluginMissing,
+                message: "missing".to_owned(),
+            }
+        );
+    }
+}

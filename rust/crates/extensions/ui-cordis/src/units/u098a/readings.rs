@@ -196,3 +196,100 @@ pub fn run_attempt_failure_message(
         .and_then(|attempt| attempt.error.as_ref())
         .map(|error| error.message.clone())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+    use crate::units::u098a::events::{
+        CordisDynamicRunMode, DynamicCordisInventoryPackage, DynamicCordisInventoryRow, SessionId,
+    };
+
+    fn card() -> CordisRunCard {
+        CordisRunCard {
+            plugin_id: Some("plugin-1".into()),
+            package_id: Some("pkg-1".into()),
+            plugin_run_id: Some("run-1".into()),
+            mode: Some(CordisDynamicRunMode::Run),
+            seq: Some(9),
+            output: Some("running".to_owned()),
+            error_summary: None,
+            state: CordisToolState::Ok,
+        }
+    }
+
+    fn inventory() -> CordisInventorySnapshot {
+        CordisInventorySnapshot {
+            rows: vec![DynamicCordisInventoryRow {
+                plugin_id: "plugin-1".into(),
+                agent_id: SessionId::new("session-1"),
+                packages: vec![DynamicCordisInventoryPackage {
+                    package_id: "pkg-1".into(),
+                    name: "Clock".to_owned(),
+                    purpose: "show time".to_owned(),
+                    has_host_half: true,
+                    has_client_half: false,
+                }],
+                current_package_id: Some("pkg-1".into()),
+                next_package_id: None,
+                active_run: None,
+                latest_run: None,
+            }],
+            removed: BTreeSet::new(),
+            read: true,
+            error: None,
+        }
+    }
+
+    #[test]
+    fn successful_run_card_publishes_exact_pointer_identity() {
+        let pointer = run_card_pointer(&card(), "call-1").expect("pointer");
+        assert_eq!(pointer.key, "plugin-1.pkg-1");
+        assert_eq!(pointer.call_id, "call-1");
+        assert_eq!(pointer.seq, 9);
+        assert_eq!(pointer.plugin_run_id.as_str(), "run-1");
+    }
+
+    #[test]
+    fn newer_pointer_supersedes_an_older_run_card() {
+        let mut latest = HashMap::new();
+        latest.insert(
+            "plugin-1.pkg-1".to_owned(),
+            CordisRunCardPointer {
+                key: "plugin-1.pkg-1".to_owned(),
+                call_id: "newer".to_owned(),
+                seq: 10,
+                plugin_run_id: "run-2".into(),
+            },
+        );
+        assert_eq!(
+            run_card_reading(
+                &card(),
+                "older",
+                &inventory(),
+                &[],
+                &latest,
+                &HashMap::new(),
+            ),
+            RunReading::Superseded
+        );
+    }
+
+    #[test]
+    fn removal_wins_before_supersession_and_activity() {
+        let mut snapshot = inventory();
+        snapshot.removed.insert("plugin-1".into());
+        assert_eq!(
+            run_card_reading(
+                &card(),
+                "call-1",
+                &snapshot,
+                &[],
+                &HashMap::new(),
+                &HashMap::new(),
+            ),
+            RunReading::Removed
+        );
+    }
+}

@@ -9,13 +9,14 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, Context, FontWeight, Render, SharedString, Window, div, prelude::*, px,
+    AnyElement, App, ClipboardItem, Context, FontWeight, Render, SharedString, Window, div,
+    prelude::*, px, rgba,
 };
 use dsh_ui_prelude::{ActiveTheme, icon};
 
 use super::card_model::{CordisActionCard, CordisDefineCard, CordisRunCard, CordisToolState};
 use super::events::{CordisDynamicPluginId, DynamicCordisInventoryRow};
-use super::locales::{CordisLanguage, interpolate, translate};
+use super::locales::{CordisLanguage, common_translate, interpolate, translate};
 use super::panel::{PanelStatus, RowView, panel_dot_state};
 use super::readings::{CardReading, RunReading};
 
@@ -47,6 +48,8 @@ pub struct CordisDefineRowView {
     pub language: CordisLanguage,
     pub expanded: bool,
     pub selected_source: SourceTab,
+    pub wrap_code: bool,
+    pub copied: bool,
     pub on_inspect: Option<Rc<dyn Fn()>>,
 }
 
@@ -69,6 +72,8 @@ impl CordisDefineRowView {
             language,
             expanded: false,
             selected_source,
+            wrap_code: false,
+            copied: false,
             on_inspect: None,
         }
     }
@@ -127,6 +132,16 @@ impl Render for CordisDefineRowView {
             )))
             .flex()
             .flex_col()
+            .when_some(state_label_key(self.card.state), |root, key| {
+                root.child(
+                    div()
+                        .w(px(0.0))
+                        .h(px(0.0))
+                        .overflow_hidden()
+                        .opacity(0.0)
+                        .child(tr(language, key)),
+                )
+            })
             .child(
                 div()
                     .id("cordis-define-row")
@@ -209,16 +224,18 @@ impl Render for CordisDefineRowView {
                                 .child(tr(language, self.reading.label_key())),
                         )
                     })
-                    .child(
-                        div().flex_none().ml(px(4.0)).text_color(title_color).child(
-                            icon(if open {
-                                "chevron-down-outline"
-                            } else {
-                                "chevron-right-outline"
-                            })
-                            .size(14.0),
-                        ),
-                    ),
+                    .when(expandable, |row| {
+                        row.child(
+                            div().flex_none().ml(px(4.0)).text_color(title_color).child(
+                                icon(if open {
+                                    "chevron-down-outline"
+                                } else {
+                                    "chevron-right-outline"
+                                })
+                                .size(14.0),
+                            ),
+                        )
+                    }),
             );
 
         if open {
@@ -257,16 +274,129 @@ impl Render for CordisDefineRowView {
                                 )),
                         )
                         .when_some(active_code, |panel, code| {
+                            let copied = self.copied;
+                            let copy_label = if copied {
+                                tr(language, "body.copied")
+                            } else {
+                                tr(language, "body.copy")
+                            };
+                            let code_for_copy = code.clone();
                             panel.child(
                                 div()
-                                    .max_h(px(260.0))
-                                    .overflow_hidden()
-                                    .p(px(10.0))
-                                    .font_family(cx.theme().typography.code_family.clone())
-                                    .text_size(px(12.0))
-                                    .line_height(px(18.0))
-                                    .text_color(p.alias_label_secondary)
-                                    .child(code),
+                                    .flex()
+                                    .flex_col()
+                                    .child(
+                                        div()
+                                            .h(px(32.0))
+                                            .px(px(8.0))
+                                            .flex()
+                                            .items_center()
+                                            .justify_between()
+                                            .border_b(px(0.5))
+                                            .border_color(p.alias_border_l2)
+                                            .child(
+                                                div()
+                                                    .text_size(px(11.0))
+                                                    .line_height(px(16.0))
+                                                    .text_color(p.alias_label_caption)
+                                                    .child(common_translate(
+                                                        language,
+                                                        "codeBlock.title",
+                                                    )),
+                                            )
+                                            .child(
+                                                div()
+                                                    .flex()
+                                                    .items_center()
+                                                    .gap(px(2.0))
+                                                    .child(
+                                                        div()
+                                                            .id("cordis-code-wrap")
+                                                            .w(px(24.0))
+                                                            .h(px(24.0))
+                                                            .flex()
+                                                            .items_center()
+                                                            .justify_center()
+                                                            .rounded_full()
+                                                            .cursor_pointer()
+                                                            .text_color(p.alias_label_tertiary)
+                                                            .hover(|style| {
+                                                                style
+                                                                    .bg(p
+                                                                        .alias_interactive_bg_hover)
+                                                            })
+                                                            .on_click(cx.listener(
+                                                                |this, _, _, cx| {
+                                                                    this.wrap_code =
+                                                                        !this.wrap_code;
+                                                                    cx.notify();
+                                                                },
+                                                            ))
+                                                            .child(
+                                                                icon(if self.wrap_code {
+                                                                    "nowrap-fill"
+                                                                } else {
+                                                                    "wrap-fill"
+                                                                })
+                                                                .size(14.0),
+                                                            ),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .id("cordis-code-copy")
+                                                            .w(px(24.0))
+                                                            .h(px(24.0))
+                                                            .flex()
+                                                            .items_center()
+                                                            .justify_center()
+                                                            .rounded_full()
+                                                            .cursor_pointer()
+                                                            .text_color(p.alias_label_tertiary)
+                                                            .hover(|style| {
+                                                                style
+                                                                    .bg(p
+                                                                        .alias_interactive_bg_hover)
+                                                            })
+                                                            .on_click(cx.listener(
+                                                                move |this, _, _, cx| {
+                                                                    cx.write_to_clipboard(
+                                                                        ClipboardItem::new_string(
+                                                                            code_for_copy.clone(),
+                                                                        ),
+                                                                    );
+                                                                    this.copied = true;
+                                                                    cx.notify();
+                                                                },
+                                                            ))
+                                                            .child(
+                                                                icon(if copied {
+                                                                    "check-outline"
+                                                                } else {
+                                                                    "copy-outline"
+                                                                })
+                                                                .size(14.0),
+                                                            ),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(11.0))
+                                                            .text_color(p.alias_label_caption)
+                                                            .child(copy_label),
+                                                    ),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .max_h(px(228.0))
+                                            .overflow_hidden()
+                                            .p(px(10.0))
+                                            .font_family(cx.theme().typography.code_family.clone())
+                                            .text_size(px(12.0))
+                                            .line_height(px(18.0))
+                                            .text_color(p.alias_label_secondary)
+                                            .when(!self.wrap_code, |code| code.whitespace_nowrap())
+                                            .child(code),
+                                    ),
                             )
                         }),
                 );
@@ -502,7 +632,14 @@ impl Render for CordisRunRowView {
                             .line_height(px(24.0))
                             .text_color(status_color)
                             .child(tr(language, self.reading.label_key())),
-                    ),
+                    )
+                    .when_some(self.on_inspect.clone(), |row, inspect| {
+                        row.child(inspect_button(
+                            "cordis-run-inspect",
+                            tr(language, "action.inspect"),
+                            inspect,
+                        ))
+                    }),
             );
         if self.reading == RunReading::Removed {
             root = root.child(message_box(tr(language, "run.removed").to_string(), cx));
@@ -537,6 +674,44 @@ impl Render for CordisRunRowView {
             root = root.child(run_output(output, true, cx));
         }
         root
+    }
+}
+
+fn inspect_button(
+    id: &'static str,
+    label: SharedString,
+    inspect: Rc<dyn Fn()>,
+) -> impl IntoElement {
+    div()
+        .id(id)
+        .w(px(24.0))
+        .h(px(24.0))
+        .ml(px(4.0))
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .rounded_full()
+        .cursor_pointer()
+        .hover(|style| style.bg(rgba(0x00000010)))
+        .child(icon("inspect-outline").size(14.0))
+        .on_click(move |_, _, _| inspect())
+        .tooltip(move |_, cx| cx.new(|_| CordisTooltip(label.clone())).into())
+}
+
+struct CordisTooltip(SharedString);
+
+impl Render for CordisTooltip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        div()
+            .rounded(px(8.0))
+            .px(px(8.0))
+            .py(px(4.0))
+            .text_size(px(12.0))
+            .bg(p.alias_tooltip_bg)
+            .text_color(p.alias_tooltip_label)
+            .child(self.0.clone())
     }
 }
 
@@ -654,7 +829,14 @@ impl Render for CordisActionRowView {
                                 p.alias_label_secondary
                             })
                             .child(summary),
-                    ),
+                    )
+                    .when_some(self.on_inspect.clone(), |row, inspect| {
+                        row.child(inspect_button(
+                            "cordis-action-inspect",
+                            tr(language, "action.inspect"),
+                            inspect,
+                        ))
+                    }),
             );
         if let Some(output) = &self.card.output {
             root = root.child(run_output(output, true, cx));
@@ -667,7 +849,7 @@ impl Render for CordisActionRowView {
 pub struct CordisPreparingRowView {
     pub tool_name: String,
     pub title: String,
-    pub remove: bool,
+    pub icon: &'static str,
     pub language: CordisLanguage,
 }
 
@@ -683,14 +865,7 @@ impl Render for CordisPreparingRowView {
                     .flex_none()
                     .mr(px(8.0))
                     .text_color(p.alias_state_business_primary)
-                    .child(
-                        icon(if self.remove {
-                            "trash-outline"
-                        } else {
-                            "code-outline"
-                        })
-                        .size(14.0),
-                    ),
+                    .child(icon(self.icon).size(14.0)),
             )
             .child(
                 div()

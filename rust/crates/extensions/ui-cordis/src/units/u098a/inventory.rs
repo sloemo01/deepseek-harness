@@ -167,6 +167,7 @@ impl Default for InventoryState {
 }
 
 /// Inventory source: an observable of the rows plus the read trigger.
+#[derive(Clone)]
 pub struct CordisInventory {
     port: Arc<dyn CordisDynamicPort>,
     on_error: ErrorReporter,
@@ -409,6 +410,7 @@ mod tests {
         inventory.refresh();
         inventory.refresh();
         inventory.refresh();
+        dsh_prelude::tokio::task::yield_now().await;
         assert_eq!(port.reads.load(Ordering::SeqCst), 1);
         let tx = port.starts.lock().await.remove(0);
         tx.send(Ok(vec![row()])).unwrap();
@@ -421,6 +423,7 @@ mod tests {
         assert!(inventory.snapshot().read);
         assert_eq!(inventory.snapshot().rows.len(), 1);
         inventory.refresh();
+        dsh_prelude::tokio::task::yield_now().await;
         assert_eq!(port.reads.load(Ordering::SeqCst), 2);
     }
 
@@ -431,6 +434,7 @@ mod tests {
         inventory.refresh();
         inventory.reset();
         inventory.refresh();
+        dsh_prelude::tokio::task::yield_now().await;
         assert_eq!(port.reads.load(Ordering::SeqCst), 2);
         let stale = port.starts.lock().await.remove(0);
         stale.send(Ok(vec![row()])).unwrap();

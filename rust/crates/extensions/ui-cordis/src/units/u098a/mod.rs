@@ -3,6 +3,8 @@
 //! status machines, localization, panel logic, and presentation.
 
 pub mod card_model;
+pub mod composition;
+pub mod dynamic_port;
 pub mod events;
 pub mod inventory;
 pub mod locales;
@@ -18,6 +20,11 @@ pub use card_model::{
     CordisActionCard, CordisDefineCard, CordisRunCard, CordisToolState, StartedToolCall,
     ToolCallBlock, ToolCallError, ToolCallReference, ToolResultNode, cordis_action_card,
     cordis_define_card, cordis_run_card,
+};
+pub use composition::CordisClientRuntime;
+pub use dynamic_port::{
+    CordisRemoteAnswer, CordisRemoteError, fold_inventory_answer, fold_remove_answer,
+    fold_remove_response, fold_stop_answer, fold_stop_response,
 };
 pub use events::*;
 pub use inventory::{

@@ -604,3 +604,65 @@ pub fn interpolate(template: &str, fields: &[(&str, impl ToString)]) -> String {
     }
     result
 }
+
+/// Shared code-block copy used by the primitive child component.
+static COMMON_ZH: &[(&str, &str)] = &[
+    ("codeBlock.title", "代码块"),
+    ("codeBlock.wrap", "自动换行"),
+    ("codeBlock.unwrap", "取消自动换行"),
+];
+static COMMON_EN: &[(&str, &str)] = &[
+    ("codeBlock.title", "Code block"),
+    ("codeBlock.wrap", "Wrap lines"),
+    ("codeBlock.unwrap", "Do not wrap lines"),
+];
+static COMMON_JA: &[(&str, &str)] = &[
+    ("codeBlock.title", "コードブロック"),
+    ("codeBlock.wrap", "行を折り返す"),
+    ("codeBlock.unwrap", "行を折り返さない"),
+];
+static COMMON_ES: &[(&str, &str)] = &[
+    ("codeBlock.title", "Bloque de código"),
+    ("codeBlock.wrap", "Ajustar líneas"),
+    ("codeBlock.unwrap", "No ajustar líneas"),
+];
+static COMMON_FR: &[(&str, &str)] = &[
+    ("codeBlock.title", "Bloc de code"),
+    ("codeBlock.wrap", "Activer le retour à la ligne"),
+    ("codeBlock.unwrap", "Désactiver le retour à la ligne"),
+];
+static COMMON_DE: &[(&str, &str)] = &[
+    ("codeBlock.title", "Codeblock"),
+    ("codeBlock.wrap", "Zeilen umbrechen"),
+    ("codeBlock.unwrap", "Zeilen nicht umbrechen"),
+];
+static COMMON_RU: &[(&str, &str)] = &[
+    ("codeBlock.title", "Блок кода"),
+    ("codeBlock.wrap", "Переносить строки"),
+    ("codeBlock.unwrap", "Не переносить строки"),
+];
+static COMMON_PT: &[(&str, &str)] = &[
+    ("codeBlock.title", "Bloco de código"),
+    ("codeBlock.wrap", "Quebrar linhas"),
+    ("codeBlock.unwrap", "Não quebrar linhas"),
+];
+
+/// Translate shared common keys needed inside embedded primitive surfaces.
+pub fn common_translate(language: CordisLanguage, key: &str) -> &'static str {
+    let table = match language {
+        CordisLanguage::Zh => COMMON_ZH,
+        CordisLanguage::En => COMMON_EN,
+        CordisLanguage::Ja => COMMON_JA,
+        CordisLanguage::Es => COMMON_ES,
+        CordisLanguage::Fr => COMMON_FR,
+        CordisLanguage::De => COMMON_DE,
+        CordisLanguage::Ru => COMMON_RU,
+        CordisLanguage::Pt => COMMON_PT,
+    };
+    table
+        .iter()
+        .chain(COMMON_EN.iter())
+        .chain(COMMON_ZH.iter())
+        .find_map(|(candidate, value)| (*candidate == key).then_some(*value))
+        .unwrap_or("code block")
+}
