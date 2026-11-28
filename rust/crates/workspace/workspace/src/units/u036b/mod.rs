@@ -3189,6 +3189,21 @@ mod tests {
                     })
                 }),
             )?;
+            let second_fail = self.fail_unarchiving.clone();
+            self.events.unarchiving_event().on(
+                ctx,
+                false,
+                Arc::new(move |_request| {
+                    let fail = second_fail.clone();
+                    Box::pin(async move {
+                        if fail.load(Ordering::SeqCst) {
+                            Err(WorkspaceError::internal("second unarchiving failed"))
+                        } else {
+                            Ok(())
+                        }
+                    })
+                }),
+            )?;
             Ok(())
         }
     }
@@ -3776,7 +3791,9 @@ mod tests {
             assert_eq!(*calls.lock().unwrap(), vec!["stop", "archived"]);
 
             fail_unarchiving.store(true, Ordering::SeqCst);
-            assert!(registry.unarchive_session("s1").await.is_err());
+            let error = registry.unarchive_session("s1").await.unwrap_err();
+            assert!(error.to_string().contains("unarchiving failed"));
+            assert!(error.to_string().contains("second unarchiving failed"));
             assert_eq!(
                 registry
                     .archived_session_ids()
