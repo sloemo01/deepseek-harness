@@ -5,7 +5,8 @@
 //! data plus the verbatim YAML.
 
 /// Verbatim `cordis.patch.yml` of the TypeScript bundle.
-pub const PATCH_YAML: &str = include_str!("../../../../../../../packages/experimental/inspector-profile/cordis.patch.yml");
+pub const PATCH_YAML: &str =
+    include_str!("../../../../../../../packages/experimental/inspector-profile/cordis.patch.yml");
 
 /// One inserted plugin row of the profile.
 #[derive(Debug, Clone, PartialEq, Eq)]

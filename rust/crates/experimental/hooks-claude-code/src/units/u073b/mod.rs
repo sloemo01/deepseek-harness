@@ -98,11 +98,7 @@ pub fn parse_claude_code_config(
     let mut skipped: Vec<SkippedHook> = Vec::new();
     // Accept either `{ hooks: { … } }` (a settings file) or the bare event map.
     let root = as_object(raw);
-    let hooks_map = root.and_then(|root| {
-        root.get("hooks")
-            .and_then(as_object)
-            .or(Some(root))
-    });
+    let hooks_map = root.and_then(|root| root.get("hooks").and_then(as_object).or(Some(root)));
     let Some(hooks_map) = hooks_map else {
         return Ok(ParsedClaudeConfig { config, skipped });
     };
@@ -154,7 +150,8 @@ pub fn parse_claude_code_config(
                     .and_then(Value::as_str)
                     .map(str::to_string)
             };
-            if let Some(diagnostic) = matcher_diagnostic(matcher.as_deref(), MatcherMode::ClaudeCode)
+            if let Some(diagnostic) =
+                matcher_diagnostic(matcher.as_deref(), MatcherMode::ClaudeCode)
             {
                 return Err(ConfigSyntaxError(format!(
                     "{diagnostic} on event {}",

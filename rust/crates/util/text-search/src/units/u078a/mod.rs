@@ -71,9 +71,7 @@ fn word_start(text: &str, index: usize) -> bool {
     }
     let char = text[index..].chars().next().unwrap();
     let previous = text[..index].chars().next_back().unwrap();
-    !is_word_char(previous)
-        || is_unspaced(char)
-        || (char.is_uppercase() && previous.is_lowercase())
+    !is_word_char(previous) || is_unspaced(char) || (char.is_uppercase() && previous.is_lowercase())
 }
 
 fn is_printable_ascii(value: &str) -> bool {
@@ -162,7 +160,11 @@ struct Preparations {
     substring: HashMap<String, String>,
 }
 
-fn prepare_keys(keys: &SearchKeys, reuse: Option<&Preparations>, into: &mut Preparations) -> PreparedKeys {
+fn prepare_keys(
+    keys: &SearchKeys,
+    reuse: Option<&Preparations>,
+    into: &mut Preparations,
+) -> PreparedKeys {
     let mut fuzzy = Vec::new();
     for value in keys.fuzzy.iter().flatten() {
         if value.is_empty() {
@@ -255,7 +257,10 @@ fn subsequence_score(term: &str, target: &str) -> Option<f64> {
         } else {
             run = 0;
         }
-        let byte_index = target_chars[..position].iter().map(|c| c.len_utf8()).sum::<usize>();
+        let byte_index = target_chars[..position]
+            .iter()
+            .map(|c| c.len_utf8())
+            .sum::<usize>();
         if word_start(target, byte_index) {
             char_score *= 2.0;
         }
@@ -438,8 +443,14 @@ mod tests {
     #[test]
     fn blank_query_returns_build_order() {
         let index = index_of(vec![
-            Item { name: "beta", description: "" },
-            Item { name: "alpha", description: "" },
+            Item {
+                name: "beta",
+                description: "",
+            },
+            Item {
+                name: "alpha",
+                description: "",
+            },
         ]);
         assert_eq!(names(index.search("")), vec!["beta", "alpha"]);
         assert_eq!(names(index.search("   ")), vec!["beta", "alpha"]);
@@ -450,13 +461,28 @@ mod tests {
         // `recompactor` contains `compact` contiguously (substring tier) while
         // `compact` itself is a prefix hit; equal tiers keep build order.
         let index = index_of(vec![
-            Item { name: "recompactor", description: "" },
-            Item { name: "compact", description: "" },
+            Item {
+                name: "recompactor",
+                description: "",
+            },
+            Item {
+                name: "compact",
+                description: "",
+            },
         ]);
-        assert_eq!(names(index.search("compact")), vec!["compact", "recompactor"]);
+        assert_eq!(
+            names(index.search("compact")),
+            vec!["compact", "recompactor"]
+        );
         let tied = index_of(vec![
-            Item { name: "recompactor", description: "" },
-            Item { name: "the compact tool", description: "" },
+            Item {
+                name: "recompactor",
+                description: "",
+            },
+            Item {
+                name: "the compact tool",
+                description: "",
+            },
         ]);
         assert_eq!(
             names(tied.search("compact")),
@@ -469,11 +495,20 @@ mod tests {
         // `cpt` finds `compact` as a subsequence; `fab` does not match inside
         // `Refactor build` because no word-start alignment accepts it.
         let index = index_of(vec![
-            Item { name: "compact", description: "" },
-            Item { name: "unrelated", description: "" },
+            Item {
+                name: "compact",
+                description: "",
+            },
+            Item {
+                name: "unrelated",
+                description: "",
+            },
         ]);
         assert_eq!(names(index.search("cpt")), vec!["compact"]);
-        let other = index_of(vec![Item { name: "Refactor build", description: "" }]);
+        let other = index_of(vec![Item {
+            name: "Refactor build",
+            description: "",
+        }]);
         assert!(other.search("fab").is_empty());
     }
 
@@ -489,7 +524,10 @@ mod tests {
 
     #[test]
     fn case_diacritic_and_width_insensitive() {
-        let index = index_of(vec![Item { name: "Café Łódź", description: "" }]);
+        let index = index_of(vec![Item {
+            name: "Café Łódź",
+            description: "",
+        }]);
         assert_eq!(index.search("cafe lodz").len(), 1);
         assert_eq!(index.search("CAFÉ").len(), 1);
     }
@@ -515,10 +553,16 @@ mod tests {
 
     #[test]
     fn update_reuses_and_drops_preparations() {
-        let index = index_of(vec![Item { name: "alpha", description: "" }]);
+        let index = index_of(vec![Item {
+            name: "alpha",
+            description: "",
+        }]);
         assert_eq!(index.search("alpha").len(), 1);
         let updated = index.update(
-            vec![Item { name: "beta", description: "" }],
+            vec![Item {
+                name: "beta",
+                description: "",
+            }],
             |item| SearchKeys {
                 fuzzy: vec![Some(item.name.to_string())],
                 substring: vec![],

@@ -8,7 +8,8 @@
 //! does for YAML.
 
 /// Verbatim `cordis.patch.yml` of the TypeScript bundle.
-pub const PATCH_YAML: &str = include_str!("../../../../../../../packages/experimental/voice-input-bundle/cordis.patch.yml");
+pub const PATCH_YAML: &str =
+    include_str!("../../../../../../../packages/experimental/voice-input-bundle/cordis.patch.yml");
 
 /// A config value: literal JSON, or a `!!js` directive for the bridge.
 #[derive(Debug, Clone, PartialEq, Eq)]

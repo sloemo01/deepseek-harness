@@ -162,5 +162,4 @@ mod tests {
             .collect();
         assert_eq!(collected, (0..70).collect::<Vec<_>>());
     }
-
 }

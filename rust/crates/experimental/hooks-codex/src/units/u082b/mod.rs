@@ -69,11 +69,7 @@ pub fn parse_codex_config(raw: &Value) -> Result<ParsedCodexConfig, ConfigSyntax
     let mut config: CodexHookConfig = HashMap::new();
     let mut skipped: Vec<SkippedHook> = Vec::new();
     let root = as_object(raw);
-    let hooks_map = root.and_then(|root| {
-        root.get("hooks")
-            .and_then(as_object)
-            .or(Some(root))
-    });
+    let hooks_map = root.and_then(|root| root.get("hooks").and_then(as_object).or(Some(root)));
     let Some(hooks_map) = hooks_map else {
         return Ok(ParsedCodexConfig { config, skipped });
     };

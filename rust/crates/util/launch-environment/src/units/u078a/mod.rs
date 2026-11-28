@@ -217,13 +217,11 @@ mod tests {
     fn ssh_detection_reads_only_the_process_layer() {
         let mut values = HashMap::new();
         values.insert("SSH_TTY".to_string(), "/dev/pts/1".to_string());
-        let snapshot = create_launch_environment_snapshot(vec![
-            LaunchEnvironmentLayerInput {
-                source: LaunchEnvironmentSource::ProjectEnv,
-                path: Some("/proj/.env".into()),
-                values,
-            },
-        ]);
+        let snapshot = create_launch_environment_snapshot(vec![LaunchEnvironmentLayerInput {
+            source: LaunchEnvironmentSource::ProjectEnv,
+            path: Some("/proj/.env".into()),
+            values,
+        }]);
         assert!(!launched_through_ssh(&snapshot));
 
         let snapshot = create_launch_environment_snapshot(vec![layer(

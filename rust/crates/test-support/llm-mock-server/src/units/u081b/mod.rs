@@ -266,8 +266,12 @@ fn resolve_options(options: MockLlmServerOptions) -> Result<Resolved, String> {
             .unwrap_or(0);
         nanos ^ (std::process::id() << 8)
     });
-    let success_text = options.success_text.unwrap_or_else(|| DEFAULT_SUCCESS_TEXT.into());
-    let partial_text = options.partial_text.unwrap_or_else(|| DEFAULT_PARTIAL_TEXT.into());
+    let success_text = options
+        .success_text
+        .unwrap_or_else(|| DEFAULT_SUCCESS_TEXT.into());
+    let partial_text = options
+        .partial_text
+        .unwrap_or_else(|| DEFAULT_PARTIAL_TEXT.into());
     let reasoning_text = options
         .reasoning_text
         .unwrap_or_else(|| DEFAULT_REASONING_TEXT.into());
@@ -333,7 +337,9 @@ fn resolve_options(options: MockLlmServerOptions) -> Result<Resolved, String> {
         }
     }
     if random_weights.is_empty() {
-        return Err("llm-mock-server: randomWeights must contain at least one positive weight".into());
+        return Err(
+            "llm-mock-server: randomWeights must contain at least one positive weight".into(),
+        );
     }
 
     Ok(Resolved {
@@ -471,10 +477,7 @@ impl MockLlmServer {
 }
 
 fn sse_frame(payload: &serde_json::Value) -> String {
-    let event_type = payload
-        .get("type")
-        .and_then(|t| t.as_str())
-        .unwrap_or("");
+    let event_type = payload.get("type").and_then(|t| t.as_str()).unwrap_or("");
     format!("event: {event_type}\ndata: {payload}\n\n")
 }
 
@@ -950,9 +953,7 @@ async fn handle_method_not_allowed() -> Response {
 /// accepted request. Only a `POST` path ending in `/v1/messages` consumes the
 /// script; invalid routes, methods, API keys, and JSON receive ordinary 4xx
 /// responses. Closing the handle terminates stalled connections.
-pub async fn start_mock_llm_server(
-    options: MockLlmServerOptions,
-) -> Result<MockLlmServer, String> {
+pub async fn start_mock_llm_server(options: MockLlmServerOptions) -> Result<MockLlmServer, String> {
     let resolved = resolve_options(options)?;
     let random_seed = resolved.random_seed;
     let state = Arc::new(ServerState {
@@ -1045,10 +1046,7 @@ mod tests {
         let requests = server.requests();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].behavior, "success");
-        assert_eq!(
-            requests[0].outcome,
-            Some(MockLlmRequestOutcome::Completed)
-        );
+        assert_eq!(requests[0].outcome, Some(MockLlmRequestOutcome::Completed));
         assert!(requests[0].chunks_sent > 0);
         server.close().await;
     }

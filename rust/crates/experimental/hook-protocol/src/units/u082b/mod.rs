@@ -129,7 +129,8 @@ pub mod types {
         /// A warning surfaced to the user.
         pub system_message: Option<String>,
         /// A tool-input rewrite a hook requested. PARSED but NOT honored.
-        pub updated_input: Option<dsh_prelude::serde_json::Map<String, dsh_prelude::serde_json::Value>>,
+        pub updated_input:
+            Option<dsh_prelude::serde_json::Map<String, dsh_prelude::serde_json::Value>>,
     }
 }
 
@@ -219,14 +220,16 @@ pub mod matcher {
         groups
             .unwrap_or(&[])
             .iter()
-            .filter(|group| !group.hooks.is_empty() && matches_matcher(group.matcher.as_deref(), query, mode))
+            .filter(|group| {
+                !group.hooks.is_empty() && matches_matcher(group.matcher.as_deref(), query, mode)
+            })
             .collect()
     }
 
     #[cfg(test)]
     mod tests {
-        use super::*;
         use super::super::types::MatcherMode;
+        use super::*;
 
         #[test]
         fn match_all_sentinels() {
@@ -238,18 +241,46 @@ pub mod matcher {
 
         #[test]
         fn claude_literal_pipe_alternation() {
-            assert!(matches_matcher(Some("Write|Edit"), "Write", MatcherMode::ClaudeCode));
-            assert!(matches_matcher(Some("Write|Edit"), "Edit", MatcherMode::ClaudeCode));
-            assert!(!matches_matcher(Some("Write|Edit"), "WriteFile", MatcherMode::ClaudeCode));
+            assert!(matches_matcher(
+                Some("Write|Edit"),
+                "Write",
+                MatcherMode::ClaudeCode
+            ));
+            assert!(matches_matcher(
+                Some("Write|Edit"),
+                "Edit",
+                MatcherMode::ClaudeCode
+            ));
+            assert!(!matches_matcher(
+                Some("Write|Edit"),
+                "WriteFile",
+                MatcherMode::ClaudeCode
+            ));
             // In codex mode the same pattern is a regex: pipe alternation matches unanchored.
-            assert!(matches_matcher(Some("Write|Edit"), "WriteFile", MatcherMode::Codex));
+            assert!(matches_matcher(
+                Some("Write|Edit"),
+                "WriteFile",
+                MatcherMode::Codex
+            ));
         }
 
         #[test]
         fn regex_patterns_are_unanchored() {
-            assert!(matches_matcher(Some("^Write.*"), "WriteFile", MatcherMode::ClaudeCode));
-            assert!(matches_matcher(Some("tool"), "some_tool_name", MatcherMode::Codex));
-            assert!(!matches_matcher(Some("^tool$"), "some_tool_name", MatcherMode::Codex));
+            assert!(matches_matcher(
+                Some("^Write.*"),
+                "WriteFile",
+                MatcherMode::ClaudeCode
+            ));
+            assert!(matches_matcher(
+                Some("tool"),
+                "some_tool_name",
+                MatcherMode::Codex
+            ));
+            assert!(!matches_matcher(
+                Some("^tool$"),
+                "some_tool_name",
+                MatcherMode::Codex
+            ));
         }
 
         #[test]
@@ -328,7 +359,9 @@ pub mod codec {
         }
 
         if exit_code == Some(0) && trimmed_out.starts_with('{') {
-            if let Ok(Value::Object(parsed)) = dsh_prelude::serde_json::from_str::<Value>(&trimmed_out) {
+            if let Ok(Value::Object(parsed)) =
+                dsh_prelude::serde_json::from_str::<Value>(&trimmed_out)
+            {
                 apply_structured(&mut output, &parsed, expected_event_name);
             }
         }
@@ -519,7 +552,12 @@ pub mod merge {
             if r > max_rank {
                 max_rank = r;
             }
-            if (r == 3 || r == 2) && out.reason.as_deref().is_some_and(|reason| !reason.is_empty()) {
+            if (r == 3 || r == 2)
+                && out
+                    .reason
+                    .as_deref()
+                    .is_some_and(|reason| !reason.is_empty())
+            {
                 reasons_by_rank
                     .entry(r)
                     .or_default()
@@ -560,8 +598,8 @@ pub mod merge {
 
     #[cfg(test)]
     mod tests {
-        use super::*;
         use super::super::types::HookDecision;
+        use super::*;
 
         fn output(decision: Option<HookDecision>, reason: Option<&str>) -> HookOutput {
             HookOutput {
@@ -631,7 +669,7 @@ pub mod events {
     //! append; this module derives exactly the payload fields the TypeScript
     //! `appendHookInvoked`/`appendHookResult` write.
 
-    use dsh_prelude::serde_json::{json, Value};
+    use dsh_prelude::serde_json::{Value, json};
 
     use super::types::HookOutput;
 
@@ -705,10 +743,15 @@ pub mod events {
     /// absent process exit stays omitted.
     pub fn hook_result_event(record: &HookResultRecord) -> Value {
         let output = &record.output;
-        let decision = output
-            .decision
-            .map(|d| d.as_str())
-            .unwrap_or(if output.continue_ == Some(false) { "stop" } else { "pass" });
+        let decision =
+            output
+                .decision
+                .map(|d| d.as_str())
+                .unwrap_or(if output.continue_ == Some(false) {
+                    "stop"
+                } else {
+                    "pass"
+                });
         let mut payload = json!({
             "turn": record.turn,
             "point": record.point,
@@ -727,8 +770,8 @@ pub mod events {
 
     #[cfg(test)]
     mod tests {
-        use super::*;
         use super::super::types::HookDecision;
+        use super::*;
 
         #[test]
         fn summarize_trims_caps_and_omits() {
@@ -828,7 +871,10 @@ pub mod detached {
         /// the caller's job; the tracker holds the chain for quiescence only.
         pub fn track(&self, run: impl std::future::Future<Output = ()> + Send + 'static) {
             let handle = dsh_prelude::tokio::spawn(run);
-            self.inflight.lock().expect("inflight poisoned").push(handle);
+            self.inflight
+                .lock()
+                .expect("inflight poisoned")
+                .push(handle);
         }
 
         /// Cancel the token, then resolve once every tracked chain has
@@ -982,7 +1028,7 @@ pub mod runner {
 }
 
 pub use codec::parse_hook_output;
-pub use detached::{create_detached_runs, DetachedRuns};
+pub use detached::{DetachedRuns, create_detached_runs};
 pub use errors::{HOOK_BLOCKED, HOOK_DENIED, HOOK_ERROR_NAME};
 pub use events::{
     DEFAULT_STDERR_SUMMARY_MAX_CHARS, HookInvocation, HookResultRecord, hook_invoked_event,

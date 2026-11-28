@@ -32,7 +32,10 @@ pub struct DshPackageManifest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dependencies: Option<HashMap<String, String>>,
     /// Packages that may be absent when installation or platform checks skip them.
-    #[serde(skip_serializing_if = "Option::is_none", rename = "optionalDependencies")]
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        rename = "optionalDependencies"
+    )]
     pub optional_dependencies: Option<HashMap<String, String>>,
     /// Compatible versions of packages supplied by the consuming project.
     #[serde(skip_serializing_if = "Option::is_none", rename = "peerDependencies")]

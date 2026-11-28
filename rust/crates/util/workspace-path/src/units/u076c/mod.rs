@@ -42,7 +42,8 @@ pub fn resolve_workspace_path(cwd: Option<&str>, path: &str) -> String {
         let trimmed = relative.trim_start_matches(['/', '\\']);
         let stripped = trimmed.strip_prefix('.').unwrap_or(trimmed);
         // Drop leading `./` or `.`+separator segments, mirroring /^(?:\.?[/\\])+/
-        if stripped.len() != trimmed.len() && (stripped.starts_with('/') || stripped.starts_with('\\'))
+        if stripped.len() != trimmed.len()
+            && (stripped.starts_with('/') || stripped.starts_with('\\'))
         {
             relative = stripped;
             continue;
@@ -137,7 +138,9 @@ pub fn relativize_to_cwd(text: &str, cwd: Option<&str>) -> String {
 /// Address a decoded absolute file path through the authenticated file route.
 /// Returns `None` for unsupported transports and non-absolute paths.
 pub fn file_media_url(base: &str, path: &str) -> Option<String> {
-    let supported_base = base.starts_with("http:") || base.starts_with("https:") || base.starts_with("dsh-app://app/");
+    let supported_base = base.starts_with("http:")
+        || base.starts_with("https:")
+        || base.starts_with("dsh-app://app/");
     if !supported_base
         || !is_absolute_workspace_path(path)
         || path.starts_with("//")
@@ -156,9 +159,7 @@ pub fn file_media_url(base: &str, path: &str) -> Option<String> {
 fn join_url(base: &str, path: &str) -> String {
     let base = base.strip_suffix('#').unwrap_or(base);
     // Strip query/fragment from base, then resolve relative to its directory.
-    let end = base
-        .find(['?', '#'])
-        .unwrap_or(base.len());
+    let end = base.find(['?', '#']).unwrap_or(base.len());
     let trimmed = &base[..end];
     let slash = trimmed.rfind('/').map(|i| i + 1).unwrap_or(0);
     format!("{}{path}", &trimmed[..slash])
@@ -194,7 +195,8 @@ const FILE_ADDRESS_PREFIX: &str = "dsh-resource://file/";
 /// Percent-encode one segment the way `encodeURIComponent` does: everything
 /// except unreserved ASCII characters is UTF-8 percent-encoded.
 fn encode_uri_component(segment: &str) -> String {
-    const UNRESERVED: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()";
+    const UNRESERVED: &[u8] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()";
     let mut out = String::new();
     for byte in segment.as_bytes() {
         if UNRESERVED.contains(byte) {
@@ -213,7 +215,10 @@ fn encode_segment(segment: &str) -> String {
 
 /// Encode a `/`-separated path segment by segment.
 fn encode_path(path: &str) -> String {
-    path.split('/').map(encode_segment).collect::<Vec<_>>().join("/")
+    path.split('/')
+        .map(encode_segment)
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 /// Percent-decode one segment; returns `None` on a malformed escape or invalid
@@ -358,8 +363,14 @@ mod tests {
 
     #[test]
     fn resolves_workspace_relative_paths() {
-        assert_eq!(resolve_workspace_path(Some("/ws"), "src/a.ts"), "/ws/src/a.ts");
-        assert_eq!(resolve_workspace_path(Some("/ws/"), "./src/a.ts"), "/ws/src/a.ts");
+        assert_eq!(
+            resolve_workspace_path(Some("/ws"), "src/a.ts"),
+            "/ws/src/a.ts"
+        );
+        assert_eq!(
+            resolve_workspace_path(Some("/ws/"), "./src/a.ts"),
+            "/ws/src/a.ts"
+        );
         assert_eq!(resolve_workspace_path(None, "src/a.ts"), "src/a.ts");
         assert_eq!(resolve_workspace_path(Some("/ws"), "/abs/x"), "/abs/x");
         assert_eq!(
@@ -433,10 +444,7 @@ mod tests {
         assert_eq!(parse_file_address("https://x"), None);
         assert_eq!(parse_file_address("dsh-resource://file/session//"), None);
         // Malformed percent escape is no address.
-        assert_eq!(
-            parse_file_address("dsh-resource://file/absolute/%zz"),
-            None
-        );
+        assert_eq!(parse_file_address("dsh-resource://file/absolute/%zz"), None);
     }
 
     #[test]

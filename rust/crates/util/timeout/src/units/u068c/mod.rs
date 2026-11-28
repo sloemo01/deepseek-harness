@@ -234,7 +234,12 @@ impl IdleWatchdog {
     where
         F: std::future::Future<Output = T>,
     {
-        if *self.state.disposed.lock().expect("watchdog disposed poisoned") {
+        if *self
+            .state
+            .disposed
+            .lock()
+            .expect("watchdog disposed poisoned")
+        {
             panic!("idleWatchdog is disposed");
         }
         {
@@ -249,7 +254,13 @@ impl IdleWatchdog {
             output = work => Ok(output),
             () = self.token.cancelled() => Err(self.state.reason.clone()),
         };
-        if let Some(timer) = self.state.timer.lock().expect("watchdog timer poisoned").take() {
+        if let Some(timer) = self
+            .state
+            .timer
+            .lock()
+            .expect("watchdog timer poisoned")
+            .take()
+        {
             timer.abort();
         }
         *self.state.outstanding.lock().expect("outstanding poisoned") = false;
@@ -259,7 +270,12 @@ impl IdleWatchdog {
     /// Rearm an outstanding demand after transport activity that yields no
     /// value; otherwise a no-op.
     pub fn pulse(&self) {
-        if *self.state.disposed.lock().expect("watchdog disposed poisoned") {
+        if *self
+            .state
+            .disposed
+            .lock()
+            .expect("watchdog disposed poisoned")
+        {
             return;
         }
         if !*self.state.outstanding.lock().expect("outstanding poisoned") {
@@ -270,12 +286,22 @@ impl IdleWatchdog {
 
     /// Clear an armed timer; safe to call once at the owning stream's exit.
     pub fn dispose(&self) {
-        let mut disposed = self.state.disposed.lock().expect("watchdog disposed poisoned");
+        let mut disposed = self
+            .state
+            .disposed
+            .lock()
+            .expect("watchdog disposed poisoned");
         if *disposed {
             return;
         }
         *disposed = true;
-        if let Some(timer) = self.state.timer.lock().expect("watchdog timer poisoned").take() {
+        if let Some(timer) = self
+            .state
+            .timer
+            .lock()
+            .expect("watchdog timer poisoned")
+            .take()
+        {
             timer.abort();
         }
     }

@@ -59,7 +59,10 @@ fn write_exclusive(path: &Path, content: &[u8], mode: u32) -> io::Result<()> {
 
 #[cfg(not(unix))]
 fn write_exclusive(path: &Path, content: &[u8], _mode: u32) -> io::Result<()> {
-    let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
     use io::Write;
     file.write_all(content)
 }
@@ -184,7 +187,7 @@ fn sync_rename_atomic_temp(temp: &Path, filename: &Path) -> io::Result<()> {
                     match fs::rename(temp, filename) {
                         Ok(()) => return Ok(()),
                         Err(retry_error) if retries + 1 >= WINDOWS_RENAME_RETRY_LIMIT => {
-                            return Err(retry_error)
+                            return Err(retry_error);
                         }
                         Err(_) => {}
                     }
@@ -199,7 +202,10 @@ fn sync_rename_atomic_temp(temp: &Path, filename: &Path) -> io::Result<()> {
 /// finds no such process.
 fn holder_exited(record: &str) -> bool {
     // Any other content is being written or was cut short, which proves nothing.
-    if !record.ends_with('\n') || !record[..record.len() - 1].chars().all(|c| c.is_ascii_digit())
+    if !record.ends_with('\n')
+        || !record[..record.len() - 1]
+            .chars()
+            .all(|c| c.is_ascii_digit())
         || record.len() == 1
     {
         return false;
@@ -216,7 +222,9 @@ fn holder_exited(record: &str) -> bool {
     if pid == std::process::id() as u64 {
         return false;
     }
-    process_exists(pid as u32).map(|exists| !exists).unwrap_or(false)
+    process_exists(pid as u32)
+        .map(|exists| !exists)
+        .unwrap_or(false)
 }
 
 /// Probe whether a process exists, mirroring `process.kill(pid, 0)` semantics:
@@ -269,7 +277,11 @@ fn take_over_exited_lock(lock_path: &Path) -> io::Result<bool> {
         lock_path.display(),
         sha256_hex_prefix(&record, 16)
     ));
-    match write_exclusive(&claim, format!("{}\n", std::process::id()).as_bytes(), 0o600) {
+    match write_exclusive(
+        &claim,
+        format!("{}\n", std::process::id()).as_bytes(),
+        0o600,
+    ) {
         Ok(()) => {}
         Err(error) => {
             // Another contender owns the claim for this record, or Windows still
@@ -466,7 +478,12 @@ fn sha256(data: &[u8]) -> [u8; 32] {
     for chunk in message.chunks_exact(64) {
         let mut w = [0u32; 64];
         for i in 0..16 {
-            w[i] = u32::from_be_bytes([chunk[i * 4], chunk[i * 4 + 1], chunk[i * 4 + 2], chunk[i * 4 + 3]]);
+            w[i] = u32::from_be_bytes([
+                chunk[i * 4],
+                chunk[i * 4 + 1],
+                chunk[i * 4 + 2],
+                chunk[i * 4 + 3],
+            ]);
         }
         for i in 16..64 {
             let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
@@ -574,12 +591,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("dsh-aw-lock-{}", random_suffix()));
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("state.json");
-        let result: Result<usize, _> = with_file_lock(
-            &file,
-            async { 42usize },
-            FileLockOptions::default(),
-        )
-        .await;
+        let result: Result<usize, _> =
+            with_file_lock(&file, async { 42usize }, FileLockOptions::default()).await;
         assert_eq!(result.unwrap(), 42);
         assert!(!PathBuf::from(format!("{}.lock", file.display())).exists());
         let _ = fs::remove_dir_all(&dir);

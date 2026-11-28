@@ -7,7 +7,8 @@
 
 /// Verbatim `cordis.patch.yml` of the TypeScript bundle, kept so the boot
 /// layer's YAML expansion path can consume byte-identical input.
-pub const PATCH_YAML: &str = include_str!("../../../../../../../packages/experimental/ralph-bundle/cordis.patch.yml");
+pub const PATCH_YAML: &str =
+    include_str!("../../../../../../../packages/experimental/ralph-bundle/cordis.patch.yml");
 
 /// One plugin entry of the bundle composition, in insertion order.
 #[derive(Debug, Clone, PartialEq, Eq)]
