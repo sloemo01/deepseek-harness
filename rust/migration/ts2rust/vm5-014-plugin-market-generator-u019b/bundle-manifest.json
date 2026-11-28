@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-014-plugin-market-generator-u019b",
+  "file_count": 9,
+  "files": [
+    "apps/plugin-market-generator/src/bin.ts",
+    "apps/plugin-market-generator/src/cli.ts",
+    "apps/plugin-market-generator/src/fetchers.ts",
+    "apps/plugin-market-generator/src/files.ts",
+    "apps/plugin-market-generator/src/generate.ts",
+    "apps/plugin-market-generator/src/metadata.ts",
+    "apps/plugin-market-generator/src/metrics.ts",
+    "apps/plugin-market-generator/src/packages.ts",
+    "apps/plugin-market-generator/src/sources.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
