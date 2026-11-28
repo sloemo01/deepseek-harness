@@ -1,0 +1,1873 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:43:27.085Z",
+  "fileCount": 5,
+  "files": [
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-fold.ts",
+      "bytes": 25063,
+      "lines": 701,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-llm/message",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "extractTextContent",
+                "local": "extractTextContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEventLike",
+                "local": "SessionEventLike"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-attachment",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ImageAttachmentRef",
+                "local": "ImageAttachmentRef"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AssistantMessage",
+                "local": "AssistantMessage"
+              },
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              },
+              {
+                "imported": "StreamChunk",
+                "local": "StreamChunk"
+              },
+              {
+                "imported": "UserMessage",
+                "local": "UserMessage"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm/assistant-stream",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assistantStreamFirstTokenTime",
+                "local": "assistantStreamFirstTokenTime"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tool-executor-ptc/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./stats-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "StatsCall",
+                "local": "StatsCall"
+              },
+              {
+                "imported": "StatsStepMetrics",
+                "local": "StatsStepMetrics"
+              },
+              {
+                "imported": "StatsStepState",
+                "local": "StatsStepState"
+              },
+              {
+                "imported": "StatsToolCount",
+                "local": "StatsToolCount"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./stats-usage.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "cacheHitRate",
+                "local": "cacheHitRate"
+              },
+              {
+                "imported": "cacheReadTokens",
+                "local": "cacheReadTokens"
+              },
+              {
+                "imported": "cacheWriteTokens",
+                "local": "cacheWriteTokens"
+              },
+              {
+                "imported": "contextTokens",
+                "local": "contextTokens"
+              },
+              {
+                "imported": "isNumber",
+                "local": "isNumber"
+              },
+              {
+                "imported": "outputTokens",
+                "local": "outputTokens"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "isCodeMode",
+        "triggerSenderOf",
+        "newState",
+        "promptOf",
+        "foldEvent",
+        "toolSpanUnion",
+        "stepMetrics",
+        "fallbackState"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TEXT_LIMIT = 16_000",
+          "variables": [
+            {
+              "name": "TEXT_LIMIT",
+              "type": null,
+              "initializer": "16_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const STEP_TEXT_BUDGET = 48_000",
+          "variables": [
+            {
+              "name": "STEP_TEXT_BUDGET",
+              "type": null,
+              "initializer": "48_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EDIT_TEXT_LIMIT = 8_000",
+          "variables": [
+            {
+              "name": "EDIT_TEXT_LIMIT",
+              "type": null,
+              "initializer": "8_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ARGS_LIMIT = 2_000",
+          "variables": [
+            {
+              "name": "ARGS_LIMIT",
+              "type": null,
+              "initializer": "2_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const CALL_LIMIT = 12",
+          "variables": [
+            {
+              "name": "CALL_LIMIT",
+              "type": null,
+              "initializer": "12"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "clip",
+          "exported": false,
+          "modifiers": [],
+          "text": "function clip(text: string | null | undefined, max: number): string | null {\n  if (typeof text !== 'string') return null\n  const value = text.trim().replace(/\\s+/g, ' ')\n  if (value === '') return null\n  return value.length <= max ? value : `${value.slice(0, max - 1)}…`\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string | null | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  if (typeof text !== 'string') return null\n  const value = text.trim().replace(/\\s+/g, ' ')\n  if (value === '') return null\n  return value.length <= max ? value : `${value.slice(0, max - 1)}…`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "shortPath",
+          "exported": false,
+          "modifiers": [],
+          "text": "function shortPath(value: string | null): string | null {\n  if (value === null || value === '') return null\n  const parts = value.split(/[\\\\/]/).filter(part => part !== '')\n  return parts.length <= 2 ? value : parts.slice(-2).join('/')\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  if (value === null || value === '') return null\n  const parts = value.split(/[\\\\/]/).filter(part => part !== '')\n  return parts.length <= 2 ? value : parts.slice(-2).join('/')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "argumentsOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function argumentsOf(raw: unknown): Record<string, unknown> | null {\n  if (raw !== null && typeof raw === 'object' && !Array.isArray(raw)) {\n    return raw as Record<string, unknown>\n  }\n  if (typeof raw !== 'string' || raw === '') return null\n  try {\n    const parsed: unknown = JSON.parse(raw)\n    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)\n      ? parsed as Record<string, unknown>\n      : null\n  } catch {\n    // The model produced arguments this build cannot parse; the cell shows no hint.\n    return null\n  }\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, unknown> | null",
+          "body": "{\n  if (raw !== null && typeof raw === 'object' && !Array.isArray(raw)) {\n    return raw as Record<string, unknown>\n  }\n  if (typeof raw !== 'string' || raw === '') return null\n  try {\n    const parsed: unknown = JSON.parse(raw)\n    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)\n      ? parsed as Record<string, unknown>\n      : null\n  } catch {\n    // The model produced arguments this build cannot parse; the cell shows no hint.\n    return null\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "rawArgs",
+          "exported": false,
+          "modifiers": [],
+          "text": "function rawArgs(raw: unknown): string | null {\n  if (typeof raw === 'string') return boundedText(raw, ARGS_LIMIT).text\n  if (raw === null || raw === undefined) return null\n  try {\n    return boundedText(JSON.stringify(raw), ARGS_LIMIT).text\n  } catch {\n    // A non-serializable argument value has no raw form to show.\n    return null\n  }\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  if (typeof raw === 'string') return boundedText(raw, ARGS_LIMIT).text\n  if (raw === null || raw === undefined) return null\n  try {\n    return boundedText(JSON.stringify(raw), ARGS_LIMIT).text\n  } catch {\n    // A non-serializable argument value has no raw form to show.\n    return null\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "boundedText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function boundedText(text: string, limit: number): { text: string | null; truncated: boolean } {\n  if (text === '') return { text: null, truncated: false }\n  if (text.length <= limit) return { text, truncated: false }\n  return { text: text.slice(0, limit), truncated: true }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ text: string | null; truncated: boolean }",
+          "body": "{\n  if (text === '') return { text: null, truncated: false }\n  if (text.length <= limit) return { text, truncated: false }\n  return { text: text.slice(0, limit), truncated: true }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "countLines",
+          "exported": false,
+          "modifiers": [],
+          "text": "function countLines(text: string): number {\n  if (text === '') return 0\n  let lines = 1\n  for (let index = 0; index < text.length; index += 1) {\n    if (text.charCodeAt(index) === 10) lines += 1\n  }\n  return text.charCodeAt(text.length - 1) === 10 ? lines - 1 : lines\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  if (text === '') return 0\n  let lines = 1\n  for (let index = 0; index < text.length; index += 1) {\n    if (text.charCodeAt(index) === 10) lines += 1\n  }\n  return text.charCodeAt(text.length - 1) === 10 ? lines - 1 : lines\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ownValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function ownValue<T>(record: Readonly<Record<string, T>> | null, key: string): T | undefined {\n  return record !== null && Object.hasOwn(record, key) ? record[key] : undefined\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Readonly<Record<string, T>> | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "T | undefined",
+          "body": "{\n  return record !== null && Object.hasOwn(record, key) ? record[key] : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cell",
+          "exported": false,
+          "modifiers": [],
+          "text": "function cell(values: Uint16Array, index: number): number {\n  return values[index] as number\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "Uint16Array",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return values[index] as number\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lcsLength",
+          "exported": false,
+          "modifiers": [],
+          "text": "function lcsLength(left: readonly string[], right: readonly string[]): number {\n  const width = right.length + 1\n  let previous = new Uint16Array(width)\n  let current = new Uint16Array(width)\n  for (let row = 1; row <= left.length; row += 1) {\n    for (let column = 1; column <= right.length; column += 1) {\n      const up = cell(previous, column)\n      const leftCell = cell(current, column - 1)\n      current[column] = left[row - 1] === right[column - 1]\n        ? cell(previous, column - 1) + 1\n        : Math.max(up, leftCell)\n    }\n    const swap = previous\n    previous = current\n    current = swap\n    current.fill(0)\n  }\n  return cell(previous, right.length)\n}",
+          "params": [
+            {
+              "name": "left",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "right",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const width = right.length + 1\n  let previous = new Uint16Array(width)\n  let current = new Uint16Array(width)\n  for (let row = 1; row <= left.length; row += 1) {\n    for (let column = 1; column <= right.length; column += 1) {\n      const up = cell(previous, column)\n      const leftCell = cell(current, column - 1)\n      current[column] = left[row - 1] === right[column - 1]\n        ? cell(previous, column - 1) + 1\n        : Math.max(up, leftCell)\n    }\n    const swap = previous\n    previous = current\n    current = swap\n    current.fill(0)\n  }\n  return cell(previous, right.length)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "diffLines",
+          "exported": false,
+          "modifiers": [],
+          "text": "function diffLines(before: string, after: string): { added: number; removed: number } {\n  const left = before === '' ? [] : before.split('\\n')\n  const right = after === '' ? [] : after.split('\\n')\n  if (left.length === 0) return { added: right.length, removed: 0 }\n  if (right.length === 0) return { added: 0, removed: left.length }\n  if (left.length > 400 || right.length > 400) {\n    return {\n      added: Math.max(0, right.length - left.length),\n      removed: Math.max(0, left.length - right.length),\n    }\n  }\n  const common = lcsLength(left, right)\n  return { added: right.length - common, removed: left.length - common }\n}",
+          "params": [
+            {
+              "name": "before",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "after",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ added: number; removed: number }",
+          "body": "{\n  const left = before === '' ? [] : before.split('\\n')\n  const right = after === '' ? [] : after.split('\\n')\n  if (left.length === 0) return { added: right.length, removed: 0 }\n  if (right.length === 0) return { added: 0, removed: left.length }\n  if (left.length > 400 || right.length > 400) {\n    return {\n      added: Math.max(0, right.length - left.length),\n      removed: Math.max(0, left.length - right.length),\n    }\n  }\n  const common = lcsLength(left, right)\n  return { added: right.length - common, removed: left.length - common }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "editDelta",
+          "exported": false,
+          "modifiers": [],
+          "text": "function editDelta(\n  name: string,\n  raw: unknown,\n): { added: number; removed: number; before: string | null; after: string | null } | null {\n  if (name !== 'edit' && name !== 'write' && name !== 'apply_patch') return null\n  const args = argumentsOf(raw)\n  if (args === null) return null\n  const pick = (...keys: string[]): string | null => {\n    for (const key of keys) {\n      const value = args[key]\n      if (typeof value === 'string') return value\n    }\n    return null\n  }\n  if (name === 'write') {\n    const content = pick('content', 'text', 'file_text')\n    if (content === null) return null\n    return {\n      added: countLines(content),\n      removed: 0,\n      before: null,\n      after: boundedText(content, EDIT_TEXT_LIMIT).text,\n    }\n  }\n  const beforeText = pick('old_string', 'old_str', 'old')\n  const afterText = pick('new_string', 'new_str', 'new')\n  if (beforeText === null && afterText === null) return null\n  const counts = diffLines(beforeText ?? '', afterText ?? '')\n  return {\n    ...counts,\n    before: boundedText(beforeText ?? '', EDIT_TEXT_LIMIT).text,\n    after: boundedText(afterText ?? '', EDIT_TEXT_LIMIT).text,\n  }\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "raw",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ added: number; removed: number; before: string | null; after: string | null } | null",
+          "body": "{\n  if (name !== 'edit' && name !== 'write' && name !== 'apply_patch') return null\n  const args = argumentsOf(raw)\n  if (args === null) return null\n  const pick = (...keys: string[]): string | null => {\n    for (const key of keys) {\n      const value = args[key]\n      if (typeof value === 'string') return value\n    }\n    return null\n  }\n  if (name === 'write') {\n    const content = pick('content', 'text', 'file_text')\n    if (content === null) return null\n    return {\n      added: countLines(content),\n      removed: 0,\n      before: null,\n      after: boundedText(content, EDIT_TEXT_LIMIT).text,\n    }\n  }\n  const beforeText = pick('old_string', 'old_str', 'old')\n  const afterText = pick('new_string', 'new_str', 'new')\n  if (beforeText === null && afterText === null) return null\n  const counts = diffLines(beforeText ?? '', afterText ?? '')\n  return {\n    ...counts,\n    before: boundedText(beforeText ?? '', EDIT_TEXT_LIMIT).text,\n    after: boundedText(afterText ?? '', EDIT_TEXT_LIMIT).text,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "toolHint",
+          "exported": false,
+          "modifiers": [],
+          "text": "function toolHint(name: string, raw: unknown): string | null {\n  const args = argumentsOf(raw)\n  if (args === null) return null\n  const pick = (...keys: string[]): string | null => {\n    for (const key of keys) {\n      const value = args[key]\n      if (typeof value === 'string' && value.trim() !== '') return value.trim()\n    }\n    return null\n  }\n  switch (name) {\n    case 'read':\n    case 'write':\n    case 'edit':\n      return clip(shortPath(pick('file_path', 'path', 'file')), 34)\n    case 'grep':\n    case 'glob': {\n      const pattern = pick('pattern')\n      if (pattern === null) return null\n      const include = pick('include')\n      return clip(include === null ? pattern : `${pattern} (${include})`, 34)\n    }\n    case 'pwsh':\n    case 'shell':\n    case 'bash': {\n      const description = pick('description') ?? pick('command') ?? ''\n      return clip(description.split('\\n')[0], 30)\n    }\n    case 'web_fetch': {\n      const url = pick('url')\n      return url === null ? null : clip(url.replace(/^https?:\\/\\//, ''), 34)\n    }\n    case 'web_search':\n      return clip(pick('query'), 30)\n    case 'run_code':\n    case 'RunCode':\n    case 'runCode':\n      return clip(pick('description'), 34)\n    default:\n      return clip(pick('description', 'query', 'path', 'file_path', 'provider', 'method', 'name'), 30)\n  }\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "raw",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  const args = argumentsOf(raw)\n  if (args === null) return null\n  const pick = (...keys: string[]): string | null => {\n    for (const key of keys) {\n      const value = args[key]\n      if (typeof value === 'string' && value.trim() !== '') return value.trim()\n    }\n    return null\n  }\n  switch (name) {\n    case 'read':\n    case 'write':\n    case 'edit':\n      return clip(shortPath(pick('file_path', 'path', 'file')), 34)\n    case 'grep':\n    case 'glob': {\n      const pattern = pick('pattern')\n      if (pattern === null) return null\n      const include = pick('include')\n      return clip(include === null ? pattern : `${pattern} (${include})`, 34)\n    }\n    case 'pwsh':\n    case 'shell':\n    case 'bash': {\n      const description = pick('description') ?? pick('command') ?? ''\n      return clip(description.split('\\n')[0], 30)\n    }\n    case 'web_fetch': {\n      const url = pick('url')\n      return url === null ? null : clip(url.replace(/^https?:\\/\\//, ''), 34)\n    }\n    case 'web_search':\n      return clip(pick('query'), 30)\n    case 'run_code':\n    case 'RunCode':\n    case 'runCode':\n      return clip(pick('description'), 34)\n    default:\n      return clip(pick('description', 'query', 'path', 'file_path', 'provider', 'method', 'name'), 30)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isCodeMode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isCodeMode(name: string | null): boolean {\n  return name !== null && /^run_?code$/i.test(name)\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return name !== null && /^run_?code$/i.test(name)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "callArguments",
+          "exported": false,
+          "modifiers": [],
+          "text": "function callArguments(\n  name: string,\n  raw: unknown,\n): Pick<StatsCall, 'hint' | 'added' | 'removed' | 'before' | 'after' | 'args'> {\n  const delta = editDelta(name, raw)\n  return {\n    hint: toolHint(name, raw),\n    added: delta === null ? null : delta.added,\n    removed: delta === null ? null : delta.removed,\n    before: delta === null ? null : delta.before,\n    after: delta === null ? null : delta.after,\n    args: rawArgs(raw),\n  }\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "raw",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Pick<StatsCall, 'hint' | 'added' | 'removed' | 'before' | 'after' | 'args'>",
+          "body": "{\n  const delta = editDelta(name, raw)\n  return {\n    hint: toolHint(name, raw),\n    added: delta === null ? null : delta.added,\n    removed: delta === null ? null : delta.removed,\n    before: delta === null ? null : delta.before,\n    after: delta === null ? null : delta.after,\n    args: rawArgs(raw),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isTokenDelta",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isTokenDelta(chunk: StreamChunk): boolean {\n  switch (chunk.type) {\n    case 'text-delta':\n    case 'reasoning-delta':\n      return chunk.text !== ''\n    case 'tool-call-delta':\n      return chunk.argumentsDelta !== '' || chunk.name !== undefined\n    default:\n      return false\n  }\n}",
+          "params": [
+            {
+              "name": "chunk",
+              "type": "StreamChunk",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  switch (chunk.type) {\n    case 'text-delta':\n    case 'reasoning-delta':\n      return chunk.text !== ''\n    case 'tool-call-delta':\n      return chunk.argumentsDelta !== '' || chunk.name !== undefined\n    default:\n      return false\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TEAM_MESSAGE_PREFIX = /^Team message from ([^:]+):/u",
+          "variables": [
+            {
+              "name": "TEAM_MESSAGE_PREFIX",
+              "type": null,
+              "initializer": "/^Team message from ([^:]+):/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const AGENT_MESSAGE_PREFIX = /^Agent (\\S+) sent a message:/u",
+          "variables": [
+            {
+              "name": "AGENT_MESSAGE_PREFIX",
+              "type": null,
+              "initializer": "/^Agent (\\S+) sent a message:/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const OPAQUE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu",
+          "variables": [
+            {
+              "name": "OPAQUE_SESSION_ID",
+              "type": null,
+              "initializer": "/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "triggerSenderOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function triggerSenderOf(message: UserMessage): string | null {\n  const kind: string = message.source.kind\n  if (kind !== 'agent-message' && kind !== 'team-message') return null\n  const text = extractTextContent(message.content)\n  const team = TEAM_MESSAGE_PREFIX.exec(text)\n  /* v8 ignore next -- a matched capture group is always present. */\n  if (team !== null) return team[1]?.trim() ?? null\n  const agent = AGENT_MESSAGE_PREFIX.exec(text)\n  const id = agent?.[1] ?? null\n  // A raw session UUID is not a readable member name; keep the badge generic.\n  return id !== null && OPAQUE_SESSION_ID.test(id) ? null : id\n}",
+          "params": [
+            {
+              "name": "message",
+              "type": "UserMessage",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  const kind: string = message.source.kind\n  if (kind !== 'agent-message' && kind !== 'team-message') return null\n  const text = extractTextContent(message.content)\n  const team = TEAM_MESSAGE_PREFIX.exec(text)\n  /* v8 ignore next -- a matched capture group is always present. */\n  if (team !== null) return team[1]?.trim() ?? null\n  const agent = AGENT_MESSAGE_PREFIX.exec(text)\n  const id = agent?.[1] ?? null\n  // A raw session UUID is not a readable member name; keep the badge generic.\n  return id !== null && OPAQUE_SESSION_ID.test(id) ? null : id\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ANSWER_LIMIT = 400",
+          "variables": [
+            {
+              "name": "ANSWER_LIMIT",
+              "type": null,
+              "initializer": "400"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ANSWER_BODY_LIMIT = 16_000",
+          "variables": [
+            {
+              "name": "ANSWER_BODY_LIMIT",
+              "type": null,
+              "initializer": "16_000"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "answerOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function answerOf(message: AssistantMessage): {\n  preview: string\n  body: string\n  truncated: boolean\n} | null {\n  const text = extractTextContent(message.content, { separator: '\\n' }).trim()\n  if (text === '') return null\n  return {\n    preview: text.length > ANSWER_LIMIT ? text.slice(0, ANSWER_LIMIT) : text,\n    body: text.length > ANSWER_BODY_LIMIT ? text.slice(0, ANSWER_BODY_LIMIT) : text,\n    truncated: text.length > ANSWER_BODY_LIMIT,\n  }\n}",
+          "params": [
+            {
+              "name": "message",
+              "type": "AssistantMessage",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{\n  preview: string\n  body: string\n  truncated: boolean\n} | null",
+          "body": "{\n  const text = extractTextContent(message.content, { separator: '\\n' }).trim()\n  if (text === '') return null\n  return {\n    preview: text.length > ANSWER_LIMIT ? text.slice(0, ANSWER_LIMIT) : text,\n    body: text.length > ANSWER_BODY_LIMIT ? text.slice(0, ANSWER_BODY_LIMIT) : text,\n    truncated: text.length > ANSWER_BODY_LIMIT,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "newState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function newState(\n  turn: number,\n  step: number,\n  mark: StatsStepState['mark'] = null,\n): StatsStepState {\n  return {\n    turn,\n    step,\n    startSeq: null,\n    startTime: null,\n    endTime: null,\n    ended: false,\n    firstTokenTime: null,\n    messageTime: null,\n    usage: null,\n    interrupted: false,\n    toolPairs: 0,\n    toolMs: 0,\n    toolOpen: 0,\n    toolMissing: 0,\n    pending: null,\n    tools: null,\n    calls: null,\n    starts: null,\n    retries: 0,\n    toolErrors: 0,\n    mark,\n    prompt: null,\n    images: [],\n    closed: false,\n    closeKind: null,\n    trigger: null,\n    triggerSender: null,\n    answer: null,\n    answerBody: null,\n    answerTruncated: false,\n  }\n}",
+          "params": [
+            {
+              "name": "turn",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "step",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "mark",
+              "type": "StatsStepState['mark']",
+              "optional": false,
+              "variadic": false,
+              "default": "null"
+            }
+          ],
+          "returnType": "StatsStepState",
+          "body": "{\n  return {\n    turn,\n    step,\n    startSeq: null,\n    startTime: null,\n    endTime: null,\n    ended: false,\n    firstTokenTime: null,\n    messageTime: null,\n    usage: null,\n    interrupted: false,\n    toolPairs: 0,\n    toolMs: 0,\n    toolOpen: 0,\n    toolMissing: 0,\n    pending: null,\n    tools: null,\n    calls: null,\n    starts: null,\n    retries: 0,\n    toolErrors: 0,\n    mark,\n    prompt: null,\n    images: [],\n    closed: false,\n    closeKind: null,\n    trigger: null,\n    triggerSender: null,\n    answer: null,\n    answerBody: null,\n    answerTruncated: false,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resultText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resultText(content: readonly ContentBlock[]): string | null {\n  const parts: string[] = []\n  for (const block of content) {\n    if (block.type === 'text') parts.push(block.text)\n  }\n  return parts.length === 0 ? null : parts.join('\\n')\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "readonly ContentBlock[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  const parts: string[] = []\n  for (const block of content) {\n    if (block.type === 'text') parts.push(block.text)\n  }\n  return parts.length === 0 ? null : parts.join('\\n')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resultInfo",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resultInfo(content: readonly ContentBlock[]): {\n  chars: number\n  lines: number\n  text: string | null\n  truncated: boolean\n} {\n  const text = resultText(content)\n  if (text === null) return { chars: 0, lines: 0, text: null, truncated: false }\n  let lines = 0\n  for (let index = 0; index < text.length; index += 1) {\n    if (text.charCodeAt(index) === 10) lines += 1\n  }\n  if (text.charCodeAt(text.length - 1) !== 10) lines += 1\n  const body = boundedText(text, TEXT_LIMIT)\n  return { chars: text.length, lines, text: body.text, truncated: body.truncated }\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "readonly ContentBlock[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{\n  chars: number\n  lines: number\n  text: string | null\n  truncated: boolean\n}",
+          "body": "{\n  const text = resultText(content)\n  if (text === null) return { chars: 0, lines: 0, text: null, truncated: false }\n  let lines = 0\n  for (let index = 0; index < text.length; index += 1) {\n    if (text.charCodeAt(index) === 10) lines += 1\n  }\n  if (text.charCodeAt(text.length - 1) !== 10) lines += 1\n  const body = boundedText(text, TEXT_LIMIT)\n  return { chars: text.length, lines, text: body.text, truncated: body.truncated }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "promptOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function promptOf(message: UserMessage): { text: string | null; images: readonly ImageAttachmentRef[] } {\n  const parts: string[] = []\n  const images: ImageAttachmentRef[] = []\n  for (const block of message.content) {\n    if (block.type === 'text') parts.push(block.text)\n    if (block.type === 'image') images.push(block.attachment)\n  }\n  return { text: clip(parts.join(' '), 400), images }\n}",
+          "params": [
+            {
+              "name": "message",
+              "type": "UserMessage",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ text: string | null; images: readonly ImageAttachmentRef[] }",
+          "body": "{\n  const parts: string[] = []\n  const images: ImageAttachmentRef[] = []\n  for (const block of message.content) {\n    if (block.type === 'text') parts.push(block.text)\n    if (block.type === 'image') images.push(block.attachment)\n  }\n  return { text: clip(parts.join(' '), 400), images }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "bumpTool",
+          "exported": false,
+          "modifiers": [],
+          "text": "function bumpTool(tools: Readonly<Record<string, number>> | null, name: string): Record<string, number> {\n  const next: Record<string, number> = { ...(tools ?? {}) }\n  next[name] = (next[name] ?? 0) + 1\n  return next\n}",
+          "params": [
+            {
+              "name": "tools",
+              "type": "Readonly<Record<string, number>> | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, number>",
+          "body": "{\n  const next: Record<string, number> = { ...(tools ?? {}) }\n  next[name] = (next[name] ?? 0) + 1\n  return next\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "foldEvent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function foldEvent(\n  state: StatsStepState | undefined,\n  event: SessionEventLike,\n): StatsStepState | undefined {\n  switch (event.type) {\n    case 'step/start':\n      return { ...newState(event.data.turn, event.data.step), startSeq: event.seq, startTime: event.time }\n\n    case 'assistant/live-chunk': {\n      const next = state ?? newState(event.data.turn, event.data.step)\n      const chunk = event.data.chunk\n      if (chunk.type === 'usage') {\n        return { ...next, usage: chunk.usage }\n      }\n      if (next.firstTokenTime === null && isTokenDelta(chunk)) {\n        return { ...next, firstTokenTime: event.time }\n      }\n      return next\n    }\n\n    case 'assistant/attempt':\n    case 'assistant/message': {\n      let next = state ?? newState(event.data.turn, event.data.step)\n      if (next.firstTokenTime === null) {\n        const fromStream = assistantStreamFirstTokenTime(event.data.stream)\n        if (isNumber(fromStream)) next = { ...next, firstTokenTime: fromStream }\n      }\n      if (event.type === 'assistant/attempt') return next\n      const answer = answerOf(event.data.message)\n      return {\n        ...next,\n        messageTime: next.messageTime ?? event.time,\n        usage: event.data.usage ?? next.usage,\n        interrupted: event.data.interrupted === true,\n        ...answer === null\n          ? {}\n          : { answer: answer.preview, answerBody: answer.body, answerTruncated: answer.truncated },\n      }\n    }\n\n    case 'tool/call': {\n      const next = state ?? newState(event.data.turn, event.data.step)\n      const callId = event.data.callId\n      const pending: Record<string, number> = { ...(next.pending ?? {}) }\n      const known = Object.hasOwn(pending, callId)\n      pending[callId] = event.time\n      const name = event.data.name\n      const calls: Record<string, StatsCall> = { ...(next.calls ?? {}) }\n      if (!Object.hasOwn(calls, callId)) {\n        calls[callId] = {\n          callId,\n          seq: event.seq,\n          name,\n          ...callArguments(name, event.data.arguments),\n          chars: null,\n          lines: null,\n          error: false,\n          inner: false,\n          text: null,\n          truncated: false,\n          ms: null,\n          startedAt: event.time,\n          endedAt: null,\n        }\n      }\n      return {\n        ...next,\n        pending,\n        toolOpen: known ? next.toolOpen : next.toolOpen + 1,\n        tools: bumpTool(next.tools, name),\n        calls,\n      }\n    }\n\n    case 'llm/retry':\n      return { ...(state ?? newState(event.data.turn, event.data.step)), retries: (state?.retries ?? 0) + 1 }\n\n    /**\n     * Inner Code-Mode call: the name and arguments are the real tool's, the\n     * content is the real result. It does not count toward the outer call's\n     * tool time; its own dispatch span is measured instead.\n     */\n    case 'tool/ptc-dispatch-start': {\n      if (state === undefined) return state\n      const subCallId = event.data.subCallId\n      return { ...state, starts: { ...(state.starts ?? {}), [subCallId]: event.time } }\n    }\n\n    case 'tool/ptc-dispatch': {\n      const next = state\n      if (next === undefined) return next\n      const name = event.data.name\n      const info = resultInfo(event.data.content)\n      const callKey = event.data.subCallId\n      const startedAt = ownValue(next.starts, callKey)\n      const calls: Record<string, StatsCall> = { ...(next.calls ?? {}) }\n      calls[callKey] = {\n        callId: callKey,\n        seq: event.seq,\n        name,\n        ...callArguments(name, event.data.arguments),\n        chars: info.chars,\n        lines: info.lines,\n        text: info.text,\n        truncated: info.truncated,\n        error: event.data.isError,\n        inner: true,\n        ms: isNumber(startedAt) ? Math.max(0, event.time - startedAt) : null,\n        startedAt: isNumber(startedAt) ? startedAt : null,\n        endedAt: event.time,\n      }\n      return {\n        ...next,\n        calls,\n        tools: bumpTool(next.tools, name),\n        toolErrors: event.data.isError ? next.toolErrors + 1 : next.toolErrors,\n      }\n    }\n\n    case 'tool/result': {\n      const next = state ?? newState(event.data.turn, event.data.step)\n      const message = event.data.message\n      const callId: string = message.source.callId\n      const failed = message.isError === true\n      const before = ownValue(next.calls, callId)\n      const calls: Record<string, StatsCall> = { ...(next.calls ?? {}) }\n      if (before !== undefined) {\n        calls[callId] = {\n          ...before,\n          ...resultInfo(message.content),\n          error: failed || before.error,\n          /* v8 ignore next -- a native call record always carries the start time tool/call recorded. */\n          ms: isNumber(before.startedAt) ? Math.max(0, event.time - before.startedAt) : before.ms,\n          endedAt: event.time,\n        }\n      }\n      const withError = failed ? { ...next, toolErrors: next.toolErrors + 1 } : next\n      const dispatched = ownValue(next.pending, callId)\n      if (!isNumber(dispatched)) {\n        return { ...withError, calls, toolMissing: next.toolMissing + 1 }\n      }\n      const pending: Record<string, number> = {}\n      /* v8 ignore next -- a numeric pending start implies pending exists; the empty fallback is unreachable. */\n      for (const [key, value] of Object.entries(next.pending ?? {})) {\n        if (key !== callId) pending[key] = value\n      }\n      return {\n        ...withError,\n        calls,\n        pending,\n        toolOpen: Math.max(0, next.toolOpen - 1),\n        toolPairs: next.toolPairs + 1,\n        toolMs: next.toolMs + Math.max(0, event.time - dispatched),\n      }\n    }\n\n    case 'step/end':\n      return { ...(state ?? newState(event.data.turn, event.data.step)), ended: true, endTime: event.time }\n\n    default:\n      return state\n  }\n}",
+          "params": [
+            {
+              "name": "state",
+              "type": "StatsStepState | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "event",
+              "type": "SessionEventLike",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StatsStepState | undefined",
+          "body": "{\n  switch (event.type) {\n    case 'step/start':\n      return { ...newState(event.data.turn, event.data.step), startSeq: event.seq, startTime: event.time }\n\n    case 'assistant/live-chunk': {\n      const next = state ?? newState(event.data.turn, event.data.step)\n      const chunk = event.data.chunk\n      if (chunk.type === 'usage') {\n        return { ...next, usage: chunk.usage }\n      }\n      if (next.firstTokenTime === null && isTokenDelta(chunk)) {\n        return { ...next, firstTokenTime: event.time }\n      }\n      return next\n    }\n\n    case 'assistant/attempt':\n    case 'assistant/message': {\n      let next = state ?? newState(event.data.turn, event.data.step)\n      if (next.firstTokenTime === null) {\n        const fromStream = assistantStreamFirstTokenTime(event.data.stream)\n        if (isNumber(fromStream)) next = { ...next, firstTokenTime: fromStream }\n      }\n      if (event.type === 'assistant/attempt') return next\n      const answer = answerOf(event.data.message)\n      return {\n        ...next,\n        messageTime: next.messageTime ?? event.time,\n        usage: event.data.usage ?? next.usage,\n        interrupted: event.data.interrupted === true,\n        ...answer === null\n          ? {}\n          : { answer: answer.preview, answerBody: answer.body, answerTruncated: answer.truncated },\n      }\n    }\n\n    case 'tool/call': {\n      const next = state ?? newState(event.data.turn, event.data.step)\n      const callId = event.data.callId\n      const pending: Record<string, number> = { ...(next.pending ?? {}) }\n      const known = Object.hasOwn(pending, callId)\n      pending[callId] = event.time\n      const name = event.data.name\n      const calls: Record<string, StatsCall> = { ...(next.calls ?? {}) }\n      if (!Object.hasOwn(calls, callId)) {\n        calls[callId] = {\n          callId,\n          seq: event.seq,\n          name,\n          ...callArguments(name, event.data.arguments),\n          chars: null,\n          lines: null,\n          error: false,\n          inner: false,\n          text: null,\n          truncated: false,\n          ms: null,\n          startedAt: event.time,\n          endedAt: null,\n        }\n      }\n      return {\n        ...next,\n        pending,\n        toolOpen: known ? next.toolOpen : next.toolOpen + 1,\n        tools: bumpTool(next.tools, name),\n        calls,\n      }\n    }\n\n    case 'llm/retry':\n      return { ...(state ?? newState(event.data.turn, event.data.step)), retries: (state?.retries ?? 0) + 1 }\n\n    /**\n     * Inner Code-Mode call: the name and arguments are the real tool's, the\n     * content is the real result. It does not count toward the outer call's\n     * tool time; its own dispatch span is measured instead.\n     */\n    case 'tool/ptc-dispatch-start': {\n      if (state === undefined) return state\n      const subCallId = event.data.subCallId\n      return { ...state, starts: { ...(state.starts ?? {}), [subCallId]: event.time } }\n    }\n\n    case 'tool/ptc-dispatch': {\n      const next = state\n      if (next === undefined) return next\n      const name = event.data.name\n      const info = resultInfo(event.data.content)\n      const callKey = event.data.subCallId\n      const startedAt = ownValue(next.starts, callKey)\n      const calls: Record<string, StatsCall> = { ...(next.calls ?? {}) }\n      calls[callKey] = {\n        callId: callKey,\n        seq: event.seq,\n        name,\n        ...callArguments(name, event.data.arguments),\n        chars: info.chars,\n        lines: info.lines,\n        text: info.text,\n        truncated: info.truncated,\n        error: event.data.isError,\n        inner: true,\n        ms: isNumber(startedAt) ? Math.max(0, event.time - startedAt) : null,\n        startedAt: isNumber(startedAt) ? startedAt : null,\n        endedAt: event.time,\n      }\n      return {\n        ...next,\n        calls,\n        tools: bumpTool(next.tools, name),\n        toolErrors: event.data.isError ? next.toolErrors + 1 : next.toolErrors,\n      }\n    }\n\n    case 'tool/result': {\n      const next = state ?? newState(event.data.turn, event.data.step)\n      const message = event.data.message\n      const callId: string = message.source.callId\n      const failed = message.isError === true\n      const before = ownValue(next.calls, callId)\n      const calls: Record<string, StatsCall> = { ...(next.calls ?? {}) }\n      if (before !== undefined) {\n        calls[callId] = {\n          ...before,\n          ...resultInfo(message.content),\n          error: failed || before.error,\n          /* v8 ignore next -- a native call record always carries the start time tool/call recorded. */\n          ms: isNumber(before.startedAt) ? Math.max(0, event.time - before.startedAt) : before.ms,\n          endedAt: event.time,\n        }\n      }\n      const withError = failed ? { ...next, toolErrors: next.toolErrors + 1 } : next\n      const dispatched = ownValue(next.pending, callId)\n      if (!isNumber(dispatched)) {\n        return { ...withError, calls, toolMissing: next.toolMissing + 1 }\n      }\n      const pending: Record<string, number> = {}\n      /* v8 ignore next -- a numeric pending start implies pending exists; the empty fallback is unreachable. */\n      for (const [key, value] of Object.entries(next.pending ?? {})) {\n        if (key !== callId) pending[key] = value\n      }\n      return {\n        ...withError,\n        calls,\n        pending,\n        toolOpen: Math.max(0, next.toolOpen - 1),\n        toolPairs: next.toolPairs + 1,\n        toolMs: next.toolMs + Math.max(0, event.time - dispatched),\n      }\n    }\n\n    case 'step/end':\n      return { ...(state ?? newState(event.data.turn, event.data.step)), ended: true, endTime: event.time }\n\n    default:\n      return state\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "callList",
+          "exported": false,
+          "modifiers": [],
+          "text": "function callList(calls: Readonly<Record<string, StatsCall>> | null): StatsCall[] {\n  if (calls === null) return []\n  const list = Object.values(calls)\n    .sort((left, right) => left.seq - right.seq)\n    .slice(0, CALL_LIMIT)\n  let used = 0\n  return list.map((call) => {\n    const size = call.text === null ? 0 : call.text.length\n    if (size === 0) return call\n    if (used + size <= STEP_TEXT_BUDGET) {\n      used += size\n      return call\n    }\n    return { ...call, text: null, truncated: true }\n  })\n}",
+          "params": [
+            {
+              "name": "calls",
+              "type": "Readonly<Record<string, StatsCall>> | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StatsCall[]",
+          "body": "{\n  if (calls === null) return []\n  const list = Object.values(calls)\n    .sort((left, right) => left.seq - right.seq)\n    .slice(0, CALL_LIMIT)\n  let used = 0\n  return list.map((call) => {\n    const size = call.text === null ? 0 : call.text.length\n    if (size === 0) return call\n    if (used + size <= STEP_TEXT_BUDGET) {\n      used += size\n      return call\n    }\n    return { ...call, text: null, truncated: true }\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sortedTools",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sortedTools(tools: Readonly<Record<string, number>> | null): StatsToolCount[] {\n  if (tools === null) return []\n  return Object.entries(tools)\n    .map(([name, count]) => ({ name, count }))\n    .sort((left, right) => right.count - left.count)\n}",
+          "params": [
+            {
+              "name": "tools",
+              "type": "Readonly<Record<string, number>> | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StatsToolCount[]",
+          "body": "{\n  if (tools === null) return []\n  return Object.entries(tools)\n    .map(([name, count]) => ({ name, count }))\n    .sort((left, right) => right.count - left.count)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "toolSpanUnion",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function toolSpanUnion(calls: readonly StatsCall[]): number | null {\n  const intervals = calls\n    .filter((call): call is StatsCall & { startedAt: number; endedAt: number } =>\n      isNumber(call.startedAt) && isNumber(call.endedAt))\n    .map(call => [call.startedAt, call.endedAt] as const)\n    .sort((left, right) => left[0] - right[0])\n  if (intervals.length === 0) return null\n  let total = 0\n  let [start, end] = intervals[0] as readonly [number, number]\n  for (const [nextStart, nextEnd] of intervals.slice(1)) {\n    if (nextStart > end) {\n      total += end - start\n      start = nextStart\n      end = nextEnd\n    } else if (nextEnd > end) {\n      end = nextEnd\n    }\n  }\n  return total + end - start\n}",
+          "params": [
+            {
+              "name": "calls",
+              "type": "readonly StatsCall[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | null",
+          "body": "{\n  const intervals = calls\n    .filter((call): call is StatsCall & { startedAt: number; endedAt: number } =>\n      isNumber(call.startedAt) && isNumber(call.endedAt))\n    .map(call => [call.startedAt, call.endedAt] as const)\n    .sort((left, right) => left[0] - right[0])\n  if (intervals.length === 0) return null\n  let total = 0\n  let [start, end] = intervals[0] as readonly [number, number]\n  for (const [nextStart, nextEnd] of intervals.slice(1)) {\n    if (nextStart > end) {\n      total += end - start\n      start = nextStart\n      end = nextEnd\n    } else if (nextEnd > end) {\n      end = nextEnd\n    }\n  }\n  return total + end - start\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "outputChars",
+          "exported": false,
+          "modifiers": [],
+          "text": "function outputChars(calls: readonly StatsCall[]): number {\n  let total = 0\n  for (const call of calls) {\n    if (isNumber(call.chars)) total += call.chars\n  }\n  return total\n}",
+          "params": [
+            {
+              "name": "calls",
+              "type": "readonly StatsCall[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  let total = 0\n  for (const call of calls) {\n    if (isNumber(call.chars)) total += call.chars\n  }\n  return total\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "stepMetrics",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function stepMetrics(state: StatsStepState): StatsStepMetrics {\n  const start = state.startTime\n  const first = state.firstTokenTime\n  const message = state.messageTime\n  const context = contextTokens(state.usage)\n  const output = outputTokens(state.usage)\n  const ttft = isNumber(start) && isNumber(first) ? Math.max(0, first - start) : null\n  const model = isNumber(start) && isNumber(message) ? Math.max(0, message - start) : null\n  const decode = isNumber(first) && isNumber(message) ? Math.max(0, message - first) : null\n  const tps = isNumber(decode) && decode > 0 && isNumber(output) && output > 0\n    ? output / (decode / 1000)\n    : null\n  const settled = isNumber(message)\n  const calls = callList(state.calls)\n  // The union spans every paired call, not just the row's displayed prefix.\n  const allCalls = state.calls === null ? [] : Object.values(state.calls)\n  return {\n    turn: state.turn,\n    step: state.step,\n    startTime: isNumber(start) ? start : null,\n    endTime: isNumber(state.endTime) ? state.endTime : null,\n    context,\n    ttft,\n    model,\n    decode,\n    tps,\n    output,\n    tool: state.toolPairs > 0 ? state.toolMs : null,\n    toolWall: toolSpanUnion(allCalls),\n    tools: sortedTools(state.tools),\n    calls,\n    toolOutput: outputChars(calls),\n    retries: state.retries,\n    toolErrors: state.toolErrors,\n    answer: state.answer,\n    answerBody: state.answerBody,\n    answerTruncated: state.answerTruncated,\n    cacheRead: cacheReadTokens(state.usage),\n    cacheWrite: cacheWriteTokens(state.usage),\n    cacheHit: cacheHitRate(state.usage),\n    wall: isNumber(start) && isNumber(state.endTime) ? Math.max(0, state.endTime - start) : null,\n    toolPending: state.toolOpen + state.toolMissing,\n    running: !state.ended,\n    interrupted: state.interrupted,\n    aborted: state.ended && !settled,\n    mark: state.mark,\n    prompt: state.prompt,\n    images: state.images,\n    closed: state.closed,\n    closeKind: state.closeKind,\n  }\n}",
+          "params": [
+            {
+              "name": "state",
+              "type": "StatsStepState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StatsStepMetrics",
+          "body": "{\n  const start = state.startTime\n  const first = state.firstTokenTime\n  const message = state.messageTime\n  const context = contextTokens(state.usage)\n  const output = outputTokens(state.usage)\n  const ttft = isNumber(start) && isNumber(first) ? Math.max(0, first - start) : null\n  const model = isNumber(start) && isNumber(message) ? Math.max(0, message - start) : null\n  const decode = isNumber(first) && isNumber(message) ? Math.max(0, message - first) : null\n  const tps = isNumber(decode) && decode > 0 && isNumber(output) && output > 0\n    ? output / (decode / 1000)\n    : null\n  const settled = isNumber(message)\n  const calls = callList(state.calls)\n  // The union spans every paired call, not just the row's displayed prefix.\n  const allCalls = state.calls === null ? [] : Object.values(state.calls)\n  return {\n    turn: state.turn,\n    step: state.step,\n    startTime: isNumber(start) ? start : null,\n    endTime: isNumber(state.endTime) ? state.endTime : null,\n    context,\n    ttft,\n    model,\n    decode,\n    tps,\n    output,\n    tool: state.toolPairs > 0 ? state.toolMs : null,\n    toolWall: toolSpanUnion(allCalls),\n    tools: sortedTools(state.tools),\n    calls,\n    toolOutput: outputChars(calls),\n    retries: state.retries,\n    toolErrors: state.toolErrors,\n    answer: state.answer,\n    answerBody: state.answerBody,\n    answerTruncated: state.answerTruncated,\n    cacheRead: cacheReadTokens(state.usage),\n    cacheWrite: cacheWriteTokens(state.usage),\n    cacheHit: cacheHitRate(state.usage),\n    wall: isNumber(start) && isNumber(state.endTime) ? Math.max(0, state.endTime - start) : null,\n    toolPending: state.toolOpen + state.toolMissing,\n    running: !state.ended,\n    interrupted: state.interrupted,\n    aborted: state.ended && !settled,\n    mark: state.mark,\n    prompt: state.prompt,\n    images: state.images,\n    closed: state.closed,\n    closeKind: state.closeKind,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fallbackState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function fallbackState(\n  matches: readonly { readonly event: SessionEventLike }[],\n): StatsStepState | undefined {\n  let state: StatsStepState | undefined\n  for (const match of matches) state = foldEvent(state, match.event)\n  return state\n}",
+          "params": [
+            {
+              "name": "matches",
+              "type": "readonly { readonly event: SessionEventLike }[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StatsStepState | undefined",
+          "body": "{\n  let state: StatsStepState | undefined\n  for (const match of matches) state = foldEvent(state, match.event)\n  return state\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-format.ts",
+      "bytes": 5806,
+      "lines": 158,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "formatMs",
+        "formatTokens",
+        "formatTokensShort",
+        "formatTokensDelta",
+        "formatChars",
+        "formatTps",
+        "formatPercent",
+        "formatClock",
+        "formatDateTimeShort",
+        "formatDateTimeMs",
+        "formatStepClock",
+        "formatDateTime",
+        "barShare"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DASH = '—'",
+          "variables": [
+            {
+              "name": "DASH",
+              "type": null,
+              "initializer": "'—'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isNumber",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isNumber(value: unknown): value is number {\n  return typeof value === 'number' && Number.isFinite(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is number",
+          "body": "{\n  return typeof value === 'number' && Number.isFinite(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatMs",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatMs(value: number | null): string {\n  if (!isNumber(value)) return DASH\n  if (value >= 60_000) return `${(value / 60_000).toFixed(1)} min`\n  return value >= 1_000 ? `${(value / 1_000).toFixed(2)} s` : `${Math.round(value)} ms`\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (!isNumber(value)) return DASH\n  if (value >= 60_000) return `${(value / 60_000).toFixed(1)} min`\n  return value >= 1_000 ? `${(value / 1_000).toFixed(2)} s` : `${Math.round(value)} ms`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatTokens",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatTokens(value: number | null): string {\n  if (!isNumber(value)) return DASH\n  return String(Math.round(value)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',')\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (!isNumber(value)) return DASH\n  return String(Math.round(value)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatTokensShort",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatTokensShort(value: number | null): string {\n  if (!isNumber(value)) return DASH\n  if (value >= 10_000_000) return `${(value / 1_000_000).toFixed(1)}M`\n  return value >= 1_000 ? `${(value / 1_000).toFixed(1)}K` : `${(value / 1_000).toFixed(2)}K`\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (!isNumber(value)) return DASH\n  if (value >= 10_000_000) return `${(value / 1_000_000).toFixed(1)}M`\n  return value >= 1_000 ? `${(value / 1_000).toFixed(1)}K` : `${(value / 1_000).toFixed(2)}K`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatTokensDelta",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatTokensDelta(value: number | null): string {\n  if (!isNumber(value)) return ''\n  return `${value >= 0 ? '+' : '−'}${formatTokensShort(Math.abs(value))}`\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (!isNumber(value)) return ''\n  return `${value >= 0 ? '+' : '−'}${formatTokensShort(Math.abs(value))}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatChars",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatChars(value: number | null): string {\n  if (!isNumber(value) || value <= 0) return DASH\n  return value >= 1_000 ? `${(value / 1_000).toFixed(1)}K` : String(Math.round(value))\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (!isNumber(value) || value <= 0) return DASH\n  return value >= 1_000 ? `${(value / 1_000).toFixed(1)}K` : String(Math.round(value))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatTps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatTps(value: number | null): string {\n  return isNumber(value) ? `${value.toFixed(1)} tok/s` : DASH\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return isNumber(value) ? `${value.toFixed(1)} tok/s` : DASH\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatPercent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatPercent(value: number | null): string {\n  return isNumber(value) ? `${(value * 100).toFixed(2)}%` : DASH\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return isNumber(value) ? `${(value * 100).toFixed(2)}%` : DASH\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatClock",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatClock(value: number | null): string {\n  if (!isNumber(value)) return DASH\n  const date = new Date(value)\n  const pad = (part: number): string => String(part).padStart(2, '0')\n  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (!isNumber(value)) return DASH\n  const date = new Date(value)\n  const pad = (part: number): string => String(part).padStart(2, '0')\n  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatDateTimeShort",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatDateTimeShort(value: number | null): string {\n  if (!isNumber(value)) return DASH\n  const date = new Date(value)\n  const pad = (part: number): string => String(part).padStart(2, '0')\n  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} `\n    + `${pad(date.getHours())}:${pad(date.getMinutes())}`\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (!isNumber(value)) return DASH\n  const date = new Date(value)\n  const pad = (part: number): string => String(part).padStart(2, '0')\n  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} `\n    + `${pad(date.getHours())}:${pad(date.getMinutes())}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatStamp",
+          "exported": false,
+          "modifiers": [],
+          "text": "function formatStamp(value: number | null, fullDate: boolean, millis: boolean): string {\n  if (!isNumber(value)) return DASH\n  const date = new Date(value)\n  const pad = (part: number, width = 2): string => String(part).padStart(width, '0')\n  const day = fullDate\n    ? `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`\n    : `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`\n  const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`\n  return `${day} ${clock}${millis ? `.${pad(date.getMilliseconds(), 3)}` : ''}`\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fullDate",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "millis",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (!isNumber(value)) return DASH\n  const date = new Date(value)\n  const pad = (part: number, width = 2): string => String(part).padStart(width, '0')\n  const day = fullDate\n    ? `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`\n    : `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`\n  const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`\n  return `${day} ${clock}${millis ? `.${pad(date.getMilliseconds(), 3)}` : ''}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatDateTimeMs",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatDateTimeMs(value: number | null): string {\n  return formatStamp(value, true, true)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return formatStamp(value, true, true)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatStepClock",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatStepClock(value: number | null): string {\n  return formatStamp(value, false, true)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return formatStamp(value, false, true)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatDateTime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatDateTime(value: number | null): string {\n  return formatStamp(value, true, false)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return formatStamp(value, true, false)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "barShare",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function barShare(total: number, scale: number): number {\n  if (!isNumber(scale) || scale <= 0) return 1\n  if (total <= 0) return 0\n  return Math.min(1, Math.sqrt(total / scale))\n}",
+          "params": [
+            {
+              "name": "total",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  if (!isNumber(scale) || scale <= 0) return 1\n  if (total <= 0) return 0\n  return Math.min(1, Math.sqrt(total / scale))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-snapshot-builder.ts",
+      "bytes": 2149,
+      "lines": 58,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConversationViewBuilder",
+                "local": "ConversationViewBuilder"
+              },
+              {
+                "imported": "ConversationViewDefinition",
+                "local": "ConversationViewDefinition"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./stats-aggregate.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "buildTurns",
+                "local": "buildTurns"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stats-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "StatsSnapshot",
+                "local": "StatsSnapshot"
+              },
+              {
+                "imported": "StatsViewNode",
+                "local": "StatsViewNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./stats-definition.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TARGET",
+                "local": "TARGET"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "registerStatsConversationView"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EMPTY_LIST: readonly never[] = []",
+          "variables": [
+            {
+              "name": "EMPTY_LIST",
+              "type": "readonly never[]",
+              "initializer": "[]"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const EMPTY_STATS_SNAPSHOT: StatsSnapshot = { turns: EMPTY_LIST, stepCount: 0 }",
+          "variables": [
+            {
+              "name": "EMPTY_STATS_SNAPSHOT",
+              "type": "StatsSnapshot",
+              "initializer": "{ turns: EMPTY_LIST, stepCount: 0 }"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "StatsSnapshotBuilder",
+          "exported": false,
+          "modifiers": [],
+          "text": "class StatsSnapshotBuilder implements ConversationViewBuilder<StatsViewNode, StatsSnapshot> {\n  private readonly nodes = new Map<string, StatsViewNode>()\n  private current: StatsSnapshot = EMPTY_STATS_SNAPSHOT\n  readonly empty: StatsSnapshot = EMPTY_STATS_SNAPSHOT\n\n  replace(input: { readonly nodes: readonly StatsViewNode[] }): StatsSnapshot {\n    this.nodes.clear()\n    for (const node of input.nodes) this.nodes.set(node.key, node)\n    return this.snapshot()\n  }\n\n  apply(input: { readonly upserts: readonly StatsViewNode[] }): StatsSnapshot {\n    if (input.upserts.length === 0) return this.current\n    for (const node of input.upserts) this.nodes.set(node.key, node)\n    return this.snapshot()\n  }\n\n  private snapshot(): StatsSnapshot {\n    const turns = buildTurns(this.nodes.values())\n    this.current = {\n      turns,\n      stepCount: turns.reduce((sum, turn) => sum + turn.steps.length, 0),\n    }\n    return this.current\n  }\n}",
+          "heritage": [
+            "implements ConversationViewBuilder<StatsViewNode, StatsSnapshot>"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "nodes",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, StatsViewNode>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "current",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "StatsSnapshot",
+              "optional": false,
+              "readonly": false,
+              "initializer": "EMPTY_STATS_SNAPSHOT"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "empty",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "StatsSnapshot",
+              "optional": false,
+              "readonly": true,
+              "initializer": "EMPTY_STATS_SNAPSHOT"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "replace",
+              "modifiers": [],
+              "type": "StatsSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "input",
+                  "type": "{ readonly nodes: readonly StatsViewNode[] }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "StatsSnapshot",
+              "body": "{\n    this.nodes.clear()\n    for (const node of input.nodes) this.nodes.set(node.key, node)\n    return this.snapshot()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "apply",
+              "modifiers": [],
+              "type": "StatsSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "input",
+                  "type": "{ readonly upserts: readonly StatsViewNode[] }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "StatsSnapshot",
+              "body": "{\n    if (input.upserts.length === 0) return this.current\n    for (const node of input.upserts) this.nodes.set(node.key, node)\n    return this.snapshot()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "snapshot",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "StatsSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "StatsSnapshot",
+              "body": "{\n    const turns = buildTurns(this.nodes.values())\n    this.current = {\n      turns,\n      stepCount: turns.reduce((sum, turn) => sum + turn.steps.length, 0),\n    }\n    return this.current\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const statsViewDefinition: ConversationViewDefinition<StatsViewNode, StatsSnapshot> = {\n  target: TARGET,\n  create: () => new StatsSnapshotBuilder(),\n}",
+          "variables": [
+            {
+              "name": "statsViewDefinition",
+              "type": "ConversationViewDefinition<StatsViewNode, StatsSnapshot>",
+              "initializer": "{\n  target: TARGET,\n  create: () => new StatsSnapshotBuilder(),\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerStatsConversationView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function registerStatsConversationView(ctx: Context): void {\n  ctx.uiConversation.views.register(statsViewDefinition)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.uiConversation.views.register(statsViewDefinition)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-totals.ts",
+      "bytes": 1918,
+      "lines": 41,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session-stats/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionStatsProjection",
+                "local": "SessionStatsProjection"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-token-meter/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TokenUsageProjection",
+                "local": "TokenUsageProjection"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./stats-aggregate.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "StatsTotals",
+                "local": "StatsTotals"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "totalsFromProjections"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "totalsFromProjections",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function totalsFromProjections(\n  stats: SessionStatsProjection | undefined,\n  usage: TokenUsageProjection | undefined,\n): StatsTotals | null {\n  if (stats === undefined || usage === undefined) return null\n  const context = usage.uncachedInputTokens + usage.cacheReadTokens + usage.cacheWriteTokens\n  const active = stats.steps === 0 ? null : stats.llmMs + stats.toolMs\n  return {\n    turnCount: stats.turns,\n    stepCount: stats.steps,\n    context: stats.steps === 0 ? null : context,\n    output: stats.steps === 0 ? null : usage.outputTokens,\n    cacheHit: context > 0 ? Math.min(1, usage.cacheReadTokens / context) : null,\n    cacheRead: stats.steps === 0 ? null : usage.cacheReadTokens,\n    cacheWrite: stats.steps === 0 ? null : usage.cacheWriteTokens,\n    cacheContext: stats.steps === 0 ? null : context,\n    ttft: stats.ttftSteps === 0 ? null : stats.ttftMs,\n    ttftPending: 0,\n    model: stats.steps === 0 ? null : stats.llmMs,\n    modelPending: 0,\n    tps: stats.steps > 0 && stats.decodeMs > 0 ? stats.decodeTokens / (stats.decodeMs / 1_000) : null,\n    tool: stats.steps === 0 ? null : stats.toolMs,\n    toolPending: 0,\n    toolWall: stats.steps === 0 ? null : stats.toolMs,\n    // Whole-session wall is not projected yet; model + tool is the documented substitute.\n    wall: active,\n  }\n}",
+          "params": [
+            {
+              "name": "stats",
+              "type": "SessionStatsProjection | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "usage",
+              "type": "TokenUsageProjection | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StatsTotals | null",
+          "body": "{\n  if (stats === undefined || usage === undefined) return null\n  const context = usage.uncachedInputTokens + usage.cacheReadTokens + usage.cacheWriteTokens\n  const active = stats.steps === 0 ? null : stats.llmMs + stats.toolMs\n  return {\n    turnCount: stats.turns,\n    stepCount: stats.steps,\n    context: stats.steps === 0 ? null : context,\n    output: stats.steps === 0 ? null : usage.outputTokens,\n    cacheHit: context > 0 ? Math.min(1, usage.cacheReadTokens / context) : null,\n    cacheRead: stats.steps === 0 ? null : usage.cacheReadTokens,\n    cacheWrite: stats.steps === 0 ? null : usage.cacheWriteTokens,\n    cacheContext: stats.steps === 0 ? null : context,\n    ttft: stats.ttftSteps === 0 ? null : stats.ttftMs,\n    ttftPending: 0,\n    model: stats.steps === 0 ? null : stats.llmMs,\n    modelPending: 0,\n    tps: stats.steps > 0 && stats.decodeMs > 0 ? stats.decodeTokens / (stats.decodeMs / 1_000) : null,\n    tool: stats.steps === 0 ? null : stats.toolMs,\n    toolPending: 0,\n    toolWall: stats.steps === 0 ? null : stats.toolMs,\n    // Whole-session wall is not projected yet; model + tool is the documented substitute.\n    wall: active,\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-usage.ts",
+      "bytes": 2520,
+      "lines": 70,
+      "imports": [
+        {
+          "module": "./stats-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "StatsUsage",
+                "local": "StatsUsage"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "isNumber",
+        "contextTokens",
+        "outputTokens",
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "cacheHitRate"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isNumber",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isNumber(value: unknown): value is number {\n  return typeof value === 'number' && Number.isFinite(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is number",
+          "body": "{\n  return typeof value === 'number' && Number.isFinite(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "reported",
+          "exported": false,
+          "modifiers": [],
+          "text": "function reported(usage: StatsUsage | null): usage is StatsUsage {\n  return usage !== null\n    && (usage.inputTokens !== undefined || usage.outputTokens !== undefined\n      || usage.cacheReadTokens !== undefined || usage.cacheWriteTokens !== undefined)\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "StatsUsage | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "usage is StatsUsage",
+          "body": "{\n  return usage !== null\n    && (usage.inputTokens !== undefined || usage.outputTokens !== undefined\n      || usage.cacheReadTokens !== undefined || usage.cacheWriteTokens !== undefined)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "contextTokens",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function contextTokens(usage: StatsUsage | null): number | null {\n  if (!reported(usage)) return null\n  return (usage.inputTokens ?? 0) + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "StatsUsage | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | null",
+          "body": "{\n  if (!reported(usage)) return null\n  return (usage.inputTokens ?? 0) + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "outputTokens",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function outputTokens(usage: StatsUsage | null): number | null {\n  return reported(usage) ? usage.outputTokens ?? null : null\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "StatsUsage | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | null",
+          "body": "{\n  return reported(usage) ? usage.outputTokens ?? null : null\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cacheReadTokens",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function cacheReadTokens(usage: StatsUsage | null): number | null {\n  return usage?.cacheReadTokens ?? null\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "StatsUsage | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | null",
+          "body": "{\n  return usage?.cacheReadTokens ?? null\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cacheWriteTokens",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function cacheWriteTokens(usage: StatsUsage | null): number | null {\n  return usage?.cacheWriteTokens ?? null\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "StatsUsage | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | null",
+          "body": "{\n  return usage?.cacheWriteTokens ?? null\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cacheHitRate",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function cacheHitRate(usage: StatsUsage | null): number | null {\n  const context = contextTokens(usage)\n  if (context === null || context <= 0) return null\n  const read = cacheReadTokens(usage)\n  if (read === null) return null\n  return Math.min(1, read / context)\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "StatsUsage | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | null",
+          "body": "{\n  const context = contextTokens(usage)\n  if (context === null || context <= 0) return null\n  const read = cacheReadTokens(usage)\n  if (read === null) return null\n  return Math.min(1, read / context)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
