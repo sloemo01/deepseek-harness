@@ -1719,9 +1719,18 @@ dependencies = [
 name = "dsh-app-desktop"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "dsh-host",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "hex",
+ "md5",
+ "regex",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sysinfo",
  "url",
 ]
 
@@ -7908,6 +7917,12 @@ dependencies = [
  "cfg-if",
  "digest 0.10.7",
 ]
+
+[[package]]
+name = "md5"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "490cc448043f947bae3cbee9c203358d62dbee0db12107a74be5c30ccfd09771"
 
 [[package]]
 name = "memchr"
