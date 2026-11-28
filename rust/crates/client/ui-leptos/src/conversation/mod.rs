@@ -3,8 +3,11 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dsh_client_ui_core::conversation::{TranscriptRow, TranscriptRowKind};
+use dsh_client_ui_core::conversation::{TranscriptRow, TranscriptRowDetail, TranscriptRowKind};
+use dsh_client_ui_core::locale::PresentationCopy;
 use leptos::prelude::*;
+
+use crate::platform::{localized_copy, use_message_catalog};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum MarkdownBlock {
@@ -124,28 +127,34 @@ fn row_class(kind: &TranscriptRowKind) -> &'static str {
     }
 }
 
-fn row_label(kind: &TranscriptRowKind) -> &'static str {
-    match kind {
-        TranscriptRowKind::User => "You",
-        TranscriptRowKind::Assistant => "Assistant",
-        TranscriptRowKind::Reasoning => "Reasoning",
-        TranscriptRowKind::Process => "Process",
-        TranscriptRowKind::Notice => "Notice",
-        TranscriptRowKind::Error => "Error",
-    }
-}
-
 #[component]
 fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
     let class = row_class(&row.kind);
-    let label = row_label(&row.kind);
     let detail = row.detail.clone();
+    let has_detail = detail.is_some();
+    let catalog = use_message_catalog();
+    let detail_text = move || {
+        catalog.with(|catalog| match detail.as_ref() {
+            Some(TranscriptRowDetail::Streaming) => {
+                PresentationCopy::TranscriptRunning.resolve(catalog)
+            }
+            Some(TranscriptRowDetail::ProcessSteps(count)) => {
+                let copy = if *count == 1 {
+                    PresentationCopy::ProcessStepCountOne
+                } else {
+                    PresentationCopy::ProcessStepCountOther
+                };
+                let count = count.to_string();
+                copy.resolve_with(catalog, &[("count", count.as_str())])
+            }
+            None => String::new(),
+        })
+    };
     view! {
         <article class=class data-key=row.key.clone()>
-            <header>
-                <strong>{label}</strong>
-                {detail.map(|detail| view! { <span class="dsh-row-detail">{detail}</span> }.into_any())}
-            </header>
+            {has_detail.then(move || view! {
+                <header><span class="dsh-row-detail">{detail_text}</span></header>
+            })}
             <MarkdownText text=row.text/>
         </article>
     }
@@ -188,11 +197,15 @@ pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl Into
         len.saturating_sub(budget)
     };
     let has_hidden_rows = move || hidden_count() > 0;
+    let catalog = use_message_catalog();
+    let transcript_label = localized_copy(catalog, PresentationCopy::ChatView);
+    let load_older_text = localized_copy(catalog, PresentationCopy::ChatLoadOlder);
+    let empty_text = localized_copy(catalog, PresentationCopy::ComposerPlaceholder);
 
     view! {
         <div
             class="dsh-transcript"
-            aria-label="Conversation transcript"
+            aria-label=transcript_label
             node_ref=scroll_ref
             on:scroll=move |event| {
                 let element = event_target::<web_sys::HtmlDivElement>(&event);
@@ -203,13 +216,13 @@ pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl Into
             <Show when=has_hidden_rows>
                 <div class="dsh-transcript-window-control">
                     <button type="button" on:click=move |_| older_pages.update(|pages| *pages += 1)>
-                        {move || format!("Show {} earlier rows", hidden_count().min(PAGE_ROWS))}
+                        {load_older_text}
                     </button>
                 </div>
             </Show>
             <Show
                 when=move || !rows.with(Vec::is_empty)
-                fallback=|| view! { <div class="dsh-empty-transcript">"Start a conversation below."</div> }
+                fallback=move || view! { <div class="dsh-empty-transcript">{empty_text.clone()}</div> }
             >
                 <For
                     each=visible_rows

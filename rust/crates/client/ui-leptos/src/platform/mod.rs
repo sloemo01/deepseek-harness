@@ -7,7 +7,7 @@ use std::{
 };
 
 use dsh_client_ui_core::{
-    locale::Locale,
+    locale::{Locale, MessageCatalog, PresentationCopy},
     shortcuts::{
         BindingIssue, NormalizedBinding, ShortcutBinding, ShortcutModifier, ShortcutPlatform,
         ShortcutRuntime, binding_issue, normalize_binding,
@@ -96,8 +96,56 @@ fn set_root_property(name: &str, value: &str) {
     }
 }
 
-/// Install one resolved theme on document and body attributes/properties.
-pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
+fn theme_class(scheme: ColorScheme) -> &'static str {
+    match scheme {
+        ColorScheme::Light => "dsh-theme-light",
+        ColorScheme::Dark => "dsh-theme-dark",
+    }
+}
+
+fn platform_class() -> &'static str {
+    let platform = window()
+        .navigator()
+        .platform()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if platform.contains("win") {
+        "dsh-platform-windows"
+    } else if platform.contains("mac") {
+        "dsh-platform-macos"
+    } else {
+        "dsh-platform-linux"
+    }
+}
+
+fn install_theme_class(element: &web_sys::Element, scheme: ColorScheme, reduced_motion: bool) {
+    let classes = element.class_list();
+    let _ = classes.remove_4(
+        "dsh-theme-light",
+        "dsh-theme-dark",
+        "dsh-reduced-motion",
+        "dsh-custom-titlebar",
+    );
+    let _ = classes.remove_3(
+        "dsh-platform-macos",
+        "dsh-platform-windows",
+        "dsh-platform-linux",
+    );
+    let _ = classes.add_2(theme_class(scheme), platform_class());
+    if reduced_motion {
+        let _ = classes.add_1("dsh-reduced-motion");
+    }
+    if platform_class() == "dsh-platform-windows" {
+        let _ = classes.add_1("dsh-custom-titlebar");
+    }
+}
+
+fn install_browser_theme(
+    scheme: ColorScheme,
+    mode: ThemeMode,
+    fonts: &FontSettings,
+    reduced_motion: bool,
+) {
     if let Some(root) = document().document_element() {
         let mode = match mode {
             ThemeMode::Light => "light",
@@ -108,7 +156,11 @@ pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings)
         let _ = root.set_attribute("data-ds-color-scheme", scheme.as_str());
     }
     set_root_property("color-scheme", scheme.as_str());
+    if let Some(root) = document().document_element() {
+        install_theme_class(&root, scheme, reduced_motion);
+    }
     if let Some(body) = document().body() {
+        install_theme_class(&body, scheme, reduced_motion);
         if scheme == ColorScheme::Dark {
             let _ = body.set_attribute("data-ds-dark-theme", "");
         } else {
@@ -129,6 +181,21 @@ pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings)
     }
 }
 
+/// Install one resolved theme on document and body attributes/properties.
+/// Reduced-motion media is not known by this non-reactive helper, so it only
+/// replaces appearance and platform classes and never fabricates that state.
+pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
+    install_browser_theme(scheme, mode, fonts, false);
+}
+
+fn system_reduced_motion() -> bool {
+    window()
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+        .is_some_and(|query| query.matches())
+}
+
 /// Reactive browser theme binding. It follows system color-scheme changes,
 /// installs token CSS variables, and publishes the same dark-theme selector
 /// used by the oracle stylesheets.
@@ -138,7 +205,9 @@ pub fn ThemeBinding(
     #[prop(into)] fonts: Signal<FontSettings>,
 ) -> impl IntoView {
     let system = RwSignal::new(system_color_scheme());
+    let reduced_motion = RwSignal::new(system_reduced_motion());
     let media_guard = StoredValue::new_local(None);
+    let motion_guard = StoredValue::new_local(None);
     if let Ok(Some(media)) = window().match_media("(prefers-color-scheme: dark)") {
         if let Ok(guard) = EventGuard::new(
             media.unchecked_into::<web_sys::EventTarget>(),
@@ -151,10 +220,27 @@ pub fn ThemeBinding(
             media_guard.set_value(Some(guard));
         }
     }
+    if let Ok(Some(media)) = window().match_media("(prefers-reduced-motion: reduce)") {
+        if let Ok(guard) = EventGuard::new(
+            media.unchecked_into::<web_sys::EventTarget>(),
+            "change",
+            false,
+            move |_| {
+                reduced_motion.set(system_reduced_motion());
+            },
+        ) {
+            motion_guard.set_value(Some(guard));
+        }
+    }
 
     Effect::new(move |_| {
         let mode = mode.get();
-        install_theme(mode.resolve(system.get()), mode, &fonts.get());
+        install_browser_theme(
+            mode.resolve(system.get()),
+            mode,
+            &fonts.get(),
+            reduced_motion.get(),
+        );
     });
 }
 
@@ -170,15 +256,46 @@ pub fn LocaleBinding(#[prop(into)] locale: Signal<Locale>) -> impl IntoView {
     });
 }
 
-/// Register a locale signal as Leptos context for presentation adapters.
+/// Shared catalog ownership for one Leptos composition. The `Rc` is replaced
+/// only when the locale signal changes; renderers clone the cheap handle while
+/// the immutable generated dictionary rows remain the sole large state.
+pub type SharedMessageCatalog = Rc<MessageCatalog>;
+
+/// Register a locale signal and its shared message catalog as Leptos context
+/// for presentation adapters.
 pub fn provide_locale(locale: RwSignal<Locale>) -> RwSignal<Locale> {
     provide_context(locale);
+    let catalog = RwSignal::new(Rc::new(MessageCatalog::new(locale.get_untracked())));
+    Effect::new(move |_| {
+        let locale = locale.get();
+        catalog.update(|current| {
+            if current.locale() != locale {
+                *current = Rc::new(MessageCatalog::new(locale));
+            }
+        });
+    });
+    provide_context(catalog);
     locale
 }
 
 /// Read the nearest locale signal supplied by the composition root.
 pub fn use_locale() -> Option<RwSignal<Locale>> {
     use_context()
+}
+
+/// Read the shared catalog installed by `provide_locale`. A missing catalog is
+/// composition misconfiguration and fails loudly instead of silently rendering
+/// English copy.
+pub fn use_message_catalog() -> RwSignal<SharedMessageCatalog> {
+    use_context().expect("Leptos presentation requires platform::provide_locale")
+}
+
+/// Resolve one typed copy key reactively from the shared catalog.
+pub fn localized_copy(
+    catalog: RwSignal<SharedMessageCatalog>,
+    key: PresentationCopy,
+) -> impl Fn() -> String + Clone + 'static {
+    move || catalog.with(|catalog| key.resolve(catalog))
 }
 
 /// Browser document title projection matching the oracle rule:

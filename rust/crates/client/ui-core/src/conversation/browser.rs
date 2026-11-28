@@ -87,12 +87,20 @@ pub enum TranscriptRowKind {
     Error,
 }
 
+/// Machine-readable row metadata. Renderers translate these variants through
+/// the locale catalog rather than treating projection internals as copy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TranscriptRowDetail {
+    ProcessSteps(usize),
+    Streaming,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TranscriptRow {
     pub key: String,
     pub kind: TranscriptRowKind,
     pub text: String,
-    pub detail: Option<String>,
+    pub detail: Option<TranscriptRowDetail>,
     pub seq: Option<i64>,
     pub streaming: bool,
 }
@@ -174,14 +182,11 @@ impl TranscriptProjection {
             {
                 last.text.push('\n');
                 last.text.push_str(&row.text);
-                let count = last
-                    .detail
-                    .as_deref()
-                    .and_then(|detail| detail.strip_suffix(" steps"))
-                    .and_then(|count| count.parse::<usize>().ok())
-                    .unwrap_or(1)
-                    + 1;
-                last.detail = Some(format!("{count} steps"));
+                let count = match last.detail {
+                    Some(TranscriptRowDetail::ProcessSteps(count)) => count,
+                    _ => 1,
+                } + 1;
+                last.detail = Some(TranscriptRowDetail::ProcessSteps(count));
                 continue;
             }
             self.rows.push(row);
@@ -340,7 +345,7 @@ impl TranscriptProjection {
                 key: format!("live:{attempt_id}:{index}"),
                 kind: block.kind.clone().unwrap_or(TranscriptRowKind::Assistant),
                 text: block.text.clone(),
-                detail: Some("Streaming".into()),
+                detail: Some(TranscriptRowDetail::Streaming),
                 seq: None,
                 streaming: true,
             });
@@ -639,7 +644,10 @@ mod tests {
             });
         }
         assert_eq!(projection.rows.len(), 1);
-        assert_eq!(projection.rows[0].detail.as_deref(), Some("2 steps"));
+        assert_eq!(
+            projection.rows[0].detail,
+            Some(TranscriptRowDetail::ProcessSteps(2))
+        );
         assert!(projection.rows[0].text.contains("Running read"));
         assert!(projection.rows[0].text.contains("Running write"));
     }
