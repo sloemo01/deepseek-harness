@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/preset/agent-preset/skills/dsh-doc/templates/decoration/client.js",
+      "lines": 23,
+      "bytes": 686
+    },
+    {
+      "path": "packages/preset/agent-preset/skills/dsh-doc/templates/decoration/index.js",
+      "lines": 3,
+      "bytes": 108
+    },
+    {
+      "path": "packages/preset/agent-preset/src/index.ts",
+      "lines": 31,
+      "bytes": 1197
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "Config"
+  ],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}

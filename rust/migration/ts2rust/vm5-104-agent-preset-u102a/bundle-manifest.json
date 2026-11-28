@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-104-agent-preset-u102a",
+  "file_count": 3,
+  "files": [
+    "packages/preset/agent-preset/skills/dsh-doc/templates/decoration/client.js",
+    "packages/preset/agent-preset/skills/dsh-doc/templates/decoration/index.js",
+    "packages/preset/agent-preset/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
