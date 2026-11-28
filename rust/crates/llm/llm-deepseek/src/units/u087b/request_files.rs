@@ -127,7 +127,7 @@ pub fn normalized_image_facts(file: &UsedRequestFile) -> String {
         .attachment
         .name
         .as_deref()
-        .unwrap_or(&version.attachment.attachment_id);
+        .unwrap_or(version.attachment.attachment_id.as_str());
     let colour = if version.has_alpha { "sRGBA" } else { "sRGB" };
     format!(
         "\"{name}\" at message {}, image {} ({}, 8-bit {colour}, {}x{})",

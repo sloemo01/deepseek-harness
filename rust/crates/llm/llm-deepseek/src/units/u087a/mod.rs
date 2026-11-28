@@ -300,13 +300,13 @@ pub fn serialize_messages_request_body(
                     attachment,
                     offloaded,
                 } if *offloaded != Some(true) => {
-                    let version = images.get(&attachment.attachment_id).ok_or_else(|| {
+                    let version = images.get(attachment.attachment_id.as_str()).ok_or_else(|| {
                         LlmError::new(
                             "DeepSeek Messages request image is missing",
                             "INVALID_REQUEST",
                         )
                     })?;
-                    let file_id = file_ids.map(|ids| ids.get(&attachment.attachment_id).cloned());
+                    let file_id = file_ids.map(|ids| ids.get(attachment.attachment_id.as_str()).cloned());
                     if file_ids.is_some() && file_id == Some(None) {
                         return Err(LlmError::new(
                             "DeepSeek Messages request file id is missing",
@@ -320,13 +320,8 @@ pub fn serialize_messages_request_body(
                             json!({"type":"image","source":{"type":"file","file_id":file_id}}),
                         );
                     } else {
-                        let data = version.data_base64.clone().ok_or_else(|| {
-                            LlmError::new(
-                                "DeepSeek Messages request image bytes are missing",
-                                "INVALID_REQUEST",
-                            )
-                        })?;
-                        out.push(json!({"type":"image","source":{"type":"base64","media_type":version.media_type,"data":data}}));
+                        let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &version.data);
+                        out.push(json!({"type":"image","source":{"type":"base64","media_type":version.media_type.as_str(),"data":data}}));
                     }
                 }
                 ContentBlock::Image { .. } => {}
@@ -1412,7 +1407,7 @@ pub fn validate_image_version(image: &RequestImageAttachment) -> Result<(), LlmE
         return Err(LlmError::new(
             format!(
                 "DeepSeek image {} is {} bytes, exceeding the {} byte per-image limit",
-                image.attachment_id, image.bytes, MAX_IMAGE_BYTES
+                image.attachment.attachment_id, image.bytes, MAX_IMAGE_BYTES
             ),
             "INVALID_REQUEST",
         ));

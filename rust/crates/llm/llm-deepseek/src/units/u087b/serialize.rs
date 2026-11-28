@@ -125,7 +125,7 @@ fn input_blocks(
             | ContentBlock::Reasoning { .. }
             | ContentBlock::ToolCall { .. } => {}
             ContentBlock::Image { attachment, .. } => {
-                let Some(version) = context.images.get(&attachment.attachment_id) else {
+                let Some(version) = context.images.get(attachment.attachment_id.as_str()) else {
                     return Err(LlmError::new(
                         "DeepSeek Messages request image is missing",
                         "INVALID_REQUEST",
@@ -133,7 +133,7 @@ fn input_blocks(
                 };
                 let file_id = context
                     .file_ids
-                    .map(|ids| ids.get(&attachment.attachment_id));
+                    .map(|ids| ids.get(attachment.attachment_id.as_str()));
                 if context.file_ids.is_some() && file_id.is_none() {
                     return Err(LlmError::new(
                         "DeepSeek Messages request file id is missing",
@@ -491,7 +491,7 @@ pub fn serialize_value(
 
 #[allow(dead_code)]
 fn attachment_id(reference: &ImageAttachmentRef) -> &str {
-    &reference.attachment_id
+    reference.attachment_id.as_str()
 }
 
 #[cfg(test)]

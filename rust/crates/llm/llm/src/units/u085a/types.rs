@@ -43,42 +43,14 @@ impl LlmFailure {
     }
 }
 
-/// Durable raster image metadata owned by the attachment service.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct ImageAttachmentRef {
-    pub attachment_id: String,
-    pub width: u32,
-    pub height: u32,
-    pub bytes: u64,
-    pub media_type: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-}
-
-/// Durable verbatim file metadata owned by the attachment service.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct FileAttachmentRef {
-    pub attachment_id: String,
-    pub bytes: u64,
-    pub name: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub media_type: Option<String>,
-}
-
-/// Exact encoded request image version.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct RequestImageAttachment {
-    pub attachment_id: String,
-    pub width: u32,
-    pub height: u32,
-    pub bytes: u64,
-    pub media_type: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub data_base64: Option<String>,
-}
+/// Attachment identity contract: LLM content carries the attachment service's
+/// durable types unchanged. The oracle imports `FileAttachmentRef` and
+/// `ImageAttachmentRef` from `@deepseek-ai/dsh-attachment` rather than declaring
+/// a parallel LLM copy; request versions and projection targets have the same
+/// single owner. LLM code re-exports them only for provider ergonomics.
+pub use dsh_attachment_attachment::units::u009a::types::{
+    FileAttachmentRef, ImageAttachmentRef, ImageRequestTarget, RequestImageAttachment,
+};
 
 /// Merge-extensible model content. Unknown future blocks are retained losslessly.
 #[derive(Clone, Debug, PartialEq)]
