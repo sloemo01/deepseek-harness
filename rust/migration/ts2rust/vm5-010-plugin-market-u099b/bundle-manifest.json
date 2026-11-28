@@ -1,0 +1,27 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-010-plugin-market-u099b",
+  "file_count": 13,
+  "files": [
+    "packages/boot/plugin-market/src/detail-files.ts",
+    "packages/boot/plugin-market/src/detail.ts",
+    "packages/boot/plugin-market/src/error.ts",
+    "packages/boot/plugin-market/src/index-url.ts",
+    "packages/boot/plugin-market/src/index.ts",
+    "packages/boot/plugin-market/src/parse-thread.ts",
+    "packages/boot/plugin-market/src/parse.ts",
+    "packages/boot/plugin-market/src/repository-cache.ts",
+    "packages/boot/plugin-market/src/search.ts",
+    "packages/boot/plugin-market/src/tools.ts",
+    "packages/boot/plugin-market/src/types.ts",
+    "packages/boot/plugin-market/src/worker.ts",
+    "packages/boot/plugin-market/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
