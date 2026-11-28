@@ -71,31 +71,7 @@ impl Serialize for SchemaNode {
     where
         S: Serializer,
     {
-        let mut out = self.extra.clone();
-        out.insert("type".into(), json!(self.node_type));
-        out.insert(
-            "meta".into(),
-            serde_json::to_value(&self.meta).unwrap_or(Value::Object(Map::new())),
-        );
-        if self.has_dict {
-            out.insert(
-                "dict".into(),
-                serde_json::to_value(&self.dict).unwrap_or(Value::Object(Map::new())),
-            );
-        }
-        if let Some(inner) = &self.inner {
-            out.insert(
-                "inner".into(),
-                serde_json::to_value(inner).unwrap_or(Value::Null),
-            );
-        }
-        if self.has_list {
-            out.insert(
-                "list".into(),
-                serde_json::to_value(&self.list).unwrap_or(Value::Array(Vec::new())),
-            );
-        }
-        Value::Object(out).serialize(serializer)
+        encode_schema_envelope(self).serialize(serializer)
     }
 }
 
@@ -104,7 +80,12 @@ impl<'de> Deserialize<'de> for SchemaNode {
     where
         D: Deserializer<'de>,
     {
-        let mut object = Map::<String, Value>::deserialize(deserializer)?;
+        let object = Map::<String, Value>::deserialize(deserializer)?;
+        let mut object = if object.contains_key("refs") && object.contains_key("uid") {
+            inline_schema_envelope(&object).map_err(serde::de::Error::custom)?
+        } else {
+            object
+        };
         let node_type = object
             .remove("type")
             .and_then(|value| value.as_str().map(str::to_owned))
@@ -163,6 +144,152 @@ impl<'de> Deserialize<'de> for SchemaNode {
     }
 }
 
+fn schema_ref_key(value: &Value) -> Option<String> {
+    value
+        .as_u64()
+        .map(|uid| uid.to_string())
+        .or_else(|| value.as_i64().map(|uid| uid.to_string()))
+}
+
+fn inline_schema_envelope(envelope: &Map<String, Value>) -> Result<Map<String, Value>, String> {
+    let refs = envelope
+        .get("refs")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "schema refs must be an object".to_owned())?;
+    let root = envelope
+        .get("uid")
+        .and_then(schema_ref_key)
+        .ok_or_else(|| "schema envelope uid must be a reference".to_owned())?;
+
+    fn inline_ref(
+        refs: &Map<String, Value>,
+        key: &str,
+        visiting: &mut Vec<String>,
+    ) -> Result<Value, String> {
+        if visiting.iter().any(|item| item == key) {
+            return Err(format!(
+                "recursive schema reference {key} cannot be represented as a tree"
+            ));
+        }
+        let object = refs
+            .get(key)
+            .and_then(Value::as_object)
+            .ok_or_else(|| format!("schema reference {key} is missing"))?
+            .clone();
+        visiting.push(key.to_owned());
+        let mut out = object;
+        if let Some(dict) = out.get("dict").and_then(Value::as_object).cloned() {
+            let mut inlined = Map::new();
+            for (name, reference) in dict {
+                let reference = schema_ref_key(&reference)
+                    .ok_or_else(|| format!("schema dict member {name} is not a reference"))?;
+                inlined.insert(name, inline_ref(refs, &reference, visiting)?);
+            }
+            out.insert("dict".into(), Value::Object(inlined));
+        }
+        if let Some(inner) = out.get("inner").cloned() {
+            let reference = schema_ref_key(&inner)
+                .ok_or_else(|| "schema inner is not a reference".to_owned())?;
+            out.insert("inner".into(), inline_ref(refs, &reference, visiting)?);
+        }
+        if let Some(list) = out.get("list").and_then(Value::as_array).cloned() {
+            let mut inlined = Vec::with_capacity(list.len());
+            for reference in list {
+                let reference = schema_ref_key(&reference)
+                    .ok_or_else(|| "schema list member is not a reference".to_owned())?;
+                inlined.push(inline_ref(refs, &reference, visiting)?);
+            }
+            out.insert("list".into(), Value::Array(inlined));
+        }
+        if let Some(skey) = out.get("sKey").cloned()
+            && let Some(reference) = schema_ref_key(&skey)
+        {
+            out.insert("sKey".into(), inline_ref(refs, &reference, visiting)?);
+        }
+        if let Ok(uid) = key.parse::<u64>() {
+            out.insert("uid".into(), json!(uid));
+        }
+        visiting.pop();
+        Ok(Value::Object(out))
+    }
+
+    let mut visiting = Vec::new();
+    inline_ref(refs, &root, &mut visiting)?
+        .as_object()
+        .cloned()
+        .ok_or_else(|| "schema root must be an object".to_owned())
+}
+
+fn encode_schema_envelope(root: &SchemaNode) -> Value {
+    fn encode_node(
+        node: &SchemaNode,
+        refs: &mut Map<String, Value>,
+        next_uid: &mut u64,
+        used_uids: &mut HashSet<u64>,
+    ) -> u64 {
+        let uid = node
+            .extra
+            .get("uid")
+            .and_then(Value::as_u64)
+            .filter(|uid| !used_uids.contains(uid))
+            .unwrap_or_else(|| {
+                while used_uids.contains(next_uid) {
+                    *next_uid += 1;
+                }
+                *next_uid
+            });
+        used_uids.insert(uid);
+        let mut object = node.extra.clone();
+        object.remove("uid");
+        object.insert("type".into(), json!(node.node_type));
+        object.insert(
+            "meta".into(),
+            serde_json::to_value(&node.meta).unwrap_or(Value::Object(Map::new())),
+        );
+        if node.has_dict {
+            let mut dict = Map::new();
+            for (key, child) in &node.dict {
+                dict.insert(
+                    key.clone(),
+                    json!(encode_node(child, refs, next_uid, used_uids)),
+                );
+            }
+            object.insert("dict".into(), Value::Object(dict));
+        }
+        if let Some(inner) = &node.inner {
+            object.insert(
+                "inner".into(),
+                json!(encode_node(inner, refs, next_uid, used_uids)),
+            );
+        }
+        if node.has_list {
+            let list = node
+                .list
+                .iter()
+                .map(|child| json!(encode_node(child, refs, next_uid, used_uids)))
+                .collect();
+            object.insert("list".into(), Value::Array(list));
+        }
+        if let Some(skey) = object.get("sKey").cloned()
+            && skey.is_object()
+            && let Ok(skey) = serde_json::from_value::<SchemaNode>(skey)
+        {
+            object.insert(
+                "sKey".into(),
+                json!(encode_node(&skey, refs, next_uid, used_uids)),
+            );
+        }
+        refs.insert(uid.to_string(), Value::Object(object));
+        uid
+    }
+
+    let mut refs = Map::new();
+    let mut next_uid = 1;
+    let mut used_uids = HashSet::new();
+    let uid = encode_node(root, &mut refs, &mut next_uid, &mut used_uids);
+    json!({ "uid": uid, "refs": refs })
+}
+
 impl SchemaNode {
     pub fn object(dict: BTreeMap<String, SchemaNode>) -> Self {
         let mut meta = SchemaMeta::default();
@@ -216,9 +343,11 @@ impl SchemaNode {
         self
     }
 
-    /// Serialized schemastery envelope, preserving unknown fields.
+    /// Schemastery's wire envelope (`{ uid, refs }`). The structural tree is
+    /// reference-numbered here because that is the shape schema.toJSON() sends
+    /// to settings clients; unknown node fields are preserved in each ref.
     pub fn to_json_value(&self) -> Value {
-        serde_json::to_value(self).expect("schema nodes serialize as JSON objects")
+        encode_schema_envelope(self)
     }
 
     /// Decode a serialized schemastery envelope into the structural walker view.
@@ -252,7 +381,7 @@ impl SettingsSchema {
 
     pub fn schema_json(&self) -> Value {
         match self {
-            Self::Native(schema) => schema.to_json(),
+            Self::Native(schema) => SchemaNode::from_native(schema).to_json_value(),
             Self::Serialized(node) => node.to_json_value(),
         }
     }
@@ -1255,8 +1384,7 @@ impl SettingsForms {
             return;
         }
         let service = Arc::clone(self);
-        dsh_prelude::tokio::spawn(async move {
-            dsh_prelude::tokio::task::yield_now().await;
+        let refresh = move || {
             service.scheduled.store(false, Ordering::SeqCst);
             if service.inactive() {
                 return;
@@ -1264,7 +1392,18 @@ impl SettingsForms {
             if let Err(error) = service.describe(SettingsDescribeOptions::default()) {
                 service.logger.error(&error.message());
             }
-        });
+        };
+        if let Ok(handle) = dsh_prelude::tokio::runtime::Handle::try_current() {
+            handle.spawn(async move {
+                dsh_prelude::tokio::task::yield_now().await;
+                refresh();
+            });
+        } else {
+            // `configure` and its disposer are synchronous oracle APIs. Outside
+            // an executor there is no microtask queue to join; run the same
+            // coalesced refresh synchronously rather than panicking or dropping it.
+            refresh();
+        }
     }
 
     /// Whether the active profile accepts form edits.
@@ -1807,9 +1946,10 @@ mod tests {
         let mut node = SchemaNode::object(BTreeMap::new());
         node.extra.insert("x-native".into(), json!(true));
         let encoded = node.to_json_value();
-        assert_eq!(encoded["dict"], json!({}));
-        assert_eq!(encoded["x-native"], json!(true));
-        assert!(encoded.get("list").is_none());
+        assert_eq!(encoded["uid"], json!(1));
+        assert_eq!(encoded["refs"]["1"]["dict"], json!({}));
+        assert_eq!(encoded["refs"]["1"]["x-native"], json!(true));
+        assert!(encoded["refs"]["1"].get("list").is_none());
         let decoded = SchemaNode::from_json_value(encoded.clone()).unwrap();
         assert_eq!(decoded.to_json_value(), encoded);
     }
@@ -2112,6 +2252,14 @@ mod tests {
             .update("first", map_config(json!({"model":"stale"})), Some(0))
             .await
             .unwrap_err();
+        assert_eq!(
+            error,
+            SettingsError::Conflict(SettingsConflictError {
+                ns: "first".into(),
+                expected: 0,
+                actual: 1,
+            })
+        );
         assert!(error.message().contains("changed since it was read"));
 
         service
@@ -2540,6 +2688,45 @@ mod tests {
             ]
         );
         drop(service);
+    }
+
+    #[tokio::test]
+    async fn replacing_schema_identity_revisions_even_when_shape_is_equal() {
+        fn native_schema() -> Schema {
+            let mut dict = BTreeMap::new();
+            dict.insert("count".into(), Schema::number().volatile());
+            Schema::object(dict)
+        }
+
+        let (service, _editor, catalog, _logger, entry) = service_fixture_with_schema(
+            SettingsSchema::Native(native_schema()),
+            json!({"count":2}),
+            json!({"count":2}),
+        );
+        assert_eq!(
+            service
+                .describe(SettingsDescribeOptions::default())
+                .unwrap()[0]
+                .revision,
+            0
+        );
+        catalog.upsert(
+            &entry,
+            SettingsRuntimeEntry::active(
+                7,
+                SettingsSchema::Native(native_schema()),
+                map_config(json!({"count":2})),
+                json!({"count":2}).into(),
+                PresentationOwner::new("first-owner"),
+            ),
+        );
+        assert_eq!(
+            service
+                .describe(SettingsDescribeOptions::default())
+                .unwrap()[0]
+                .revision,
+            1
+        );
     }
 
     struct DocumentObserver {
