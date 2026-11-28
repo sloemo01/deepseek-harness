@@ -16,7 +16,9 @@ use dsh_ui_prelude::gpui::{
     AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, Window, prelude::*,
 };
 use dsh_ui_prelude::metrics::{radius, sidebar};
-use dsh_ui_prelude::{ActiveTheme, Elevation, FocusRing, Locale, components, div, icon, px};
+use dsh_ui_prelude::{
+    ActiveTheme, Elevation, FocusRing, Locale, Platform, components, div, icon, px,
+};
 
 pub use stores::*;
 
@@ -44,6 +46,23 @@ pub fn nav_icon_glyph(section_id: &str) -> &'static str {
 
 pub fn copy(locale: Locale, key: &str) -> &'static str {
     locales::lookup(locale, key).expect("owned settings shell copy")
+}
+
+struct TextTooltip(String);
+
+impl Render for TextTooltip {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        div()
+            .px(px(8.0))
+            .py(px(4.0))
+            .rounded(px(radius::SM))
+            .bg(p.alias_tooltip_bg)
+            .text_color(p.alias_tooltip_label)
+            .text_size(px(12.0))
+            .line_height(px(18.0))
+            .child(self.0.clone())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -147,6 +166,16 @@ pub fn render_trigger(
         dispatch,
         cx,
     );
+    let trigger_el = if open {
+        trigger_el
+    } else {
+        let shortcut = match cx.theme().platform {
+            Platform::MacOs => "⌘,",
+            Platform::Windows | Platform::Linux => "Ctrl+,",
+        };
+        let label = format!("{} {shortcut}", copy(locale, "trigger"));
+        trigger_el.tooltip(move |_, cx| cx.new(|_| TextTooltip(label.clone())).into())
+    };
 
     let mut row = div()
         .flex()
@@ -250,38 +279,28 @@ pub fn render_settings_modal(
     let mut nav_list = div()
         .flex()
         .flex_col()
-        .gap(px(2.0))
+        .gap(px(4.0))
         .px(px(12.0))
-        .pb(px(16.0));
+        .pt(px(10.0));
     for (idx, row) in rows.iter().enumerate() {
         let is_active = active == Some(row.id.as_str());
         let cell = div()
             .flex()
             .items_center()
             .gap(px(8.0))
-            .h(px(36.0))
-            .px(px(10.0))
-            .rounded(px(radius::SM))
+            .h(px(40.0))
+            .pl(px(12.0))
+            .pr(px(16.0))
+            .rounded(px(radius::MD))
             .text_size(px(14.0))
-            .line_height(px(20.0))
-            .text_color(if is_active {
-                p.alias_label_primary
-            } else {
-                p.alias_label_secondary
-            })
-            .when(is_active, |d| {
-                d.bg(p.alias_interactive_bg_hover)
-                    .font_weight(FontWeight::MEDIUM)
-            })
+            .line_height(px(22.0))
+            .text_color(p.alias_label_primary)
+            .when(is_active, |d| d.bg(p.specific_sidebar_nav_item_active))
             .hover(move |s| s.bg(p.alias_interactive_bg_hover))
             .child(
                 icon(nav_icon_glyph(&row.id))
                     .size(16.0)
-                    .color(if is_active {
-                        p.alias_label_primary
-                    } else {
-                        p.alias_label_secondary
-                    }),
+                    .color(p.alias_label_primary),
             )
             .child(components::truncated(row.label.clone()));
 
@@ -297,6 +316,20 @@ pub fn render_settings_modal(
     let mut header_actions = div().flex().items_center().gap(px(8.0));
     if let Some(doc) = document {
         if doc.status == SettingsDocumentStatus::Ready {
+            let mut action = div().flex().min_w_0().items_center().gap(px(8.0));
+            if doc.error.is_some() {
+                action = action.child(
+                    div()
+                        .max_w(px(180.0))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_state_error_primary)
+                        .child(copy(locale, "openDocument.error")),
+                );
+            }
             let doc_btn = div()
                 .px(px(10.0))
                 .py(px(4.0))
@@ -305,15 +338,23 @@ pub fn render_settings_modal(
                 .border_color(p.alias_border_l1)
                 .text_size(px(12.0))
                 .text_color(p.alias_label_secondary)
-                .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                .when(doc.opening, |d| d.opacity(0.55))
+                .when(!doc.opening, |d| {
+                    d.hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                })
                 .child(copy(locale, "openDocument"));
-            header_actions = header_actions.child(interactive_row(
-                "settings-open-document",
-                doc_btn,
-                Gesture::OpenSettingsDocument,
-                dispatch,
-                cx,
-            ));
+            if doc.opening {
+                action = action.child(doc_btn);
+            } else {
+                action = action.child(interactive_row(
+                    "settings-open-document",
+                    doc_btn,
+                    Gesture::OpenSettingsDocument,
+                    dispatch,
+                    cx,
+                ));
+            }
+            header_actions = header_actions.child(action);
         }
     }
 
@@ -325,13 +366,17 @@ pub fn render_settings_modal(
             .justify_center()
             .size(px(28.0))
             .rounded(px(radius::SM))
-            .text_color(p.alias_label_secondary)
+            .text_color(p.alias_label_primary)
             .hover(move |s| s.bg(p.alias_interactive_bg_hover))
             .child(icon("close-outline").size(14.0)),
         Gesture::Close,
         dispatch,
         cx,
-    );
+    )
+    .tooltip({
+        let label = copy(locale, "close").to_owned();
+        move |_, cx| cx.new(|_| TextTooltip(label.clone())).into()
+    });
 
     let left_column = div()
         .flex()
@@ -339,17 +384,17 @@ pub fn render_settings_modal(
         .flex_none()
         .w(px(NAV_RAIL_WIDTH))
         .h_full()
-        .border_r(px(0.5))
-        .border_color(p.alias_border_l2)
         .child(
             div()
-                .flex()
                 .flex_none()
-                .items_center()
-                .h(px(56.0))
-                .px(px(20.0))
+                .h(px(54.0))
+                .pl(px(24.0))
+                .pr(px(12.0))
+                .pt(px(22.0))
+                .pb(px(8.0))
                 .text_size(px(16.0))
-                .font_weight(FontWeight::SEMIBOLD)
+                .line_height(px(24.0))
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(p.alias_label_primary)
                 .child(copy(locale, "title")),
         )
@@ -372,11 +417,14 @@ pub fn render_settings_modal(
                 div()
                     .flex()
                     .flex_none()
-                    .items_center()
+                    .items_start()
                     .justify_end()
                     .gap(px(8.0))
-                    .h(px(56.0))
-                    .px(px(20.0))
+                    .h(px(54.0))
+                    .pl(px(10.0))
+                    .pr(px(14.0))
+                    .pt(px(20.0))
+                    .pb(px(8.0))
                     .child(header_actions)
                     .child(close_btn),
             )

@@ -1936,9 +1936,14 @@ impl HarnessShell {
         cx.notify();
     }
 
-    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
-        self.settings_state.open();
-        self.request_settings_describe();
+    fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_state.open {
+            self.unmount_agent_preset_section(window, cx);
+            self.settings_state.close();
+        } else {
+            self.settings_state.open();
+            self.request_settings_describe();
+        }
         cx.notify();
     }
 
