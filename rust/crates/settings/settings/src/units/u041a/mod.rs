@@ -20,6 +20,7 @@ use dsh_cordis::js_bridge::parse_entry_yaml;
 use dsh_cordis::{Cancellation, Context as CordisContext, ContextError, Plugin};
 use dsh_prelude::async_trait;
 use dsh_vendor_schemastery::units::u102b::{Schema, SchemaValue};
+use indexmap::IndexMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
@@ -1339,7 +1340,7 @@ pub struct SettingsForms {
     profile: SettingsProfileContext,
     events: Arc<dyn SettingsEventSink>,
     logger: Arc<dyn SettingsLogger>,
-    revisions: Mutex<HashMap<String, RevisionState>>,
+    revisions: Mutex<IndexMap<String, RevisionState>>,
     presentations: Mutex<HashMap<PresentationOwner, PresentationRegistration>>,
     cancellation: Mutex<Option<Cancellation>>,
     closed: AtomicBool,
@@ -1360,7 +1361,7 @@ impl SettingsForms {
             profile,
             events,
             logger,
-            revisions: Mutex::new(HashMap::new()),
+            revisions: Mutex::new(IndexMap::new()),
             presentations: Mutex::new(HashMap::new()),
             cancellation: Mutex::new(None),
             closed: AtomicBool::new(false),
@@ -2716,6 +2717,24 @@ mod tests {
                 .unwrap()[0]
                 .value,
             json!({"count":2})
+        );
+    }
+
+    #[tokio::test]
+    async fn writes_preserve_unevaluated_expression_objects() {
+        let expression = json!({"__jsExpr":"'expression-value'"});
+        let (service, editor, _catalog, _logger, _entry) = service_fixture_with_schema(
+            SettingsSchema::Serialized(schema()),
+            json!({"model":"custom","staticField":expression.clone(),"apiKey":"private"}),
+            json!({"model":"base"}),
+        );
+        service
+            .update("first", map_config(json!({"model":"next"})), None)
+            .await
+            .unwrap();
+        assert_eq!(
+            editor.current.lock().unwrap()["first"]["staticField"],
+            expression
         );
     }
 

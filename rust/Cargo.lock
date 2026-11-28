@@ -5521,6 +5521,7 @@ dependencies = [
  "dsh-cordis",
  "dsh-prelude",
  "dsh-vendor-schemastery",
+ "indexmap",
  "serde",
  "serde_json",
  "tempfile",
