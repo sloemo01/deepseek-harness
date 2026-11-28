@@ -76,18 +76,18 @@ fn random_id(used: &mut dyn FnMut(&str) -> bool) -> String {
 }
 
 /// Give every entry (nested groups included) an id, mutating the list in place.
-pub fn ensure_ids(entries: &mut [Value], mut used: impl FnMut(&str) -> bool) {
+pub fn ensure_ids(entries: &mut [Value], used: &mut dyn FnMut(&str) -> bool) {
     for entry in entries {
         if let Some(map) = object_mut(entry) {
             let missing = map.get("id").and_then(Value::as_str).is_none();
             if missing {
-                let id = random_id(&mut used);
+                let id = random_id(&mut *used);
                 map.insert("id".into(), Value::String(id));
             }
             let is_group = map.get("group").and_then(Value::as_bool).unwrap_or(false);
             if is_group {
                 if let Some(config) = map.get_mut("config").and_then(Value::as_array_mut) {
-                    ensure_ids(config, &mut used);
+                    ensure_ids(config, used);
                 }
             }
         }
@@ -359,16 +359,21 @@ pub fn apply_entry_patches(data: &[Value], patches: &[Value]) -> (PatchApplicati
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
         let replacing_config = overrides.iter().any(|(key, _)| key == "config");
-        if replacing_config {
-            if let Some(target) = find_entry_mut(&mut data, id) {
-                if is_group_entry(target) {
-                    if let Some(children) = object(target)
+        let replacing_group_config = replacing_config
+            && find_entry_mut(&mut data, id).is_some_and(|target| {
+                is_group_entry(target)
+                    && object(target)
                         .and_then(|entry| entry.get("config"))
-                        .and_then(Value::as_array)
-                        .cloned()
-                    {
-                        unmount_all(&children, &mut entries, &mut owners, &mut keys);
-                    }
+                        .is_some_and(Value::is_array)
+            });
+        if replacing_group_config {
+            if let Some(target) = find_entry_mut(&mut data, id) {
+                if let Some(children) = object(target)
+                    .and_then(|entry| entry.get("config"))
+                    .and_then(Value::as_array)
+                    .cloned()
+                {
+                    unmount_all(&children, &mut entries, &mut owners, &mut keys);
                 }
             }
         }
@@ -383,7 +388,7 @@ pub fn apply_entry_patches(data: &[Value], patches: &[Value]) -> (PatchApplicati
             }
         }
 
-        if replacing_config {
+        if replacing_group_config {
             let mut existing = HashSet::new();
             collect_ids(&data, &mut existing);
             if let Some(target) = find_entry_mut(&mut data, id) {
@@ -392,7 +397,9 @@ pub fn apply_entry_patches(data: &[Value], patches: &[Value]) -> (PatchApplicati
                     .and_then(Value::as_array)
                     .cloned()
                     .unwrap_or_default();
-                ensure_ids(&mut supplied, |candidate| existing.contains(candidate));
+                ensure_ids(&mut supplied, &mut |candidate: &str| {
+                    existing.contains(candidate)
+                });
                 if let Some(target_map) = object_mut(target) {
                     target_map.insert("config".into(), Value::Array(supplied.clone()));
                 }
