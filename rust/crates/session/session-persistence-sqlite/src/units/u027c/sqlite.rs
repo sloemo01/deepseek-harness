@@ -312,6 +312,7 @@ struct StoreState {
 struct SqliteStoreInner {
     options: SqliteStoreOptions,
     state: Mutex<StoreState>,
+    close_lock: tokio::sync::Mutex<()>,
 }
 
 struct NativeZstdFrameCodec;
@@ -338,6 +339,7 @@ impl SqliteStore {
         Self {
             inner: Arc::new(SqliteStoreInner {
                 options,
+                close_lock: tokio::sync::Mutex::new(()),
                 state: Mutex::new(StoreState {
                     conn: None,
                     closing: false,
@@ -1982,6 +1984,8 @@ impl SqliteStore {
 
     /// Drain admitted handles before closing the database connection.
     pub async fn close(&self) -> Result<(), SessionPersistenceError> {
+        // Concurrent disposal callers join the same close critical section.
+        let _close = self.inner.close_lock.lock().await;
         {
             let mut state = self.lock_state();
             if state.closing {
