@@ -1,9 +1,10 @@
 //! Client-side Workspace projection, mutation echoes, and stream/unary race resolution.
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use dsh_prelude::async_trait;
+use tokio::sync::watch;
 pub use tokio_util::sync::CancellationToken;
 
 use super::types::*;
@@ -70,6 +71,12 @@ pub enum WorkspaceLoadState {
     Error,
 }
 
+/// Tombstones protect unary/stream race resolution without letting repeated
+/// deletions grow the client model without bound. Host ids are not reused;
+/// keeping the most recent deletion cohort preserves that invariant for every
+/// plausible in-flight echo while giving the cache a hard count budget.
+const REMOVED_WORKSPACE_TOMBSTONE_LIMIT: usize = 1024;
+
 #[derive(Debug)]
 struct MutableModel {
     items: Vec<WorkspaceView>,
@@ -84,6 +91,7 @@ struct MutableModel {
     archive_request_seq: u64,
     pin_request_seq: u64,
     removed_ids: HashSet<WorkspaceId>,
+    removed_id_order: VecDeque<WorkspaceId>,
     snapshot_dirty: bool,
 }
 
@@ -102,7 +110,21 @@ impl Default for MutableModel {
             archive_request_seq: 0,
             pin_request_seq: 0,
             removed_ids: HashSet::new(),
+            removed_id_order: VecDeque::new(),
             snapshot_dirty: true,
+        }
+    }
+}
+
+impl MutableModel {
+    fn remember_removed(&mut self, workspace_id: &str) {
+        if self.removed_ids.insert(workspace_id.to_owned()) {
+            self.removed_id_order.push_back(workspace_id.to_owned());
+            while self.removed_id_order.len() > REMOVED_WORKSPACE_TOMBSTONE_LIMIT {
+                if let Some(evicted) = self.removed_id_order.pop_front() {
+                    self.removed_ids.remove(&evicted);
+                }
+            }
         }
     }
 }
@@ -126,14 +148,17 @@ pub struct ClientWorkspaceModel {
     remote: Arc<dyn WorkspaceRemote>,
     mutable: Mutex<MutableModel>,
     listeners: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
+    invalidations: watch::Sender<u64>,
 }
 
 impl ClientWorkspaceModel {
     pub fn new(remote: Arc<dyn WorkspaceRemote>) -> Self {
+        let (invalidations, _) = watch::channel(0);
         Self {
             remote,
             mutable: Mutex::new(MutableModel::default()),
             listeners: Mutex::new(Vec::new()),
+            invalidations,
         }
     }
 
@@ -142,6 +167,8 @@ impl ClientWorkspaceModel {
     }
 
     fn notify(&self) {
+        self.invalidations
+            .send_modify(|revision| *revision = revision.wrapping_add(1));
         let listeners = self
             .listeners
             .lock()
@@ -152,9 +179,11 @@ impl ClientWorkspaceModel {
         }
     }
 
-    fn invalidate(&self) {
-        self.lock().snapshot_dirty = true;
-        self.notify();
+    /// Watch commit invalidations. The channel intentionally retains only the
+    /// latest generation marker, so slow UI consumers coalesce bursts instead
+    /// of queueing unbounded Workspace frames.
+    pub fn invalidations(&self) -> watch::Receiver<u64> {
+        self.invalidations.subscribe()
     }
 
     /// Read the current stable Workspace list snapshot.
@@ -524,7 +553,7 @@ impl ClientWorkspaceModel {
     fn remove(&self, workspace_id: &str) {
         let changed = {
             let mut state = self.lock();
-            state.removed_ids.insert(workspace_id.to_owned());
+            state.remember_removed(workspace_id);
             state.committed_order.retain(|id| id != workspace_id);
             let before = state.items.len();
             state.items.retain(|item| item.workspace_id != workspace_id);
@@ -632,6 +661,67 @@ pub fn insert_id_before(
 mod tests {
     use super::*;
 
+    struct UnusedRemote;
+
+    #[async_trait]
+    impl WorkspaceRemote for UnusedRemote {
+        async fn create(&self, _: WorkspaceCreateRequest) -> RemoteResult<WorkspaceCreateValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn initialize_default(
+            &self,
+            _: Option<CancellationToken>,
+        ) -> RemoteResult<Option<WorkspaceValue>> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn rename(&self, _: WorkspaceRenameRequest) -> RemoteResult<WorkspaceValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn delete(&self, _: WorkspaceDeleteRequest) -> RemoteResult<WorkspaceDeleteValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn insert_before(
+            &self,
+            _: WorkspaceInsertBeforeRequest,
+        ) -> RemoteResult<WorkspaceOrderValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn insert_session_before(
+            &self,
+            _: WorkspaceInsertSessionBeforeRequest,
+        ) -> RemoteResult<WorkspaceValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn archive_session(
+            &self,
+            _: WorkspaceArchiveSessionRequest,
+        ) -> RemoteResult<WorkspaceArchiveValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn unarchive_session(
+            &self,
+            _: WorkspaceUnarchiveSessionRequest,
+        ) -> RemoteResult<WorkspaceArchiveValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn pin_session(
+            &self,
+            _: WorkspacePinSessionRequest,
+        ) -> RemoteResult<WorkspacePinValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+        async fn unpin_session(
+            &self,
+            _: WorkspaceUnpinSessionRequest,
+        ) -> RemoteResult<WorkspacePinValue> {
+            unreachable!("sink tests never invoke the remote")
+        }
+    }
+
+    fn model() -> ClientWorkspaceModel {
+        ClientWorkspaceModel::new(Arc::new(UnusedRemote))
+    }
+
     #[test]
     fn insert_before_matches_dom_semantics() {
         let ids = vec!["a".to_string(), "b".to_string(), "c".to_string()];
@@ -639,5 +729,69 @@ mod tests {
         assert_eq!(insert_id_before(&ids, "a", None), vec!["b", "c", "a"]);
         assert_eq!(insert_id_before(&ids, "a", Some("a")), ids);
         assert_eq!(insert_id_before(&ids, "x", None), ids);
+    }
+
+    #[tokio::test]
+    async fn invalidations_publish_coalesced_commit_generations() {
+        let model = model();
+        let mut invalidations = model.invalidations();
+        model.replace_baseline(WorkspaceBaseline {
+            items: Vec::new(),
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
+        });
+        invalidations
+            .changed()
+            .await
+            .expect("model sender is alive");
+        let initial = *invalidations.borrow_and_update();
+        model.replace_archived(vec!["session".into()]);
+        model.replace_pinned(vec!["session".into()]);
+        invalidations
+            .changed()
+            .await
+            .expect("model sender is alive");
+        assert!(*invalidations.borrow() >= initial + 2);
+    }
+
+    #[test]
+    fn retained_tombstones_filter_later_baselines() {
+        let model = model();
+        let workspace = WorkspaceView {
+            workspace_id: "workspace".into(),
+            path: "/tmp/workspace".into(),
+            title: "Workspace".into(),
+            session_ids: Vec::new(),
+            created_at: "2026-01-01T00:00:00Z".into(),
+            updated_at: "2026-01-01T00:00:00Z".into(),
+        };
+        model.replace_baseline(WorkspaceBaseline {
+            items: vec![workspace.clone()],
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
+        });
+        model.remove_view("workspace");
+        model.replace_baseline(WorkspaceBaseline {
+            items: vec![workspace],
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
+        });
+        assert!(model.snapshot().items.is_empty());
+    }
+
+    #[test]
+    fn removal_tombstones_have_a_hard_count_budget() {
+        let model = model();
+        for index in 0..=REMOVED_WORKSPACE_TOMBSTONE_LIMIT {
+            model.remove_view(&format!("workspace-{index}"));
+        }
+        let state = model.lock();
+        assert_eq!(state.removed_ids.len(), REMOVED_WORKSPACE_TOMBSTONE_LIMIT);
+        assert_eq!(
+            state.removed_id_order.len(),
+            REMOVED_WORKSPACE_TOMBSTONE_LIMIT
+        );
+        assert!(!state.removed_ids.contains("workspace-0"));
+        assert!(state.removed_ids.contains("workspace-1"));
     }
 }
