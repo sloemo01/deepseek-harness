@@ -239,7 +239,7 @@ pub(crate) async fn allocate_terminal(
         Ok(handle) => Ok(handle),
         Err(error) => {
             let cleanup = ssh
-                .request("process.terminate", json!({"id": id}), None, false)
+                .request("process.terminate", json!({"id": id}), None, true)
                 .await
                 .and_then(|value| parse_null(value, "terminal cleanup"));
             match cleanup {
@@ -266,9 +266,33 @@ async fn wait_terminal_output_closed(notification: Option<CloseNotification>) {
 async fn finish_terminal_allocation(
     ssh: Arc<dyn SshConnection>,
     prepared: super::PreparedProcess,
+    spec: SubprocessTerminalSpawnSpec,
+    signal: AbortSignal,
+    on_closed: CloseCallback,
+) -> Result<TerminalHandle> {
+    let stream_close = AbortSignal::new();
+    let result = finish_terminal_allocation_inner(
+        ssh,
+        prepared,
+        spec,
+        signal,
+        on_closed,
+        stream_close.clone(),
+    )
+    .await;
+    if result.is_err() {
+        stream_close.abort("SSH terminal allocation failed");
+    }
+    result
+}
+
+async fn finish_terminal_allocation_inner(
+    ssh: Arc<dyn SshConnection>,
+    prepared: super::PreparedProcess,
     _spec: SubprocessTerminalSpawnSpec,
     signal: AbortSignal,
     on_closed: CloseCallback,
+    stream_close: AbortSignal,
 ) -> Result<TerminalHandle> {
     signal.throw_if_aborted()?;
     let endpoint = prepared
@@ -288,7 +312,6 @@ async fn finish_terminal_allocation(
     drop(socket_write);
     let (output_internal, output_read) = byte_channel();
 
-    let stream_close = AbortSignal::new();
     let stream_tracker = StreamTracker::new(0);
     let stream_guard = stream_tracker.begin();
     let close = stream_close.clone();

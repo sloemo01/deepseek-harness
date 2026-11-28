@@ -43,14 +43,6 @@ impl FakeConnection {
         }
     }
 
-    fn stream(&self, name: &str) -> DuplexStream {
-        self.streams
-            .lock()
-            .unwrap()
-            .remove(&format!("/tmp/test-{name}"))
-            .unwrap_or_else(|| panic!("stream {name} was not connected"))
-    }
-
     async fn stream_when_connected(&self, name: &str) -> DuplexStream {
         let key = format!("/tmp/test-{name}");
         for _ in 0..100 {
@@ -214,8 +206,8 @@ fn ordinary_process_streams_are_independent_and_wire_payloads_are_exact() {
             .iter()
             .find(|(method, _, _)| method == "process.prepare")
             .unwrap();
-        assert_eq!(prepare.1["env"], json!({"REMOVE": null, "KEEP": "value"}));
-        assert_eq!(prepare.1["stdio"]["control"], json!("pipe"));
+        assert_eq!(&prepare.1["env"], &json!({"REMOVE": null, "KEEP": "value"}));
+        assert_eq!(&prepare.1["stdio"]["control"], &json!("pipe"));
         assert!(
             calls
                 .iter()

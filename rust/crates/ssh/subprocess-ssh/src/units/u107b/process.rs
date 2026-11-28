@@ -10,6 +10,7 @@ use dsh_prelude::{
 };
 use std::{
     collections::BTreeMap,
+    io,
     sync::{Arc, Mutex},
 };
 
@@ -138,6 +139,7 @@ pub(crate) struct RemoteProcessInner {
     collected: SubprocessCollectedOutputs,
     abort_listener: Mutex<Option<tokio::task::JoinHandle<()>>>,
     unwired_pipes: Mutex<Vec<PipeResource>>,
+    stream_failure: Mutex<Option<String>>,
 }
 
 impl RemoteProcessInner {
@@ -240,6 +242,7 @@ impl RemoteProcess {
             collected,
             abort_listener: Mutex::new(None),
             unwired_pipes: Mutex::new(Vec::new()),
+            stream_failure: Mutex::new(None),
         });
 
         if let Some(signal) = inner.spec.signal.clone() {
@@ -362,6 +365,14 @@ pub(crate) fn close_process_streams(inner: &Arc<RemoteProcessInner>) {
         .lock()
         .expect("unwired process pipes poisoned")
         .clear();
+}
+
+fn fail_process_streams(inner: &Arc<RemoteProcessInner>, error: &Error) {
+    *inner
+        .stream_failure
+        .lock()
+        .expect("process stream failure poisoned") = Some(error.message.clone());
+    close_process_streams(inner);
 }
 
 pub(crate) async fn process_done(inner: &Arc<RemoteProcessInner>) -> Result<SubprocessOutcome> {
@@ -655,6 +666,7 @@ fn spawn_pipe_output_copy<R>(
     let stream_guard = inner.stream_tracker.begin();
     let output_guard = output.then(|| inner.output_tracker.begin());
     let close = inner.stream_close.clone();
+    let failure_inner = inner.clone();
     tokio_spawn(async move {
         let _stream_guard = stream_guard;
         let _output_guard = output_guard;
@@ -680,6 +692,14 @@ fn spawn_pipe_output_copy<R>(
                 _ = close.wait() => break,
                 _ = wait_close_notification(peer_closed) => break,
             }
+        }
+        if let Some(message) = failure_inner
+            .stream_failure
+            .lock()
+            .expect("process stream failure poisoned")
+            .clone()
+        {
+            writer.send_error(io::Error::new(io::ErrorKind::Other, message));
         }
         let _ = writer.shutdown().await;
     });
@@ -761,7 +781,10 @@ where
                     .get("id")
                     .and_then(Value::as_str)
                     .ok_or_else(|| Error::new("SSH helper sent a request without a string id"))?;
-                let method = object.get("method").and_then(Value::as_str).unwrap_or("");
+                let method = object
+                    .get("method")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| Error::new("SSH helper sent a malformed RPC frame"))?;
                 let result = if method != "snapshot" {
                     Err(Error::new("Unexpected SSH output-stream operation"))
                 } else {
@@ -779,7 +802,36 @@ where
                     }
                 }
             }
-            Some("result") | Some("error") | Some("cancel") => {}
+            Some("result") => {
+                reject_frame_fields(object, &["type", "id", "value"])?;
+                if object.get("id").and_then(Value::as_str).is_none() {
+                    return Err(Error::new("SSH helper sent a malformed RPC frame"));
+                }
+            }
+            Some("error") => {
+                reject_frame_fields(object, &["type", "id", "error"])?;
+                let valid_error =
+                    object
+                        .get("error")
+                        .and_then(Value::as_object)
+                        .is_some_and(|error| {
+                            error.get("name").and_then(Value::as_str).is_some()
+                                && error.get("message").and_then(Value::as_str).is_some()
+                                && error.get("code").is_none_or(|code| code.as_str().is_some())
+                                && error
+                                    .keys()
+                                    .all(|key| matches!(key.as_str(), "name" | "message" | "code"))
+                        });
+                if object.get("id").and_then(Value::as_str).is_none() || !valid_error {
+                    return Err(Error::new("SSH helper sent a malformed RPC frame"));
+                }
+            }
+            Some("cancel") => {
+                reject_frame_fields(object, &["type", "id"])?;
+                if object.get("id").and_then(Value::as_str).is_none() {
+                    return Err(Error::new("SSH helper sent a malformed RPC frame"));
+                }
+            }
             _ => return Err(Error::new("SSH helper sent a malformed RPC frame")),
         }
     }
@@ -808,7 +860,7 @@ async fn run_done(inner: Arc<RemoteProcessInner>) {
     let result = observe_done(inner.clone()).await;
     if result.is_err() {
         terminate_process(&inner);
-        close_process_streams(&inner);
+        fail_process_streams(&inner, result.as_ref().err().expect("error result"));
     }
     inner.done.send_replace(Completion::Ready(result));
 }
