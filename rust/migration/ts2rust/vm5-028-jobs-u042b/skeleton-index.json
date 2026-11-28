@@ -1,0 +1,71 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/jobs/jobs/src/archive-admission.ts",
+      "lines": 49,
+      "bytes": 2192
+    },
+    {
+      "path": "packages/jobs/jobs/src/brand.ts",
+      "lines": 19,
+      "bytes": 620
+    },
+    {
+      "path": "packages/jobs/jobs/src/error.ts",
+      "lines": 42,
+      "bytes": 1578
+    },
+    {
+      "path": "packages/jobs/jobs/src/index.ts",
+      "lines": 200,
+      "bytes": 8895
+    },
+    {
+      "path": "packages/jobs/jobs/src/types.ts",
+      "lines": 316,
+      "bytes": 13021
+    },
+    {
+      "path": "packages/jobs/jobs/src/view.ts",
+      "lines": 102,
+      "bytes": 4284
+    }
+  ],
+  "interfaces": [
+    "JobToolCall",
+    "JobRegisteredData",
+    "JobSettledData",
+    "JobOutcome",
+    "JobSourceRead",
+    "JobOutputSource",
+    "JobAppendOptions",
+    "JobHandle",
+    "JobHooks",
+    "JobSpec",
+    "JobRead",
+    "JobOutputRead",
+    "JobEvents",
+    "JobKindMap",
+    "JobChunk",
+    "JobView"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "JobId",
+    "JobErrorCode",
+    "JobSettleCause",
+    "JobEvent",
+    "JobEventFilter",
+    "JobEventListener",
+    "JobStatus",
+    "JobKind",
+    "JobChannel"
+  ],
+  "functions": [
+    "installJobArchiveAdmission",
+    "runningJobs",
+    "JobId"
+  ],
+  "jsxRoots": 0
+}

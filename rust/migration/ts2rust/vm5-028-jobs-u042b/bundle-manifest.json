@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-028-jobs-u042b",
+  "file_count": 6,
+  "files": [
+    "packages/jobs/jobs/src/archive-admission.ts",
+    "packages/jobs/jobs/src/brand.ts",
+    "packages/jobs/jobs/src/error.ts",
+    "packages/jobs/jobs/src/index.ts",
+    "packages/jobs/jobs/src/types.ts",
+    "packages/jobs/jobs/src/view.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
