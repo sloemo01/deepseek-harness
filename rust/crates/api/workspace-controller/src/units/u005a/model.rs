@@ -641,6 +641,79 @@ pub fn insert_id_before(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_prelude::async_trait;
+
+    struct NoopRemote;
+
+    #[async_trait]
+    impl WorkspaceRemote for NoopRemote {
+        async fn create(
+            &self,
+            _input: WorkspaceCreateRequest,
+        ) -> RemoteResult<WorkspaceCreateValue> {
+            todo!()
+        }
+
+        async fn initialize_default(
+            &self,
+            _signal: Option<CancellationToken>,
+        ) -> RemoteResult<Option<WorkspaceValue>> {
+            todo!()
+        }
+
+        async fn rename(&self, _input: WorkspaceRenameRequest) -> RemoteResult<WorkspaceValue> {
+            todo!()
+        }
+
+        async fn delete(
+            &self,
+            _input: WorkspaceDeleteRequest,
+        ) -> RemoteResult<WorkspaceDeleteValue> {
+            todo!()
+        }
+
+        async fn insert_before(
+            &self,
+            _input: WorkspaceInsertBeforeRequest,
+        ) -> RemoteResult<WorkspaceOrderValue> {
+            todo!()
+        }
+
+        async fn insert_session_before(
+            &self,
+            _input: WorkspaceInsertSessionBeforeRequest,
+        ) -> RemoteResult<WorkspaceValue> {
+            todo!()
+        }
+
+        async fn archive_session(
+            &self,
+            _input: WorkspaceArchiveSessionRequest,
+        ) -> RemoteResult<WorkspaceArchiveValue> {
+            todo!()
+        }
+
+        async fn unarchive_session(
+            &self,
+            _input: WorkspaceUnarchiveSessionRequest,
+        ) -> RemoteResult<WorkspaceArchiveValue> {
+            todo!()
+        }
+
+        async fn pin_session(
+            &self,
+            _input: WorkspacePinSessionRequest,
+        ) -> RemoteResult<WorkspacePinValue> {
+            todo!()
+        }
+
+        async fn unpin_session(
+            &self,
+            _input: WorkspaceUnpinSessionRequest,
+        ) -> RemoteResult<WorkspacePinValue> {
+            todo!()
+        }
+    }
 
     #[test]
     fn insert_before_matches_dom_semantics() {
@@ -649,5 +722,22 @@ mod tests {
         assert_eq!(insert_id_before(&ids, "a", None), vec!["b", "c", "a"]);
         assert_eq!(insert_id_before(&ids, "a", Some("a")), ids);
         assert_eq!(insert_id_before(&ids, "x", None), ids);
+    }
+
+    #[test]
+    fn removal_tombstones_are_bounded_fifo() {
+        let model = ClientWorkspaceModel::new(Arc::new(NoopRemote));
+        for index in 0..REMOVED_WORKSPACE_TOMBSTONE_CAP + 8 {
+            model.remove_view(&format!("workspace-{index}"));
+        }
+        let state = model.lock();
+        assert_eq!(state.removed_ids.len(), REMOVED_WORKSPACE_TOMBSTONE_CAP);
+        assert!(!state.removed_ids.iter().any(|id| id == "workspace-0"));
+        assert!(
+            state
+                .removed_ids
+                .iter()
+                .any(|id| id == &format!("workspace-{}", REMOVED_WORKSPACE_TOMBSTONE_CAP + 7))
+        );
     }
 }
