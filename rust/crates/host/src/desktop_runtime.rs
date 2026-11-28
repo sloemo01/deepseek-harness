@@ -5,6 +5,8 @@
 //! facts only; plugin activation stays in the Host composition root.
 
 use serde_json::json;
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 use std::{
     fs,
     io::{self, Write},
@@ -72,10 +74,25 @@ pub fn discover_runtime_dir() -> PathBuf {
         .to_path_buf()
 }
 
+fn user_home() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("USERPROFILE").map(PathBuf::from))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+/// Harness home precedence from `packages/util/home-paths`: `DSH_HOME`, then
+/// the operating-system home's `.dsh` directory.
+pub fn dsh_home() -> PathBuf {
+    non_empty_env("DSH_HOME").unwrap_or_else(|| user_home().join(".dsh"))
+}
+
 /// Resolve runtime/project locations for one shell-owned Desktop instance.
-pub fn layout(instance_dir: &Path) -> DesktopRuntimeLayout {
-    let project_dir =
-        non_empty_env("DSH_DESKTOP_PROJECT_DIR").unwrap_or_else(|| instance_dir.join("project"));
+/// The project argument is the shared mutable `profiles/desktop` directory,
+/// not the single-instance control directory.
+pub fn layout(_instance_dir: &Path) -> DesktopRuntimeLayout {
+    let project_dir = non_empty_env("DSH_DESKTOP_PROJECT_DIR")
+        .unwrap_or_else(|| dsh_home().join("profiles").join("desktop"));
     DesktopRuntimeLayout {
         runtime_dir: discover_runtime_dir(),
         project_dir,
@@ -89,6 +106,8 @@ fn write_missing(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let temporary = path.with_extension("dsh-new");
     let result = (|| {
         let mut file = fs::File::create_new(&temporary)?;
+        #[cfg(unix)]
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
         file.write_all(bytes)?;
         file.sync_all()
     })();
@@ -110,14 +129,14 @@ fn write_missing(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// launch. Existing user metadata is never overwritten.
 pub fn ensure_project_profile(project_dir: &Path) -> io::Result<()> {
     fs::create_dir_all(project_dir)?;
+    let profile_name = project_dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("desktop");
     let manifest = json!({
-        "name": "@deepseek-ai/dsh-desktop-runtime",
+        "name": format!("dsh-profile-{profile_name}"),
         "private": true,
-        "version": "0.0.0",
-        "dependencies": {
-            "@deepseek-ai/dsh": "0.0.0",
-            "@deepseek-ai/dsh-desktop-host": "0.0.0"
-        },
+        "dependencies": {},
         "dsh": { "profile": { "bundles": [
             "@deepseek-ai/dsh-base",
             "@deepseek-ai/dsh-web-app"
@@ -148,6 +167,7 @@ mod tests {
             "{\"custom\":true}\n"
         );
         assert!(original.contains("@deepseek-ai/dsh-web-app"));
+        assert!(original.contains("dsh-profile-"));
         let _ = fs::remove_dir_all(root);
     }
 }
