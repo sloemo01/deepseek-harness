@@ -1,0 +1,107 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/deliverables/workspace-changes/src/capture.ts",
+      "lines": 85,
+      "bytes": 3699
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/compare.ts",
+      "lines": 67,
+      "bytes": 2483
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/git.ts",
+      "lines": 280,
+      "bytes": 13003
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/index.ts",
+      "lines": 193,
+      "bytes": 8431
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/numstat.ts",
+      "lines": 53,
+      "bytes": 1909
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/paths.ts",
+      "lines": 110,
+      "bytes": 4192
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/recorder.ts",
+      "lines": 424,
+      "bytes": 19631
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/types.ts",
+      "lines": 116,
+      "bytes": 5318
+    }
+  ],
+  "interfaces": [
+    "Comparison",
+    "GitRunResult",
+    "GitRunOptions",
+    "GitLimits",
+    "GitWorkspace",
+    "TreeBlob",
+    "Config",
+    "NumstatEntry",
+    "RecorderEnvironment",
+    "Paths",
+    "Repository",
+    "Baseline",
+    "TurnRecord",
+    "TurnState",
+    "Listed",
+    "Counts",
+    "WorkspaceChangedFile",
+    "WorkspaceChangesSummary",
+    "WorkspaceDiffHunk",
+    "WorkspaceChanges"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Capture",
+    "ContentSource",
+    "FileSources",
+    "WorkspaceFileDiff"
+  ],
+  "functions": [
+    "isMissing",
+    "captureFile",
+    "sameCapture",
+    "terminated",
+    "lines",
+    "compareText",
+    "ok",
+    "isMissing",
+    "locateGitWorkspace",
+    "snapshotTree",
+    "treeBlob",
+    "blobText",
+    "diffTrees",
+    "gitlinkPaths",
+    "ignoredPaths",
+    "eligible",
+    "resolveGit",
+    "apply",
+    "parseNumstat",
+    "toPosix",
+    "isInside",
+    "temporaryRoots",
+    "canonicalPath",
+    "isTemporaryPath",
+    "displayPathOf",
+    "durablePathOf",
+    "compareDisplay",
+    "freshState",
+    "isBinary",
+    "changedFile"
+  ],
+  "jsxRoots": 0
+}
