@@ -1,5 +1,8 @@
 //! Embedded composition data for the shipped web-app bundle.
 
+mod startup;
+pub use startup::*;
+
 pub const NAME: &str = "@deepseek-ai/dsh-web-app";
 pub const PATCHES: &[(&str, &str)] = &[
     (

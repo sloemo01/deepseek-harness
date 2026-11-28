@@ -35,7 +35,7 @@ pub struct LegacyModule {
     pub base_url: Option<String>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Registry {
     native: HashMap<String, Arc<dyn NativeFactory>>,
     legacy: Option<Arc<dyn LegacyResolver>>,
@@ -60,6 +60,11 @@ impl Registry {
 
     pub fn set_legacy_resolver(&mut self, resolver: Arc<dyn LegacyResolver>) {
         self.legacy = Some(resolver);
+    }
+
+    /// Provide a shipped factory while retaining a factory explicitly installed by the launcher.
+    pub fn register_default(&mut self, name: impl Into<String>, factory: Arc<dyn NativeFactory>) {
+        self.native.entry(name.into()).or_insert(factory);
     }
 }
 

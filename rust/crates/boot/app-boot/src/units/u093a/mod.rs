@@ -55,6 +55,8 @@ pub async fn boot_with(
     required: &[String],
     providers: &[&dyn Plugin],
 ) -> Result<Booted> {
+    let mut registry = registry.clone();
+    dsh_bundle_web_app::units::u099c::register_web_startup(&mut registry);
     let scope = EvalScope {
         env: environment.values(),
         cwd: Some(cwd.to_owned()),
@@ -70,7 +72,7 @@ pub async fn boot_with(
     );
     dsh_vendor_loader::units::u101b::activate_with(
         profile.tree.entries,
-        registry,
+        &registry,
         bridge,
         scope,
         required,

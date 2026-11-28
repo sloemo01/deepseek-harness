@@ -6,4 +6,9 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-boot-cmdline = { path = "../../boot/cmdline" }
+dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+dsh-vendor-loader = { path = "../../vendor/loader" }
+serde = { workspace = true }
+url = "2"
