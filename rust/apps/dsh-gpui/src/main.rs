@@ -72,6 +72,12 @@ use dsh_client_ui_chat::units::u120a::{
     builtin_composer_dock_entries, resolve_composer_dock_entries,
 };
 use dsh_client_ui_chat::units::u126a::turn_process_view::transcript_turn_status_rows;
+use dsh_client_ui_chat::units::u115a::{
+    ComposerStatsOpen, PerformanceUsageMode, StatPillModel, StatsPillDispatch, WindowStats,
+    activity_pill_model, apply_stats_pill_gesture, derive_stats_from_conversation_nodes,
+    render_stats_pills, session_stats_projection, token_usage_projection, usage_pill_model,
+};
+use dsh_client_ui_chat::units::u126a::{LIVE_RUN_CLOCK_INTERVAL_MS, render_running_status};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -282,6 +288,13 @@ struct ChatRuntime {
     /// Superseded windows are dropped unread instead of retaining every raw event.
     pending_central_events: Option<Vec<CentralEvent>>,
     composer_projections: ComposerProjectionValues,
+    /// Window-scoped composer statistics fallback, refolded with the window so
+    /// it never outlives the entries it was derived from; 8 fixed counters.
+    window_stats: WindowStats,
+    /// Start time of the latest in-window `turn/start`; the running-turn clock
+    /// shows bare status text while no start is loaded, exactly like the oracle.
+    turn_start_ms: Option<i64>,
+    entries: Vec<api::SessionEventLikeEntry>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
     workspaces: Option<Arc<ClientWorkspaceModel>>,
@@ -387,6 +400,31 @@ impl ChatRuntime {
 
     fn snapshot(&self) -> BrowserTranscriptSnapshot {
         self.assembler.snapshot()
+    fn rebuild(&mut self) {
+        self.assembler
+            .replace(self.entries.iter().map(runtime_event));
+        // The composer statistics fallback folds the same settled conversation
+        // nodes the oracle reads; the assembler is transient so the window is
+        // never retained twice, and the fold itself is window-bounded.
+        let conversation = ConversationAssembler::load(self.entries.iter().map(|entry| {
+            let event = runtime_event(entry);
+            Event {
+                kind: event.kind,
+                seq: event.seq.max(0.0) as u64,
+                time: event.time as i64,
+                data: event.data,
+            }
+        }));
+        self.window_stats = derive_stats_from_conversation_nodes(conversation.nodes());
+        self.turn_start_ms = self.entries.iter().rev().find_map(|entry| {
+            if let api::SessionEventLikeEntry::Event(event) = entry
+                && event.event_type == "turn/start"
+            {
+                Some(event.time)
+            } else {
+                None
+            }
+        });
     }
 
     /// Replace the contiguous window while retaining no duplicate raw event
@@ -1502,6 +1540,8 @@ struct HarnessShell {
     composer_stats_dispatch: StatsPillDispatch,
     context_meter: ContextMeterState,
     context_meter_dispatch: ContextMeterDispatch,
+    composer_stats_dispatch: StatsPillDispatch,
+    running_clock_active: Cell<bool>,
     workspace_browser: Entity<WorkspaceBrowser>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: WorkspaceBrowserSnapshot,
@@ -1810,6 +1850,13 @@ impl HarnessShell {
         let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, window, cx| {
             let _ = settings_entity.update(cx, |this, cx| {
                 this.handle_settings_gesture(gesture, window, cx)
+            });
+        });
+        let stats_entity = cx.entity();
+        let composer_stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = stats_entity.update(cx, |this, cx| {
+                apply_stats_pill_gesture(&mut this.composer_stats_open, gesture);
+                cx.notify();
             });
         });
         let locale = cx.global::<Catalog>().locale();
@@ -2301,6 +2348,8 @@ impl HarnessShell {
             composer_stats_dispatch,
             context_meter: ContextMeterState::default(),
             context_meter_dispatch,
+            composer_stats_dispatch,
+            running_clock_active: Cell::new(false),
             workspace_browser,
             right_sidebar,
             workspace_snapshot,
@@ -7756,6 +7805,32 @@ impl HarnessShell {
             )
     }
 
+    /// Composer-dock statistics readings: every figure rides the durable
+    /// whole-log projections, with the window-scoped fold as the exact oracle
+    /// fallback while no `sessionStats` value is served.
+    fn stat_pill_models(&self, cx: &App) -> (Option<StatPillModel>, Option<StatPillModel>) {
+        let runtime = self.runtime.read(cx);
+        let Some(session) = runtime.session.clone() else {
+            return (None, None);
+        };
+        let mode = self
+            .setting("chat", "performanceUsage")
+            .and_then(Value::as_str)
+            .and_then(PerformanceUsageMode::parse)
+            .unwrap_or_default();
+        let locale = cx
+            .try_global::<Catalog>()
+            .map_or(Locale::En, |catalog| catalog.locale());
+        let stats = session_stats_projection(|key| session.projections.get(key))
+            .map(WindowStats::from)
+            .unwrap_or(runtime.window_stats);
+        let usage = token_usage_projection(|key| session.projections.get(key));
+        (
+            activity_pill_model(stats, mode, locale),
+            usage_pill_model(usage.as_ref(), mode, locale),
+        )
+    }
+
     fn composer(
         &mut self,
         hero: bool,
@@ -7957,6 +8032,42 @@ impl HarnessShell {
             root = root.pb(px(4.0));
         }
         root
+        // The composer dock: replacement-compatible `conversation.composer.dock`
+        // entries (activity, usage) in registration order. The hero variant
+        // hides the empty row entirely; the docked composer reserves one
+        // statistics row so late projection values never shift its height.
+        let (activity, usage) = if hero {
+            (None, None)
+        } else {
+            self.stat_pill_models(cx)
+        };
+        let pills = render_stats_pills(
+            activity.as_ref(),
+            usage.as_ref(),
+            self.composer_stats_open,
+            &self.composer_stats_dispatch,
+            cx,
+        );
+        let mut root = div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .w_full()
+            .child(div().flex().justify_center().w_full().child(card));
+        if hero && pills.is_empty() {
+            return root;
+        }
+        let mut dock = div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(12.0))
+            .max_w_full()
+            .pt(px(4.0));
+        if !hero {
+            dock = dock.min_h(px(22.0));
+        }
+        root.child(dock.children(pills))
     }
 
     fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -8008,6 +8119,30 @@ impl HarnessShell {
             &self.agent_preset_roster_controller.store.snapshot(),
         );
         let agent_preset_copy = AgentPresetCopy::new(cx.global::<Catalog>().locale());
+        // Whole-second running clock: one latched task per running stretch,
+        // so ticks never announce themselves or multiply across renders.
+        if snapshot.running && !self.running_clock_active.get() {
+            self.running_clock_active.set(true);
+            let runtime = self.runtime.clone();
+            cx.spawn(async move |this, cx| {
+                loop {
+                    gpui::Timer::after(Duration::from_millis(LIVE_RUN_CLOCK_INTERVAL_MS)).await;
+                    let still_running = runtime
+                        .update(cx, |runtime, _| runtime.snapshot().running)
+                        .unwrap_or(false);
+                    if !still_running {
+                        break;
+                    }
+                    if this.update(cx, |_, cx| cx.notify()).is_err() {
+                        return;
+                    }
+                }
+                let _ = this.update(cx, |this, _| {
+                    this.running_clock_active.set(false);
+                });
+            })
+            .detach();
+        }
         let chat_language = cx
             .try_global::<Catalog>()
             .map_or(Locale::En, |catalog| catalog.locale())
@@ -8219,20 +8354,38 @@ impl HarnessShell {
                 .filter_map(|node| self.workflow_panels.get(&node.key).cloned())
                 .collect();
             let chat_row_count = transcript_rows.len();
-            let row_count = chat_row_count + workflow_rows.len();
+            let workflow_row_count = workflow_rows.len();
+            // Session-level running indicator at the running Turn's tail: it
+            // follows the transcript rows while the Session runs. The hidden
+            // holding slot after a stop belongs to the Turn actions row, whose
+            // data path is not yet assembled in this shell.
+            let running_tail = usize::from(snapshot.running);
+            let turn_start_ms = runtime_state.turn_start_ms;
+            let row_count = chat_row_count + workflow_row_count + running_tail;
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
                     render_row(&transcript_rows[index], cx)
-                } else {
+                } else if index - chat_row_count < workflow_row_count {
                     div()
                         .flex()
                         .flex_col()
                         .w_full()
                         .child(workflow_rows[index - chat_row_count].clone())
                         .into_any_element()
+                } else {
+                    let locale = cx
+                        .try_global::<Catalog>()
+                        .map_or(Locale::En, |catalog| catalog.locale());
+                    render_running_status(
+                        turn_start_ms,
+                        chrono::Local::now().timestamp_millis(),
+                        false,
+                        locale,
+                        cx,
+                    )
                 };
                 div()
                     .flex()
@@ -8305,6 +8458,9 @@ impl Render for HarnessShell {
             if self.session_id.0 != session_id.as_str() {
                 self.session_id = SessionId(session_id.as_str().to_owned());
                 self.workflow_panels.clear();
+                // The oracle remounts dock pills per session, so an open
+                // statistics dialog never survives a session switch.
+                self.composer_stats_open = ComposerStatsOpen::default();
             }
             if self.right_sidebar.read(cx).controller.session_id != session_id.as_str() {
                 self.right_sidebar.update(cx, |view, cx| {

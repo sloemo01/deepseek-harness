@@ -468,5 +468,78 @@ mod tests {
                 .collect::<String>(),
             "48s"
         );
+    fn presentation<'a>(
+        data: &'a TurnProcessChatData,
+        end_reason: Option<TurnEndReason>,
+        start_time_ms: Option<i64>,
+        end_time_ms: Option<i64>,
+    ) -> TurnProcessPresentation<'a> {
+        TurnProcessPresentation {
+            data,
+            turn_status: Some(TurnStatus::Closed),
+            end_reason,
+            start_time_ms,
+            end_time_ms,
+            foldable: true,
+            has_content: true,
+            always_open: false,
+        }
+    }
+
+    fn process_data() -> TurnProcessChatData {
+        TurnProcessChatData {
+            turn: 1,
+            control_anchor_seq: 1,
+            process_start_seq: 1,
+            answer_anchor_seq: None,
+            answer_step: None,
+            inline_reasoning: false,
+            message_count: 1,
+            tool_call_count: 0,
+            subagent_count: 0,
+        }
+    }
+
+    #[test]
+    fn footer_completed_elapsed_matches_oracle_text() {
+        let data = process_data();
+        let input = presentation(
+            &data,
+            Some(TurnEndReason::Completed),
+            Some(10_000),
+            Some(58_000),
+        );
+        let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
+        assert_eq!(label, "Completed in 48s");
+    }
+
+    #[test]
+    fn footer_stopped_and_failed_variants_match_oracle() {
+        let data = process_data();
+        for reason in [TurnEndReason::Aborted, TurnEndReason::Interrupted] {
+            let input = presentation(&data, Some(reason), Some(10_000), Some(58_000));
+            let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
+            assert_eq!(label, "Stopped");
+        }
+        let input = presentation(
+            &data,
+            Some(TurnEndReason::Error),
+            Some(10_000),
+            Some(58_000),
+        );
+        let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
+        assert_eq!(label, "Failed");
+    }
+
+    #[test]
+    fn footer_open_turns_and_missing_timing_follow_oracle_rules() {
+        let data = process_data();
+        let mut open = presentation(&data, Some(TurnEndReason::Completed), Some(1), Some(2));
+        open.turn_status = Some(TurnStatus::Open);
+        assert!(turn_process_footer_text(&open, Locale::En).is_none());
+        // End loaded but start absent: no elapsed duration, per the oracle.
+        let input = presentation(&data, Some(TurnEndReason::Completed), None, Some(58_000));
+        let (label, _) = turn_process_footer_text(&input, Locale::En).expect("closed turn");
+        assert_eq!(label, "Completed");
     }
 }
