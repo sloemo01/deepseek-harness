@@ -143,17 +143,17 @@ pub async fn acquire_session_write_lease(
     id: &SessionId,
 ) -> Result<Box<dyn SessionLease>, SessionPersistenceError> {
     let dir = dir.as_ref();
-    std::fs::create_dir_all(dir)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
-        // Match the oracle's owner-only mode when this call creates the directory.
-        if !dir.exists() {
-            let mut builder = std::fs::DirBuilder::new();
-            builder.recursive(true).mode(0o700);
-            builder.create(dir)?;
-        }
+        // Owner-only like materializePosix's directories. Recursive creation is
+        // idempotent for an existing directory and applies the mode to new components.
+        let mut builder = std::fs::DirBuilder::new();
+        builder.recursive(true).mode(0o700);
+        builder.create(dir)?;
     }
+    #[cfg(not(unix))]
+    std::fs::create_dir_all(dir)?;
     let path = dir.join(LEASE_FILENAME);
     #[cfg(windows)]
     {

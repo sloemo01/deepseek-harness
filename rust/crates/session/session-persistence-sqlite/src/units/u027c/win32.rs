@@ -357,11 +357,11 @@ pub async fn release_lock_handle_win32(handle: isize) -> Win32Result<()> {
 }
 
 fn create_staging_directory(parent: &str) -> Result<PathBuf, std::io::Error> {
-    for attempt in 0..128u32 {
+    for _attempt in 0..128u32 {
         let candidate = PathBuf::from(parent).join(format!(
-            ".dsh-mkdir-{:08x}{:08x}",
+            ".dsh-mkdir-{:08x}{}",
             std::process::id(),
-            attempt.wrapping_mul(0x9e37_79b9)
+            uuid::Uuid::new_v4().simple()
         ));
         match std::fs::create_dir(&candidate) {
             Ok(()) => return Ok(candidate),

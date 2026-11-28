@@ -18,7 +18,7 @@ use dsh_session_session_persistence::{
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -92,6 +92,14 @@ struct PendingCreate {
     header: SessionHeader,
     inherited_count: u64,
     head: SegmentId,
+}
+
+/// One appended batch, encoded before it queued, with the settlement of its caller's append.
+struct PendingAppend {
+    header: SessionHeader,
+    batch: Vec<EventEnvelope>,
+    frames: Vec<crate::EncodedFrame>,
+    resolve: tokio::sync::oneshot::Sender<Result<(), SessionPersistenceError>>,
 }
 
 type BoxedResultFuture<T> =
@@ -195,6 +203,64 @@ fn failure_error(code: &str, message: &str) -> SessionPersistenceError {
     }
 }
 
+/// Reconstitute a failure for each member of a rejected commit group. The
+/// TypeScript implementation can share one Error object; Rust errors are not
+/// cloneable, so each caller receives an equivalent typed copy.
+fn clone_persistence_error(error: &SessionPersistenceError) -> SessionPersistenceError {
+    match error {
+        SessionPersistenceError::NotFound { session_id } => SessionPersistenceError::NotFound {
+            session_id: session_id.clone(),
+        },
+        SessionPersistenceError::AlreadyExists { session_id } => {
+            SessionPersistenceError::AlreadyExists {
+                session_id: session_id.clone(),
+            }
+        }
+        SessionPersistenceError::AlreadyOwned { session_id } => {
+            SessionPersistenceError::AlreadyOwned {
+                session_id: session_id.clone(),
+            }
+        }
+        SessionPersistenceError::ReadOnly {
+            session_id,
+            operation,
+        } => SessionPersistenceError::ReadOnly {
+            session_id: session_id.clone(),
+            operation,
+        },
+        SessionPersistenceError::OwnershipLost { session_id } => {
+            SessionPersistenceError::OwnershipLost {
+                session_id: session_id.clone(),
+            }
+        }
+        SessionPersistenceError::HandleClosed {
+            session_id,
+            operation,
+        } => SessionPersistenceError::HandleClosed {
+            session_id: session_id.clone(),
+            operation,
+        },
+        SessionPersistenceError::Corruption { message } => {
+            SessionPersistenceError::corruption(message.clone())
+        }
+        SessionPersistenceError::FormatUnsupported { message, location } => {
+            SessionPersistenceError::FormatUnsupported {
+                message: message.clone(),
+                location: location.clone(),
+            }
+        }
+        SessionPersistenceError::Storage { code, message } => {
+            SessionPersistenceError::storage(code, message.clone())
+        }
+        SessionPersistenceError::InvalidArgument(message) => {
+            SessionPersistenceError::InvalidArgument(message.clone())
+        }
+        SessionPersistenceError::Io(error) => {
+            SessionPersistenceError::Io(std::io::Error::new(error.kind(), error.to_string()))
+        }
+    }
+}
+
 fn sha256_hex(raw: &str) -> String {
     Sha256::digest(raw.as_bytes())
         .iter()
@@ -210,8 +276,31 @@ fn no_report() -> ReportHook {
 struct StoreSharedState {
     failure: Option<(String, String)>,
     pending_creates: HashMap<String, PendingCreate>,
+    /// Insertion order of pending creates; scan exposes it after sorted durable rows.
+    pending_order: Vec<String>,
+    /// Appended batches awaiting the next group commit, in arrival order.
+    commit_queue: VecDeque<PendingAppend>,
+    commit_drain_active: bool,
     writers: HashSet<String>,
     handles: Vec<Weak<SqliteSessionHandleShared>>,
+}
+
+impl StoreSharedState {
+    fn pending_insert(&mut self, id: &SessionId, pending: PendingCreate) {
+        let key = id.as_str().to_owned();
+        if !self.pending_creates.contains_key(&key) {
+            self.pending_order.push(key.clone());
+        }
+        self.pending_creates.insert(key, pending);
+    }
+
+    fn pending_remove(&mut self, id: &str) -> Option<PendingCreate> {
+        let removed = self.pending_creates.remove(id);
+        if removed.is_some() {
+            self.pending_order.retain(|key| key != id);
+        }
+        removed
+    }
 }
 
 struct StoreState {
@@ -255,6 +344,9 @@ impl SqliteStore {
                     shared: StoreSharedState {
                         failure: None,
                         pending_creates: HashMap::new(),
+                        pending_order: Vec::new(),
+                        commit_queue: VecDeque::new(),
+                        commit_drain_active: false,
                         writers: HashSet::new(),
                         handles: Vec::new(),
                     },
@@ -477,16 +569,16 @@ impl SqliteStore {
 
     fn transaction<T>(
         conn: &Connection,
-        failure: &mut Option<(String, String)>,
+        state: &mut StoreSharedState,
         mode: &str,
-        operation: impl FnOnce() -> Result<T, SessionPersistenceError>,
+        operation: impl FnOnce(&mut StoreSharedState) -> Result<T, SessionPersistenceError>,
     ) -> Result<T, SessionPersistenceError> {
-        if let Some((code, message)) = failure {
+        if let Some((code, message)) = &state.failure {
             return Err(failure_error(code, message));
         }
         conn.execute_batch(&format!("BEGIN {mode}"))
             .map_err(sqlite_error)?;
-        let result = match operation() {
+        let result = match operation(state) {
             Ok(result) => result,
             Err(error) => {
                 if !conn.is_autocommit()
@@ -496,7 +588,7 @@ impl SqliteStore {
                         format!("SQLite operation and rollback failed: {error}; {rollback}");
                     let unknown = unknown_outcome_error(detail);
                     if let SessionPersistenceError::Storage { code, message } = &unknown {
-                        *failure = Some(((*code).to_owned(), message.clone()));
+                        state.failure = Some(((*code).to_owned(), message.clone()));
                     }
                     return Err(unknown);
                 }
@@ -514,7 +606,7 @@ impl SqliteStore {
                 }
                 let unknown = unknown_outcome_error(detail);
                 if let SessionPersistenceError::Storage { code, message } = &unknown {
-                    *failure = Some(((*code).to_owned(), message.clone()));
+                    state.failure = Some(((*code).to_owned(), message.clone()));
                 }
                 Err(unknown)
             }
@@ -695,6 +787,32 @@ impl SqliteStore {
         Self::insert_frames(conn, head, 0, frames)
     }
 
+    /// Return durable metadata, materializing a pending create in the caller's transaction.
+    fn ensure_row(
+        conn: &Connection,
+        state: &mut StoreSharedState,
+        header: &SessionHeader,
+    ) -> Result<Metadata, SessionPersistenceError> {
+        if let Some(row) = Self::row(conn, &header.id)? {
+            if state.pending_creates.contains_key(header.id.as_str()) {
+                return Err(SessionPersistenceError::AlreadyExists {
+                    session_id: header.id.clone(),
+                });
+            }
+            return Ok(row);
+        }
+        let Some(pending) = state.pending_creates.get(header.id.as_str()) else {
+            return Err(SessionPersistenceError::NotFound {
+                session_id: header.id.clone(),
+            });
+        };
+        let head = pending.head.clone();
+        Self::new_segment(conn, &head, None, 0)?;
+        Self::insert_trace(conn, &pending.header, &head, pending.inherited_count, &[])?;
+        Self::row(conn, &header.id)?
+            .ok_or_else(|| corruption("Committed Session metadata is unavailable"))
+    }
+
     fn encode_batch(
         &self,
         batch: &[EventEnvelope],
@@ -818,8 +936,8 @@ impl SqliteStore {
         let head = SegmentId::new();
         {
             let mut state = self.lock_state();
-            state.shared.pending_creates.insert(
-                meta.id.as_str().to_owned(),
+            state.shared.pending_insert(
+                &meta.id,
                 PendingCreate {
                     header: meta.clone(),
                     inherited_count: inherited,
@@ -833,10 +951,7 @@ impl SqliteStore {
         {
             Ok(handle) => Ok(handle),
             Err(error) => {
-                self.lock_state()
-                    .shared
-                    .pending_creates
-                    .remove(meta.id.as_str());
+                self.lock_state().shared.pending_remove(meta.id.as_str());
                 Err(error)
             }
         }
@@ -872,7 +987,7 @@ impl SqliteStore {
             )
             .await?;
         let result = self.with_connection(|conn, state| {
-            Self::transaction(conn, &mut state.failure, "IMMEDIATE", || {
+            Self::transaction(conn, state, "IMMEDIATE", |_state| {
                 if Self::row(conn, &header.id)?.is_some() {
                     return Err(SessionPersistenceError::AlreadyExists {
                         session_id: header.id.clone(),
@@ -1011,7 +1126,7 @@ impl SqliteStore {
         assert_contiguous(&header.id, events, SessionLogOffset::ZERO)?;
         let frames = self.encode_batch(events)?;
         self.with_connection(|conn, state| {
-            Self::transaction(conn, &mut state.failure, "IMMEDIATE", || {
+            Self::transaction(conn, state, "IMMEDIATE", |_state| {
                 if Self::row(conn, &header.id)?.is_some() {
                     return Err(SessionPersistenceError::AlreadyExists {
                         session_id: header.id.clone(),
@@ -1027,12 +1142,10 @@ impl SqliteStore {
 
     async fn route(&self, id: &SessionId) -> Result<(), SessionPersistenceError> {
         let publish = Arc::clone(&self.inner.options.publish);
-        if let Err(error) = publish(id.clone()).await {
+        if let Err(_error) = publish(id.clone()).await {
             return Err(SessionPersistenceError::storage(
                 "SESSION_STORAGE_PUBLICATION",
-                format!(
-                    "Session history committed, but routing publication failed; close and reopen the Session ({error})"
-                ),
+                "Session history committed, but routing publication failed; close and reopen the Session",
             ));
         }
         Ok(())
@@ -1147,7 +1260,7 @@ impl SqliteStore {
             return Ok(Vec::new());
         }
         self.with_connection(|conn, state| {
-            Self::transaction(conn, &mut state.failure, "DEFERRED", || {
+            Self::transaction(conn, state, "DEFERRED", |_state| {
                 let meta = Self::row(conn, &header.id)?.ok_or_else(|| {
                     SessionPersistenceError::NotFound {
                         session_id: header.id.clone(),
@@ -1282,8 +1395,9 @@ impl SqliteStore {
         })
     }
 
-    /// Insert a new suffix atomically. Frames are committed in one IMMEDIATE transaction;
-    /// explicit and live writes are serialized by handles and the store mutex.
+    /// Queue a new suffix for the next atomic group commit. The yield before each
+    /// group lets same-turn writers share one SQLite transaction; per-batch
+    /// savepoints isolate refusals while preserving arrival order.
     pub async fn append(
         &self,
         header: &SessionHeader,
@@ -1292,55 +1406,141 @@ impl SqliteStore {
         if batch.is_empty() {
             return Ok(());
         }
+        self.ensure_connection()?;
         let frames = self.encode_batch(batch)?;
-        let id = header.id.clone();
-        let mut committed_pending = false;
-        self.with_connection(|conn, state| {
-            Self::transaction(conn, &mut state.failure, "IMMEDIATE", || {
-                let row = match Self::row(conn, &header.id)? {
-                    Some(row) => {
-                        if state.pending_creates.contains_key(header.id.as_str()) {
-                            return Err(SessionPersistenceError::AlreadyExists {
-                                session_id: header.id.clone(),
-                            });
+        let (resolve, response) = tokio::sync::oneshot::channel();
+        let start_drain = {
+            let mut state = self.lock_state();
+            Self::check_state(&state)?;
+            state.shared.commit_queue.push_back(PendingAppend {
+                header: header.clone(),
+                batch: batch.to_vec(),
+                frames,
+                resolve,
+            });
+            if state.shared.commit_drain_active {
+                false
+            } else {
+                state.shared.commit_drain_active = true;
+                true
+            }
+        };
+        if start_drain {
+            let store = self.clone();
+            tokio::spawn(async move {
+                store.drain_commits().await;
+            });
+        }
+        response.await.map_err(|_| {
+            SessionPersistenceError::storage(
+                "SESSION_STORAGE_CLOSED",
+                "SQLite persistence closed before the append commit completed",
+            )
+        })?
+    }
+
+    /// Dequeue the next group: consecutive batches up to the event cap, always at least one.
+    fn take_commit_group(state: &mut StoreSharedState) -> Vec<PendingAppend> {
+        let mut events = 0usize;
+        let mut count = 0usize;
+        for entry in &state.commit_queue {
+            if count > 0 && events + entry.batch.len() > COMMIT_GROUP_MAX_EVENTS {
+                break;
+            }
+            events += entry.batch.len();
+            count += 1;
+        }
+        state.commit_queue.drain(..count).collect()
+    }
+
+    /// Commit queued batches a group at a time, yielding before every group.
+    async fn drain_commits(&self) {
+        loop {
+            tokio::task::yield_now().await;
+            let group = {
+                let mut state = self.lock_state();
+                Self::take_commit_group(&mut state.shared)
+            };
+            if group.is_empty() {
+                let mut state = self.lock_state();
+                if state.shared.commit_queue.is_empty() {
+                    state.shared.commit_drain_active = false;
+                    return;
+                }
+                continue;
+            }
+            let failures = self.commit_group(&group);
+            match failures {
+                Ok(failures) => {
+                    for (entry, failure) in group.into_iter().zip(failures) {
+                        if let Some(failure) = failure {
+                            let _ = entry.resolve.send(Err(failure));
+                            continue;
                         }
-                        row
+                        self.lock_state()
+                            .shared
+                            .pending_remove(entry.header.id.as_str());
+                        let routed = self.route(&entry.header.id).await;
+                        let _ = entry.resolve.send(routed);
                     }
-                    None => {
-                        let Some(pending) = state.pending_creates.get(header.id.as_str()) else {
-                            return Err(SessionPersistenceError::NotFound {
-                                session_id: header.id.clone(),
-                            });
-                        };
-                        let head = pending.head.clone();
-                        Self::new_segment(conn, &head, None, 0)?;
-                        Self::insert_trace(
+                }
+                Err(error) => {
+                    for entry in group {
+                        let _ = entry.resolve.send(Err(clone_persistence_error(&error)));
+                    }
+                }
+            }
+        }
+    }
+
+    /// Commit one group in one IMMEDIATE transaction. Each batch is protected by
+    /// a savepoint so a noncontiguous or otherwise refused batch rejects alone.
+    fn commit_group(
+        &self,
+        group: &[PendingAppend],
+    ) -> Result<Vec<Option<SessionPersistenceError>>, SessionPersistenceError> {
+        self.with_connection(|conn, state| {
+            Self::transaction(conn, state, "IMMEDIATE", |state| {
+                let mut failures = Vec::with_capacity(group.len());
+                for entry in group {
+                    conn.execute_batch("SAVEPOINT batch").map_err(sqlite_error)?;
+                    let result = (|| {
+                        let row = Self::ensure_row(conn, state, &entry.header)?;
+                        let cursor = SessionLogOffset::try_from(row.event_count).map_err(|error| {
+                            SessionPersistenceError::InvalidArgument(error.to_owned())
+                        })?;
+                        assert_contiguous(&entry.header.id, &entry.batch, cursor)?;
+                        Self::insert_frames(
                             conn,
-                            &pending.header,
-                            &head,
-                            pending.inherited_count,
-                            &[],
+                            &row.tail_segment_uuid,
+                            row.event_count.saturating_sub(row.base_seq),
+                            &entry.frames,
                         )?;
-                        Self::row(conn, &header.id)?.ok_or_else(|| {
-                            corruption("Committed Session metadata is unavailable")
-                        })?
+                        conn.execute_batch("RELEASE batch").map_err(sqlite_error)
+                    })();
+                    match result {
+                        Ok(()) => failures.push(None),
+                        Err(error) => {
+                            if conn.is_autocommit() {
+                                return Err(error);
+                            }
+                            if let Err(rollback) =
+                                conn.execute_batch("ROLLBACK TO batch; RELEASE batch")
+                            {
+                                return Err(SessionPersistenceError::storage(
+                                    "SESSION_STORAGE_SQLITE",
+                                    format!(
+                                        "SQLite batch and its savepoint rollback failed: {error}; {rollback}"
+                                    ),
+                                ));
+                            }
+                            failures.push(Some(error));
+                        }
                     }
-                };
-                let cursor = SessionLogOffset::try_from(row.event_count)
-                    .map_err(|error| SessionPersistenceError::InvalidArgument(error.to_owned()))?;
-                assert_contiguous(&header.id, batch, cursor)?;
-                Self::insert_frames(
-                    conn,
-                    &row.tail_segment_uuid,
-                    row.event_count.saturating_sub(row.base_seq),
-                    &frames,
-                )
-            })?;
-            committed_pending = state.pending_creates.remove(header.id.as_str()).is_some();
-            Ok(())
-        })?;
-        let _ = committed_pending;
-        self.route(&id).await
+                }
+                Ok(failures)
+            })
+        })
     }
 
     /// Materialize a pending empty Session at its explicit durability barrier.
@@ -1355,25 +1555,10 @@ impl SqliteStore {
             return Ok(());
         }
         self.with_connection(|conn, state| {
-            Self::transaction(conn, &mut state.failure, "IMMEDIATE", || {
-                if Self::row(conn, &header.id)?.is_some() {
-                    if state.pending_creates.contains_key(header.id.as_str()) {
-                        return Err(SessionPersistenceError::AlreadyExists {
-                            session_id: header.id.clone(),
-                        });
-                    }
-                    return Ok(());
-                }
-                let Some(pending) = state.pending_creates.get(header.id.as_str()) else {
-                    return Err(SessionPersistenceError::NotFound {
-                        session_id: header.id.clone(),
-                    });
-                };
-                let head = pending.head.clone();
-                Self::new_segment(conn, &head, None, 0)?;
-                Self::insert_trace(conn, &pending.header, &head, pending.inherited_count, &[])
+            Self::transaction(conn, state, "IMMEDIATE", |state| {
+                Self::ensure_row(conn, state, header).map(|_| ())
             })?;
-            state.pending_creates.remove(header.id.as_str());
+            state.pending_remove(header.id.as_str());
             Ok(())
         })?;
         self.route(&header.id).await
@@ -1441,7 +1626,7 @@ impl SqliteStore {
         if self.database_file_exists()? {
             self.ensure_connection()?;
             self.with_connection(|conn, state| {
-                Self::transaction(conn, &mut state.failure, "DEFERRED", || {
+                Self::transaction(conn, state, "DEFERRED", |_state| {
                     let mut statement = conn
                         .prepare(&format!("{TRACE_METADATA_SQL} ORDER BY t.trace_uuid"))
                         .map_err(sqlite_error)?;
@@ -1484,19 +1669,22 @@ impl SqliteStore {
                 })
             })?;
         }
-        let pending: Vec<(SessionHeader, u64, SegmentId)> = self
-            .lock_state()
-            .shared
-            .pending_creates
-            .values()
-            .map(|pending| {
-                (
-                    pending.header.clone(),
-                    pending.inherited_count,
-                    pending.head.clone(),
-                )
-            })
-            .collect();
+        let pending: Vec<(SessionHeader, u64, SegmentId)> = {
+            let state = self.lock_state();
+            state
+                .shared
+                .pending_order
+                .iter()
+                .filter_map(|id| state.shared.pending_creates.get(id))
+                .map(|pending| {
+                    (
+                        pending.header.clone(),
+                        pending.inherited_count,
+                        pending.head.clone(),
+                    )
+                })
+                .collect()
+        };
         for (header, _inherited, head) in pending {
             if seen.contains(&header.id) {
                 continue;
@@ -1702,14 +1890,17 @@ impl SqliteSessionHandle {
             live.push(event);
             live.len()
         };
+        let mut state = self.lock_handle_state();
+        if state.paused {
+            return Ok(());
+        }
         if length >= LIVE_WRITE_BATCH_MAX_EVENTS {
+            drop(state);
             self.spawn_drain(false);
-        } else {
-            let mut state = self.lock_handle_state();
-            if !state.paused && !state.timer_scheduled {
-                state.timer_scheduled = true;
-                self.spawn_drain(true);
-            }
+        } else if !state.timer_scheduled {
+            state.timer_scheduled = true;
+            drop(state);
+            self.spawn_drain(true);
         }
         Ok(())
     }
@@ -1961,10 +2152,7 @@ impl SqliteStore {
         });
         if shared.access == SessionAccess::Write {
             state.shared.writers.remove(shared.header.id.as_str());
-            state
-                .shared
-                .pending_creates
-                .remove(shared.header.id.as_str());
+            state.shared.pending_remove(shared.header.id.as_str());
         }
     }
 }
