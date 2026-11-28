@@ -12,9 +12,11 @@
 //!   liveness, header facts, event append and snapshot).
 //! - [`TitleLogger`]: `ctx.logger` warnings.
 
+pub mod live;
 pub mod normalize;
 pub mod types;
 
+pub use live::*;
 pub use normalize::{fallback_session_title, normalize_session_title, truncate_title_utf8};
 pub use types::{
     EMPTY_TITLE_INPUT, OptionalSessionSeq, SessionSeq, SessionTitleEventData,
@@ -168,10 +170,16 @@ pub fn title_input_apply(state: &InputState, event: &TitleEvent) -> InputState {
 pub trait TitleSession: Send + Sync {
     /// Stable session id.
     fn id(&self) -> String;
+    /// Process-local object identity token replacing JavaScript `===` for
+    /// trait objects. Implementations must keep this stable for one exact live
+    /// object and distinct across independently materialized objects.
+    fn object_identity(&self) -> usize;
     /// Reduced event log snapshot.
     fn events(&self) -> Vec<TitleEvent>;
-    /// Append a `session/title` event.
-    fn append_title(&self, data: SessionTitleEventData);
+    /// Append a `session/title` event. The oracle's `Session.append` throws
+    /// for invalid payloads, detached stores, and append reentrancy; the native
+    /// facade exposes that failure rather than swallowing it.
+    fn append_title(&self, data: SessionTitleEventData) -> Result<(), SessionTitleError>;
     /// `session.header.isSeeded`.
     fn is_seeded(&self) -> bool;
     /// `session.header.origin`; `'subagent'` suppresses first-prompt scheduling.
@@ -444,7 +452,7 @@ impl SessionTitleService {
             title: normalized,
             message_seqs: Vec::new(),
             source: SessionTitleSource::User,
-        });
+        })?;
         self.get(session)
             .ok_or_else(|| SessionTitleError("renamed title failed to fold".to_string()))
     }
@@ -642,7 +650,7 @@ impl SessionTitleService {
                 provider: registration.provider.id().to_string(),
                 model: accepted.model,
             },
-        });
+        })?;
         Ok(self.get(&session))
     }
 
@@ -680,20 +688,20 @@ impl SessionTitleService {
         &self,
         session: &Arc<dyn TitleSession>,
         first: &SessionTitleUserMessage,
-    ) {
+    ) -> Result<(), SessionTitleError> {
         let title = fallback_session_title(
             &first.text,
             self.config.fallback_max_words,
             self.config.fallback_max_bytes,
         );
         if title.is_empty() {
-            return;
+            return Ok(());
         }
         session.append_title(SessionTitleEventData {
             title,
             message_seqs: vec![first.seq],
             source: SessionTitleSource::Fallback,
-        });
+        })
     }
 
     /// Create the first deterministic fallback if the session still lacks a title.
@@ -730,7 +738,7 @@ impl SessionTitleService {
             title,
             message_seqs: vec![first.seq],
             source: SessionTitleSource::Fallback,
-        });
+        })?;
         Ok(self.get(session))
     }
 
@@ -772,7 +780,7 @@ impl SessionTitleService {
                 .is_some_and(|c| c.source == SessionTitleSource::User)
             {
                 if let Some(first) = input.first.clone() {
-                    self.append_fallback(&session, &first);
+                    self.append_fallback(&session, &first)?;
                     return Ok(self.get(&session));
                 }
             }
@@ -927,10 +935,13 @@ mod tests {
         fn id(&self) -> String {
             self.id.clone()
         }
+        fn object_identity(&self) -> usize {
+            self as *const Self as usize
+        }
         fn events(&self) -> Vec<TitleEvent> {
             self.events.lock().expect("events").clone()
         }
-        fn append_title(&self, data: SessionTitleEventData) {
+        fn append_title(&self, data: SessionTitleEventData) -> Result<(), SessionTitleError> {
             let mut seq = self.next_seq.lock().expect("seq");
             self.events.lock().expect("events").push(TitleEvent::Title {
                 seq: *seq,
@@ -938,6 +949,7 @@ mod tests {
                 data,
             });
             *seq += 1;
+            Ok(())
         }
         fn is_seeded(&self) -> bool {
             false
