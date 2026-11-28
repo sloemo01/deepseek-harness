@@ -13,6 +13,7 @@ mod packaging;
 mod permissions;
 mod presentation;
 mod scripts;
+mod shortcuts;
 mod single_instance;
 mod updates;
 
@@ -24,5 +25,6 @@ pub use packaging::*;
 pub use permissions::*;
 pub use presentation::*;
 pub use scripts::*;
+pub use shortcuts::*;
 pub use single_instance::*;
 pub use updates::*;

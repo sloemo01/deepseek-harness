@@ -1,31 +1,24 @@
-//! Device-local shortcut preference storage owned by the Desktop shell.
+//! Device-local shortcut preferences in Desktop userData; writes share one serialized
+//! coordinator and are committed through atomic replacement.
 
 use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
+    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
 };
 
-use dsh_prelude::tokio::sync::Mutex;
+use dsh_prelude::serde::{Deserialize, Serialize};
 
-/// Local input platform values used by shortcut preference resolution.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ShortcutPlatform {
-    MacOs,
-    Windows,
-    Linux,
-}
+use super::shortcuts::{
+    BindingIssue, ShortcutDefinition, ShortcutDevicePlatform, ShortcutDocument,
+    ShortcutDocumentParse, ShortcutEdit, ShortcutRuntime, edit_shortcut_document,
+    effective_shortcuts, parse_shortcut_document,
+};
 
-impl ShortcutPlatform {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::MacOs => "darwin",
-            Self::Windows => "win32",
-            Self::Linux => "linux",
-        }
-    }
-}
+/// Compatibility name for the platform type used by the Desktop constructor.
+pub type ShortcutPlatform = ShortcutDevicePlatform;
 
 /// Atomic filesystem adapter backing one `keybindings.json` document.
 #[derive(Clone, Debug)]
@@ -54,7 +47,7 @@ impl DesktopKeybindingStorage {
     }
 
     /// Replace the complete document atomically with owner-only file permissions and an
-    /// owner-only containing directory. The temporary file never survives a successful rename.
+    /// owner-only containing directory.
     pub async fn write(&self, raw: &str) -> io::Result<()> {
         write_file_atomic(&self.path, raw).await
     }
@@ -113,24 +106,91 @@ async fn write_file_atomic(path: &Path, raw: &str) -> io::Result<()> {
     }
 }
 
-/// Minimal accepted-state notification emitted after a committed write. Runtime shortcut
-/// parsing and conflict resolution are owned by the client-shortcuts migration unit; the
-/// desktop-owned piece here deliberately publishes only committed raw documents.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct DesktopKeybindingSnapshot {
+/// Opaque accepted-state identity, invalidated by configuration and catalog changes.
+pub type ShortcutRevision = String;
+
+/// Read state retains the last accepted document on failure; loading does not enable commands.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", crate = "dsh_prelude::serde")]
+pub struct ShortcutConfigSnapshot {
+    pub revision: ShortcutRevision,
+    /// Monotonic within one storage-owner lifetime; clients discard out-of-order replies.
     pub sequence: u64,
-    pub raw: String,
+    pub document: ShortcutDocument,
+    pub status: ShortcutConfigStatus,
+    pub error: Option<ShortcutConfigError>,
+    pub using_defaults: bool,
 }
 
-/// Single-writer transaction coordinator for the device configuration. Writes are serialized
-/// exactly as the oracle's promise queue serialized them, and publication happens only after
-/// the atomic replacement commits.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase", crate = "dsh_prelude::serde")]
+pub enum ShortcutConfigStatus {
+    Loading,
+    Ready,
+    Unreadable,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase", crate = "dsh_prelude::serde")]
+pub enum ShortcutConfigError {
+    Read,
+    Invalid,
+    Future,
+}
+
+/// Save failures never replace effective preferences.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ShortcutSaveResult {
+    pub status: ShortcutSaveStatus,
+    pub snapshot: ShortcutConfigSnapshot,
+    pub issue: Option<BindingIssue>,
+    pub conflicts: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case", crate = "dsh_prelude::serde")]
+pub enum ShortcutSaveStatus {
+    Saved,
+    Stale,
+    Unreadable,
+    WriteFailed,
+    NotReady,
+    Conflict,
+}
+
+fn initial_shortcut_config() -> ShortcutConfigSnapshot {
+    ShortcutConfigSnapshot {
+        revision: dsh_prelude::uuid::Uuid::new_v4().to_string(),
+        sequence: 0,
+        document: ShortcutDocument::default(),
+        status: ShortcutConfigStatus::Loading,
+        error: None,
+        using_defaults: true,
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum RawState {
+    Unknown,
+    Known(Option<String>),
+}
+
+struct PersistenceState {
+    snapshot: ShortcutConfigSnapshot,
+    raw: RawState,
+    definitions: Option<Vec<ShortcutDefinition>>,
+    active: bool,
+}
+
+/// Single-writer coordinator matching the TypeScript `ShortcutPersistence` lifecycle.
 pub struct DesktopKeybindings {
     storage: DesktopKeybindingStorage,
-    platform: ShortcutPlatform,
-    writes: Mutex<()>,
-    sequence: Mutex<u64>,
-    publish: Box<dyn Fn(DesktopKeybindingSnapshot) + Send + Sync>,
+    runtime: ShortcutRuntime,
+    platform: ShortcutDevicePlatform,
+    reread_before_write: bool,
+    queue: dsh_prelude::tokio::sync::Mutex<()>,
+    state: Mutex<PersistenceState>,
+    publish: Box<dyn Fn(ShortcutConfigSnapshot) + Send + Sync>,
 }
 
 impl DesktopKeybindings {
@@ -138,40 +198,230 @@ impl DesktopKeybindings {
         &self.storage
     }
 
-    pub fn platform(&self) -> ShortcutPlatform {
+    pub fn platform(&self) -> ShortcutDevicePlatform {
         self.platform
     }
 
-    pub async fn read_current_raw(&self) -> io::Result<Option<String>> {
-        let _serialized = self.writes.lock().await;
-        self.storage.read().await
+    fn snapshot(&self) -> ShortcutConfigSnapshot {
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .snapshot
+            .clone()
     }
 
-    pub async fn write_raw(&self, raw: impl Into<String>) -> io::Result<()> {
-        let raw = raw.into();
-        let _serialized = self.writes.lock().await;
-        self.storage.write(&raw).await?;
-        let mut sequence = self.sequence.lock().await;
-        *sequence += 1;
-        (self.publish)(DesktopKeybindingSnapshot {
-            sequence: *sequence,
-            raw,
+    fn accept(&self, mutate: impl FnOnce(&mut ShortcutConfigSnapshot)) {
+        let snapshot = {
+            let mut state = self.state.lock().expect("shortcut persistence poisoned");
+            mutate(&mut state.snapshot);
+            state.snapshot.sequence += 1;
+            state.snapshot.revision = dsh_prelude::uuid::Uuid::new_v4().to_string();
+            state.snapshot.clone()
+        };
+        if !self
+            .state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .active
+        {
+            return;
+        }
+        // The oracle isolates subscriber failures from persistence. `catch_unwind` is the
+        // closest native containment for a synchronous subscriber panic.
+        let _ = catch_unwind(AssertUnwindSafe(|| (self.publish)(snapshot)));
+    }
+
+    /// Install or revoke a product catalog and invalidate drafts from its previous lifetime.
+    pub fn set_definitions(&self, definitions: Option<Vec<ShortcutDefinition>>) {
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .definitions = definitions;
+        self.accept(|_| {});
+    }
+
+    /// Stop accepting edits or publishing late completions.
+    pub fn dispose(&self) {
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .active = false;
+    }
+
+    /// Read the current file; failures retain the last accepted document and disable writes.
+    pub async fn read_current(&self) -> ShortcutConfigSnapshot {
+        let _serialized = self.queue.lock().await;
+        self.read_unlocked().await
+    }
+
+    async fn read_unlocked(&self) -> ShortcutConfigSnapshot {
+        let raw = match self.storage.read().await {
+            Ok(raw) => raw,
+            Err(_) => {
+                let should_publish = self
+                    .state
+                    .lock()
+                    .expect("shortcut persistence poisoned")
+                    .snapshot
+                    .error
+                    != Some(ShortcutConfigError::Read);
+                if should_publish {
+                    self.accept(|snapshot| {
+                        snapshot.status = ShortcutConfigStatus::Unreadable;
+                        snapshot.error = Some(ShortcutConfigError::Read);
+                    });
+                }
+                return self.snapshot();
+            }
+        };
+        {
+            let state = self.state.lock().expect("shortcut persistence poisoned");
+            if state.raw == RawState::Known(raw.clone())
+                && state.snapshot.error != Some(ShortcutConfigError::Read)
+            {
+                return state.snapshot.clone();
+            }
+        }
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .raw = RawState::Known(raw.clone());
+        match parse_shortcut_document(raw.as_deref()) {
+            ShortcutDocumentParse::Accepted(document) => self.accept(|snapshot| {
+                snapshot.document = document;
+                snapshot.status = ShortcutConfigStatus::Ready;
+                snapshot.error = None;
+                snapshot.using_defaults = raw.is_none();
+            }),
+            ShortcutDocumentParse::Invalid => self.accept(|snapshot| {
+                snapshot.status = ShortcutConfigStatus::Unreadable;
+                snapshot.error = Some(ShortcutConfigError::Invalid);
+            }),
+            ShortcutDocumentParse::Future => self.accept(|snapshot| {
+                snapshot.status = ShortcutConfigStatus::Unreadable;
+                snapshot.error = Some(ShortcutConfigError::Future);
+            }),
+        }
+        self.snapshot()
+    }
+
+    fn save_result(
+        &self,
+        status: ShortcutSaveStatus,
+        issue: Option<BindingIssue>,
+        conflicts: Vec<String>,
+    ) -> ShortcutSaveResult {
+        ShortcutSaveResult {
+            status,
+            snapshot: self.snapshot(),
+            issue,
+            conflicts,
+        }
+    }
+
+    /// Compare the draft revision, validate the complete candidate, then persist before publishing.
+    pub async fn edit(&self, edit: ShortcutEdit, revision: &str) -> ShortcutSaveResult {
+        let _serialized = self.queue.lock().await;
+        if self.reread_before_write {
+            self.read_unlocked().await;
+        }
+        let (active, definitions) = {
+            let state = self.state.lock().expect("shortcut persistence poisoned");
+            (state.active, state.definitions.clone())
+        };
+        let snapshot = self.snapshot();
+        if !active || definitions.is_none() || snapshot.status == ShortcutConfigStatus::Loading {
+            return self.save_result(ShortcutSaveStatus::NotReady, None, Vec::new());
+        }
+        if revision != snapshot.revision {
+            return self.save_result(ShortcutSaveStatus::Stale, None, Vec::new());
+        }
+        if snapshot.status == ShortcutConfigStatus::Unreadable {
+            return self.save_result(ShortcutSaveStatus::Unreadable, None, Vec::new());
+        }
+        let definitions = definitions.expect("checked");
+        if let ShortcutEdit::Set { id, .. } | ShortcutEdit::Reset { id } = &edit {
+            if !definitions
+                .iter()
+                .any(|row| &row.id == id && row.fixed.is_none())
+            {
+                return self.save_result(ShortcutSaveStatus::NotReady, None, Vec::new());
+            }
+        }
+        let document =
+            edit_shortcut_document(&snapshot.document, &edit, self.runtime, self.platform);
+        let rows = effective_shortcuts(&definitions, &document, self.runtime, self.platform);
+        let edited_id = match &edit {
+            ShortcutEdit::Set { id, .. } | ShortcutEdit::Reset { id } => Some(id.as_str()),
+            ShortcutEdit::ResetAll => None,
+        };
+        let invalid = rows.iter().find(|row| {
+            (matches!(edit, ShortcutEdit::ResetAll) || Some(row.id.as_str()) == edited_id)
+                && (row.issue.is_some() || !row.conflicts.is_empty())
         });
-        Ok(())
+        let displaced = match &edit {
+            ShortcutEdit::Set { id, .. } => rows
+                .iter()
+                .find(|row| row.conflicts.iter().any(|conflict| conflict == id)),
+            _ => None,
+        };
+        if invalid.is_some() || displaced.is_some() {
+            let conflicts = invalid
+                .filter(|row| !row.conflicts.is_empty())
+                .map(|row| row.conflicts.clone())
+                .or_else(|| displaced.map(|row| vec![row.id.clone()]))
+                .unwrap_or_default();
+            return self.save_result(
+                ShortcutSaveStatus::Conflict,
+                invalid.and_then(|row| row.issue),
+                conflicts,
+            );
+        }
+        let mut raw = dsh_prelude::serde_json::to_string_pretty(&document)
+            .expect("shortcut document serialization is infallible");
+        raw.push('\n');
+        if self.storage.write(&raw).await.is_err() {
+            return self.save_result(ShortcutSaveStatus::WriteFailed, None, Vec::new());
+        }
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .raw = RawState::Known(Some(raw));
+        self.accept(|snapshot| {
+            snapshot.document = document;
+            snapshot.status = ShortcutConfigStatus::Ready;
+            snapshot.error = None;
+            snapshot.using_defaults = false;
+        });
+        self.save_result(ShortcutSaveStatus::Saved, None, Vec::new())
+    }
+
+    /// Read the raw document through the same serialized queue. This is a storage-owner
+    /// diagnostic operation, not part of the renderer contract.
+    pub async fn read_current_raw(&self) -> io::Result<Option<String>> {
+        let _serialized = self.queue.lock().await;
+        self.storage.read().await
     }
 }
 
 /// Open the device configuration with atomic replacement.
 pub fn desktop_keybindings(
     user_data: impl AsRef<Path>,
-    platform: ShortcutPlatform,
-    publish: impl Fn(DesktopKeybindingSnapshot) + Send + Sync + 'static,
+    platform: ShortcutDevicePlatform,
+    publish: impl Fn(ShortcutConfigSnapshot) + Send + Sync + 'static,
 ) -> Arc<DesktopKeybindings> {
     Arc::new(DesktopKeybindings {
         storage: DesktopKeybindingStorage::new(user_data),
+        runtime: ShortcutRuntime::Desktop,
         platform,
-        writes: Mutex::new(()),
-        sequence: Mutex::new(0),
+        reread_before_write: false,
+        queue: dsh_prelude::tokio::sync::Mutex::new(()),
+        state: Mutex::new(PersistenceState {
+            snapshot: initial_shortcut_config(),
+            raw: RawState::Unknown,
+            definitions: None,
+            active: true,
+        }),
         publish: Box::new(publish),
     })
 }
@@ -179,10 +429,30 @@ pub fn desktop_keybindings(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::units::u018a::shortcuts::{ShortcutBinding, ShortcutModifier};
     use std::sync::Mutex as StdMutex;
 
+    fn definitions() -> Vec<ShortcutDefinition> {
+        let mut defaults = std::collections::BTreeMap::new();
+        for profile in ["desktop:macos", "desktop:windows", "desktop:linux"] {
+            defaults.insert(
+                profile.into(),
+                ShortcutBinding {
+                    code: "KeyB".into(),
+                    second_code: None,
+                    modifiers: vec![ShortcutModifier::Primary],
+                },
+            );
+        }
+        vec![ShortcutDefinition {
+            id: "test.toggle".into(),
+            defaults,
+            fixed: None,
+        }]
+    }
+
     #[test]
-    fn atomic_write_uses_owner_only_file_and_publishes_after_commit() {
+    fn persists_null_bindings_and_retains_future_version_bytes() {
         let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -198,27 +468,41 @@ mod tests {
             fs::create_dir_all(&root).unwrap();
             let published = Arc::new(StdMutex::new(Vec::new()));
             let published_clone = Arc::clone(&published);
-            let store = desktop_keybindings(&root, ShortcutPlatform::MacOs, move |snapshot| {
+            let first = desktop_keybindings(&root, ShortcutPlatform::Windows, move |snapshot| {
                 published_clone.lock().unwrap().push(snapshot);
             });
-            store.write_raw("{\"schemaVersion\":1}\n").await.unwrap();
+            first.set_definitions(Some(definitions()));
+            let snapshot = first.read_current().await;
+            let result = first
+                .edit(
+                    ShortcutEdit::Set {
+                        id: "test.toggle".into(),
+                        binding: None,
+                    },
+                    &snapshot.revision,
+                )
+                .await;
+            assert_eq!(result.status, ShortcutSaveStatus::Saved);
+            let saved: dsh_prelude::serde_json::Value = dsh_prelude::serde_json::from_str(
+                &fs::read_to_string(root.join("keybindings.json")).unwrap(),
+            )
+            .unwrap();
+            assert!(saved["profiles"]["desktop:windows"]["test.toggle"].is_null());
+            assert_eq!(saved["schemaVersion"], 2);
+
+            let original = "{\"schemaVersion\":7,\"custom\":\"retain exactly\"}\n";
+            fs::write(root.join("keybindings.json"), original).unwrap();
+            let unreadable = first.read_current().await;
+            assert_eq!(unreadable.error, Some(ShortcutConfigError::Future));
+            let result = first
+                .edit(ShortcutEdit::ResetAll, &unreadable.revision)
+                .await;
+            assert_eq!(result.status, ShortcutSaveStatus::Unreadable);
             assert_eq!(
-                store.read_current_raw().await.unwrap().as_deref(),
-                Some("{\"schemaVersion\":1}\n")
+                fs::read_to_string(root.join("keybindings.json")).unwrap(),
+                original
             );
-            assert_eq!(published.lock().unwrap().len(), 1);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                assert_eq!(
-                    fs::metadata(root.join("keybindings.json"))
-                        .unwrap()
-                        .permissions()
-                        .mode()
-                        & 0o777,
-                    0o600
-                );
-            }
+            first.dispose();
             let _ = fs::remove_dir_all(root);
         });
     }
