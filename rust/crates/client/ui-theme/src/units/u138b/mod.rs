@@ -2,6 +2,7 @@
 
 pub mod input;
 pub mod rows;
+pub mod shortcuts;
 
 pub use input::{FamilyFieldEvent, FamilyFieldInput};
 pub use rows::{AppearanceRow, FontSettingsGroup};

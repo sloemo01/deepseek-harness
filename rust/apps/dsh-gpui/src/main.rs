@@ -103,7 +103,10 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
     terminal_copy, terminal_status,
 };
 use dsh_client_ui_theme::units::u138a::{FontRole, ThemeRuntime, ThemeSettings, ThemeSnapshot};
-use dsh_client_ui_theme::units::u138b::{AppearanceRow as ThemeAppearanceRow, FontSettingsGroup};
+use dsh_client_ui_theme::units::u138b::{
+    AppearanceRow as ThemeAppearanceRow, FontSettingsGroup,
+    shortcuts::{Gesture as FontSizeGesture, match_font_size_gesture},
+};
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
 use dsh_client_ui_workspace::units::u163a::model as ui_workspace_model;
 use dsh_client_ui_workspace::units::u163a::stores::{SessionGroupBy, WorkspaceViewStore};
@@ -6053,25 +6056,31 @@ impl Render for HarnessShell {
                 if InputModality::set(cx, InputModality::Keyboard) {
                     cx.notify();
                 }
-                if event.is_held
-                    || !this.settings_writable
-                    || this.terminal_focus.is_focused(window)
-                {
+                if !this.settings_writable {
                     return;
                 }
                 let modifiers = event.keystroke.modifiers;
-                let primary = if cfg!(target_os = "macos") {
-                    modifiers.platform && !modifiers.control
-                } else {
-                    modifiers.control && !modifiers.platform
-                };
-                if !primary || modifiers.alt || modifiers.function {
+                if modifiers.function {
                     return;
                 }
-                let delta = match event.keystroke.key.as_str() {
-                    "=" => 1,
-                    "-" if !modifiers.shift => -1,
+                let code = match event.keystroke.key.as_str() {
+                    "=" => "Equal",
+                    "-" => "Minus",
                     _ => return,
+                };
+                let gesture = FontSizeGesture {
+                    code,
+                    control: modifiers.control,
+                    alt: modifiers.alt,
+                    shift: modifiers.shift,
+                    meta: modifiers.platform,
+                    repeat: event.is_held,
+                    region_terminal: this.terminal_focus.is_focused(window),
+                    ..FontSizeGesture::default()
+                };
+                let Some(delta) = match_font_size_gesture(&gesture, cfg!(target_os = "macos"))
+                else {
+                    return;
                 };
                 this.theme_runtime.adjust_font_sizes(delta);
                 this.theme_rows_changed(cx);
