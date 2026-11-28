@@ -9,6 +9,7 @@ use dsh_ui_prelude::gpui::{
 
 pub mod audit;
 pub mod boot;
+pub mod composition;
 pub mod injections;
 mod mount;
 pub mod platform;
@@ -25,6 +26,18 @@ pub use boot::{
     AppBootHost, AppWebEntry, BootManifest, BootPluginRow, BootSeams, ClientBootAdapter,
     ClientModuleCreateOptions, EntryStateCallback, TransportHooks, activation_failure, boot_client,
     client_module_create_options, project_internal_status, resolve_transport_hooks,
+};
+pub use composition::{
+    ACCOUNT_SETTINGS_MODULE, AGENT_PRESET_MODULE, BrowserActivationDiagnostic,
+    BrowserActivationReport, BrowserEntryState, BrowserManifestRow, BrowserModule,
+    BrowserModuleFactory, BrowserSlotDeclaration, BrowserSlotEntry, BrowserSlotKind,
+    BrowserSlotRegistry, BrowserSlotScope, BrowserValue, CompositionError, GENERAL_SETTINGS_MODULE,
+    MODELS_SETTINGS_MODULE, PLUGIN_SETTINGS_MODULE, SETTINGS_ACCOUNT_PANEL_SLOT,
+    SETTINGS_AGENT_PRESETS_PANEL_SLOT, SETTINGS_GENERAL_PANEL_SLOT, SETTINGS_LAUNCHER_SLOT,
+    SETTINGS_MODELS_FOOTER_SLOT, SETTINGS_MODELS_PANEL_SLOT, SETTINGS_MODELS_PROVIDER_CARD_SLOT,
+    SETTINGS_PLUGINS_PANEL_SLOT, SETTINGS_SECTIONS_SLOT, SETTINGS_SHELL_MODULE,
+    SettingsSectionContribution, SettingsSectionModule, SettingsShellModule, activate_browser_modules,
+    browser_settings_manifest_rows, declare_settings_slots,
 };
 pub use injections::{
     IndexInjection, IndexInjectionPlacement, IndexInjectionSink, RecordingInjectionSink,
