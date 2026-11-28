@@ -1,0 +1,45 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/workflow/workflow/src/index.ts",
+      "lines": 210,
+      "bytes": 7733
+    },
+    {
+      "path": "packages/workflow/workflow/src/runtime-types.ts",
+      "lines": 50,
+      "bytes": 1822
+    },
+    {
+      "path": "packages/workflow/workflow/src/types.ts",
+      "lines": 140,
+      "bytes": 5629
+    }
+  ],
+  "interfaces": [
+    "WorkflowStartRequest",
+    "WorkflowRun",
+    "WorkflowPhase",
+    "WorkflowMeta",
+    "WorkflowResult",
+    "WorkflowRunInfo",
+    "WorkflowAgentInfo",
+    "WorkflowAgentEndInfo",
+    "WorkflowResultInfo"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WorkflowEventName",
+    "WorkflowErrorCode",
+    "WorkflowRunId",
+    "WorkflowStopReason",
+    "WorkflowAgentOutcome"
+  ],
+  "functions": [
+    "isFatalWorkflowError",
+    "renderListenerError",
+    "WorkflowRunId"
+  ],
+  "jsxRoots": 0
+}
