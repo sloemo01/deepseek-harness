@@ -4,6 +4,9 @@ mod launch;
 
 use dsh_client_ui_chat::units::u115a::transcript::{render_row, rows};
 use dsh_client_ui_conversation::units::u117a::assembler::{ConversationAssembler, Event};
+use dsh_client_ui_workspace::units::u163a::{
+    WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
+};
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
@@ -41,6 +44,9 @@ struct HarnessShell {
     sidebar_width: f32,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
+    workspace_browser: Entity<WorkspaceBrowser>,
+    workspace_snapshot: WorkspaceBrowserSnapshot,
+    workspace_dirty: bool,
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
     conversation: ConversationAssembler,
@@ -76,11 +82,40 @@ impl HarnessShell {
                 });
             }
         });
+        let workspace_snapshot = WorkspaceBrowserSnapshot {
+            empty: true,
+            ..WorkspaceBrowserSnapshot::default()
+        };
+        let workspace_browser =
+            cx.new(|cx| WorkspaceBrowser::new(workspace_snapshot.clone(), false, window, cx));
+        let workspace_events = cx.subscribe(&workspace_browser, |this, _, event, cx| {
+            match event {
+                WorkspaceBrowserEvent::NewSession => this.reset_session(cx),
+                WorkspaceBrowserEvent::SetGroupExpanded { key, expanded } => {
+                    this.set_workspace_group_expanded(key, *expanded, cx);
+                }
+                WorkspaceBrowserEvent::OpenSession(session) => {
+                    this.select_workspace_session(session, cx);
+                }
+                WorkspaceBrowserEvent::SearchChanged(query) => {
+                    this.workspace_snapshot.searching = false;
+                    this.publish_workspace_snapshot(cx);
+                    let _ = query;
+                }
+                WorkspaceBrowserEvent::ArchivedSessionRequested(_)
+                | WorkspaceBrowserEvent::AddWorkspace
+                | WorkspaceBrowserEvent::ClearSearch => {}
+            }
+            cx.notify();
+        });
         Self {
             sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
+            workspace_browser,
+            workspace_snapshot,
+            workspace_dirty: false,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
             conversation: ConversationAssembler::new(),
@@ -88,7 +123,7 @@ impl HarnessShell {
             session_title: None,
             transcript_scroll: ScrollHandle::new(),
             sidebar_scroll: ScrollHandle::new(),
-            _subscriptions: vec![appearance, composer_events],
+            _subscriptions: vec![appearance, composer_events, workspace_events],
         }
     }
 
@@ -106,7 +141,7 @@ impl HarnessShell {
         }
     }
 
-    fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
+    fn reset_session(&mut self, cx: &mut Context<Self>) {
         self.conversation = ConversationAssembler::new();
         self.next_event_seq = 1;
         self.session_title = None;
@@ -114,6 +149,29 @@ impl HarnessShell {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
         });
+    }
+
+    fn publish_workspace_snapshot(&mut self, cx: &mut Context<Self>) {
+        self.workspace_dirty = true;
+        cx.notify();
+    }
+
+    fn set_workspace_group_expanded(&mut self, key: &str, expanded: bool, cx: &mut Context<Self>) {
+        for group in &mut self.workspace_snapshot.groups {
+            if group.key == key {
+                group.expanded = expanded;
+            }
+        }
+        self.publish_workspace_snapshot(cx);
+    }
+
+    fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
+        self.workspace_snapshot.selected_session = Some(session.to_owned());
+        self.publish_workspace_snapshot(cx);
+    }
+
+    fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
+        self.reset_session(cx);
         let focus = self.composer.read(cx).focus_handle(cx);
         window.focus(&focus);
         cx.notify();
@@ -366,21 +424,31 @@ impl HarnessShell {
                         .mb(px(6.0))
                         .child(self.new_session_button(true, cx)),
                 )
-                .child(scroll_area(
-                    "sidebar-scroll",
-                    &self.sidebar_scroll,
-                    Elevation::L2,
-                    div().flex().flex_col().px(px(sb::PAINT_INSET)).child(
-                        div()
-                            .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
-                            .pt(px(12.0))
-                            .text_size(px(12.0))
-                            .line_height(px(20.0))
-                            .text_color(p.alias_label_tertiary)
-                            .child(truncated(navigation)),
-                    ),
-                    cx,
-                ))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_h_0()
+                        .px(px(sb::PAINT_INSET))
+                        .child(
+                            div()
+                                .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
+                                .pt(px(12.0))
+                                .text_size(px(12.0))
+                                .line_height(px(20.0))
+                                .text_color(p.alias_label_tertiary)
+                                .child(truncated(navigation)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .flex_1()
+                                .min_h_0()
+                                .child(self.workspace_browser.clone()),
+                        ),
+                )
         } else {
             div()
                 .flex()
@@ -659,6 +727,13 @@ impl HarnessShell {
 
 impl Render for HarnessShell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.workspace_dirty {
+            self.workspace_dirty = false;
+            let snapshot = self.workspace_snapshot.clone();
+            self.workspace_browser.update(cx, |browser, cx| {
+                browser.replace_snapshot(snapshot, window, cx);
+            });
+        }
         let viewport = f32::from(window.viewport_size().width);
         if layout::should_auto_collapse(self.last_viewport, viewport) {
             self.sidebar_open = false;

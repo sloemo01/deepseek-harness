@@ -13,6 +13,7 @@ path = "src/main.rs"
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 dsh-client-ui-chat = { path = "../../crates/client/ui-chat" }
 dsh-client-ui-conversation = { path = "../../crates/client/ui-conversation" }
+dsh-client-ui-workspace = { path = "../../crates/client/ui-workspace" }
 gpui = { workspace = true }
 dsh-host = { path = "../../crates/host", default-features = false }
 tokio = { workspace = true }

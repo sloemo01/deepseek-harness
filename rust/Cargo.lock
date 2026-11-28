@@ -3845,6 +3845,7 @@ dependencies = [
  "cocoa 0.26.0",
  "dsh-client-ui-chat",
  "dsh-client-ui-conversation",
+ "dsh-client-ui-workspace",
  "dsh-host",
  "dsh-ui-prelude",
  "gpui",
