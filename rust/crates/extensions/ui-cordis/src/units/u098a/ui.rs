@@ -421,7 +421,7 @@ impl Render for CordisDefineRowView {
                                     .child(
                                         div()
                                             .max_h(px(228.0))
-                                            .overflow_hidden()
+                                            .overflow_y_scroll()
                                             .p(px(10.0))
                                             .font_family(cx.theme().typography.code_family.clone())
                                             .text_size(px(12.0))
@@ -537,7 +537,7 @@ fn output_block(output: &str, error: bool, label: SharedString, cx: &App) -> imp
         .flex()
         .flex_col()
         .max_h(px(260.0))
-        .overflow_hidden()
+        .overflow_y_scroll()
         .mt(px(4.0))
         .mb(px(4.0))
         .child(
@@ -810,6 +810,7 @@ fn run_output(output: &str, bordered: bool, cx: &App) -> impl IntoElement {
     div()
         .px(px(12.0))
         .py(px(10.0))
+        .overflow_y_scroll()
         .when(bordered, |output| {
             output
                 .border(px(0.5))
@@ -1198,7 +1199,7 @@ impl Render for CordisPanelView {
                         div()
                             .flex_1()
                             .min_h_0()
-                            .overflow_hidden()
+                            .overflow_y_scroll()
                             .px(px(12.0))
                             .pb(px(12.0))
                             .flex()
