@@ -919,6 +919,7 @@ struct HarnessShell {
     shortcut_settlements: Vec<(ShortcutWrite, shortcut_ui::SaveResult)>,
     shortcut_open_requested: bool,
     shortcut_recording_acknowledge: bool,
+    shortcut_recording_active: bool,
     shortcut_held: BTreeSet<String>,
     _shortcut_registry_unsubscribe: Box<dyn Fn() + Send + Sync>,
     _subscriptions: Vec<Subscription>,
@@ -1343,6 +1344,7 @@ impl HarnessShell {
             shortcut_settlements: Vec::new(),
             shortcut_open_requested: false,
             shortcut_recording_acknowledge: false,
+            shortcut_recording_active: false,
             shortcut_held: BTreeSet::new(),
             _shortcut_registry_unsubscribe: shortcut_registry_unsubscribe,
             _subscriptions: vec![
@@ -1539,6 +1541,8 @@ impl HarnessShell {
                 {
                     cx.clear_key_bindings();
                     cx.bind_keys(shell_key_bindings(!active));
+                    self.shortcut_recording_active = active;
+                    self.shortcut_held.clear();
                     self.shortcut_recording_acknowledge |= active;
                 }
             }
@@ -2128,11 +2132,15 @@ impl HarnessShell {
     fn shortcut_key_down(
         &mut self,
         event: &KeyDownEvent,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let identity = gpui_key_identity(&event.keystroke);
-        if identity.code.is_empty() || identity.composition || identity.alt_graph {
+        if self.shortcut_recording_active
+            || identity.code.is_empty()
+            || identity.composition
+            || identity.alt_graph
+        {
             return;
         }
         if matches!(
@@ -2156,7 +2164,6 @@ impl HarnessShell {
             .iter()
             .find(|code| code.as_str() != identity.code)
             .cloned();
-        let is_escape = identity.code == "Escape";
         let modifiers = event.keystroke.modifiers;
         let gesture = gesture_from_native_input(
             identity.code,
@@ -2180,7 +2187,16 @@ impl HarnessShell {
             .dispatch(&gesture, &context, || consumed = true);
         if consumed || !matches!(dispatch, ShortcutDispatch::Pass) {
             cx.stop_propagation();
-        } else if is_escape {
+        }
+    }
+
+    fn escape_key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if gpui_key_identity(&event.keystroke).code == "Escape" {
             self.close_drawer_surface(window, cx);
             cx.stop_propagation();
         }
@@ -6133,7 +6149,8 @@ impl Render for HarnessShell {
                     cx.notify();
                 }
             }))
-            .on_key_down(cx.listener(Self::shortcut_key_down))
+            .capture_key_down(cx.listener(Self::shortcut_key_down))
+            .on_key_down(cx.listener(Self::escape_key_down))
             .capture_key_up(cx.listener(Self::shortcut_key_up))
             .capture_any_mouse_down(cx.listener(|_, _, _, cx| {
                 if InputModality::set(cx, InputModality::Pointer) {
@@ -6343,7 +6360,6 @@ fn shell_key_bindings(command_keys: bool) -> Vec<KeyBinding> {
             KeyBinding::new("secondary-j", ToggleTerminal, None),
             KeyBinding::new("secondary-t", NewTerminal, None),
             KeyBinding::new("secondary-shift-f", ToggleFiles, None),
-            KeyBinding::new("secondary-comma", OpenSettings, None),
         ]);
     }
     bindings.push(KeyBinding::new("cmd-q", Quit, None));
