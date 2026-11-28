@@ -14,6 +14,8 @@ use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::tokio::sync::Notify;
 use dsh_prelude::tokio::task::JoinHandle;
 use std::collections::{BTreeMap, VecDeque};
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 /// Product error identifiers translated by the terminal UI.
@@ -26,6 +28,11 @@ pub enum TerminalViewIssue {
     InvalidOutput,
     TerminalLimit,
 }
+
+/// Waits for the shared window hold to be acknowledged before output attachment.
+pub type TerminalRetain = Arc<
+    dyn Fn(CancelToken) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send>> + Send + Sync,
+>;
 
 /// One screen write awaiting the emulator's callback.
 #[derive(Clone, Debug, PartialEq)]
@@ -98,6 +105,7 @@ pub struct TerminalView {
     pub id: WebTerminalId,
     create_when_missing: Mutex<bool>,
     shell_path: Option<String>,
+    retain: TerminalRetain,
     lifetime: CancelToken,
     mounted: Mutex<bool>,
     attachment: Mutex<Option<Arc<ActiveAttachment>>>,
@@ -105,6 +113,7 @@ pub struct TerminalView {
     render_acknowledged: Notify,
     revision: Mutex<u64>,
     operation_lock: dsh_prelude::tokio::sync::Mutex<()>,
+    runtime: dsh_prelude::tokio::runtime::Handle,
 }
 
 impl TerminalView {
@@ -116,6 +125,7 @@ impl TerminalView {
         id: WebTerminalId,
         create_when_missing: bool,
         shell_path: Option<String>,
+        retain: TerminalRetain,
     ) -> Arc<Self> {
         Arc::new(Self {
             state: SnapshotStore::new(TerminalViewState::default()),
@@ -126,6 +136,7 @@ impl TerminalView {
             id,
             create_when_missing: Mutex::new(create_when_missing),
             shell_path,
+            retain,
             lifetime: CancelToken::new(),
             mounted: Mutex::new(false),
             attachment: Mutex::new(None),
@@ -133,16 +144,17 @@ impl TerminalView {
             render_acknowledged: Notify::new(),
             revision: Mutex::new(0),
             operation_lock: dsh_prelude::tokio::sync::Mutex::new(()),
+            runtime: dsh_prelude::tokio::runtime::Handle::current(),
         })
     }
 
     /// Attach the UI lifetime, starting the chosen shell or reconnecting the saved process.
-    pub fn mount(self: &Arc<Self>) -> impl FnOnce() + 'static {
+    pub fn mount(self: &Arc<Self>) -> Box<dyn FnOnce() + Send + 'static> {
         *self.mounted.lock().expect("terminal view mounted poisoned") = true;
         let state = self.state.get_snapshot();
         if state.phase == TerminalViewPhase::Idle {
             let view = Arc::clone(self);
-            dsh_prelude::tokio::spawn(async move {
+            self.runtime.spawn(async move {
                 let _ = view.refresh().await;
             });
         } else if state.info.is_some()
@@ -154,10 +166,10 @@ impl TerminalView {
             self.connect();
         }
         let view = Arc::clone(self);
-        move || {
+        Box::new(move || {
             *view.mounted.lock().expect("terminal view mounted poisoned") = false;
             view.detach();
-        }
+        })
     }
 
     /// Start or explicitly retry this tab, sharing Session discovery with other views.
@@ -285,9 +297,28 @@ impl TerminalView {
             info: Some(info),
             ..self.state.get_snapshot()
         });
-        if *self.mounted.lock().expect("terminal view mounted poisoned") && !self.stopped() {
-            self.connect();
+        if !*self.mounted.lock().expect("terminal view mounted poisoned") || self.stopped() {
+            return;
         }
+        let retain = Arc::clone(&self.retain);
+        let cancellation = self.lifetime.clone();
+        let view = Arc::clone(self);
+        self.runtime.spawn(async move {
+            match retain(cancellation).await {
+                Ok(()) => {
+                    if *view.mounted.lock().expect("terminal view mounted poisoned")
+                        && !view.stopped()
+                    {
+                        view.connect();
+                    }
+                }
+                Err(error) => {
+                    if !view.stopped() {
+                        view.fail(&error);
+                    }
+                }
+            }
+        });
     }
 
     /// Reattach with a fresh screen and regain input control.
@@ -303,7 +334,7 @@ impl TerminalView {
         let cancellation = CancelToken::new();
         let bridge_cancellation = cancellation.clone();
         let lifetime = self.lifetime.clone();
-        dsh_prelude::tokio::spawn(async move {
+        self.runtime.spawn(async move {
             lifetime.cancelled().await;
             bridge_cancellation.abort("Terminal view disposed");
         });
@@ -332,8 +363,8 @@ impl TerminalView {
         if let Some(receiver) = attachment.stream.take_receiver() {
             let view = Arc::clone(self);
             let consuming = Arc::clone(&attachment);
-            let task =
-                dsh_prelude::tokio::spawn(async move { view.consume(receiver, consuming).await });
+            let runtime = view.runtime.clone();
+            let task = runtime.spawn(async move { view.consume(receiver, consuming).await });
             *attachment
                 .consumer
                 .lock()
