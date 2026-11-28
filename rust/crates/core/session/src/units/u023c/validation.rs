@@ -202,6 +202,7 @@ fn validate_session_header(id: &SessionId, input: &Value) -> Result<SessionHeade
             .and_then(Value::as_str)
             .map(str::to_owned),
         extra,
+        raw: Some(input.clone()),
     })
 }
 
@@ -215,6 +216,9 @@ pub fn validate_restored_session_header(
 
 /// Serialize a typed header back to its exact JSON storage object.
 pub fn session_header_to_value(header: &SessionHeader) -> Value {
+    if let Some(raw) = &header.raw {
+        return raw.clone();
+    }
     let mut object = header.extra.clone();
     object.insert("version".into(), json!(header.version));
     object.insert("id".into(), json!(header.id.as_str()));

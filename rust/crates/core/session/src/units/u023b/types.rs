@@ -200,6 +200,12 @@ pub struct SessionHeader {
     pub agent_preset: Option<String>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+    /// Original ordered JSON object retained by validation. TypeScript freezes
+    /// the input header in place, so durable re-serialization observes the
+    /// original key order and numeric spelling; this hidden provenance field
+    /// preserves that wire behavior without exposing mutation of a validated header.
+    #[serde(skip)]
+    pub raw: Option<Value>,
 }
 
 impl SessionHeader {
@@ -216,6 +222,7 @@ impl SessionHeader {
             delegation_depth: None,
             agent_preset: None,
             extra: Map::new(),
+            raw: None,
         }
     }
 }
