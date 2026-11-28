@@ -2,18 +2,54 @@ pub(super) const RESET: &str = "The persistent bash shell was reset; the next ba
 const CLIPPED: &str = "<response clipped><NOTE>To save on context only part of this file has been shown to you. You should retry this tool after you have searched inside the file with `grep -n` in order to find the line numbers of what you are looking for.</NOTE>";
 const LOST: &str = "<response clipped><NOTE>The beginning of this command output was dropped by the terminal scrollback limit. The following text is the earliest retained output.</NOTE>\n";
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Dialect {
+    Bash,
+    PowerShell,
+}
+
+impl Dialect {
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Bash => "bash",
+            Self::PowerShell => "pwsh",
+        }
+    }
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Bash => "bash",
+            Self::PowerShell => "PowerShell",
+        }
+    }
+    pub(super) fn reset_message(self) -> &'static str {
+        match self {
+            Self::Bash => RESET,
+            Self::PowerShell => {
+                "The persistent pwsh shell was reset; the next pwsh call starts from the workspace with a fresh current directory and environment."
+            }
+        }
+    }
+}
+
 pub(super) struct Markers {
     pub start: String,
     end: String,
+    dialect: Dialect,
+    pub wrapper: String,
 }
 
 impl Markers {
-    pub fn new() -> Self {
+    pub fn new(dialect: Dialect, command: &str) -> Self {
         let nonce = uuid::Uuid::new_v4();
-        Self {
-            start: format!("__DSH_PERSISTENT_BASH_START_{nonce}__"),
-            end: format!("__DSH_PERSISTENT_BASH_END_{nonce}:"),
-        }
+        let name = dialect.name().to_ascii_uppercase();
+        let mut markers = Self {
+            start: format!("__DSH_PERSISTENT_{name}_START_{nonce}__"),
+            end: format!("__DSH_PERSISTENT_{name}_END_{nonce}:"),
+            dialect,
+            wrapper: String::new(),
+        };
+        markers.wrapper = markers.wrap(command);
+        markers
     }
 
     pub fn reserve(&self) -> usize {
@@ -21,6 +57,19 @@ impl Markers {
     }
 
     pub fn wrap(&self, command: &str) -> String {
+        if self.dialect == Dialect::PowerShell {
+            let body = command
+                .replace('`', "``")
+                .replace('"', "`\"")
+                .replace('$', "`$")
+                .replace('\r', "")
+                .replace('\n', "`n")
+                .replace('\x1b', "`e");
+            return format!(
+                "Write-Output '{}'; $LASTEXITCODE = $null; $__s = 1; try {{ Invoke-Expression \"{body}\"; $__ok = $? }} catch {{ $__ok = $false }}; if ($null -ne $LASTEXITCODE) {{ $__s = [int]$LASTEXITCODE }} else {{ $__s = if ($__ok) {{ 0 }} else {{ 1 }} }}; Write-Output ('{}' + $__s)",
+                self.start, self.end
+            );
+        }
         let literal = command
             .replace('\\', "\\\\")
             .replace('\'', "\\'")
@@ -33,10 +82,23 @@ impl Markers {
     }
 
     pub fn capture(&self, retained: &str, truncated: bool, fallback: &Output) -> Output {
+        let cleaned;
+        let retained = if self.dialect == Dialect::PowerShell && retained.contains(&self.wrapper) {
+            cleaned = retained.replace(&self.wrapper, "");
+            &cleaned
+        } else {
+            retained
+        };
         let end = retained.rfind(&self.end).and_then(|offset| {
             let suffix = &retained[offset + self.end.len()..];
             let (line, _) = suffix.split_once('\n')?;
-            let status = line.trim_end_matches('\r').parse::<u32>().ok()?;
+            let line = line.trim_end_matches('\r');
+            let line = if self.dialect == Dialect::PowerShell {
+                line.trim_end_matches(' ')
+            } else {
+                line
+            };
+            let status = line.parse::<u32>().ok()?;
             Some((offset, status))
         });
         let (text, exit_code) = end.map_or((retained, None), |(end, status)| {
@@ -48,14 +110,14 @@ impl Markers {
                 .or_else(|| text[start + self.start.len()..].strip_prefix('\n'))
                 .unwrap_or(&text[start + self.start.len()..]);
             return Output {
-                text: text.trim_end_matches(['\r', '\n']).to_owned(),
+                text: self.trim(text).to_owned(),
                 exit_code,
                 incomplete: false,
             };
         }
         if exit_code.is_some() {
             return Output {
-                text: text.trim_end_matches(['\r', '\n']).to_owned(),
+                text: self.trim(text).to_owned(),
                 exit_code,
                 incomplete: true,
             };
@@ -68,9 +130,19 @@ impl Markers {
             return output;
         }
         Output {
-            text: retained.trim_end_matches(['\r', '\n']).to_owned(),
+            text: self.trim(retained).to_owned(),
             exit_code: None,
             incomplete: true,
+        }
+    }
+
+    fn trim<'a>(&self, text: &'a str) -> &'a str {
+        match self.dialect {
+            Dialect::Bash => text.trim_end_matches(['\r', '\n']),
+            Dialect::PowerShell => text
+                .strip_suffix("\r\n")
+                .or_else(|| text.strip_suffix('\n'))
+                .unwrap_or(text),
         }
     }
 }
@@ -123,4 +195,31 @@ pub(super) fn trim_output(text: &mut String, cap: usize, extra: usize) -> bool {
     let offset = text.ceil_char_boundary(text.len() - max);
     text.drain(..offset);
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn powershell_escapes_input_and_ignores_echoed_markers() {
+        let markers = Markers::new(Dialect::PowerShell, "\"\n\r`$\x1b");
+        assert!(markers.wrapper.contains("`\"`n```$`e"));
+        assert!(!markers.wrapper.contains(['\r', '\n']));
+        let fallback = Output::default();
+        assert!(
+            markers
+                .capture(&markers.wrapper, false, &fallback)
+                .exit_code
+                .is_none()
+        );
+        let output = format!(
+            "{}\r\n{}\r\nhello\r\n\r\n{}1  \r\n",
+            markers.wrapper, markers.start, markers.end
+        );
+        assert_eq!(
+            markers.capture(&output, false, &fallback).render(1024),
+            "hello\r\n\n[Command finished with exit code 1]"
+        );
+    }
 }

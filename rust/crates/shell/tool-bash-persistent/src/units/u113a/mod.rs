@@ -8,7 +8,10 @@ use dsh_terminal_terminal::units::u114b::{
     OwnerId, ReadRequest, SendRequest, SessionId, SpawnRequest, Status, TerminalError,
     TerminalService, WaitReason,
 };
-use output::{Markers, Output, RESET, trim_output};
+pub use output::Dialect;
+#[cfg(test)]
+use output::RESET;
+use output::{Markers, Output, trim_output};
 use serde_json::{Value, json};
 use std::{num::NonZeroUsize, time::Duration};
 use tokio::sync::Mutex;
@@ -33,6 +36,7 @@ pub struct PersistentBash {
     terminals: TerminalService,
     owner: OwnerId,
     options: BashOptions,
+    dialect: Dialect,
     shell: Mutex<Option<SessionId>>,
 }
 
@@ -41,6 +45,15 @@ impl PersistentBash {
         terminals: TerminalService,
         owner: OwnerId,
         options: BashOptions,
+    ) -> Result<Self, ToolError> {
+        Self::with_dialect(terminals, owner, options, Dialect::Bash)
+    }
+
+    pub fn with_dialect(
+        terminals: TerminalService,
+        owner: OwnerId,
+        options: BashOptions,
+        dialect: Dialect,
     ) -> Result<Self, ToolError> {
         if options.backend.trim().is_empty() || options.timeout.is_zero() {
             return Err(ToolError::invalid_args(
@@ -51,6 +64,7 @@ impl PersistentBash {
             terminals,
             owner,
             options,
+            dialect,
             shell: Mutex::new(None),
         })
     }
@@ -120,43 +134,46 @@ impl PersistentBash {
                 .map_err(terminal_error)?;
             let id = spawned.session.id;
             *shell = Some(id);
-            let setup = self.terminals.start_send(
-                &self.owner,
-                id,
-                SendRequest {
-                    text: "stty -echo; set +H".into(),
-                    submit: true,
-                    cancellation: token.clone(),
-                },
-            );
-            let result = match setup {
-                Ok(operation) => tokio::select! {
-                    biased;
-                    () = token.cancelled() => { operation.cancel(); Err(aborted()) },
-                    result = operation.done() => result.map_err(terminal_error),
-                },
-                Err(error) => Err(terminal_error(error)),
-            };
-            match result {
-                Ok(result)
-                    if result.session_status == Status::Running
-                        && result.wait_reason != WaitReason::Timeout => {}
-                result => {
-                    self.reset(&mut shell, "persistent bash initialization failed")
-                        .await?;
-                    return Err(result.err().unwrap_or_else(|| {
-                        ToolError::new(
-                            "TerminalError",
-                            "INIT_REJECTED",
-                            "persistent bash shell did not accept initialization",
-                        )
-                    }));
+            if self.dialect == Dialect::Bash {
+                let setup = self.terminals.start_send(
+                    &self.owner,
+                    id,
+                    SendRequest {
+                        text: "stty -echo; set +H".into(),
+                        submit: true,
+                        cancellation: token.clone(),
+                    },
+                );
+                let result = match setup {
+                    Ok(operation) => tokio::select! {
+                        biased;
+                        () = token.cancelled() => { operation.cancel(); Err(aborted()) },
+                        result = operation.done() => result.map_err(terminal_error),
+                    },
+                    Err(error) => Err(terminal_error(error)),
+                };
+                match result {
+                    Ok(result)
+                        if result.session_status == Status::Running
+                            && result.wait_reason != WaitReason::Timeout => {}
+                    result => {
+                        self.reset(&mut shell, "persistent bash initialization failed")
+                            .await?;
+                        return Err(result.err().unwrap_or_else(|| {
+                            ToolError::new(
+                                "TerminalError",
+                                "INIT_REJECTED",
+                                "persistent bash shell did not accept initialization",
+                            )
+                        }));
+                    }
                 }
             }
         }
 
         let id = shell.expect("persistent bash has a session");
-        let markers = Markers::new();
+        let markers = Markers::new(self.dialect, command);
+        let reset = self.dialect.reset_message();
         let mut first = true;
         let mut fallback = Output::default();
         loop {
@@ -180,7 +197,7 @@ impl PersistentBash {
                     .map(|signal| format!("[shell killed by signal: {signal}]"))
                     .or_else(|| exit_code.map(|code| format!("[shell exited: code {code}]")))
                     .unwrap_or_else(|| "[shell exited]".into());
-                return Ok([rendered, status, RESET.into()]
+                return Ok([rendered, status, reset.into()]
                     .into_iter()
                     .filter(|line| !line.is_empty())
                     .collect::<Vec<_>>()
@@ -191,7 +208,7 @@ impl PersistentBash {
                 id,
                 SendRequest {
                     text: if first {
-                        markers.wrap(command)
+                        markers.wrapper.clone()
                     } else {
                         String::new()
                     },
@@ -264,7 +281,7 @@ impl PersistentBash {
                 format!("{partial}\n[Command timed out or OOM]")
             };
             Ok(format!(
-                "Your command timed out after {seconds} seconds or experienced an OOM error. Below is partial output:\n{output}\n{RESET}"
+                "Your command timed out after {seconds} seconds or experienced an OOM error. Below is partial output:\n{output}\n{reset}"
             ))
         } else {
             Err(aborted())
@@ -327,10 +344,10 @@ impl Drop for Deadline {
 impl Tool for PersistentBash {
     fn schema(&self) -> ToolSchema {
         ToolSchema {
-            name: "bash".into(),
+            name: self.dialect.name().into(),
             description: self.options.description.clone(),
             input_schema: json!({"type":"object","properties":{"command":{"type":"string",
-                "description":"The bash command to run. Relative path is preferred in the command."}},
+                "description":format!("The {} command to run. Relative path is preferred in the command.", self.dialect.label())}},
                 "required":["command"],"additionalProperties":false}),
         }
     }
