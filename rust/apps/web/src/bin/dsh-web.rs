@@ -6,10 +6,21 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
+/// Bounded shell HTML input consumed once during launcher validation.
+const MAX_INDEX_HTML_BYTES: u64 = 1024 * 1024;
+const REQUIRED_STYLESHEET_RUNTIME_FILES: &[&str] = &[
+    "montserrat-regular.woff2",
+    "montserrat-light.woff2",
+    "montserrat-medium.woff2",
+];
+
 use dsh_api_gateway::units::u001::host_api::TypertGatewayRuntime;
 use dsh_api_gateway::units::u001::host_events::RemoteEventBroker;
 use dsh_app_web::webhost::admission::AdmissionController;
-use dsh_app_web::webhost::{WebHostConfig, WebHostState, init_tracing, serve_until};
+use dsh_app_web::webhost::{
+    WebHostConfig, WebHostState, init_tracing, load_web_assets, serve_until,
+    validate_index_asset_links, validate_shell_html,
+};
 use dsh_host_authentication_token::units::u010c::{
     AuthenticationTokenRuntime, Config as AuthenticationConfig, CredentialProviderFacade,
     InMemoryCredentialProvider, ProcessOwner,
@@ -163,6 +174,34 @@ async fn run(options: LauncherOptions) -> Result<(), String> {
             "dist directory {} does not contain index.html; build it with `cargo run -p dsh-app-web --bin dsh-web-build`",
             dist.display()
         ));
+    }
+    let index_metadata = std::fs::metadata(&index)
+        .map_err(|error| format!("cannot inspect {}: {error}", index.display()))?;
+    if index_metadata.len() > MAX_INDEX_HTML_BYTES {
+        return Err(format!(
+            "{} is {} bytes, above the {MAX_INDEX_HTML_BYTES} byte shell HTML validation budget",
+            index.display(),
+            index_metadata.len()
+        ));
+    }
+    let index_html = std::fs::read_to_string(&index)
+        .map_err(|error| format!("cannot read {}: {error}", index.display()))?;
+    validate_shell_html(&index_html).map_err(|error| error.to_string())?;
+    validate_index_asset_links(&index_html).map_err(|error| error.to_string())?;
+    let web_assets = load_web_assets(&dist)
+        .await
+        .map_err(|error| error.to_string())?;
+    for required in web_assets.required_dist_files().into_iter().chain(
+        REQUIRED_STYLESHEET_RUNTIME_FILES
+            .iter()
+            .map(|name| (*name).to_owned()),
+    ) {
+        if !dist.join(&required).is_file() {
+            return Err(format!(
+                "dist directory {} is missing required install asset {required}",
+                dist.display()
+            ));
+        }
     }
 
     let mut config = WebHostConfig {

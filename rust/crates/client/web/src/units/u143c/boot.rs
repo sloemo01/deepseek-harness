@@ -10,7 +10,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
-use crate::webclient::{BrowserClientComposition, BrowserCompositionStatus};
+use crate::webclient::{BrowserApp, BrowserClientComposition, BrowserCompositionStatus};
 use dsh_ui_prelude::{async_trait, futures::future::join_all, serde_json::Value};
 
 use super::{
@@ -254,6 +254,12 @@ impl<H: AppBootHost> AppWebEntry<H> {
     /// Static native composition root activated by this boot.
     pub fn composition(&self) -> &BrowserClientComposition {
         &self.composition
+    }
+
+    /// Attach validated host boot routing/transport state before `run` activates
+    /// the composition. Activation consumes the startup deep link exactly once.
+    pub fn attach_boot_app(&mut self, app: BrowserApp) {
+        self.composition.attach_boot_app(app);
     }
 
     pub fn last_failure(&self) -> Option<&str> {

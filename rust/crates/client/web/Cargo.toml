@@ -63,6 +63,7 @@ web-sys = { workspace = true, features = [
     "Location",
     "MessageEvent",
     "Navigator",
+    "Node",
     "Performance",
     "ProgressEvent",
     "RequestCredentials",

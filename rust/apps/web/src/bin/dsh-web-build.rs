@@ -257,6 +257,18 @@ fn concatenate_css(root: &Path, fonts: &[FontAsset]) -> Result<Vec<u8>, String> 
 
     let mut output = String::new();
     for input in native_stylesheet_inputs() {
+fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
+    // The first two entries are exact copies of the oracle compile-time
+    // imports (`client/web/base.css` and `ui-theme/brand-font.css`); the
+    // Leptos class-token sheets follow in dependency order.
+    let inputs = [
+        "apps/web/assets/base.css",
+        "apps/web/assets/brand-font.css",
+        "crates/client/ui-leptos/src/primitives/foundation.css",
+        "crates/client/ui-leptos/src/shell/shell.css",
+    ];
+    let mut output = Vec::new();
+    for input in inputs {
         let path = root.join(input);
         let bytes = read_limited(&path, MAX_STYLESHEET_INPUT_BYTES, "stylesheet")?;
         let text = String::from_utf8(bytes)
@@ -317,25 +329,43 @@ fn write_font_assets(root: &Path, dist: &Path, fonts: &[FontAsset]) -> Result<()
     Ok(())
 }
 
-fn boot_config(glue_js: &str, wasm: &str, css: &str) -> String {
-    serde_json::json!({
-        "api_base": "/api",
-        "asset_manifest": {
-            "glue_js": glue_js,
-            "wasm": wasm,
-            "css": [css],
-        },
-        "workspace_id": null,
-        "session_id": null,
-    })
-    .to_string()
-    .replace('<', "\\u003c")
+const STYLESHEET_RUNTIME_FILES: &[&str] = &[
+    "montserrat-regular.woff2",
+    "montserrat-light.woff2",
+    "montserrat-medium.woff2",
+    "Montserrat-OFL.txt",
+];
+
+const INSTALL_ASSET_FILES: &[&str] = &[
+    "manifest.webmanifest",
+    "apple-touch-icon.png",
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+    "favicon.svg",
+    "favicon-dark.svg",
+];
+
+fn copy_install_assets(root: &Path, dist: &Path) -> Result<(), String> {
+    let source = root.join("apps/web/assets");
+    for name in INSTALL_ASSET_FILES
+        .iter()
+        .chain(STYLESHEET_RUNTIME_FILES.iter())
+    {
+        fs::copy(source.join(name), dist.join(name)).map_err(|error| {
+            format!(
+                "cannot copy install asset {} from {}: {error}",
+                name,
+                source.display()
+            )
+        })?;
+    }
+    Ok(())
 }
 
-fn index_html(glue_js: &str, wasm: &str, css: &str) -> String {
-    let boot = boot_config(glue_js, wasm, css);
+fn index_html(glue_js: &str, css: &str) -> String {
     format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>DeepSeek Harness</title><link rel=\"stylesheet\" href=\"/{css}\"><script type=\"module\" src=\"/{glue_js}\"></script></head><body><script id=\"dsh-boot-config\" type=\"application/json\">{boot}</script><noscript>DeepSeek Harness requires WebAssembly.</noscript></body></html>\n"
+        "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <link rel=\"manifest\" href=\"./manifest.webmanifest\" />\n    <link rel=\"apple-touch-icon\" href=\"./apple-touch-icon.png\" />\n    <meta name=\"mobile-web-app-capable\" content=\"yes\" />\n    <meta name=\"apple-mobile-web-app-title\" content=\"DSH\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon-dark.svg\" media=\"(prefers-color-scheme: dark)\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"./favicon.svg\" media=\"(prefers-color-scheme: light)\" />\n    <title>DSH Local Build</title>\n    <link rel=\"stylesheet\" href=\"./{css}\">\n    <script type=\"module\" src=\"./{glue_js}\"></script>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <noscript>DeepSeek Harness requires WebAssembly.</noscript>\n  </body>\n</html>\n"
     )
 }
 
@@ -353,7 +383,10 @@ fn build(options: &Options) -> Result<(), String> {
         .arg("-p")
         .arg("dsh-client-web")
         .arg("--target")
-        .arg("wasm32-unknown-unknown");
+        .arg("wasm32-unknown-unknown")
+        // Browser payloads exclude the native GPUI boot adapter; the WASM
+        // target activates the Leptos/browser dependency graph instead.
+        .arg("--no-default-features");
     if options.profile == "release" {
         cargo.arg("--release");
     }
@@ -444,10 +477,11 @@ fn build(options: &Options) -> Result<(), String> {
     fs::write(options.dist.join(&css_name), css)
         .map_err(|error| format!("cannot write stylesheet: {error}"))?;
     write_font_assets(&root, &options.dist, &fonts)?;
+    copy_install_assets(&root, &options.dist)?;
     copy_support_files(&staging, &options.dist)?;
     fs::write(
         options.dist.join("index.html"),
-        index_html(&glue_name, &wasm_name, &css_name),
+        index_html(&glue_name, &css_name),
     )
     .map_err(|error| format!("cannot write index.html: {error}"))?;
     fs::remove_dir_all(&staging)
