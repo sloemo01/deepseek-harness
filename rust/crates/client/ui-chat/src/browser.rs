@@ -305,6 +305,16 @@ pub struct BrowserToolError {
     pub reason: Option<String>,
 }
 
+/// Call head paired with a settled result when the call remains in-window.
+/// The oracle uses `null` for a window-truncated root call; preserving the
+/// option is what lets rows and process activity keep that edge state exact.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowserToolCallSummary {
+    pub name: String,
+    pub args_raw: String,
+}
+
 /// Recursive lossless tool row payload.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -315,9 +325,18 @@ pub struct BrowserToolCall {
     pub name: String,
     pub turn: u32,
     pub step: u32,
+    /// Oracle stage time: call start for running rows and the result-event
+    /// time for settled rows. The paired call time stays in `call_time`.
     pub time: f64,
     pub phase: String,
     pub args_raw: String,
+    /// Paired call head on a result; `None` is the oracle's window-truncated
+    /// root-result edge state, not an empty argument string.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call: Option<BrowserToolCallSummary>,
+    /// Unix epoch milliseconds of the paired call on a result.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call_time: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result_seq: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -735,6 +754,16 @@ impl BrowserTranscriptAssembler {
             .get("argumentsDelta")
             .and_then(Value::as_str)
             .unwrap_or_default();
+        // The exact Tool Definition skips unnamed leading deltas. Only a named
+        // delta opens the streaming argument view; later deltas may omit the
+        // name because the call id already identifies the open view.
+        let named = chunk
+            .get("name")
+            .and_then(Value::as_str)
+            .is_some_and(|name| !name.is_empty());
+        if !named && !self.preparing_args.contains_key(&id) {
+            return;
+        }
         if self.preparing_total_bytes + delta.len() > MAX_PREPARING_TOTAL_BYTES {
             self.push_diagnostic(format!(
                 "preparing tool argument budget exhausted after {MAX_PREPARING_TOTAL_BYTES} bytes"
@@ -765,40 +794,40 @@ impl BrowserTranscriptAssembler {
         let role = result.role;
         let conversation_match = self.exact_match(&exact, role);
         if !self.assistant_contexts.contains_key(&id) {
-            if role != ConversationMatchRole::Start {
-                return;
-            }
             let mut context = ExactContext::new("assistant-step", &id);
-            match assistant::start(&context.context, &conversation_match) {
-                Ok(state) => {
-                    context.context.state = Some(state);
-                    context.context.start = Some(conversation_match.clone());
-                    push_context_match(&mut context.context.matches, conversation_match);
-                    self.assistant_contexts.insert(id, context);
+            if role == ConversationMatchRole::Start {
+                match assistant::start(&context.context, &conversation_match) {
+                    Ok(state) => {
+                        context.context.state = Some(state);
+                        context.context.start = Some(conversation_match.clone());
+                    }
+                    Err(error) => self.diagnostics.push(error),
                 }
-                Err(error) => self.diagnostics.push(error),
             }
+            // The oracle assembler retains update-before-start matches in a
+            // stateless Context; partial windows use fallback_state from those
+            // matches instead of dropping the row.
+            push_context_match(&mut context.context.matches, conversation_match);
+            self.assistant_contexts.insert(id, context);
             return;
         }
         let context = self
             .assistant_contexts
             .get_mut(&id)
             .expect("existence checked");
+        if context.context.state.is_none() {
+            // Stateless partial-window contexts accumulate evidence only;
+            // fallback_state projects them. The oracle never synthesizes a
+            // start state from an update event.
+            push_context_match(&mut context.context.matches, conversation_match);
+            return;
+        }
         let state = context.context.state.clone();
-        context.context.state = Some(match state {
-            Some(state) => {
-                let mut update_context = context.context.clone();
-                update_context.state = Some(state);
-                assistant::update(&update_context, &conversation_match)
-            }
-            None => match assistant::start(&context.context, &conversation_match) {
-                Ok(state) => state,
-                Err(error) => {
-                    self.push_diagnostic(error);
-                    return;
-                }
-            },
-        });
+        if let Some(state) = state {
+            let mut update_context = context.context.clone();
+            update_context.state = Some(state);
+            context.context.state = Some(assistant::update(&update_context, &conversation_match));
+        }
         push_context_match(&mut context.context.matches, conversation_match);
     }
 
@@ -811,22 +840,29 @@ impl BrowserTranscriptAssembler {
         let role = result.role;
         let conversation_match = self.exact_match(&exact, role);
         if !self.tool_contexts.contains_key(&id) {
-            if role != ConversationMatchRole::Start {
-                return;
-            }
             let mut context = ExactContext::new("tool-call", &id);
-            match tool::start(&context.context, &conversation_match) {
-                Ok(state) => {
-                    context.context.state = Some(state);
-                    context.context.start = Some(conversation_match.clone());
-                    push_context_match(&mut context.context.matches, conversation_match);
-                    self.tool_contexts.insert(id, context);
+            if role == ConversationMatchRole::Start {
+                match tool::start(&context.context, &conversation_match) {
+                    Ok(state) => {
+                        context.context.state = Some(state);
+                        context.context.start = Some(conversation_match.clone());
+                    }
+                    Err(error) => self.diagnostics.push(error),
                 }
-                Err(error) => self.diagnostics.push(error),
             }
+            // As in the oracle assembler, an update can precede the in-window
+            // start. Retaining it lets tool::fallback_state reconstruct the
+            // result with its exact absent call head instead of using the
+            // lossy generic surface fallback.
+            push_context_match(&mut context.context.matches, conversation_match);
+            self.tool_contexts.insert(id, context);
             return;
         }
         let context = self.tool_contexts.get_mut(&id).expect("existence checked");
+        if context.context.state.is_none() {
+            push_context_match(&mut context.context.matches, conversation_match);
+            return;
+        }
         let state = context.context.state.clone().unwrap_or_default();
         let mut update_context = context.context.clone();
         update_context.state = Some(state);
@@ -843,22 +879,27 @@ impl BrowserTranscriptAssembler {
         let role = result.role;
         let conversation_match = self.exact_match(&exact, role);
         if !self.turn_contexts.contains_key(&id) {
-            if role != ConversationMatchRole::Start {
-                return;
-            }
             let mut context = ExactContext::new("turn-process", &id);
-            match turn_process::start(&context.context, &conversation_match) {
-                Ok(state) => {
-                    context.context.state = Some(state);
-                    context.context.start = Some(conversation_match.clone());
-                    push_context_match(&mut context.context.matches, conversation_match);
-                    self.turn_contexts.insert(id, context);
+            if role == ConversationMatchRole::Start {
+                match turn_process::start(&context.context, &conversation_match) {
+                    Ok(state) => {
+                        context.context.state = Some(state);
+                        context.context.start = Some(conversation_match.clone());
+                    }
+                    Err(error) => self.push_diagnostic(error),
                 }
-                Err(error) => self.push_diagnostic(error),
             }
+            // Partial windows retain update evidence statelessly just like the
+            // oracle assembler; fallback_state rebuilds counts from it.
+            push_context_match(&mut context.context.matches, conversation_match);
+            self.turn_contexts.insert(id, context);
             return;
         }
         let context = self.turn_contexts.get_mut(&id).expect("existence checked");
+        if context.context.state.is_none() {
+            push_context_match(&mut context.context.matches, conversation_match);
+            return;
+        }
         let state = context
             .context
             .state
@@ -1040,6 +1081,8 @@ impl BrowserTranscriptAssembler {
                     .get(&call.head.call_id)
                     .cloned()
                     .unwrap_or_default(),
+                call: None,
+                call_time: None,
                 result_seq: None,
                 result_time: None,
                 result_content: Vec::new(),
@@ -1062,6 +1105,8 @@ impl BrowserTranscriptAssembler {
                 time: call.head.time,
                 phase: "start".into(),
                 args_raw: call.args_raw.clone(),
+                call: None,
+                call_time: None,
                 result_seq: None,
                 result_time: None,
                 result_content: Vec::new(),
@@ -1081,13 +1126,18 @@ impl BrowserTranscriptAssembler {
                 name: result.name.clone(),
                 turn: 0,
                 step: 0,
-                time: result.call_time.unwrap_or(result.time),
+                time: result.time,
                 phase: "result".into(),
                 args_raw: result
                     .call
                     .as_ref()
                     .map(|call| call.args_raw.clone())
                     .unwrap_or_default(),
+                call: result.call.as_ref().map(|call| BrowserToolCallSummary {
+                    name: call.name.clone(),
+                    args_raw: call.args_raw.clone(),
+                }),
+                call_time: result.call_time,
                 result_seq: Some(result.seq),
                 result_time: Some(result.time),
                 result_content: result.content.clone(),
@@ -1450,6 +1500,11 @@ fn surface_tool_call(
         time: block.time as f64,
         phase: phase.into(),
         args_raw: block.args_raw.clone(),
+        call: result.map(|_| BrowserToolCallSummary {
+            name: block.name.clone(),
+            args_raw: block.args_raw.clone(),
+        }),
+        call_time: result.map(|_| block.time as f64),
         result_seq: result.map(|result| result.seq as f64 / SEQ_SCALE),
         result_time: result.map(|result| result.time as f64),
         result_content: result.map_or_else(Vec::new, |result| result.content.clone()),
@@ -1544,13 +1599,75 @@ mod tests {
             })
             .expect("tool row");
         assert_eq!(tool_row.call.phase, "result");
+        assert_eq!(tool_row.call.time, 50.0);
         assert_eq!(tool_row.call.args_raw, "{\"x\":1}");
+        assert_eq!(
+            tool_row
+                .call
+                .call
+                .as_ref()
+                .map(|call| call.args_raw.as_str()),
+            Some("{\"x\":1}")
+        );
+        assert_eq!(tool_row.call.call_time, Some(20.0));
         assert_eq!(tool_row.call.meta, Some(json!({"presentation":"full"})));
         assert_eq!(tool_row.call.sub_calls.len(), 1);
         assert_eq!(
             tool_row.call.sub_calls[0].meta,
             Some(json!({"card":"read"}))
         );
+    }
+
+    #[test]
+    fn unnamed_leading_tool_delta_is_skipped_like_the_oracle() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::transient(
+            "assistant/live-chunk",
+            1.1,
+            11.0,
+            json!({"turn":1,"step":1,"chunk":{"type":"tool-call-delta","index":0,"id":"root","argumentsDelta":"{\"skipped\":true,"}}),
+        ));
+        assembler.apply(BrowserEvent::transient(
+            "assistant/live-chunk",
+            1.2,
+            12.0,
+            json!({"turn":1,"step":1,"chunk":{"type":"tool-call-delta","index":0,"id":"root","name":"read","argumentsDelta":"{\"path\":\"a\"}"}}),
+        ));
+        let snapshot = assembler.snapshot();
+        let row = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::Tool(row) => Some(row),
+                _ => None,
+            })
+            .expect("preparing tool row");
+        assert_eq!(row.call.phase, "preparing");
+        assert_eq!(row.call.args_raw, "{\"path\":\"a\"}");
+    }
+
+    #[test]
+    fn windowless_root_result_preserves_the_oracles_absent_call_head() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(append(
+            "tool/result",
+            7.0,
+            json!({"turn":1,"step":1,"meta":{"presentation":"full"},"message":{"source":{"callId":"root"},"content":[{"type":"text","text":"late"}],"isError":false}}),
+        ));
+        let snapshot = assembler.snapshot();
+        let row = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::Tool(row) => Some(row),
+                _ => None,
+            })
+            .expect("windowless tool result row");
+        assert_eq!(row.call.phase, "result");
+        assert_eq!(row.call.call, None);
+        assert_eq!(row.call.call_time, None);
+        assert_eq!(row.call.result_seq, Some(7.0));
+        assert_eq!(row.call.meta, Some(json!({"presentation":"full"})));
     }
 
     #[test]

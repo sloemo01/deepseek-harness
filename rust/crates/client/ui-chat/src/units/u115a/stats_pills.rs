@@ -194,8 +194,8 @@ fn nonnegative_ms(delta: f64) -> u64 {
 pub fn derive_stats_from_browser_rows(rows: &[BrowserTranscriptRow]) -> WindowStats {
     fn tool_wall_ms(call: &crate::browser::BrowserToolCall) -> u64 {
         let mut total = 0u64;
-        if let Some(result_time) = call.result_time {
-            total += nonnegative_ms(result_time - call.time);
+        if let (Some(result_time), Some(call_time)) = (call.result_time, call.call_time) {
+            total += nonnegative_ms(result_time - call_time);
         }
         for child in &call.sub_calls {
             total += tool_wall_ms(child);
@@ -887,9 +887,11 @@ mod tests {
                 name: "tool".into(),
                 turn: 1,
                 step: 1,
-                time: 4_000.0,
+                time: 7_000.0,
                 phase: "result".into(),
                 args_raw: String::new(),
+                call: None,
+                call_time: Some(4_000.0),
                 result_seq: Some(7.0),
                 result_time: Some(7_000.0),
                 result_content: Vec::new(),
@@ -902,9 +904,11 @@ mod tests {
                     name: "child".into(),
                     turn: 1,
                     step: 1,
-                    time: 5_000.0,
+                    time: 5_500.0,
                     phase: "result".into(),
                     args_raw: String::new(),
+                    call: None,
+                    call_time: Some(5_000.0),
                     result_seq: Some(6.0),
                     result_time: Some(5_500.0),
                     result_content: Vec::new(),
