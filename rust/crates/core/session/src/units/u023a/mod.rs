@@ -4,6 +4,7 @@
 //! Ported from `packages/core/session/src/{index,surface,validation,repair,fork,request-header,tool-history,preparation}.ts`.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 use dsh_core::events::{
@@ -387,9 +388,12 @@ struct SessionInner {
     next_observer_id: u64,
 }
 
+static NEXT_LIVE_SESSION_TOKEN: AtomicU64 = AtomicU64::new(1);
+
 /// Live in-memory append-only Session log with synchronous validation and observer publication.
 #[derive(Clone)]
 pub struct LiveSession {
+    token: u64,
     inner: Arc<RwLock<SessionInner>>,
 }
 
@@ -401,6 +405,7 @@ impl LiveSession {
         let zero = SessionSeq::try_from(0).expect("0 is valid seq");
         validate_event_sequence(&seed_events, zero)?;
         Ok(Self {
+            token: NEXT_LIVE_SESSION_TOKEN.fetch_add(1, Ordering::Relaxed),
             inner: Arc::new(RwLock::new(SessionInner {
                 header,
                 events: seed_events,
@@ -410,6 +415,13 @@ impl LiveSession {
                 next_observer_id: 1,
             })),
         })
+    }
+
+    /// Process-unique identity of this exact live Session generation.
+    /// Unlike a Session id, it is never reused when an object is disposed and
+    /// another generation later appears under the same durable id.
+    pub fn token(&self) -> u64 {
+        self.token
     }
 
     pub fn id(&self) -> SessionId {

@@ -14,6 +14,8 @@
 //! and `session/event` into [`SessionProjectionRegistry::session_created`]
 //! and [`SessionProjectionRegistry::drive`].
 
+pub mod core_session;
+
 use dsh_prelude::serde_json::{self, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};

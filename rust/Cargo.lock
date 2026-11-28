@@ -5008,6 +5008,7 @@ dependencies = [
 name = "dsh-session-session-projection"
 version = "0.0.0"
 dependencies = [
+ "dsh-core-session",
  "dsh-prelude",
  "serde",
  "serde_json",
