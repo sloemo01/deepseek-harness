@@ -230,9 +230,9 @@ impl CommitMenuModel {
                 .as_deref()
                 .is_some_and(|anchor| order.contains(&anchor))
         {
-            self.anchor.as_deref().expect("checked")
+            self.anchor.clone().expect("checked")
         } else {
-            sha
+            sha.to_string()
         };
         let start_index = order.iter().position(|item| *item == start);
         let end_index = order.iter().position(|item| *item == sha);
@@ -241,9 +241,9 @@ impl CommitMenuModel {
             return CommitChoice::Unchanged;
         };
         let (from, to) = if start_index <= end_index {
-            (start, sha)
+            (start.as_str(), sha)
         } else {
-            (sha, start)
+            (sha, start.as_str())
         };
         let range = ForgeCommitRange {
             from: from.to_string(),

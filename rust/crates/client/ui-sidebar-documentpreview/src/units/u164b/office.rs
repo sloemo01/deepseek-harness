@@ -23,7 +23,8 @@ pub const MAX_PENDING: usize = 16;
 pub fn normalize_source_key(path: &str) -> String {
     let absolute = path.starts_with('/');
     let mut segments = Vec::new();
-    for segment in path.replace('\\', "/").split('/') {
+    let normalized = path.replace('\\', "/");
+    for segment in normalized.split('/') {
         match segment {
             "" | "." => {}
             ".." => {

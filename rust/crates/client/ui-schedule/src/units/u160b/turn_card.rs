@@ -22,8 +22,8 @@ use super::views::{
 #[allow(clippy::too_many_arguments)]
 pub fn render_schedule_turn_cards(
     turn_data: Option<&ScheduleTurnData>,
-    turn_end_seq: Option<u64>,
-    owner_seq: u64,
+    turn_end_seq: Option<i64>,
+    owner_seq: i64,
     catalog: &CatalogSnapshot<ScheduleCatalogEntry>,
     baseline_request: u64,
     open_task_detail: IdCallback,
@@ -80,7 +80,7 @@ pub fn render_created_task_nodes(
     render_schedule_turn_cards(
         Some(&data),
         None,
-        u64::MAX,
+        i64::MAX,
         catalog,
         baseline_request,
         open_task_detail,

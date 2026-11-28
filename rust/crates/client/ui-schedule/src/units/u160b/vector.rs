@@ -247,7 +247,7 @@ pub fn parse_path(data: &str) -> Option<Vec<PathOp>> {
                         }
                         (c1x, c1y)
                     } else if previous.is_some_and(|previous| is_command(previous, b"CS")) {
-                        let (Some(control_x), Some(control_y)) = last_cubic else {
+                        let Some((control_x, control_y)) = last_cubic else {
                             break;
                         };
                         (2.0 * x - control_x, 2.0 * y - control_y)
@@ -294,7 +294,7 @@ pub fn parse_path(data: &str) -> Option<Vec<PathOp>> {
                         }
                         (cx, cy)
                     } else if previous.is_some_and(|previous| is_command(previous, b"QT")) {
-                        let (Some(control_x), Some(control_y)) = last_quadratic else {
+                        let Some((control_x, control_y)) = last_quadratic else {
                             break;
                         };
                         (2.0 * x - control_x, 2.0 * y - control_y)
@@ -439,10 +439,10 @@ pub fn paint_vector_shapes(
     shapes: &[VectorShape],
     window: &mut Window,
 ) {
-    let scale_x = bounds.size.width.0 / view_box.0;
-    let scale_y = bounds.size.height.0 / view_box.1;
-    let origin_x = bounds.origin.x.0;
-    let origin_y = bounds.origin.y.0;
+    let scale_x = f32::from(bounds.size.width) / view_box.0;
+    let scale_y = f32::from(bounds.size.height) / view_box.1;
+    let origin_x = f32::from(bounds.origin.x);
+    let origin_y = f32::from(bounds.origin.y);
     let at = move |x: f32, y: f32| point(px(origin_x + x * scale_x), px(origin_y + y * scale_y));
     for shape in shapes {
         let Some(ops) = parse_path(shape.data) else {

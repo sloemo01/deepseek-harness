@@ -14,8 +14,6 @@ pub use xls::*;
 pub use xlsx::*;
 pub use xlsx_archive::*;
 
-use model::{ExcelFailureCode, ExcelFormat, ExcelLimits, ExcelPreview, ExcelPreviewError};
-
 /// Decode spreadsheet bytes without recalculating saved formulas.
 pub fn convert_excel(
     bytes: &[u8],

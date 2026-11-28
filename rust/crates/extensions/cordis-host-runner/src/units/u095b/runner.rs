@@ -1348,6 +1348,7 @@ impl DynamicCordisRunnerService {
                 started_here,
                 message,
                 stack,
+                ..
             } => {
                 let failure = CordisErrorDetails {
                     message: message.clone().unwrap_or_else(|| match reason {
@@ -1402,6 +1403,7 @@ impl DynamicCordisRunnerService {
             DynamicCordisRunResolution::Ok {
                 plugin_run_id,
                 waiting_for: client_waiting,
+                ..
             } => {
                 let Some(run) = plugin
                     .run

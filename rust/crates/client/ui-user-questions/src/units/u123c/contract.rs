@@ -239,6 +239,7 @@ impl Error for QuestionWaterfallRejection {}
 pub type WaterfallOutcome = Result<QuestionAnswer, Arc<QuestionWaterfallRejection>>;
 pub type WaterfallResult = Shared<BoxFuture<'static, WaterfallOutcome>>;
 
+#[derive(Default)]
 struct AbortState {
     aborted: bool,
     next_id: u64,

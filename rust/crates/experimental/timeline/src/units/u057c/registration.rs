@@ -178,7 +178,7 @@ pub const SIDEBAR_GUIDE_ORDER: u32 = 50;
 
 /// Deterministic composition created by `apply(ctx)`. Side-effectful Cordis registration is
 /// intentionally represented as data because the native shell owns service lifecycles.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TimelineClientComposition {
     pub plugin_id: &'static str,
     pub namespace: &'static str,

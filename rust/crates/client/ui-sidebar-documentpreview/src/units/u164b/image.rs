@@ -157,9 +157,9 @@ impl ImagePreview {
 
 fn probe_image_width(bytes: &[u8], media_type: Option<&str>) -> Option<f32> {
     match media_type {
-        Some("image/png") if bytes.len() >= 24 && bytes.starts_with(b"\x89PNG\r\n\x1a\n") => Some(
-            f32::from(u32::from_be_bytes(bytes[16..20].try_into().ok()?)),
-        ),
+        Some("image/png") if bytes.len() >= 24 && bytes.starts_with(b"\x89PNG\r\n\x1a\n") => {
+            Some(u32::from_be_bytes(bytes[16..20].try_into().ok()?) as f32)
+        }
         Some("image/gif")
             if bytes.len() >= 10
                 && (bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a")) =>

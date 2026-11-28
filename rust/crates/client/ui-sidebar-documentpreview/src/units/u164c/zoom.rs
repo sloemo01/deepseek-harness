@@ -407,7 +407,7 @@ impl ZoomViewport {
     }
 }
 
-fn gpui_transparent() -> dsh_ui_prelude::gpui::Hsla {
+fn gpui_transparent() -> dsh_ui_prelude::gpui::Rgba {
     dsh_ui_prelude::gpui::transparent_black().into()
 }
 

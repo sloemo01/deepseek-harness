@@ -207,7 +207,7 @@ impl ChangedFilesView {
                     .min_w(px(16.0))
                     .px(px(5.0))
                     .rounded(px(4.0))
-                    .bg(p.alias_label_primary_bluish.alpha(0.12))
+                    .bg(gpui::Hsla::from(p.alias_label_primary_bluish).alpha(0.12))
                     .text_align(gpui::TextAlign::Center)
                     .text_size(px(css::THREAD_COUNT_SIZE))
                     .line_height(px(css::THREAD_COUNT_LINE_HEIGHT))

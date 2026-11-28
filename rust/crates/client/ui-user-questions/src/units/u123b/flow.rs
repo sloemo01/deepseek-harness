@@ -552,7 +552,7 @@ pub fn wait_status_text(
 pub fn flow_state_for_pending(pending: &PendingQuestion) -> QuestionFlowState {
     QuestionFlowState::new(
         pending.questions.as_ref().clone(),
-        pending.review.as_deref(),
+        pending.review.as_ref().map(|items| items.as_slice()),
     )
 }
 

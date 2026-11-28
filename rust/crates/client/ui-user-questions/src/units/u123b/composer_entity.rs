@@ -13,12 +13,13 @@ use crate::units::u123c::contract::{
 };
 use dsh_prelude::futures::StreamExt;
 use dsh_prelude::futures::channel::mpsc;
+use dsh_ui_prelude::Locale;
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::gpui::{
-    self, AnyElement, Context, Entity, FocusHandle, Render, ScrollHandle, Subscription, Window,
+    self, AnyElement, Context, Entity, FocusHandle, Focusable, Render, ScrollHandle, Subscription,
+    Window,
 };
-use dsh_ui_prelude::{ActiveTheme, Locale};
 
 use super::draft_store::{QuestionDraftStore, QuestionDraftWait};
 use super::flow::{
@@ -51,7 +52,7 @@ impl QuestionComposerEntity {
         locale: Locale,
         cx: &mut Context<Self>,
     ) -> Self {
-        let review = pending.review.as_deref();
+        let review = pending.review.as_ref().map(|items| items.as_slice());
         let initial = initial_drafts(&pending.questions, review);
         let stored = store
             .snapshot()
@@ -409,7 +410,7 @@ impl QuestionComposerEntity {
 
     fn action(
         weak: gpui::WeakEntity<Self>,
-        mut run: impl FnMut(&mut Self, &mut Context<Self>) + 'static,
+        run: impl Fn(&mut Self, &mut Context<Self>) + 'static,
     ) -> UiAction {
         Rc::new(move |_, cx| {
             let _ = weak.update(cx, |this, cx| run(this, cx));
@@ -418,7 +419,7 @@ impl QuestionComposerEntity {
 
     fn label_action(
         weak: gpui::WeakEntity<Self>,
-        mut run: impl FnMut(&mut Self, &str, &mut Context<Self>) + 'static,
+        run: impl Fn(&mut Self, &str, &mut Context<Self>) + 'static,
     ) -> LabelAction {
         Rc::new(move |label, _, cx| {
             let _ = weak.update(cx, |this, cx| run(this, label, cx));

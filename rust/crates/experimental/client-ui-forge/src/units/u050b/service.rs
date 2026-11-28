@@ -107,7 +107,7 @@ fn position_of(order: Option<f64>) -> f64 {
     order.unwrap_or(0.0)
 }
 
-trait OrderedEntry: Clone + Send + Sync + 'static {
+pub trait OrderedEntry: Clone + Send + Sync + 'static {
     fn id(&self) -> &str;
     fn order(&self) -> Option<f64>;
 }
@@ -213,7 +213,7 @@ impl<T: OrderedEntry> OrderedEntries<T> {
     /// Add an entry and return the disposer that withdraws exactly this
     /// registration, even if another entry later reuses its identity.
     pub fn add(&self, entry: T) -> Result<Unsubscribe, String> {
-        let listeners = {
+        let (listeners, token) = {
             let mut state = self.state.lock().expect("ordered entries lock");
             if state.slots.iter().any(|slot| slot.entry.id() == entry.id()) {
                 return Err(format!(
@@ -228,7 +228,7 @@ impl<T: OrderedEntry> OrderedEntries<T> {
             state.slots.sort_by(|a, b| {
                 position_of(a.entry.order()).total_cmp(&position_of(b.entry.order()))
             });
-            state.listeners.clone()
+            (state.listeners.clone(), token)
         };
         for listener in listeners {
             listener();

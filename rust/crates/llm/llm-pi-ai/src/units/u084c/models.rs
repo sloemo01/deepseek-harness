@@ -94,7 +94,7 @@ pub fn get_supported_thinking_levels(model: &PiModel) -> Vec<String> {
             let mapped = model
                 .thinking_level_map
                 .as_ref()
-                .and_then(|map| map.get(*level));
+                .and_then(|map| map.get(**level));
             if mapped.is_some_and(|value| value.is_none()) {
                 return false;
             }

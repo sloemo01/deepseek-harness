@@ -215,7 +215,7 @@ impl Render for TaskCardView {
         _window: &mut Window,
         cx: &mut gpui::Context<Self>,
     ) -> impl gpui::IntoElement {
-        let theme = cx.theme();
+        let theme = cx.theme().clone();
         let language = self.language.clone();
         let receipt = self.receipt();
         let failed = self.phase == ToolCallPhase::Result && self.block.is_error;

@@ -341,7 +341,8 @@ impl DocumentPreviewRegistry {
                 }
             }
             let id = definition.id.clone();
-            state.ids.insert(id.clone(), state.registered.len());
+            let index = state.registered.len();
+            state.ids.insert(id.clone(), index);
             state.registered.push(definition);
             (publish_locked(&mut state), id)
         };

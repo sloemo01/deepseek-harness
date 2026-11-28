@@ -408,6 +408,7 @@ pub fn question_composer_view(
 
     let question_expanded = expanded.contains(&ExpandedCopyId::Question);
     let mut body = div()
+        .id(("question-body", index as u64))
         .flex()
         .flex_col()
         .flex_1()
@@ -511,6 +512,7 @@ pub fn question_composer_view(
             })
             .child(
                 div()
+                    .id(("question-option-focus", option_index as u64))
                     .flex()
                     .items_start()
                     .gap(px(8.0))
@@ -681,6 +683,7 @@ pub fn question_composer_view(
                     .py(px(8.0))
                     .child(
                         div()
+                            .id(("custom-input-scroll", index as u64))
                             .w_full()
                             .max_h(px(144.0))
                             .overflow_y_scroll()
@@ -718,6 +721,7 @@ pub fn question_composer_view(
                     ))
                     .child(
                         div()
+                            .id(("custom-input-scroll", index as u64))
                             .flex_1()
                             .min_w(px(0.0))
                             .max_h(px(144.0))

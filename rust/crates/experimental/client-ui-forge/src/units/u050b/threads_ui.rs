@@ -18,7 +18,7 @@ use super::threads::{
     PlacedThread, ThreadListLayout, plain_excerpt, thread_filter_counts, thread_groups,
     thread_list_layout, thread_meta,
 };
-use crate::units::u044::types::{ForgeDiffFile, ForgeReviewThread};
+use crate::units::u044::types::ForgeDiffFile;
 use crate::units::u048a::locales;
 use crate::units::u048a::review::ReviewSelection;
 use crate::units::u048a::review_queue::ReviewThread;
@@ -92,17 +92,23 @@ fn button(
 
 fn tag(label: SharedString, tone: &str, cx: &gpui::App) -> gpui::Div {
     let p = cx.theme().palette;
-    let (bg, color) = match tone {
+    let (bg, color): (gpui::Hsla, gpui::Hsla) = match tone {
         "success" => (
-            p.alias_state_success_primary.alpha(0.12),
-            p.alias_state_success_primary,
+            gpui::Hsla::from(p.alias_state_success_primary).alpha(0.12),
+            p.alias_state_success_primary.into(),
         ),
         "warning" => (
-            p.alias_state_warn_primary.alpha(0.12),
-            p.alias_state_warn_primary,
+            gpui::Hsla::from(p.alias_state_warn_primary).alpha(0.12),
+            p.alias_state_warn_primary.into(),
         ),
-        "outline" => (gpui::Rgba::default(), p.alias_label_secondary),
-        _ => (p.alias_interactive_bg_hover, p.alias_label_secondary),
+        "outline" => (
+            gpui::Hsla::from(gpui::Rgba::default()),
+            p.alias_label_secondary.into(),
+        ),
+        _ => (
+            p.alias_interactive_bg_hover.into(),
+            p.alias_label_secondary.into(),
+        ),
     };
     div()
         .px(px(5.0))
@@ -535,6 +541,7 @@ impl Render for ThreadListView {
                 .size_full()
                 .child(
                     div()
+                        .id("thread-list-mask")
                         .absolute()
                         .top_0()
                         .bottom_0()
@@ -656,7 +663,7 @@ impl Render for ForgeReviewThreadCard {
                     let label = copy(&self.locale, item.label_key);
                     let id = item.id;
                     button(
-                        format!("review-card-{id}"),
+                        SharedString::from(format!("review-card-{id}")),
                         label,
                         false,
                         kind == ReviewRecordKind::Pending && waiting,

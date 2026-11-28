@@ -1,6 +1,6 @@
 //! Native vector artwork ported node-by-node from the schedule package's inline SVGs.
 
-use dsh_ui_prelude::gpui::{self, Hsla, IntoElement, canvas, px};
+use dsh_ui_prelude::gpui::{Hsla, IntoElement, Styled, canvas, px};
 
 use super::vector::{VectorShape, paint_vector_shapes};
 

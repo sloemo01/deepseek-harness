@@ -8,6 +8,7 @@
 
 pub mod archive;
 pub mod document;
+pub mod documents;
 pub mod excel;
 pub mod failure;
 pub mod feature_locales;
@@ -15,6 +16,7 @@ pub mod html;
 pub mod image;
 pub mod locales;
 pub mod markdown;
+pub mod model;
 pub mod office;
 pub mod orchestration;
 pub mod pdf;

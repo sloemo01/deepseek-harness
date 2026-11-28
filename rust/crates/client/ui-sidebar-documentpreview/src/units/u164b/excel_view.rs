@@ -130,9 +130,9 @@ impl Render for ExcelPreviewView {
             );
         }
         let mut notice = div().flex_none();
-        if !preview.unsupported.is_empty() {
+        if !preview.unsupported_features.is_empty() {
             let features = preview
-                .unsupported
+                .unsupported_features
                 .iter()
                 .map(|feature| match feature {
                     ExcelUnsupportedFeature::Charts => copy.t("charts").to_string(),
@@ -279,6 +279,7 @@ impl Render for ExcelPreviewView {
                 div()
                     .flex_1()
                     .min_h_0()
+                    .id("excel-preview-scroll")
                     .overflow_x_scroll()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
@@ -303,7 +304,7 @@ fn column_width(sheet: &crate::units::u164b::excel::Sheet, column: usize) -> f32
         .get(&column)
         .copied()
         .unwrap_or(88.0)
-        .max(24.0)
+        .max(24.0) as f32
 }
 
 pub fn column_name(mut column: usize) -> String {

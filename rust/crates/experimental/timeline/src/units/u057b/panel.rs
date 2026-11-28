@@ -303,10 +303,7 @@ impl Render for TimelinePanelView {
         _window: &mut Window,
         cx: &mut gpui::Context<Self>,
     ) -> impl gpui::IntoElement {
-        let child_events = self
-            .task_tree
-            .update(cx, |tree, _cx| tree.take_events())
-            .unwrap_or_default();
+        let child_events = self.task_tree.update(cx, |tree, _cx| tree.take_events());
         let child_state = self.task_tree.read(cx).state.clone();
         if child_state != self.state {
             self.state = child_state;

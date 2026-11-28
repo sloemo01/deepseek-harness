@@ -114,9 +114,11 @@ impl QuestionCardState {
             .entry(session_id.to_owned())
             .or_insert_with(|| Arc::new(Mutex::new(Vec::new())))
             .clone();
-        let mut values = keys.lock().expect("question sibling keys poisoned");
-        if !values.iter().any(|existing| existing == key) {
-            values.push(key.to_owned());
+        {
+            let mut values = keys.lock().expect("question sibling keys poisoned");
+            if !values.iter().any(|existing| existing == key) {
+                values.push(key.to_owned());
+            }
         }
         keys
     }

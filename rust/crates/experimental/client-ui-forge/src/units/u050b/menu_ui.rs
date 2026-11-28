@@ -3,8 +3,8 @@
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::gpui::{
-    self, App, Context, EventEmitter, FocusHandle, KeyDownEvent, SharedString, Subscription,
-    Window, anchored, deferred, point, px,
+    self, App, Context, EventEmitter, FocusHandle, Focusable, KeyDownEvent, SharedString,
+    Subscription, Window, anchored, deferred, point, px,
 };
 use dsh_ui_prelude::{ActiveTheme, FocusRing, div, icon};
 
@@ -472,7 +472,7 @@ impl CommitMenuView {
         &self,
         commit: &ForgeCommit,
         index: usize,
-        cx: &App,
+        cx: &Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let p = cx.theme().palette;
         let selected = in_chosen_commits(index, self.chosen.as_ref(), &self.listing.commits);

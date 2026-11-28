@@ -286,7 +286,11 @@ pub fn render_schedule_task_tab_body(
     t: &dyn Translate,
     cx: &mut App,
 ) -> AnyElement {
-    let body = div().w_full().h_full().overflow_y_scroll();
+    let body = div()
+        .id("schedule-task-tab-body")
+        .w_full()
+        .h_full()
+        .overflow_y_scroll();
     if let Some(task) = task {
         return body
             .child(render_task_detail_summary(

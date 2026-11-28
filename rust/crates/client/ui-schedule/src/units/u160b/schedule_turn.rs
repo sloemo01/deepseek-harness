@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use dsh_client_ui_tool::units::u127a::{ContentBlock, ToolCallHead, ToolResultNode};
+use dsh_client_ui_tool::units::u127a::{ToolCallHead, ToolContentBlock, ToolResultNode};
 
 use super::create_card_model::{SCHEDULE_CREATE_TOOL, schedule_create_card_model};
 
@@ -17,7 +17,7 @@ pub struct ScheduleCall {
     pub name: String,
     pub args_raw: String,
     /// Session-log sequence at which the call started.
-    pub time: u64,
+    pub time: i64,
 }
 
 /// Created tasks published against one Turn.
@@ -40,7 +40,7 @@ impl ScheduleTurnState {
         call_id: impl Into<String>,
         name: impl Into<String>,
         args_raw: impl Into<String>,
-        time: u64,
+        time: i64,
     ) {
         self.calls.insert(
             call_id.into(),
@@ -56,11 +56,11 @@ impl ScheduleTurnState {
     /// complete created task publish nothing, matching the browser definition.
     pub fn observe_result(
         &mut self,
-        seq: u64,
-        time: u64,
+        seq: i64,
+        time: i64,
         call_id: &str,
         is_error: bool,
-        content: Vec<ContentBlock>,
+        content: Vec<ToolContentBlock>,
     ) -> bool {
         if is_error {
             return false;
@@ -72,6 +72,7 @@ impl ScheduleTurnState {
             return false;
         }
         let node = ToolResultNode {
+            kind: "tool-result".to_owned(),
             seq,
             time,
             call_id: call_id.to_owned(),
@@ -106,7 +107,7 @@ impl ScheduleTurnState {
 /// Created tasks of one Turn up to a bound sequence.
 pub fn schedule_tasks_for_closing(
     data: Option<&ScheduleTurnData>,
-    seq: u64,
+    seq: i64,
 ) -> Vec<ToolResultNode> {
     data.map(|data| {
         data.created
@@ -121,8 +122,8 @@ pub fn schedule_tasks_for_closing(
 /// Select the tasks one completed Turn owns, or `None` when it created none.
 pub fn select_schedule_tasks(
     data: Option<&ScheduleTurnData>,
-    turn_end_seq: Option<u64>,
-    owner_seq: u64,
+    turn_end_seq: Option<i64>,
+    owner_seq: i64,
 ) -> Option<ScheduleTurnData> {
     let created = schedule_tasks_for_closing(data, turn_end_seq.unwrap_or(owner_seq));
     (!created.is_empty()).then_some(ScheduleTurnData { created })
@@ -148,9 +149,9 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn created_json() -> Vec<ContentBlock> {
-        vec![ContentBlock::Text {
-            text: json!({
+    fn created_json() -> Vec<ToolContentBlock> {
+        vec![ToolContentBlock::text(
+            json!({
                 "kind":"at",
                 "id":"task",
                 "title":"Task",
@@ -158,7 +159,7 @@ mod tests {
                 "scheduledAt":"2026-01-01T00:00:00Z"
             })
             .to_string(),
-        }]
+        )]
     }
 
     #[test]
@@ -168,13 +169,7 @@ mod tests {
         assert!(state.observe_result(2, 20, "call", false, created_json()));
         assert_eq!(state.created.len(), 1);
         state.observe_call("bad", SCHEDULE_CREATE_TOOL, "{}", 1);
-        assert!(!state.observe_result(
-            3,
-            30,
-            "bad",
-            false,
-            vec![ContentBlock::Text { text: "x".into() }]
-        ));
+        assert!(!state.observe_result(3, 30, "bad", false, vec![ToolContentBlock::text("x")]));
         assert!(!state.observe_result(4, 40, "call", true, created_json()));
     }
 

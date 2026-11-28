@@ -31,7 +31,7 @@ pub fn loaded_pages(pages: &std::collections::HashMap<usize, TextPage>) -> Vec<L
         .map(|(offset, page)| LoadedPage {
             offset: *offset,
             text: page.text.clone(),
-            lines: page.lines,
+            lines: page.lines as usize,
         })
         .collect();
     pages.sort_by_key(|page| page.offset);

@@ -750,7 +750,8 @@ impl FilesFace {
         root.set_expanded(next.clone());
         if collapsing {
             if let Some(parent) = parent {
-                dsh_prelude::tokio::spawn(async move { parent.collapse(path).await });
+                let path = path.to_owned();
+                dsh_prelude::tokio::spawn(async move { parent.collapse(&path).await });
             }
         } else if let Some(parent) = parent {
             parent.expand(path, next.clone());

@@ -2440,9 +2440,12 @@ dependencies = [
 name = "dsh-client-ui-schedule"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-tool",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-text-search",
  "jiff",
+ "lyon",
  "serde",
  "serde_json",
 ]
@@ -2686,6 +2689,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

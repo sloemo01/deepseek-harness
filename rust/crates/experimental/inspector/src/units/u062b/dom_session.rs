@@ -380,8 +380,8 @@ impl CordisDomSession {
             "DOM.resolveNode" => {
                 let node = self.select_node(params)?;
                 let group = optional_string(params.get("objectGroup"), "objectGroup")?;
-                let object = self.resolve_node(&node, group.as_deref()).await?;
-                Ok(object(vec![("object", Value::Object(object))]))
+                let remote_object = self.resolve_node(&node, group.as_deref()).await?;
+                Ok(object(vec![("object", Value::Object(remote_object))]))
             }
             "DOM.requestNode" => {
                 let object_id = string_param(params.get("objectId"), "objectId")?;

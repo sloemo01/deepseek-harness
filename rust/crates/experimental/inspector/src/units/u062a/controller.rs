@@ -194,7 +194,7 @@ impl InspectorHandle {
         }
         close_inspector_parts(
             self.lifecycle.take(),
-            &self.source,
+            self.source.as_ref(),
             self.fetch_observer.take(),
             self.stop_timeout_ms,
         )

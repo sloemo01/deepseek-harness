@@ -252,15 +252,36 @@ pub fn precheck_code(code: &str, half: SandboxHalf) -> Result<(), SandboxError> 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "camelCase")]
 pub enum SandboxEvent {
-    Log { level: String, args: Vec<Value> },
-    HandleRegistered { method: String },
-    HandleRemoved { method: String },
-    ServiceProvided { name: String },
-    ServiceRemoved { name: String },
-    ListenerRegistered { event: String },
-    ListenerRemoved { event: String },
-    ToolRegistered { name: String },
-    ToolRemoved { name: String },
+    Log {
+        level: String,
+        args: Vec<Value>,
+    },
+    HandleRegistered {
+        method: String,
+    },
+    HandleRemoved {
+        method: String,
+    },
+    ServiceProvided {
+        name: String,
+    },
+    ServiceRemoved {
+        name: String,
+    },
+    ListenerRegistered {
+        #[serde(rename = "eventName")]
+        event: String,
+    },
+    ListenerRemoved {
+        #[serde(rename = "eventName")]
+        event: String,
+    },
+    ToolRegistered {
+        name: String,
+    },
+    ToolRemoved {
+        name: String,
+    },
 }
 
 /// Static metadata returned after the sandboxed plugin body and `apply` complete.
@@ -697,7 +718,7 @@ function cleanupRegistration(collection, key, eventName) {
   return () => {
     if (!collection.has(key)) return
     collection.delete(key)
-    notify({ event: eventName, ...(eventName === 'handleRemoved' ? { method: key } : eventName === 'serviceRemoved' ? { name: key } : eventName === 'listenerRemoved' ? { event: key } : { name: key }) })
+    notify({ event: eventName, ...(eventName === 'handleRemoved' ? { method: key } : eventName === 'serviceRemoved' ? { name: key } : eventName === 'listenerRemoved' ? { eventName: key } : { name: key }) })
   }
 }
 function registerEffectCleanup(cleanup) {
@@ -761,9 +782,9 @@ function makeContext() {
             if (typeof event !== 'string' || typeof listener !== 'function') throw new Error(`ctx.${prop} needs an event name and listener`)
             const key = `${event}:${activation.listeners.size}`
             activation.listeners.set(key, { event, listener, once: prop === 'once' })
-            notify({ event: 'listenerRegistered', event })
+            notify({ event: 'listenerRegistered', eventName: event })
             return () => {
-              if (activation.listeners.delete(key)) notify({ event: 'listenerRemoved', event })
+              if (activation.listeners.delete(key)) notify({ event: 'listenerRemoved', eventName: event })
             }
           }
           if (prop === 'provide') {
@@ -909,7 +930,7 @@ async function emit(params) {
     deliveries.push(Promise.resolve().then(() => entry.listener(params.payload)))
     if (entry.once) {
       activation.listeners.delete(key)
-      notify({ event: 'listenerRemoved', event: entry.event })
+      notify({ event: 'listenerRemoved', eventName: entry.event })
     }
   }
   await Promise.all(deliveries)

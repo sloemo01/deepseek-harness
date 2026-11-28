@@ -230,6 +230,7 @@ pub fn render_clock_picker(
     let mut columns_el = div().flex().gap(px(2.0)).p(px(3.0));
     for (column, (label, options)) in clock_columns(seconds).into_iter().enumerate() {
         let mut column_el = div()
+            .id(("clock-column", column))
             .w(px(52.0))
             .max_h(px(216.0))
             .overflow_y_scroll()

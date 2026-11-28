@@ -348,7 +348,7 @@ impl CordisInspectRegistryService {
                 Ok(data) => data,
                 Err(error) => {
                     if row.failure.is_none() {
-                        row.failure = Some(error.message);
+                        row.failure = Some(error.to_string());
                     }
                     return CordisInspectResolveAck { accepted: false };
                 }

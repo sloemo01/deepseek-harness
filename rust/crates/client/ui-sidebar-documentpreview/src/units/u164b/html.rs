@@ -111,7 +111,7 @@ pub fn scan_html_asset_references(source: &str) -> Vec<HtmlAssetReference> {
             let path = reference
                 .split(|character| character == '?' || character == '#')
                 .next()
-                .unwrap_or(reference);
+                .unwrap_or(reference.as_str());
             if !relative_html_reference(&reference) || !path.to_lowercase().ends_with(suffix) {
                 continue;
             }

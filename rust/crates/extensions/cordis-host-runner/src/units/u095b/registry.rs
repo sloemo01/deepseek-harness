@@ -219,7 +219,7 @@ pub struct DynamicCordisDefineReceipt {
 }
 
 /// Source-free modification context for an explicit `@pluginId` reference.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DynamicCordisReference {
     pub plugin_id: CordisDynamicPluginId,

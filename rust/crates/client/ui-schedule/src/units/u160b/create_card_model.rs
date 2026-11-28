@@ -1,6 +1,6 @@
 //! Pure `schedule_create` transcript-card model, matching `schedule-create-card.ts`.
 
-use dsh_client_ui_tool::units::u127a::{ContentBlock, ToolCallBlock, ToolResultNode};
+use dsh_client_ui_tool::units::u127a::{RunningPhase, ToolCallBlock, ToolResultNode};
 use serde_json::Value;
 
 use crate::units::u148a::model::ScheduleRecord;
@@ -26,10 +26,11 @@ fn result_text(block: &ToolResultNode) -> Option<String> {
     if block.content.len() != 1 {
         return None;
     }
-    match &block.content[0] {
-        ContentBlock::Text { text } if !text.is_empty() => Some(text.clone()),
-        _ => None,
+    let first = &block.content[0];
+    if first.kind != "text" {
+        return None;
     }
+    first.text.as_ref().filter(|text| !text.is_empty()).cloned()
 }
 
 fn string_array(value: &Value) -> Option<Vec<u32>> {
@@ -154,10 +155,10 @@ pub fn schedule_create_card_model(
         ToolCallBlock::Running(call) => (
             None,
             None,
-            if call.preparing {
-                call.args.raw().to_owned()
-            } else {
+            if call.phase == RunningPhase::Start {
                 call.args_raw.clone().unwrap_or_default()
+            } else {
+                String::new()
             },
         ),
     };
