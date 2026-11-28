@@ -1,0 +1,64 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/session-controller/src/client/sessions/service.ts",
+      "lines": 750,
+      "bytes": 29282,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx",
+      "lines": 15,
+      "bytes": 728,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/locales.ts",
+      "lines": 557,
+      "bytes": 45648,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/navigation.ts",
+      "lines": 611,
+      "bytes": 26478,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "SessionSummary",
+    "SessionListState",
+    "SessionBinding",
+    "ScopeRecord",
+    "RetentionObserver",
+    "MainSelection",
+    "StartSessionOptions",
+    "UiWorkspace"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SettingsKey"
+  ],
+  "classes": [
+    "SessionCreateError",
+    "SessionForkError",
+    "ClientSessionReference",
+    "ClientSessions",
+    "DirectoryBrowseError",
+    "UiWorkspaceService"
+  ],
+  "functions": [
+    "displayTitleOf",
+    "increasedForkTitle",
+    "incrementedTitle",
+    "releaseConnectionWork",
+    "waitForOpen",
+    "CurrentVersionRow",
+    "sessionCreateErrorOf",
+    "creationFailureMessage",
+    "recentWorkspace"
+  ],
+  "jsxRoots": 1,
+  "typeConversionNotes": 34
+}

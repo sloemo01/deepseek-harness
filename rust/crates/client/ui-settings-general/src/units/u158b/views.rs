@@ -479,9 +479,12 @@ pub fn render_current_version_row(version: &str, locale: Locale, cx: &App) -> Di
         .text_size(px(14.0))
         .line_height(px(22.0))
         .text_color(p.alias_label_primary)
-        .child(interpolate(
-            copy(locale, "general.currentVersion"),
-            &[("version", version.to_owned())],
+        .child(dsh_ui_prelude::gpui::SharedString::from(
+            crate::units::u158c::copy_with(
+                locale,
+                "general.currentVersion",
+                &[("version", version.to_owned())],
+            ),
         ))
 }
 
