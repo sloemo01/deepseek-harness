@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-ssh-ssh-helper-runtime = { path = "../ssh-helper-runtime" }
+dsh-subprocess-subprocess = { path = "../../subprocess/subprocess" }
+serde_json = { workspace = true }
