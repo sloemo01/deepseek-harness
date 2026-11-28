@@ -1,3 +1,5 @@
-//! Migration unit `u158b`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Settings shell composition, connection runtime, and responsive panel chrome.
+
+pub mod composition;
+pub mod shell_runtime;
+pub mod views;
