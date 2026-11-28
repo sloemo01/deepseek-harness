@@ -1,0 +1,179 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/boot/app-boot/src/config-schema/collect.ts",
+      "lines": 257,
+      "bytes": 12607
+    },
+    {
+      "path": "packages/boot/app-boot/src/config-schema/document.ts",
+      "lines": 175,
+      "bytes": 10265
+    },
+    {
+      "path": "packages/boot/app-boot/src/config-schema/index.ts",
+      "lines": 37,
+      "bytes": 2229
+    },
+    {
+      "path": "packages/boot/app-boot/src/config-schema/native.ts",
+      "lines": 17,
+      "bytes": 762
+    },
+    {
+      "path": "packages/boot/app-boot/src/config-schema/pattern.ts",
+      "lines": 63,
+      "bytes": 3151
+    },
+    {
+      "path": "packages/boot/app-boot/src/config-schema/projector.ts",
+      "lines": 456,
+      "bytes": 23873
+    },
+    {
+      "path": "packages/boot/app-boot/src/config-schema/types.ts",
+      "lines": 96,
+      "bytes": 3178
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-compatibility.ts",
+      "lines": 142,
+      "bytes": 7630
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-context.ts",
+      "lines": 87,
+      "bytes": 4378
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-plugins.ts",
+      "lines": 134,
+      "bytes": 6702
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-sanitize.ts",
+      "lines": 35,
+      "bytes": 1829
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile.ts",
+      "lines": 763,
+      "bytes": 35209
+    },
+    {
+      "path": "packages/boot/app-boot/src/startup-diagnostics.ts",
+      "lines": 105,
+      "bytes": 4348
+    }
+  ],
+  "interfaces": [
+    "ParsedEntry",
+    "ConfigProjection",
+    "InputSchema",
+    "NodeProjection",
+    "ConfigJsonSchemaObject",
+    "ConfigSchemaDiagnostic",
+    "ConfigSchemaEntry",
+    "ConfigSchemaDump",
+    "NativeConfigSchema",
+    "CollectedConfigEntry",
+    "ProfileCompatibility",
+    "ProfilePnpmInvocation",
+    "ProfileContext",
+    "ProfilePluginLocation",
+    "ProfilePluginDependency",
+    "ProfilePluginInventory",
+    "ProfilePluginReconciliation",
+    "ProfileLayer",
+    "Profile",
+    "SkippedBundle",
+    "RuntimeResolutionEntry",
+    "LinkedRoot",
+    "RuntimeResolution",
+    "RuntimeResolutionOptions",
+    "ResolutionSource",
+    "StartupPluginState",
+    "StartupServiceState",
+    "StartupCompositionDiagnostic"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ConfigJsonSchema",
+    "ProfileManifest"
+  ],
+  "functions": [
+    "objectLike",
+    "record",
+    "configOf",
+    "validateMetadata",
+    "validateEntry",
+    "entryList",
+    "hasNonRecordEntry",
+    "includePatches",
+    "collectConfigSchemas",
+    "metadata",
+    "patchStructure",
+    "buildConfigSchemaDocument",
+    "generateConfigSchema",
+    "isNativeConfigSchema",
+    "bmpOnly",
+    "broadSet",
+    "portableAlternative",
+    "signature",
+    "createPatternCheck",
+    "jsonValue",
+    "constant",
+    "nullable",
+    "expressions",
+    "validateVolatilePlacement",
+    "createConfigProjector",
+    "isVersionList",
+    "isExactPluginVersion",
+    "validatePluginVersionExemption",
+    "readProfileCompatibility",
+    "readProfileVersionExemptions",
+    "setProfileVersionExemption",
+    "resolveTelemetryPatch",
+    "readBundlePatches",
+    "readProfilePatches",
+    "optionalManifest",
+    "bundleManifest",
+    "readProfilePlugins",
+    "writeProfileBundles",
+    "reconcileProfilePlugins",
+    "sanitizeProfile",
+    "bundlePatchFiles",
+    "bundlePatchPaths",
+    "reportSkippedBundles",
+    "resolveProfileDir",
+    "initProfile",
+    "removeLinkProjections",
+    "symlinksUnder",
+    "linkedProfileRoots",
+    "pointsInto",
+    "readPackageManifest",
+    "profileDependencyNames",
+    "collectInstallationScopePackages",
+    "createRuntimeResolution",
+    "readOptionalProfileManifest",
+    "installedProfilePackageNames",
+    "dependencyClosure",
+    "collectProfileScopePackages",
+    "readProfileManifest",
+    "writeProfileManifest",
+    "sameBundles",
+    "withBundles",
+    "normalizeShippedProfile",
+    "dropRetiredBundles",
+    "packageDirFromAnchor",
+    "resolveBundleDir",
+    "loadProfileDirectory",
+    "loadProfile",
+    "composeEntries",
+    "stateName",
+    "pluginState",
+    "captureStartupComposition"
+  ],
+  "jsxRoots": 0
+}
