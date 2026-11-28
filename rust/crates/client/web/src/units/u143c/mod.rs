@@ -7,20 +7,46 @@ use dsh_ui_prelude::gpui::{
     rgb, rgba,
 };
 
+pub mod audit;
+pub mod boot;
+pub mod injections;
 mod mount;
-pub use mount::{Attempt, BootOutcome, EntryFailure, ShellMount};
+pub mod platform;
+pub mod recall;
+pub mod regions;
+pub mod seed;
 
-const REQUIRED: &[&str] = &[
-    "@deepseek-ai/dsh-client-modules",
-    "@deepseek-ai/dsh-api-session-controller",
-    "@deepseek-ai/dsh-client-ui-renderer",
-    "@deepseek-ai/dsh-client-ui-layout",
-    "@deepseek-ai/dsh-client-ui-session",
-    "@deepseek-ai/dsh-client-ui-session-status",
-    "@deepseek-ai/dsh-client-ui-chat",
-    "@deepseek-ai/dsh-client-ui-sidebar",
-];
+pub use audit::{
+    EntriesAudit, FiberProjection, FiberState, LoaderEntryProjection, LoaderEntryState,
+    REQUIRED_CLIENT_ENTRY_NAMES, audit_entries, is_required_client_entry,
+};
+pub use boot::{
+    AppBootHost, AppWebEntry, BootManifest, BootPluginRow, ClientBootAdapter, EntryStateCallback,
+    TransportHooks, activation_failure, boot_client, project_internal_status,
+    resolve_transport_hooks,
+};
+pub use injections::{
+    IndexInjection, IndexInjectionPlacement, IndexInjectionSink, RecordingInjectionSink,
+    apply_index_injections,
+};
+pub use mount::{Attempt, BootOutcome, EntryFailure, MountDisposer, RendererMount, ShellMount};
+pub use platform::{PLATFORM_MODULES, PRELOADED_CLIENT_EXTERNALS, STATIC_MODULE_MANIFEST_EXPORT};
+pub use regions::{
+    DRAG_MARK, INTERACTIVE_SELECTOR, RECALL_MARK, RegionRect, contains_point, is_draggable_at,
+};
+pub use seed::{
+    ClientBundleRequire, ClientModuleMeta, ClientModuleStylesheetDescriptor, CompiledMetaShape,
+    CompiledModuleShape, DshClientModuleManifest, StaticLinkedError,
+    platform as platform_module_manifest, static_module_order, validate_compiled_module,
+    verify_static_module_table,
+};
 
+/// Compatibility alias used by the first native shell integration.
+pub const REQUIRED: &[&str] = &REQUIRED_CLIENT_ENTRY_NAMES;
+
+/// Audit projection of one loader entry. `ImportFailed` is the native boot
+/// adapter's projection of a fiberless entry; it renders as the source label
+/// `failed` while retaining whether the module system recorded an import error.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum State {
     Pending(Vec<String>),
@@ -30,6 +56,45 @@ pub enum State {
     Failed(Option<String>),
     Disposed,
     Unloading,
+}
+
+impl State {
+    pub fn is_active(&self) -> bool {
+        matches!(self, Self::Active)
+    }
+
+    pub fn renders_failed(&self) -> bool {
+        matches!(self, Self::ImportFailed(_) | Self::Failed(_))
+    }
+
+    /// Exact reason fragment assigned by the activation audit.
+    pub fn reason(&self) -> String {
+        match self {
+            Self::Pending(missing) => {
+                let noun = if missing.len() == 1 {
+                    "service"
+                } else {
+                    "services"
+                };
+                format!(
+                    "pending (waiting for {noun}: {})",
+                    if missing.is_empty() {
+                        "unknown".to_owned()
+                    } else {
+                        missing.join(", ")
+                    }
+                )
+            }
+            Self::Loading => "loading".into(),
+            Self::Active => "active".into(),
+            Self::ImportFailed(Some(error)) => format!("import failed: {error}"),
+            Self::ImportFailed(None) => "import failed (see console for the import error)".into(),
+            Self::Failed(Some(error)) => format!("failed: {error}"),
+            Self::Failed(None) => "failed".into(),
+            Self::Disposed => "disposed".into(),
+            Self::Unloading => "unloading".into(),
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -46,10 +111,16 @@ pub enum Audit<'a> {
     Fatal(Vec<Failure<'a>>),
 }
 
+/// Framework-free boot-page model.
+///
+/// This mirrors the source `BootPage`: the total roster is independent of the
+/// states received so far, activation is counted monotonically (an entry that
+/// once activated still grew the arc), and insertion order is report order.
 #[derive(Default)]
 pub struct Progress {
     entries: Vec<(String, State)>,
     active_once: BTreeSet<String>,
+    total: usize,
     failure: Option<String>,
 }
 
@@ -57,9 +128,15 @@ impl Progress {
     pub fn for_roster(ids: impl IntoIterator<Item = String>) -> Self {
         let mut result = Self::default();
         for id in ids {
+            result.total += 1;
             result.update(id, State::Loading);
         }
         result
+    }
+
+    /// Set the complete boot roster size represented by the progress arc.
+    pub fn set_total(&mut self, total: usize) {
+        self.total = total;
     }
 
     pub fn update(&mut self, id: String, state: State) {
@@ -77,22 +154,42 @@ impl Progress {
         self.failure = Some(failure);
     }
 
-    pub fn arc_degrees(&self) -> u16 {
-        if self.entries.is_empty() {
-            return 72;
-        }
-        (72. + (self.active_once.len() as f64 / self.entries.len() as f64) * 216.).round() as u16
+    pub fn failure(&self) -> Option<&str> {
+        self.failure.as_deref()
     }
 
+    pub fn entries(&self) -> &[(String, State)] {
+        &self.entries
+    }
+
+    /// Failed entries in their first insertion order, as the boot page lists them.
+    pub fn failed_entries(&self) -> Vec<&str> {
+        self.entries
+            .iter()
+            .filter(|(_, state)| state.renders_failed())
+            .map(|(id, _)| id.as_str())
+            .collect()
+    }
+
+    /// Progress-arc angle: 72 degrees plus at most 216 degrees of activation.
+    pub fn arc_degrees(&self) -> u16 {
+        if self.total == 0 {
+            return 72;
+        }
+        let ratio = (self.active_once.len() as f64 / self.total as f64).min(1.);
+        (72. + ratio * 216.).round() as u16
+    }
+
+    /// Audit entries that did not reach `active` at loader quiescence.
     pub fn audit(&self) -> Audit<'_> {
         let failures: Vec<_> = self
             .entries
             .iter()
-            .filter(|(_, state)| *state != State::Active)
+            .filter(|(_, state)| !state.is_active())
             .map(|(id, state)| Failure {
                 id,
                 state,
-                required: REQUIRED.contains(&id.as_str()),
+                required: is_required_client_entry(id),
             })
             .collect();
         if failures.iter().any(|failure| failure.required) {
@@ -105,17 +202,29 @@ impl Progress {
     }
 }
 
+/// Fixed boot-page copy. The source page is framework-free and runs before the
+/// locale feature activates, so these strings intentionally stay English.
 pub struct Copy {
     pub loading: SharedString,
     pub failed: SharedString,
 }
 
+impl Default for Copy {
+    fn default() -> Self {
+        Self {
+            loading: "Loading plugins…".into(),
+            failed: "Failed to load plugins".into(),
+        }
+    }
+}
+
+/// GPUI rendering adapter for the framework-free boot page.
 pub fn boot_view(
     progress: &Progress,
     copy: &Copy,
     dark: bool,
     elapsed: Duration,
-    reduced_motion: bool,
+    _reduced_motion: bool,
     code_family: SharedString,
     window: &mut Window,
 ) -> Div {
@@ -136,56 +245,52 @@ pub fn boot_view(
             rgba(0x0000001a),
         )
     };
-    let card = div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .gap(px(16.))
-        .max_w_full()
-        .child(
+    let card = div().flex().flex_col().items_center().gap(px(16.)).child(
+        div()
+            .text_size(px(16.))
+            .line_height(px(24.))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(label)
+            .child("HARNESS"),
+    );
+    let failed_entries = progress.failed_entries();
+    let card = if progress.failure.is_some() || !failed_entries.is_empty() {
+        let failure_item = |text: String| {
             div()
-                .text_size(px(16.))
-                .line_height(px(24.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(label)
-                .child("HARNESS"),
-        );
-    let card = if let Some(failure) = &progress.failure {
-        card.child(
-            div()
-                .id("boot-failure-report")
-                .max_h((window.viewport_size().height - px(96.)).max(px(0.)))
-                .overflow_y_scroll()
-                .max_w(px(480.))
-                .flex()
-                .flex_col()
-                .gap(px(8.))
-                .child(
-                    div()
-                        .text_size(px(14.))
-                        .line_height(px(22.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(label)
-                        .child(copy.failed.clone()),
-                )
-                .children(failure.lines().map(|item| {
-                    div()
-                        .font_family(code_family.clone())
-                        .text_size(px(12.))
-                        .line_height(px(18.))
-                        .text_color(secondary)
-                        .child(SharedString::from(item.to_owned()))
-                })),
-        )
-    } else {
-        if !reduced_motion {
-            window.request_animation_frame();
-        }
-        let offset = if reduced_motion {
-            0.
-        } else {
-            (elapsed.as_secs_f64() / 0.8).fract() as f32 * TAU
+                .font_family(code_family.clone())
+                .text_size(px(12.))
+                .line_height(px(18.))
+                .text_color(secondary)
+                .child(SharedString::from(text))
         };
+        let report = div()
+            .id("boot-failure-report")
+            .max_w(px(480.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .child(
+                div()
+                    .text_size(px(14.))
+                    .line_height(px(22.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(label)
+                    .child(copy.failed.clone()),
+            )
+            .children(
+                failed_entries
+                    .iter()
+                    .map(|id| failure_item((*id).to_owned())),
+            );
+        let report = if let Some(failure) = progress.failure() {
+            report.child(failure_item(failure.to_owned()))
+        } else {
+            report
+        };
+        card.child(report)
+    } else {
+        window.request_animation_frame();
+        let offset = (elapsed.as_secs_f64() / 0.8).fract() as f32 * TAU;
         card.child(spinner(
             label.into(),
             track.into(),
@@ -205,7 +310,6 @@ pub fn boot_view(
         .flex()
         .items_center()
         .justify_center()
-        .p(px(16.))
         .bg(background)
         .child(card)
 }
@@ -244,20 +348,61 @@ mod tests {
     use super::*;
 
     #[test]
+    fn progress_arc_uses_the_configured_roster_total_and_counts_activation_once() {
+        let mut progress = Progress::default();
+        progress.set_total(2);
+        assert_eq!(progress.arc_degrees(), 72);
+        progress.update("a".into(), State::Active);
+        assert_eq!(progress.arc_degrees(), 180);
+        progress.update("b".into(), State::Loading);
+        assert_eq!(progress.arc_degrees(), 180);
+        progress.update("b".into(), State::Active);
+        assert_eq!(progress.arc_degrees(), 288);
+        progress.update("b".into(), State::Failed(None));
+        assert_eq!(progress.arc_degrees(), 288);
+    }
+
+    #[test]
     fn inactive_optional_entries_warn_but_an_inactive_required_entry_prevents_boot() {
         let mut progress = Progress::for_roster(["optional".to_owned(), REQUIRED[0].to_owned()]);
-        assert_eq!(progress.arc_degrees(), 72);
         progress.update(REQUIRED[0].to_owned(), State::Active);
-        assert_eq!(progress.arc_degrees(), 180);
         progress.update(
             "optional".to_owned(),
             State::ImportFailed(Some("missing".into())),
         );
         assert!(matches!(progress.audit(), Audit::Warning(failures) if failures.len() == 1));
         progress.update(REQUIRED[0].to_owned(), State::Failed(None));
-        assert_eq!(progress.arc_degrees(), 180);
         assert!(
             matches!(progress.audit(), Audit::Fatal(failures) if failures.iter().any(|failure| failure.required))
+        );
+    }
+
+    #[test]
+    fn failed_entries_are_projected_in_insertion_order() {
+        let mut progress = Progress::default();
+        progress.update("z".into(), State::Failed(None));
+        progress.update("ok".into(), State::Active);
+        progress.update("a".into(), State::ImportFailed(None));
+        assert_eq!(progress.failed_entries(), ["z", "a"]);
+    }
+
+    #[test]
+    fn reasons_match_the_web_boot_audit_vocabulary() {
+        assert_eq!(
+            State::Pending(vec!["theme".into()]).reason(),
+            "pending (waiting for service: theme)"
+        );
+        assert_eq!(
+            State::Pending(vec![]).reason(),
+            "pending (waiting for services: unknown)"
+        );
+        assert_eq!(
+            State::ImportFailed(None).reason(),
+            "import failed (see console for the import error)"
+        );
+        assert_eq!(
+            State::Failed(Some("Error: boom".into())).reason(),
+            "failed: Error: boom"
         );
     }
 }
