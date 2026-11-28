@@ -18,15 +18,15 @@ use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::locale::Catalog;
 use dsh_ui_prelude::{ActiveTheme, Locale, div, gpui, px};
 
-use super::format::RunDurationPart;
 use super::compaction_preview::{CompactionInteractionState, render_compaction_item};
+use super::format::RunDurationPart;
 use super::l10n::t;
 use super::locale::t as locale_t;
 use super::model::TurnTailChatData;
 use super::process::{process_title, running_title, summarize};
-use crate::units::u126a::running::render_running_status;
 use crate::units::u115a::model::CompactionSummaryNode;
 use crate::units::u116b::controls::RowCallback;
+use crate::units::u126a::running::render_running_status;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Row {
