@@ -1,0 +1,132 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/inspector/src/client/bridge/transport.ts",
+      "lines": 354,
+      "bytes": 13921
+    },
+    {
+      "path": "packages/experimental/inspector/src/client/cdp/objects.ts",
+      "lines": 407,
+      "bytes": 14381
+    },
+    {
+      "path": "packages/experimental/inspector/src/client/cdp/runtime.ts",
+      "lines": 502,
+      "bytes": 18832
+    },
+    {
+      "path": "packages/experimental/inspector/src/host/bridge/controller.ts",
+      "lines": 355,
+      "bytes": 15800
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/bridge/messages/observation.ts",
+      "lines": 392,
+      "bytes": 14929
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/bridge/runtime-rpc.ts",
+      "lines": 381,
+      "bytes": 14331
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/domains/debugger/session.ts",
+      "lines": 352,
+      "bytes": 15852
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/domains/dom/session.ts",
+      "lines": 556,
+      "bytes": 23035
+    }
+  ],
+  "interfaces": [
+    "StoredObject",
+    "ClientRuntimeObjectOptions",
+    "ClientRuntimeLimits",
+    "InspectorOptions",
+    "InspectorSpec",
+    "InspectorEndpoint",
+    "InspectorHandle",
+    "InspectorSourceDescriptor",
+    "InspectorRecordInput",
+    "SourceOpenFrame",
+    "SourceReplaceFrame",
+    "SourceAppendFrame",
+    "SourceCloseFrame",
+    "SourceAcceptedFrame",
+    "SourceAppendAcknowledgedFrame",
+    "SourceResnapshotFrame",
+    "SourceRejectedFrame",
+    "ClientRuntimeTarget",
+    "PendingRequest",
+    "ConsoleSubscription",
+    "BoundDomObject"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ClientObjectAllocation",
+    "InspectorSourceKind",
+    "InspectorSourceCapability",
+    "SourceToWorkerFrame",
+    "WorkerToSourceFrame",
+    "ClientRuntimeTargetEvent"
+  ],
+  "functions": [
+    "renderError",
+    "serializePrimitive",
+    "serializeByValue",
+    "preview",
+    "remoteType",
+    "subtypeOf",
+    "className",
+    "describe",
+    "previewText",
+    "functionName",
+    "prototypeOf",
+    "inheritsFrom",
+    "ownString",
+    "renderError",
+    "runtimeBridgeCapability",
+    "responseFrame",
+    "runtimeError",
+    "parseUnserializable",
+    "clientUrl",
+    "awaitWithCancellation",
+    "assertNever",
+    "resolveInspectorOptions",
+    "startInspector",
+    "spawnWorker",
+    "sourceWorkerEnv",
+    "closeInspector",
+    "natural",
+    "parseWorkerSourceFrame",
+    "parseSourceFrame",
+    "parseOpen",
+    "parseSourceCapability",
+    "parseRecordsFrame",
+    "parseRecord",
+    "sourceId",
+    "generation",
+    "natural",
+    "renderError",
+    "assertNever",
+    "debuggerBackend",
+    "mergeResults",
+    "searchLines",
+    "outerHtml",
+    "searchable",
+    "numberParam",
+    "depthParam",
+    "cdpNodeId",
+    "cdpBackendNodeId",
+    "nonNegativeInteger",
+    "stringParam",
+    "optionalString",
+    "presentation",
+    "assertNever"
+  ],
+  "jsxRoots": 0
+}
