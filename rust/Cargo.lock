@@ -3233,6 +3233,8 @@ name = "dsh-experimental-client-ui-stats"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "gpui",
+ "indexmap",
  "serde",
 ]
 
