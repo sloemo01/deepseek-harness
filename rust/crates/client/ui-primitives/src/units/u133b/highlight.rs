@@ -95,6 +95,125 @@ pub struct StreamingHighlightFrame {
     pub tail: Vec<HighlightLine>,
 }
 
+/// JSON shape of a shiki `LanguageRegistration[]` module default export.
+///
+/// The native tokenizer seam does not instantiate TextMate grammars, but the
+/// two upstream grammar patches are data transformations with exact public
+/// error contracts. Keeping them here lets the future real grammar loader use
+/// the same patched registration data.
+pub type LangModuleDefault = Vec<serde_json::Value>;
+
+const GO_STRUCT_FIELD_RULE_FRAGMENT: &str = "[^\"/`\\s]+;?";
+const GO_STRUCT_FIELD_REPLACEMENT: &str = "(?:(?<=\\{)([^/\\`\"]*[^\\s/\\`\"])\\s*(?=\\}))";
+const PERL_FIND_BEGIN: &str = "(?<=[\\&({|~]|if|unless|^)\\s*((/))";
+const PERL_FIND_WORDS: [&str; 10] = [
+    "if", "unless", "split", "grep", "and", "or", "not", "return", "while", "until",
+];
+
+fn grammar_index(grammars: &[serde_json::Value], name: &str) -> Option<usize> {
+    grammars
+        .iter()
+        .position(|grammar| grammar.get("name").and_then(serde_json::Value::as_str) == Some(name))
+}
+
+fn patch_error_go(rule_count: usize) -> String {
+    format!(
+        "ui-primitives: expected exactly one Go struct-field rule to patch for worlpaker/go-syntax#25, found {rule_count}; update or delete the patch"
+    )
+}
+
+fn patch_error_perl(rule_count: usize) -> String {
+    format!(
+        "ui-primitives: expected exactly one Perl match rule to patch, found {rule_count}; update or delete the patch"
+    )
+}
+
+/// Replace the Go grammar's exponential one-line struct-field rule with the
+/// upstream worlpaker/go-syntax 4a9b120a52c pattern. The input array is not
+/// modified, matching the TypeScript copy-on-write behavior.
+pub fn patch_go_grammar(grammars: &LangModuleDefault) -> Result<LangModuleDefault, String> {
+    let Some(go_index) = grammar_index(grammars, "go") else {
+        return Err(patch_error_go(0));
+    };
+    let patterns = grammars[go_index]
+        .pointer("/repository/struct_variables_types_fields/patterns")
+        .and_then(serde_json::Value::as_array);
+    let Some(patterns) = patterns else {
+        return Err(patch_error_go(0));
+    };
+    let rules = patterns
+        .iter()
+        .enumerate()
+        .filter(|(_, rule)| {
+            rule.get("match")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|pattern| pattern.contains(GO_STRUCT_FIELD_RULE_FRAGMENT))
+        })
+        .map(|(index, _)| index)
+        .collect::<Vec<_>>();
+    if rules.len() != 1 {
+        return Err(patch_error_go(rules.len()));
+    }
+    let mut patched = grammars.clone();
+    if let Some(patterns) = patched[go_index]
+        .pointer_mut("/repository/struct_variables_types_fields/patterns")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        if let Some(rule) = patterns.get_mut(rules[0]) {
+            if let Some(object) = rule.as_object_mut() {
+                object.insert(
+                    "match".into(),
+                    serde_json::Value::String(GO_STRUCT_FIELD_REPLACEMENT.into()),
+                );
+            }
+        }
+    }
+    Ok(patched)
+}
+
+/// Widen the vendored Perl bare `/…/` match begin rule exactly as the
+/// TypeScript highlighter does before registering the lazy grammar.
+pub fn patch_perl_grammar(grammars: &LangModuleDefault) -> Result<LangModuleDefault, String> {
+    let Some(perl_index) = grammar_index(grammars, "perl") else {
+        return Err(patch_error_perl(0));
+    };
+    let patterns = grammars[perl_index]
+        .pointer("/patterns")
+        .and_then(serde_json::Value::as_array);
+    let Some(patterns) = patterns else {
+        return Err(patch_error_perl(0));
+    };
+    let rules = patterns
+        .iter()
+        .enumerate()
+        .filter(|(_, rule)| {
+            rule.get("begin").and_then(serde_json::Value::as_str) == Some(PERL_FIND_BEGIN)
+        })
+        .map(|(index, _)| index)
+        .collect::<Vec<_>>();
+    if rules.len() != 1 {
+        return Err(patch_error_perl(rules.len()));
+    }
+    let words = PERL_FIND_WORDS
+        .iter()
+        .flat_map(|word| [format!("[^\\w$@%&>:-]{word}"), format!("^{word}")])
+        .collect::<Vec<_>>()
+        .join("|");
+    let begin = format!("(?<=[\\&({{|~,!=]|=>|^|{words})\\s*((/))");
+    let mut patched = grammars.clone();
+    if let Some(patterns) = patched[perl_index]
+        .pointer_mut("/patterns")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        if let Some(rule) = patterns.get_mut(rules[0]) {
+            if let Some(object) = rule.as_object_mut() {
+                object.insert("begin".into(), serde_json::Value::String(begin));
+            }
+        }
+    }
+    Ok(patched)
+}
+
 /// Boot grammars, eager in the web singleton and always ready here.
 pub const BOOT_GRAMMARS: [&str; 3] = ["typescript", "shellscript", "json"];
 
@@ -844,7 +963,7 @@ fn scan_code_lines(code: &str, grammar: &str) -> Vec<Vec<HighlightSpan>> {
                 }
             }
         }
-        result.push(line_spans(raw));
+        result.push(raw);
     }
     result
 }
@@ -913,7 +1032,7 @@ fn markdown_line(line: &str) -> Vec<HighlightSpan> {
             rest = &rest[pos + marker.len()..];
         }
     }
-    line_spans(spans)
+    spans
 }
 
 fn diff_line(line: &str) -> Vec<HighlightSpan> {
@@ -944,8 +1063,17 @@ fn tokenize_builtin(code: &str, grammar: &str) -> Vec<Vec<HighlightSpan>> {
     }
 }
 
-fn tokenize(code: &str, grammar: &str) -> Vec<Vec<HighlightSpan>> {
+fn merge_token_lines(lines: Vec<Vec<HighlightSpan>>) -> Vec<Vec<HighlightSpan>> {
+    lines.into_iter().map(line_spans).collect()
+}
+
+fn tokenize_raw(code: &str, grammar: &str) -> Vec<Vec<HighlightSpan>> {
     BuiltinTokenizer.tokenize(code, grammar)
+}
+
+/// Tokenize in the HTML/streaming arm, where shiki's `mergeWhitespaces` fold applies.
+fn tokenize(code: &str, grammar: &str) -> Vec<Vec<HighlightSpan>> {
+    merge_token_lines(tokenize_raw(code, grammar))
 }
 
 fn escape_html(text: &str) -> String {
@@ -1003,7 +1131,7 @@ pub fn highlight_lines(code: &str, lang: Option<&str>) -> Option<Vec<Vec<Highlig
     if !ensure_grammar(resolved) {
         return None;
     }
-    let mut lines = tokenize(code, resolved);
+    let mut lines = tokenize_raw(code, resolved);
     if lines.len() > 1 && lines.last().is_some_and(Vec::is_empty) && code.ends_with('\n') {
         lines.pop();
     }
@@ -1154,6 +1282,49 @@ mod tests {
 
     fn text(line: &[HighlightSpan]) -> String {
         line.iter().map(|span| span.text.as_str()).collect()
+    }
+
+    #[test]
+    fn go_and_perl_grammar_patches_match_upstream_error_contracts() {
+        let go = vec![serde_json::json!({
+            "name": "go",
+            "repository": {
+                "struct_variables_types_fields": {
+                    "patterns": [
+                        {"match": "prefix [^\"/`\\s]+;? suffix", "name": "field"},
+                        {"match": "other"}
+                    ]
+                }
+            }
+        })];
+        let patched = patch_go_grammar(&go).unwrap();
+        assert_eq!(
+            patched[0]["repository"]["struct_variables_types_fields"]["patterns"][0]["match"],
+            GO_STRUCT_FIELD_REPLACEMENT
+        );
+        assert_ne!(
+            go[0]["repository"]["struct_variables_types_fields"]["patterns"][0]["match"],
+            GO_STRUCT_FIELD_REPLACEMENT
+        );
+        assert_eq!(
+            patch_go_grammar(&Vec::new()).unwrap_err(),
+            "ui-primitives: expected exactly one Go struct-field rule to patch for worlpaker/go-syntax#25, found 0; update or delete the patch"
+        );
+
+        let perl = vec![serde_json::json!({
+            "name": "perl",
+            "patterns": [{"begin": PERL_FIND_BEGIN}, {"begin": "other"}]
+        })];
+        let patched = patch_perl_grammar(&perl).unwrap();
+        let begin = patched[0]["patterns"][0]["begin"].as_str().unwrap();
+        assert!(begin.starts_with("(?<=[\\&({|~,!=]|=>|^|"));
+        assert!(begin.contains("[^\\w$@%&>:-]split"));
+        assert!(begin.contains("|^until"));
+        assert!(begin.ends_with(")\\s*((/))"));
+        assert_eq!(
+            patch_perl_grammar(&Vec::new()).unwrap_err(),
+            "ui-primitives: expected exactly one Perl match rule to patch, found 0; update or delete the patch"
+        );
     }
 
     #[test]
