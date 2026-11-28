@@ -1,3 +1,7 @@
-//! Migration unit `u059b`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! LiveShare source access enforcement and viewer request dispatch.
+
+pub mod source_access;
+pub mod viewer_dispatch;
+
+pub use source_access::*;
+pub use viewer_dispatch::*;

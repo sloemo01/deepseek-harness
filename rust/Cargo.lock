@@ -3426,12 +3426,14 @@ dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
  "futures",
+ "libc",
  "reqwest",
  "serde",
  "serde_json",
  "tokio",
  "tokio-tungstenite",
  "tokio-util",
+ "tracing",
  "uuid",
 ]
 
