@@ -1606,7 +1606,7 @@ impl HarnessShell {
         if first.is_empty() {
             fallback.to_owned()
         } else {
-            format!("{first}, {fallback}")
+            first.to_owned()
         }
     }
 
