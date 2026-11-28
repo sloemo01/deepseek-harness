@@ -106,3 +106,55 @@ impl<T: CacheKvTable> SessionProjectionCacheFacade for RegistryProjectionCache<T
         }))
     }
 }
+
+/// Live metadata facade backed by the core live-Session registry and the real
+/// projection registry. Cold sessions are absent from the core store and
+/// therefore return `None` without opening their durable logs.
+pub struct CoreLiveSessionMetadata {
+    sessions: dsh_core_session::units::u023a::SessionStore,
+    projections: Arc<SessionProjectionRegistry>,
+}
+
+impl CoreLiveSessionMetadata {
+    pub fn new(
+        sessions: dsh_core_session::units::u023a::SessionStore,
+        projections: Arc<SessionProjectionRegistry>,
+    ) -> Self {
+        Self {
+            sessions,
+            projections,
+        }
+    }
+}
+
+impl super::facades::LiveSessionMetadataFacade for CoreLiveSessionMetadata {
+    fn live_list_metadata(
+        &self,
+        id: &dsh_core::ids::SessionId,
+    ) -> dsh_prelude::anyhow::Result<Option<super::facades::LiveListMetadata>> {
+        let Some(session) = self.sessions.get(id) else {
+            return Ok(None);
+        };
+        let mut keys = HashSet::new();
+        keys.insert("title".to_owned());
+        let title = self
+            .projections
+            .snapshot(&session, Some(&keys))
+            .values
+            .get("title")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let events: Vec<_> = session
+            .events()
+            .iter()
+            .map(dsh_session_query_session_query::units::u026b::query_session_event)
+            .collect();
+        let metadata = dsh_session_query_session_query::units::u026b::fold_session_list_metadata(
+            &events,
+        );
+        Ok(Some(super::facades::LiveListMetadata {
+            title,
+            last_prompt_at: metadata.last_prompt_at.map(|time| time as f64),
+        }))
+    }
+}

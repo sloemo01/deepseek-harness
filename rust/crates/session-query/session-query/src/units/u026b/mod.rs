@@ -40,7 +40,9 @@ pub use filters::{
     materialize_session_event_result_filters, materialize_session_result_filters,
     text_filter_matches,
 };
-pub use index::{SessionQueryEngine, apply_session_list_metadata, fold_session_title};
+pub use index::{
+    SessionQueryEngine, apply_session_list_metadata, fold_session_list_metadata, fold_session_title,
+};
 pub use observation::{SessionObservation, SessionObservationOptions, SessionObservationReader};
 pub use sources::assert_session_headers_compatible;
 pub use surface::{SurfaceFoldReplacement, SurfaceFoldResult, fold_surface};

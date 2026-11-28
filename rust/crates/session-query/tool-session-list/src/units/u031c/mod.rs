@@ -17,7 +17,7 @@ pub mod schema;
 pub mod time;
 pub mod tool;
 
-pub use adapters::RegistryProjectionCache;
+pub use adapters::{CoreLiveSessionMetadata, RegistryProjectionCache};
 pub use error::{AbortError, InvalidTimestampError, SessionListError, ToolArgsError};
 pub use facades::{
     CachedListSnapshot, LiveListMetadata, LiveSessionMetadataFacade, SessionListMetadata,

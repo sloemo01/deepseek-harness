@@ -4864,7 +4864,9 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-core",
+ "dsh-core-session",
  "dsh-prelude",
+ "dsh-session-query-session-query",
  "dsh-session-session-projection",
  "dsh-session-session-projection-cache",
  "serde",
