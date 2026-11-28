@@ -350,9 +350,16 @@ fn factories() -> Vec<ChatSlotFactoryContribution> {
 
 /// Build the complete platform-neutral Chat composition plan.
 pub fn chat_slot_composition_plan() -> ChatSlotCompositionPlan {
-    let mut entries = core_entries();
+    let core = core_entries();
+    let mut entries = Vec::with_capacity(29);
+    // Source order: the Sidebar-dependent link-opening injection is created,
+    // then node renderers, the two remaining settings rows, flow/view, fence
+    // layers, quota overlay, dock pills, and the approval detail.
+    entries.push(core[0].clone());
     entries.extend(node_entries());
+    entries.extend(core[1..5].iter().cloned());
     entries.extend(fence_entries());
+    entries.extend(core[5..].iter().cloned());
     ChatSlotCompositionPlan {
         entries,
         factories: factories(),
@@ -415,6 +422,10 @@ mod tests {
         validate_chat_slot_composition_plan(&plan).unwrap();
         assert_eq!(plan.entries.len(), 29);
         assert_eq!(plan.factories.len(), 2);
+        assert_eq!(plan.entries[0].component, "LinkOpeningRow");
+        assert_eq!(plan.entries[1].component, "DefaultReasoningBody");
+        assert_eq!(plan.entries[18].component, "PerformanceUsageRow");
+        assert_eq!(plan.entries[22].component, "MathFenceLayer");
         assert!(
             plan.entries
                 .iter()
