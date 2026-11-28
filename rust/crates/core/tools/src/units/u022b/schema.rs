@@ -200,15 +200,58 @@ fn compile_property_map_inner(
     })
 }
 
-/// Compile one author-facing value schema to the enforced raw JSON Schema subset.
-pub fn value_schema_spec_to_json_schema(spec: &Value) -> Result<Value, JsonSchemaError> {
-    let schema = compile_value_schema_inner(spec, "schema", false)?;
-    assert_supported_json_schema(&schema)?;
-    Ok(schema)
+fn max_json_depth(value: &Value) -> usize {
+    let mut deepest = 1;
+    let mut stack = vec![(value, 1usize)];
+    while let Some((current, depth)) = stack.pop() {
+        deepest = deepest.max(depth);
+        match current {
+            Value::Array(entries) => {
+                stack.extend(entries.iter().map(|entry| (entry, depth + 1)));
+            }
+            Value::Object(entries) => {
+                stack.extend(entries.values().map(|entry| (entry, depth + 1)));
+            }
+            _ => {}
+        }
+    }
+    deepest
 }
 
-/// Compile the implicit open parameter object into raw JSON Schema.
-pub fn parameter_schema_spec_to_json_schema(spec: &Value) -> Result<Value, JsonSchemaError> {
+/// The oracle explicitly compiles 5,000-deep schemas without using the small
+/// JavaScript call stack. Rust test threads also have small stacks, so deep
+/// compilation runs the same recursive emitter on a bounded large-stack scoped
+/// thread; shallow schemas stay on the caller thread.
+fn with_schema_compile_stack<T, F>(depth: usize, operation: F) -> Result<T, JsonSchemaError>
+where
+    T: Send,
+    F: FnOnce() -> Result<T, JsonSchemaError> + Send,
+{
+    if depth <= 512 {
+        return operation();
+    }
+    std::thread::scope(|scope| {
+        let handle = std::thread::Builder::new()
+            .name("dsh-tools-schema-compiler".into())
+            .stack_size(64 * 1024 * 1024)
+            .spawn_scoped(scope, operation)
+            .expect("schema compiler thread must spawn");
+        handle
+            .join()
+            .expect("schema compiler thread must not panic")
+    })
+}
+
+/// Compile one author-facing value schema to the enforced raw JSON Schema subset.
+pub fn value_schema_spec_to_json_schema(spec: &Value) -> Result<Value, JsonSchemaError> {
+    with_schema_compile_stack(max_json_depth(spec), || {
+        let schema = compile_value_schema_inner(spec, "schema", false)?;
+        assert_supported_json_schema(&schema)?;
+        Ok(schema)
+    })
+}
+
+fn parameter_schema_spec_to_json_schema_impl(spec: &Value) -> Result<Value, JsonSchemaError> {
     let compiled = compile_property_map_inner(spec, "parameters")?;
     let mut schema = Map::new();
     schema.insert("type".into(), json!("object"));
@@ -224,10 +267,19 @@ pub fn parameter_schema_spec_to_json_schema(spec: &Value) -> Result<Value, JsonS
     Ok(schema)
 }
 
+/// Compile the implicit open parameter object into raw JSON Schema.
+pub fn parameter_schema_spec_to_json_schema(spec: &Value) -> Result<Value, JsonSchemaError> {
+    with_schema_compile_stack(max_json_depth(spec), || {
+        parameter_schema_spec_to_json_schema_impl(spec)
+    })
+}
+
 /// Validate model-generated arguments against an implicit parameter schema.
 pub fn validate_args(spec: &Value, args: &Value) -> Result<Vec<String>, JsonSchemaError> {
-    let schema = parameter_schema_spec_to_json_schema(spec)?;
-    Ok(validate_json_schema_value(&schema, args, ""))
+    with_schema_compile_stack(max_json_depth(spec).max(max_json_depth(args)), || {
+        let schema = parameter_schema_spec_to_json_schema_impl(spec)?;
+        Ok(validate_json_schema_value(&schema, args, ""))
+    })
 }
 
 /// Options for [`define_tool`]. Rust closures are explicit `Arc` values because
@@ -429,5 +481,24 @@ mod tests {
             validate_args(&spec, &json!({ "path": "x", "line": 1.5 })).unwrap(),
             vec!["\"line\" must be an integer"]
         );
+    }
+
+    #[test]
+    fn compiles_oracle_depth_unions_without_caller_stack_recursion() {
+        let depth = 5_000;
+        let mut spec = json!({ "type": "string" });
+        for _ in 0..depth {
+            spec = json!({ "oneOf": [spec, { "type": "null" }] });
+        }
+
+        let compiled = value_schema_spec_to_json_schema(&spec).unwrap();
+        let mut cursor = &compiled;
+        let mut layers = 0usize;
+        while let Some(branches) = cursor.get("oneOf").and_then(Value::as_array) {
+            cursor = &branches[0];
+            layers += 1;
+        }
+        assert_eq!(layers, depth);
+        assert_eq!(cursor, &json!({ "type": "string" }));
     }
 }
