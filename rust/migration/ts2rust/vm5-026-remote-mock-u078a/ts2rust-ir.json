@@ -1,0 +1,2606 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:29.192Z",
+  "fileCount": 6,
+  "files": [
+    {
+      "path": "packages/test-support/remote-mock/src/index.ts",
+      "bytes": 1030,
+      "lines": 18,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { RemoteMock, ok } from './remote-mock.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { OpenStreams, RemoteMockOptions, RemoteTable, StreamFilter, UnaryRuleFn } from './remote-mock.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { frames, openStream, streamHandle, streamMethod } from './streams.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { StreamHandle, StreamScript } from './streams.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { MockClientStream } from './streams.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { LoggedCall, LoggedMiss, LoggedStream, MockLog } from './log.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { MockedRemote } from './remote-proxy.ts'"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/remote-mock/src/log.ts",
+      "bytes": 4453,
+      "lines": 132,
+      "imports": [],
+      "exports": [
+        "LoggedCall",
+        "LoggedStream",
+        "LoggedMiss",
+        "MockLog",
+        "CallRecord",
+        "StreamRecord",
+        "MockLogStore"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LoggedCall",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface LoggedCall {\n  readonly endpoint: string\n  /** Positional args as the caller passed them. */\n  readonly args: readonly unknown[]\n  /** `pending` until the rule settles, then `answered` or `failed`. */\n  readonly state: 'pending' | 'answered' | 'failed'\n  /** The answer once `answered`, the thrown error once `failed`. */\n  readonly result: unknown\n  /** Global order across calls and stream opens. */\n  readonly seq: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "endpoint",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "args",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly unknown[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'pending' | 'answered' | 'failed'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "result",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "unknown",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LoggedStream",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface LoggedStream {\n  readonly endpoint: string\n  /** Positional args the stream was opened with. */\n  readonly args: readonly unknown[]\n  readonly state: 'open' | 'ended' | 'failed' | 'cancelled'\n  /** Items delivered to the consumer so far. */\n  readonly pushed: number\n  /** Global order across calls and stream opens. */\n  readonly seq: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "endpoint",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "args",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly unknown[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'open' | 'ended' | 'failed' | 'cancelled'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pushed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LoggedMiss",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface LoggedMiss {\n  readonly endpoint: string\n  readonly mode: 'unary' | 'stream'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "endpoint",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'unary' | 'stream'",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MockLog",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MockLog {\n  /**\n   * Unary calls, oldest first, with their live state.\n   * @param endpoint - restrict to one endpoint.\n   * @returns matching entries.\n   */\n  calls(endpoint?: string): readonly LoggedCall[]\n  /**\n   * Stream opens, oldest first, with their live state.\n   * @param endpoint - restrict to one endpoint.\n   * @returns matching entries.\n   */\n  streams(endpoint?: string): readonly LoggedStream[]\n  /**\n   * The first positional arg of every unary call and stream open, oldest first: the request object of the Gateway's\n   * one-parameter endpoints. Without `endpoint`, every endpoint the client asked the Host for, except the Gateway's\n   * own `$`-prefixed ones (`$events`).\n   * @param endpoint - restrict to one endpoint.\n   * @returns the requests.\n   */\n  requests(endpoint?: string): readonly unknown[]\n  /** Requests that found no rule, oldest first. */\n  unmatched(): readonly LoggedMiss[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "calls",
+              "modifiers": [],
+              "type": "readonly LoggedCall[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "streams",
+              "modifiers": [],
+              "type": "readonly LoggedStream[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "requests",
+              "modifiers": [],
+              "type": "readonly unknown[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "unmatched",
+              "modifiers": [],
+              "type": "readonly LoggedMiss[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CallRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CallRecord extends LoggedCall {\n  state: LoggedCall['state']\n  result: unknown\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends LoggedCall"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [],
+              "type": "LoggedCall['state']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "result",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "StreamRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface StreamRecord extends LoggedStream {\n  state: LoggedStream['state']\n  pushed: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends LoggedStream"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [],
+              "type": "LoggedStream['state']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pushed",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MockLogStore",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class MockLogStore implements MockLog {\n  private readonly callEntries: CallRecord[] = []\n  private readonly streamEntries: StreamRecord[] = []\n  private readonly missEntries: LoggedMiss[] = []\n  private seq = 0\n\n  calls(endpoint?: string): readonly LoggedCall[] {\n    return this.callEntries.filter(entry => endpoint === undefined || entry.endpoint === endpoint)\n  }\n\n  streams(endpoint?: string): readonly LoggedStream[] {\n    return this.streamEntries.filter(entry => endpoint === undefined || entry.endpoint === endpoint)\n  }\n\n  requests(endpoint?: string): readonly unknown[] {\n    const entries: (LoggedCall | LoggedStream)[] = [...this.calls(endpoint), ...this.streams(endpoint)]\n    return entries\n      .filter(entry => endpoint !== undefined || !entry.endpoint.startsWith('$'))\n      .sort((a, b) => a.seq - b.seq)\n      .map(entry => entry.args[0])\n  }\n\n  unmatched(): readonly LoggedMiss[] {\n    return [...this.missEntries]\n  }\n\n  /**\n   * Record one call whose rule was selected.\n   * @param endpoint - endpoint.\n   * @param args - positional args.\n   * @returns the mutable entry the dispatcher settles.\n   */\n  call(endpoint: string, args: readonly unknown[]): CallRecord {\n    const record: CallRecord = { endpoint, args, state: 'pending', result: undefined, seq: ++this.seq }\n    this.callEntries.push(record)\n    return record\n  }\n\n  /**\n   * Record one stream open.\n   * @param endpoint - endpoint.\n   * @param args - positional args.\n   * @returns the mutable entry the stream updates.\n   */\n  stream(endpoint: string, args: readonly unknown[]): StreamRecord {\n    const record: StreamRecord = { endpoint, args, state: 'open', pushed: 0, seq: ++this.seq }\n    this.streamEntries.push(record)\n    return record\n  }\n\n  /**\n   * Record one request without a rule.\n   * @param endpoint - endpoint.\n   * @param mode - how it was requested.\n   */\n  miss(endpoint: string, mode: 'unary' | 'stream'): void {\n    this.missEntries.push({ endpoint, mode })\n  }\n}",
+          "heritage": [
+            "implements MockLog"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "callEntries",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "CallRecord[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "streamEntries",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "StreamRecord[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "missEntries",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "LoggedMiss[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "seq",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "calls",
+              "modifiers": [],
+              "type": "readonly LoggedCall[]",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "readonly LoggedCall[]",
+              "body": "{\n    return this.callEntries.filter(entry => endpoint === undefined || entry.endpoint === endpoint)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "streams",
+              "modifiers": [],
+              "type": "readonly LoggedStream[]",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "readonly LoggedStream[]",
+              "body": "{\n    return this.streamEntries.filter(entry => endpoint === undefined || entry.endpoint === endpoint)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "requests",
+              "modifiers": [],
+              "type": "readonly unknown[]",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "readonly unknown[]",
+              "body": "{\n    const entries: (LoggedCall | LoggedStream)[] = [...this.calls(endpoint), ...this.streams(endpoint)]\n    return entries\n      .filter(entry => endpoint !== undefined || !entry.endpoint.startsWith('$'))\n      .sort((a, b) => a.seq - b.seq)\n      .map(entry => entry.args[0])\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unmatched",
+              "modifiers": [],
+              "type": "readonly LoggedMiss[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "readonly LoggedMiss[]",
+              "body": "{\n    return [...this.missEntries]\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "call",
+              "modifiers": [],
+              "type": "CallRecord",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "args",
+                  "type": "readonly unknown[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "CallRecord",
+              "body": "{\n    const record: CallRecord = { endpoint, args, state: 'pending', result: undefined, seq: ++this.seq }\n    this.callEntries.push(record)\n    return record\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stream",
+              "modifiers": [],
+              "type": "StreamRecord",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "args",
+                  "type": "readonly unknown[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "StreamRecord",
+              "body": "{\n    const record: StreamRecord = { endpoint, args, state: 'open', pushed: 0, seq: ++this.seq }\n    this.streamEntries.push(record)\n    return record\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "miss",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mode",
+                  "type": "'unary' | 'stream'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.missEntries.push({ endpoint, mode })\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/remote-mock/src/remote-mock.ts",
+      "bytes": 17618,
+      "lines": 414,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-connection/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientConnectionRpc",
+                "local": "ClientConnectionRpc"
+              },
+              {
+                "imported": "ConnectionRpcResult",
+                "local": "ConnectionRpcResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@vitest/spy",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fn",
+                "local": "fn"
+              },
+              {
+                "imported": "Mock",
+                "local": "Mock"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./log.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MockLogStore",
+                "local": "MockLogStore"
+              },
+              {
+                "imported": "MockLog",
+                "local": "MockLog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./streams.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HandleUplink",
+                "local": "HandleUplink"
+              },
+              {
+                "imported": "MockClientStream",
+                "local": "MockClientStream"
+              },
+              {
+                "imported": "MockStream",
+                "local": "MockStream"
+              },
+              {
+                "imported": "toError",
+                "local": "toError"
+              },
+              {
+                "imported": "StreamScript",
+                "local": "StreamScript"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./remote-proxy.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRemoteProxy",
+                "local": "createRemoteProxy"
+              },
+              {
+                "imported": "MockedRemote",
+                "local": "MockedRemote"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "UnaryRuleFn",
+        "RemoteTable",
+        "RemoteMockOptions",
+        "StreamFilter",
+        "OpenStreams",
+        "ok",
+        "RemoteMock"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "UnaryRuleFn",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type UnaryRuleFn<Args extends readonly unknown[] = readonly unknown[], Result = unknown> = (...args: Args) => Result",
+          "aliasType": "(...args: Args) => Result"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RemoteTable",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RemoteTable {\n  readonly unary?: Readonly<Record<string, unknown>>\n  readonly stream?: Readonly<Record<string, StreamScript>>\n  /** Endpoints declared as streams without a script, so an open finds a stream miss rather than a unary one. */\n  readonly streams?: readonly string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "unary",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stream",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, StreamScript>>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "streams",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RemoteMockOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RemoteMockOptions {\n  /** Host facts the built-in `$events` ready frame carries; default `{ home: '/home/mock' }`. */\n  readonly host?: { readonly home: string }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "host",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly home: string }",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "StreamFilter",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type StreamFilter = (args: readonly unknown[]) => boolean",
+          "aliasType": "(args: readonly unknown[]) => boolean"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "OpenStreams",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface OpenStreams {\n  /**\n   * Push one item into every open stream on `endpoint`, optionally filtered by its open args.\n   * @param endpoint - endpoint.\n   * @param item - item to deliver.\n   * @param where - filter over open args.\n   * @returns how many streams received it.\n   */\n  push(endpoint: string, item: unknown, where?: StreamFilter): number\n  /**\n   * End every matching open stream.\n   * @param endpoint - endpoint.\n   * @param where - filter over open args.\n   * @returns how many streams ended.\n   */\n  end(endpoint: string, where?: StreamFilter): number\n  /**\n   * Fail every matching open stream with `error`.\n   * @param endpoint - endpoint.\n   * @param error - error the consumer's read rejects with.\n   * @param where - filter over open args.\n   * @returns how many streams failed.\n   */\n  fail(endpoint: string, error: Error, where?: StreamFilter): number\n  /**\n   * Resolve once registered scripts have opened `endpoint` at least `count` times in total.\n   * @param endpoint - endpoint.\n   * @param count - opens to wait for.\n   */\n  opened(endpoint: string, count: number): Promise<void>\n  /**\n   * Resolve once the consumer of every matching stream has pulled everything pushed so far and, for a stream still\n   * open, waits for more; a settled stream counts once its queue is empty, and a stream nobody reads never drains.\n   * Pulled means taken from the queue: a consumer that processes items asynchronously after pulling them may still\n   * be working on the last one.\n   * @param endpoint - endpoint.\n   * @param where - filter over open args.\n   */\n  drained(endpoint: string, where?: StreamFilter): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "push",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "end",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "fail",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "opened",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "drained",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EVENTS_ENDPOINT = '$events'",
+          "variables": [
+            {
+              "name": "EVENTS_ENDPOINT",
+              "type": null,
+              "initializer": "'$events'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ok",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ok<T>(value: T): { readonly ok: true; readonly value: T } {\n  return { ok: true, value }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ readonly ok: true; readonly value: T }",
+          "body": "{\n  return { ok: true, value }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "OpenWaiter",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface OpenWaiter {\n  readonly endpoint: string\n  readonly count: number\n  resolve(): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "endpoint",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "count",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MissingUnaryRule",
+          "exported": false,
+          "modifiers": [],
+          "text": "class MissingUnaryRule extends Error {}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": []
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "RemoteMock",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class RemoteMock {\n  /**\n   * Create a mock whose `$events` stream answers the Gateway client's opening\n   * with one ready frame and then stays open, so the assembled client connects.\n   * @param options - host facts for the ready frame.\n   * @returns the mock.\n   */\n  static create(options: RemoteMockOptions = {}): RemoteMock {\n    const mock = new RemoteMock()\n    const host = options.host ?? { home: '/home/mock' }\n    let generation = 0\n    return mock.stream(EVENTS_ENDPOINT, (_args, stream) => {\n      generation += 1\n      stream.push({ type: 'ready', clientId: `mock-client-${String(generation)}`, host })\n    })\n  }\n\n  private readonly unaryDefaults = new Map<string, unknown>()\n  private readonly scripts = new Map<string, StreamScript | undefined>()\n  private live: MockStream[] = []\n  private openWaiters: OpenWaiter[] = []\n  private readonly logStore = new MockLogStore()\n  private readonly unaryMocks = new Map<string, Mock<UnaryRuleFn>>()\n  private readonly streamMocks = new Map<string, Mock<UnaryRuleFn>>()\n  /** The carrier's uplink for the open in progress through {@link open}; a direct call has none. */\n  private carrierUplink: AsyncIterable<unknown> | undefined\n  private readonly proxy = createRemoteProxy(endpoint => this.modeOf(endpoint) === 'stream'\n    ? this.streamMock(endpoint)\n    : this.unaryMock(endpoint))\n\n  /**\n   * Native mock functions for every namespace: configure answers and inspect calls without declaring method names.\n   * Explicit stream registrations select stream mocks; all other methods use unary mocks.\n   * Native overrides belong to this instance; `mockReset()` restores the implementation reading current defaults.\n   * Generated declarations provide exact signatures; absent declarations weaken only this test-owned proxy.\n   */\n  // oxlint-disable-next-line typescript/no-unsafe-assignment -- Only this test proxy becomes any without generated namespaces.\n  readonly remote: MockedRemote = this.proxy as MockedRemote\n\n  /** Everything observed so far. */\n  readonly log: MockLog = this.logStore\n\n  /** Control over streams opened by registered scripts. */\n  readonly streams: OpenStreams = {\n    push: (endpoint, item, where) => this.forEachOpen(endpoint, where, (stream) => { stream.push(item) }),\n    end: (endpoint, where) => this.forEachOpen(endpoint, where, (stream) => { stream.end() }),\n    fail: (endpoint, error, where) => this.forEachOpen(endpoint, where, (stream) => { stream.fail(error) }),\n    opened: (endpoint, count) => {\n      if (this.logStore.streams(endpoint).length >= count) return Promise.resolve()\n      return new Promise<void>((resolve) => { this.openWaiters.push({ endpoint, count, resolve }) })\n    },\n    drained: (endpoint, where) => Promise.all(this.matching(endpoint, where).map(stream => stream.drained())).then(() => undefined),\n  }\n\n  /**\n   * The Connection carrier face: `call` dispatches, `open` opens; payloads carry\n   * `{ args }` as the whole-client proxies (an array) or the Gateway's own\n   * endpoints (one object) send them, and a call aborted by its signal rejects.\n   */\n  readonly rpc: ClientConnectionRpc = {\n    call: async (_channel, endpoint, payload, signal) => {\n      const pending = this.dispatch(endpoint, argsOf(endpoint, payload))\n      const value = await (signal === undefined ? pending : settleOrAbort(pending, signal))\n      // The carrier contract names the result envelope; the registered value is taken as that envelope unchecked.\n      return value as ConnectionRpcResult<unknown>\n    },\n    open: (_channel, endpoint, payload, signal, uplink) => this.open(endpoint, argsOf(endpoint, payload), signal, uplink),\n  }\n\n  private constructor() {}\n\n  /**\n   * Set the endpoint's default positional-argument handler without changing its native mock overrides.\n   * @param endpoint - `<namespace>/<method>`.\n   * @param rule - handler computing the answer.\n   * @returns this.\n   */\n  unary<Args extends readonly unknown[]>(endpoint: string, rule: UnaryRuleFn<Args>): this\n  /**\n   * Set the endpoint's default answer, including explicit `undefined`, without changing its native mock overrides.\n   * @param endpoint - `<namespace>/<method>`.\n   * @param rule - default answer.\n   * @returns this.\n   */\n  unary(endpoint: string, rule: unknown): this\n  unary(endpoint: string, rule: unknown): this {\n    this.unaryDefaults.set(endpoint, rule)\n    return this\n  }\n\n  /**\n   * Declare `endpoint` as a stream and replace its default script when supplied. A declaration without a script\n   * preserves any existing script; an endpoint declared without one fails an open as a stream miss.\n   * @param endpoint - `<namespace>/<method>`.\n   * @param script - script (`frames` / `openStream` build the common ones).\n   * @returns this.\n   */\n  stream(endpoint: string, script?: StreamScript): this {\n    if (script !== undefined || !this.scripts.has(endpoint)) this.scripts.set(endpoint, script)\n    return this\n  }\n\n  /**\n   * Register endpoint defaults without changing native mock overrides.\n   * @param table - unary answers and stream scripts.\n   * @returns this.\n   */\n  load(table: RemoteTable): this {\n    for (const [endpoint, rule] of Object.entries(table.unary ?? {})) this.unary(endpoint, rule)\n    for (const endpoint of table.streams ?? []) this.stream(endpoint)\n    for (const [endpoint, script] of Object.entries(table.stream ?? {})) this.stream(endpoint, script)\n    return this\n  }\n\n  /**\n   * Whether `endpoint` is declared a stream (with or without a script) or has a unary rule — the one declaration\n   * the whole-client proxies need; an endpoint neither declared nor ruled is dispatched as a unary call.\n   * @param endpoint - endpoint.\n   * @returns the mode, or undefined when nothing is registered.\n   */\n  modeOf(endpoint: string): 'unary' | 'stream' | undefined {\n    if (this.scripts.has(endpoint)) return 'stream'\n    if (this.unaryDefaults.has(endpoint)) return 'unary'\n    return undefined\n  }\n\n  /**\n   * Registered endpoints and accessed proxy methods, sorted.\n   * @returns endpoint names.\n   */\n  endpoints(): readonly string[] {\n    const names = new Set<string>(this.scripts.keys())\n    for (const endpoint of this.unaryDefaults.keys()) names.add(endpoint)\n    for (const [namespace, methods] of Object.entries(this.proxy)) {\n      for (const method of Object.keys(methods)) names.add(`${namespace}/${method}`)\n    }\n    return [...names].sort()\n  }\n\n  /**\n   * Answer one unary call with the registered rule's value, verbatim. The call\n   * is logged as soon as its rule is selected and settles with the rule: a\n   * rule that throws or rejects fails the call with that error.\n   * @param endpoint - endpoint.\n   * @param args - positional args.\n   * @returns the answer.\n   * @throws {Error} when no rule is registered (logged as unmatched).\n   */\n  async dispatch(endpoint: string, args: readonly unknown[]): Promise<unknown> {\n    let answer: unknown\n    try {\n      answer = this.unaryMock(endpoint)(...args)\n    } catch (error) {\n      if (error instanceof MissingUnaryRule) throw error\n      answer = Promise.reject(toError(error))\n    }\n    const record = this.logStore.call(endpoint, args)\n    try {\n      record.result = await answer\n    } catch (error) {\n      record.state = 'failed'\n      record.result = error\n      throw error\n    }\n    record.state = 'answered'\n    return record.result\n  }\n\n  private unaryMock(endpoint: string): Mock<UnaryRuleFn> {\n    let mock = this.unaryMocks.get(endpoint)\n    if (mock === undefined) {\n      mock = fn((...args: readonly unknown[]) => Promise.resolve(this.unaryAnswer(endpoint, args)))\n      this.unaryMocks.set(endpoint, mock)\n    }\n    return mock\n  }\n\n  private unaryAnswer(endpoint: string, args: readonly unknown[]): unknown {\n    if (!this.unaryDefaults.has(endpoint)) {\n      this.logStore.miss(endpoint, 'unary')\n      throw new MissingUnaryRule(this.noRuleMessage(endpoint))\n    }\n    const rule = this.unaryDefaults.get(endpoint)\n    return isRuleFn(rule) ? answerOf(rule, args) : rule\n  }\n\n  /**\n   * Open through the endpoint's native mock, which is called with the generated\n   * signature's arguments only; its default runs the registered script as a\n   * controlled stream. A native override returns its own iterable: the caller\n   * owns consumption and cancellation, outside `OpenStreams`.\n   * @param endpoint - endpoint.\n   * @param args - positional args.\n   * @param signal - consumer cancellation.\n   * @param uplink - the carrier's uplink for this open, which the script reads as `StreamHandle.uplink`;\n   *   absent for a direct call, whose returned handle owns the uplink.\n   * @returns the controlled script stream or the native override's caller-owned iterable.\n   * @throws {Error} when the default runs without a registered script (logged as unmatched).\n   */\n  open(\n    endpoint: string,\n    args: readonly unknown[],\n    signal: AbortSignal,\n    uplink?: AsyncIterable<unknown>,\n  ): AsyncIterable<unknown> {\n    this.carrierUplink = uplink\n    try {\n      return this.streamMock(endpoint)(...args, signal) as AsyncIterable<unknown>\n    } finally {\n      this.carrierUplink = undefined\n    }\n  }\n\n  private streamMock(endpoint: string): Mock<UnaryRuleFn> {\n    let mock = this.streamMocks.get(endpoint)\n    if (mock === undefined) {\n      mock = fn((...values: readonly unknown[]) => {\n        const args = [...values]\n        const signal = args.at(-1) instanceof AbortSignal ? args.pop() as AbortSignal : new AbortController().signal\n        return this.openScript(endpoint, args, signal, this.carrierUplink)\n      })\n      this.streamMocks.set(endpoint, mock)\n    }\n    return mock\n  }\n\n  private openScript(\n    endpoint: string,\n    args: readonly unknown[],\n    signal: AbortSignal,\n    carrierUplink: AsyncIterable<unknown> | undefined,\n  ): MockClientStream {\n    const script = this.scripts.get(endpoint)\n    if (script === undefined) {\n      this.logStore.miss(endpoint, 'stream')\n      throw new Error(this.noRuleMessage(endpoint))\n    }\n    let uplink: AsyncIterable<unknown>\n    let owned: HandleUplink | undefined\n    if (carrierUplink === undefined) {\n      owned = new HandleUplink()\n      uplink = owned\n    } else {\n      uplink = carrierUplink\n    }\n    const stream = new MockStream(this.logStore.stream(endpoint, args), signal, uplink, () => { owned?.close() })\n    this.live.push(stream)\n    this.wakeOpened(endpoint)\n    stream.run(script, args)\n    return new MockClientStream(stream, owned)\n  }\n\n  /** Throw when any request found no rule, naming the endpoints and the registered ones. */\n  assertNoUnmatched(): void {\n    const unmatched = this.logStore.unmatched()\n    if (unmatched.length === 0) return\n    const lines = unmatched.map(entry => `  ${entry.endpoint} (${entry.mode})`)\n    throw new Error(`remote-mock: ${String(unmatched.length)} unmatched request(s):\\n${lines.join('\\n')}\\nregistered: ${this.endpoints().join(', ')}`)\n  }\n\n  private noRuleMessage(endpoint: string): string {\n    return `remote-mock: no rule for ${endpoint}; registered: ${this.endpoints().join(', ')}`\n  }\n\n  /** Streams on `endpoint` still open or still holding items their consumer has not pulled; the rest are forgotten. */\n  private matching(endpoint: string, where: StreamFilter | undefined): MockStream[] {\n    this.live = this.live.filter(stream => stream.record.state === 'open' || stream.queued > 0)\n    return this.live.filter(stream => stream.record.endpoint === endpoint && (where === undefined || where(stream.record.args)))\n  }\n\n  private forEachOpen(endpoint: string, where: StreamFilter | undefined, action: (stream: MockStream) => void): number {\n    const targets = this.matching(endpoint, where).filter(stream => stream.record.state === 'open')\n    for (const stream of targets) action(stream)\n    return targets.length\n  }\n\n  private wakeOpened(endpoint: string): void {\n    const opened = this.logStore.streams(endpoint).length\n    const ready = this.openWaiters.filter(waiter => waiter.endpoint === endpoint && opened >= waiter.count)\n    this.openWaiters = this.openWaiters.filter(waiter => !ready.includes(waiter))\n    for (const waiter of ready) waiter.resolve()\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodDeclaration",
+              "name": "create",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "RemoteMock",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "options",
+                  "type": "RemoteMockOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": "RemoteMock",
+              "body": "{\n    const mock = new RemoteMock()\n    const host = options.host ?? { home: '/home/mock' }\n    let generation = 0\n    return mock.stream(EVENTS_ENDPOINT, (_args, stream) => {\n      generation += 1\n      stream.push({ type: 'ready', clientId: `mock-client-${String(generation)}`, host })\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "unaryDefaults",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, unknown>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "scripts",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, StreamScript | undefined>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "live",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "MockStream[]",
+              "optional": false,
+              "readonly": false,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "openWaiters",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "OpenWaiter[]",
+              "optional": false,
+              "readonly": false,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "logStore",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new MockLogStore()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "unaryMocks",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, Mock<UnaryRuleFn>>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "streamMocks",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, Mock<UnaryRuleFn>>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "carrierUplink",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "AsyncIterable<unknown> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "proxy",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "createRemoteProxy(endpoint => this.modeOf(endpoint) === 'stream'\n    ? this.streamMock(endpoint)\n    : this.unaryMock(endpoint))"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "remote",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MockedRemote",
+              "optional": false,
+              "readonly": true,
+              "initializer": "this.proxy as MockedRemote"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "log",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MockLog",
+              "optional": false,
+              "readonly": true,
+              "initializer": "this.logStore"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "streams",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "OpenStreams",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{\n    push: (endpoint, item, where) => this.forEachOpen(endpoint, where, (stream) => { stream.push(item) }),\n    end: (endpoint, where) => this.forEachOpen(endpoint, where, (stream) => { stream.end() }),\n    fail: (endpoint, error, where) => this.forEachOpen(endpoint, where, (stream) => { stream.fail(error) }),\n    opened: (endpoint, count) => {\n      if (this.logStore.streams(endpoint).length >= count) return Promise.resolve()\n      return new Promise<void>((resolve) => { this.openWaiters.push({ endpoint, count, resolve }) })\n    },\n    drained: (endpoint, where) => Promise.all(this.matching(endpoint, where).map(stream => stream.drained())).then(() => undefined),\n  }"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "rpc",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ClientConnectionRpc",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{\n    call: async (_channel, endpoint, payload, signal) => {\n      const pending = this.dispatch(endpoint, argsOf(endpoint, payload))\n      const value = await (signal === undefined ? pending : settleOrAbort(pending, signal))\n      // The carrier contract names the result envelope; the registered value is taken as that envelope unchecked.\n      return value as ConnectionRpcResult<unknown>\n    },\n    open: (_channel, endpoint, payload, signal, uplink) => this.open(endpoint, argsOf(endpoint, payload), signal, uplink),\n  }"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unary",
+              "modifiers": [],
+              "type": "this",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "rule",
+                  "type": "UnaryRuleFn<Args>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "this",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unary",
+              "modifiers": [],
+              "type": "this",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "rule",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "this",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unary",
+              "modifiers": [],
+              "type": "this",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "rule",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "this",
+              "body": "{\n    this.unaryDefaults.set(endpoint, rule)\n    return this\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stream",
+              "modifiers": [],
+              "type": "this",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "script",
+                  "type": "StreamScript",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "this",
+              "body": "{\n    if (script !== undefined || !this.scripts.has(endpoint)) this.scripts.set(endpoint, script)\n    return this\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "load",
+              "modifiers": [],
+              "type": "this",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "table",
+                  "type": "RemoteTable",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "this",
+              "body": "{\n    for (const [endpoint, rule] of Object.entries(table.unary ?? {})) this.unary(endpoint, rule)\n    for (const endpoint of table.streams ?? []) this.stream(endpoint)\n    for (const [endpoint, script] of Object.entries(table.stream ?? {})) this.stream(endpoint, script)\n    return this\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "modeOf",
+              "modifiers": [],
+              "type": "'unary' | 'stream' | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "'unary' | 'stream' | undefined",
+              "body": "{\n    if (this.scripts.has(endpoint)) return 'stream'\n    if (this.unaryDefaults.has(endpoint)) return 'unary'\n    return undefined\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "endpoints",
+              "modifiers": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "readonly string[]",
+              "body": "{\n    const names = new Set<string>(this.scripts.keys())\n    for (const endpoint of this.unaryDefaults.keys()) names.add(endpoint)\n    for (const [namespace, methods] of Object.entries(this.proxy)) {\n      for (const method of Object.keys(methods)) names.add(`${namespace}/${method}`)\n    }\n    return [...names].sort()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispatch",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<unknown>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "args",
+                  "type": "readonly unknown[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<unknown>",
+              "body": "{\n    let answer: unknown\n    try {\n      answer = this.unaryMock(endpoint)(...args)\n    } catch (error) {\n      if (error instanceof MissingUnaryRule) throw error\n      answer = Promise.reject(toError(error))\n    }\n    const record = this.logStore.call(endpoint, args)\n    try {\n      record.result = await answer\n    } catch (error) {\n      record.state = 'failed'\n      record.result = error\n      throw error\n    }\n    record.state = 'answered'\n    return record.result\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unaryMock",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Mock<UnaryRuleFn>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Mock<UnaryRuleFn>",
+              "body": "{\n    let mock = this.unaryMocks.get(endpoint)\n    if (mock === undefined) {\n      mock = fn((...args: readonly unknown[]) => Promise.resolve(this.unaryAnswer(endpoint, args)))\n      this.unaryMocks.set(endpoint, mock)\n    }\n    return mock\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unaryAnswer",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "args",
+                  "type": "readonly unknown[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "unknown",
+              "body": "{\n    if (!this.unaryDefaults.has(endpoint)) {\n      this.logStore.miss(endpoint, 'unary')\n      throw new MissingUnaryRule(this.noRuleMessage(endpoint))\n    }\n    const rule = this.unaryDefaults.get(endpoint)\n    return isRuleFn(rule) ? answerOf(rule, args) : rule\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "open",
+              "modifiers": [],
+              "type": "AsyncIterable<unknown>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "args",
+                  "type": "readonly unknown[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "uplink",
+                  "type": "AsyncIterable<unknown>",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<unknown>",
+              "body": "{\n    this.carrierUplink = uplink\n    try {\n      return this.streamMock(endpoint)(...args, signal) as AsyncIterable<unknown>\n    } finally {\n      this.carrierUplink = undefined\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "streamMock",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Mock<UnaryRuleFn>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Mock<UnaryRuleFn>",
+              "body": "{\n    let mock = this.streamMocks.get(endpoint)\n    if (mock === undefined) {\n      mock = fn((...values: readonly unknown[]) => {\n        const args = [...values]\n        const signal = args.at(-1) instanceof AbortSignal ? args.pop() as AbortSignal : new AbortController().signal\n        return this.openScript(endpoint, args, signal, this.carrierUplink)\n      })\n      this.streamMocks.set(endpoint, mock)\n    }\n    return mock\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openScript",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "MockClientStream",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "args",
+                  "type": "readonly unknown[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "carrierUplink",
+                  "type": "AsyncIterable<unknown> | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "MockClientStream",
+              "body": "{\n    const script = this.scripts.get(endpoint)\n    if (script === undefined) {\n      this.logStore.miss(endpoint, 'stream')\n      throw new Error(this.noRuleMessage(endpoint))\n    }\n    let uplink: AsyncIterable<unknown>\n    let owned: HandleUplink | undefined\n    if (carrierUplink === undefined) {\n      owned = new HandleUplink()\n      uplink = owned\n    } else {\n      uplink = carrierUplink\n    }\n    const stream = new MockStream(this.logStore.stream(endpoint, args), signal, uplink, () => { owned?.close() })\n    this.live.push(stream)\n    this.wakeOpened(endpoint)\n    stream.run(script, args)\n    return new MockClientStream(stream, owned)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "assertNoUnmatched",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const unmatched = this.logStore.unmatched()\n    if (unmatched.length === 0) return\n    const lines = unmatched.map(entry => `  ${entry.endpoint} (${entry.mode})`)\n    throw new Error(`remote-mock: ${String(unmatched.length)} unmatched request(s):\\n${lines.join('\\n')}\\nregistered: ${this.endpoints().join(', ')}`)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "noRuleMessage",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    return `remote-mock: no rule for ${endpoint}; registered: ${this.endpoints().join(', ')}`\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "matching",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "MockStream[]",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "where",
+                  "type": "StreamFilter | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "MockStream[]",
+              "body": "{\n    this.live = this.live.filter(stream => stream.record.state === 'open' || stream.queued > 0)\n    return this.live.filter(stream => stream.record.endpoint === endpoint && (where === undefined || where(stream.record.args)))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "forEachOpen",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "where",
+                  "type": "StreamFilter | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "action",
+                  "type": "(stream: MockStream) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    const targets = this.matching(endpoint, where).filter(stream => stream.record.state === 'open')\n    for (const stream of targets) action(stream)\n    return targets.length\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "wakeOpened",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "endpoint",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const opened = this.logStore.streams(endpoint).length\n    const ready = this.openWaiters.filter(waiter => waiter.endpoint === endpoint && opened >= waiter.count)\n    this.openWaiters = this.openWaiters.filter(waiter => !ready.includes(waiter))\n    for (const waiter of ready) waiter.resolve()\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isRuleFn",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isRuleFn(rule: unknown): rule is UnaryRuleFn {\n  return typeof rule === 'function'\n}",
+          "params": [
+            {
+              "name": "rule",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "rule is UnaryRuleFn",
+          "body": "{\n  return typeof rule === 'function'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "answerOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function answerOf(rule: UnaryRuleFn, args: readonly unknown[]): unknown {\n  try {\n    return rule(...args)\n  } catch (error) {\n    return Promise.reject(toError(error))\n  }\n}",
+          "params": [
+            {
+              "name": "rule",
+              "type": "UnaryRuleFn",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "args",
+              "type": "readonly unknown[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "unknown",
+          "body": "{\n  try {\n    return rule(...args)\n  } catch (error) {\n    return Promise.reject(toError(error))\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "argsOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function argsOf(endpoint: string, payload: unknown): readonly unknown[] {\n  if (typeof payload === 'object' && payload !== null && 'args' in payload) {\n    const { args } = payload\n    if (Array.isArray(args)) return args\n    if (typeof args === 'object' && args !== null) return [args]\n  }\n  throw new TypeError(`remote-mock: payload of ${endpoint} must be { args: unknown[] | object }`)\n}",
+          "params": [
+            {
+              "name": "endpoint",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "payload",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly unknown[]",
+          "body": "{\n  if (typeof payload === 'object' && payload !== null && 'args' in payload) {\n    const { args } = payload\n    if (Array.isArray(args)) return args\n    if (typeof args === 'object' && args !== null) return [args]\n  }\n  throw new TypeError(`remote-mock: payload of ${endpoint} must be { args: unknown[] | object }`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "settleOrAbort",
+          "exported": false,
+          "modifiers": [],
+          "text": "function settleOrAbort<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {\n  return new Promise<T>((resolve, reject) => {\n    const abort = (): void => { reject(signal.reason instanceof Error ? signal.reason : new Error('remote-mock: call aborted', { cause: signal.reason })) }\n    signal.addEventListener('abort', abort, { once: true })\n    pending.then(resolve, reject).finally(() => { signal.removeEventListener('abort', abort) })\n    if (signal.aborted) abort()\n  })\n}",
+          "params": [
+            {
+              "name": "pending",
+              "type": "Promise<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<T>",
+          "body": "{\n  return new Promise<T>((resolve, reject) => {\n    const abort = (): void => { reject(signal.reason instanceof Error ? signal.reason : new Error('remote-mock: call aborted', { cause: signal.reason })) }\n    signal.addEventListener('abort', abort, { once: true })\n    pending.then(resolve, reject).finally(() => { signal.removeEventListener('abort', abort) })\n    if (signal.aborted) abort()\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/remote-mock/src/remote-proxy.ts",
+      "bytes": 1535,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "@vitest/spy",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MaybeMockedDeep",
+                "local": "MaybeMockedDeep"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TypertRemoteNamespaceMap",
+                "local": "TypertRemoteNamespaceMap"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "MockedRemote",
+        "createRemoteProxy"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MockedRemote",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MockedRemote<Api = TypertRemoteNamespaceMap> = keyof Api extends never ? any : MaybeMockedDeep<Api>",
+          "aliasType": "keyof Api extends never ? any : MaybeMockedDeep<Api>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createRemoteProxy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createRemoteProxy(method: (endpoint: string) => unknown): Record<string, object> {\n  return new Proxy(Object.create(null) as Record<string, object>, {\n    get(namespaces, namespace) {\n      if (typeof namespace !== 'string' || namespace === 'then') return undefined\n      return namespaces[namespace] ??= new Proxy(Object.create(null) as Record<string, unknown>, {\n        get(methods, name) {\n          if (typeof name !== 'string' || name === 'then') return undefined\n          return methods[name] = method(`${namespace}/${name}`)\n        },\n      })\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "method",
+              "type": "(endpoint: string) => unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, object>",
+          "body": "{\n  return new Proxy(Object.create(null) as Record<string, object>, {\n    get(namespaces, namespace) {\n      if (typeof namespace !== 'string' || namespace === 'then') return undefined\n      return namespaces[namespace] ??= new Proxy(Object.create(null) as Record<string, unknown>, {\n        get(methods, name) {\n          if (typeof name !== 'string' || name === 'then') return undefined\n          return methods[name] = method(`${namespace}/${name}`)\n        },\n      })\n    },\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/remote-mock/src/streams.ts",
+      "bytes": 12298,
+      "lines": 340,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isRemoteUplinkItem",
+                "local": "isRemoteUplinkItem"
+              },
+              {
+                "imported": "RemoteStreamHandle",
+                "local": "RemoteStreamHandle"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./log.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "StreamRecord",
+                "local": "StreamRecord"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "streamHandle",
+        "streamMethod",
+        "StreamHandle",
+        "StreamScript",
+        "frames",
+        "openStream",
+        "MockStream",
+        "HandleUplink",
+        "MockClientStream",
+        "toError"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "streamHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function streamHandle<Out, In = never>(source: AsyncIterable<Out>): RemoteStreamHandle<Out, In> {\n  return {\n    [Symbol.asyncIterator]: () => source[Symbol.asyncIterator](),\n    send: () => undefined,\n    end: () => undefined,\n    dispose: () => undefined,\n  }\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "AsyncIterable<Out>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "RemoteStreamHandle<Out, In>",
+          "body": "{\n  return {\n    [Symbol.asyncIterator]: () => source[Symbol.asyncIterator](),\n    send: () => undefined,\n    end: () => undefined,\n    dispose: () => undefined,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "StreamItem",
+          "exported": false,
+          "modifiers": [],
+          "text": "type StreamItem<Method> = Method extends (...args: never[]) => RemoteStreamHandle<infer Out, unknown> ? Out : never",
+          "aliasType": "Method extends (...args: never[]) => RemoteStreamHandle<infer Out, unknown> ? Out : never"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "streamMethod",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function streamMethod<Method extends (...args: never[]) => RemoteStreamHandle<unknown, unknown>>(\n  method: (...args: Parameters<Method>) => AsyncIterable<StreamItem<Method>>,\n): Method {\n  const lifted = (...args: Parameters<Method>): RemoteStreamHandle<StreamItem<Method>, unknown> =>\n    streamHandle(method(...args))\n  return lifted as Method\n}",
+          "params": [
+            {
+              "name": "method",
+              "type": "(...args: Parameters<Method>) => AsyncIterable<StreamItem<Method>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Method",
+          "body": "{\n  const lifted = (...args: Parameters<Method>): RemoteStreamHandle<StreamItem<Method>, unknown> =>\n    streamHandle(method(...args))\n  return lifted as Method\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "StreamHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface StreamHandle {\n  /** Queue one item for the consumer. */\n  push(item: unknown): void\n  /** End the stream after the queued items drain. */\n  end(): void\n  /** Fail the consumer's next read with `error` after the queued items drain. */\n  fail(error: Error): void\n  /** Aborts when the opening signal aborts or the consumer returns early. */\n  readonly signal: AbortSignal\n  /**\n   * Uplink items for the script: the carrier's iterable when the open came\n   * through `rpc.open`, otherwise what the returned handle's `send()` and\n   * `end()` feed.\n   */\n  readonly uplink: AsyncIterable<unknown>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "push",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "end",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "fail",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "AbortSignal",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "uplink",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "AsyncIterable<unknown>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "StreamScript",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type StreamScript = (args: readonly unknown[], stream: StreamHandle) => void | Promise<void>",
+          "aliasType": "(args: readonly unknown[], stream: StreamHandle) => void | Promise<void>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "frames",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function frames(items: readonly unknown[]): StreamScript {\n  return (_args, stream) => {\n    for (const item of items) stream.push(item)\n    stream.end()\n  }\n}",
+          "params": [
+            {
+              "name": "items",
+              "type": "readonly unknown[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StreamScript",
+          "body": "{\n  return (_args, stream) => {\n    for (const item of items) stream.push(item)\n    stream.end()\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openStream",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function openStream(initial: readonly unknown[] = []): StreamScript {\n  return (_args, stream) => {\n    for (const item of initial) stream.push(item)\n  }\n}",
+          "params": [
+            {
+              "name": "initial",
+              "type": "readonly unknown[]",
+              "optional": false,
+              "variadic": false,
+              "default": "[]"
+            }
+          ],
+          "returnType": "StreamScript",
+          "body": "{\n  return (_args, stream) => {\n    for (const item of initial) stream.push(item)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Settled",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Settled = { readonly kind: 'end' } | { readonly kind: 'fail'; readonly error: Error }",
+          "aliasType": "{ readonly kind: 'end' } | { readonly kind: 'fail'; readonly error: Error }"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MockStream",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class MockStream implements StreamHandle, AsyncIterable<unknown> {\n  private readonly queue: unknown[] = []\n  private settled: Settled | undefined\n  private waiting: { readonly resolve: (result: IteratorResult<unknown>) => void; readonly reject: (error: unknown) => void } | undefined\n  private drainWaiters: (() => void)[] = []\n  private readonly cancellation = new AbortController()\n  readonly signal = this.cancellation.signal\n\n  /** Consumer cancellation listener; attached while the stream is open, removed when it settles or cancels. */\n  private readonly onAbort = (): void => { this.cancel(this.sourceSignal.reason) }\n\n  /** Items pushed but not yet pulled by the consumer. */\n  get queued(): number {\n    return this.queue.length\n  }\n\n  /**\n   * @param record - log entry this stream updates.\n   * @param sourceSignal - cancellation from the caller that opened the stream.\n   * @param uplink - the uplink the script reads.\n   * @param release - closes the uplink this stream owns; called once, when the stream settles, is cancelled, or the consumer leaves.\n   */\n  constructor(\n    readonly record: StreamRecord,\n    private readonly sourceSignal: AbortSignal,\n    readonly uplink: AsyncIterable<unknown>,\n    private readonly release: () => void,\n  ) {\n    if (sourceSignal.aborted) this.cancel(sourceSignal.reason)\n    else sourceSignal.addEventListener('abort', this.onAbort, { once: true })\n  }\n\n  push(item: unknown): void {\n    if (this.record.state !== 'open') return\n    this.record.pushed += 1\n    if (this.waiting !== undefined) {\n      const { resolve } = this.waiting\n      this.waiting = undefined\n      resolve({ value: item, done: false })\n      return\n    }\n    this.queue.push(item)\n  }\n\n  end(): void {\n    this.settle({ kind: 'end' }, 'ended')\n  }\n\n  fail(error: Error): void {\n    this.settle({ kind: 'fail', error }, 'failed')\n  }\n\n  /** The consumer left: cancel the stream and drop what it left. */\n  dispose(): void {\n    this.cancel(new Error(`remote-mock: ${this.record.endpoint} stream disposed`))\n  }\n\n  /**\n   * Start `script` on this stream.\n   * @param script - the registered script.\n   * @param args - open args.\n   */\n  run(script: StreamScript, args: readonly unknown[]): void {\n    let outcome: void | Promise<void>\n    try {\n      outcome = script(args, this)\n    } catch (error) {\n      this.fail(toError(error))\n      return\n    }\n    if (outcome instanceof Promise) void outcome.catch((error: unknown) => { this.fail(toError(error)) })\n  }\n\n  /**\n   * Resolve once the consumer has pulled every queued item and waits for the next one, or the stream is no longer\n   * open and holds nothing the consumer could still pull (a consumer that returns discards what it left).\n   * @returns settles when drained.\n   */\n  drained(): Promise<void> {\n    if (this.isDrained()) return Promise.resolve()\n    return new Promise<void>((resolve) => { this.drainWaiters.push(resolve) })\n  }\n\n  [Symbol.asyncIterator](): AsyncIterator<unknown> {\n    return {\n      next: () => this.next(),\n      return: () => {\n        this.cancel()\n        return Promise.resolve({ value: undefined, done: true })\n      },\n    }\n  }\n\n  private next(): Promise<IteratorResult<unknown>> {\n    const result = this.pull()\n    this.wakeDrained()\n    return result\n  }\n\n  private pull(): Promise<IteratorResult<unknown>> {\n    if (this.queue.length > 0) return Promise.resolve({ value: this.queue.shift(), done: false })\n    if (this.settled !== undefined) return this.finish(this.settled)\n    if (this.record.state === 'cancelled') return Promise.resolve({ value: undefined, done: true })\n    if (this.waiting !== undefined) return Promise.reject(new Error(`remote-mock: ${this.record.endpoint} stream has one consumer`))\n    return new Promise((resolve, reject) => { this.waiting = { resolve, reject } })\n  }\n\n  private finish(settled: Settled): Promise<IteratorResult<unknown>> {\n    return settled.kind === 'end' ? Promise.resolve({ value: undefined, done: true }) : Promise.reject(settled.error)\n  }\n\n  private settle(settled: Settled, state: 'ended' | 'failed'): void {\n    if (this.record.state !== 'open') return\n    this.record.state = state\n    this.settled = settled\n    this.sourceSignal.removeEventListener('abort', this.onAbort)\n    this.release()\n    this.wakeDrained()\n    // A pending read exists only while the queue is empty: push() resolves it directly instead of queueing.\n    const waiting = this.waiting\n    if (waiting === undefined) return\n    this.waiting = undefined\n    void this.finish(settled).then(waiting.resolve, waiting.reject)\n  }\n\n  private cancel(reason?: unknown): void {\n    if (this.record.state === 'open') {\n      this.record.state = 'cancelled'\n      this.sourceSignal.removeEventListener('abort', this.onAbort)\n      const waiting = this.waiting\n      this.waiting = undefined\n      this.queue.length = 0\n      this.cancellation.abort(reason)\n      this.release()\n      waiting?.resolve({ value: undefined, done: true })\n    }\n    // Whether cancelled or left after the producer settled, the consumer pulls nothing more: drop what it left.\n    this.queue.length = 0\n    this.wakeDrained()\n  }\n\n  private isDrained(): boolean {\n    return this.queue.length === 0 && (this.waiting !== undefined || this.record.state !== 'open')\n  }\n\n  private wakeDrained(): void {\n    if (!this.isDrained()) return\n    const waiters = this.drainWaiters\n    this.drainWaiters = []\n    for (const resolve of waiters) resolve()\n  }\n}",
+          "heritage": [
+            "implements StreamHandle, AsyncIterable<unknown>"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "queue",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "unknown[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "settled",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Settled | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "waiting",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "{ readonly resolve: (result: IteratorResult<unknown>) => void; readonly reject: (error: unknown) => void } | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "drainWaiters",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "(() => void)[]",
+              "optional": false,
+              "readonly": false,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "cancellation",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "signal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "this.cancellation.signal"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "onAbort",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "(): void => { this.cancel(this.sourceSignal.reason) }"
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "queued",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "number",
+              "body": "{\n    return this.queue.length\n  }",
+              "async": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "record",
+                  "type": "StreamRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sourceSignal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "uplink",
+                  "type": "AsyncIterable<unknown>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "release",
+                  "type": "() => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    if (sourceSignal.aborted) this.cancel(sourceSignal.reason)\n    else sourceSignal.addEventListener('abort', this.onAbort, { once: true })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "push",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "item",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.record.state !== 'open') return\n    this.record.pushed += 1\n    if (this.waiting !== undefined) {\n      const { resolve } = this.waiting\n      this.waiting = undefined\n      resolve({ value: item, done: false })\n      return\n    }\n    this.queue.push(item)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "end",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.settle({ kind: 'end' }, 'ended')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fail",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "error",
+                  "type": "Error",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.settle({ kind: 'fail', error }, 'failed')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.cancel(new Error(`remote-mock: ${this.record.endpoint} stream disposed`))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "run",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "script",
+                  "type": "StreamScript",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "args",
+                  "type": "readonly unknown[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    let outcome: void | Promise<void>\n    try {\n      outcome = script(args, this)\n    } catch (error) {\n      this.fail(toError(error))\n      return\n    }\n    if (outcome instanceof Promise) void outcome.catch((error: unknown) => { this.fail(toError(error)) })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "drained",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.isDrained()) return Promise.resolve()\n    return new Promise<void>((resolve) => { this.drainWaiters.push(resolve) })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Symbol.asyncIterator]",
+              "modifiers": [],
+              "type": "AsyncIterator<unknown>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "AsyncIterator<unknown>",
+              "body": "{\n    return {\n      next: () => this.next(),\n      return: () => {\n        this.cancel()\n        return Promise.resolve({ value: undefined, done: true })\n      },\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "next",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<IteratorResult<unknown>>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<IteratorResult<unknown>>",
+              "body": "{\n    const result = this.pull()\n    this.wakeDrained()\n    return result\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "pull",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<IteratorResult<unknown>>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<IteratorResult<unknown>>",
+              "body": "{\n    if (this.queue.length > 0) return Promise.resolve({ value: this.queue.shift(), done: false })\n    if (this.settled !== undefined) return this.finish(this.settled)\n    if (this.record.state === 'cancelled') return Promise.resolve({ value: undefined, done: true })\n    if (this.waiting !== undefined) return Promise.reject(new Error(`remote-mock: ${this.record.endpoint} stream has one consumer`))\n    return new Promise((resolve, reject) => { this.waiting = { resolve, reject } })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "finish",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<IteratorResult<unknown>>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "settled",
+                  "type": "Settled",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<IteratorResult<unknown>>",
+              "body": "{\n    return settled.kind === 'end' ? Promise.resolve({ value: undefined, done: true }) : Promise.reject(settled.error)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "settle",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "settled",
+                  "type": "Settled",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "state",
+                  "type": "'ended' | 'failed'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.record.state !== 'open') return\n    this.record.state = state\n    this.settled = settled\n    this.sourceSignal.removeEventListener('abort', this.onAbort)\n    this.release()\n    this.wakeDrained()\n    // A pending read exists only while the queue is empty: push() resolves it directly instead of queueing.\n    const waiting = this.waiting\n    if (waiting === undefined) return\n    this.waiting = undefined\n    void this.finish(settled).then(waiting.resolve, waiting.reject)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cancel",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "reason",
+                  "type": "unknown",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.record.state === 'open') {\n      this.record.state = 'cancelled'\n      this.sourceSignal.removeEventListener('abort', this.onAbort)\n      const waiting = this.waiting\n      this.waiting = undefined\n      this.queue.length = 0\n      this.cancellation.abort(reason)\n      this.release()\n      waiting?.resolve({ value: undefined, done: true })\n    }\n    // Whether cancelled or left after the producer settled, the consumer pulls nothing more: drop what it left.\n    this.queue.length = 0\n    this.wakeDrained()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "isDrained",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    return this.queue.length === 0 && (this.waiting !== undefined || this.record.state !== 'open')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "wakeDrained",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (!this.isDrained()) return\n    const waiters = this.drainWaiters\n    this.drainWaiters = []\n    for (const resolve of waiters) resolve()\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "HandleUplink",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class HandleUplink implements AsyncIterable<unknown> {\n  private readonly items: unknown[] = []\n  private done = false\n  private waiter: ((result: IteratorResult<unknown>) => void) | undefined\n\n  /**\n   * Queues one uplink item for the script, or completes the read waiting for it.\n   * @param item - the item the handle's `send()` carried.\n   * @throws {Error} after `end()`.\n   */\n  push(item: unknown): void {\n    if (this.done) throw new Error('remote-mock: uplink was ended')\n    const waiter = this.waiter\n    this.waiter = undefined\n    if (waiter === undefined) this.items.push(item)\n    else waiter({ value: item, done: false })\n  }\n\n  /** Half-closes the uplink: pending and later reads complete as done; repeated calls are no-ops. */\n  end(): void {\n    if (this.done) return\n    this.done = true\n    this.waiter?.({ value: undefined, done: true })\n    this.waiter = undefined\n  }\n\n  /** Ends the uplink and drops unread items; the owning stream calls it on settle or cancel, the script's iterator on `return()`. */\n  close(): void {\n    this.items.length = 0\n    this.end()\n  }\n\n  [Symbol.asyncIterator](): AsyncIterator<unknown> {\n    return {\n      next: () => {\n        if (this.items.length > 0) return Promise.resolve({ value: this.items.shift(), done: false })\n        if (this.done) return Promise.resolve({ value: undefined, done: true })\n        return new Promise((resolve) => { this.waiter = resolve })\n      },\n      return: () => {\n        this.close()\n        return Promise.resolve({ value: undefined, done: true })\n      },\n    }\n  }\n}",
+          "heritage": [
+            "implements AsyncIterable<unknown>"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "items",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "unknown[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "done",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "waiter",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "((result: IteratorResult<unknown>) => void) | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "push",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "item",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.done) throw new Error('remote-mock: uplink was ended')\n    const waiter = this.waiter\n    this.waiter = undefined\n    if (waiter === undefined) this.items.push(item)\n    else waiter({ value: item, done: false })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "end",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (this.done) return\n    this.done = true\n    this.waiter?.({ value: undefined, done: true })\n    this.waiter = undefined\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "close",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.items.length = 0\n    this.end()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Symbol.asyncIterator]",
+              "modifiers": [],
+              "type": "AsyncIterator<unknown>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "AsyncIterator<unknown>",
+              "body": "{\n    return {\n      next: () => {\n        if (this.items.length > 0) return Promise.resolve({ value: this.items.shift(), done: false })\n        if (this.done) return Promise.resolve({ value: undefined, done: true })\n        return new Promise((resolve) => { this.waiter = resolve })\n      },\n      return: () => {\n        this.close()\n        return Promise.resolve({ value: undefined, done: true })\n      },\n    }\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MockClientStream",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class MockClientStream implements RemoteStreamHandle<unknown, unknown> {\n  /**\n   * @param stream - the script-side stream.\n   * @param uplink - the uplink this handle feeds; absent when the carrier supplied one.\n   */\n  constructor(private readonly stream: MockStream, private readonly uplink: HandleUplink | undefined) {}\n\n  send(item: unknown): void {\n    if (this.uplink === undefined) {\n      throw new Error(`remote-mock: ${this.stream.record.endpoint} uplink belongs to the carrier that opened the stream`)\n    }\n    if (!isRemoteUplinkItem(item)) {\n      throw new Error(`remote-mock: ${this.stream.record.endpoint} uplink item is not a lossless JSON value`)\n    }\n    this.uplink.push(item)\n  }\n\n  end(): void {\n    this.uplink?.end()\n  }\n\n  dispose(): void {\n    this.stream.dispose()\n  }\n\n  [Symbol.asyncIterator](): AsyncIterator<unknown> {\n    return this.stream[Symbol.asyncIterator]()\n  }\n}",
+          "heritage": [
+            "implements RemoteStreamHandle<unknown, unknown>"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "stream",
+                  "type": "MockStream",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "uplink",
+                  "type": "HandleUplink | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "send",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "item",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.uplink === undefined) {\n      throw new Error(`remote-mock: ${this.stream.record.endpoint} uplink belongs to the carrier that opened the stream`)\n    }\n    if (!isRemoteUplinkItem(item)) {\n      throw new Error(`remote-mock: ${this.stream.record.endpoint} uplink item is not a lossless JSON value`)\n    }\n    this.uplink.push(item)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "end",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.uplink?.end()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.stream.dispose()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Symbol.asyncIterator]",
+              "modifiers": [],
+              "type": "AsyncIterator<unknown>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "AsyncIterator<unknown>",
+              "body": "{\n    return this.stream[Symbol.asyncIterator]()\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "toError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function toError(reason: unknown): Error {\n  return reason instanceof Error ? reason : new Error(String(reason))\n}",
+          "params": [
+            {
+              "name": "reason",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Error",
+          "body": "{\n  return reason instanceof Error ? reason : new Error(String(reason))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/remote-mock/tsdown.config.ts",
+      "bytes": 144,
+      "lines": 7,
+      "imports": [
+        {
+          "module": "../../client/tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientLibrary",
+                "local": "clientLibrary"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientLibrary(\n  import.meta.dirname,\n  ['lib/types/index.js'],\n)"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
