@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-056-experimental-webworker-runtime",
+  "file_count": 6,
+  "files": [
+    "packages/experimental/webworker-runtime/src/client/client.ts",
+    "packages/experimental/webworker-runtime/src/compile/transform.ts",
+    "packages/experimental/webworker-runtime/src/shell/interpret.ts",
+    "packages/experimental/webworker-runtime/src/shell/programs/files.ts",
+    "packages/experimental/webworker-runtime/src/shell/programs/text.ts",
+    "packages/experimental/webworker-runtime/src/storage/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
