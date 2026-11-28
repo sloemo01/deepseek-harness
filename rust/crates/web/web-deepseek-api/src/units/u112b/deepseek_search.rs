@@ -111,7 +111,11 @@ impl DeepSeekSearchApiProvider {
         );
         let mut body = json!({
             "query": query,
-            "count": options.count.min(max_results.map(|count| count as f64).unwrap_or(options.count)),
+            "count": js_json_number(
+                options
+                    .count
+                    .min(max_results.map(|count| count as f64).unwrap_or(options.count)),
+            ),
             "need_content": false,
         });
         if let Some(question) = question {
@@ -175,10 +179,42 @@ impl SearchProvider for DeepSeekSearchApiProvider {
     }
 }
 
+/// Serialize a JavaScript number as `JSON.stringify` would for the numeric
+/// values this API can send: finite integral values have no `.0`, while NaN and
+/// infinities become null.
+fn js_json_number(value: f64) -> serde_json::Value {
+    if !value.is_finite() {
+        return serde_json::Value::Null;
+    }
+    if value.fract() == 0.0 && value.abs() <= 9_007_199_254_740_992.0 {
+        return json!(value as i64);
+    }
+    serde_json::Number::from_f64(value)
+        .map(serde_json::Value::Number)
+        .unwrap_or(serde_json::Value::Null)
+}
+
 /// Bound the triggering question to what `ori_question` accepts: whitespace
 /// collapses to single spaces and the first 128 characters remain.
 pub fn bounded_question(question: Option<String>) -> Option<String> {
-    let collapsed = question?.split_whitespace().collect::<Vec<_>>().join(" ");
+    let question = question?;
+    let mut collapsed = String::new();
+    let mut saw_text = false;
+    let mut pending_space = false;
+    for char in question.chars() {
+        if is_js_regex_whitespace(char) {
+            if saw_text {
+                pending_space = true;
+            }
+        } else {
+            if pending_space {
+                collapsed.push(' ');
+            }
+            collapsed.push(char);
+            saw_text = true;
+            pending_space = false;
+        }
+    }
     if collapsed.is_empty() {
         return None;
     }
@@ -187,6 +223,25 @@ pub fn bounded_question(question: Option<String>) -> Option<String> {
             .chars()
             .take(ORIGINAL_QUESTION_MAX_CHARS)
             .collect(),
+    )
+}
+
+/// The ECMAScript `\s` set. It includes U+FEFF and, unlike Rust's Unicode
+/// `White_Space`, excludes U+0085 NEXT LINE.
+fn is_js_regex_whitespace(char: char) -> bool {
+    matches!(
+        char,
+        '\u{0009}'..='\u{000d}'
+            | '\u{0020}'
+            | '\u{00a0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200a}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202f}'
+            | '\u{205f}'
+            | '\u{3000}'
+            | '\u{feff}'
     )
 }
 
@@ -210,6 +265,22 @@ mod tests {
             Some(format!("{}😀", "a".repeat(127)))
         );
         assert_eq!(bounded_question(Some(" \n ".into())), None);
+        assert_eq!(
+            bounded_question(Some("\u{feff}alpha\u{feff}\u{feff}beta\u{feff}".into())),
+            Some("alpha beta".into())
+        );
+        assert_eq!(
+            bounded_question(Some("alpha\u{0085}beta".into())),
+            Some("alpha\u{0085}beta".into())
+        );
+    }
+
+    #[test]
+    fn js_numbers_serialize_like_json_stringify_for_api_limits() {
+        assert_eq!(js_json_number(10.0).to_string(), "10");
+        assert_eq!(js_json_number(1.5).to_string(), "1.5");
+        assert_eq!(js_json_number(f64::NAN).to_string(), "null");
+        assert_eq!(js_json_number(f64::INFINITY).to_string(), "null");
     }
 
     #[test]

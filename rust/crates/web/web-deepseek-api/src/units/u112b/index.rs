@@ -8,13 +8,133 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 
-use super::deepseek_search::DEEPSEEK_WEB_API_BASE_URL;
+use super::deepseek_search::{
+    DEEPSEEK_DEFAULT_COUNT, DEEPSEEK_SEARCH_REQUESTS_PER_SECOND, DEEPSEEK_WEB_API_BASE_URL,
+    DeepSeekSearchApiOptions, DeepSeekSearchApiProvider,
+};
+use super::description::LocalizedDescription;
+use super::fetch::{DeepSeekFetchApiOptions, DeepSeekFetchApiProvider};
 use super::transport::{
     DeepSeekAuthKind, DeepSeekWebAuth, DeepSeekWebAuthSource, DeepSeekWebCredentialCandidate,
-    DeepSeekWebGuidance, DeepSeekWebSubject,
+    DeepSeekWebGuidance, DeepSeekWebSubject, is_deepseek_web_auth_ready,
 };
+
+/// A live settings value, matching schemastery's `Volatile<T>.get()` reads.
+pub struct Volatile<T>(Arc<dyn Fn() -> T + Send + Sync>);
+
+impl<T> Clone for Volatile<T> {
+    fn clone(&self) -> Self {
+        Self(Arc::clone(&self.0))
+    }
+}
+
+impl<T> Volatile<T> {
+    /// Build a live value from its getter.
+    pub fn new(get: impl Fn() -> T + Send + Sync + 'static) -> Self {
+        Self(Arc::new(get))
+    }
+
+    /// Read the current value.
+    pub fn get(&self) -> T {
+        (self.0)()
+    }
+}
+
+impl<T: Clone + Send + Sync + 'static> From<T> for Volatile<T> {
+    fn from(value: T) -> Self {
+        Self::new(move || value.clone())
+    }
+}
+
+/// Settings read by the next search or fetch without re-registering either provider.
+#[derive(Clone)]
+pub struct Config {
+    /// Search API results per search, from 1 through 50; a smaller request bound wins.
+    pub count: Volatile<f64>,
+    /// Most Search requests this plugin instance sends in any one-second window.
+    pub search_requests_per_second: Volatile<f64>,
+    /// Send the triggering user question, bounded to 128 characters, as `ori_question`.
+    pub send_original_question: Volatile<bool>,
+    /// Credential Search sends without its own endpoint settings.
+    pub search_billing: Volatile<Billing>,
+    /// Credential Fetch sends without its own endpoint settings.
+    pub fetch_billing: Volatile<Billing>,
+    /// Own Search API base including its path prefix.
+    pub search_base_url: Volatile<Option<String>>,
+    /// Own Search API credential reference.
+    pub search_api_key_env: Volatile<Option<String>>,
+    /// Own Fetch API base including its path prefix.
+    pub fetch_base_url: Volatile<Option<String>>,
+    /// Own Fetch API credential reference.
+    pub fetch_api_key_env: Volatile<Option<String>>,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            count: Volatile::from(DEEPSEEK_DEFAULT_COUNT),
+            search_requests_per_second: Volatile::from(DEEPSEEK_SEARCH_REQUESTS_PER_SECOND),
+            send_original_question: Volatile::from(true),
+            search_billing: Volatile::from(Billing::Auto),
+            fetch_billing: Volatile::from(Billing::Auto),
+            search_base_url: Volatile::from(None),
+            search_api_key_env: Volatile::from(None),
+            fetch_base_url: Volatile::from(None),
+            fetch_api_key_env: Volatile::from(None),
+        }
+    }
+}
+
+/// A configuration value outside the oracle schema.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ConfigError(pub String);
+
+impl fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+impl Config {
+    /// Validate the numeric limits the oracle's schema enforces. Billing is a
+    /// closed Rust enum, so invalid billing strings are unrepresentable here.
+    pub fn validate(&self) -> Result<(), ConfigError> {
+        let count = self.count.get();
+        if count.fract() != 0.0 || !(1.0..=50.0).contains(&count) {
+            return Err(ConfigError(format!(
+                "web-deepseek-api.count must be an integer from 1 through 50, got {count}"
+            )));
+        }
+        let requests = self.search_requests_per_second.get();
+        if requests.fract() != 0.0 || requests < 1.0 || !requests.is_finite() {
+            return Err(ConfigError(format!(
+                "web-deepseek-api.searchRequestsPerSecond must be a positive integer, got {requests}"
+            )));
+        }
+        for (field, value) in [
+            ("searchApiKeyEnv", self.search_api_key_env.get()),
+            ("fetchApiKeyEnv", self.fetch_api_key_env.get()),
+        ] {
+            if let Some(value) = non_empty(value.as_deref())
+                && credential_ref(value).is_err()
+            {
+                return Err(ConfigError(format!(
+                    "web-deepseek-api.{field} must match ^[A-Za-z_][A-Za-z0-9_]*$"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The web seam both providers register into, and the DeepSeek authentication their operations ask for credentials.
+pub const INJECT: [&str; 2] = ["web", "deepseekAuth"];
 
 /// Cordis plugin name used by loader diagnostics.
 pub const PLUGIN_NAME: &str = "web-deepseek-api";
@@ -174,6 +294,194 @@ pub struct CapabilityTarget {
     pub guidance: DeepSeekWebGuidance,
 }
 
+/// The initiating agent/session state this plugin reads, narrowed to the two
+/// observations the oracle makes through `ctx.agents.currentInitiator()`.
+pub trait CurrentInitiator: Send + Sync {
+    /// Provider route of the latest model request in the current session, if any.
+    fn current_model_provider(&self) -> Option<String>;
+    /// Derived messages of the current session, projected for `latest_user_question`.
+    fn current_messages(&self) -> Option<Vec<DerivedMessageView>>;
+}
+
+/// No initiating agent is active.
+pub struct NoInitiator;
+
+impl CurrentInitiator for NoInitiator {
+    fn current_model_provider(&self) -> Option<String> {
+        None
+    }
+
+    fn current_messages(&self) -> Option<Vec<DerivedMessageView>> {
+        None
+    }
+}
+
+/// Read one capability's own endpoint settings and billing from one settings snapshot.
+pub fn own_capability_settings(config: &Config, capability: Capability) -> OwnCapabilitySettings {
+    match capability {
+        Capability::Search => OwnCapabilitySettings {
+            base_url: config.search_base_url.get(),
+            api_key_env: config.search_api_key_env.get(),
+            billing: config.search_billing.get(),
+        },
+        Capability::Fetch => OwnCapabilitySettings {
+            base_url: config.fetch_base_url.get(),
+            api_key_env: config.fetch_api_key_env.get(),
+            billing: config.fetch_billing.get(),
+        },
+    }
+}
+
+/// Asynchronous readiness callback shape used by the web registry.
+pub type ReadyCallback =
+    Arc<dyn Fn(Option<String>) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+
+/// Registration data of the Search API provider.
+pub struct SearchProviderRegistration {
+    /// Stable provider id.
+    pub id: &'static str,
+    /// Localized picker description.
+    pub description: LocalizedDescription,
+    /// Native provider implementation.
+    pub provider: Arc<DeepSeekSearchApiProvider>,
+    /// Whether the provider would find a credential for a model route.
+    pub ready: ReadyCallback,
+}
+
+/// Registration data of the Fetch API provider.
+pub struct FetchProviderRegistration {
+    /// Stable provider id.
+    pub id: &'static str,
+    /// Localized picker description.
+    pub description: LocalizedDescription,
+    /// Native provider implementation.
+    pub provider: Arc<DeepSeekFetchApiProvider>,
+    /// Whether the provider would find a credential for a model route.
+    pub ready: ReadyCallback,
+}
+
+/// The pair `apply` registers in `ctx.web`.
+pub struct WebDeepSeekApiRegistrations {
+    /// Search provider registration.
+    pub search: SearchProviderRegistration,
+    /// Fetch provider registration.
+    pub fetch: FetchProviderRegistration,
+}
+
+/// The web provider registry this plugin registers into. Implementations are
+/// owned by the web runtime and owe effect disposal when their composition is
+/// torn down, exactly as Cordis effects do in the TypeScript host.
+pub trait WebProviderRegistry: Send + Sync {
+    /// Register the Search API provider.
+    fn register_search_provider(&self, registration: SearchProviderRegistration);
+    /// Register the Fetch API provider.
+    fn register_fetch_provider(&self, registration: FetchProviderRegistration);
+}
+
+fn target_or_panic(
+    service: &Arc<dyn DeepSeekAuthService>,
+    capability: Capability,
+    own: OwnCapabilitySettings,
+    llm_provider: Option<&str>,
+) -> CapabilityTarget {
+    resolve_target(service.as_ref(), capability, &own, llm_provider).unwrap_or_else(|error| {
+        panic!("web-deepseek-api credential reference cannot be represented: {error}")
+    })
+}
+
+fn ready_callback(
+    service: Arc<dyn DeepSeekAuthService>,
+    config: Config,
+    capability: Capability,
+) -> ReadyCallback {
+    Arc::new(move |llm_provider| {
+        let service = Arc::clone(&service);
+        let config = config.clone();
+        Box::pin(async move {
+            let target = target_or_panic(
+                &service,
+                capability,
+                own_capability_settings(&config, capability),
+                llm_provider.as_deref(),
+            );
+            is_deepseek_web_auth_ready(&target.auth).await
+        })
+    })
+}
+
+/// Build the exact provider pair and readiness callbacks the TypeScript `apply`
+/// registers. Registration itself is owned by the web runtime outside this unit.
+pub fn build_provider_registrations(
+    config: Config,
+    service: Arc<dyn DeepSeekAuthService>,
+    initiator: Arc<dyn CurrentInitiator>,
+) -> Result<WebDeepSeekApiRegistrations, ConfigError> {
+    config.validate()?;
+
+    let search_config = config.clone();
+    let search_service = Arc::clone(&service);
+    let search_initiator = Arc::clone(&initiator);
+    let search = DeepSeekSearchApiProvider::new(move || {
+        let target = target_or_panic(
+            &search_service,
+            Capability::Search,
+            own_capability_settings(&search_config, Capability::Search),
+            search_initiator.current_model_provider().as_deref(),
+        );
+        let original_question = search_config.send_original_question.get().then(|| {
+            let initiator = Arc::clone(&search_initiator);
+            Arc::new(move || {
+                initiator
+                    .current_messages()
+                    .as_deref()
+                    .and_then(latest_user_question)
+            }) as super::deepseek_search::OriginalQuestion
+        });
+        DeepSeekSearchApiOptions {
+            auth: target.auth,
+            guidance: target.guidance,
+            count: search_config.count.get(),
+            requests_per_second: search_config.search_requests_per_second.get(),
+            original_question,
+        }
+    })
+    .map_err(|error| ConfigError(error.message))?;
+
+    let fetch_config = config.clone();
+    let fetch_service = Arc::clone(&service);
+    let fetch_initiator = Arc::clone(&initiator);
+    let fetch = DeepSeekFetchApiProvider::new(move || {
+        let target = target_or_panic(
+            &fetch_service,
+            Capability::Fetch,
+            own_capability_settings(&fetch_config, Capability::Fetch),
+            fetch_initiator.current_model_provider().as_deref(),
+        );
+        DeepSeekFetchApiOptions {
+            auth: target.auth,
+            guidance: target.guidance,
+        }
+    })
+    .map_err(|error| ConfigError(error.message))?;
+
+    let search = Arc::new(search);
+    let fetch = Arc::new(fetch);
+    Ok(WebDeepSeekApiRegistrations {
+        search: SearchProviderRegistration {
+            id: super::deepseek_search::DEEPSEEK_SEARCH_API_PROVIDER_ID,
+            description: search.description(),
+            provider: Arc::clone(&search),
+            ready: ready_callback(Arc::clone(&service), config.clone(), Capability::Search),
+        },
+        fetch: FetchProviderRegistration {
+            id: super::fetch::DEEPSEEK_FETCH_API_PROVIDER_ID,
+            description: fetch.description(),
+            provider: Arc::clone(&fetch),
+            ready: ready_callback(service, config, Capability::Fetch),
+        },
+    })
+}
+
 /// Failure of a credential reference outside the POSIX shell identifier grammar.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CredentialRefError(String);
@@ -313,6 +621,21 @@ pub fn resolve_target(
             missing_credential_message: Some(missing_message(capability, rule, &key_ref)),
         },
     })
+}
+
+/// Register the Search API and Fetch API providers over one live settings
+/// section. This is the native equivalent of the oracle's exported `apply`;
+/// the registry implementation owns Cordis-style effect disposal.
+pub fn apply(
+    registry: &dyn WebProviderRegistry,
+    config: Config,
+    service: Arc<dyn DeepSeekAuthService>,
+    initiator: Arc<dyn CurrentInitiator>,
+) -> Result<(), ConfigError> {
+    let registrations = build_provider_registrations(config, service, initiator)?;
+    registry.register_search_provider(registrations.search);
+    registry.register_fetch_provider(registrations.fetch);
+    Ok(())
 }
 
 fn unresolved_source_entry(

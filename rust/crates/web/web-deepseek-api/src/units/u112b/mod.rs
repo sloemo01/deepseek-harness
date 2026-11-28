@@ -3,6 +3,8 @@ mod description;
 mod fetch;
 mod index;
 mod search;
+#[cfg(test)]
+mod tests;
 mod transport;
 
 pub use deepseek_search::{
@@ -16,19 +18,23 @@ pub use fetch::{
 };
 pub use index::{
     AuthCandidateResolution, AuthCandidatesRequest, AuthConnection, AuthDestination,
-    AuthUnresolved, Billing, Capability, CapabilityTarget, CredentialRefError, DEEPSEEK_API_KEY,
-    DEEPSEEK_BASE_URL_ENV, DeepSeekAuthService, DerivedMessageView, OwnCapabilitySettings,
-    PLUGIN_NAME, Rule, TOOLS_PATH, UnresolvedWhat, latest_user_question, misconfigured,
-    misconfigured_deployment, missing_message, non_empty, resolve_target, unresolved_source,
+    AuthUnresolved, Billing, Capability, CapabilityTarget, Config, ConfigError, CredentialRefError,
+    CurrentInitiator, DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL_ENV, DeepSeekAuthService,
+    DerivedMessageView, FetchProviderRegistration, INJECT, NoInitiator, OwnCapabilitySettings,
+    PLUGIN_NAME, ReadyCallback, Rule, SearchProviderRegistration, TOOLS_PATH, UnresolvedWhat,
+    Volatile, WebDeepSeekApiRegistrations, WebProviderRegistry, apply,
+    build_provider_registrations, latest_user_question, misconfigured, misconfigured_deployment,
+    missing_message, non_empty, own_capability_settings, resolve_target, unresolved_source,
 };
 pub use search::{
     Authorization, CredentialSource, SearchApiOptions, SearchApiProvider, WebTransport,
     map_search_response,
 };
 pub use transport::{
-    ABORTED, DeepSeekAuthKind, DeepSeekWebAuth, DeepSeekWebAuthSource, DeepSeekWebAuthorization,
-    DeepSeekWebCredentialCandidate, DeepSeekWebGuidance, DeepSeekWebRequest, DeepSeekWebSubject,
-    PROVIDER_ERROR, USER_AGENT, account_rejected_error, credential_withdrawn_error,
-    dispatch_deepseek_web, has_deepseek_web_credential, invalid_response,
-    is_deepseek_web_auth_ready, search_aborted, search_endpoint_error,
+    ABORTED, CredentialFailure, DeepSeekAuthKind, DeepSeekWebAuth, DeepSeekWebAuthSource,
+    DeepSeekWebAuthorization, DeepSeekWebCredentialCandidate, DeepSeekWebGuidance,
+    DeepSeekWebRequest, DeepSeekWebSubject, PROVIDER_ERROR, USER_AGENT, account_rejected_error,
+    credential_withdrawn_error, deepseek_web_client, dispatch_deepseek_web,
+    has_deepseek_web_credential, invalid_response, is_deepseek_web_auth_ready, is_record,
+    search_aborted, search_endpoint_error,
 };

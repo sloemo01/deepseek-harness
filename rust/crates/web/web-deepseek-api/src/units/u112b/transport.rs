@@ -31,12 +31,48 @@ pub enum DeepSeekAuthKind {
     Account,
 }
 
-/// A boxed future matching the JavaScript `Promise<void>` return of credential callbacks.
-pub type BoxedVoidFuture = Pin<Box<dyn Future<Output = ()> + Send + 'static>>;
+/// A credential-store or authorization lookup failure, preserving the error
+/// class name that JavaScript includes in `String(error)`.
+#[derive(Debug)]
+pub struct CredentialFailure {
+    type_name: String,
+    message: String,
+}
+
+impl CredentialFailure {
+    /// A plain JavaScript `Error`-equivalent failure.
+    pub fn error(message: impl Into<String>) -> Self {
+        Self::named("Error", message)
+    }
+
+    /// A failure with an explicit JavaScript error class name.
+    pub fn named(type_name: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            type_name: type_name.into(),
+            message: message.into(),
+        }
+    }
+
+    /// The bare message, without its class prefix.
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+}
+
+impl std::fmt::Display for CredentialFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.type_name, self.message)
+    }
+}
+
+impl std::error::Error for CredentialFailure {}
+
+/// A boxed future matching the JavaScript `Promise<void>` settlement of credential callbacks.
+/// Rejection is represented as `Err`; dispatch contains it exactly as the oracle's catch does.
+pub type BoxedVoidFuture =
+    Pin<Box<dyn Future<Output = Result<(), CredentialFailure>> + Send + 'static>>;
 /// Invalidate a credential after the destination rejected it with HTTP 401.
 pub type RejectCallback = Arc<dyn Fn() -> BoxedVoidFuture + Send + Sync + 'static>;
-/// A credential-store or authorization lookup failure.
-pub type CredentialFailure = Box<dyn std::error::Error + Send + Sync + 'static>;
 
 /// The credential of one kind released for one request, ready to send.
 pub struct DeepSeekWebAuthorization {
@@ -205,6 +241,11 @@ pub async fn is_deepseek_web_auth_ready(auth: &DeepSeekWebAuth) -> bool {
         }
     }
     false
+}
+
+/// Narrow remote JSON to an object, excluding arrays and null.
+pub fn is_record(value: &Value) -> bool {
+    value.is_object()
 }
 
 /// Malformed upstream JSON without embedding response content.
@@ -424,7 +465,7 @@ pub async fn dispatch_deepseek_web<T>(
             } else if authorization.revoked.as_ref().is_some_and(CancellationToken::is_cancelled) {
                 withdrawn()
             } else {
-                search_endpoint_error(&guidance, &endpoint, &format!("DeepSeek web request failed: {error}"))
+                search_endpoint_error(&guidance, &endpoint, &format!("DeepSeek web request failed: TypeError: {error}"))
             }
         })?,
     };
@@ -433,7 +474,7 @@ pub async fn dispatch_deepseek_web<T>(
         return Err(search_endpoint_error(
             &guidance,
             &endpoint,
-            "DeepSeek web request failed: redirect rejected",
+            "DeepSeek web request failed: TypeError: fetch failed",
         ));
     }
 
@@ -453,7 +494,8 @@ pub async fn dispatch_deepseek_web<T>(
     if status == StatusCode::UNAUTHORIZED
         && let Some(reject) = authorization.reject
     {
-        reject().await;
+        // Invalidation failure never replaces the HTTP rejection that triggered it.
+        let _ = reject().await;
     }
 
     if !status.is_success() {
