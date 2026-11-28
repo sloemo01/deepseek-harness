@@ -77,11 +77,70 @@ impl QueuedMessage {
     }
 }
 
+/// Bounded memory policy for the client-side queue projection. The Session
+/// remains authoritative; this projection is a render cache and must not be an
+/// unbounded copy of user-controlled content. Defaults are far above ordinary
+/// interaction while capping a corrupt or hostile stream near one MiB.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QueueMemoryBudget {
+    pub max_messages: usize,
+    pub max_bytes: usize,
+}
+
+pub const DEFAULT_QUEUE_MEMORY_BUDGET: QueueMemoryBudget = QueueMemoryBudget {
+    max_messages: 256,
+    max_bytes: 1024 * 1024,
+};
+
+impl Default for QueueMemoryBudget {
+    fn default() -> Self {
+        DEFAULT_QUEUE_MEMORY_BUDGET
+    }
+}
+
+/// Memory accounting for the bounded projection.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct QueueMemoryReport {
+    pub messages: usize,
+    pub bytes: usize,
+    pub dropped_messages: usize,
+}
+
+fn queued_message_bytes(message: &QueuedMessage) -> usize {
+    message.id.len()
+        + message.source.to_string().len()
+        + message
+            .content
+            .iter()
+            .map(|block| match block {
+                ContentBlock::Text { text } => text.len(),
+                other => serde_json::to_string(other).map_or(0, |json| json.len()),
+            })
+            .sum::<usize>()
+}
+
+fn lane_bytes(messages: &[QueuedMessage]) -> usize {
+    messages.iter().map(queued_message_bytes).sum()
+}
+
 /// Client projection of both pending inbox lanes.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PendingQueueProjection {
     pub next_step: Vec<QueuedMessage>,
     pub next_turn: Vec<QueuedMessage>,
+    pub budget: QueueMemoryBudget,
+    dropped_messages: usize,
+}
+
+impl Default for PendingQueueProjection {
+    fn default() -> Self {
+        Self {
+            next_step: Vec::new(),
+            next_turn: Vec::new(),
+            budget: QueueMemoryBudget::default(),
+            dropped_messages: 0,
+        }
+    }
 }
 
 fn js_start(start: i64, len: usize) -> usize {
@@ -140,12 +199,49 @@ impl PendingQueueProjection {
             QueueLane::NextTurn => &mut self.next_turn,
         };
         splice(target, start, removed_count, &inserted);
+        self.enforce_memory_budget();
         true
     }
 
     pub fn replay<'a>(&mut self, events: impl IntoIterator<Item = &'a SessionEventLike>) {
         for event in events {
             self.apply_event(event);
+        }
+    }
+
+    /// Current memory accounting. `bytes` is a deterministic upper-bound style
+    /// render-cache measure: ids, serialized source metadata, and text/content bytes.
+    pub fn memory_report(&self) -> QueueMemoryReport {
+        QueueMemoryReport {
+            messages: self.len(),
+            bytes: lane_bytes(&self.next_step) + lane_bytes(&self.next_turn),
+            dropped_messages: self.dropped_messages,
+        }
+    }
+
+    /// Drop oldest rendered rows when a corrupt/hostile replay exceeds the
+    /// explicit cache budget. The durable inbox is unchanged; replaying the log
+    /// rebuilds the bounded projection deterministically.
+    pub fn enforce_memory_budget(&mut self) {
+        while self.len() > self.budget.max_messages {
+            if !self.next_step.is_empty() {
+                self.next_step.remove(0);
+            } else if !self.next_turn.is_empty() {
+                self.next_turn.remove(0);
+            } else {
+                break;
+            }
+            self.dropped_messages += 1;
+        }
+        while lane_bytes(&self.next_step) + lane_bytes(&self.next_turn) > self.budget.max_bytes {
+            if !self.next_step.is_empty() {
+                self.next_step.remove(0);
+            } else if !self.next_turn.is_empty() {
+                self.next_turn.remove(0);
+            } else {
+                break;
+            }
+            self.dropped_messages += 1;
         }
     }
 
@@ -411,6 +507,7 @@ mod tests {
         let mut queue = PendingQueueProjection {
             next_turn: vec![message("q", "old")],
             next_step: Vec::new(),
+            ..PendingQueueProjection::default()
         };
         let effect = apply_queue_action(
             &mut queue,
@@ -441,6 +538,7 @@ mod tests {
         let mut queue = PendingQueueProjection {
             next_turn: vec![message("turn", "turn")],
             next_step: vec![message("step", "step")],
+            ..PendingQueueProjection::default()
         };
         assert!(
             apply_queue_action(
@@ -482,5 +580,23 @@ mod tests {
         let semantics = user_cancellation_semantics();
         assert!(semantics.accepted);
         assert!(semantics.keep_inbox);
+    }
+    #[test]
+    fn queue_projection_is_explicitly_memory_bounded() {
+        let mut queue = PendingQueueProjection {
+            budget: QueueMemoryBudget {
+                max_messages: 2,
+                max_bytes: 1024,
+            },
+            ..PendingQueueProjection::default()
+        };
+        for id in ["a", "b", "c"] {
+            queue.next_turn.push(message(id, id));
+            queue.enforce_memory_budget();
+        }
+        let report = queue.memory_report();
+        assert_eq!(report.messages, 2);
+        assert_eq!(report.dropped_messages, 1);
+        assert_eq!(queue.next_turn[0].id, "b");
     }
 }

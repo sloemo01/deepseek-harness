@@ -9,7 +9,7 @@ use std::rc::Rc;
 use super::composition::{
     BrowserCompositionContext, BrowserModuleRegistry, BrowserPlugin, PluginActivation,
     PluginLifecycleState, declare_shell_root_slots, install_chat_shell_features,
-    static_browser_manifest,
+    install_interaction_feature_declarations, static_browser_manifest,
 };
 
 /// User-visible boot state of the composed browser client.
@@ -58,10 +58,16 @@ impl BrowserClientComposition {
     /// sibling features must fail loudly rather than disappear.
     pub fn install_static_chat_features(&mut self) -> Vec<String> {
         let report = install_chat_shell_features(&mut self.context);
+        let interaction_report = install_interaction_feature_declarations(&mut self.context);
         let mut diagnostics = report.failures;
+        diagnostics.extend(interaction_report.failures);
         diagnostics.push(format!(
             "web boot: ui-chat installed {} slot registrations and {} factories",
             report.registered, report.factories
+        ));
+        diagnostics.push(format!(
+            "web boot: interactions installed {} slot registrations and {} factories",
+            interaction_report.registered, interaction_report.factories
         ));
         diagnostics
     }

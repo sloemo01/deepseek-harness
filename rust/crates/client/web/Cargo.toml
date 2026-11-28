@@ -10,3 +10,5 @@ dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-client-ui-slots = { path = "../ui-slots" }
 dsh-client-ui-chat = { path = "../ui-chat" }
+dsh-client-ui-approval = { path = "../ui-approval" }
+dsh-client-ui-user-questions = { path = "../ui-user-questions" }

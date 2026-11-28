@@ -8,7 +8,9 @@
 pub mod feedback;
 pub mod interactions;
 pub mod queue;
+pub mod queue_controls;
 
 pub use feedback::*;
 pub use interactions::*;
 pub use queue::*;
+pub use queue_controls::*;

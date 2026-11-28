@@ -698,8 +698,34 @@ pub fn declare_shell_root_slots(
             SlotKind::List,
             SlotScope::Session,
         ),
+        (
+            "conversation.input.dock",
+            SlotKind::List,
+            SlotScope::Session,
+        ),
         ("settings.general.item", SlotKind::List, SlotScope::Root),
         ("shell.overlay", SlotKind::List, SlotScope::Root),
+        ("conversation.composer", SlotKind::Chain, SlotScope::Session),
+        (
+            "conversation.input.plan",
+            SlotKind::Single,
+            SlotScope::Session,
+        ),
+        (
+            "conversation.chat.assistant-actions",
+            SlotKind::List,
+            SlotScope::Session,
+        ),
+        (
+            "sidebar.right.pane.tab",
+            SlotKind::Keyed,
+            SlotScope::Session,
+        ),
+        (
+            "sidebar.right.pane.tab.title",
+            SlotKind::Keyed,
+            SlotScope::Session,
+        ),
     ] {
         options = options.child(name, kind, scope);
     }
@@ -722,14 +748,16 @@ pub struct SlotInstallReport {
 /// in `failures` with the registry's exact error, making activation order visible
 /// rather than silently skipping contributions.
 pub fn install_chat_shell_features(context: &mut BrowserCompositionContext) -> SlotInstallReport {
-    let mut report = SlotInstallReport::default();
-    for declaration in dsh_client_ui_chat::units::u120a::slot_registrations() {
+    fn install_one(
+        context: &mut BrowserCompositionContext,
+        declaration: &dsh_client_ui_chat::units::u120a::SlotRegistration,
+    ) -> Result<bool, String> {
         if declaration.component == "UserContent" {
             let mut options = FactoryOptions::new(declaration.name);
             options.scope = parse_scope(declaration.scope).unwrap_or(SlotScope::Root);
             options.locale = declaration.locale.map(str::to_owned);
             options.registrant = Some("@deepseek-ai/dsh-client-ui-chat".into());
-            for child in declaration.children {
+            for child in &declaration.children {
                 if let (Some(kind), Some(scope)) =
                     (parse_kind(child.kind), parse_scope(child.scope))
                 {
@@ -739,11 +767,10 @@ pub fn install_chat_shell_features(context: &mut BrowserCompositionContext) -> S
                     );
                 }
             }
-            match context.register_factory(options, Rc::new(declaration.component)) {
-                Ok(_) => report.factories += 1,
-                Err(error) => report.failures.push(error.to_string()),
-            }
-            continue;
+            return context
+                .register_factory(options, Rc::new(declaration.component))
+                .map(|_| false)
+                .map_err(|error| error.to_string());
         }
         let mut options = RegistrationOptions::new(declaration.name);
         options.entry = EntryOptions {
@@ -755,16 +782,214 @@ pub fn install_chat_shell_features(context: &mut BrowserCompositionContext) -> S
         };
         options.locale = declaration.locale.map(str::to_owned);
         options.registrant = Some("@deepseek-ai/dsh-client-ui-chat".into());
-        for child in declaration.children {
+        for child in &declaration.children {
             if let (Some(kind), Some(scope)) = (parse_kind(child.kind), parse_scope(child.scope)) {
                 options = options.child(child.name, kind, scope);
             }
         }
-        match context.register_slot(options, Rc::new(declaration.component)) {
+        context
+            .register_slot(options, Rc::new(declaration.component))
+            .map(|_| true)
+            .map_err(|error| error.to_string())
+    }
+
+    let mut report = SlotInstallReport::default();
+    // Static declarations form a parent-owned graph. Source order is not a
+    // topology order (the Chat flow row precedes the conversation view that
+    // declares it), so installation defers only undeclared-parent rows while
+    // all other registry failures remain immediate and loud.
+    let mut pending = dsh_client_ui_chat::units::u120a::slot_registrations();
+    while !pending.is_empty() {
+        let mut deferred = Vec::new();
+        let mut progressed = false;
+        for declaration in pending {
+            match install_one(context, &declaration) {
+                Ok(true) => {
+                    report.registered += 1;
+                    progressed = true;
+                }
+                Ok(false) => {
+                    report.factories += 1;
+                    progressed = true;
+                }
+                Err(error) if error.contains("is not declared") => {
+                    deferred.push((declaration, error));
+                }
+                Err(error) => report.failures.push(error),
+            }
+        }
+        if deferred.is_empty() {
+            break;
+        }
+        if !progressed {
+            report
+                .failures
+                .extend(deferred.into_iter().map(|(_, error)| error));
+            break;
+        }
+        pending = deferred
+            .into_iter()
+            .map(|(declaration, _)| declaration)
+            .collect();
+    }
+    report
+}
+
+/// Owner shape of the conversation composer chain. Feature selectors narrow
+/// the type-erased pending interaction without coupling feature crates to one
+/// another; the composition assembly alone knows the concrete migration types.
+#[derive(Clone)]
+pub struct ComposerChainOwner {
+    pub pending_interaction: Rc<dyn Any>,
+}
+
+fn selected_pending<T: Any>(owner: &Rc<dyn Any>) -> Option<Rc<dyn Any>> {
+    if let Ok(pending) = owner.clone().downcast::<T>() {
+        return Some(pending);
+    }
+    let wrapper = owner.as_ref().downcast_ref::<ComposerChainOwner>()?;
+    wrapper
+        .pending_interaction
+        .clone()
+        .downcast::<T>()
+        .ok()
+        .map(|pending| pending as Rc<dyn Any>)
+}
+
+fn entry_options(
+    id: Option<&str>,
+    key: Option<&str>,
+    order: Option<i32>,
+    priority: Option<i32>,
+) -> EntryOptions {
+    EntryOptions {
+        key: key.map(str::to_owned),
+        id: id.map(str::to_owned),
+        order,
+        label: None,
+        priority,
+    }
+}
+
+/// Install exact interaction-feature slot declarations for approval, question,
+/// plan review, and message feedback. Concrete business objects and GPUI card
+/// implementations remain in their feature crates; this assembly performs the
+/// composition registrations and type-safe chain narrowing that connect them.
+pub fn install_interaction_feature_declarations(
+    context: &mut BrowserCompositionContext,
+) -> SlotInstallReport {
+    let mut report = SlotInstallReport::default();
+
+    // Approval: reusable card factory and priority-one pending-composer seat.
+    let mut approval_factory = FactoryOptions::new("conversation.approval.card");
+    approval_factory.scope = SlotScope::Session;
+    approval_factory.locale = Some("approval".into());
+    approval_factory.registrant = Some("@deepseek-ai/dsh-client-ui-approval".into());
+    approval_factory.children.insert(
+        "conversation.approval.detail".into(),
+        dsh_client_ui_slots::units::u143b::SlotSpec::new(SlotKind::Single, SlotScope::Session),
+    );
+    match context.register_factory(approval_factory, Rc::new("ApprovalCard")) {
+        Ok(_) => report.factories += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+    let mut approval_panel = RegistrationOptions::new("conversation.composer");
+    approval_panel.entry = entry_options(None, None, None, Some(1));
+    approval_panel.locale = Some("approval".into());
+    approval_panel.registrant = Some("@deepseek-ai/dsh-client-ui-approval".into());
+    approval_panel.select = Some(Rc::new(|owner| {
+        selected_pending::<dsh_client_ui_approval::units::u124a::PendingApproval>(owner)
+    }));
+    match context.register_slot(approval_panel, Rc::new("ApprovalPanel")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+
+    // Questions: lower-priority composer seat, plan-action child declaration,
+    // and late/answered question Chat node renderer.
+    let mut question_composer = RegistrationOptions::new("conversation.composer");
+    question_composer.locale = Some("question".into());
+    question_composer.registrant = Some("@deepseek-ai/dsh-client-ui-user-questions".into());
+    question_composer.select = Some(Rc::new(|owner| {
+        selected_pending::<dsh_client_ui_user_questions::units::u123c::PendingQuestion>(owner)
+    }));
+    question_composer = question_composer.child(
+        "conversation.plan-review.actions",
+        SlotKind::List,
+        SlotScope::Session,
+    );
+    match context.register_slot(question_composer, Rc::new("QuestionComposer")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+    let mut question_node = RegistrationOptions::new("conversation.chat.node");
+    question_node.entry = entry_options(None, Some("question-reply"), None, None);
+    question_node.locale = Some("question".into());
+    question_node.registrant = Some("@deepseek-ai/dsh-client-ui-user-questions".into());
+    match context.register_slot(question_node, Rc::new("QuestionReplyView")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+
+    // Plan: review-open action, keyed preview pane/title, and the input plan chip.
+    let preview_id = "@deepseek-ai/dsh-client-ui-plan";
+    let mut review_actions = RegistrationOptions::new("conversation.plan-review.actions");
+    review_actions.entry = entry_options(Some(preview_id), None, None, None);
+    review_actions.locale = Some("plan".into());
+    review_actions.registrant = Some(preview_id.into());
+    match context.register_slot(review_actions, Rc::new("PlanReviewOpen")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+    for (slot, component) in [
+        ("sidebar.right.pane.tab", "PlanPreview"),
+        ("sidebar.right.pane.tab.title", "PlanTitle"),
+    ] {
+        let mut options = RegistrationOptions::new(slot);
+        options.entry = entry_options(None, Some(preview_id), None, None);
+        options.locale = (slot == "sidebar.right.pane.tab").then(|| "plan".into());
+        options.registrant = Some(preview_id.into());
+        match context.register_slot(options, Rc::new(component)) {
             Ok(_) => report.registered += 1,
             Err(error) => report.failures.push(error.to_string()),
         }
     }
+    let mut plan_chip = RegistrationOptions::new("conversation.input.plan");
+    plan_chip.locale = Some("plan".into());
+    plan_chip.registrant = Some(preview_id.into());
+    match context.register_slot(plan_chip, Rc::new("PlanChip")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+
+    // Conversation queue dock: exact input-dock contribution identity/order.
+    let mut queue_dock = RegistrationOptions::new("conversation.input.dock");
+    queue_dock.entry = entry_options(Some("queue"), None, Some(20), None);
+    queue_dock.locale = Some("conversation".into());
+    queue_dock.registrant = Some("@deepseek-ai/dsh-client-ui-conversation".into());
+    match context.register_slot(queue_dock, Rc::new("QueueDock")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+
+    // Feedback: assistant action entry at order 10 and the session dialog overlay.
+    let mut feedback_actions = RegistrationOptions::new("conversation.chat.assistant-actions");
+    feedback_actions.entry = entry_options(Some("feedback"), None, Some(10), None);
+    feedback_actions.locale = Some("feedback".into());
+    feedback_actions.registrant = Some("@deepseek-ai/dsh-client-ui-message-feedback".into());
+    match context.register_slot(feedback_actions, Rc::new("MessageFeedbackActions")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+    let mut feedback_dialog = RegistrationOptions::new("conversation.input.overlay");
+    feedback_dialog.entry = entry_options(Some("feedback-dialog"), None, Some(2), None);
+    feedback_dialog.locale = Some("feedback".into());
+    feedback_dialog.registrant = Some("@deepseek-ai/dsh-client-ui-message-feedback".into());
+    match context.register_slot(feedback_dialog, Rc::new("FeedbackDialog")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+
     report
 }
 
@@ -845,6 +1070,14 @@ mod tests {
         let report = install_chat_shell_features(&mut context);
         assert!(report.registered > 0);
         assert_eq!(report.factories, 1);
+        let interactions = install_interaction_feature_declarations(&mut context);
+        assert!(interactions.registered >= 8);
+        assert_eq!(interactions.factories, 1);
+        assert!(
+            interactions.failures.is_empty(),
+            "{:?}",
+            interactions.failures
+        );
     }
 
     #[test]
