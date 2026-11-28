@@ -1165,6 +1165,8 @@ impl HarnessShell {
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
         let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
+        let mut terminal_sidebar = SidebarRightController::new("gpui-local");
+        terminal_sidebar.hide();
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -1211,7 +1213,7 @@ impl HarnessShell {
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
             terminal_focus: cx.focus_handle().tab_index(4).tab_stop(true),
-            terminal_sidebar: SidebarRightController::new("gpui-local"),
+            terminal_sidebar,
             terminals: None,
             terminal_views: HashMap::new(),
             terminal_presentations: HashMap::new(),
@@ -1236,7 +1238,7 @@ impl HarnessShell {
             workflow_panels: HashMap::new(),
             session_id: SessionId("local".to_owned()),
             pending_navigations: Rc::new(RefCell::new(Vec::new())),
-            files_open: true,
+            files_open: false,
             files_navigator,
             document_preview,
             open_target,
@@ -5429,8 +5431,8 @@ impl HarnessShell {
             .flex()
             .flex_col()
             .gap(px(cm::CARD_GAP))
-            .w_full()
-            .max_w(px(cm::card_max_width(column)))
+            .w(px(cm::card_max_width(column)))
+            .max_w(relative(1.0))
             .pt(px(cm::CARD_PADDING_TOP))
             .rounded(px(cm::CARD_RADIUS))
             .bg(p.specific_input_major)
@@ -5463,7 +5465,12 @@ impl HarnessShell {
                     ))
                     .child(send),
             );
-        div().flex().justify_center().w_full().child(card)
+        div()
+            .flex()
+            .justify_center()
+            .w(px(column))
+            .max_w(relative(1.0))
+            .child(card)
     }
 
     fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -5584,10 +5591,9 @@ impl HarnessShell {
                     div()
                         .flex()
                         .flex_col()
-                        .items_center()
                         .gap(px(conv::HERO_STACK_GAP))
-                        .w_full()
-                        .max_w(px(cm::card_max_width(column)))
+                        .w(px(cm::card_max_width(column)))
+                        .max_w(relative(1.0))
                         .child(
                             div()
                                 .flex()
