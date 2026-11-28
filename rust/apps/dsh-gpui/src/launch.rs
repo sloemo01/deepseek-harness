@@ -6,6 +6,7 @@
 //! only through its external loopback protocol.
 
 use dsh_host::{
+    desktop_runtime,
     instance::{self, Activation, Claim},
     supervisor::{BackendController, BackendState, HostLaunch, ProcessBackend},
 };
@@ -62,7 +63,7 @@ impl Launch {
             .build()
             .expect("desktop launch runtime");
         let (states, backend_states) = mpsc::unbounded_channel();
-        let backend = host_launch().map(|launch| {
+        let backend = host_launch(&instance_directory()).map(|launch| {
             BackendController::new(
                 move |generation, on_failure| {
                     ProcessBackend::new(launch.clone(), generation, on_failure)
@@ -132,18 +133,40 @@ impl Launch {
 
 /// `DSH_DESKTOP_HOST` names the Host executable; otherwise a sibling `dsh`
 /// binary is used. Without either the shell runs without a backend.
-fn host_launch() -> Option<HostLaunch> {
+fn host_launch(instance_dir: &std::path::Path) -> Option<HostLaunch> {
     let program = std::env::var_os("DSH_DESKTOP_HOST")
         .map(PathBuf::from)
         .or_else(|| {
             let sibling = std::env::current_exe().ok()?.with_file_name("dsh");
             sibling.is_file().then_some(sibling)
         })?;
+    let layout = desktop_runtime::layout(instance_dir);
+    if let Err(error) = desktop_runtime::ensure_project_profile(&layout.project_dir) {
+        tracing_error(&format!(
+            "desktop project profile initialization failed at {}: {error}",
+            layout.project_dir.display()
+        ));
+        return None;
+    }
+    let primary_runtime = std::env::var_os("DSH_PRIMARY_RUNTIME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| layout.runtime_dir.join("runtime/primary-runtime"));
     Some(HostLaunch {
         program,
-        args: vec!["desktop-host".into()],
-        env: Vec::new(),
-        cwd: None,
+        args: vec![
+            "desktop-host".into(),
+            layout.runtime_dir.clone().into_os_string(),
+            layout.project_dir.clone().into_os_string(),
+        ],
+        env: vec![
+            ("DSH_DESKTOP_RUNTIME_DIR".into(), layout.runtime_dir.into()),
+            (
+                "DSH_DESKTOP_PROJECT_DIR".into(),
+                layout.project_dir.clone().into(),
+            ),
+            ("DSH_PRIMARY_RUNTIME".into(), primary_runtime.into()),
+        ],
+        cwd: Some(layout.project_dir),
     })
 }
 

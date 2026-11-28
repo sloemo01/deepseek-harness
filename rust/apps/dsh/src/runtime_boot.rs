@@ -1,0 +1,398 @@
+//! Composition-root glue between the native Host process and the migrated
+//! Cordis profile boot stack.
+//!
+//! Oracle: `apps/cli/src/profile-boot.ts` and `apps/desktop-host/src/index.ts`.
+//! This module deliberately owns no plugin behavior. It resolves launch facts,
+//! composes the profile patch layers in oracle order, supplies launcher-owned
+//! services, activates the tree through the canonical loader, and keeps the
+//! booted runtime alive for exactly the Host lifetime.
+
+use dsh_boot_app_boot::units::u093a::{
+    self as app_boot, Booted, ComposeProfile, Composition, LaunchEnvironment, LegacyModule,
+    LegacyResolver, Platform, Registry, boot_with, compose_profile, environment,
+    load_overlay_patches, report_skipped_bundles, required_startup_entry_ids,
+};
+use dsh_boot_cmdline::units::u100a::{AppExit, AppReady, Launcher};
+use dsh_cordis::js_bridge::{NodeJsBridge, NodeJsBridgeConfig};
+use dsh_prelude::anyhow::{Context as _, Result, anyhow, ensure};
+use dsh_vendor_include::units::u102a as include;
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+use tokio::sync::watch;
+
+/// Root config content written before activation. The composed tree is patch
+/// layers over this intentionally empty root, as in `profile-boot.ts`.
+const PROFILE_ROOT_CONFIG: &str = "# dsh profile root — an empty entry list. The tree is composed as patches:\n# each bundle in package.json's dsh.profile.bundles, then cordis.patch.yml, then any\n# --patch overlays. Edit cordis.patch.yml, not this file.\n[]\n";
+
+/// Inputs every Host surface must freeze before profile evaluation.
+#[derive(Debug, Clone)]
+pub struct RuntimeBootOptions {
+    pub args: Vec<String>,
+    pub cwd: PathBuf,
+    pub home: PathBuf,
+    /// Directory containing the installation's `node_modules` (or itself in a
+    /// development checkout). Package resolution remains immutable for the run.
+    pub install_directory: PathBuf,
+    /// Explicit `--patch` overlays in argv order.
+    pub overlays: Vec<PathBuf>,
+    /// Required entry ids. `None` uses the app-boot startup policy.
+    pub required_entries: Option<Vec<String>>,
+    /// A profile directory supplied directly by the embedding application.
+    /// Desktop uses this for its project profile; CLI named profiles use `None`.
+    pub profile_directory: Option<PathBuf>,
+    pub profile_name: String,
+}
+
+pub struct RuntimeBoot {
+    pub booted: Booted,
+    pub warnings: Vec<String>,
+    ready: Arc<AppReady>,
+    exit_requests: watch::Receiver<Option<u8>>,
+}
+
+impl RuntimeBoot {
+    /// Launcher-owned readiness, committed only after the transport is bound.
+    pub fn mark_transport_ready(&self) {
+        self.ready.settle(true);
+    }
+
+    pub fn mark_transport_failed(&self) {
+        self.ready.settle(false);
+    }
+
+    /// Exit requested by a mounted application plugin, if any.
+    pub fn exit_requested(&self) -> Option<u8> {
+        *self.exit_requests.borrow()
+    }
+
+    pub async fn shutdown(self) {
+        self.booted.runtime.shutdown().await;
+    }
+}
+
+fn user_home() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("USERPROFILE").map(PathBuf::from))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+/// Resolve the Harness home with the same precedence as `resolveDshHome`:
+/// explicit value, inherited `DSH_HOME`, then `~/.dsh`.
+pub fn harness_home(explicit: Option<&str>) -> Result<PathBuf> {
+    let inherited = std::env::var("DSH_HOME").ok();
+    app_boot::resolve_home(explicit, inherited.as_deref(), &user_home()).map_err(Into::into)
+}
+
+/// Best-effort installation root discovery for source and packaged launches.
+/// Explicit environment wins; otherwise ancestors of the executable and cwd are
+/// inspected for the package runtime. The compile-time checkout is only a
+/// development fallback.
+pub fn discover_install_directory() -> PathBuf {
+    for name in ["DSH_RUNTIME_DIR", "DSH_INSTALL_DIR"] {
+        if let Some(path) = std::env::var_os(name).filter(|value| !value.is_empty()) {
+            return PathBuf::from(path);
+        }
+    }
+    let has_runtime = |anchor: &Path| {
+        anchor
+            .join("node_modules/@deepseek-ai/dsh/package.json")
+            .is_file()
+            || anchor.join("apps/cli/package.json").is_file()
+            || anchor.join("package.json").is_file()
+    };
+    for seed in [
+        std::env::current_exe()
+            .ok()
+            .and_then(|path| path.parent().map(Path::to_path_buf)),
+        std::env::current_dir().ok(),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        if let Some(found) = seed.ancestors().find(|ancestor| has_runtime(ancestor)) {
+            return found.to_path_buf();
+        }
+    }
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .unwrap_or_else(|| Path::new("."))
+        .to_path_buf()
+}
+
+/// The installation anchor is a package.json file. Packaged runtimes normally
+/// carry `node_modules/@deepseek-ai/dsh/package.json`; a source checkout uses
+/// `apps/cli/package.json` when present.
+pub fn install_anchor(install_directory: &Path) -> PathBuf {
+    let packaged = install_directory.join("node_modules/@deepseek-ai/dsh/package.json");
+    if packaged.is_file() {
+        return packaged;
+    }
+    let source = install_directory.join("apps/cli/package.json");
+    if source.is_file() {
+        return source;
+    }
+    install_directory.join("package.json")
+}
+
+fn valid_package_root(name: &str) -> Option<String> {
+    let valid_part = |part: &str| {
+        !part.is_empty()
+            && part != "."
+            && part != ".."
+            && part
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"-._~".contains(&byte))
+    };
+    if let Some(scoped) = name.strip_prefix('@') {
+        let mut parts = scoped.split('/');
+        let scope = parts.next()?;
+        let package = parts.next()?;
+        (valid_part(scope) && valid_part(package)).then(|| format!("@{scope}/{package}"))
+    } else {
+        let package = name.split('/').next()?;
+        valid_part(package).then(|| package.to_owned())
+    }
+}
+
+/// Filesystem-backed admission for legacy modules. Native factories always win;
+/// this resolver exists only so unmigrated product plugins fail or run at one
+/// explicit compatibility boundary instead of being silently skipped.
+struct RuntimeLegacyResolver {
+    install_directory: PathBuf,
+    profile_directory: PathBuf,
+}
+
+impl LegacyResolver for RuntimeLegacyResolver {
+    fn resolve(&self, _id: &str, name: &str) -> Result<Option<LegacyModule>> {
+        if name.starts_with("file://")
+            || name.starts_with("./")
+            || name.starts_with("../")
+            || Path::new(name).is_absolute()
+        {
+            return Ok(Some(LegacyModule {
+                specifier: name.to_owned(),
+                base_url: None,
+            }));
+        }
+        let Some(package_root) = valid_package_root(name) else {
+            return Ok(None);
+        };
+        let source_cli = self.install_directory.join("apps/cli");
+        for base in [
+            self.profile_directory.clone(),
+            self.install_directory.clone(),
+            source_cli,
+        ] {
+            if base
+                .join("node_modules")
+                .join(&package_root)
+                .join("package.json")
+                .is_file()
+            {
+                return Ok(Some(LegacyModule {
+                    specifier: name.to_owned(),
+                    base_url: Some(base.display().to_string()),
+                }));
+            }
+        }
+        if package_root.starts_with("@deepseek-ai/") {
+            return Err(anyhow!(
+                "cannot resolve product plugin package {package_root:?} from {} or {}",
+                self.install_directory.display(),
+                self.profile_directory.display()
+            ));
+        }
+        Ok(None)
+    }
+}
+
+fn compose_directory_profile(
+    dir: &Path,
+    install_anchor: &Path,
+    home: &Path,
+    overlays: &[PathBuf],
+    cwd: &Path,
+) -> Result<Composition> {
+    let profile = app_boot::profile::load_profile_directory("dsh", dir, install_anchor, true)
+        .map_err(|message| anyhow!(message))?;
+    report_skipped_bundles("dsh", &profile);
+    std::fs::write(profile.dir.join("cordis.yml"), PROFILE_ROOT_CONFIG)
+        .with_context(|| format!("write {}", profile.dir.join("cordis.yml").display()))?;
+
+    let mut labels = Vec::new();
+    let mut patches = Vec::new();
+    let mut push = |label: String, values: Vec<dsh_prelude::serde_json::Value>| {
+        labels.extend(std::iter::repeat_n(label, values.len()));
+        patches.extend(values);
+    };
+    for layer in &profile.layers {
+        push(layer.package_name.clone(), layer.patches.clone());
+    }
+    push(
+        profile.patch_path.display().to_string(),
+        profile.patches.clone(),
+    );
+    let home_patch = home.join(app_boot::PROFILE_PATCH_FILENAME);
+    if home_patch.try_exists()? {
+        push(
+            home_patch.display().to_string(),
+            load_overlay_patches("dsh", &home_patch).map_err(|message| anyhow!(message))?,
+        );
+    }
+    for overlay in overlays {
+        let path = cwd.join(overlay);
+        push(
+            path.display().to_string(),
+            include::read_patch(&path, false)?,
+        );
+    }
+    let mut warnings = Vec::new();
+    let tree = include::compose(Vec::new(), patches, |index, message| {
+        if let Some(label) = labels.get(index) {
+            warnings.push(format!("{label}: {message}"));
+        } else {
+            warnings.push(message);
+        }
+    })?;
+    Ok(Composition {
+        name: profile.name,
+        directory: profile.dir,
+        tree,
+        layers: Vec::new(),
+        warnings,
+        skipped_bundles: profile
+            .skipped_bundles
+            .into_iter()
+            .map(|skipped| app_boot::SkippedBundle {
+                package_name: skipped.package_name,
+                reason: skipped.reason,
+            })
+            .collect(),
+    })
+}
+
+fn compose(options: &RuntimeBootOptions) -> Result<Composition> {
+    if let Some(directory) = &options.profile_directory {
+        return compose_directory_profile(
+            directory,
+            &install_anchor(&options.install_directory),
+            &options.home,
+            &options.overlays,
+            &options.cwd,
+        );
+    }
+    let composition = compose_profile(ComposeProfile {
+        name: &options.profile_name,
+        home: &options.home,
+        install_directory: &options.install_directory,
+        cwd: &options.cwd,
+        overlays: &options.overlays,
+        default_only: false,
+        platform: Platform::current(),
+        admission: None,
+    })?;
+    std::fs::write(
+        composition.directory.join("cordis.yml"),
+        PROFILE_ROOT_CONFIG,
+    )
+    .with_context(|| {
+        format!(
+            "write {}",
+            composition.directory.join("cordis.yml").display()
+        )
+    })?;
+    for skipped in &composition.skipped_bundles {
+        eprintln!(
+            "dsh: skipping profile bundle {}: {}",
+            serde_json::to_string(&skipped.package_name).unwrap_or_default(),
+            skipped.reason
+        );
+    }
+    Ok(composition)
+}
+
+fn launch_environment(options: &RuntimeBootOptions) -> Result<(LaunchEnvironment, Vec<String>)> {
+    let mut warnings = Vec::new();
+    let environment = environment(&options.cwd, &options.home, std::env::vars(), |warning| {
+        warnings.push(warning)
+    })?;
+    Ok((environment, warnings))
+}
+
+fn bridge() -> Arc<NodeJsBridge> {
+    let mut config = NodeJsBridgeConfig::default();
+    if let Some(node) = std::env::var_os("DSH_NODE_EXECUTABLE").filter(|value| !value.is_empty()) {
+        config.node_bin = PathBuf::from(node);
+    }
+    Arc::new(NodeJsBridge::new(config))
+}
+
+/// Compose and activate one profile. Startup failure is loud and the partially
+/// mounted tree is unwound by the loader before this returns an error.
+pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
+    ensure!(
+        !options.profile_name.is_empty(),
+        "profile boot requires a profile name"
+    );
+    let composition = compose(&options)?;
+    let (environment, mut warnings) = launch_environment(&options)?;
+    warnings.extend(composition.warnings.iter().cloned());
+
+    let mut registry = Registry::default();
+    let profile_directory = composition.directory.clone();
+    registry.set_legacy_resolver(Arc::new(RuntimeLegacyResolver {
+        install_directory: options.install_directory.clone(),
+        profile_directory,
+    }));
+
+    let (exit_sender, exit_requests) = watch::channel(None::<u8>);
+    let exit = Arc::new(AppExit(Arc::new(move |code| {
+        exit_sender.send_replace(Some(code));
+    })));
+    let ready = Arc::new(AppReady::default());
+    let launcher = Launcher {
+        args: options.args.clone(),
+        exit,
+        ready: Some(ready.clone()),
+    };
+    let required = options.required_entries.unwrap_or_else(|| {
+        required_startup_entry_ids()
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
+    });
+    let booted = boot_with(
+        composition,
+        &registry,
+        bridge(),
+        &environment,
+        &options.cwd,
+        &options.home,
+        &required,
+        &[&launcher],
+    )
+    .await;
+    let booted = match booted {
+        Ok(booted) => booted,
+        Err(error) => {
+            ready.settle(false);
+            return Err(error);
+        }
+    };
+    warnings.extend(
+        booted
+            .warnings
+            .iter()
+            .map(|warning| format!("{}: {}", warning.id, warning.message)),
+    );
+    Ok(RuntimeBoot {
+        booted,
+        warnings,
+        ready,
+        exit_requests,
+    })
+}

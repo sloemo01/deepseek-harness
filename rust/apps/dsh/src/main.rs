@@ -1,6 +1,7 @@
 mod config;
 #[cfg(unix)]
 mod desktop;
+mod runtime_boot;
 
 use dsh_host::{
     HostState, serve_until,
@@ -18,10 +19,13 @@ async fn main() -> anyhow::Result<ExitCode> {
             return Ok(ExitCode::SUCCESS);
         }
         config::Command::Serve(options) => options,
-        config::Command::DesktopHost => {
+        config::Command::DesktopHost {
+            runtime_dir,
+            project_dir,
+        } => {
             init_tracing();
             #[cfg(unix)]
-            return desktop::run(Signals::install()?).await;
+            return desktop::run(Signals::install()?, runtime_dir, project_dir).await;
             #[cfg(not(unix))]
             anyhow::bail!("desktop-host is not supported on this platform");
         }

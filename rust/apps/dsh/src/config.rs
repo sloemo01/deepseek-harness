@@ -1,15 +1,18 @@
 use dsh_host::HostOptions;
-use std::net::IpAddr;
+use std::{net::IpAddr, path::PathBuf};
 
-pub const USAGE: &str =
-    "Usage: dsh [--profile] web [--host <ip>] [--port <port>] [--no-open]\n       dsh desktop-host";
+pub const USAGE: &str = "Usage: dsh [--profile] web [--host <ip>] [--port <port>] [--no-open]\n       dsh desktop-host [<runtime-dir> <project-dir>]";
 
 #[derive(Debug)]
 pub enum Command {
     Help,
     Serve(HostOptions),
-    /// Host child of the native desktop shell; arguments are fixed.
-    DesktopHost,
+    /// Host child of the native desktop shell. Packaged launches pass the
+    /// immutable runtime directory and the mutable project profile directory.
+    DesktopHost {
+        runtime_dir: Option<PathBuf>,
+        project_dir: Option<PathBuf>,
+    },
 }
 
 /// Resolve the Rust Host's supported listener options before acquiring resources.
@@ -20,8 +23,16 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> anyhow::Result<Command> 
     let mut args = args.into_iter().peekable();
     if args.peek().map(String::as_str) == Some("desktop-host") {
         args.next();
-        anyhow::ensure!(args.next().is_none(), "desktop-host takes no arguments");
-        return Ok(Command::DesktopHost);
+        let positional: Vec<String> = args.collect();
+        anyhow::ensure!(
+            positional.len() == 0 || positional.len() == 2,
+            "desktop-host takes either no arguments or <runtime-dir> <project-dir>"
+        );
+        let mut positional = positional.into_iter();
+        return Ok(Command::DesktopHost {
+            runtime_dir: positional.next().map(PathBuf::from),
+            project_dir: positional.next().map(PathBuf::from),
+        });
     }
     let mut profile = None;
     while let Some(arg) = args.next() {
@@ -110,8 +121,19 @@ mod tests {
         assert!(matches!(args(&["--help"]).unwrap(), Command::Help));
         assert!(matches!(
             args(&["desktop-host"]).unwrap(),
-            Command::DesktopHost
+            Command::DesktopHost {
+                runtime_dir: None,
+                project_dir: None
+            }
         ));
+        assert!(matches!(
+            args(&["desktop-host", "/runtime", "/project"]).unwrap(),
+            Command::DesktopHost {
+                runtime_dir: Some(_),
+                project_dir: Some(_)
+            }
+        ));
+        assert!(args(&["desktop-host", "/runtime"]).is_err());
         assert!(args(&["desktop-host", "--port", "1"]).is_err());
     }
 }
