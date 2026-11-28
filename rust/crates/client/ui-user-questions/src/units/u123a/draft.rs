@@ -68,12 +68,23 @@ pub fn parse_recommended_label(label: &str) -> (String, bool) {
 
 /// Implicit selection: every marked choice of a multi-select, or a marked first choice.
 pub fn recommended_options(q: &PendingQuestion) -> Vec<String> {
-    let candidates = if q.multi_select { &q.options[..] } else { &q.options[..q.options.len().min(1)] };
-    candidates.iter().filter(|l| parse_recommended_label(l).1).cloned().collect()
+    let candidates = if q.multi_select {
+        &q.options[..]
+    } else {
+        &q.options[..q.options.len().min(1)]
+    };
+    candidates
+        .iter()
+        .filter(|l| parse_recommended_label(l).1)
+        .cloned()
+        .collect()
 }
 
 /// Initial drafts: recorded review answers, else recommended options.
-pub fn initial_drafts(questions: &[PendingQuestion], review: Option<&[(String, Vec<String>, Option<String>)]>) -> Vec<DraftAnswer> {
+pub fn initial_drafts(
+    questions: &[PendingQuestion],
+    review: Option<&[(String, Vec<String>, Option<String>)]>,
+) -> Vec<DraftAnswer> {
     questions
         .iter()
         .map(|q| {
@@ -81,9 +92,20 @@ pub fn initial_drafts(questions: &[PendingQuestion], review: Option<&[(String, V
             match recorded {
                 Some((_, selected, custom)) => {
                     let custom = custom.clone().unwrap_or_default();
-                    DraftAnswer { skipped: selected.is_empty() && custom.is_empty(), selected: selected.clone(), custom }
+                    DraftAnswer {
+                        skipped: selected.is_empty() && custom.is_empty(),
+                        selected: selected.clone(),
+                        custom,
+                    }
                 }
-                None => DraftAnswer { selected: if review.is_none() { recommended_options(q) } else { vec![] }, ..Default::default() },
+                None => DraftAnswer {
+                    selected: if review.is_none() {
+                        recommended_options(q)
+                    } else {
+                        vec![]
+                    },
+                    ..Default::default()
+                },
             }
         })
         .collect()
@@ -132,10 +154,19 @@ mod tests {
 
     #[test]
     fn recommended_labels_and_defaults() {
-        assert_eq!(parse_recommended_label("Yes (Recommended)"), ("Yes".into(), true));
+        assert_eq!(
+            parse_recommended_label("Yes (Recommended)"),
+            ("Yes".into(), true)
+        );
         assert_eq!(parse_recommended_label("是（推荐）"), ("是".into(), true));
         assert_eq!(parse_recommended_label("No"), ("No".into(), false));
-        let q = PendingQuestion { id: "a".into(), question: "?".into(), header: None, options: vec!["x".into(), "y (recommended)".into()], multi_select: false };
+        let q = PendingQuestion {
+            id: "a".into(),
+            question: "?".into(),
+            header: None,
+            options: vec!["x".into(), "y (recommended)".into()],
+            multi_select: false,
+        };
         assert!(recommended_options(&q).is_empty());
         let mut d = initial_drafts(&[q], None).remove(0);
         toggle_option(&mut d, "x", false);
@@ -145,7 +176,14 @@ mod tests {
     #[test]
     fn store_validates_batch_shape() {
         let mut s = DraftStore::default();
-        s.replace("k", DraftProgress { index: 1, drafts: vec![DraftAnswer::default(); 2], wait: Some(Wait::Editing) });
+        s.replace(
+            "k",
+            DraftProgress {
+                index: 1,
+                drafts: vec![DraftAnswer::default(); 2],
+                wait: Some(Wait::Editing),
+            },
+        );
         assert!(s.valid("k", 2).is_some());
         assert!(s.valid("k", 3).is_none());
         let json = dsh_ui_prelude::serde_json::to_string(&s).unwrap();

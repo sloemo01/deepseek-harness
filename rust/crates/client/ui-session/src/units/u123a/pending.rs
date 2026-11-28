@@ -39,27 +39,49 @@ pub struct PendingDomain<D> {
 
 impl<D> PendingDomain<D> {
     pub fn new(precedence: fn(&PendingInteraction) -> i32) -> Self {
-        Self { precedence, values: BTreeMap::new(), next: 0, revision: 0 }
+        Self {
+            precedence,
+            values: BTreeMap::new(),
+            next: 0,
+            revision: 0,
+        }
     }
 
     pub fn revision(&self) -> u64 {
         self.revision
     }
 
-    pub fn publish(&mut self, interaction: PendingInteraction, delegate: D) -> Result<Publication, DuplicateKey> {
+    pub fn publish(
+        &mut self,
+        interaction: PendingInteraction,
+        delegate: D,
+    ) -> Result<Publication, DuplicateKey> {
         if self.values.contains_key(&interaction.key) {
             return Err(DuplicateKey(interaction.key));
         }
         self.next += 1;
         let id = self.next;
-        self.values.insert(interaction.key.clone(), Entry { id, order: id, interaction, delegate });
+        self.values.insert(
+            interaction.key.clone(),
+            Entry {
+                id,
+                order: id,
+                interaction,
+                delegate,
+            },
+        );
         self.revision += 1;
         Ok(Publication(id))
     }
 
     /// Remove a publication; repeated or stale retractions are no-ops.
     pub fn retract(&mut self, p: Publication) -> bool {
-        let Some(key) = self.values.iter().find(|(_, e)| e.id == p.0).map(|(k, _)| k.clone()) else {
+        let Some(key) = self
+            .values
+            .iter()
+            .find(|(_, e)| e.id == p.0)
+            .map(|(k, _)| k.clone())
+        else {
             return false;
         };
         self.values.remove(&key);
@@ -69,7 +91,11 @@ impl<D> PendingDomain<D> {
 
     /// Interactions for `session` in precedence then publication order.
     pub fn for_session(&self, session: &str) -> Vec<&PendingInteraction> {
-        let mut v: Vec<&Entry<D>> = self.values.values().filter(|e| e.interaction.session_id == session).collect();
+        let mut v: Vec<&Entry<D>> = self
+            .values
+            .values()
+            .filter(|e| e.interaction.session_id == session)
+            .collect();
         v.sort_by_key(|e| ((self.precedence)(&e.interaction), e.order));
         v.into_iter().map(|e| &e.interaction).collect()
     }
@@ -95,7 +121,12 @@ mod tests {
     use super::*;
 
     fn i(key: &str, kind: &str) -> PendingInteraction {
-        PendingInteraction { key: key.into(), kind: kind.into(), session_id: "s".into(), call_id: None }
+        PendingInteraction {
+            key: key.into(),
+            kind: kind.into(),
+            session_id: "s".into(),
+            call_id: None,
+        }
     }
 
     #[test]
@@ -103,7 +134,10 @@ mod tests {
         let mut d = PendingDomain::new(|p| if p.kind == "approval" { 0 } else { 1 });
         let a = d.publish(i("q", "question"), 1).unwrap();
         d.publish(i("a", "approval"), 2).unwrap();
-        assert_eq!(d.publish(i("a", "approval"), 3), Err(DuplicateKey("a".into())));
+        assert_eq!(
+            d.publish(i("a", "approval"), 3),
+            Err(DuplicateKey("a".into()))
+        );
         assert_eq!(d.current("s").unwrap().key, "a");
         assert!(d.retract(a));
         assert!(!d.retract(a));

@@ -24,14 +24,21 @@ pub enum AssistantBlock {
     Text(String),
     Reasoning(String),
     Image(Value),
-    ToolCall { call_id: String, name: String, args_raw: String },
+    ToolCall {
+        call_id: String,
+        name: String,
+        args_raw: String,
+    },
     Other(Value),
 }
 
 impl AssistantBlock {
     /// Classify one wire content block (`{ type: 'text' | 'thinking' | 'image' | 'tool-call', ... }`).
     pub fn from_wire(block: &Value) -> Self {
-        let kind = block.get("type").and_then(Value::as_str).unwrap_or_default();
+        let kind = block
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         let text = |key: &str| {
             block
                 .get(key)
@@ -56,7 +63,11 @@ impl AssistantBlock {
                 name: text("name"),
                 args_raw: block
                     .get("arguments")
-                    .map(|a| a.as_str().map(str::to_string).unwrap_or_else(|| a.to_string()))
+                    .map(|a| {
+                        a.as_str()
+                            .map(str::to_string)
+                            .unwrap_or_else(|| a.to_string())
+                    })
                     .unwrap_or_default(),
             },
             _ => Self::Other(block.clone()),
@@ -231,7 +242,13 @@ pub fn partial_json_object(text: &str) -> Option<Value> {
 /// Finalized conversation node union; `seq` orders the flow.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ConversationNode {
-    User { message_id: Option<String>, seq: u64, time: i64, content: Vec<Value>, source: Value },
+    User {
+        message_id: Option<String>,
+        seq: u64,
+        time: i64,
+        content: Vec<Value>,
+        source: Value,
+    },
     Assistant {
         seq: u64,
         message_id: Option<String>,
@@ -244,15 +261,65 @@ pub enum ConversationNode {
         timing: Option<AssistantTiming>,
         interrupted: bool,
     },
-    Steering { message_id: String, seq: u64, time: i64, content: Vec<Value>, source: Value },
-    Context { seq: u64, time: i64, content: Vec<Value>, source: Value, producer: Option<String> },
-    ModelRetry { seq: u64, time: i64, data: Value, retry_state: RetryState },
-    TurnError { seq: u64, time: i64, turn: u64, step: u64, message: String, code: Option<String> },
-    TurnMaxTokens { seq: u64, time: i64, turn: u64, step: u64 },
-    Tool { seq: u64, block: ToolCallBlock },
-    Command { seq: u64, time: i64, command_id: String, name: Option<String>, args: Option<String>, outcome: Option<CommandOutcome> },
-    Compaction { seq: u64, time: i64, summary_event_seq: Option<u64>, shadowed_item_count: Option<u64>, shadowed_token_count: Option<u64> },
-    Unknown { seq: u64, time: i64, kind: String, data: Value },
+    Steering {
+        message_id: String,
+        seq: u64,
+        time: i64,
+        content: Vec<Value>,
+        source: Value,
+    },
+    Context {
+        seq: u64,
+        time: i64,
+        content: Vec<Value>,
+        source: Value,
+        producer: Option<String>,
+    },
+    ModelRetry {
+        seq: u64,
+        time: i64,
+        data: Value,
+        retry_state: RetryState,
+    },
+    TurnError {
+        seq: u64,
+        time: i64,
+        turn: u64,
+        step: u64,
+        message: String,
+        code: Option<String>,
+    },
+    TurnMaxTokens {
+        seq: u64,
+        time: i64,
+        turn: u64,
+        step: u64,
+    },
+    Tool {
+        seq: u64,
+        block: ToolCallBlock,
+    },
+    Command {
+        seq: u64,
+        time: i64,
+        command_id: String,
+        name: Option<String>,
+        args: Option<String>,
+        outcome: Option<CommandOutcome>,
+    },
+    Compaction {
+        seq: u64,
+        time: i64,
+        summary_event_seq: Option<u64>,
+        shadowed_item_count: Option<u64>,
+        shadowed_token_count: Option<u64>,
+    },
+    Unknown {
+        seq: u64,
+        time: i64,
+        kind: String,
+        data: Value,
+    },
 }
 
 impl ConversationNode {
@@ -293,7 +360,11 @@ pub struct TodoItem {
 pub fn content_text(content: &[Value]) -> String {
     content
         .iter()
-        .filter_map(|b| (b.get("type").and_then(Value::as_str) == Some("text")).then(|| b.get("text")?.as_str()).flatten())
+        .filter_map(|b| {
+            (b.get("type").and_then(Value::as_str) == Some("text"))
+                .then(|| b.get("text")?.as_str())
+                .flatten()
+        })
         .collect::<Vec<_>>()
         .join("\n\n")
 }
@@ -314,7 +385,15 @@ mod tests {
 
     #[test]
     fn classifies_wire_blocks() {
-        assert_eq!(AssistantBlock::from_wire(&json!({"type":"text","text":"hi"})), AssistantBlock::Text("hi".into()));
-        assert!(matches!(AssistantBlock::from_wire(&json!({"type":"tool-call","id":"c1","name":"bash","arguments":"{}"})), AssistantBlock::ToolCall { .. }));
+        assert_eq!(
+            AssistantBlock::from_wire(&json!({"type":"text","text":"hi"})),
+            AssistantBlock::Text("hi".into())
+        );
+        assert!(matches!(
+            AssistantBlock::from_wire(
+                &json!({"type":"tool-call","id":"c1","name":"bash","arguments":"{}"})
+            ),
+            AssistantBlock::ToolCall { .. }
+        ));
     }
 }

@@ -54,7 +54,10 @@ fn s(v: &Value, k: &str) -> Option<String> {
     v.get(k).and_then(Value::as_str).map(str::to_string)
 }
 fn arr(v: &Value, k: &str) -> Vec<Value> {
-    v.get(k).and_then(Value::as_array).cloned().unwrap_or_default()
+    v.get(k)
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
 }
 
 impl ConversationAssembler {
@@ -128,7 +131,11 @@ impl ConversationAssembler {
             "step/start" => {
                 self.step_start = Some(e.time);
                 self.first_token = None;
-                self.streaming = Some(PartialAssistant { turn: u(d, "turn"), step: u(d, "step"), blocks: vec![] });
+                self.streaming = Some(PartialAssistant {
+                    turn: u(d, "turn"),
+                    step: u(d, "step"),
+                    blocks: vec![],
+                });
                 true
             }
             "assistant/live-chunk" | "assistant/live" => self.live_chunk(e),
@@ -138,31 +145,62 @@ impl ConversationAssembler {
                 let kind = source.get("kind").and_then(Value::as_str).unwrap_or("user");
                 let id = d.get("id").map(json_id);
                 let node = match kind {
-                    "steering" | "steer" => ConversationNode::Steering { message_id: id.clone().unwrap_or_default(), seq: e.seq, time: e.time, content, source },
-                    "context" => ConversationNode::Context { seq: e.seq, time: e.time, producer: s(&source, "producer"), content, source },
-                    _ => ConversationNode::User { message_id: id.clone(), seq: e.seq, time: e.time, content, source },
+                    "steering" | "steer" => ConversationNode::Steering {
+                        message_id: id.clone().unwrap_or_default(),
+                        seq: e.seq,
+                        time: e.time,
+                        content,
+                        source,
+                    },
+                    "context" => ConversationNode::Context {
+                        seq: e.seq,
+                        time: e.time,
+                        producer: s(&source, "producer"),
+                        content,
+                        source,
+                    },
+                    _ => ConversationNode::User {
+                        message_id: id.clone(),
+                        seq: e.seq,
+                        time: e.time,
+                        content,
+                        source,
+                    },
                 };
                 self.push(id.map(|i| ("message", i)), node);
                 true
             }
             "assistant/message" => {
                 let msg = d.get("message").cloned().unwrap_or(Value::Null);
-                let blocks: Vec<AssistantBlock> = arr(&msg, "content").iter().map(AssistantBlock::from_wire).collect();
+                let blocks: Vec<AssistantBlock> = arr(&msg, "content")
+                    .iter()
+                    .map(AssistantBlock::from_wire)
+                    .collect();
                 let id = msg.get("id").map(json_id);
                 self.streaming = None;
-                let timing = Some(AssistantTiming { step_start_time: self.step_start, first_token_time: self.first_token, completed_time: e.time });
-                self.push(id.clone().map(|i| ("assistant", i)), ConversationNode::Assistant {
-                    seq: e.seq,
-                    message_id: id,
-                    time: e.time,
-                    turn: u(d, "turn"),
-                    step: u(d, "step"),
-                    blocks,
-                    usage: d.get("usage").cloned(),
-                    request_config: None,
-                    timing,
-                    interrupted: d.get("interrupted").and_then(Value::as_bool).unwrap_or(false),
+                let timing = Some(AssistantTiming {
+                    step_start_time: self.step_start,
+                    first_token_time: self.first_token,
+                    completed_time: e.time,
                 });
+                self.push(
+                    id.clone().map(|i| ("assistant", i)),
+                    ConversationNode::Assistant {
+                        seq: e.seq,
+                        message_id: id,
+                        time: e.time,
+                        turn: u(d, "turn"),
+                        step: u(d, "step"),
+                        blocks,
+                        usage: d.get("usage").cloned(),
+                        request_config: None,
+                        timing,
+                        interrupted: d
+                            .get("interrupted")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                    },
+                );
                 true
             }
             "tool/call" => {
@@ -209,76 +247,137 @@ impl ConversationAssembler {
                     block.phase = ToolPhase::Settled(result);
                 } else {
                     // Result without a visible call (window starts mid-call).
-                    self.upsert_tool(e.seq, ToolCallBlock {
-                        call_id,
-                        parent_call_id: None,
-                        name: s(&msg, "toolName").unwrap_or_default(),
-                        turn: u(d, "turn"),
-                        step: u(d, "step"),
-                        time: e.time,
-                        args_raw: String::new(),
-                        phase: ToolPhase::Settled(result),
-                        sub_calls: vec![],
-                    });
+                    self.upsert_tool(
+                        e.seq,
+                        ToolCallBlock {
+                            call_id,
+                            parent_call_id: None,
+                            name: s(&msg, "toolName").unwrap_or_default(),
+                            turn: u(d, "turn"),
+                            step: u(d, "step"),
+                            time: e.time,
+                            args_raw: String::new(),
+                            phase: ToolPhase::Settled(result),
+                            sub_calls: vec![],
+                        },
+                    );
                 }
                 true
             }
             "turn/error" | "llm/error" => {
                 self.streaming = None;
                 let err = d.get("error").unwrap_or(d);
-                self.push(None, ConversationNode::TurnError {
-                    seq: e.seq,
-                    time: e.time,
-                    turn: u(d, "turn"),
-                    step: u(d, "step"),
-                    message: s(err, "message").or_else(|| s(err, "reason")).unwrap_or_default(),
-                    code: s(err, "code"),
-                });
+                self.push(
+                    None,
+                    ConversationNode::TurnError {
+                        seq: e.seq,
+                        time: e.time,
+                        turn: u(d, "turn"),
+                        step: u(d, "step"),
+                        message: s(err, "message")
+                            .or_else(|| s(err, "reason"))
+                            .unwrap_or_default(),
+                        code: s(err, "code"),
+                    },
+                );
                 true
             }
             "turn/max-tokens" | "llm/max-tokens" => {
-                self.push(None, ConversationNode::TurnMaxTokens { seq: e.seq, time: e.time, turn: u(d, "turn"), step: u(d, "step") });
+                self.push(
+                    None,
+                    ConversationNode::TurnMaxTokens {
+                        seq: e.seq,
+                        time: e.time,
+                        turn: u(d, "turn"),
+                        step: u(d, "step"),
+                    },
+                );
                 true
             }
             "llm/retry" | "llm/retry-started" | "llm/retry-cancelled" => {
-                let id = d.get("retryId").or_else(|| d.get("attempt")).map(json_id).unwrap_or_else(|| e.seq.to_string());
+                let id = d
+                    .get("retryId")
+                    .or_else(|| d.get("attempt"))
+                    .map(json_id)
+                    .unwrap_or_else(|| e.seq.to_string());
                 let state = match e.kind.as_str() {
                     "llm/retry" => RetryState::Scheduled,
                     "llm/retry-started" => RetryState::Started,
                     _ => RetryState::Cancelled,
                 };
-                let (seq, time, data) = match self.contexts.get(&("retry", id.clone())).map(|&i| &self.nodes[i]) {
-                    Some(ConversationNode::ModelRetry { seq, time, data, .. }) => (*seq, *time, data.clone()),
+                let (seq, time, data) = match self
+                    .contexts
+                    .get(&("retry", id.clone()))
+                    .map(|&i| &self.nodes[i])
+                {
+                    Some(ConversationNode::ModelRetry {
+                        seq, time, data, ..
+                    }) => (*seq, *time, data.clone()),
                     _ => (e.seq, e.time, d.clone()),
                 };
-                self.push(Some(("retry", id)), ConversationNode::ModelRetry { seq, time, data, retry_state: state });
+                self.push(
+                    Some(("retry", id)),
+                    ConversationNode::ModelRetry {
+                        seq,
+                        time,
+                        data,
+                        retry_state: state,
+                    },
+                );
                 true
             }
             "command/run" => {
                 let id = d.get("commandId").map(json_id).unwrap_or_default();
-                self.push(Some(("command", id.clone())), ConversationNode::Command { seq: e.seq, time: e.time, command_id: id, name: s(d, "name"), args: s(d, "args"), outcome: None });
+                self.push(
+                    Some(("command", id.clone())),
+                    ConversationNode::Command {
+                        seq: e.seq,
+                        time: e.time,
+                        command_id: id,
+                        name: s(d, "name"),
+                        args: s(d, "args"),
+                        outcome: None,
+                    },
+                );
                 true
             }
             "command/done" => {
                 let id = d.get("commandId").map(json_id).unwrap_or_default();
-                let outcome = CommandOutcome { success: s(d, "kind").as_deref() == Some("success"), text: s(d, "text"), source_event_seq: d.get("sourceEventSeq").and_then(Value::as_u64) };
+                let outcome = CommandOutcome {
+                    success: s(d, "kind").as_deref() == Some("success"),
+                    text: s(d, "text"),
+                    source_event_seq: d.get("sourceEventSeq").and_then(Value::as_u64),
+                };
                 if let Some(&i) = self.contexts.get(&("command", id.clone())) {
                     if let ConversationNode::Command { outcome: o, .. } = &mut self.nodes[i] {
                         *o = Some(outcome);
                     }
                 } else {
-                    self.push(Some(("command", id.clone())), ConversationNode::Command { seq: e.seq, time: e.time, command_id: id, name: None, args: None, outcome: Some(outcome) });
+                    self.push(
+                        Some(("command", id.clone())),
+                        ConversationNode::Command {
+                            seq: e.seq,
+                            time: e.time,
+                            command_id: id,
+                            name: None,
+                            args: None,
+                            outcome: Some(outcome),
+                        },
+                    );
                 }
                 true
             }
             "compaction/summary" => {
-                self.push(Some(("compaction", s(d, "compactionId").unwrap_or_default())), ConversationNode::Compaction {
-                    seq: e.seq,
-                    time: e.time,
-                    summary_event_seq: Some(e.seq),
-                    shadowed_item_count: d.get("shadowedItemCount").and_then(Value::as_u64),
-                    shadowed_token_count: d.get("shadowedTokenCount").and_then(Value::as_u64),
-                });
+                self.push(
+                    Some(("compaction", s(d, "compactionId").unwrap_or_default())),
+                    ConversationNode::Compaction {
+                        seq: e.seq,
+                        time: e.time,
+                        summary_event_seq: Some(e.seq),
+                        shadowed_item_count: d.get("shadowedItemCount").and_then(Value::as_u64),
+                        shadowed_token_count: d.get("shadowedTokenCount").and_then(Value::as_u64),
+                    },
+                );
                 true
             }
             // Log-only lifecycle families with no transcript presentation.
@@ -291,7 +390,15 @@ impl ConversationAssembler {
                 false
             }
             _ => {
-                self.push(None, ConversationNode::Unknown { seq: e.seq, time: e.time, kind: e.kind.clone(), data: d.clone() });
+                self.push(
+                    None,
+                    ConversationNode::Unknown {
+                        seq: e.seq,
+                        time: e.time,
+                        kind: e.kind.clone(),
+                        data: d.clone(),
+                    },
+                );
                 true
             }
         }
@@ -300,13 +407,26 @@ impl ConversationAssembler {
     fn live_chunk(&mut self, e: &Event) -> bool {
         let chunk = e.data.get("chunk").unwrap_or(&e.data);
         let p = self.streaming.get_or_insert_with(PartialAssistant::default);
-        let kind = chunk.get("type").and_then(Value::as_str).unwrap_or_default();
+        let kind = chunk
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         let index = chunk.get("index").and_then(Value::as_u64).unwrap_or(0) as usize;
-        let text = chunk.get("text").and_then(Value::as_str).unwrap_or_default();
-        if self.first_token.is_none() && matches!(kind, "text-delta" | "reasoning-delta" | "tool-call-delta") {
+        let text = chunk
+            .get("text")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if self.first_token.is_none()
+            && matches!(kind, "text-delta" | "reasoning-delta" | "tool-call-delta")
+        {
             self.first_token = Some(e.time);
         }
-        while p.blocks.len() <= index && matches!(kind, "text-delta" | "reasoning-delta" | "tool-call-delta" | "block-end") {
+        while p.blocks.len() <= index
+            && matches!(
+                kind,
+                "text-delta" | "reasoning-delta" | "tool-call-delta" | "block-end"
+            )
+        {
             p.blocks.push(AssistantBlock::Text(String::new()));
         }
         match kind {
@@ -320,16 +440,27 @@ impl ConversationAssembler {
             },
             "tool-call-delta" => {
                 let id = chunk.get("id").map(json_id).unwrap_or_default();
-                let delta = chunk.get("argumentsDelta").and_then(Value::as_str).unwrap_or_default();
+                let delta = chunk
+                    .get("argumentsDelta")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
                 let name = s(chunk, "name");
                 match &mut p.blocks[index] {
-                    AssistantBlock::ToolCall { args_raw, name: n, .. } => {
+                    AssistantBlock::ToolCall {
+                        args_raw, name: n, ..
+                    } => {
                         args_raw.push_str(delta);
                         if let Some(name) = name {
                             *n = name;
                         }
                     }
-                    other => *other = AssistantBlock::ToolCall { call_id: id, name: name.unwrap_or_default(), args_raw: delta.into() },
+                    other => {
+                        *other = AssistantBlock::ToolCall {
+                            call_id: id,
+                            name: name.unwrap_or_default(),
+                            args_raw: delta.into(),
+                        }
+                    }
                 }
             }
             "block-end" => {
@@ -346,9 +477,13 @@ impl ConversationAssembler {
     fn upsert_tool(&mut self, seq: u64, block: ToolCallBlock) {
         if let Some(parent) = block.parent_call_id.clone() {
             if let Some(p) = self.find_tool_mut(&parent) {
-                if let Some(existing) = p.sub_calls.iter_mut().find(|c| c.call_id == block.call_id) {
+                if let Some(existing) = p.sub_calls.iter_mut().find(|c| c.call_id == block.call_id)
+                {
                     let subs = std::mem::take(&mut existing.sub_calls);
-                    *existing = ToolCallBlock { sub_calls: subs, ..block };
+                    *existing = ToolCallBlock {
+                        sub_calls: subs,
+                        ..block
+                    };
                 } else {
                     p.sub_calls.push(block);
                 }
@@ -357,9 +492,15 @@ impl ConversationAssembler {
         }
         let key = ("tool", block.call_id.clone());
         if let Some(&i) = self.contexts.get(&key) {
-            if let ConversationNode::Tool { block: existing, .. } = &mut self.nodes[i] {
+            if let ConversationNode::Tool {
+                block: existing, ..
+            } = &mut self.nodes[i]
+            {
                 let subs = std::mem::take(&mut existing.sub_calls);
-                *existing = ToolCallBlock { sub_calls: subs, ..block };
+                *existing = ToolCallBlock {
+                    sub_calls: subs,
+                    ..block
+                };
             }
             return;
         }
@@ -373,7 +514,9 @@ impl ConversationAssembler {
         }
         let root = chain.pop().unwrap();
         let &i = self.contexts.get(&("tool", root))?;
-        let ConversationNode::Tool { block, .. } = &mut self.nodes[i] else { return None };
+        let ConversationNode::Tool { block, .. } = &mut self.nodes[i] else {
+            return None;
+        };
         let mut cur = block;
         while let Some(id) = chain.pop() {
             cur = cur.sub_calls.iter_mut().find(|c| c.call_id == id)?;
@@ -390,7 +533,11 @@ impl ConversationAssembler {
                     time: e.time,
                     content: vec![],
                     is_error: true,
-                    error: Some(ToolFailure { name: "AbortError".into(), code: "INTERRUPTED".into(), reason: None }),
+                    error: Some(ToolFailure {
+                        name: "AbortError".into(),
+                        code: "INTERRUPTED".into(),
+                        reason: None,
+                    }),
                     meta: None,
                 });
             }
@@ -410,27 +557,56 @@ mod tests {
     use dsh_ui_prelude::serde_json::json;
 
     fn ev(seq: u64, kind: &str, data: Value) -> Event {
-        Event { kind: kind.into(), seq, time: seq as i64 * 10, data }
+        Event {
+            kind: kind.into(),
+            seq,
+            time: seq as i64 * 10,
+            data,
+        }
     }
 
     #[test]
     fn folds_a_turn_with_nested_tool_calls() {
         let a = ConversationAssembler::load([
             ev(1, "turn/start", json!({"turn":1})),
-            ev(2, "user/message", json!({"id":"m1","content":[{"type":"text","text":"hi"}],"source":{"kind":"user"}})),
+            ev(
+                2,
+                "user/message",
+                json!({"id":"m1","content":[{"type":"text","text":"hi"}],"source":{"kind":"user"}}),
+            ),
             ev(3, "step/start", json!({"turn":1,"step":1})),
-            ev(4, "assistant/message", json!({"turn":1,"step":1,"message":{"id":"a1","content":[{"type":"text","text":"ok"}]}})),
-            ev(5, "tool/call", json!({"turn":1,"step":1,"callId":"c1","name":"run_code","arguments":"{}"})),
-            ev(6, "tool/call", json!({"turn":1,"step":1,"callId":"c2","parentCallId":"c1","name":"bash","arguments":"{\"command\":\"ls\"}"})),
-            ev(7, "tool/result", json!({"turn":1,"step":1,"message":{"source":{"callId":"c2"},"content":[],"isError":false}})),
+            ev(
+                4,
+                "assistant/message",
+                json!({"turn":1,"step":1,"message":{"id":"a1","content":[{"type":"text","text":"ok"}]}}),
+            ),
+            ev(
+                5,
+                "tool/call",
+                json!({"turn":1,"step":1,"callId":"c1","name":"run_code","arguments":"{}"}),
+            ),
+            ev(
+                6,
+                "tool/call",
+                json!({"turn":1,"step":1,"callId":"c2","parentCallId":"c1","name":"bash","arguments":"{\"command\":\"ls\"}"}),
+            ),
+            ev(
+                7,
+                "tool/result",
+                json!({"turn":1,"step":1,"message":{"source":{"callId":"c2"},"content":[],"isError":false}}),
+            ),
             ev(8, "turn/end", json!({"turn":1,"reason":"completed"})),
         ]);
         let nodes = a.nodes();
         assert_eq!(nodes.len(), 3);
-        let ConversationNode::Tool { block, .. } = &nodes[2] else { panic!() };
+        let ConversationNode::Tool { block, .. } = &nodes[2] else {
+            panic!()
+        };
         assert_eq!(block.sub_calls.len(), 1);
         assert!(!block.sub_calls[0].is_running());
-        assert!(matches!(&block.phase, ToolPhase::Settled(r) if r.error.as_ref().unwrap().code == "INTERRUPTED"));
+        assert!(
+            matches!(&block.phase, ToolPhase::Settled(r) if r.error.as_ref().unwrap().code == "INTERRUPTED")
+        );
         assert!(!a.snapshot().running);
     }
 
@@ -438,9 +614,20 @@ mod tests {
     fn streams_live_chunks_and_drops_duplicates() {
         let mut a = ConversationAssembler::new();
         a.apply(&ev(1, "step/start", json!({"turn":1,"step":1})));
-        a.apply(&ev(1, "assistant/live-chunk", json!({"chunk":{"type":"text-delta","index":0,"text":"he"}})));
-        a.apply(&ev(1, "assistant/live-chunk", json!({"chunk":{"type":"text-delta","index":0,"text":"llo"}})));
-        assert_eq!(a.snapshot().streaming.unwrap().blocks[0], AssistantBlock::Text("hello".into()));
+        a.apply(&ev(
+            1,
+            "assistant/live-chunk",
+            json!({"chunk":{"type":"text-delta","index":0,"text":"he"}}),
+        ));
+        a.apply(&ev(
+            1,
+            "assistant/live-chunk",
+            json!({"chunk":{"type":"text-delta","index":0,"text":"llo"}}),
+        ));
+        assert_eq!(
+            a.snapshot().streaming.unwrap().blocks[0],
+            AssistantBlock::Text("hello".into())
+        );
         assert!(!a.apply(&ev(1, "turn/start", json!({}))));
     }
 }

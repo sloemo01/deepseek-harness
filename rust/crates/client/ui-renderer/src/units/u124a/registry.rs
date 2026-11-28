@@ -13,9 +13,13 @@ pub enum SlotError {
     DuplicateChild { slot: String, owner: String },
     #[error("'{entry}' renders slot '{slot}' it did not declare")]
     Undeclared { entry: String, slot: String },
-    #[error("'root' has no registration — a layout entry must register into 'root' before the shell renders it")]
+    #[error(
+        "'root' has no registration — a layout entry must register into 'root' before the shell renders it"
+    )]
     NoRoot,
-    #[error("ctx-level renderSlot only renders 'root' (got \"{0}\"); child slots render through the component props face")]
+    #[error(
+        "ctx-level renderSlot only renders 'root' (got \"{0}\"); child slots render through the component props face"
+    )]
     NotRoot(String),
     #[error("slot scope '{0}' already has an adapter")]
     DuplicateScope(String),
@@ -44,10 +48,18 @@ impl SlotRegistry {
     }
 
     /// Register `entry` into `slot`, declaring the child slots it renders.
-    pub fn register(&mut self, slot: &str, entry: &str, children: &[&str]) -> Result<u64, SlotError> {
+    pub fn register(
+        &mut self,
+        slot: &str,
+        entry: &str,
+        children: &[&str],
+    ) -> Result<u64, SlotError> {
         for c in children {
             if let Some(owner) = self.owners.get(*c) {
-                return Err(SlotError::DuplicateChild { slot: c.to_string(), owner: self.registrations[owner].entry.clone() });
+                return Err(SlotError::DuplicateChild {
+                    slot: c.to_string(),
+                    owner: self.registrations[owner].entry.clone(),
+                });
             }
         }
         self.next += 1;
@@ -55,14 +67,24 @@ impl SlotRegistry {
         for c in children {
             self.owners.insert(c.to_string(), id);
         }
-        self.registrations.insert(id, Registration { id, slot: slot.into(), entry: entry.into(), children: children.iter().map(|c| c.to_string()).collect() });
+        self.registrations.insert(
+            id,
+            Registration {
+                id,
+                slot: slot.into(),
+                entry: entry.into(),
+                children: children.iter().map(|c| c.to_string()).collect(),
+            },
+        );
         self.revision += 1;
         Ok(id)
     }
 
     /// Disposer: removes the registration and frees its child declarations.
     pub fn unregister(&mut self, id: u64) -> bool {
-        let Some(r) = self.registrations.remove(&id) else { return false };
+        let Some(r) = self.registrations.remove(&id) else {
+            return false;
+        };
         for c in r.children {
             self.owners.remove(&c);
         }
@@ -79,7 +101,10 @@ impl SlotRegistry {
 
     /// Entries filling `slot`, in registration order.
     pub fn entries(&self, slot: &str) -> Vec<&Registration> {
-        self.registrations.values().filter(|r| r.slot == slot).collect()
+        self.registrations
+            .values()
+            .filter(|r| r.slot == slot)
+            .collect()
     }
 
     /// Shell-level render: only `root`, which must be registered.
@@ -88,14 +113,21 @@ impl SlotRegistry {
             return Err(SlotError::NotRoot(key.into()));
         }
         let e = self.entries("root");
-        if e.is_empty() { Err(SlotError::NoRoot) } else { Ok(e) }
+        if e.is_empty() {
+            Err(SlotError::NoRoot)
+        } else {
+            Ok(e)
+        }
     }
 
     /// Component-level render of a child slot, authorized by its declaration.
     pub fn render_child(&self, parent: u64, slot: &str) -> Result<Vec<&Registration>, SlotError> {
         let p = &self.registrations[&parent];
         if !p.children.contains(slot) {
-            return Err(SlotError::Undeclared { entry: p.entry.clone(), slot: slot.into() });
+            return Err(SlotError::Undeclared {
+                entry: p.entry.clone(),
+                slot: slot.into(),
+            });
         }
         Ok(self.entries(slot))
     }
@@ -109,10 +141,18 @@ mod tests {
     fn ownership_and_authorization() {
         let mut r = SlotRegistry::default();
         assert_eq!(r.render_root("root"), Err(SlotError::NoRoot));
-        let shell = r.register("root", "layout", &["conversation.body"]).unwrap();
-        assert!(matches!(r.register("root", "other", &["conversation.body"]), Err(SlotError::DuplicateChild { .. })));
+        let shell = r
+            .register("root", "layout", &["conversation.body"])
+            .unwrap();
+        assert!(matches!(
+            r.register("root", "other", &["conversation.body"]),
+            Err(SlotError::DuplicateChild { .. })
+        ));
         let chat = r.register("conversation.body", "chat", &[]).unwrap();
-        assert_eq!(r.render_child(shell, "conversation.body").unwrap()[0].entry, "chat");
+        assert_eq!(
+            r.render_child(shell, "conversation.body").unwrap()[0].entry,
+            "chat"
+        );
         assert!(r.render_child(chat, "conversation.body").is_err());
         assert!(r.unregister(shell));
         assert!(r.register("root", "other", &["conversation.body"]).is_ok());

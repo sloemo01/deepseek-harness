@@ -16,11 +16,24 @@ pub enum Presentation {
 }
 
 /// Presentation for a session given whether its dock probe fits.
-pub fn presentation_of(fits: bool, pinned: bool, overlay: Option<&str>, session_id: &str) -> Presentation {
+pub fn presentation_of(
+    fits: bool,
+    pinned: bool,
+    overlay: Option<&str>,
+    session_id: &str,
+) -> Presentation {
     if fits {
-        return if pinned { Presentation::Docked } else { Presentation::Hidden };
+        return if pinned {
+            Presentation::Docked
+        } else {
+            Presentation::Hidden
+        };
     }
-    if overlay == Some(session_id) { Presentation::Overlay } else { Presentation::Hidden }
+    if overlay == Some(session_id) {
+        Presentation::Overlay
+    } else {
+        Presentation::Hidden
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -33,14 +46,21 @@ pub struct SessionPanelState {
 
 impl Default for SessionPanelState {
     fn default() -> Self {
-        Self { pinned: true, overlay: None, probes: HashMap::new() }
+        Self {
+            pinned: true,
+            overlay: None,
+            probes: HashMap::new(),
+        }
     }
 }
 
 impl SessionPanelState {
     /// Restore from the persisted pinned value (anything but `false` pins).
     pub fn restore(stored: Option<bool>) -> Self {
-        Self { pinned: stored != Some(false), ..Default::default() }
+        Self {
+            pinned: stored != Some(false),
+            ..Default::default()
+        }
     }
 
     /// Whether `session` can dock: every attached probe reports width ≥ 1px.
@@ -80,7 +100,11 @@ impl SessionPanelState {
                 Some(self.pinned)
             }
             false => {
-                self.overlay = if self.overlay.as_deref() == Some(session) { None } else { Some(session.to_string()) };
+                self.overlay = if self.overlay.as_deref() == Some(session) {
+                    None
+                } else {
+                    Some(session.to_string())
+                };
                 None
             }
         }
@@ -93,7 +117,12 @@ impl SessionPanelState {
     }
 
     pub fn presentation(&self, session: &str) -> Presentation {
-        presentation_of(self.dockable(session).unwrap_or(false), self.pinned, self.overlay.as_deref(), session)
+        presentation_of(
+            self.dockable(session).unwrap_or(false),
+            self.pinned,
+            self.overlay.as_deref(),
+            session,
+        )
     }
 }
 

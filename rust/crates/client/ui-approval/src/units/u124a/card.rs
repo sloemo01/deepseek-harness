@@ -75,11 +75,19 @@ pub struct ApprovalFlow {
 
 impl ApprovalFlow {
     pub fn new(request_key: impl Into<String>) -> Self {
-        Self { request_key: request_key.into(), answered: false, waiting: false }
+        Self {
+            request_key: request_key.into(),
+            answered: false,
+            waiting: false,
+        }
     }
 
     /// Begin answering; returns the decision to send, or `None` when ignored.
-    pub fn answer(&mut self, decision: ApprovalDecision, answerable: bool) -> Option<ApprovalDecision> {
+    pub fn answer(
+        &mut self,
+        decision: ApprovalDecision,
+        answerable: bool,
+    ) -> Option<ApprovalDecision> {
         if self.waiting || !answerable {
             return None;
         }
@@ -107,12 +115,22 @@ impl ApprovalFlow {
         if key.repeat || key.composing {
             return None;
         }
-        let decision = if key.key == "enter" { ApprovalDecision::AllowedOnce } else { ApprovalDecision::Rejected };
+        let decision = if key.key == "enter" {
+            ApprovalDecision::AllowedOnce
+        } else {
+            ApprovalDecision::Rejected
+        };
         self.answer(decision, answerable)
     }
 }
 
-fn button(id: &'static str, label: String, primary: bool, disabled: bool, cx: &App) -> gpui::Stateful<gpui::Div> {
+fn button(
+    id: &'static str,
+    label: String,
+    primary: bool,
+    disabled: bool,
+    cx: &App,
+) -> gpui::Stateful<gpui::Div> {
     let p = cx.theme().palette;
     let base = div()
         .id(id)
@@ -124,11 +142,18 @@ fn button(id: &'static str, label: String, primary: bool, disabled: bool, cx: &A
         .text_size(px(14.))
         .child(SharedString::from(label));
     let styled = if primary {
-        base.bg(p.alias_button_primary_fill).text_color(p.alias_label_on_color)
+        base.bg(p.alias_button_primary_fill)
+            .text_color(p.alias_label_on_color)
     } else {
-        base.border_1().border_color(p.alias_border_l2).text_color(p.alias_label_primary)
+        base.border_1()
+            .border_color(p.alias_border_l2)
+            .text_color(p.alias_label_primary)
     };
-    if disabled { styled.opacity(0.4) } else { styled.cursor_pointer() }
+    if disabled {
+        styled.opacity(0.4)
+    } else {
+        styled.cursor_pointer()
+    }
 }
 
 /// Draw the card. `on_answer` receives the decision chosen by click.
@@ -145,16 +170,29 @@ pub fn render_card(
     let mut actions = div().flex().justify_end().gap(px(8.)).p(px(16.));
     let entries: Vec<(&'static str, String, bool, ApprovalDecision)> = {
         let mut v = vec![
-            ("approval-reject", t(lang, "reject", &[]), false, ApprovalDecision::Rejected),
+            (
+                "approval-reject",
+                t(lang, "reject", &[]),
+                false,
+                ApprovalDecision::Rejected,
+            ),
             (
                 "approval-allow",
-                approval.allow_label.clone().unwrap_or_else(|| t(lang, "allowOnce", &[])),
+                approval
+                    .allow_label
+                    .clone()
+                    .unwrap_or_else(|| t(lang, "allowOnce", &[])),
                 !approval.can_always,
                 ApprovalDecision::AllowedOnce,
             ),
         ];
         if approval.can_always {
-            v.push(("approval-always", t(lang, "allowAlways", &[]), true, ApprovalDecision::AllowedAlways));
+            v.push((
+                "approval-always",
+                t(lang, "allowAlways", &[]),
+                true,
+                ApprovalDecision::AllowedAlways,
+            ));
         }
         v
     };
@@ -167,41 +205,89 @@ pub fn render_card(
         actions = actions.child(b);
     }
     let mut heading = div().flex().flex_wrap().items_center().gap(px(8.)).child(
-        div().text_size(px(15.)).line_height(px(24.)).font_weight(gpui::FontWeight::MEDIUM).text_color(p.alias_label_primary).child(SharedString::from(approval.title(lang))),
+        div()
+            .text_size(px(15.))
+            .line_height(px(24.))
+            .font_weight(gpui::FontWeight::MEDIUM)
+            .text_color(p.alias_label_primary)
+            .child(SharedString::from(approval.title(lang))),
     );
     if let Some(w) = &approval.warning {
         heading = heading.child(
-            div().px(px(6.)).rounded(px(dsh_ui_prelude::metrics::radius::XS)).bg(p.alias_state_warn_tertiary).text_color(p.alias_state_warn_primary).text_size(px(12.)).child(SharedString::from(w.clone())),
+            div()
+                .px(px(6.))
+                .rounded(px(dsh_ui_prelude::metrics::radius::XS))
+                .bg(p.alias_state_warn_tertiary)
+                .text_color(p.alias_state_warn_primary)
+                .text_size(px(12.))
+                .child(SharedString::from(w.clone())),
         );
     }
-    let mut body = div().id("approval-body").flex().flex_col().gap(px(6.)).px(px(16.)).pt(px(12.)).max_h(px(240.)).overflow_y_scroll();
+    let mut body = div()
+        .id("approval-body")
+        .flex()
+        .flex_col()
+        .gap(px(6.))
+        .px(px(16.))
+        .pt(px(12.))
+        .max_h(px(240.))
+        .overflow_y_scroll();
     if let Some(name) = &approval.subject_name {
-        body = body.child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(SharedString::from(name.clone())));
+        body = body.child(
+            div()
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .child(SharedString::from(name.clone())),
+        );
     }
     body = body.child(heading);
     if let Some(d) = &approval.description {
-        body = body.child(div().text_size(px(14.)).text_color(p.alias_label_secondary).child(SharedString::from(d.clone())));
+        body = body.child(
+            div()
+                .text_size(px(14.))
+                .text_color(p.alias_label_secondary)
+                .child(SharedString::from(d.clone())),
+        );
     }
     if let Some(detail) = detail {
         body = body.child(detail);
     }
-    let strip_color = if flow.answered { p.alias_state_business_primary } else { p.alias_state_warn_primary };
-    div().flex().flex_col().items_center().pt(px(8.)).pb(px(12.)).px(px(16.)).child(
-        div()
-            .w_full()
-            .overflow_hidden()
-            .border_1()
-            .border_color(p.alias_state_warn_secondary)
-            .rounded(px(dsh_ui_prelude::metrics::radius::XL))
-            .bg(p.alias_card_fill)
-            .child(
-                div().flex().items_center().gap(px(8.)).px(px(16.)).py(px(10.)).bg(p.alias_state_warn_tertiary).text_color(p.alias_state_warn_primary).text_size(px(13.)).line_height(px(18.))
-                    .child(div().size(px(8.)).rounded_full().bg(strip_color))
-                    .child(SharedString::from(t(lang, "waiting", &[]))),
-            )
-            .child(body)
-            .child(actions),
-    )
+    let strip_color = if flow.answered {
+        p.alias_state_business_primary
+    } else {
+        p.alias_state_warn_primary
+    };
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .pt(px(8.))
+        .pb(px(12.))
+        .px(px(16.))
+        .child(
+            div()
+                .w_full()
+                .overflow_hidden()
+                .border_1()
+                .border_color(p.alias_state_warn_secondary)
+                .rounded(px(dsh_ui_prelude::metrics::radius::XL))
+                .bg(p.alias_card_fill)
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .px(px(16.))
+                        .py(px(10.))
+                        .bg(p.alias_state_warn_tertiary)
+                        .text_color(p.alias_state_warn_primary)
+                        .text_size(px(13.))
+                        .line_height(px(18.))
+                        .child(div().size(px(8.)).rounded_full().bg(strip_color))
+                        .child(SharedString::from(t(lang, "waiting", &[]))),
+                )
+                .child(body)
+                .child(actions),
+        )
 }
 
 #[cfg(test)]
@@ -211,7 +297,10 @@ mod tests {
     #[test]
     fn answers_once_until_send_fails() {
         let mut f = ApprovalFlow::new("k");
-        assert_eq!(f.answer(ApprovalDecision::AllowedOnce, true), Some(ApprovalDecision::AllowedOnce));
+        assert_eq!(
+            f.answer(ApprovalDecision::AllowedOnce, true),
+            Some(ApprovalDecision::AllowedOnce)
+        );
         assert_eq!(f.answer(ApprovalDecision::Rejected, true), None);
         f.send_failed(true);
         assert!(!f.answered);
@@ -221,14 +310,54 @@ mod tests {
     #[test]
     fn keyboard_shortcuts_respect_guards() {
         let mut f = ApprovalFlow::new("k");
-        assert_eq!(f.key(CardKey { key: "enter", on_button: true, ..Default::default() }, true), None);
-        assert_eq!(f.key(CardKey { key: "escape", composing: true, ..Default::default() }, true), None);
-        assert_eq!(f.key(CardKey { key: "escape", ..Default::default() }, true), Some(ApprovalDecision::Rejected));
+        assert_eq!(
+            f.key(
+                CardKey {
+                    key: "enter",
+                    on_button: true,
+                    ..Default::default()
+                },
+                true
+            ),
+            None
+        );
+        assert_eq!(
+            f.key(
+                CardKey {
+                    key: "escape",
+                    composing: true,
+                    ..Default::default()
+                },
+                true
+            ),
+            None
+        );
+        assert_eq!(
+            f.key(
+                CardKey {
+                    key: "escape",
+                    ..Default::default()
+                },
+                true
+            ),
+            Some(ApprovalDecision::Rejected)
+        );
     }
 
     #[test]
     fn title_falls_back_to_escalation() {
-        let a = PendingApproval { key: "k".into(), tool_name: "bash".into(), call_id: None, reason: None, description: None, subject_name: None, warning: None, allow_label: None, can_always: false, answerable: true };
+        let a = PendingApproval {
+            key: "k".into(),
+            tool_name: "bash".into(),
+            call_id: None,
+            reason: None,
+            description: None,
+            subject_name: None,
+            warning: None,
+            allow_label: None,
+            can_always: false,
+            answerable: true,
+        };
         assert_eq!(a.title("zh"), "工具 bash 请求越权执行");
     }
 }

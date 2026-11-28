@@ -41,7 +41,13 @@ pub fn reply_pairs_of(text: &str) -> (Vec<ReplyQuestion>, Vec<ReplyAnswer>) {
     };
     let questions = qs
         .iter()
-        .filter_map(|q| Some(ReplyQuestion { id: str_field(q, "id")?, question: str_field(q, "question")?, header: str_field(q, "header") }))
+        .filter_map(|q| {
+            Some(ReplyQuestion {
+                id: str_field(q, "id")?,
+                question: str_field(q, "question")?,
+                header: str_field(q, "header"),
+            })
+        })
         .collect();
     let answers = value
         .get("answers")
@@ -52,7 +58,11 @@ pub fn reply_pairs_of(text: &str) -> (Vec<ReplyQuestion>, Vec<ReplyAnswer>) {
                     let selected = x.get("selected")?.as_array()?;
                     Some(ReplyAnswer {
                         id: str_field(x, "id")?,
-                        selected: selected.iter().filter_map(Value::as_str).map(str::to_string).collect(),
+                        selected: selected
+                            .iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_string)
+                            .collect(),
                         custom: str_field(x, "custom"),
                     })
                 })
@@ -66,7 +76,11 @@ pub fn reply_pairs_of(text: &str) -> (Vec<ReplyQuestion>, Vec<ReplyAnswer>) {
 pub fn reply_answer_values(data: &QuestionReply, id: &str) -> Vec<String> {
     let answer = data.answers.iter().find(|a| a.id == id);
     let mut values = answer.map(|a| a.selected.clone()).unwrap_or_default();
-    if let Some(custom) = answer.and_then(|a| a.custom.as_deref()).map(str::trim).filter(|c| !c.is_empty()) {
+    if let Some(custom) = answer
+        .and_then(|a| a.custom.as_deref())
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+    {
         values.push(custom.to_string());
     }
     values
@@ -110,10 +124,21 @@ pub fn reply_from_event(data: &Value, time: i64) -> Option<QuestionReply> {
     let text = data
         .get("content")
         .and_then(Value::as_array)
-        .map(|c| c.iter().filter_map(|b| b.get("text").and_then(Value::as_str)).collect::<Vec<_>>().join(""))
+        .map(|c| {
+            c.iter()
+                .filter_map(|b| b.get("text").and_then(Value::as_str))
+                .collect::<Vec<_>>()
+                .join("")
+        })
         .unwrap_or_default();
     let (questions, answers) = reply_pairs_of(&text);
-    Some(QuestionReply { call_id, questions, answers, text, time })
+    Some(QuestionReply {
+        call_id,
+        questions,
+        answers,
+        text,
+        time,
+    })
 }
 
 #[cfg(test)]

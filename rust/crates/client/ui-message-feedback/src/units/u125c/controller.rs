@@ -64,7 +64,14 @@ pub type Carried<T> = Result<Result<T, RemoteRejection>, ActionError>;
 /// Narrow facade over `ClientRemote['messageFeedback']`.
 pub trait FeedbackRemote {
     fn list(&mut self, session_id: &str) -> Carried<Vec<FeedbackItem>>;
-    fn put(&mut self, session_id: &str, message_id: &str, rating: &str, entry: &FeedbackRecord, if_version: Option<u64>) -> Carried<FeedbackItem>;
+    fn put(
+        &mut self,
+        session_id: &str,
+        message_id: &str,
+        rating: &str,
+        entry: &FeedbackRecord,
+        if_version: Option<u64>,
+    ) -> Carried<FeedbackItem>;
     fn delete(&mut self, session_id: &str, message_id: &str, if_version: u64) -> Carried<()>;
 }
 
@@ -82,7 +89,10 @@ pub fn describe(code: &str) -> String {
 }
 
 fn fail(code: &str) -> ActionError {
-    ActionError { code: code.into(), message: describe(code) }
+    ActionError {
+        code: code.into(),
+        message: describe(code),
+    }
 }
 
 pub struct FeedbackController<R: FeedbackRemote> {
@@ -95,7 +105,17 @@ pub struct FeedbackController<R: FeedbackRemote> {
 
 impl<R: FeedbackRemote> FeedbackController<R> {
     pub fn new(remote: R, session_id: impl Into<String>) -> Self {
-        Self { remote, session_id: session_id.into(), view: View { status: Status::Cold, items: BTreeMap::new(), error: None }, disposed: false, revision: 0 }
+        Self {
+            remote,
+            session_id: session_id.into(),
+            view: View {
+                status: Status::Cold,
+                items: BTreeMap::new(),
+                error: None,
+            },
+            disposed: false,
+            revision: 0,
+        }
     }
 
     pub fn snapshot(&self) -> &View {
@@ -121,7 +141,11 @@ impl<R: FeedbackRemote> FeedbackController<R> {
 
     pub fn refresh(&mut self) -> ActionResult {
         let items = self.view.items.clone();
-        self.publish(View { status: Status::Loading, items, error: None });
+        self.publish(View {
+            status: Status::Loading,
+            items,
+            error: None,
+        });
         let carried = self.remote.list(&self.session_id);
         if self.disposed {
             return Ok(());
@@ -129,7 +153,11 @@ impl<R: FeedbackRemote> FeedbackController<R> {
         let items = self.view.items.clone();
         match carried {
             Err(e) => {
-                self.publish(View { status: Status::Error, items, error: Some(e.message.clone()) });
+                self.publish(View {
+                    status: Status::Error,
+                    items,
+                    error: Some(e.message.clone()),
+                });
                 Err(e)
             }
             Ok(Err(rejection)) => {
@@ -137,12 +165,23 @@ impl<R: FeedbackRemote> FeedbackController<R> {
                     RemoteRejection::VersionConflict { .. } => "version-conflict".to_string(),
                     RemoteRejection::Code(c) => c,
                 };
-                self.publish(View { status: Status::Error, items, error: Some(describe(&code)) });
+                self.publish(View {
+                    status: Status::Error,
+                    items,
+                    error: Some(describe(&code)),
+                });
                 Err(fail(&code))
             }
             Ok(Ok(list)) => {
-                let items = list.into_iter().map(|i| (i.message_id.clone(), i)).collect();
-                self.publish(View { status: Status::Ready, items, error: None });
+                let items = list
+                    .into_iter()
+                    .map(|i| (i.message_id.clone(), i))
+                    .collect();
+                self.publish(View {
+                    status: Status::Ready,
+                    items,
+                    error: None,
+                });
                 Ok(())
             }
         }
@@ -157,7 +196,10 @@ impl<R: FeedbackRemote> FeedbackController<R> {
     }
 
     fn disposed_error() -> ActionError {
-        ActionError { code: "disposed".into(), message: "feedback controller is disposed".into() }
+        ActionError {
+            code: "disposed".into(),
+            message: "feedback controller is disposed".into(),
+        }
     }
 
     fn seed(&mut self) -> ActionResult {
@@ -174,7 +216,10 @@ impl<R: FeedbackRemote> FeedbackController<R> {
     pub fn rate(&mut self, message_id: &str, rating: &str, entry: FeedbackRecord) -> ActionResult {
         self.seed()?;
         let observed = self.view.items.get(message_id).map(|i| i.version);
-        match self.remote.put(&self.session_id, message_id, rating, &entry, observed)? {
+        match self
+            .remote
+            .put(&self.session_id, message_id, rating, &entry, observed)?
+        {
             Ok(item) => {
                 self.commit(message_id, Some(item));
                 Ok(())
@@ -186,7 +231,13 @@ impl<R: FeedbackRemote> FeedbackController<R> {
     /// Remove the rating only when the observed item still carries it.
     pub fn retract(&mut self, message_id: &str, rating: &str) -> ActionResult {
         self.seed()?;
-        let Some(observed) = self.view.items.get(message_id).filter(|i| i.rating == rating).map(|i| i.version) else {
+        let Some(observed) = self
+            .view
+            .items
+            .get(message_id)
+            .filter(|i| i.rating == rating)
+            .map(|i| i.version)
+        else {
             return Ok(());
         };
         match self.remote.delete(&self.session_id, message_id, observed)? {
@@ -218,7 +269,11 @@ impl<R: FeedbackRemote> FeedbackController<R> {
                 items.remove(message_id);
             }
         }
-        self.publish(View { status: Status::Ready, items, error: None });
+        self.publish(View {
+            status: Status::Ready,
+            items,
+            error: None,
+        });
     }
 
     pub fn dispose(&mut self) {
@@ -232,7 +287,10 @@ pub fn item_from_json(v: &Value) -> Option<FeedbackItem> {
         message_id: v.get("messageId")?.as_str()?.to_string(),
         rating: v.get("rating")?.as_str()?.to_string(),
         note: v.get("note").and_then(Value::as_str).map(str::to_string),
-        category: v.get("category").and_then(Value::as_str).map(str::to_string),
+        category: v
+            .get("category")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         version: v.get("version")?.as_u64()?,
     })
 }
@@ -251,12 +309,25 @@ mod tests {
             self.lists += 1;
             Ok(Ok(self.items.values().cloned().collect()))
         }
-        fn put(&mut self, _: &str, m: &str, rating: &str, entry: &FeedbackRecord, if_version: Option<u64>) -> Carried<FeedbackItem> {
+        fn put(
+            &mut self,
+            _: &str,
+            m: &str,
+            rating: &str,
+            entry: &FeedbackRecord,
+            if_version: Option<u64>,
+        ) -> Carried<FeedbackItem> {
             let current = self.items.get(m).cloned();
             if current.as_ref().map(|c| c.version) != if_version {
                 return Ok(Err(RemoteRejection::VersionConflict { current }));
             }
-            let item = FeedbackItem { message_id: m.into(), rating: rating.into(), note: entry.text.clone(), category: entry.category.clone(), version: if_version.unwrap_or(0) + 1 };
+            let item = FeedbackItem {
+                message_id: m.into(),
+                rating: rating.into(),
+                note: entry.text.clone(),
+                category: entry.category.clone(),
+                version: if_version.unwrap_or(0) + 1,
+            };
             self.items.insert(m.into(), item.clone());
             Ok(Ok(item))
         }
@@ -281,7 +352,16 @@ mod tests {
     #[test]
     fn conflict_commits_current_item() {
         let mut fake = Fake::default();
-        fake.items.insert("m".into(), FeedbackItem { message_id: "m".into(), rating: "down".into(), note: None, category: None, version: 5 });
+        fake.items.insert(
+            "m".into(),
+            FeedbackItem {
+                message_id: "m".into(),
+                rating: "down".into(),
+                note: None,
+                category: None,
+                version: 5,
+            },
+        );
         let mut c = FeedbackController::new(fake, "s");
         c.ensure().unwrap();
         c.remote.items.get_mut("m").unwrap().version = 6;

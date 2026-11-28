@@ -71,9 +71,28 @@ pub fn activity(name: &str) -> ProcessActivity {
 
 const LIVE_TOOL_DETAIL_MAX_CHARS: usize = 160;
 const LIVE_TOOL_DETAIL_KEYS: &[&str] = &[
-    "title", "description", "objective", "task", "task_name", "name", "question", "questions", "prompt",
-    "message", "command", "cmd", "queries", "query", "pattern", "url", "uri", "file_path", "path", "target",
-    "action", "status",
+    "title",
+    "description",
+    "objective",
+    "task",
+    "task_name",
+    "name",
+    "question",
+    "questions",
+    "prompt",
+    "message",
+    "command",
+    "cmd",
+    "queries",
+    "query",
+    "pattern",
+    "url",
+    "uri",
+    "file_path",
+    "path",
+    "target",
+    "action",
+    "status",
 ];
 
 /// Collapse whitespace and cap at 160 characters with a trailing ellipsis.
@@ -82,7 +101,10 @@ pub fn normalize_live_text(text: &str) -> String {
     if normalized.chars().count() <= LIVE_TOOL_DETAIL_MAX_CHARS {
         return normalized;
     }
-    let head: String = normalized.chars().take(LIVE_TOOL_DETAIL_MAX_CHARS - 1).collect();
+    let head: String = normalized
+        .chars()
+        .take(LIVE_TOOL_DETAIL_MAX_CHARS - 1)
+        .collect();
     format!("{}…", head.trim_end())
 }
 
@@ -95,16 +117,22 @@ fn detail_value(key: &str, value: &Value) -> String {
             .map(normalize_live_text)
             .find(|d| !d.is_empty())
             .unwrap_or_default(),
-        Value::Array(items) if items.iter().all(Value::is_string) => {
-            normalize_live_text(&items.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
-        }
+        Value::Array(items) if items.iter().all(Value::is_string) => normalize_live_text(
+            &items
+                .iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
         _ => String::new(),
     }
 }
 
 /// First non-empty detail from the (possibly partial) arguments, in key priority order.
 pub fn live_tool_detail(call: &ToolCallBlock) -> String {
-    let Some(args) = dsh_client_ui_conversation::units::u117a::records::partial_json_object(&call.args_raw) else {
+    let Some(args) =
+        dsh_client_ui_conversation::units::u117a::records::partial_json_object(&call.args_raw)
+    else {
         return String::new();
     };
     LIVE_TOOL_DETAIL_KEYS
@@ -163,19 +191,34 @@ pub fn process_title(summary: &ProcessActivitySummary, lang: &str) -> String {
     };
     let continuation = |label: &str| {
         let mut chars = label.chars();
-        chars.next().map(|c| c.to_lowercase().collect::<String>() + chars.as_str()).unwrap_or_default()
+        chars
+            .next()
+            .map(|c| c.to_lowercase().collect::<String>() + chars.as_str())
+            .unwrap_or_default()
     };
     let Some(second) = labels.get(1) else {
         return first.clone();
     };
     if labels.len() == 2 {
         let prefix = t(lang, "message.stepProcess.sharedPrefix", &[]);
-        let shared = !prefix.is_empty() && first.starts_with(&prefix) && second.starts_with(&prefix);
-        let second = if shared { &second[prefix.len()..] } else { second.as_str() };
-        return t(lang, "message.stepProcess.joinTwo", &[("first", first), ("second", &continuation(second))]);
+        let shared =
+            !prefix.is_empty() && first.starts_with(&prefix) && second.starts_with(&prefix);
+        let second = if shared {
+            &second[prefix.len()..]
+        } else {
+            second.as_str()
+        };
+        return t(
+            lang,
+            "message.stepProcess.joinTwo",
+            &[("first", first), ("second", &continuation(second))],
+        );
     }
     let rest: Vec<String> = labels[1..].iter().map(|l| continuation(l)).collect();
-    let title = std::iter::once(first.clone()).chain(rest).collect::<Vec<_>>().join(&t(lang, "message.stepProcess.comma", &[]));
+    let title = std::iter::once(first.clone())
+        .chain(rest)
+        .collect::<Vec<_>>()
+        .join(&t(lang, "message.stepProcess.comma", &[]));
     if summary.counts.len() > 3 {
         t(lang, "message.stepProcess.more", &[("title", &title)])
     } else {
@@ -207,7 +250,11 @@ mod tests {
             step: 1,
             time: 0,
             args_raw: r#"{"command":"cargo   test --all"#.into(),
-            phase: if running { ToolPhase::Started } else { ToolPhase::Preparing },
+            phase: if running {
+                ToolPhase::Started
+            } else {
+                ToolPhase::Preparing
+            },
             sub_calls: vec![],
         }
     }
@@ -218,7 +265,10 @@ mod tests {
         let s = summarize(&[&a, &b, &c], 0);
         assert_eq!(s.counts[0], (ProcessActivity::Read, 2));
         assert_eq!(process_title(&s, "zh"), "已读取文件并执行了命令");
-        assert_eq!(process_title(&ProcessActivitySummary::default(), "zh"), "已完成分析");
+        assert_eq!(
+            process_title(&ProcessActivitySummary::default(), "zh"),
+            "已完成分析"
+        );
         assert_eq!(s.running_detail, "cargo test --all");
     }
 
