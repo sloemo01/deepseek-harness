@@ -1811,6 +1811,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1865,8 +1867,14 @@ dependencies = [
 name = "dsh-client-shortcuts"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "dsh-client-store",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -2358,6 +2366,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
