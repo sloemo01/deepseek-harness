@@ -1793,8 +1793,16 @@ dependencies = [
 name = "dsh-client-file-upload"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "base64 0.22.1",
+ "bytes",
  "dsh-prelude",
- "dsh-ui-prelude",
+ "futures",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
