@@ -2524,7 +2524,9 @@ dependencies = [
 name = "dsh-context-file-reference"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
  "dsh-prelude",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
