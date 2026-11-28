@@ -4755,6 +4755,8 @@ name = "dsh-workspace-workspace"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
