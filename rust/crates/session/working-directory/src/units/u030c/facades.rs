@@ -133,8 +133,12 @@ pub trait SessionFacade: Send + Sync {
     fn snapshot_events(&self) -> Vec<SessionEventSnapshot>;
 
     /// Commit one durable event. Mirrors `session.append(type, data)`:
-    /// publication happens here, never before validation succeeded.
-    fn append(&self, event_type: &str, data: Value);
+    /// publication happens here, never before validation succeeded. The
+    /// oracle append is fallible even though its TypeScript return type is the
+    /// committed event; validation, detached-store, and reentrancy failures
+    /// throw at the append site, so the native facade exposes them instead of
+    /// swallowing them.
+    fn append(&self, event_type: &str, data: Value) -> Result<(), HarnessError>;
 }
 
 /// The consumed surface of core `@deepseek-ai/dsh-agent`.

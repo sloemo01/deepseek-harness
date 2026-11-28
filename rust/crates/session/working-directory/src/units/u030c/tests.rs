@@ -180,11 +180,12 @@ impl SessionFacade for TestSession {
         self.events.lock().unwrap().clone()
     }
 
-    fn append(&self, event_type: &str, data: Value) {
+    fn append(&self, event_type: &str, data: Value) -> Result<(), HarnessError> {
         self.events.lock().unwrap().push(SessionEventSnapshot {
             type_: event_type.to_string(),
             data,
         });
+        Ok(())
     }
 }
 

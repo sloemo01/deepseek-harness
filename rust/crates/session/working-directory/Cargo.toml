@@ -12,3 +12,8 @@ async-trait.workspace = true
 tokio.workspace = true
 futures.workspace = true
 tracing.workspace = true
+dsh-core-agent = { path = "../../core/agent" }
+dsh-core-session = { path = "../../core/session" }
+
+[dev-dependencies]
+dsh-core = { path = "../../core" }

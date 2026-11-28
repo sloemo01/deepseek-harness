@@ -68,9 +68,10 @@ impl Serialize for ContentBlock {
 /// Rust cancellation replacement for `AbortSignal` at same-process boundaries.
 pub type ToolSignal = CancellationToken;
 
-/// Scope keys are opaque object identities in TypeScript. Native scopes expose
-/// one stable integer identity through this facade.
-pub type ScopeKey = usize;
+/// Scope keys are opaque object identities in TypeScript. The live native
+/// execution scope owns the same branded identity; scoped registry lookups
+/// compare it exactly.
+pub type ScopeKey = dsh_core_scope::units::u041a::ScopeKey;
 
 /// Route facts read from the exact execution's agent.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

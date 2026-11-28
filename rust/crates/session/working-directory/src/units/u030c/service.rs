@@ -376,7 +376,7 @@ impl WorkingDirectoryService {
         agent.assert_active()?;
         if info.map(|i| i.file_type) == Some(FsFileType::Directory) {
             if self.projection_state(&session).is_none() {
-                session.append("workspace-root/change", json!({ "cwd": current }));
+                session.append("workspace-root/change", json!({ "cwd": current }))?;
             }
             return Ok(current);
         }
@@ -459,7 +459,7 @@ impl WorkingDirectoryService {
         if previous == directory {
             return Ok(());
         }
-        session.append("workspace-root/change", json!({ "cwd": directory }));
+        session.append("workspace-root/change", json!({ "cwd": directory }))?;
         let text = if recovered {
             format!(
                 "The working directory {} is unavailable. The working directory is now {}.",

@@ -4921,6 +4921,10 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-attachment-attachment",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-scope",
+ "dsh-core-session",
  "dsh-core-tools",
  "dsh-credentials-authorization",
  "dsh-credentials-credentials",
@@ -5425,6 +5429,9 @@ name = "dsh-session-session-title"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -5490,6 +5497,9 @@ name = "dsh-session-working-directory"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
  "dsh-prelude",
  "futures",
  "serde_json",
