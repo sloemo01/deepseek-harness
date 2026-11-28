@@ -10,6 +10,7 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 TEST_NAME = re.compile(r"(?:describe|it|test)\s*\(\s*['\"`]([^'\"`]+)")
@@ -109,31 +110,59 @@ def main():
     lane, packages, files = lane_packages_and_files(data, args.lane)
     if lane is None:
         raise SystemExit(f'lane not found: {args.lane}')
-    files = [x for x in files if x and x.endswith(('.ts', '.tsx', '.js', '.mjs'))]
+    files = [x for x in files if x and x.endswith(('.ts', '.tsx', '.js', '.mjs', '.css'))]
     files = sorted(dict.fromkeys(files))
     if not files:
+        raise SystemExit(f'no TypeScript/style source files found for {args.lane}')
+    root = Path(args.repo_root).resolve()
+    missing = [x for x in files if not (root / x).is_file()]
+    if missing:
+        raise SystemExit('assigned source files missing: ' + ', '.join(missing))
+    stylesheet_files = [x for x in files if x.endswith('.css')]
+    typescript_files = [x for x in files if not x.endswith('.css')]
+    if not typescript_files:
         raise SystemExit(f'no TypeScript source files found for {args.lane}')
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     ir_path = out / 'ts2rust-ir.json'
+    styles_path = out / 'styles.generated.json'
+    style_map_path = out / 'style-token-map.generated.json'
     tools = Path(args.tools_root) / 'rust' / 'tools'
-    cmd = ['node', str(tools / 'ts2rust-extract.mjs'), '--root', args.repo_root, '--out', str(ir_path), *files]
+    cmd = ['node', str(tools / 'ts2rust-extract.mjs'), '--root', args.repo_root, '--out', str(ir_path), *typescript_files]
     subprocess.run(cmd, check=True)
-    subprocess.run(['node', str(tools / 'ts2rust-skeleton.mjs'), '--ir', str(ir_path), '--out', str(out)], check=True)
+    subprocess.run([
+        sys.executable, str(tools / 'ts2rust-style-extract.py'), '--root', args.repo_root,
+        '--out', str(styles_path), *stylesheet_files,
+    ], check=True)
+    subprocess.run([
+        'node', str(tools / 'ts2rust-skeleton.mjs'), '--ir', str(ir_path), '--out', str(out),
+        '--styles', str(styles_path),
+    ], check=True)
+    subprocess.run([
+        sys.executable, str(tools / 'ts2rust-style-map.py'), '--ir', str(ir_path),
+        '--styles', str(styles_path), '--out', str(style_map_path),
+    ], check=True)
     fixtures = fixture_candidates(args.repo_root, packages)
     (out / 'fixtures.generated.json').write_text(json.dumps(fixtures, indent=2) + '\n')
     manifest = {
-        'schema': 'dsh-ts2rust-bundle-v2',
+        'schema': 'dsh-ts2rust-bundle-v3',
         'lane': args.lane,
         'file_count': len(files),
+        'typescript_file_count': len(typescript_files),
+        'stylesheet_file_count': len(stylesheet_files),
         'files': files,
         'ir': 'ts2rust-ir.json',
         'skeletons': ['types.generated.rs', 'functions.generated.rs', 'components.generated.jsxmap', 'skeleton-index.json', 'type-conversion-notes.json'],
+        'styles': 'styles.generated.json',
+        'styleTokenMap': 'style-token-map.generated.json',
         'fixtures': 'fixtures.generated.json',
     }
     (out / 'bundle-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    print(f"wrote {out}: {len(files)} source files, {fixtures['totals']['testFiles']} oracle test files")
+    print(
+        f"wrote {out}: {len(typescript_files)} TypeScript source files, "
+        f"{len(stylesheet_files)} stylesheets, {fixtures['totals']['testFiles']} oracle test files"
+    )
 
 
 if __name__ == '__main__':
