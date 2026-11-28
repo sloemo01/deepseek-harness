@@ -159,6 +159,7 @@ pub enum SidebarAction {
     ToggleSidebar,
     StartSession(Option<String>),
     SelectPanel(String),
+    SelectPanelMore(String),
     SetPinned { id: String, pinned: bool },
     ToggleMoreMenu,
     DismissMoreMenu,
