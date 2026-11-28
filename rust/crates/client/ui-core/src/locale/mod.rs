@@ -39,6 +39,10 @@ impl Locale {
         Self::Pt,
     ];
 
+    pub fn as_tag(self) -> &'static str {
+        self.code()
+    }
+
     pub fn code(self) -> &'static str {
         match self {
             Self::En => "en",
@@ -58,6 +62,19 @@ impl Locale {
         Self::ALL.into_iter().find(|l| l.code() == primary)
     }
 
+    pub fn endonym(self) -> &'static str {
+        match self {
+            Self::De => "Deutsch",
+            Self::En => "English",
+            Self::Es => "Español",
+            Self::Fr => "Français",
+            Self::Ja => "日本語",
+            Self::Pt => "Português",
+            Self::Ru => "Русский",
+            Self::Zh => "中文",
+        }
+    }
+
     /// The first supported language from `DSH_LOCALE`, `LC_ALL`, `LC_MESSAGES`, `LANG`; English otherwise.
     pub fn detect() -> Self {
         ["DSH_LOCALE", "LC_ALL", "LC_MESSAGES", "LANG"]
@@ -66,6 +83,23 @@ impl Locale {
             .find_map(|v| Self::from_tag(&v))
             .unwrap_or_default()
     }
+}
+
+/// A synchronous string catalog owned by a feature or host bundle.
+pub trait LocaleCatalog {
+    fn translate(&self, locale: Locale, key: &str) -> Option<&str>;
+}
+
+/// Resolve a key with locale fallback to English and then to the key itself.
+pub fn translate_or_key<'a>(
+    catalog: Option<&'a dyn LocaleCatalog>,
+    locale: Locale,
+    key: &'a str,
+) -> &'a str {
+    catalog
+        .and_then(|catalog| catalog.translate(locale, key))
+        .or_else(|| catalog.and_then(|catalog| catalog.translate(Locale::En, key)))
+        .unwrap_or(key)
 }
 
 /// Message catalog. Lookup follows the client contract: the active locale,

@@ -1,7 +1,10 @@
 //! Port of `ui-layout/src/client/columns.ts`: the three-column width solver.
 
 pub mod metrics;
+pub mod shell;
 pub mod workspace;
+
+pub use shell::{LayoutFrame, PanelId, RightbarPresentation, ShellLayout, ShellPlatform};
 
 pub const CENTER_MIN: f32 = 400.0;
 pub const SIDEBAR_MIN: f32 = 264.0;

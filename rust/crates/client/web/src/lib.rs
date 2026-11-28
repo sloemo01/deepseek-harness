@@ -5,6 +5,7 @@
 //! evidence, but they are not linked into the browser client because their
 //! native boot adapter depends on GPUI.
 
+#[cfg(target_arch = "wasm32")]
 pub mod webclient;
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-boot"))]
