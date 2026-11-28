@@ -2,6 +2,7 @@
 
 pub mod branch_name;
 pub mod commit_range;
+pub mod controller;
 pub mod diff;
 pub mod git;
 pub mod layers;
@@ -10,3 +11,4 @@ pub mod local_diff;
 pub mod parse;
 pub mod types;
 pub mod wildmatch;
+pub mod worktree;
