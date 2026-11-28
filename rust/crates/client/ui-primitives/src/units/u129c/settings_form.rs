@@ -84,7 +84,7 @@ pub struct SettingsFieldState {
 }
 
 /// Form state every plugin card shares.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SettingsFormShell {
     pub available: bool,
     pub writable: bool,

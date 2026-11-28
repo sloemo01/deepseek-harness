@@ -51,7 +51,7 @@ pub fn canonical_definition(
             Ok((legacy_render)(args, value)
                 .into_iter()
                 .map(|block| match block {
-                    facade::ContentBlock::Text(text) => CanonicalContentBlock::Text { text },
+                    facade::ContentBlock::Text(text) => CanonicalContentBlock::text_block(text),
                 })
                 .collect())
         }),

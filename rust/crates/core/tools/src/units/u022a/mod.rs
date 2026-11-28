@@ -377,9 +377,9 @@ mod tests {
                 }),
                 output_schema: json!({ "type": "string" }),
                 render: Arc::new(|_args, value| {
-                    Ok(vec![ContentBlock::Text {
-                        text: value.as_str().expect("validated string").to_owned(),
-                    }])
+                    Ok(vec![ContentBlock::text_block(
+                        value.as_str().expect("validated string").to_owned(),
+                    )])
                 }),
                 presentation_meta: None,
                 defer_loading: None,

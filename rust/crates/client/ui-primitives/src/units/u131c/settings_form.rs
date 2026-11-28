@@ -9,6 +9,8 @@ use dsh_ui_prelude::{
     px,
 };
 
+pub use crate::units::u129c::settings_form::SettingsFormShell;
+
 /// The frame's copy, from the owning plugin's dictionary.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettingsFormLabels {
@@ -22,19 +24,6 @@ pub struct SettingsFormLabels {
     pub save: SharedString,
     /// The save control while a save is crossing the wire.
     pub saving: SharedString,
-}
-
-/// Card-level shell state consumed by the settings chrome. This mirrors the
-/// oracle's `SettingsFormShell`; the form model itself is owned by the settings
-/// integration lane, not this migration unit.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SettingsFormShell {
-    pub available: bool,
-    pub writable: bool,
-    pub dirty: bool,
-    pub invalid: bool,
-    pub saving: bool,
-    pub failed: bool,
 }
 
 /// Whether the save control is blocked: clean, invalid, or already saving.

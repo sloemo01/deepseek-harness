@@ -245,13 +245,13 @@ mod fixture_tool_turn {
             output: ToolOutputDefinition {
                 schema: json!({ "type": "object" }),
                 render: Arc::new(|_arguments, value| {
-                    Ok(vec![ContentBlock::Text {
-                        text: value
+                    Ok(vec![ContentBlock::text_block(
+                        value
                             .get("text")
                             .and_then(Value::as_str)
                             .unwrap_or("")
-                            .into(),
-                    }])
+                            .to_owned(),
+                    )])
                 }),
                 presentation_meta: None,
             },

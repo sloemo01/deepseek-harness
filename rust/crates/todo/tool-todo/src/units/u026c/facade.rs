@@ -139,11 +139,9 @@ pub fn todo_tool_definition(config: Config) -> Result<ToolDefinition, HarnessErr
                 .pointer("/counts/completed")
                 .and_then(Value::as_u64)
                 .unwrap_or(0);
-            Ok(vec![ContentBlock::Text {
-                text: format!(
-                    "Updated todo list: {pending} pending, {in_progress} in progress, {completed} completed."
-                ),
-            }])
+            Ok(vec![ContentBlock::text_block(format!(
+                "Updated todo list: {pending} pending, {in_progress} in progress, {completed} completed."
+            ))])
         }),
         execute: Arc::new(move |args, exec| {
             Box::pin(async move {
