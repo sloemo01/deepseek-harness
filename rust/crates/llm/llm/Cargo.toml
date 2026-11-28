@@ -6,6 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-attachment-attachment = { path = "../../attachment/attachment" }
 async-stream = "0.3"
 dsh-prelude = { path = "../../prelude" }
 eventsource-stream = "0.2"

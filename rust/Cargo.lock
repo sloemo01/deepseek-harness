@@ -1663,6 +1663,8 @@ name = "dsh-attachment-attachment"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3488,6 +3490,7 @@ name = "dsh-llm-llm"
 version = "0.0.0"
 dependencies = [
  "async-stream",
+ "dsh-attachment-attachment",
  "dsh-prelude",
  "eventsource-stream",
  "futures",
