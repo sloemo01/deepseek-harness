@@ -1,0 +1,1961 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:50.991Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/test-support/llm-replay/src/index.ts",
+      "bytes": 53839,
+      "lines": 1213,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "existsSync",
+                "local": "existsSync"
+              },
+              {
+                "imported": "readFileSync",
+                "local": "readFileSync"
+              },
+              {
+                "imported": "writeFileSync",
+                "local": "writeFileSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "delimiter",
+                "local": "pathDelimiter"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-compaction",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-deepseek-llm-api-extensions",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SESSION_FORMAT_VERSION",
+                "local": "SESSION_FORMAT_VERSION"
+              },
+              {
+                "imported": "SessionLogOffset",
+                "local": "SessionLogOffset"
+              },
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionLogOffset",
+                "local": "SessionLogOffsetType"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-format-catalog",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSessionFormatCatalogWithChildren",
+                "local": "createSessionFormatCatalogWithChildren"
+              },
+              {
+                "imported": "SessionFormatUnsupportedMigrationError",
+                "local": "SessionFormatUnsupportedMigrationError"
+              },
+              {
+                "imported": "sessionFormatCatalog",
+                "local": "sessionFormatCatalog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              },
+              {
+                "imported": "GenerateOptions",
+                "local": "GenerateOptions"
+              },
+              {
+                "imported": "LlmImageRequestPricing",
+                "local": "LlmImageRequestPricing"
+              },
+              {
+                "imported": "LlmModelBadge",
+                "local": "LlmModelBadge"
+              },
+              {
+                "imported": "LlmModelBadgeTone",
+                "local": "LlmModelBadgeTone"
+              },
+              {
+                "imported": "LlmModelInfo",
+                "local": "LlmModelInfo"
+              },
+              {
+                "imported": "LlmProviderInfo",
+                "local": "LlmProviderInfo"
+              },
+              {
+                "imported": "LlmResolvedModelInfo",
+                "local": "LlmResolvedModelInfo"
+              },
+              {
+                "imported": "ModelModality",
+                "local": "ModelModality"
+              },
+              {
+                "imported": "ResolvedRetryPolicy",
+                "local": "ResolvedRetryPolicy"
+              },
+              {
+                "imported": "RetryPolicyConfig",
+                "local": "RetryPolicyConfig"
+              },
+              {
+                "imported": "StreamChunk",
+                "local": "StreamChunk"
+              },
+              {
+                "imported": "SystemPromptUpdate",
+                "local": "SystemPromptUpdate"
+              },
+              {
+                "imported": "TokenUsage",
+                "local": "TokenUsage"
+              },
+              {
+                "imported": "ToolUpdate",
+                "local": "ToolUpdate"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LlmAdapter",
+                "local": "LlmAdapter"
+              },
+              {
+                "imported": "LlmError",
+                "local": "LlmError"
+              },
+              {
+                "imported": "ReasoningEffortId",
+                "local": "ReasoningEffortId"
+              },
+              {
+                "imported": "expandAssistantStream",
+                "local": "expandAssistantStream"
+              },
+              {
+                "imported": "offloadedImageText",
+                "local": "offloadedImageText"
+              },
+              {
+                "imported": "requestImageHandleText",
+                "local": "requestImageHandleText"
+              },
+              {
+                "imported": "resolveRetryPolicy",
+                "local": "resolveRetryPolicy"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ReplayEntry",
+        "ReplayModelConfig",
+        "ReplayProviderConfig",
+        "ReplayConfig",
+        "ReplayHandle",
+        "SessionScript",
+        "parseSessionLog",
+        "prepareSessionSnapshotFixtureForComparison",
+        "parseSessionHeader",
+        "deriveReplayScript",
+        "ReplayOverridePatch",
+        "ReplayOverrideDoc",
+        "resolveScriptedEntry",
+        "loadReplayScript",
+        "loadSessionScripts",
+        "installLlmReplay",
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PACKED_CHUNK_ROW_TYPES = new Set(['text-chunks', 'reasoning-chunks', 'tool-call-chunks'])",
+          "variables": [
+            {
+              "name": "PACKED_CHUNK_ROW_TYPES",
+              "type": null,
+              "initializer": "new Set(['text-chunks', 'reasoning-chunks', 'tool-call-chunks'])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BADGE_TONES: readonly unknown[] = ['neutral', 'info', 'success', 'warning'] satisfies readonly LlmModelBadgeTone[]",
+          "variables": [
+            {
+              "name": "BADGE_TONES",
+              "type": "readonly unknown[]",
+              "initializer": "['neutral', 'info', 'success', 'warning'] satisfies readonly LlmModelBadgeTone[]"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (sessionFormatCatalog.currentVersion !== SESSION_FORMAT_VERSION) {\n  throw new Error(\n    `llm-replay: format catalog v${sessionFormatCatalog.currentVersion} `\n    + `does not match Session v${SESSION_FORMAT_VERSION}`,\n  )\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ParsedSessionFixture",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ParsedSessionFixture {\n  readonly id: string\n  readonly createdAt: number\n  readonly inheritedEventCount: SessionLogOffsetType\n  readonly events: SessionEvent[]\n  readonly artifact: ReturnType<ReturnType<typeof sessionFormatCatalog.createRestore>['finish']>\n  readonly sourceHeader: Readonly<Record<string, unknown>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "createdAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inheritedEventCount",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionLogOffsetType",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "events",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionEvent[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "artifact",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReturnType<ReturnType<typeof sessionFormatCatalog.createRestore>['finish']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceHeader",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ReplayEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ReplayEntry =\n  | { kind: 'chunks'; chunks: StreamChunk[] }\n  | { kind: 'throw'; chunks: StreamChunk[]; message: string; code: string; accepted?: boolean }\n  | {\n    kind: 'hang'\n    /** Optional marker written after the prefix chunks are consumed and before the stream waits for cancellation. */\n    readyFile?: string\n  }",
+          "aliasType": "| { kind: 'chunks'; chunks: StreamChunk[] }\n  | { kind: 'throw'; chunks: StreamChunk[]; message: string; code: string; accepted?: boolean }\n  | {\n    kind: 'hang'\n    /** Optional marker written after the prefix chunks are consumed and before the stream waits for cancellation. */\n    readyFile?: string\n  }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ReplayModelConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ReplayModelConfig {\n  /** Model id used for replay requests. */\n  id: string\n  /** Selector label; defaults to {@link id}. */\n  name?: string\n  /** Optional selector description. */\n  description?: string\n  /** Optional positive integer context capacity published by the replay adapter. */\n  contextWindow?: number\n  /** Optional declared input modalities, so a scenario can exercise capability gates (e.g. image-capable `read_image`). */\n  inputModalities?: readonly ModelModality[]\n  /**\n   * Optional per-request output cap the replay route materializes when callers\n   * omit one, so replay reconstructs the request header a live catalog produced.\n   */\n  defaultMaxTokens?: number\n  /**\n   * Optional flat visual-token price the replay route declares for every\n   * retained request image, so keyless scenarios exercise route-priced\n   * request pressure; each occurrence is priced at this value plus its\n   * request-preview handle text. Requires {@link inputModalities} to include\n   * `image` — a text-only route never sends visual tokens. Absent declares\n   * no image pricing.\n   */\n  imageRequestTokens?: number\n  /** Optional reasoning-effort ids from least to greatest selectable effort. */\n  reasoningEfforts?: string[]\n  /**\n   * Optional effort materialized when callers omit one; must appear in\n   * {@link reasoningEfforts} or call resolution rejects the route.\n   */\n  defaultReasoningEffort?: string\n  /** Optional in-history system prompt replacement for a keyless replay route. */\n  systemPromptUpdate?: SystemPromptUpdate\n  /** Optional mid-conversation tool declaration mode for a keyless replay route. */\n  toolUpdate?: ToolUpdate\n  /** Optional selector badge the replay catalog advertises, so keyless Web scenarios render one. */\n  badge?: LlmModelBadge\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "contextWindow",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inputModalities",
+              "modifiers": [],
+              "type": "readonly ModelModality[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "defaultMaxTokens",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "imageRequestTokens",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reasoningEfforts",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "defaultReasoningEffort",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "systemPromptUpdate",
+              "modifiers": [],
+              "type": "SystemPromptUpdate",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolUpdate",
+              "modifiers": [],
+              "type": "ToolUpdate",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "badge",
+              "modifiers": [],
+              "type": "LlmModelBadge",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ReplayProviderConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ReplayProviderConfig {\n  /** Provider route used for replay requests. */\n  id: string\n  /** Selector label; defaults to {@link id}. */\n  name?: string\n  /** Advisory models exposed to replay scenarios that exercise discovery. */\n  models?: ReplayModelConfig[]\n  /** Optional provider-owned retry policy used by assembled recovery snapshots. */\n  retryPolicy?: RetryPolicyConfig\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "models",
+              "modifiers": [],
+              "type": "ReplayModelConfig[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "retryPolicy",
+              "modifiers": [],
+              "type": "RetryPolicyConfig",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ReplayConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ReplayConfig {\n  /**\n   * Path to the selected PRIMARY fixture (`session.jsonl` for v0 or\n   * `session.vN.jsonl` for vN). For a single-session scenario this is the only\n   * log; for a nested-agent scenario it is the parent, and child logs ride in\n   * {@link childFiles}.\n   */\n  file: string\n  /**\n   * Optional sidecar for the PRIMARY session: a bare `ReplayEntry[]` replaces\n   * the derived script; `{ patches }` keeps it and swaps the named call\n   * indexes ({@link ReplayOverrideDoc}). Used by single-session scenarios not\n   * expressible as a durable embedded stream (throw-before-chunk, cancel/hang,\n   * injected transient failures). Absent for normal and nested scenarios.\n   */\n  overrideFile?: string\n  /**\n   * Additional recorded child-session logs (a nested-agent scenario's subagent\n   * sessions). Each is derived independently; the full set is ordered by\n   * `createdAt` so the parent (earliest) binds to the first live session. Empty\n   * for a single-session scenario.\n   */\n  childFiles?: string[]\n  /**\n   * Optional provider catalog. When non-empty, replay registers an adapter for\n   * these routes; when absent or empty, it retains the catch-all waterfall used\n   * by tests that do not need discovery.\n   */\n  providers?: ReplayProviderConfig[]\n  /**\n   * Optional per-chunk pacing delay in milliseconds: each replayed chunk waits\n   * this long before yielding, so a downstream transport (e.g. the web SSE\n   * mux observed by a browser) sees genuinely incremental delivery. A realism\n   * knob only — correctness must never depend on it. Absent or `0` keeps\n   * a synchronous burst yield. Must be a non-negative finite integer;\n   * aborting mid-wait cancels the stream like any other abort.\n   */\n  paceMs?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "file",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "overrideFile",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "childFiles",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "providers",
+              "modifiers": [],
+              "type": "ReplayProviderConfig[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "paceMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ReplayHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ReplayHandle {\n  /** Remove the registered adapter or waterfall listener (HMR safety). Freestanding closure — safe to destructure. */\n  dispose(this: void): void\n  /**\n   * Throw unless every recorded script was bound to a live session and every\n   * bound cursor consumed its full entry list. Call at scenario teardown.\n   * Freestanding closure — safe to destructure.\n   */\n  assertConsumed(this: void): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "assertConsumed",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionScript",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionScript {\n  /** The recorded session id (diagnostics only — the live id differs). */\n  recordedId: string\n  /** Session creation time; the deterministic ordering key (parent < child). */\n  createdAt: number\n  /** The per-`stream()`-call replay entries, in recorded call order. */\n  entries: ReplayEntry[]\n  /**\n   * Whether this is the PRIMARY (parent) session. Breaks a `createdAt` tie in\n   * favor of the parent, which always issues the first model call.\n   */\n  primary: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "recordedId",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "createdAt",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "entries",
+              "modifiers": [],
+              "type": "ReplayEntry[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "primary",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseSessionLog",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseSessionLog(text: string): SessionEvent[] {\n  return parseSessionFixture(text).events\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionEvent[]",
+          "body": "{\n  return parseSessionFixture(text).events\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseSessionFixture",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseSessionFixture(text: string): ParsedSessionFixture {\n  let headerLineNumber: number | undefined\n  let sourceHeader: Record<string, unknown> | undefined\n  let restore: ReturnType<typeof sessionFormatCatalog.createRestore> | undefined\n  const rowLines: number[] = []\n  const eventLines: number[] = []\n  let bodyKind: 'complete' | 'projected' | undefined\n  let nextSeq = 0\n  for (const [index, line] of text.split(/\\r?\\n/).entries()) {\n    if (line.trim().length === 0) continue\n    let value: unknown\n    try {\n      value = JSON.parse(line) as unknown\n    } catch (error) {\n      throw new Error(`session snapshot line ${index + 1} contains invalid JSON`, { cause: error })\n    }\n    if (value === null || typeof value !== 'object' || Array.isArray(value)) {\n      throw new Error(`session snapshot line ${index + 1} must be a JSON object`)\n    }\n    const lineNumber = index + 1\n    const recordValue = value as Record<string, unknown>\n    if (restore === undefined) {\n      headerLineNumber = lineNumber\n      sourceHeader = recordValue\n      try {\n        restore = createSessionFormatCatalogWithChildren([]).createRestore(normalizeProjectedHeader(recordValue), {\n          recovery: 'strict',\n          validation: 'current',\n        })\n      } catch (error: unknown) {\n        throw fixtureFormatError(error, lineNumber, [], [])\n      }\n      continue\n    }\n    const record = normalizeProjectedRow(recordValue)\n    const packed = PACKED_CHUNK_ROW_TYPES.has(record.type as string)\n    const seqKey = packed ? 'seq0' : 'seq'\n    const timeKey = packed ? 'time0' : 'time'\n    const hasSeq = Object.hasOwn(record, seqKey)\n    const hasTime = Object.hasOwn(record, timeKey)\n    if (hasSeq !== hasTime) {\n      throw new Error(\n        `session snapshot line ${lineNumber} must contain both ${seqKey} and ${timeKey}, or neither`,\n      )\n    }\n    const currentKind = hasSeq ? 'complete' : 'projected'\n    if (bodyKind !== undefined && currentKind !== bodyKind) {\n      throw new Error(`session snapshot line ${lineNumber} cannot mix projected and complete body rows`)\n    }\n    bodyKind = currentKind\n    if (currentKind === 'projected') {\n      record[seqKey] = nextSeq\n      record[timeKey] = 0\n    }\n    const cardinality = physicalRowCardinality(record)\n    rowLines.push(lineNumber)\n    eventLines.push(...Array.from({ length: cardinality }, () => lineNumber))\n    nextSeq += cardinality\n    try {\n      restore.decodeRow(record)\n    } catch (error: unknown) {\n      throw fixtureFormatError(error, headerLineNumber as number, rowLines, eventLines, rowLines.length - 1)\n    }\n  }\n  if (restore === undefined || sourceHeader === undefined || headerLineNumber === undefined) {\n    throw new Error('session snapshot must start with a session header')\n  }\n  try {\n    return parsedSessionFixture(restore.finish(), sourceHeader)\n  } catch (error: unknown) {\n    throw fixtureFormatError(error, headerLineNumber, rowLines, eventLines)\n  }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ParsedSessionFixture",
+          "body": "{\n  let headerLineNumber: number | undefined\n  let sourceHeader: Record<string, unknown> | undefined\n  let restore: ReturnType<typeof sessionFormatCatalog.createRestore> | undefined\n  const rowLines: number[] = []\n  const eventLines: number[] = []\n  let bodyKind: 'complete' | 'projected' | undefined\n  let nextSeq = 0\n  for (const [index, line] of text.split(/\\r?\\n/).entries()) {\n    if (line.trim().length === 0) continue\n    let value: unknown\n    try {\n      value = JSON.parse(line) as unknown\n    } catch (error) {\n      throw new Error(`session snapshot line ${index + 1} contains invalid JSON`, { cause: error })\n    }\n    if (value === null || typeof value !== 'object' || Array.isArray(value)) {\n      throw new Error(`session snapshot line ${index + 1} must be a JSON object`)\n    }\n    const lineNumber = index + 1\n    const recordValue = value as Record<string, unknown>\n    if (restore === undefined) {\n      headerLineNumber = lineNumber\n      sourceHeader = recordValue\n      try {\n        restore = createSessionFormatCatalogWithChildren([]).createRestore(normalizeProjectedHeader(recordValue), {\n          recovery: 'strict',\n          validation: 'current',\n        })\n      } catch (error: unknown) {\n        throw fixtureFormatError(error, lineNumber, [], [])\n      }\n      continue\n    }\n    const record = normalizeProjectedRow(recordValue)\n    const packed = PACKED_CHUNK_ROW_TYPES.has(record.type as string)\n    const seqKey = packed ? 'seq0' : 'seq'\n    const timeKey = packed ? 'time0' : 'time'\n    const hasSeq = Object.hasOwn(record, seqKey)\n    const hasTime = Object.hasOwn(record, timeKey)\n    if (hasSeq !== hasTime) {\n      throw new Error(\n        `session snapshot line ${lineNumber} must contain both ${seqKey} and ${timeKey}, or neither`,\n      )\n    }\n    const currentKind = hasSeq ? 'complete' : 'projected'\n    if (bodyKind !== undefined && currentKind !== bodyKind) {\n      throw new Error(`session snapshot line ${lineNumber} cannot mix projected and complete body rows`)\n    }\n    bodyKind = currentKind\n    if (currentKind === 'projected') {\n      record[seqKey] = nextSeq\n      record[timeKey] = 0\n    }\n    const cardinality = physicalRowCardinality(record)\n    rowLines.push(lineNumber)\n    eventLines.push(...Array.from({ length: cardinality }, () => lineNumber))\n    nextSeq += cardinality\n    try {\n      restore.decodeRow(record)\n    } catch (error: unknown) {\n      throw fixtureFormatError(error, headerLineNumber as number, rowLines, eventLines, rowLines.length - 1)\n    }\n  }\n  if (restore === undefined || sourceHeader === undefined || headerLineNumber === undefined) {\n    throw new Error('session snapshot must start with a session header')\n  }\n  try {\n    return parsedSessionFixture(restore.finish(), sourceHeader)\n  } catch (error: unknown) {\n    throw fixtureFormatError(error, headerLineNumber, rowLines, eventLines)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parsedSessionFixture",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parsedSessionFixture(\n  artifact: ParsedSessionFixture['artifact'],\n  sourceHeader: Readonly<Record<string, unknown>>,\n): ParsedSessionFixture {\n  return {\n    id: artifact.header.id,\n    createdAt: artifact.header.createdAt,\n    inheritedEventCount: SessionLogOffset(artifact.inheritedEventCount),\n    events: [...artifact.events] as unknown as SessionEvent[],\n    artifact,\n    sourceHeader,\n  }\n}",
+          "params": [
+            {
+              "name": "artifact",
+              "type": "ParsedSessionFixture['artifact']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceHeader",
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ParsedSessionFixture",
+          "body": "{\n  return {\n    id: artifact.header.id,\n    createdAt: artifact.header.createdAt,\n    inheritedEventCount: SessionLogOffset(artifact.inheritedEventCount),\n    events: [...artifact.events] as unknown as SessionEvent[],\n    artifact,\n    sourceHeader,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "prepareSessionSnapshotFixtureForComparison",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function prepareSessionSnapshotFixtureForComparison(text: string): string {\n  const parsed = parseSessionFixture(text)\n  return encodeCurrentSessionSnapshotFixture(text, parsed)\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const parsed = parseSessionFixture(text)\n  return encodeCurrentSessionSnapshotFixture(text, parsed)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "restoreProjectedRequestHeader",
+          "exported": false,
+          "modifiers": [],
+          "text": "function restoreProjectedRequestHeader(\n  target: Readonly<Record<string, unknown>>,\n  source: Readonly<Record<string, unknown>>,\n): Readonly<Record<string, unknown>> {\n  const targetData = target['data'] as Record<string, unknown>\n  const sourceData = source['data'] as Record<string, unknown>\n  const targetHeader = targetData['header'] as Record<string, unknown>\n  const sourceHeader = sourceData['header'] as Record<string, unknown>\n  const sourceTools = sourceHeader['tools']\n  if (sourceTools !== '{{tools}}') return target\n  return {\n    ...target,\n    data: {\n      ...targetData,\n      header: { ...targetHeader, tools: sourceTools },\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "source",
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Readonly<Record<string, unknown>>",
+          "body": "{\n  const targetData = target['data'] as Record<string, unknown>\n  const sourceData = source['data'] as Record<string, unknown>\n  const targetHeader = targetData['header'] as Record<string, unknown>\n  const sourceHeader = sourceData['header'] as Record<string, unknown>\n  const sourceTools = sourceHeader['tools']\n  if (sourceTools !== '{{tools}}') return target\n  return {\n    ...target,\n    data: {\n      ...targetData,\n      header: { ...targetHeader, tools: sourceTools },\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "encodeCurrentSessionSnapshotFixture",
+          "exported": false,
+          "modifiers": [],
+          "text": "function encodeCurrentSessionSnapshotFixture(text: string, parsed: ParsedSessionFixture): string {\n  const header = {\n    ...sessionFormatCatalog.encodeCurrentHeader(\n      parsed.artifact.header,\n      parsed.artifact.inheritedEventCount,\n    ),\n  }\n  const sourceCwd = parsed.sourceHeader['cwd']\n  if (typeof sourceCwd === 'string' && /^\\{\\{cwd\\}\\}(?:\\/|$)/.test(sourceCwd)) header['cwd'] = sourceCwd\n  const sourceRequests = text.split(/\\r?\\n/).filter(line => line.trim().length > 0).slice(1)\n    .map(line => JSON.parse(line) as Record<string, unknown>)\n    .filter(row => row['type'] === 'request/header')\n  let requestIndex = 0\n  const output = [\n    JSON.stringify(header),\n    ...parsed.artifact.events.map((event) => {\n      const encoded = sessionFormatCatalog.encodeCurrentEvent(event)\n      if (event.type !== 'request/header') return JSON.stringify(encoded)\n      const source = sourceRequests[requestIndex++] as Record<string, unknown>\n      return JSON.stringify(restoreProjectedRequestHeader(encoded, source))\n    }),\n  ].join('\\n')\n  return text.endsWith('\\n') ? `${output}\\n` : output\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "parsed",
+              "type": "ParsedSessionFixture",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const header = {\n    ...sessionFormatCatalog.encodeCurrentHeader(\n      parsed.artifact.header,\n      parsed.artifact.inheritedEventCount,\n    ),\n  }\n  const sourceCwd = parsed.sourceHeader['cwd']\n  if (typeof sourceCwd === 'string' && /^\\{\\{cwd\\}\\}(?:\\/|$)/.test(sourceCwd)) header['cwd'] = sourceCwd\n  const sourceRequests = text.split(/\\r?\\n/).filter(line => line.trim().length > 0).slice(1)\n    .map(line => JSON.parse(line) as Record<string, unknown>)\n    .filter(row => row['type'] === 'request/header')\n  let requestIndex = 0\n  const output = [\n    JSON.stringify(header),\n    ...parsed.artifact.events.map((event) => {\n      const encoded = sessionFormatCatalog.encodeCurrentEvent(event)\n      if (event.type !== 'request/header') return JSON.stringify(encoded)\n      const source = sourceRequests[requestIndex++] as Record<string, unknown>\n      return JSON.stringify(restoreProjectedRequestHeader(encoded, source))\n    }),\n  ].join('\\n')\n  return text.endsWith('\\n') ? `${output}\\n` : output\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeProjectedRow",
+          "exported": false,
+          "modifiers": [],
+          "text": "function normalizeProjectedRow(source: Readonly<Record<string, unknown>>): Record<string, unknown> {\n  const record = { ...source }\n  if (record['type'] !== 'request/header') return record\n  const data = record['data']\n  if (data === null || typeof data !== 'object' || Array.isArray(data)) return record\n  const header = (data as Record<string, unknown>)['header']\n  if (header === null || typeof header !== 'object' || Array.isArray(header)) return record\n  const tools = (header as Record<string, unknown>)['tools']\n  const normalizedHeader = { ...header as Record<string, unknown> }\n  if (tools === '{{tools}}') {\n    delete normalizedHeader['tools']\n  } else if (Array.isArray(tools) && tools.length > 0\n    && tools.every((tool): tool is string => typeof tool === 'string' && tool.length > 0)) {\n    normalizedHeader['tools'] = tools.map(name => ({ name, description: '', parameters: {} }))\n  } else {\n    return record\n  }\n  record['data'] = { ...data, header: normalizedHeader }\n  return record\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, unknown>",
+          "body": "{\n  const record = { ...source }\n  if (record['type'] !== 'request/header') return record\n  const data = record['data']\n  if (data === null || typeof data !== 'object' || Array.isArray(data)) return record\n  const header = (data as Record<string, unknown>)['header']\n  if (header === null || typeof header !== 'object' || Array.isArray(header)) return record\n  const tools = (header as Record<string, unknown>)['tools']\n  const normalizedHeader = { ...header as Record<string, unknown> }\n  if (tools === '{{tools}}') {\n    delete normalizedHeader['tools']\n  } else if (Array.isArray(tools) && tools.length > 0\n    && tools.every((tool): tool is string => typeof tool === 'string' && tool.length > 0)) {\n    normalizedHeader['tools'] = tools.map(name => ({ name, description: '', parameters: {} }))\n  } else {\n    return record\n  }\n  record['data'] = { ...data, header: normalizedHeader }\n  return record\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeProjectedHeader",
+          "exported": false,
+          "modifiers": [],
+          "text": "function normalizeProjectedHeader(header: Readonly<Record<string, unknown>>): Record<string, unknown> {\n  const normalized = { ...header }\n  if (normalized['version'] === 0 && !Object.hasOwn(header, 'delegationDepth')) {\n    normalized['delegationDepth'] = 0\n  }\n  if (typeof header['cwd'] === 'string' && /^\\{\\{cwd\\}\\}(?:\\/|$)/.test(header['cwd'])) {\n    normalized['cwd'] = header['cwd'].replace('{{cwd}}', '/dsh-snapshot-cwd')\n  }\n  return normalized\n}",
+          "params": [
+            {
+              "name": "header",
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, unknown>",
+          "body": "{\n  const normalized = { ...header }\n  if (normalized['version'] === 0 && !Object.hasOwn(header, 'delegationDepth')) {\n    normalized['delegationDepth'] = 0\n  }\n  if (typeof header['cwd'] === 'string' && /^\\{\\{cwd\\}\\}(?:\\/|$)/.test(header['cwd'])) {\n    normalized['cwd'] = header['cwd'].replace('{{cwd}}', '/dsh-snapshot-cwd')\n  }\n  return normalized\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "physicalRowCardinality",
+          "exported": false,
+          "modifiers": [],
+          "text": "function physicalRowCardinality(row: Readonly<Record<string, unknown>>): number {\n  if (!PACKED_CHUNK_ROW_TYPES.has(row['type'] as string)) return 1\n  const data = row['data']\n  if (data === null || typeof data !== 'object' || Array.isArray(data)) return 1\n  const payload = (data as Record<string, unknown>)[row['type'] === 'tool-call-chunks' ? 'args' : 'texts']\n  return Array.isArray(payload) && payload.length > 0 ? payload.length : 1\n}",
+          "params": [
+            {
+              "name": "row",
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  if (!PACKED_CHUNK_ROW_TYPES.has(row['type'] as string)) return 1\n  const data = row['data']\n  if (data === null || typeof data !== 'object' || Array.isArray(data)) return 1\n  const payload = (data as Record<string, unknown>)[row['type'] === 'tool-call-chunks' ? 'args' : 'texts']\n  return Array.isArray(payload) && payload.length > 0 ? payload.length : 1\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fixtureFormatError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function fixtureFormatError(\n  error: unknown,\n  headerLine: number,\n  rowLines: readonly number[],\n  eventLines: readonly number[],\n  physicalRow?: number,\n): Error {\n  const detail = error instanceof Error ? error.message : String(error)\n  const locationDetail = error instanceof Error && error.cause instanceof Error\n    ? error.cause.message\n    : detail\n  const storedRow = /^released Session row (\\d+)/.exec(locationDetail)\n  const event = /Session event (\\d+)/.exec(locationDetail)\n    ?? / at seq (\\d+)/.exec(locationDetail)\n    ?? /inherited Session cut (\\d+)/.exec(locationDetail)\n  let line: number\n  if (physicalRow !== undefined) line = rowLines[physicalRow] as number\n  else if (storedRow !== null) line = rowLines[Number(storedRow[1])] ?? headerLine\n  else if (event === null) line = headerLine\n  else line = eventLines[Number(event[1])] ?? headerLine\n  const message = `session snapshot line ${line}: ${detail}`\n  if (error instanceof SessionFormatUnsupportedMigrationError) {\n    return new SessionFormatUnsupportedMigrationError(message, { cause: error })\n  }\n  return new Error(message, { cause: error })\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "headerLine",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rowLines",
+              "type": "readonly number[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "eventLines",
+              "type": "readonly number[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "physicalRow",
+              "type": "number",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Error",
+          "body": "{\n  const detail = error instanceof Error ? error.message : String(error)\n  const locationDetail = error instanceof Error && error.cause instanceof Error\n    ? error.cause.message\n    : detail\n  const storedRow = /^released Session row (\\d+)/.exec(locationDetail)\n  const event = /Session event (\\d+)/.exec(locationDetail)\n    ?? / at seq (\\d+)/.exec(locationDetail)\n    ?? /inherited Session cut (\\d+)/.exec(locationDetail)\n  let line: number\n  if (physicalRow !== undefined) line = rowLines[physicalRow] as number\n  else if (storedRow !== null) line = rowLines[Number(storedRow[1])] ?? headerLine\n  else if (event === null) line = headerLine\n  else line = eventLines[Number(event[1])] ?? headerLine\n  const message = `session snapshot line ${line}: ${detail}`\n  if (error instanceof SessionFormatUnsupportedMigrationError) {\n    return new SessionFormatUnsupportedMigrationError(message, { cause: error })\n  }\n  return new Error(message, { cause: error })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseSessionHeader",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseSessionHeader(text: string): {\n  id: string\n  createdAt: number\n  inheritedEventCount: SessionLogOffsetType\n} {\n  const parsed = parseSessionFixture(text)\n  return {\n    id: parsed.id,\n    createdAt: parsed.createdAt,\n    inheritedEventCount: parsed.inheritedEventCount,\n  }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{\n  id: string\n  createdAt: number\n  inheritedEventCount: SessionLogOffsetType\n}",
+          "body": "{\n  const parsed = parseSessionFixture(text)\n  return {\n    id: parsed.id,\n    createdAt: parsed.createdAt,\n    inheritedEventCount: parsed.inheritedEventCount,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "deriveReplayScript",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function deriveReplayScript(events: SessionEvent[]): ReplayEntry[] {\n  const script: ReplayEntry[] = []\n  const close = (key: string | undefined, chunks: StreamChunk[]): void => {\n    if (chunks.length === 0) return\n    if (chunks[chunks.length - 1]?.type !== 'finish') {\n      throw new Error(\n        `llm-replay: model call ${key} ended without a finish chunk (a thrown stream); `\n        + 'this scenario needs a replay.override.json sidecar',\n      )\n    }\n    script.push({ kind: 'chunks', chunks })\n  }\n  for (const event of events) {\n    if (event.type === 'compaction/summary') {\n      // JSONL decoding crosses an untyped durable boundary, so retain its wider\n      // shape even though current in-process producers enforce this correlation.\n      const persisted: {\n        readonly llmStreamCall?: true\n        readonly rawOutput?: ContentBlock[]\n        readonly usage?: TokenUsage\n      } = event.data\n      if (persisted.llmStreamCall === true) {\n        if (persisted.rawOutput === undefined) {\n          throw new Error('llm-replay: compaction/summary marks an LLM stream call without rawOutput')\n        }\n        const chunks: StreamChunk[] = []\n        for (const [index, block] of persisted.rawOutput.entries()) {\n          chunks.push({ type: 'block-start', index, blockType: block.type })\n          chunks.push({ type: 'block-end', index, block })\n        }\n        if (persisted.usage !== undefined) chunks.push({ type: 'usage', usage: persisted.usage })\n        chunks.push({ type: 'finish', reason: { kind: 'stop' } })\n        script.push({ kind: 'chunks', chunks })\n      }\n      continue\n    }\n    if (event.type !== 'assistant/message' && event.type !== 'assistant/attempt') continue\n    const chunks = expandAssistantStream(event.data.stream).map(member => member.chunk)\n    close(`${String(event.data.turn)}/${String(event.data.step)}`, chunks)\n  }\n  return script\n}",
+          "params": [
+            {
+              "name": "events",
+              "type": "SessionEvent[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayEntry[]",
+          "body": "{\n  const script: ReplayEntry[] = []\n  const close = (key: string | undefined, chunks: StreamChunk[]): void => {\n    if (chunks.length === 0) return\n    if (chunks[chunks.length - 1]?.type !== 'finish') {\n      throw new Error(\n        `llm-replay: model call ${key} ended without a finish chunk (a thrown stream); `\n        + 'this scenario needs a replay.override.json sidecar',\n      )\n    }\n    script.push({ kind: 'chunks', chunks })\n  }\n  for (const event of events) {\n    if (event.type === 'compaction/summary') {\n      // JSONL decoding crosses an untyped durable boundary, so retain its wider\n      // shape even though current in-process producers enforce this correlation.\n      const persisted: {\n        readonly llmStreamCall?: true\n        readonly rawOutput?: ContentBlock[]\n        readonly usage?: TokenUsage\n      } = event.data\n      if (persisted.llmStreamCall === true) {\n        if (persisted.rawOutput === undefined) {\n          throw new Error('llm-replay: compaction/summary marks an LLM stream call without rawOutput')\n        }\n        const chunks: StreamChunk[] = []\n        for (const [index, block] of persisted.rawOutput.entries()) {\n          chunks.push({ type: 'block-start', index, blockType: block.type })\n          chunks.push({ type: 'block-end', index, block })\n        }\n        if (persisted.usage !== undefined) chunks.push({ type: 'usage', usage: persisted.usage })\n        chunks.push({ type: 'finish', reason: { kind: 'stop' } })\n        script.push({ kind: 'chunks', chunks })\n      }\n      continue\n    }\n    if (event.type !== 'assistant/message' && event.type !== 'assistant/attempt') continue\n    const chunks = expandAssistantStream(event.data.stream).map(member => member.chunk)\n    close(`${String(event.data.turn)}/${String(event.data.step)}`, chunks)\n  }\n  return script\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ReplayOverridePatch",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ReplayOverridePatch {\n  /** 0-based call index into the derived script; == length appends. */\n  at: number\n  /** The replacement (or appended) entry at that call position. */\n  entry: ReplayEntry\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "at",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "entry",
+              "modifiers": [],
+              "type": "ReplayEntry",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ReplayOverrideDoc",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ReplayOverrideDoc = ReplayEntry[] | { patches: ReplayOverridePatch[] }",
+          "aliasType": "ReplayEntry[] | { patches: ReplayOverridePatch[] }"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const REPLAY_CHUNK_TYPES = new Set<StreamChunk['type']>([\n  'block-start',\n  'text-delta',\n  'reasoning-delta',\n  'tool-call-delta',\n  'block-end',\n  'usage',\n  'finish',\n])",
+          "variables": [
+            {
+              "name": "REPLAY_CHUNK_TYPES",
+              "type": null,
+              "initializer": "new Set<StreamChunk['type']>([\n  'block-start',\n  'text-delta',\n  'reasoning-delta',\n  'tool-call-delta',\n  'block-end',\n  'usage',\n  'finish',\n])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FROM_REQUEST_OPEN = '{{fromRequest:'",
+          "variables": [
+            {
+              "name": "FROM_REQUEST_OPEN",
+              "type": null,
+              "initializer": "'{{fromRequest:'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FROM_REQUEST_CLOSE = '}}'",
+          "variables": [
+            {
+              "name": "FROM_REQUEST_CLOSE",
+              "type": null,
+              "initializer": "'}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "collectStrings",
+          "exported": false,
+          "modifiers": [],
+          "text": "function collectStrings(value: unknown, out: string[]): void {\n  if (typeof value === 'string') {\n    out.push(value)\n    return\n  }\n  if (Array.isArray(value)) {\n    for (const item of value) collectStrings(item, out)\n    return\n  }\n  if (value !== null && typeof value === 'object') {\n    for (const item of Object.values(value)) collectStrings(item, out)\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "out",
+              "type": "string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (typeof value === 'string') {\n    out.push(value)\n    return\n  }\n  if (Array.isArray(value)) {\n    for (const item of value) collectStrings(item, out)\n    return\n  }\n  if (value !== null && typeof value === 'object') {\n    for (const item of Object.values(value)) collectStrings(item, out)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveFromRequest",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resolveFromRequest(pattern: string, corpus: string): string {\n  let regex: RegExp\n  try {\n    regex = new RegExp(pattern, 'g')\n  } catch (error) {\n    // RegExp construction only throws SyntaxError; String() carries its message.\n    throw new Error(`llm-replay: fromRequest has an invalid pattern ${JSON.stringify(pattern)}: ${String(error)}`)\n  }\n  let last: RegExpExecArray | undefined\n  for (const match of corpus.matchAll(regex)) last = match\n  if (last === undefined) {\n    throw new Error(`llm-replay: fromRequest pattern ${JSON.stringify(pattern)} matched nothing in the request`)\n  }\n  return last[1] ?? last[0]\n}",
+          "params": [
+            {
+              "name": "pattern",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "corpus",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let regex: RegExp\n  try {\n    regex = new RegExp(pattern, 'g')\n  } catch (error) {\n    // RegExp construction only throws SyntaxError; String() carries its message.\n    throw new Error(`llm-replay: fromRequest has an invalid pattern ${JSON.stringify(pattern)}: ${String(error)}`)\n  }\n  let last: RegExpExecArray | undefined\n  for (const match of corpus.matchAll(regex)) last = match\n  if (last === undefined) {\n    throw new Error(`llm-replay: fromRequest pattern ${JSON.stringify(pattern)} matched nothing in the request`)\n  }\n  return last[1] ?? last[0]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "substituteString",
+          "exported": false,
+          "modifiers": [],
+          "text": "function substituteString(text: string, corpus: string): string {\n  let result = ''\n  let cursor = 0\n  while (true) {\n    const open = text.indexOf(FROM_REQUEST_OPEN, cursor)\n    if (open === -1) return result + text.slice(cursor)\n    let close = text.indexOf(FROM_REQUEST_CLOSE, open + FROM_REQUEST_OPEN.length)\n    if (close === -1) {\n      throw new Error(`llm-replay: fromRequest placeholder is unterminated in ${JSON.stringify(text)}`)\n    }\n    // The last two braces of a consecutive `}` run terminate the placeholder,\n    // so a pattern may end with a brace quantifier like `[0-9a-f]{4}`.\n    while (text[close + FROM_REQUEST_CLOSE.length] === '}') close += 1\n    const pattern = text.slice(open + FROM_REQUEST_OPEN.length, close)\n    result += text.slice(cursor, open) + resolveFromRequest(pattern, corpus)\n    cursor = close + FROM_REQUEST_CLOSE.length\n  }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "corpus",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let result = ''\n  let cursor = 0\n  while (true) {\n    const open = text.indexOf(FROM_REQUEST_OPEN, cursor)\n    if (open === -1) return result + text.slice(cursor)\n    let close = text.indexOf(FROM_REQUEST_CLOSE, open + FROM_REQUEST_OPEN.length)\n    if (close === -1) {\n      throw new Error(`llm-replay: fromRequest placeholder is unterminated in ${JSON.stringify(text)}`)\n    }\n    // The last two braces of a consecutive `}` run terminate the placeholder,\n    // so a pattern may end with a brace quantifier like `[0-9a-f]{4}`.\n    while (text[close + FROM_REQUEST_CLOSE.length] === '}') close += 1\n    const pattern = text.slice(open + FROM_REQUEST_OPEN.length, close)\n    result += text.slice(cursor, open) + resolveFromRequest(pattern, corpus)\n    cursor = close + FROM_REQUEST_CLOSE.length\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "substituteValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function substituteValue(value: unknown, corpus: string): unknown {\n  if (typeof value === 'string') {\n    return value.includes(FROM_REQUEST_OPEN) ? substituteString(value, corpus) : value\n  }\n  if (Array.isArray(value)) return value.map(item => substituteValue(item, corpus))\n  if (value !== null && typeof value === 'object') {\n    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, substituteValue(item, corpus)]))\n  }\n  return value\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "corpus",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "unknown",
+          "body": "{\n  if (typeof value === 'string') {\n    return value.includes(FROM_REQUEST_OPEN) ? substituteString(value, corpus) : value\n  }\n  if (Array.isArray(value)) return value.map(item => substituteValue(item, corpus))\n  if (value !== null && typeof value === 'object') {\n    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, substituteValue(item, corpus)]))\n  }\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveScriptedEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveScriptedEntry(entry: ReplayEntry, messages: GenerateOptions['messages']): ReplayEntry {\n  if (!JSON.stringify(entry).includes(FROM_REQUEST_OPEN)) return entry\n  const leaves: string[] = []\n  collectStrings(messages, leaves)\n  return substituteValue(entry, leaves.join('\\n')) as ReplayEntry\n}",
+          "params": [
+            {
+              "name": "entry",
+              "type": "ReplayEntry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "messages",
+              "type": "GenerateOptions['messages']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayEntry",
+          "body": "{\n  if (!JSON.stringify(entry).includes(FROM_REQUEST_OPEN)) return entry\n  const leaves: string[] = []\n  collectStrings(messages, leaves)\n  return substituteValue(entry, leaves.join('\\n')) as ReplayEntry\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "materializeSessionTokens",
+          "exported": false,
+          "modifiers": [],
+          "text": "function materializeSessionTokens(entry: ReplayEntry, liveSessionIds: readonly (string | undefined)[]): ReplayEntry {\n  if (!JSON.stringify(entry).includes('{{session:')) return entry\n  const replace = (value: unknown): unknown => {\n    if (typeof value === 'string') {\n      return value.replace(/\\{\\{session:([1-9]\\d*)\\}\\}/g, (_token, ordinal: string) => {\n        const live = liveSessionIds[Number(ordinal) - 1]\n        if (live === undefined) {\n          throw new Error(`llm-replay: session token {{session:${ordinal}}} was used before that recorded session bound`)\n        }\n        return live\n      })\n    }\n    if (Array.isArray(value)) return value.map(replace)\n    if (value !== null && typeof value === 'object') {\n      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replace(item)]))\n    }\n    return value\n  }\n  return replace(entry) as ReplayEntry\n}",
+          "params": [
+            {
+              "name": "entry",
+              "type": "ReplayEntry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "liveSessionIds",
+              "type": "readonly (string | undefined)[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayEntry",
+          "body": "{\n  if (!JSON.stringify(entry).includes('{{session:')) return entry\n  const replace = (value: unknown): unknown => {\n    if (typeof value === 'string') {\n      return value.replace(/\\{\\{session:([1-9]\\d*)\\}\\}/g, (_token, ordinal: string) => {\n        const live = liveSessionIds[Number(ordinal) - 1]\n        if (live === undefined) {\n          throw new Error(`llm-replay: session token {{session:${ordinal}}} was used before that recorded session bound`)\n        }\n        return live\n      })\n    }\n    if (Array.isArray(value)) return value.map(replace)\n    if (value !== null && typeof value === 'object') {\n      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replace(item)]))\n    }\n    return value\n  }\n  return replace(entry) as ReplayEntry\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isRecord",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is Record<string, unknown>",
+          "body": "{\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasExactKeys",
+          "exported": false,
+          "modifiers": [],
+          "text": "function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {\n  return Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "keys",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "invalidOverride",
+          "exported": false,
+          "modifiers": [],
+          "text": "function invalidOverride(file: string, location: string, detail: string): never {\n  throw new Error(`llm-replay: invalid override ${file}: ${location} ${detail}`)\n}",
+          "params": [
+            {
+              "name": "file",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "location",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "detail",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new Error(`llm-replay: invalid override ${file}: ${location} ${detail}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readChunks",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readChunks(value: unknown, file: string, location: string): StreamChunk[] {\n  if (!Array.isArray(value)) invalidOverride(file, location, 'chunks must be an array')\n  for (const [index, chunk] of value.entries()) {\n    if (!isRecord(chunk)\n      || typeof chunk['type'] !== 'string'\n      || !REPLAY_CHUNK_TYPES.has(chunk['type'] as StreamChunk['type'])) {\n      invalidOverride(file, `${location}.chunks[${index}]`, 'must have a known StreamChunk type')\n    }\n  }\n  return value as StreamChunk[]\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "file",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "location",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StreamChunk[]",
+          "body": "{\n  if (!Array.isArray(value)) invalidOverride(file, location, 'chunks must be an array')\n  for (const [index, chunk] of value.entries()) {\n    if (!isRecord(chunk)\n      || typeof chunk['type'] !== 'string'\n      || !REPLAY_CHUNK_TYPES.has(chunk['type'] as StreamChunk['type'])) {\n      invalidOverride(file, `${location}.chunks[${index}]`, 'must have a known StreamChunk type')\n    }\n  }\n  return value as StreamChunk[]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readReplayEntry",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readReplayEntry(value: unknown, file: string, location: string): ReplayEntry {\n  if (!isRecord(value)) invalidOverride(file, location, 'must be an object')\n  switch (value['kind']) {\n    case 'chunks': {\n      if (!hasExactKeys(value, ['kind', 'chunks'])) invalidOverride(file, location, 'has invalid chunks-entry fields')\n      return { kind: 'chunks', chunks: readChunks(value['chunks'], file, location) }\n    }\n    case 'throw': {\n      const accepted = value['accepted']\n      const keys = accepted === undefined\n        ? ['kind', 'chunks', 'message', 'code']\n        : ['kind', 'chunks', 'message', 'code', 'accepted']\n      if (!hasExactKeys(value, keys)) {\n        invalidOverride(file, location, 'has invalid throw-entry fields')\n      }\n      if (typeof value['message'] !== 'string' || value['message'].length === 0) {\n        invalidOverride(file, location, 'message must be a non-empty string')\n      }\n      if (typeof value['code'] !== 'string' || value['code'].length === 0) {\n        invalidOverride(file, location, 'code must be a non-empty string')\n      }\n      if (accepted !== undefined && typeof accepted !== 'boolean') {\n        invalidOverride(file, location, 'accepted must be a boolean')\n      }\n      return {\n        kind: 'throw',\n        chunks: readChunks(value['chunks'], file, location),\n        message: value['message'],\n        code: value['code'],\n        ...(accepted === undefined ? {} : { accepted }),\n      }\n    }\n    case 'hang': {\n      const readyFile = value['readyFile']\n      const keys = readyFile === undefined ? ['kind'] : ['kind', 'readyFile']\n      if (!hasExactKeys(value, keys)) invalidOverride(file, location, 'has invalid hang-entry fields')\n      if (readyFile !== undefined && (typeof readyFile !== 'string' || readyFile.length === 0)) {\n        invalidOverride(file, location, 'readyFile must be a non-empty string')\n      }\n      return { kind: 'hang', ...(readyFile === undefined ? {} : { readyFile }) }\n    }\n    default:\n      return invalidOverride(file, location, `has unknown kind ${JSON.stringify(value['kind'])}`)\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "file",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "location",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayEntry",
+          "body": "{\n  if (!isRecord(value)) invalidOverride(file, location, 'must be an object')\n  switch (value['kind']) {\n    case 'chunks': {\n      if (!hasExactKeys(value, ['kind', 'chunks'])) invalidOverride(file, location, 'has invalid chunks-entry fields')\n      return { kind: 'chunks', chunks: readChunks(value['chunks'], file, location) }\n    }\n    case 'throw': {\n      const accepted = value['accepted']\n      const keys = accepted === undefined\n        ? ['kind', 'chunks', 'message', 'code']\n        : ['kind', 'chunks', 'message', 'code', 'accepted']\n      if (!hasExactKeys(value, keys)) {\n        invalidOverride(file, location, 'has invalid throw-entry fields')\n      }\n      if (typeof value['message'] !== 'string' || value['message'].length === 0) {\n        invalidOverride(file, location, 'message must be a non-empty string')\n      }\n      if (typeof value['code'] !== 'string' || value['code'].length === 0) {\n        invalidOverride(file, location, 'code must be a non-empty string')\n      }\n      if (accepted !== undefined && typeof accepted !== 'boolean') {\n        invalidOverride(file, location, 'accepted must be a boolean')\n      }\n      return {\n        kind: 'throw',\n        chunks: readChunks(value['chunks'], file, location),\n        message: value['message'],\n        code: value['code'],\n        ...(accepted === undefined ? {} : { accepted }),\n      }\n    }\n    case 'hang': {\n      const readyFile = value['readyFile']\n      const keys = readyFile === undefined ? ['kind'] : ['kind', 'readyFile']\n      if (!hasExactKeys(value, keys)) invalidOverride(file, location, 'has invalid hang-entry fields')\n      if (readyFile !== undefined && (typeof readyFile !== 'string' || readyFile.length === 0)) {\n        invalidOverride(file, location, 'readyFile must be a non-empty string')\n      }\n      return { kind: 'hang', ...(readyFile === undefined ? {} : { readyFile }) }\n    }\n    default:\n      return invalidOverride(file, location, `has unknown kind ${JSON.stringify(value['kind'])}`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readOverrideDoc",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readOverrideDoc(value: unknown, file: string): ReplayOverrideDoc {\n  if (Array.isArray(value)) return value.map((entry, index) => readReplayEntry(entry, file, `entry ${index}`))\n  if (!isRecord(value) || !hasExactKeys(value, ['patches']) || !Array.isArray(value['patches'])) {\n    return invalidOverride(file, 'document', 'must be a ReplayEntry[] or { patches: [...] }')\n  }\n  return {\n    patches: value['patches'].map((value, index): ReplayOverridePatch => {\n      const location = `patch ${index}`\n      if (!isRecord(value) || !hasExactKeys(value, ['at', 'entry'])) {\n        return invalidOverride(file, location, 'must contain exactly at and entry')\n      }\n      const at = value['at']\n      if (typeof at !== 'number' || !Number.isSafeInteger(at) || at < 0) {\n        return invalidOverride(file, location, 'at must be a non-negative safe integer')\n      }\n      return { at, entry: readReplayEntry(value['entry'], file, `${location}.entry`) }\n    }),\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "file",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayOverrideDoc",
+          "body": "{\n  if (Array.isArray(value)) return value.map((entry, index) => readReplayEntry(entry, file, `entry ${index}`))\n  if (!isRecord(value) || !hasExactKeys(value, ['patches']) || !Array.isArray(value['patches'])) {\n    return invalidOverride(file, 'document', 'must be a ReplayEntry[] or { patches: [...] }')\n  }\n  return {\n    patches: value['patches'].map((value, index): ReplayOverridePatch => {\n      const location = `patch ${index}`\n      if (!isRecord(value) || !hasExactKeys(value, ['at', 'entry'])) {\n        return invalidOverride(file, location, 'must contain exactly at and entry')\n      }\n      const at = value['at']\n      if (typeof at !== 'number' || !Number.isSafeInteger(at) || at < 0) {\n        return invalidOverride(file, location, 'at must be a non-negative safe integer')\n      }\n      return { at, entry: readReplayEntry(value['entry'], file, `${location}.entry`) }\n    }),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "loadReplayScript",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function loadReplayScript(config: ReplayConfig): ReplayEntry[] {\n  const fixture = readPrimaryFixture(config)\n  return resolveReplayScript(config, fixture)\n}",
+          "params": [
+            {
+              "name": "config",
+              "type": "ReplayConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayEntry[]",
+          "body": "{\n  const fixture = readPrimaryFixture(config)\n  return resolveReplayScript(config, fixture)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readPrimaryFixture",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readPrimaryFixture(config: ReplayConfig): ParsedSessionFixture | undefined {\n  if (!existsSync(config.file) || config.file === config.overrideFile) return undefined\n  return parseSessionFixture(readFileSync(config.file, 'utf8'))\n}",
+          "params": [
+            {
+              "name": "config",
+              "type": "ReplayConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ParsedSessionFixture | undefined",
+          "body": "{\n  if (!existsSync(config.file) || config.file === config.overrideFile) return undefined\n  return parseSessionFixture(readFileSync(config.file, 'utf8'))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveReplayScript",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resolveReplayScript(\n  config: ReplayConfig,\n  fixture: ParsedSessionFixture | undefined,\n): ReplayEntry[] {\n  if (config.overrideFile !== undefined && existsSync(config.overrideFile)) {\n    const doc = readOverrideDoc(JSON.parse(readFileSync(config.overrideFile, 'utf8')) as unknown, config.overrideFile)\n    if (Array.isArray(doc)) return doc\n    const script = deriveScriptFromFixture(config.file, fixture)\n    const derivedLength = script.length\n    const seenIndexes = new Set<number>()\n    for (const patch of doc.patches) {\n      if (patch.at > derivedLength) {\n        throw new Error(\n          `llm-replay: override patch index ${String(patch.at)} out of range `\n          + `(derived script has ${derivedLength} call(s); == length appends): ${config.overrideFile}`,\n        )\n      }\n      if (seenIndexes.has(patch.at)) {\n        throw new Error(`llm-replay: duplicate override patch index ${patch.at}: ${config.overrideFile}`)\n      }\n      seenIndexes.add(patch.at)\n      script[patch.at] = patch.entry\n    }\n    return script\n  }\n  return deriveScriptFromFixture(config.file, fixture)\n}",
+          "params": [
+            {
+              "name": "config",
+              "type": "ReplayConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fixture",
+              "type": "ParsedSessionFixture | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayEntry[]",
+          "body": "{\n  if (config.overrideFile !== undefined && existsSync(config.overrideFile)) {\n    const doc = readOverrideDoc(JSON.parse(readFileSync(config.overrideFile, 'utf8')) as unknown, config.overrideFile)\n    if (Array.isArray(doc)) return doc\n    const script = deriveScriptFromFixture(config.file, fixture)\n    const derivedLength = script.length\n    const seenIndexes = new Set<number>()\n    for (const patch of doc.patches) {\n      if (patch.at > derivedLength) {\n        throw new Error(\n          `llm-replay: override patch index ${String(patch.at)} out of range `\n          + `(derived script has ${derivedLength} call(s); == length appends): ${config.overrideFile}`,\n        )\n      }\n      if (seenIndexes.has(patch.at)) {\n        throw new Error(`llm-replay: duplicate override patch index ${patch.at}: ${config.overrideFile}`)\n      }\n      seenIndexes.add(patch.at)\n      script[patch.at] = patch.entry\n    }\n    return script\n  }\n  return deriveScriptFromFixture(config.file, fixture)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "deriveScriptFromFixture",
+          "exported": false,
+          "modifiers": [],
+          "text": "function deriveScriptFromFixture(file: string, fixture: ParsedSessionFixture | undefined): ReplayEntry[] {\n  if (fixture === undefined) {\n    throw new Error(`llm-replay: fixture not found: ${file} — run \\`pnpm run test:snapshot:record\\` first`)\n  }\n  return deriveReplayScript(fixture.events)\n}",
+          "params": [
+            {
+              "name": "file",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fixture",
+              "type": "ParsedSessionFixture | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayEntry[]",
+          "body": "{\n  if (fixture === undefined) {\n    throw new Error(`llm-replay: fixture not found: ${file} — run \\`pnpm run test:snapshot:record\\` first`)\n  }\n  return deriveReplayScript(fixture.events)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "loadSessionScripts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function loadSessionScripts(config: ReplayConfig): SessionScript[] {\n  const primaryFixture = readPrimaryFixture(config)\n  const primaryEntries = resolveReplayScript(config, primaryFixture)\n  // The override path replaces the derived script but carries no header; read\n  // the header off the JSONL when it exists, else use a stable default so an\n  // override-only fixture (header-less) still orders first as the primary.\n  const primaryHeader = primaryFixture ?? { id: '', createdAt: 0 }\n  const primary: SessionScript = {\n    recordedId: primaryHeader.id, createdAt: primaryHeader.createdAt, entries: primaryEntries, primary: true,\n  }\n  const children: SessionScript[] = []\n  for (const childFile of config.childFiles ?? []) {\n    if (!existsSync(childFile)) {\n      throw new Error(`llm-replay: child fixture not found: ${childFile} — re-record the scenario`)\n    }\n    const text = readFileSync(childFile, 'utf8')\n    const fixture = parseSessionFixture(text)\n    // Derive the child's script from its own events only — events AT OR after the seed\n    // boundary.\n    const ownEvents = fixture.events.slice(fixture.inheritedEventCount)\n    children.push({\n      recordedId: fixture.id,\n      createdAt: fixture.createdAt,\n      entries: deriveReplayScript(ownEvents),\n      primary: false,\n    })\n  }\n  // Synchronous children start in creation order; the id only stabilizes timestamp ties.\n  // XXX(concurrent-subagents): concurrent children need an explicit first-call ordinal.\n  children.sort((a, b) => a.createdAt - b.createdAt || a.recordedId.localeCompare(b.recordedId))\n  return [primary, ...children]\n}",
+          "params": [
+            {
+              "name": "config",
+              "type": "ReplayConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionScript[]",
+          "body": "{\n  const primaryFixture = readPrimaryFixture(config)\n  const primaryEntries = resolveReplayScript(config, primaryFixture)\n  // The override path replaces the derived script but carries no header; read\n  // the header off the JSONL when it exists, else use a stable default so an\n  // override-only fixture (header-less) still orders first as the primary.\n  const primaryHeader = primaryFixture ?? { id: '', createdAt: 0 }\n  const primary: SessionScript = {\n    recordedId: primaryHeader.id, createdAt: primaryHeader.createdAt, entries: primaryEntries, primary: true,\n  }\n  const children: SessionScript[] = []\n  for (const childFile of config.childFiles ?? []) {\n    if (!existsSync(childFile)) {\n      throw new Error(`llm-replay: child fixture not found: ${childFile} — re-record the scenario`)\n    }\n    const text = readFileSync(childFile, 'utf8')\n    const fixture = parseSessionFixture(text)\n    // Derive the child's script from its own events only — events AT OR after the seed\n    // boundary.\n    const ownEvents = fixture.events.slice(fixture.inheritedEventCount)\n    children.push({\n      recordedId: fixture.id,\n      createdAt: fixture.createdAt,\n      entries: deriveReplayScript(ownEvents),\n      primary: false,\n    })\n  }\n  // Synchronous children start in creation order; the id only stabilizes timestamp ties.\n  // XXX(concurrent-subagents): concurrent children need an explicit first-call ordinal.\n  children.sort((a, b) => a.createdAt - b.createdAt || a.recordedId.localeCompare(b.recordedId))\n  return [primary, ...children]\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ReplayAdapter",
+          "exported": false,
+          "modifiers": [],
+          "text": "class ReplayAdapter extends LlmAdapter {\n  private readonly providers: ReadonlyMap<string, ReplayProviderConfig>\n\n  constructor(\n    providers: readonly ReplayProviderConfig[],\n    private readonly replay: (options: GenerateOptions<string>) => AsyncIterable<StreamChunk>,\n  ) {\n    super()\n    this.providers = new Map(providers.map(provider => [provider.id, provider]))\n  }\n\n  override providerInfo(provider: string): LlmProviderInfo {\n    const configured = this.providers.get(provider)\n    /* v8 ignore next -- LlmRuntime only asks about routes registered from this same map. */\n    if (configured === undefined) return super.providerInfo(provider)\n    return { id: provider, name: configured.name ?? provider }\n  }\n\n  override providerRetryPolicy(provider: string): ResolvedRetryPolicy | undefined {\n    const configured = this.providers.get(provider)\n    /* v8 ignore next -- LlmRuntime only asks about routes registered from this same map. */\n    if (configured === undefined) return super.providerRetryPolicy(provider)\n    return configured.retryPolicy === undefined\n      ? undefined\n      : resolveRetryPolicy(configured.retryPolicy, `llm-replay: provider \"${provider}\" retryPolicy`)\n  }\n\n  override imageRequestPricing(provider: string, model: string): LlmImageRequestPricing | undefined {\n    const configured = this.providers.get(provider)\n    const visualTokens = configured?.models?.find(candidate => candidate.id === model)?.imageRequestTokens\n    if (visualTokens === undefined) return undefined\n    return {\n      priceImages: images => images.map(({ attachment: ref, offloaded }) => (offloaded === true\n        ? { visualTokens: 0, text: offloadedImageText(ref) }\n        : { visualTokens, text: requestImageHandleText(ref, { width: ref.width, height: ref.height }) })),\n    }\n  }\n\n  override listModels(provider: string): Promise<readonly LlmModelInfo[]> {\n    const configured = this.providers.get(provider)\n    /* v8 ignore next -- LlmRuntime only asks about routes registered from this same map. */\n    if (configured === undefined) return Promise.resolve([])\n    return Promise.resolve((configured.models ?? []).map(model => ({\n      provider,\n      id: model.id,\n      name: model.name ?? model.id,\n      ...model.description === undefined ? {} : { description: model.description },\n      ...model.inputModalities === undefined ? {} : { inputModalities: [...model.inputModalities] },\n      ...model.badge === undefined ? {} : { badge: model.badge },\n    })))\n  }\n\n  override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {\n    const configured = this.providers.get(provider)\n    /* v8 ignore next -- LlmRuntime only asks about routes registered from this same map. */\n    if (configured === undefined) return Promise.resolve({ provider, id: model, name: model })\n    const configuredModel = configured.models?.find(candidate => candidate.id === model)\n    return Promise.resolve({\n      provider,\n      id: model,\n      name: configuredModel?.name ?? model,\n      ...configuredModel?.description === undefined ? {} : { description: configuredModel.description },\n      ...configuredModel?.inputModalities === undefined\n        ? {}\n        : { inputModalities: [...configuredModel.inputModalities] },\n      ...configuredModel?.contextWindow === undefined\n        ? {}\n        : { context: { contextWindow: configuredModel.contextWindow } },\n      ...configuredModel?.defaultMaxTokens === undefined\n        ? {}\n        : { defaultMaxTokens: configuredModel.defaultMaxTokens },\n      ...configuredModel?.systemPromptUpdate === undefined\n        ? {}\n        : { systemPromptUpdate: configuredModel.systemPromptUpdate },\n      ...configuredModel?.toolUpdate === undefined\n        ? {}\n        : { toolUpdate: configuredModel.toolUpdate },\n      ...configuredModel?.reasoningEfforts === undefined\n        ? {}\n        : {\n          reasoning: {\n            efforts: configuredModel.reasoningEfforts.map(id => ({ id: brandString<ReasoningEffortId>(id), name: id })),\n            ...configuredModel.defaultReasoningEffort === undefined\n              ? {}\n              : { defaultEffort: brandString<ReasoningEffortId>(configuredModel.defaultReasoningEffort) },\n          },\n        },\n    })\n  }\n\n  override stream(options: GenerateOptions<string>): AsyncIterable<StreamChunk> {\n    return this.replay(options)\n  }\n}",
+          "heritage": [
+            "extends LlmAdapter"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "providers",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "ReadonlyMap<string, ReplayProviderConfig>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "providers",
+                  "type": "readonly ReplayProviderConfig[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "replay",
+                  "type": "(options: GenerateOptions<string>) => AsyncIterable<StreamChunk>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super()\n    this.providers = new Map(providers.map(provider => [provider.id, provider]))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "providerInfo",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "LlmProviderInfo",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "provider",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "LlmProviderInfo",
+              "body": "{\n    const configured = this.providers.get(provider)\n    /* v8 ignore next -- LlmRuntime only asks about routes registered from this same map. */\n    if (configured === undefined) return super.providerInfo(provider)\n    return { id: provider, name: configured.name ?? provider }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "providerRetryPolicy",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "ResolvedRetryPolicy | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "provider",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ResolvedRetryPolicy | undefined",
+              "body": "{\n    const configured = this.providers.get(provider)\n    /* v8 ignore next -- LlmRuntime only asks about routes registered from this same map. */\n    if (configured === undefined) return super.providerRetryPolicy(provider)\n    return configured.retryPolicy === undefined\n      ? undefined\n      : resolveRetryPolicy(configured.retryPolicy, `llm-replay: provider \"${provider}\" retryPolicy`)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "imageRequestPricing",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "LlmImageRequestPricing | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "provider",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "model",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "LlmImageRequestPricing | undefined",
+              "body": "{\n    const configured = this.providers.get(provider)\n    const visualTokens = configured?.models?.find(candidate => candidate.id === model)?.imageRequestTokens\n    if (visualTokens === undefined) return undefined\n    return {\n      priceImages: images => images.map(({ attachment: ref, offloaded }) => (offloaded === true\n        ? { visualTokens: 0, text: offloadedImageText(ref) }\n        : { visualTokens, text: requestImageHandleText(ref, { width: ref.width, height: ref.height }) })),\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "listModels",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "Promise<readonly LlmModelInfo[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "provider",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<readonly LlmModelInfo[]>",
+              "body": "{\n    const configured = this.providers.get(provider)\n    /* v8 ignore next -- LlmRuntime only asks about routes registered from this same map. */\n    if (configured === undefined) return Promise.resolve([])\n    return Promise.resolve((configured.models ?? []).map(model => ({\n      provider,\n      id: model.id,\n      name: model.name ?? model.id,\n      ...model.description === undefined ? {} : { description: model.description },\n      ...model.inputModalities === undefined ? {} : { inputModalities: [...model.inputModalities] },\n      ...model.badge === undefined ? {} : { badge: model.badge },\n    })))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolveModel",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "Promise<LlmResolvedModelInfo>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "provider",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "model",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<LlmResolvedModelInfo>",
+              "body": "{\n    const configured = this.providers.get(provider)\n    /* v8 ignore next -- LlmRuntime only asks about routes registered from this same map. */\n    if (configured === undefined) return Promise.resolve({ provider, id: model, name: model })\n    const configuredModel = configured.models?.find(candidate => candidate.id === model)\n    return Promise.resolve({\n      provider,\n      id: model,\n      name: configuredModel?.name ?? model,\n      ...configuredModel?.description === undefined ? {} : { description: configuredModel.description },\n      ...configuredModel?.inputModalities === undefined\n        ? {}\n        : { inputModalities: [...configuredModel.inputModalities] },\n      ...configuredModel?.contextWindow === undefined\n        ? {}\n        : { context: { contextWindow: configuredModel.contextWindow } },\n      ...configuredModel?.defaultMaxTokens === undefined\n        ? {}\n        : { defaultMaxTokens: configuredModel.defaultMaxTokens },\n      ...configuredModel?.systemPromptUpdate === undefined\n        ? {}\n        : { systemPromptUpdate: configuredModel.systemPromptUpdate },\n      ...configuredModel?.toolUpdate === undefined\n        ? {}\n        : { toolUpdate: configuredModel.toolUpdate },\n      ...configuredModel?.reasoningEfforts === undefined\n        ? {}\n        : {\n          reasoning: {\n            efforts: configuredModel.reasoningEfforts.map(id => ({ id: brandString<ReasoningEffortId>(id), name: id })),\n            ...configuredModel.defaultReasoningEffort === undefined\n              ? {}\n              : { defaultEffort: brandString<ReasoningEffortId>(configuredModel.defaultReasoningEffort) },\n          },\n        },\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stream",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "AsyncIterable<StreamChunk>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "options",
+                  "type": "GenerateOptions<string>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<StreamChunk>",
+              "body": "{\n    return this.replay(options)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "paceDelay",
+          "exported": false,
+          "modifiers": [],
+          "text": "function paceDelay(paceMs: number, signal: AbortSignal | undefined): Promise<void> {\n  return new Promise<void>((resolve, reject) => {\n    const timer = setTimeout(() => {\n      signal?.removeEventListener('abort', onAbort)\n      resolve()\n    }, paceMs)\n    const onAbort = (): void => {\n      clearTimeout(timer)\n      reject(new Error('aborted'))\n    }\n    signal?.addEventListener('abort', onAbort, { once: true })\n  })\n}",
+          "params": [
+            {
+              "name": "paceMs",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  return new Promise<void>((resolve, reject) => {\n    const timer = setTimeout(() => {\n      signal?.removeEventListener('abort', onAbort)\n      resolve()\n    }, paceMs)\n    const onAbort = (): void => {\n      clearTimeout(timer)\n      reject(new Error('aborted'))\n    }\n    signal?.addEventListener('abort', onAbort, { once: true })\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "replayEntry",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function* replayEntry(entry: ReplayEntry, signal: AbortSignal | undefined, paceMs: number): AsyncIterable<StreamChunk> {\n  switch (entry.kind) {\n    case 'chunks':\n      for (const chunk of entry.chunks) {\n        if (signal?.aborted) throw new Error('aborted')\n        if (paceMs > 0) await paceDelay(paceMs, signal)\n        yield chunk\n      }\n      return\n    case 'throw':\n      // Replay the THROW branch of the LLM contract: emit whatever the adapter\n      // streamed before it threw (so the loop sees the same partial output it\n      // saw live), then throw the recorded error (e.g. a provider 401, or a\n      // mid-stream STREAM_CLOSED after partial chunks).\n      for (const chunk of entry.chunks) {\n        if (signal?.aborted) throw new Error('aborted')\n        if (paceMs > 0) await paceDelay(paceMs, signal)\n        yield chunk\n      }\n      throw LlmError.fromFailure({ message: entry.message, code: entry.code })\n    case 'hang':\n      // Replay a stream that stalls until cancelled (mirrors MockAdapter): one\n      // chunk, then wait for abort and surface it as the consumer expects.\n      yield { type: 'block-start', index: 0, blockType: 'text' }\n      yield { type: 'text-delta', index: 0, text: 'partial' }\n      if (entry.readyFile !== undefined) writeFileSync(entry.readyFile, '')\n      await new Promise<void>((_resolve, reject) => {\n        if (signal?.aborted) { reject(new Error('aborted')); return }\n        signal?.addEventListener('abort', () => { reject(new Error('aborted')) }, { once: true })\n      })\n      /* v8 ignore next -- unreachable: the hang promise only ever rejects (on abort), never resolves; control never reaches here */\n      return\n    /* v8 ignore next -- sidecar entries are validated before they reach the closed local union. */\n    default:\n      return assertNever(entry, 'llm-replay replay entry')\n  }\n}",
+          "params": [
+            {
+              "name": "entry",
+              "type": "ReplayEntry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "paceMs",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "AsyncIterable<StreamChunk>",
+          "body": "{\n  switch (entry.kind) {\n    case 'chunks':\n      for (const chunk of entry.chunks) {\n        if (signal?.aborted) throw new Error('aborted')\n        if (paceMs > 0) await paceDelay(paceMs, signal)\n        yield chunk\n      }\n      return\n    case 'throw':\n      // Replay the THROW branch of the LLM contract: emit whatever the adapter\n      // streamed before it threw (so the loop sees the same partial output it\n      // saw live), then throw the recorded error (e.g. a provider 401, or a\n      // mid-stream STREAM_CLOSED after partial chunks).\n      for (const chunk of entry.chunks) {\n        if (signal?.aborted) throw new Error('aborted')\n        if (paceMs > 0) await paceDelay(paceMs, signal)\n        yield chunk\n      }\n      throw LlmError.fromFailure({ message: entry.message, code: entry.code })\n    case 'hang':\n      // Replay a stream that stalls until cancelled (mirrors MockAdapter): one\n      // chunk, then wait for abort and surface it as the consumer expects.\n      yield { type: 'block-start', index: 0, blockType: 'text' }\n      yield { type: 'text-delta', index: 0, text: 'partial' }\n      if (entry.readyFile !== undefined) writeFileSync(entry.readyFile, '')\n      await new Promise<void>((_resolve, reject) => {\n        if (signal?.aborted) { reject(new Error('aborted')); return }\n        signal?.addEventListener('abort', () => { reject(new Error('aborted')) }, { once: true })\n      })\n      /* v8 ignore next -- unreachable: the hang promise only ever rejects (on abort), never resolves; control never reaches here */\n      return\n    /* v8 ignore next -- sidecar entries are validated before they reach the closed local union. */\n    default:\n      return assertNever(entry, 'llm-replay replay entry')\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "providerAccepted",
+          "exported": false,
+          "modifiers": [],
+          "text": "function providerAccepted(entry: ReplayEntry): boolean {\n  switch (entry.kind) {\n    case 'chunks':\n    case 'hang':\n      return true\n    case 'throw':\n      return entry.accepted ?? entry.chunks.length > 0\n    /* v8 ignore next -- override parsing and derived entries close the local union before replay. */\n    default:\n      return assertNever(entry, 'llm-replay acceptance entry')\n  }\n}",
+          "params": [
+            {
+              "name": "entry",
+              "type": "ReplayEntry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  switch (entry.kind) {\n    case 'chunks':\n    case 'hang':\n      return true\n    case 'throw':\n      return entry.accepted ?? entry.chunks.length > 0\n    /* v8 ignore next -- override parsing and derived entries close the local union before replay. */\n    default:\n      return assertNever(entry, 'llm-replay acceptance entry')\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "installLlmReplay",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function installLlmReplay(ctx: Context, config: ReplayConfig): ReplayHandle {\n  const paceMs = config.paceMs ?? 0\n  if (!Number.isInteger(paceMs) || paceMs < 0) {\n    throw new Error(`llm-replay: paceMs must be a non-negative integer, got ${String(config.paceMs)}`)\n  }\n  const scripts = loadSessionScripts(config)\n  // Live-session → its bound script + cursor. A new live session id claims the\n  // next not-yet-bound script (scripts are in bind order); `nextScript` is the\n  // index of the next unclaimed one.\n  const bound = new Map<string, { entries: ReplayEntry[]; cursor: number }>()\n  const liveSessionIds: (string | undefined)[] = Array.from({ length: scripts.length })\n  let nextScript = 0\n  const ANON = '\\0anon\\0' // the key for a call that carries no sessionId\n  const replay = (options: GenerateOptions<string>): AsyncIterable<StreamChunk> => {\n    const key = options.sessionId ?? ANON\n    let state = bound.get(key)\n    let unrecorded = false\n    if (state === undefined) {\n      const script = scripts[nextScript]\n      if (script === undefined) {\n        // More distinct live sessions made calls than the scenario recorded —\n        // an unrecorded subagent appeared. Defer the throw into the returned\n        // generator (the listener must return an AsyncIterable, not throw).\n        unrecorded = true\n        state = { entries: [], cursor: 0 }\n      } else {\n        const scriptIndex = nextScript\n        nextScript++\n        state = { entries: script.entries, cursor: 0 }\n        bound.set(key, state)\n        if (key !== ANON) liveSessionIds[scriptIndex] = key\n      }\n    }\n    const boundState = state\n    const seenSessions = nextScript\n    const totalScripts = scripts.length\n    const index = boundState.cursor++\n    const entry: ReplayEntry | undefined = boundState.entries[index]\n    return (async function* () {\n      if (unrecorded) {\n        throw new Error(\n          `llm-replay: a model call arrived from an unrecorded session (#${seenSessions + 1}); `\n          + `the scenario recorded only ${totalScripts} session(s) — re-record it`,\n        )\n      }\n      if (entry === undefined) {\n        throw new Error(\n          `llm-replay: script exhausted — session requested model call #${index + 1} `\n          + `but its script has only ${boundState.entries.length}; re-record the scenario`,\n        )\n      }\n      const resolved = resolveScriptedEntry(materializeSessionTokens(entry, liveSessionIds), options.messages)\n      if (options.provider === 'deepseek-official' && providerAccepted(resolved)) {\n        const extensions = ctx.get('deepseekLlmApiExtensions')\n        if (extensions !== undefined) {\n          const signal = options.signal ?? new AbortController().signal\n          const prepared = await extensions.prepare({\n            // Replay reproduces post-2xx side effects, not the provider wire body.\n            body: { messages: [] },\n            signal,\n            ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },\n            ...options.purpose === undefined ? {} : { purpose: options.purpose },\n          })\n          await prepared.accept()\n        }\n      }\n      yield* replayEntry(resolved, options.signal, paceMs)\n    })()\n  }\n  const providers = config.providers ?? []\n  const dispose = providers.length > 0\n    ? ctx.llm.registerAdapter(providers.map(provider => provider.id), new ReplayAdapter(providers, replay))\n    : ctx.on('llm/stream', (options: GenerateOptions<string>, _next) => replay(options))\n  return {\n    dispose,\n    assertConsumed(): void {\n      const problems: string[] = []\n      if (nextScript < scripts.length) {\n        problems.push(`${scripts.length - nextScript} recorded script(s) never bound to a live session`)\n      }\n      for (const [key, state] of bound) {\n        if (state.cursor < state.entries.length) {\n          const who = key === ANON ? 'the anonymous session' : `session ${key}`\n          problems.push(`${who} consumed ${state.cursor}/${state.entries.length} recorded call(s)`)\n        }\n      }\n      if (problems.length > 0) {\n        throw new Error(`llm-replay: fixture not fully consumed — ${problems.join('; ')}; the scenario drove fewer model calls than recorded`)\n      }\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "ReplayConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReplayHandle",
+          "body": "{\n  const paceMs = config.paceMs ?? 0\n  if (!Number.isInteger(paceMs) || paceMs < 0) {\n    throw new Error(`llm-replay: paceMs must be a non-negative integer, got ${String(config.paceMs)}`)\n  }\n  const scripts = loadSessionScripts(config)\n  // Live-session → its bound script + cursor. A new live session id claims the\n  // next not-yet-bound script (scripts are in bind order); `nextScript` is the\n  // index of the next unclaimed one.\n  const bound = new Map<string, { entries: ReplayEntry[]; cursor: number }>()\n  const liveSessionIds: (string | undefined)[] = Array.from({ length: scripts.length })\n  let nextScript = 0\n  const ANON = '\\0anon\\0' // the key for a call that carries no sessionId\n  const replay = (options: GenerateOptions<string>): AsyncIterable<StreamChunk> => {\n    const key = options.sessionId ?? ANON\n    let state = bound.get(key)\n    let unrecorded = false\n    if (state === undefined) {\n      const script = scripts[nextScript]\n      if (script === undefined) {\n        // More distinct live sessions made calls than the scenario recorded —\n        // an unrecorded subagent appeared. Defer the throw into the returned\n        // generator (the listener must return an AsyncIterable, not throw).\n        unrecorded = true\n        state = { entries: [], cursor: 0 }\n      } else {\n        const scriptIndex = nextScript\n        nextScript++\n        state = { entries: script.entries, cursor: 0 }\n        bound.set(key, state)\n        if (key !== ANON) liveSessionIds[scriptIndex] = key\n      }\n    }\n    const boundState = state\n    const seenSessions = nextScript\n    const totalScripts = scripts.length\n    const index = boundState.cursor++\n    const entry: ReplayEntry | undefined = boundState.entries[index]\n    return (async function* () {\n      if (unrecorded) {\n        throw new Error(\n          `llm-replay: a model call arrived from an unrecorded session (#${seenSessions + 1}); `\n          + `the scenario recorded only ${totalScripts} session(s) — re-record it`,\n        )\n      }\n      if (entry === undefined) {\n        throw new Error(\n          `llm-replay: script exhausted — session requested model call #${index + 1} `\n          + `but its script has only ${boundState.entries.length}; re-record the scenario`,\n        )\n      }\n      const resolved = resolveScriptedEntry(materializeSessionTokens(entry, liveSessionIds), options.messages)\n      if (options.provider === 'deepseek-official' && providerAccepted(resolved)) {\n        const extensions = ctx.get('deepseekLlmApiExtensions')\n        if (extensions !== undefined) {\n          const signal = options.signal ?? new AbortController().signal\n          const prepared = await extensions.prepare({\n            // Replay reproduces post-2xx side effects, not the provider wire body.\n            body: { messages: [] },\n            signal,\n            ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },\n            ...options.purpose === undefined ? {} : { purpose: options.purpose },\n          })\n          await prepared.accept()\n        }\n      }\n      yield* replayEntry(resolved, options.signal, paceMs)\n    })()\n  }\n  const providers = config.providers ?? []\n  const dispose = providers.length > 0\n    ? ctx.llm.registerAdapter(providers.map(provider => provider.id), new ReplayAdapter(providers, replay))\n    : ctx.on('llm/stream', (options: GenerateOptions<string>, _next) => replay(options))\n  return {\n    dispose,\n    assertConsumed(): void {\n      const problems: string[] = []\n      if (nextScript < scripts.length) {\n        problems.push(`${scripts.length - nextScript} recorded script(s) never bound to a live session`)\n      }\n      for (const [key, state] of bound) {\n        if (state.cursor < state.entries.length) {\n          const who = key === ANON ? 'the anonymous session' : `session ${key}`\n          problems.push(`${who} consumed ${state.cursor}/${state.entries.length} recorded call(s)`)\n        }\n      }\n      if (problems.length > 0) {\n        throw new Error(`llm-replay: fixture not fully consumed — ${problems.join('; ')}; the scenario drove fewer model calls than recorded`)\n      }\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'llm-replay'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'llm-replay'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['llm']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['llm']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Override the fixture path; defaults to `$DSH_SNAPSHOT_FILE`. */\n  file?: string\n  /** Override the sidecar path; defaults to `$DSH_SNAPSHOT_OVERRIDE`. */\n  overrideFile?: string\n  /**\n   * Override the child-log paths; defaults to `$DSH_SNAPSHOT_CHILD_FILES` (a\n   * path-separator-delimited list). Each is a recorded subagent session log for\n   * a nested-agent scenario; absent/empty for a single-session scenario.\n   */\n  childFiles?: string[]\n  /** Optional replay-only provider catalog; absent or empty selects catch-all waterfall replay. */\n  providers?: ReplayProviderConfig[]\n  /** Optional per-chunk pacing delay in ms (see {@link ReplayConfig.paceMs}); absent keeps burst yield. */\n  paceMs?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "file",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "overrideFile",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "childFiles",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "providers",
+              "modifiers": [],
+              "type": "ReplayProviderConfig[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "paceMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "displayableBadge",
+          "exported": false,
+          "modifiers": [],
+          "text": "function displayableBadge(value: unknown): boolean {\n  if (typeof value !== 'object' || value === null) return false\n  const text: unknown = Reflect.get(value, 'text')\n  const texts: unknown[] = typeof text === 'object' && text !== null ? Object.values(text) : [text]\n  return BADGE_TONES.includes(Reflect.get(value, 'tone'))\n    && (typeof text === 'string' || (typeof text === 'object' && text !== null && Object.hasOwn(text, 'en')))\n    && texts.every(entry => typeof entry === 'string' && entry.trim() !== '')\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (typeof value !== 'object' || value === null) return false\n  const text: unknown = Reflect.get(value, 'text')\n  const texts: unknown[] = typeof text === 'object' && text !== null ? Object.values(text) : [text]\n  return BADGE_TONES.includes(Reflect.get(value, 'tone'))\n    && (typeof text === 'string' || (typeof text === 'object' && text !== null && Object.hasOwn(text, 'en')))\n    && texts.every(entry => typeof entry === 'string' && entry.trim() !== '')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "validateConfiguredModels",
+          "exported": false,
+          "modifiers": [],
+          "text": "function validateConfiguredModels(providers: ReplayProviderConfig[] | undefined): void {\n  for (const provider of providers ?? []) {\n    for (const model of provider.models ?? []) {\n      const modalities: unknown = model.inputModalities\n      if (modalities !== undefined && (!Array.isArray(modalities)\n        || !modalities.every((modality: unknown) => modality === 'text' || modality === 'image'))) {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" inputModalities `\n          + 'must be an array containing only \"text\" and \"image\"',\n        )\n      }\n      const imageRequestTokens: unknown = model.imageRequestTokens\n      if (imageRequestTokens !== undefined\n        && (!Number.isSafeInteger(imageRequestTokens) || (imageRequestTokens as number) <= 0)) {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" imageRequestTokens `\n          + 'must be a positive safe integer',\n        )\n      }\n      // A text-only route never sends visual tokens: LlmRuntime substitutes\n      // its images with deterministic text before dispatch, so declared\n      // visual pricing would contradict the actual request projection.\n      if (imageRequestTokens !== undefined && model.inputModalities?.includes('image') !== true) {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" imageRequestTokens `\n          + 'requires inputModalities to include \"image\"',\n        )\n      }\n      const systemPromptUpdate: unknown = model.systemPromptUpdate\n      if (systemPromptUpdate !== undefined && systemPromptUpdate !== 'in-history') {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" systemPromptUpdate `\n          + 'must be \"in-history\" when present',\n        )\n      }\n      const toolUpdate: unknown = model.toolUpdate\n      if (toolUpdate !== undefined && toolUpdate !== 'in-history' && toolUpdate !== 'addition-only') {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" toolUpdate `\n          + 'must be \"in-history\" or \"addition-only\" when present',\n        )\n      }\n      if (model.badge !== undefined && !displayableBadge(model.badge)) {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" badge needs non-blank text or translations `\n          + 'with an \"en\" entry, and a neutral, info, success, or warning tone',\n        )\n      }\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "providers",
+              "type": "ReplayProviderConfig[] | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  for (const provider of providers ?? []) {\n    for (const model of provider.models ?? []) {\n      const modalities: unknown = model.inputModalities\n      if (modalities !== undefined && (!Array.isArray(modalities)\n        || !modalities.every((modality: unknown) => modality === 'text' || modality === 'image'))) {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" inputModalities `\n          + 'must be an array containing only \"text\" and \"image\"',\n        )\n      }\n      const imageRequestTokens: unknown = model.imageRequestTokens\n      if (imageRequestTokens !== undefined\n        && (!Number.isSafeInteger(imageRequestTokens) || (imageRequestTokens as number) <= 0)) {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" imageRequestTokens `\n          + 'must be a positive safe integer',\n        )\n      }\n      // A text-only route never sends visual tokens: LlmRuntime substitutes\n      // its images with deterministic text before dispatch, so declared\n      // visual pricing would contradict the actual request projection.\n      if (imageRequestTokens !== undefined && model.inputModalities?.includes('image') !== true) {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" imageRequestTokens `\n          + 'requires inputModalities to include \"image\"',\n        )\n      }\n      const systemPromptUpdate: unknown = model.systemPromptUpdate\n      if (systemPromptUpdate !== undefined && systemPromptUpdate !== 'in-history') {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" systemPromptUpdate `\n          + 'must be \"in-history\" when present',\n        )\n      }\n      const toolUpdate: unknown = model.toolUpdate\n      if (toolUpdate !== undefined && toolUpdate !== 'in-history' && toolUpdate !== 'addition-only') {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" toolUpdate `\n          + 'must be \"in-history\" or \"addition-only\" when present',\n        )\n      }\n      if (model.badge !== undefined && !displayableBadge(model.badge)) {\n        throw new Error(\n          `llm-replay: provider \"${provider.id}\" model \"${model.id}\" badge needs non-blank text or translations `\n          + 'with an \"en\" entry, and a neutral, info, success, or warning tone',\n        )\n      }\n    }\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config = {}): void {\n  const file = config.file ?? process.env.DSH_SNAPSHOT_FILE\n  if (file === undefined || file.length === 0) {\n    throw new Error('llm-replay: a fixture path is required (Config.file or $DSH_SNAPSHOT_FILE)')\n  }\n  validateConfiguredModels(config.providers)\n  const overrideFile = config.overrideFile ?? process.env.DSH_SNAPSHOT_OVERRIDE\n  const childEnv = process.env.DSH_SNAPSHOT_CHILD_FILES\n  const childFiles = config.childFiles\n    ?? (childEnv !== undefined && childEnv.length > 0 ? childEnv.split(pathDelimiter) : [])\n  installLlmReplay(ctx, {\n    file,\n    ...overrideFile !== undefined && overrideFile.length > 0 ? { overrideFile } : {},\n    ...childFiles.length > 0 ? { childFiles } : {},\n    ...config.providers !== undefined ? { providers: config.providers } : {},\n    ...config.paceMs !== undefined ? { paceMs: config.paceMs } : {},\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const file = config.file ?? process.env.DSH_SNAPSHOT_FILE\n  if (file === undefined || file.length === 0) {\n    throw new Error('llm-replay: a fixture path is required (Config.file or $DSH_SNAPSHOT_FILE)')\n  }\n  validateConfiguredModels(config.providers)\n  const overrideFile = config.overrideFile ?? process.env.DSH_SNAPSHOT_OVERRIDE\n  const childEnv = process.env.DSH_SNAPSHOT_CHILD_FILES\n  const childFiles = config.childFiles\n    ?? (childEnv !== undefined && childEnv.length > 0 ? childEnv.split(pathDelimiter) : [])\n  installLlmReplay(ctx, {\n    file,\n    ...overrideFile !== undefined && overrideFile.length > 0 ? { overrideFile } : {},\n    ...childFiles.length > 0 ? { childFiles } : {},\n    ...config.providers !== undefined ? { providers: config.providers } : {},\n    ...config.paceMs !== undefined ? { paceMs: config.paceMs } : {},\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
