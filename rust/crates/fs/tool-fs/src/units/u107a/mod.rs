@@ -384,3 +384,15 @@ mod tests {
         );
     }
 }
+
+pub mod diff;
+pub mod executor;
+pub mod image;
+pub mod patch;
+pub mod text;
+
+pub use diff::*;
+pub use executor::*;
+pub use image::*;
+pub use patch::*;
+pub use text::*;
