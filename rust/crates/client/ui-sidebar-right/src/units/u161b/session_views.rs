@@ -207,7 +207,7 @@ impl SidebarSessionView {
 pub struct SidebarSessionViews {
     pub source: SnapshotStore<Vec<SidebarSessionViewSnapshot>>,
     views: HashMap<String, Rc<SidebarSessionView>>,
-    views_by_reference: HashMap<SidebarSessionReference, Rc<SidebarSessionView>>,
+    views_by_reference: Rc<RefCell<HashMap<SidebarSessionReference, Rc<SidebarSessionView>>>>,
     selected: Option<String>,
     closed: bool,
     allocator: Rc<dyn SidebarSessionAllocator>,
@@ -218,7 +218,7 @@ impl SidebarSessionViews {
         Self {
             source: create_snapshot_store(Vec::new()),
             views: HashMap::new(),
-            views_by_reference: HashMap::new(),
+            views_by_reference: Rc::new(RefCell::new(HashMap::new())),
             selected: None,
             closed: false,
             allocator,
@@ -234,17 +234,14 @@ impl SidebarSessionViews {
         if let Some(session_id) = session_id {
             if !self.views.contains_key(session_id) {
                 let reference = self.allocator.retain(session_id);
-                let views_by_reference = &mut self.views_by_reference as *mut _;
-                let on_dispose: Rc<dyn Fn(&SidebarSessionReference)> =
-                    Rc::new(move |reference| unsafe {
-                        (*views_by_reference).remove(reference);
-                    });
-                let weak_views = &mut self.views as *mut _;
+                let views_by_reference = self.views_by_reference.clone();
+                let on_dispose: Rc<dyn Fn(&SidebarSessionReference)> = Rc::new(move |reference| {
+                    views_by_reference.borrow_mut().remove(reference);
+                });
                 let on_tab_release: Rc<dyn Fn(&str)> = Rc::new(move |_session| {
                     // Selection-time pruning is the externally visible policy;
                     // release-driven pruning is performed by `prune_all` in native
                     // integrations where the collection can be borrowed mutably.
-                    let _ = weak_views;
                 });
                 let allocator = self.allocator.clone();
                 let release: Rc<dyn Fn(&SidebarSessionReference)> =
@@ -257,7 +254,7 @@ impl SidebarSessionViews {
                     release,
                 ));
                 self.views.insert(session_id.into(), view.clone());
-                self.views_by_reference.insert(reference, view);
+                self.views_by_reference.borrow_mut().insert(reference, view);
             }
         }
         self.prune_all();
@@ -266,7 +263,8 @@ impl SidebarSessionViews {
 
     /// Bind a committed root; release retired references after that root unmounts.
     pub fn mount(&self, reference: &SidebarSessionReference) -> Result<Box<dyn Fn()>, String> {
-        let Some(view) = self.views_by_reference.get(reference) else {
+        let view = self.views_by_reference.borrow().get(reference).cloned();
+        let Some(view) = view else {
             if self.closed {
                 return Ok(Box::new(|| {}));
             }
@@ -281,8 +279,8 @@ impl SidebarSessionViews {
         self.closed = true;
         self.views.clear();
         self.source.set(Vec::new());
-        let views: Vec<_> = self.views_by_reference.values().cloned().collect();
-        self.views_by_reference.clear();
+        let views: Vec<_> = self.views_by_reference.borrow().values().cloned().collect();
+        self.views_by_reference.borrow_mut().clear();
         for view in views {
             view.dispose();
         }

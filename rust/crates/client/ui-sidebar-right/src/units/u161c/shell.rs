@@ -448,10 +448,11 @@ impl SidebarRightView {
 }
 
 impl Render for SidebarRightView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let surface = self.surface();
         let expanded = surface.layout.expanded;
-        let fullscreen = surface.layout.mode == DockMode::Fullscreen || self.narrow_viewport;
+        let viewport_width = f32::from(window.viewport_size().width);
+        let fullscreen = surface.layout.mode == DockMode::Fullscreen || viewport_width < 768.0;
         if fullscreen != self.fullscreen {
             self.fullscreen = fullscreen;
             if let Some(report) = &self.on_report_presentation {
@@ -460,7 +461,7 @@ impl Render for SidebarRightView {
         }
         let p = cx.theme().palette;
         let width = if fullscreen {
-            self.panel_width.max(1.0)
+            viewport_width + 1.0
         } else {
             self.panel_width
         };

@@ -420,7 +420,7 @@ fn stepped(
 pub struct SidebarRightStore {
     state: SidebarRightState,
     seed: Rc<dyn Fn() -> SidebarRightSeed>,
-    listeners: Vec<Rc<dyn Fn()>>,
+    listeners: Rc<std::cell::RefCell<Vec<Rc<dyn Fn()>>>>,
     persistence_disposers: Vec<Box<dyn Fn()>>,
     persistence: Option<(String, Rc<dyn super::persistence::KeyValueStorage>)>,
 }
@@ -430,7 +430,7 @@ impl SidebarRightStore {
         Self {
             state: SidebarRightState::default(),
             seed,
-            listeners: Vec::new(),
+            listeners: Rc::new(std::cell::RefCell::new(Vec::new())),
             persistence_disposers: Vec::new(),
             persistence: None,
         }
@@ -453,19 +453,18 @@ impl SidebarRightStore {
     }
 
     pub fn subscribe(&mut self, listener: Rc<dyn Fn()>) -> impl Fn() {
-        self.listeners.push(listener.clone());
-        let listeners = &mut self.listeners as *mut Vec<Rc<dyn Fn()>>;
+        self.listeners.borrow_mut().push(listener.clone());
+        let listeners = Rc::downgrade(&self.listeners);
         let removed = std::cell::Cell::new(false);
         move || {
             if removed.get() {
                 return;
             }
             removed.set(true);
-            // The store outlives subscriptions in the native composition. This
-            // raw access is confined to the same single-threaded object layer;
-            // integration replaces it with the framework store handle.
-            unsafe {
-                (*listeners).retain(|candidate| !Rc::ptr_eq(candidate, &listener));
+            if let Some(listeners) = listeners.upgrade() {
+                listeners
+                    .borrow_mut()
+                    .retain(|candidate| !Rc::ptr_eq(candidate, &listener));
             }
         }
     }
@@ -491,7 +490,8 @@ impl SidebarRightStore {
                 super::persistence::write_sidebar_layout(storage.as_ref(), session_id, surface);
             }
         }
-        for listener in &self.listeners {
+        let listeners = self.listeners.borrow().clone();
+        for listener in listeners {
             listener();
         }
     }

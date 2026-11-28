@@ -457,9 +457,6 @@ impl RegistryState {
             .collect();
         guide.sort_by(|left, right| left.order.total_cmp(&right.order));
         self.guide_entries = Arc::new(guide);
-        for listener in self.listeners.values() {
-            listener();
-        }
     }
 }
 
@@ -539,7 +536,11 @@ impl SidebarRightTabRegistry {
         state.ids.insert(definition.id.clone());
         state.enter(&definition.kind, entry);
         state.refresh();
+        let listeners: Vec<_> = state.listeners.values().cloned().collect();
         drop(state);
+        for listener in listeners {
+            listener();
+        }
 
         let disposed = Arc::new(AtomicBool::new(false));
         let weak: Weak<Mutex<RegistryState>> = Arc::downgrade(&self.state);
@@ -550,10 +551,16 @@ impl SidebarRightTabRegistry {
                 return;
             }
             if let Some(state) = weak.upgrade() {
-                let mut state = state.lock().expect("sidebar registry poisoned");
-                state.ids.remove(&id);
-                state.leave(&kind, order);
-                state.refresh();
+                let listeners = {
+                    let mut state = state.lock().expect("sidebar registry poisoned");
+                    state.ids.remove(&id);
+                    state.leave(&kind, order);
+                    state.refresh();
+                    state.listeners.values().cloned().collect::<Vec<_>>()
+                };
+                for listener in listeners {
+                    listener();
+                }
             }
         }))
     }
