@@ -16,6 +16,10 @@ use std::{
 
 pub trait NativeFactory: Send + Sync {
     fn required_services(&self) -> &[String];
+    /// Declarative containers can defer interpolation to their child activations.
+    fn defers_config_interpolation(&self) -> bool {
+        false
+    }
     fn create(&self, config: Value) -> Result<Arc<dyn Plugin>>;
 }
 
@@ -245,6 +249,18 @@ pub async fn activate(
     base_scope: EvalScope,
     required_ids: &[String],
 ) -> Result<Booted> {
+    activate_with(entries, registry, bridge, base_scope, required_ids, &[]).await
+}
+
+/// Mount application-owned providers before resolving any profile entry.
+pub async fn activate_with(
+    entries: Vec<Value>,
+    registry: &Registry,
+    bridge: Arc<dyn JsBridge>,
+    base_scope: EvalScope,
+    required_ids: &[String],
+    providers: &[&dyn Plugin],
+) -> Result<Booted> {
     let rows: Vec<Row> = entries.into_iter().map(Row::parse).collect::<Result<_>>()?;
     let mut ids = HashSet::new();
     for row in &rows {
@@ -257,6 +273,12 @@ pub async fn activate(
     if let Err(error) = runtime.mount(&provider).await {
         runtime.shutdown().await;
         return Err(error);
+    }
+    for provider in providers {
+        if let Err(error) = runtime.mount(*provider).await {
+            runtime.shutdown().await;
+            return Err(error);
+        }
     }
     let context = reader.0.get().expect("mounted loader scope");
     let facade = provider.facade();
@@ -315,11 +337,16 @@ pub async fn activate(
                     Ok(())
                 }
                 Resolved::Native(factory) => {
-                    match facade.interpolate_value(&row.config, &scope).await {
-                        Ok(config) => match factory.create(config) {
-                            Ok(plugin) => runtime.mount(plugin.as_ref()).await,
-                            Err(error) => Err(error),
-                        },
+                    let config = if factory.defers_config_interpolation() {
+                        Ok(row.config.clone())
+                    } else {
+                        facade.interpolate_value(&row.config, &scope).await
+                    };
+                    match config
+                        .map_err(Into::into)
+                        .and_then(|config| factory.create(config))
+                    {
+                        Ok(plugin) => runtime.mount(plugin.as_ref()).await,
                         Err(error) => Err(error.into()),
                     }
                 }

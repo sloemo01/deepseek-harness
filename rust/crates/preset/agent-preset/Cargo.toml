@@ -6,4 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+dsh-preset-agent-preset-registry = { path = "../agent-preset-registry" }
+dsh-vendor-loader = { path = "../../vendor/loader" }
