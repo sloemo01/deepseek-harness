@@ -225,11 +225,10 @@ impl Recommendations {
         })
     }
 
+    /// Like the source `confirm`, reconciliation records even while closing:
+    /// an interrupted enable that landed must not stay `unconfirmed`.
     pub async fn reconcile(&self, root: &LiveRoot, id: &CardId) -> Result<()> {
         let _operation = self.in_flight.read().await;
-        if self.refusal(root).is_some() {
-            return Ok(());
-        }
         let Some(name) = self.bundle_name(root, id) else {
             return Ok(());
         };
@@ -248,11 +247,11 @@ impl Recommendations {
         Ok(())
     }
 
+    /// The source checks a settled decision and catalog eligibility before the
+    /// closing and live-root refusals, so a settled card settles unchanged and
+    /// an unavailable plugin refuses `unavailable` even while closing.
     pub async fn enable(&self, root: &LiveRoot, id: &CardId) -> Result<ActionResult> {
         let _operation = self.in_flight.read().await;
-        if let Some(reason) = self.refusal(root) {
-            return Ok(ActionResult::Refused { reason });
-        }
         let Some(name) = self.bundle_name(root, id) else {
             return Ok(ActionResult::Refused { reason: "unknown" });
         };
