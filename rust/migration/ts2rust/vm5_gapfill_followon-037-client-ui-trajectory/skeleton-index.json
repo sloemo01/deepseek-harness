@@ -1,0 +1,223 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-trajectory/src/client/TrajectoryCell.tsx",
+      "lines": 98,
+      "bytes": 2798
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/TrajectoryGroupHeader.tsx",
+      "lines": 27,
+      "bytes": 818
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/TrajectoryToolbar.tsx",
+      "lines": 148,
+      "bytes": 5607
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/TrajectoryTurn.tsx",
+      "lines": 30,
+      "bytes": 932
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/TrajectoryTurnHeader.tsx",
+      "lines": 36,
+      "bytes": 1069
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/code-program.ts",
+      "lines": 76,
+      "bytes": 3223
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/copy-codes.ts",
+      "lines": 5,
+      "bytes": 222
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/duration-store.ts",
+      "lines": 14,
+      "bytes": 420
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/index.ts",
+      "lines": 116,
+      "bytes": 5588
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/string-wrapping-store.ts",
+      "lines": 14,
+      "bytes": 422
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/timeline.ts",
+      "lines": 206,
+      "bytes": 6565
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-compaction-definition.ts",
+      "lines": 144,
+      "bytes": 5165
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-contract.ts",
+      "lines": 106,
+      "bytes": 3835
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-definition-common.ts",
+      "lines": 29,
+      "bytes": 881
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-event-projection.ts",
+      "lines": 158,
+      "bytes": 5973
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-preview.ts",
+      "lines": 21,
+      "bytes": 859
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-record.ts",
+      "lines": 150,
+      "bytes": 6061
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-request-header-definition.ts",
+      "lines": 152,
+      "bytes": 6894
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-search-index.ts",
+      "lines": 134,
+      "bytes": 4333
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/trajectory-virtual-rows.ts",
+      "lines": 84,
+      "bytes": 2810
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/client/watch-tool-result.ts",
+      "lines": 50,
+      "bytes": 1955
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/index.ts",
+      "lines": 128,
+      "bytes": 5415
+    },
+    {
+      "path": "packages/client/ui-trajectory/src/types.ts",
+      "lines": 15,
+      "bytes": 594
+    },
+    {
+      "path": "packages/client/ui-trajectory/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 146
+    }
+  ],
+  "interfaces": [
+    "TrajectoryGroupHeaderProps",
+    "TrajectoryToolbarProps",
+    "TrajectoryTurnProps",
+    "TrajectoryTurnHeaderProps",
+    "CodeProgram",
+    "TrajectoryTimeRange",
+    "TrajectoryTimelineSpan",
+    "TrajectoryTimelineTurnBoundary",
+    "TrajectoryTimelineModel",
+    "CompactionState",
+    "SessionEndState",
+    "TrajectoryRequestHeaderState",
+    "TrajectoryPartialAssistant",
+    "TrajectoryConversationViewNode",
+    "TrajectorySnapshot",
+    "DisplayFailure",
+    "AssistantMetricDetail",
+    "TrajectorySourceBlock",
+    "TrajectoryCellProps",
+    "TrajectorySystemMessageState",
+    "SearchEntry",
+    "VirtualizableTrajectoryRecord",
+    "TrajectoryVirtualRowEntry",
+    "TrajectoryVirtualRow",
+    "LiveResults",
+    "Config",
+    "SessionToolResultRequest"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "TrajectoryTimelineMode",
+    "TrajectoryContribution",
+    "UseTrajectory",
+    "TrajectoryCellKind",
+    "WatchToolResult",
+    "SessionToolResultValue"
+  ],
+  "functions": [
+    "TrajectoryCell",
+    "TrajectoryGroupHeader",
+    "TrajectoryToolbar",
+    "TrajectoryTurn",
+    "TrajectoryTurnHeader",
+    "isProgramTool",
+    "record",
+    "parseRecord",
+    "recordedLanguage",
+    "codeProgram",
+    "createTrajectoryDurationStore",
+    "apply",
+    "createTrajectoryStringWrappingStore",
+    "formatTimelineOffset",
+    "laneFor",
+    "finite",
+    "cellRange",
+    "deriveTrajectoryTimeline",
+    "deriveTimedTimeline",
+    "trajectoryTimelineFocusIndexes",
+    "checkpointId",
+    "eventCompactionId",
+    "requestFromState",
+    "registerTrajectoryCompactionDefinitions",
+    "trajectoryNode",
+    "asRecord",
+    "readString",
+    "collect",
+    "joined",
+    "contextForm",
+    "contextProducer",
+    "toAssistantBlocks",
+    "toAssistantBlock",
+    "emptyAssistantBlock",
+    "displayFailure",
+    "isTokenDelta",
+    "trajectoryPreviewText",
+    "trajectoryRecordId",
+    "formatDurationMillis",
+    "formatElapsedSeconds",
+    "trajectorySystemMessageDefinition",
+    "trajectoryRequestHeaderDefinition",
+    "registerTrajectoryRequestHeaderDefinition",
+    "searchableJson",
+    "sameSources",
+    "markdownPreview",
+    "resultPreview",
+    "recordSources",
+    "trajectoryVirtualRecordKey",
+    "groupTrajectoryVirtualRows",
+    "createToolResultWatcher",
+    "emptyResults"
+  ],
+  "jsxRoots": 5
+}

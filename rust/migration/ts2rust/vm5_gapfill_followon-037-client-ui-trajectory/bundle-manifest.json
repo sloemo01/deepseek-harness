@@ -1,0 +1,39 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-037-client-ui-trajectory",
+  "file_count": 25,
+  "files": [
+    "packages/client/ui-trajectory/src/client/TrajectoryCell.tsx",
+    "packages/client/ui-trajectory/src/client/TrajectoryGroupHeader.tsx",
+    "packages/client/ui-trajectory/src/client/TrajectoryToolbar.tsx",
+    "packages/client/ui-trajectory/src/client/TrajectoryTurn.tsx",
+    "packages/client/ui-trajectory/src/client/TrajectoryTurnHeader.tsx",
+    "packages/client/ui-trajectory/src/client/code-program.ts",
+    "packages/client/ui-trajectory/src/client/copy-codes.ts",
+    "packages/client/ui-trajectory/src/client/duration-store.ts",
+    "packages/client/ui-trajectory/src/client/index.ts",
+    "packages/client/ui-trajectory/src/client/string-wrapping-store.ts",
+    "packages/client/ui-trajectory/src/client/timeline.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-compaction-definition.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-contract.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-definition-common.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-event-projection.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-preview.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-record.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-request-header-definition.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-search-index.ts",
+    "packages/client/ui-trajectory/src/client/trajectory-virtual-rows.ts",
+    "packages/client/ui-trajectory/src/client/watch-tool-result.ts",
+    "packages/client/ui-trajectory/src/css-modules.d.ts",
+    "packages/client/ui-trajectory/src/index.ts",
+    "packages/client/ui-trajectory/src/types.ts",
+    "packages/client/ui-trajectory/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
