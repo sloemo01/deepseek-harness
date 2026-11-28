@@ -2931,14 +2931,18 @@ dependencies = [
 name = "dsh-experimental-hooks-claude-code"
 version = "0.0.0"
 dependencies = [
+ "dsh-experimental-hook-protocol",
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-experimental-hooks-codex"
 version = "0.0.0"
 dependencies = [
+ "dsh-experimental-hook-protocol",
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
