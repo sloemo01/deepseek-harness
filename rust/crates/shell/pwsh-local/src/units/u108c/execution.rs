@@ -273,6 +273,15 @@ impl DeadlineWiring {
         }
     }
 
+    fn cancellation_active(&self) -> bool {
+        self.spawn_token.cancelled_at().is_some()
+            || self
+                .upstream
+                .as_ref()
+                .and_then(CancellationToken::cancelled_at)
+                .is_some()
+    }
+
     fn classify(&self) -> (bool, bool) {
         let upstream_at = self
             .upstream
@@ -367,6 +376,17 @@ impl ShellExecution {
             .expect("execution state poisoned")
             .signal
             .clone()
+    }
+
+    /// Stamp sandbox facts for a confined execution. Confining executors call
+    /// this from their settlement hook; the unsandboxed local executor never
+    /// stamps anything itself.
+    pub fn stamp_sandbox(&self, sandbox: ShellSandboxInfo) {
+        self.inner
+            .state
+            .lock()
+            .expect("execution state poisoned")
+            .sandbox = Some(sandbox);
     }
 
     /// Sandbox facts stamped once a confined process settles. Local
@@ -599,7 +619,7 @@ fn call_process_done(
 }
 
 fn settle(inner: &Arc<ExecutionInner>) {
-    let _ = inner.settled.send(true);
+    inner.settled.send_replace(true);
 }
 
 fn finish_success(inner: Arc<ExecutionInner>, outcome: ProcessOutcome) {
@@ -610,12 +630,11 @@ fn finish_success(inner: Arc<ExecutionInner>, outcome: ProcessOutcome) {
         state.stdout.seal();
         state.stderr.seal();
         if state.status == ShellProcessStatus::Running {
-            state.status =
-                if inner.wiring.spawn_token.cancelled_at().is_some() || outcome.signal.is_some() {
-                    ShellProcessStatus::Killed
-                } else {
-                    ShellProcessStatus::Completed
-                };
+            state.status = if inner.wiring.cancellation_active() || outcome.signal.is_some() {
+                ShellProcessStatus::Killed
+            } else {
+                ShellProcessStatus::Completed
+            };
         }
         state.exit_code = outcome.exit_code;
         state.signal = outcome.signal.map(signal_name);
@@ -775,6 +794,15 @@ impl PwshLocalExecutor {
             dsh_env: request.dsh_env,
             sandbox_policy: request.sandbox_policy,
         })
+    }
+
+    /// The local executor confines nothing, so it has no default sandbox mode.
+    pub fn sandbox_mode(&self) -> Option<SandboxMode> {
+        None
+    }
+
+    pub fn config(&self) -> &super::Config {
+        &self.config
     }
 
     /// The exact PowerShell invocation argv for one resolved spec. The command
@@ -1024,7 +1052,7 @@ impl PwshLocalExecutor {
                                 let state =
                                     wait_inner.state.lock().expect("execution state poisoned");
                                 state.status == ShellProcessStatus::Killed
-                                    || wait_inner.wiring.spawn_token.cancelled_at().is_some()
+                                    || wait_inner.wiring.cancellation_active()
                             };
                             if cancellation_outcome {
                                 finish_cancellation_rejection(wait_inner);

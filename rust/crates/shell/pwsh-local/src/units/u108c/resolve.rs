@@ -77,7 +77,14 @@ pub fn resolve_pwsh_path(
 }
 
 pub fn current_process_environment() -> ProcessEnvironment {
-    std::env::vars().collect()
+    std::env::vars_os()
+        .map(|(key, value)| {
+            (
+                key.to_string_lossy().into_owned(),
+                value.to_string_lossy().into_owned(),
+            )
+        })
+        .collect()
 }
 
 pub const fn current_platform() -> &'static str {
