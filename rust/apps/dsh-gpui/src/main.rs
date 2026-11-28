@@ -8982,7 +8982,10 @@ impl HarnessShell {
                             .text_size(px(sb::FONT_SIZE))
                             .line_height(px(22.0))
                             .text_color(p.alias_label_secondary)
-                            .child(sidebar_shell::t(cx.global::<Catalog>().locale(), "more")),
+                            .child(sidebar_shell::t(
+                                cx.global::<Catalog>().locale(),
+                                "panels.more",
+                            )),
                     )
             } else {
                 more.size(px(sb::RAIL_BUTTON))

@@ -1,0 +1,27 @@
+node:fs:483
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '/Users/devin/repos/deepseek-harness/packages/client/ui-theme/src/client/assets.ts'
+    at Object.readFileSync (node:fs:483:20)
+    at extractFile (file:///Users/devin/repos/dsh-ts2rust-hardening/rust/tools/ts2rust-extract.mjs:245:21)
+    at Array.map (<anonymous>)
+    at file:///Users/devin/repos/dsh-ts2rust-hardening/rust/tools/ts2rust-extract.mjs:313:16
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/devin/repos/deepseek-harness/packages/client/ui-theme/src/client/assets.ts'
+}
+
+Node.js v24.21.0
+Traceback (most recent call last):
+  File "/Users/devin/repos/dsh-ts2rust-hardening/rust/tools/ts2rust_bundle.py", line 140, in <module>
+    main()
+  File "/Users/devin/repos/dsh-ts2rust-hardening/rust/tools/ts2rust_bundle.py", line 122, in main
+    subprocess.run(cmd, check=True)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.15/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['node', '/Users/devin/repos/dsh-ts2rust-hardening/rust/tools/ts2rust-extract.mjs', '--root', '/Users/devin/repos/deepseek-harness', '--out', '/Users/devin/repos/dsh-vm5-visual-worktrees/VP-003-gpui-first-run-pixel/rust/migration/ts2rust/VP-003-gpui-first-run-pixel/ts2rust-ir.json', 'packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx', 'packages/client/ui-primitives/src/icons/artwork.ts', 'packages/client/ui-theme/src/client/assets.ts']' returned non-zero exit status 1.
