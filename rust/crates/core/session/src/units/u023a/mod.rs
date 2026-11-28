@@ -4,6 +4,7 @@
 //! Ported from `packages/core/session/src/{index,surface,validation,repair,fork,request-header,tool-history,preparation}.ts`.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 use dsh_core::events::{
@@ -379,6 +380,7 @@ pub fn build_fork_seed(
 type SessionObserver = Arc<dyn Fn(&EventEnvelope) + Send + Sync>;
 
 struct SessionInner {
+    object_id: u64,
     header: SessionHeader,
     events: Vec<EventEnvelope>,
     cached_messages: Option<Vec<Message>>,
@@ -386,6 +388,8 @@ struct SessionInner {
     observers: Vec<(u64, SessionObserver)>,
     next_observer_id: u64,
 }
+
+static NEXT_SESSION_OBJECT_ID: AtomicU64 = AtomicU64::new(1);
 
 /// Live in-memory append-only Session log with synchronous validation and observer publication.
 #[derive(Clone)]
@@ -402,6 +406,7 @@ impl LiveSession {
         validate_event_sequence(&seed_events, zero)?;
         Ok(Self {
             inner: Arc::new(RwLock::new(SessionInner {
+                object_id: NEXT_SESSION_OBJECT_ID.fetch_add(1, Ordering::Relaxed),
                 header,
                 events: seed_events,
                 cached_messages: None,
@@ -410,6 +415,16 @@ impl LiveSession {
                 next_observer_id: 1,
             })),
         })
+    }
+
+    /// Process-unique identity of this exact live Session object.
+    ///
+    /// Clones of one `LiveSession` share the value because they share the log;
+    /// independently constructed sessions never do, even when they carry the
+    /// same durable Session id. This is the native analogue of JavaScript
+    /// object identity at seams the oracle keys with `WeakMap<Session, _>`.
+    pub fn object_id(&self) -> u64 {
+        self.inner.read().expect("session lock poisoned").object_id
     }
 
     pub fn id(&self) -> SessionId {

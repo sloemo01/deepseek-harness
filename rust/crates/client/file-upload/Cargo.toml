@@ -7,6 +7,9 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-core = { path = "../../core" }
+dsh-core-agent = { path = "../../core/agent" }
+dsh-core-session = { path = "../../core/session" }
 serde.workspace = true
 serde_json.workspace = true
 async-trait.workspace = true
