@@ -8,10 +8,10 @@ publish = false
 [dependencies]
 dsh-core-agent = { path = "../agent" }
 dsh-core-scope = { path = "../scope" }
+dsh-core-session = { path = "../session" }
 dsh-llm-llm = { path = "../../llm/llm" }
 dsh-prelude = { path = "../../prelude" }
 
 [dev-dependencies]
 dsh-core = { path = ".." }
-dsh-core-session = { path = "../session" }
 tokio = { workspace = true }

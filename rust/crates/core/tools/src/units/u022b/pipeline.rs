@@ -1003,7 +1003,7 @@ fn failure_message_from_content(content: &[ContentBlock]) -> String {
     let text = content
         .iter()
         .map(|block| match block {
-            ContentBlock::Text { text } => text.clone(),
+            ContentBlock::Text { text, .. } => text.clone(),
             ContentBlock::Reasoning { .. } => "[reasoning content]".to_owned(),
             ContentBlock::Image { .. } => "[image content]".to_owned(),
             ContentBlock::File { .. } => "[file content]".to_owned(),
@@ -1155,7 +1155,7 @@ fn fuse_tool_signals(caller: &ToolSignal, wrapper: &ToolSignal) -> FusedToolSign
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::units::u022b::contracts::ToolOutputDefinition;
+    use crate::units::u022b::contracts::{ToolOutputDefinition, UserMessage};
     use dsh_prelude::serde_json::json;
 
     struct DenyGuard;
@@ -1181,9 +1181,9 @@ mod tests {
             output: ToolOutputDefinition {
                 schema: json!({"type":"string"}),
                 render: Arc::new(|_args, value| {
-                    Ok(vec![ContentBlock::Text {
-                        text: value.as_str().unwrap_or_default().to_owned(),
-                    }])
+                    Ok(vec![ContentBlock::text_block(
+                        value.as_str().unwrap_or_default().to_owned(),
+                    )])
                 }),
                 presentation_meta: None,
             },
@@ -1295,5 +1295,35 @@ mod tests {
             dsh_prelude::serde_json::to_value(&result.content[0]).unwrap(),
             json!({"type":"text","text":"Error: tool call aborted before dispatch"})
         );
+    }
+
+    #[test]
+    fn content_blocks_use_the_canonical_lossless_llm_data_plane() {
+        let wire = json!({
+            "type": "text",
+            "text": "hello",
+            "providerTrace": { "id": "trace-1" }
+        });
+        let block: ContentBlock =
+            dsh_prelude::serde_json::from_value(wire.clone()).expect("decode content block");
+
+        assert!(matches!(block, ContentBlock::Text { .. }));
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(block).expect("encode content block"),
+            wire
+        );
+    }
+
+    #[test]
+    fn deferred_contexts_use_the_canonical_session_user_message() {
+        let message = UserMessage::new(
+            "message-1".into(),
+            vec![ContentBlock::text_block("deferred context")],
+            dsh_llm_llm::units::u085b::MessageSource::user(),
+        );
+
+        let wire = dsh_prelude::serde_json::to_value(&message).expect("encode user message");
+        assert_eq!(wire.get("role"), Some(&json!("user")));
+        assert_eq!(wire.pointer("/content/0/type"), Some(&json!("text")));
     }
 }
