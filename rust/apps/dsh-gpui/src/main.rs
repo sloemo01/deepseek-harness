@@ -4770,16 +4770,9 @@ impl HarnessShell {
         );
 
         col.child(
-            self.settings_row(
-                settings_shell::copy(locale, "version.label"),
-                None,
-                Some(
-                    div()
-                        .text_size(px(13.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(env!("CARGO_PKG_VERSION"))
-                        .into_any_element(),
-                ),
+            dsh_client_ui_settings_general::units::u158b::views::render_current_version_row(
+                env!("CARGO_PKG_VERSION"),
+                locale,
                 cx,
             ),
         )

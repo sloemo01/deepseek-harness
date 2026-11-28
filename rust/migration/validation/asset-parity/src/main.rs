@@ -255,7 +255,7 @@ fn inventory(root: &Path) -> Result<Manifest> {
         .env("PYTHONDONTWRITEBYTECODE", "1")
         .args([
             "-c",
-            "import pathlib,runpy,sys; g=runpy.run_path(sys.argv[1]); f=g['gen_tokens']; f.__globals__['OUT']=pathlib.Path(sys.argv[2]); f(); g['gen_icons'](); g['gen_locales']()",
+            "import pathlib,runpy,sys; g=runpy.run_path(sys.argv[1]); f=g['gen_tokens']; f.__globals__['OUT']=pathlib.Path(sys.argv[2]); f.__globals__['CORE_LOCALES']=pathlib.Path(sys.argv[2])/'core-locales.rs'; f(); g['gen_icons'](); g['gen_locales']()",
         ])
         .arg(generator)
         .arg(scratch.path());
@@ -267,7 +267,7 @@ fn inventory(root: &Path) -> Result<Manifest> {
     for (file, sources) in GENERATED {
         let path = format!("{PRELUDE}/src/generated/{file}");
         let actual = root.join(&path);
-        let exists = actual.is_file();
+        let mut exists = actual.is_file();
         let mut issue = None;
         let mut matches = false;
         if exists {
@@ -298,6 +298,28 @@ fn inventory(root: &Path) -> Result<Manifest> {
                 digest: digest(&bytes),
                 issue: issue.clone(),
             });
+        }
+        if file == "locales.rs" {
+            let core_path = "rust/crates/client/ui-core/src/locale/generated.rs";
+            let core_actual = root.join(core_path);
+            let core_exists = core_actual.is_file();
+            exists &= core_exists;
+            if core_exists {
+                let bytes = fs::read(&core_actual)?;
+                let expected = scratch.path().join("core-locales.rs");
+                let candidate = scratch.path().join("actual-core.rs");
+                fs::write(&candidate, &bytes)?;
+                format_rust(&expected)?;
+                format_rust(&candidate)?;
+                matches &= fs::read(&candidate)? == fs::read(&expected)?;
+                native.push(NativeAsset {
+                    path: core_path.to_owned(),
+                    digest: digest(&bytes),
+                    issue: None,
+                });
+            } else {
+                matches = false;
+            }
         }
         let status = projection_status(exists, matches, &issue);
         for source in sources {

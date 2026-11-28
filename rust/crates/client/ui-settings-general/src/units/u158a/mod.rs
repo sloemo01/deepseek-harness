@@ -488,7 +488,7 @@ pub fn render_general_section(
                             .text_size(px(14.0))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(p.alias_label_primary)
-                            .child(copy(locale, "developerTools.label")),
+                            .child(copy(locale, "developerTools.title")),
                     )
                     .child(
                         div()
@@ -517,12 +517,12 @@ pub fn render_general_section(
             (
                 0usize,
                 DesktopUpdateChannel::Stable,
-                "desktopChannel.stable",
+                "desktop.channel.stable",
             ),
             (
                 1usize,
                 DesktopUpdateChannel::Nightly,
-                "desktopChannel.nightly",
+                "desktop.channel.nightly",
             ),
         ] {
             let selected = active_channel == ch;
@@ -565,35 +565,23 @@ pub fn render_general_section(
                         .text_size(px(14.0))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(p.alias_label_primary)
-                        .child(copy(locale, "desktopChannel.label")),
+                        .child(copy(locale, "desktop.channel.title")),
                 )
                 .child(pills),
         );
     }
 
-    // Current version row
+    // Current version row: the oracle owns one interpolated string rather than
+    // a separate label/value pair.
     col = col.child(
         div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(12.0))
             .py(px(8.0))
             .border_t(px(0.5))
             .border_color(p.alias_border_l2)
-            .child(
-                div()
-                    .text_size(px(14.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(p.alias_label_primary)
-                    .child(copy(locale, "version.label")),
-            )
-            .child(
-                div()
-                    .text_size(px(13.0))
-                    .text_color(p.alias_label_secondary)
-                    .child(current_version.to_string()),
-            ),
+            .text_size(px(14.0))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(p.alias_label_primary)
+            .child(copy(locale, "general.currentVersion").replace("{version}", current_version)),
     );
 
     col
@@ -641,7 +629,7 @@ pub fn render_host_release_prompt(
                             .text_size(px(13.0))
                             .line_height(px(20.0))
                             .text_color(p.alias_label_secondary)
-                            .child(copy(locale, "hostRelease.body")),
+                            .child(copy(locale, "hostRelease.description")),
                     )
                     .child(
                         div()
@@ -700,6 +688,41 @@ mod tests {
             for key in locales::KEYS {
                 assert!(locales::lookup(locale, key).is_some(), "missing {key}");
             }
+        }
+    }
+
+    #[test]
+    fn literal_copy_keys_exist_in_the_settings_catalog() {
+        let source = include_str!("mod.rs");
+        let production = source.split("#[cfg(test)]").next().unwrap_or(source);
+        let marker = concat!("copy(locale, ", "\"");
+        let mut rest = production;
+        let mut referenced = Vec::new();
+        while let Some(start) = rest.find(marker) {
+            rest = &rest[start + marker.len()..];
+            let Some(end) = rest.find('"') else {
+                break;
+            };
+            referenced.push(&rest[..end]);
+            rest = &rest[end + 1..];
+        }
+        assert!(referenced.len() > 10);
+        for key in referenced {
+            assert!(
+                locales::KEYS.contains(&key),
+                "copy key {key} is absent from the settings catalog"
+            );
+        }
+        for key in ["desktop.channel.stable", "desktop.channel.nightly"] {
+            assert!(locales::KEYS.contains(&key));
+        }
+        for legacy in [
+            "desktopChannel.",
+            "developerTools.label",
+            "hostRelease.body",
+            "version.label",
+        ] {
+            assert!(!production.contains(legacy), "legacy invalid key {legacy}");
         }
     }
 
