@@ -71,8 +71,13 @@ use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
 };
-use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
-use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
+use dsh_client_ui_settings_models::units::u155b::{
+    CredentialOnboardingHost, DeepSeekOnboardingDialog, ModelsCopy, ModelsReply,
+    OfficialCredentialTarget, OnboardingComplete, WelcomeNotice, WelcomeNoticeHost, WelcomeStatus,
+};
+use dsh_client_ui_settings_models::units::u155c::{
+    self as models_join, ModelsSettingsStore, ModelsStatus,
+};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
@@ -804,6 +809,136 @@ struct FileOperationState {
     draft: String,
 }
 
+enum SettingsOnboardingMount {
+    Welcome {
+        entity: Entity<WelcomeNotice>,
+        _subscription: Subscription,
+    },
+    DeepSeek {
+        entity: Entity<DeepSeekOnboardingDialog>,
+        _subscription: Subscription,
+    },
+}
+
+impl SettingsOnboardingMount {
+    fn id(&self) -> &'static str {
+        match self {
+            Self::Welcome { .. } => "welcome-notice",
+            Self::DeepSeek { .. } => "deepseek-official",
+        }
+    }
+}
+
+struct AccountSignInChoice {
+    account: Entity<AccountUi>,
+}
+
+impl Render for AccountSignInChoice {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.account
+            .update(cx, |ui, cx| ui.render_shell_overlay(window, cx))
+    }
+}
+
+struct NativeWelcomeNoticeHost {
+    bridge: HostBridge,
+    events: mpsc::Sender<HostEvent>,
+}
+
+impl WelcomeNoticeHost for NativeWelcomeNoticeHost {
+    fn load(&self) {
+        self.bridge
+            .spawn_rpc("settings/describe", Vec::new(), self.events.clone());
+    }
+
+    fn acknowledge(&self, namespace: &str, path: &str, version: &str) -> ModelsReply<bool> {
+        let bridge = self.bridge.clone();
+        let namespace = namespace.to_owned();
+        let path = path.to_owned();
+        let version = version.to_owned();
+        Box::pin(async move {
+            let segments = path
+                .split('.')
+                .filter(|segment| !segment.is_empty())
+                .collect::<Vec<_>>();
+            let ops = json!([{ "op": "set", "path": segments, "value": version }]);
+            let result = bridge
+                .rpc_local("settings/mutate", vec![json!(namespace), ops])
+                .await;
+            let Ok(value) = result else {
+                return false;
+            };
+            value
+                .get("value")
+                .and_then(|section| section.get(&path))
+                .and_then(Value::as_str)
+                == Some(version.as_str())
+        })
+    }
+}
+
+struct NativeCredentialOnboardingHost {
+    bridge: HostBridge,
+    store: Arc<ModelsSettingsStore>,
+    account: Entity<AccountUi>,
+    use_api_key: Rc<RefCell<Option<Rc<dyn Fn(&mut Window, &mut App)>>>>,
+}
+
+impl CredentialOnboardingHost for NativeCredentialOnboardingHost {
+    fn reload_models(&self) {
+        let load = self.store.load();
+        self.bridge.runtime.spawn(async move {
+            load.refresh.await;
+            let _ = load.completion.await;
+        });
+    }
+
+    fn store_credential(
+        &self,
+        reference: String,
+        value: String,
+    ) -> ModelsReply<Result<(), String>> {
+        let bridge = self.bridge.clone();
+        Box::pin(async move {
+            bridge
+                .rpc_local("credentials/set", vec![json!(reference), json!(value)])
+                .await
+                .map(|_| ())
+                .map_err(|error| error.message)
+        })
+    }
+
+    fn remove_credential(&self, reference: String) -> ModelsReply<Result<(), String>> {
+        let bridge = self.bridge.clone();
+        Box::pin(async move {
+            bridge
+                .rpc_local("credentials/unset", vec![json!(reference)])
+                .await
+                .map(|_| ())
+                .map_err(|error| error.message)
+        })
+    }
+
+    fn api_key_save_click(&self) {}
+
+    fn sign_in_choice(
+        &self,
+        _complete: Rc<dyn Fn(&mut App)>,
+        use_api_key: Rc<dyn Fn(&mut Window, &mut App)>,
+        _window: &mut Window,
+        cx: &mut App,
+    ) -> Option<gpui::AnyView> {
+        *self.use_api_key.borrow_mut() = Some(use_api_key);
+        let account = self.account.clone();
+        Some(
+            cx.new(move |_| AccountSignInChoice {
+                account: account.clone(),
+            })
+            .into(),
+        )
+    }
+}
+
 struct HarnessShell {
     sidebar_open: bool,
     sidebar_state: SidebarState,
@@ -815,6 +950,10 @@ struct HarnessShell {
     settings_nav_scroll: ScrollHandle,
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
+    settings_onboarding_registry: settings_shell::SettingsOnboardingRegistry,
+    onboarding_mount: Option<SettingsOnboardingMount>,
+    onboarding_use_api_key: Rc<RefCell<Option<Rc<dyn Fn(&mut Window, &mut App)>>>>,
+    onboarding_api_key_requested: bool,
     host_bridge: HostBridge,
     host_events: mpsc::Sender<HostEvent>,
     settings_values: BTreeMap<String, Value>,
@@ -1165,6 +1304,11 @@ impl HarnessShell {
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
         let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
+        let mut settings_onboarding_registry =
+            settings_shell::SettingsOnboardingRegistry::default();
+        settings_onboarding_registry.register("welcome-notice", -100);
+        settings_onboarding_registry.register("deepseek-official", 0);
+        let onboarding_use_api_key = Rc::new(RefCell::new(None));
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -1176,6 +1320,10 @@ impl HarnessShell {
             settings_nav_scroll: ScrollHandle::new(),
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
+            settings_onboarding_registry,
+            onboarding_mount: None,
+            onboarding_use_api_key,
+            onboarding_api_key_requested: false,
             host_bridge,
             host_events,
             settings_values: BTreeMap::new(),
@@ -1755,15 +1903,23 @@ impl HarnessShell {
                     ui.clipboard_result(&attempt, &url, true, cx);
                 });
             }
-            AccountCommand::UseApiKey { .. } => {
-                self.settings_state.open();
-                self.settings_state.select("models".to_owned());
+            AccountCommand::UseApiKey { model_onboarding } => {
+                if model_onboarding
+                    && self
+                        .onboarding_mount
+                        .as_ref()
+                        .is_some_and(|mount| mount.id() == "deepseek-official")
+                {
+                    self.onboarding_api_key_requested = true;
+                } else {
+                    self.settings_state.open();
+                    self.settings_state.select("models".to_owned());
+                }
             }
             AccountCommand::SetLoginVisible(_) => {}
             AccountCommand::AvatarFailed { .. }
             | AccountCommand::Contact
             | AccountCommand::SetModelOnboarding(_)
-            | AccountCommand::CompleteModelOnboarding
             | AccountCommand::Onboarding(_)
             | AccountCommand::OnboardingVisible(_)
             | AccountCommand::OnboardingWindowActive(_)
@@ -1774,8 +1930,262 @@ impl HarnessShell {
             | AccountCommand::ReleaseQuota
             | AccountCommand::DismissQuota
             | AccountCommand::Track { .. } => {}
+            AccountCommand::CompleteModelOnboarding => {
+                if self
+                    .onboarding_mount
+                    .as_ref()
+                    .is_some_and(|mount| mount.id() == "deepseek-official")
+                {
+                    self.complete_settings_onboarding("deepseek-official", cx);
+                }
+            }
         }
         cx.notify();
+    }
+
+    fn credential_onboarding_automatic(&self) -> bool {
+        self.setting("ui-settings-models", "credentialOnboarding")
+            .and_then(Value::as_bool)
+            .unwrap_or(true)
+    }
+
+    fn mount_settings_onboarding(
+        &mut self,
+        id: &str,
+        explicit: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<SettingsOnboardingMount> {
+        match id {
+            "welcome-notice" => {
+                let host = Rc::new(NativeWelcomeNoticeHost {
+                    bridge: self.host_bridge.clone(),
+                    events: self.host_events.clone(),
+                });
+                let entity = cx.new(|cx| WelcomeNotice::new(host, cx));
+                let subscription = cx.subscribe(&entity, |this, _, _: &OnboardingComplete, cx| {
+                    this.complete_settings_onboarding("welcome-notice", cx);
+                });
+                Some(SettingsOnboardingMount::Welcome {
+                    entity,
+                    _subscription: subscription,
+                })
+            }
+            "deepseek-official" => {
+                let host = Rc::new(NativeCredentialOnboardingHost {
+                    bridge: self.host_bridge.clone(),
+                    store: self.models_store.clone(),
+                    account: self.account_ui.clone(),
+                    use_api_key: self.onboarding_use_api_key.clone(),
+                });
+                let automatic = !explicit && self.credential_onboarding_automatic();
+                let entity = cx
+                    .new(|cx| DeepSeekOnboardingDialog::new(host, automatic, explicit, window, cx));
+                let subscription = cx.subscribe(&entity, |this, _, _: &OnboardingComplete, cx| {
+                    this.complete_settings_onboarding("deepseek-official", cx);
+                });
+                Some(SettingsOnboardingMount::DeepSeek {
+                    entity,
+                    _subscription: subscription,
+                })
+            }
+            _ => None,
+        }
+    }
+
+    fn complete_settings_onboarding(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.settings_state.complete_onboarding(id);
+        if self
+            .onboarding_mount
+            .as_ref()
+            .map(SettingsOnboardingMount::id)
+            == Some(id)
+        {
+            self.onboarding_mount = None;
+        }
+        if id == "deepseek-official" {
+            *self.onboarding_use_api_key.borrow_mut() = None;
+            self.account_ui.update(cx, |ui, cx| {
+                ui.set_model_onboarding(false, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    fn sync_account_model_onboarding(&mut self, active: bool, cx: &mut Context<Self>) {
+        let current = self.account_ui.read(cx).signed_in();
+        let _ = current;
+        self.account_ui.update(cx, |ui, cx| {
+            ui.set_model_onboarding(active, cx);
+        });
+    }
+
+    fn welcome_onboarding_snapshot(&self) -> (WelcomeStatus, Option<&str>) {
+        if self.settings_loading {
+            return (WelcomeStatus::Loading, None);
+        }
+        if self.settings_error.is_some() {
+            return (WelcomeStatus::Error, None);
+        }
+        let acknowledged = self
+            .setting("ui-settings-general", "welcomeNoticeVersion")
+            .and_then(Value::as_str);
+        (WelcomeStatus::Ready, acknowledged)
+    }
+
+    fn deepseek_onboarding_snapshot(
+        &self,
+    ) -> (
+        dsh_client_ui_settings_models::units::u155b::ModelsStatus,
+        dsh_client_ui_settings_models::units::u155b::OnboardingReadiness,
+        Option<OfficialCredentialTarget>,
+    ) {
+        use dsh_client_ui_settings_models::units::u155b::{
+            ModelsStatus as StepStatus, OnboardingReadiness as StepReadiness,
+        };
+        let state = self.models_store.snapshot();
+        let status = match state.status {
+            ModelsStatus::Idle => StepStatus::Idle,
+            ModelsStatus::Loading => StepStatus::Loading,
+            ModelsStatus::Ready => StepStatus::Ready,
+            ModelsStatus::Error => StepStatus::Error,
+        };
+        let readiness = match models_join::onboarding_readiness(&state) {
+            models_join::OnboardingReadiness::Loading => StepReadiness::Loading,
+            models_join::OnboardingReadiness::AdapterAbsent => StepReadiness::AdapterAbsent,
+            models_join::OnboardingReadiness::ProviderReady => StepReadiness::ProviderReady,
+            models_join::OnboardingReadiness::CredentialMissing => StepReadiness::CredentialMissing,
+            models_join::OnboardingReadiness::Unavailable(reason) => match reason {
+                models_join::OnboardingUnavailability::LoadFailed => StepReadiness::LoadFailed,
+                models_join::OnboardingUnavailability::ProviderInactive => {
+                    StepReadiness::ProviderInactive
+                }
+                models_join::OnboardingUnavailability::CredentialsUnavailable => {
+                    StepReadiness::CredentialsUnavailable
+                }
+                models_join::OnboardingUnavailability::SettingsReadOnly => {
+                    StepReadiness::SettingsReadOnly
+                }
+                models_join::OnboardingUnavailability::CredentialReadOnly => {
+                    StepReadiness::CredentialReadOnly
+                }
+            },
+        };
+        let target = state
+            .rows
+            .iter()
+            .find(|row| {
+                let route = &row.entry.declaration;
+                route.provider == "deepseek-official"
+                    && route.settings_ns == "llm-deepseek"
+                    && route.settings_path.is_empty()
+            })
+            .and_then(|row| {
+                let namespace = state.namespaces.get("llm-deepseek")?;
+                let credential = row.credential.as_ref().or(row.derived_credential.as_ref());
+                let reference = row.api_key_env.clone().unwrap_or_else(|| {
+                    models_join::derive_key_ref(&row.entry.declaration.provider)
+                });
+                Some(OfficialCredentialTarget {
+                    reference,
+                    auth_hints: row
+                        .entry
+                        .declaration
+                        .native_auth
+                        .as_ref()
+                        .map(|auth| auth.env.clone())
+                        .unwrap_or_default(),
+                    saved: credential.and_then(|credential| {
+                        credential.configured.then(|| {
+                            (
+                                credential.masked.clone().unwrap_or_default(),
+                                credential.writable,
+                            )
+                        })
+                    }),
+                    schema_path_resolved: !namespace.schema.is_null(),
+                    retry_failure: None,
+                })
+            });
+        (status, readiness, target)
+    }
+
+    fn coordinate_settings_onboarding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let sessions = self.runtime.read(cx).sessions.clone();
+        let onboarding_active = sessions.as_ref().is_some_and(|sessions| {
+            let list = sessions.list_snapshot();
+            let main = list
+                .by_id
+                .values()
+                .find(|summary| summary.retained_by.get("mainView").copied().unwrap_or(0) > 0);
+            settings_shell::blank_hero_onboarding_active(
+                list.phase == api::SessionListPhase::Ready,
+                main.map(|summary| summary.blank),
+            )
+        });
+        let steps = self.settings_onboarding_registry.steps();
+        let step = self
+            .settings_state
+            .coordinate_onboarding(&steps, onboarding_active)
+            .map(|step| {
+                (
+                    step.id.clone(),
+                    self.settings_state.requested_onboarding.is_some(),
+                )
+            });
+        if self.onboarding_api_key_requested {
+            self.onboarding_api_key_requested = false;
+            let callback = self.onboarding_use_api_key.borrow().clone();
+            if let Some(callback) = callback {
+                callback(window, cx);
+            }
+        }
+        match (
+            step,
+            self.onboarding_mount
+                .as_ref()
+                .map(SettingsOnboardingMount::id),
+        ) {
+            (Some((id, _explicit)), Some(mounted)) if mounted == id => {
+                let welcome_entity = match self.onboarding_mount.as_ref() {
+                    Some(SettingsOnboardingMount::Welcome { entity, .. }) => Some(entity.clone()),
+                    _ => None,
+                };
+                if let Some(entity) = welcome_entity {
+                    let (status, acknowledged) = self.welcome_onboarding_snapshot();
+                    entity.update(cx, |notice, cx| {
+                        notice.update_snapshot(status, acknowledged, window, cx);
+                    });
+                }
+                let deepseek_entity = match self.onboarding_mount.as_ref() {
+                    Some(SettingsOnboardingMount::DeepSeek { entity, .. }) => Some(entity.clone()),
+                    _ => None,
+                };
+                if let Some(entity) = deepseek_entity {
+                    let (status, readiness, target) = self.deepseek_onboarding_snapshot();
+                    entity.update(cx, |dialog, cx| {
+                        dialog.update_snapshot(status, readiness, target, window, cx);
+                    });
+                }
+            }
+            (Some((id, explicit)), _) => {
+                self.onboarding_mount = self.mount_settings_onboarding(&id, explicit, window, cx);
+                if id == "deepseek-official" && self.onboarding_mount.is_some() {
+                    self.sync_account_model_onboarding(true, cx);
+                }
+            }
+            (None, _) => {
+                if self
+                    .onboarding_mount
+                    .as_ref()
+                    .is_some_and(|mount| mount.id() == "deepseek-official")
+                {
+                    self.sync_account_model_onboarding(false, cx);
+                }
+                self.onboarding_mount = None;
+                *self.onboarding_use_api_key.borrow_mut() = None;
+            }
+        }
     }
 
     fn ensure_models_loaded(&mut self, cx: &mut Context<Self>) {
@@ -1923,6 +2333,10 @@ impl HarnessShell {
             G::Reconnect => {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
                 self.request_settings_describe();
+            }
+            G::OpenOnboarding(id) => {
+                self.unmount_agent_preset_section(window, cx);
+                self.settings_state.request_onboarding(id);
             }
             _ => {}
         }
@@ -5769,6 +6183,7 @@ impl Render for HarnessShell {
             self.runtime_revision = runtime_revision;
         }
         self.sync_workflow_panels(window, cx);
+        self.coordinate_settings_onboarding(window, cx);
         self.start_terminal_pump(cx);
         let viewport = f32::from(window.viewport_size().width);
         if layout::should_auto_collapse(self.last_viewport, viewport) {
@@ -5870,6 +6285,16 @@ impl Render for HarnessShell {
                 &self.settings_dispatch,
                 cx,
             ));
+        }
+        if let Some(mount) = &self.onboarding_mount {
+            match mount {
+                SettingsOnboardingMount::Welcome { entity, .. } => {
+                    root = root.child(entity.clone());
+                }
+                SettingsOnboardingMount::DeepSeek { entity, .. } => {
+                    root = root.child(entity.clone());
+                }
+            }
         }
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
