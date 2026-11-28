@@ -1408,12 +1408,12 @@ impl HarnessShell {
             "settings/mutate" => match event.result {
                 Ok(value) => {
                     self.settings_error = None;
-                    if let Some(ns) = value.get("ns").and_then(Value::as_str)
+                    if let Some(ns) = value.get("ns").and_then(Value::as_str).map(str::to_owned)
                         && Self::wire_json_allowed(&value)
-                        && (self.settings_values.contains_key(ns)
+                        && (self.settings_values.contains_key(&ns)
                             || self.settings_values.len() < 128)
                     {
-                        self.settings_values.insert(ns.to_owned(), value);
+                        self.settings_values.insert(ns.clone(), value);
                         if ns == "locale" {
                             self.adopt_locale_preference(cx);
                         } else if ns == "ui-theme" {
@@ -1618,7 +1618,9 @@ impl HarnessShell {
             theme.set_preference(snapshot.preference);
             theme.typography.text_family = text_family.into();
             theme.typography.code_family = code_family.into();
-            theme.set_content_font_size(snapshot.font_sizes.get(FontRole::Text) as f32);
+            theme
+                .typography
+                .set_content_font_size(snapshot.font_sizes.get(FontRole::Text) as f32);
             theme.typography.code_font_size = snapshot.font_sizes.get(FontRole::Code) as f32;
         });
     }
