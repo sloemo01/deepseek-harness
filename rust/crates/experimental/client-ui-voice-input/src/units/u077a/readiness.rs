@@ -30,14 +30,23 @@ impl SpeechReadinessMirror {
             error: None,
         };
     }
-    /// Carrier or terminal stream failure text uses `Error.message`, or the
-    /// lossless string form for non-error values supplied by the caller.
-    pub fn fail(&mut self, message: impl Into<String>) {
-        if self.disposed {
-            return;
-        }
+    /// Carrier failure text uses `Error.message`, or the lossless string form
+    /// for non-error values supplied by the caller. Like the browser callback,
+    /// this reducer does not decide whether the transport is already disposed.
+    pub fn carrier_failed(&mut self, message: impl Into<String>) {
         self.state.connected = false;
         self.state.error = Some(message.into());
+    }
+    /// Terminal stream failure. The async iterator catches disposal-triggered
+    /// rejections too, so this path is the one suppressed after disposal.
+    pub fn terminal_failed(&mut self, message: impl Into<String>) {
+        if !self.disposed {
+            self.carrier_failed(message);
+        }
+    }
+    /// Backwards-compatible reducer used before the carrier/terminal split.
+    pub fn fail(&mut self, message: impl Into<String>) {
+        self.carrier_failed(message);
     }
     /// End observation. A disposal-triggered stream rejection is deliberately
     /// swallowed and never published as a Host failure.
@@ -75,7 +84,7 @@ where
                 item.accept();
             }
             Err(error) => {
-                mirror.fail(error);
+                mirror.terminal_failed(error);
                 break;
             }
         }
@@ -105,7 +114,7 @@ mod tests {
         assert!(!mirror.state().connected);
         assert_eq!(mirror.state().error.as_deref(), Some("connection lost"));
         mirror.dispose();
-        mirror.fail("disposed");
+        mirror.terminal_failed("disposed");
         assert_eq!(mirror.state().error.as_deref(), Some("connection lost"));
     }
 

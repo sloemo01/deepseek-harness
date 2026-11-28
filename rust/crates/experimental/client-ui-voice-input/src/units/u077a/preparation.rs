@@ -235,18 +235,18 @@ pub fn download_source_label(source: &str, locale: VoiceLocale) -> String {
 /// decimal GB values used by setup estimates.
 pub fn decimal_gb(bytes: u64) -> String {
     let value = bytes as f64 / 1_000_000_000.0;
-    if value.fract() == 0.0 {
-        format!("{value:.0}")
-    } else {
-        let mut text = format!("{value:.9}");
-        while text.ends_with('0') {
-            text.pop();
+    // JavaScript `Number.prototype.toString` uses ordinary decimal notation in
+    // [1e-6, 1e21) and scientific notation outside that interval.
+    if value != 0.0 && !(1e-6..1e21).contains(&value) {
+        let scientific = format!("{value:e}");
+        if let Some((mantissa, exponent)) = scientific.split_once('e') {
+            if !exponent.starts_with('-') {
+                return format!("{mantissa}e+{exponent}");
+            }
         }
-        if text.ends_with('.') {
-            text.pop();
-        }
-        text
+        return scientific;
     }
+    format!("{value}")
 }
 
 /// The three setup-estimate rows in the unprepared host-local card.
@@ -443,6 +443,14 @@ mod tests {
             selected_download_source(&two, "https://hf-mirror.com"),
             Some("https://hf-mirror.com")
         );
+    }
+
+    #[test]
+    fn decimal_gb_uses_javascript_number_formatting() {
+        assert_eq!(decimal_gb(5_000_000_000), "5");
+        assert_eq!(decimal_gb(2_500_000_000), "2.5");
+        assert_eq!(decimal_gb(1_000_000), "0.001");
+        assert_eq!(decimal_gb(1), "1e-9");
     }
 
     #[test]

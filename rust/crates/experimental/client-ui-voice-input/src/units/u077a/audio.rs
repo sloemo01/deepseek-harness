@@ -328,6 +328,9 @@ impl Recording {
         }
         self.lifecycle = CaptureLifecycle::Interrupted;
         self.interrupted_notification_sent = true;
+        self.frames.clear();
+        self.level_window.clear();
+        self.device_info = None;
         Some(RecordingError::new(RecordingErrorKind::Interrupted))
     }
 
@@ -436,9 +439,40 @@ mod tests {
 
     #[test]
     fn large_base64_is_standard() {
-        let bytes = vec![249u8; 17_000];
-        assert_eq!(audio_base64(&bytes).len(), 22668);
-        assert!(!audio_base64(&bytes).ends_with("=="));
+        let mut bytes = Vec::new();
+        for index in 0..17_000u32 {
+            bytes.push((index % 251) as u8);
+        }
+        let encoded = audio_base64(&bytes);
+        assert_eq!(encoded.len(), 22668);
+        assert!(
+            encoded
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/' || c == '=')
+        );
+        let mut decoded = Vec::new();
+        for chunk in encoded.as_bytes().chunks(4) {
+            let values: Vec<u32> = chunk
+                .iter()
+                .map(|c| match c {
+                    b'A'..=b'Z' => u32::from(c - b'A'),
+                    b'a'..=b'z' => u32::from(c - b'a') + 26,
+                    b'0'..=b'9' => u32::from(c - b'0') + 52,
+                    b'+' => 62,
+                    b'/' => 63,
+                    _ => 0,
+                })
+                .collect();
+            let value = (values[0] << 18) | (values[1] << 12) | (values[2] << 6) | values[3];
+            decoded.push((value >> 16) as u8);
+            if chunk[2] != b'=' {
+                decoded.push((value >> 8) as u8);
+            }
+            if chunk[3] != b'=' {
+                decoded.push(value as u8);
+            }
+        }
+        assert_eq!(decoded, bytes);
     }
 
     #[test]
