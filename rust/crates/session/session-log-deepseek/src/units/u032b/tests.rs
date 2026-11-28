@@ -58,10 +58,6 @@ impl MockSession {
         })
     }
 
-    fn len_events(&self) -> usize {
-        self.events.lock().unwrap().len()
-    }
-
     fn push(&self, event: SessionEventView) {
         self.events.lock().unwrap().push(event);
     }
@@ -123,12 +119,6 @@ struct MockResolver {
 }
 
 impl MockResolver {
-    fn empty() -> Self {
-        Self {
-            sessions: HashMap::new(),
-        }
-    }
-
     fn one(session: &Arc<MockSession>) -> Self {
         let mut sessions = HashMap::new();
         let erased: Arc<dyn SessionLogSource> = session.clone();
