@@ -1,49 +1,67 @@
-//! Official brand contributions and native home-decoration playback state.
+//! Official brand contributions and native home-decoration playback.
+//!
+//! The platform-neutral artwork, timing, click, geometry, and deterministic lettering rules live in
+//! [`model`], [`artwork`], and [`atlas`]. GPUI-specific painting and view composition are isolated in
+//! [`view`] and [`brand`] so another Rust UI adapter can reuse the same behavior.
+
+pub mod artwork;
+pub mod atlas;
+pub mod brand;
+pub mod model;
+pub mod raster;
+pub mod view;
 
 use std::time::Duration;
 
+pub use artwork::{
+    ATLAS, ATLAS_FRAMES, CANVAS_OPACITY, FRAME_RATE, RIPPLE_DURATION, WHALE_ARTWORK, WhaleArtwork,
+};
+pub use atlas::{WhaleAtlas, decode_embedded_atlas};
+pub use brand::{BrandWordmark, official_brand_mark, official_brand_name, wordmark_svg};
+pub use model::{
+    BlankClickInput, CodeLayout, CodeWord, Fill, HERO_SLOT, INJECT, INJECTED_SERVICES, MARK_SLOT,
+    NAME_SLOT, PIXEL_WHALE_ID, Playback, PlaybackFrame, SceneLayout, hero_registration_id,
+    playback_frame_at, plugin_metadata, redraw_due, sidebar_slots,
+};
+pub use view::{PixelWhaleHandle, pixel_whale_canvas, pixel_whale_frame};
+
 pub use dsh_ui_prelude::FishLogo;
 
-pub const MARK_SLOT: &str = "sidebar.brand.mark";
-pub const NAME_SLOT: &str = "sidebar.brand.name";
-pub const HERO_SLOT: &str = "conversation.hero.frame";
-pub const FRAME_RATE: u32 = 24;
-pub const RIPPLE_DURATION: Duration = Duration::from_millis(5700);
-pub const ATLAS_FRAMES: usize = 137;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Fill {
-    #[default]
-    Code,
-    Pixels,
-}
-
+/// Compatibility frame shape used by the first migration pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Frame {
     pub index: usize,
     pub fill: Fill,
 }
 
-pub fn sidebar_slots(profile: &str) -> Option<[&'static str; 2]> {
-    (profile == "official").then_some([MARK_SLOT, NAME_SLOT])
-}
-
-#[derive(Default)]
+/// Hero-scoped playback controller retained for non-GPUI integration tests and adapters. New native
+/// UI code should prefer [`PixelWhaleHandle`], which also owns geometry, visibility, failure, and
+/// raster caches.
 pub struct HomeDecoration {
     hero: bool,
-    started: Option<Duration>,
-    fill: Fill,
+    playback: Playback,
+}
+
+impl Default for HomeDecoration {
+    fn default() -> Self {
+        Self {
+            hero: false,
+            playback: Playback::default(),
+        }
+    }
 }
 
 impl HomeDecoration {
     pub fn set_hero(&mut self, hero: bool) {
         self.hero = hero;
         if !hero {
-            self.started = None;
-            self.fill = Fill::default();
+            // Browser unmount disposes the renderer and a later mount starts with the initial fill.
+            self.playback = Playback::default();
         }
     }
 
+    /// Request playback from classified input. `blank` is the DOM-frame hit result and `selecting`
+    /// is the frame-local noncollapsed-selection fact; prefer [`BlankClickInput`] in new adapters.
     pub fn click(
         &mut self,
         now: Duration,
@@ -52,31 +70,26 @@ impl HomeDecoration {
         selecting: bool,
         reduced_motion: bool,
     ) -> bool {
-        if !self.hero
-            || !primary
-            || !blank
-            || selecting
-            || reduced_motion
-            || self.frame(now).is_some()
-        {
-            return false;
-        }
-        self.fill = match self.fill {
-            Fill::Code => Fill::Pixels,
-            Fill::Pixels => Fill::Code,
-        };
-        self.started = Some(now);
-        true
+        self.playback.play(
+            now,
+            self.hero && primary && blank && !selecting && !reduced_motion,
+        )
     }
 
     pub fn frame(&self, now: Duration) -> Option<Frame> {
-        let elapsed = now.checked_sub(self.started?)?;
-        (elapsed < RIPPLE_DURATION).then(|| Frame {
-            index: (elapsed.as_nanos() * ATLAS_FRAMES as u128 / RIPPLE_DURATION.as_nanos())
-                as usize,
-            fill: self.fill,
+        self.playback.frame(now).map(|frame| Frame {
+            index: frame.index,
+            fill: frame.fill,
         })
     }
+}
+
+/// Host plugin body — this package contributes browser presentation only.
+pub fn host_apply() {}
+
+/// The browser plugin declares exactly the slot service it uses.
+pub fn inject_services() -> &'static [&'static str] {
+    INJECTED_SERVICES
 }
 
 #[cfg(test)]
@@ -111,5 +124,12 @@ mod tests {
         );
         art.set_hero(false);
         assert_eq!(art.frame(Duration::ZERO), None);
+    }
+
+    #[test]
+    fn host_half_is_inert_and_client_injection_is_exact() {
+        host_apply();
+        assert_eq!(inject_services(), &["slots"]);
+        assert_eq!(hero_registration_id(), "pixel-whale");
     }
 }

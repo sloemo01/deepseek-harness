@@ -1,0 +1,41 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-brand-official/src/client/Brand.tsx
+{
+  "type": "element",
+  "tag": "FishLogo",
+  "props": {
+    "size": "{size}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-brand-official/src/client/Brand.tsx
+{
+  "type": "element",
+  "tag": "BrandWordmark",
+  "props": {
+    "includeMark": "{false}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-brand-official/src/client/home-whale/PixelWhale.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.layer}",
+    "onClick": "{onClick}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "hero && <canvas ref={canvasRef} className={css.canvas} data-home-whale=\"\" aria-hidden=\"true\" />"
+    },
+    {
+      "type": "expression",
+      "text": "children"
+    }
+  ]
+}

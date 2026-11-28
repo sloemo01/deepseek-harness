@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-073-ui-brand-official-u144a",
+  "file_count": 9,
+  "files": [
+    "packages/client/ui-brand-official/src/client/Brand.tsx",
+    "packages/client/ui-brand-official/src/client/home-whale/PixelWhale.tsx",
+    "packages/client/ui-brand-official/src/client/home-whale/artwork.ts",
+    "packages/client/ui-brand-official/src/client/home-whale/code-fill.ts",
+    "packages/client/ui-brand-official/src/client/home-whale/renderer.ts",
+    "packages/client/ui-brand-official/src/client/index.ts",
+    "packages/client/ui-brand-official/src/css-modules.d.ts",
+    "packages/client/ui-brand-official/src/index.ts",
+    "packages/client/ui-brand-official/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

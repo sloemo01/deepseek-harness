@@ -1,0 +1,70 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-brand-official/src/client/Brand.tsx",
+      "lines": 20,
+      "bytes": 672
+    },
+    {
+      "path": "packages/client/ui-brand-official/src/client/home-whale/PixelWhale.tsx",
+      "lines": 54,
+      "bytes": 2727
+    },
+    {
+      "path": "packages/client/ui-brand-official/src/client/home-whale/artwork.ts",
+      "lines": 31,
+      "bytes": 1209
+    },
+    {
+      "path": "packages/client/ui-brand-official/src/client/home-whale/code-fill.ts",
+      "lines": 90,
+      "bytes": 3743
+    },
+    {
+      "path": "packages/client/ui-brand-official/src/client/home-whale/renderer.ts",
+      "lines": 226,
+      "bytes": 8029
+    },
+    {
+      "path": "packages/client/ui-brand-official/src/client/index.ts",
+      "lines": 28,
+      "bytes": 1261
+    },
+    {
+      "path": "packages/client/ui-brand-official/src/css-modules.d.ts",
+      "lines": 5,
+      "bytes": 99
+    },
+    {
+      "path": "packages/client/ui-brand-official/src/index.ts",
+      "lines": 8,
+      "bytes": 275
+    },
+    {
+      "path": "packages/client/ui-brand-official/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "WhaleArtwork",
+    "CodeFill",
+    "PixelWhaleHandle"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PixelWhaleProps"
+  ],
+  "functions": [
+    "OfficialBrandMark",
+    "OfficialBrandName",
+    "isBlankClick",
+    "PixelWhale",
+    "createCodeFill",
+    "attachPixelWhale",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 3
+}
