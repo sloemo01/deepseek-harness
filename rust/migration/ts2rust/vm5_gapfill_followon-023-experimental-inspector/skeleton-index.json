@@ -1,0 +1,329 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/inspector/src/shared/bridge/messages/sources/commands.ts",
+      "lines": 48,
+      "bytes": 1663
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/bridge/messages/sources/index.ts",
+      "lines": 6,
+      "bytes": 159
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/capabilities.ts",
+      "lines": 29,
+      "bytes": 1037
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/console.ts",
+      "lines": 47,
+      "bytes": 1395
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/debugger.ts",
+      "lines": 79,
+      "bytes": 2828
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/errors.ts",
+      "lines": 31,
+      "bytes": 1010
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/ids.ts",
+      "lines": 13,
+      "bytes": 540
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/index.ts",
+      "lines": 12,
+      "bytes": 349
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/operations.ts",
+      "lines": 88,
+      "bytes": 3444
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/property.ts",
+      "lines": 32,
+      "bytes": 1164
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/remote-object.ts",
+      "lines": 79,
+      "bytes": 2292
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cdp/sources.ts",
+      "lines": 20,
+      "bytes": 562
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cordis/ids.ts",
+      "lines": 10,
+      "bytes": 437
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cordis/object-reference.ts",
+      "lines": 24,
+      "bytes": 945
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cordis/observer.ts",
+      "lines": 47,
+      "bytes": 1589
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cordis/projector.ts",
+      "lines": 79,
+      "bytes": 2815
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cordis/publisher.ts",
+      "lines": 26,
+      "bytes": 1029
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/cordis/reader.ts",
+      "lines": 25,
+      "bytes": 885
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/network/event-source.ts",
+      "lines": 78,
+      "bytes": 2532
+    },
+    {
+      "path": "packages/experimental/inspector/src/shared/network/observation.ts",
+      "lines": 61,
+      "bytes": 1803
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/bridge/session.ts",
+      "lines": 27,
+      "bytes": 1103
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/domains/debugger/cdp-params.ts",
+      "lines": 53,
+      "bytes": 2368
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/domains/debugger/index.ts",
+      "lines": 7,
+      "bytes": 169
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/domains/dom/index.ts",
+      "lines": 5,
+      "bytes": 184
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/domains/native.ts",
+      "lines": 56,
+      "bytes": 2107
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/domains/runtime/index.ts",
+      "lines": 4,
+      "bytes": 97
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/ids.ts",
+      "lines": 54,
+      "bytes": 2224
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/protocol.ts",
+      "lines": 83,
+      "bytes": 2541
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/cdp/target.ts",
+      "lines": 78,
+      "bytes": 2409
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/entry.ts",
+      "lines": 61,
+      "bytes": 2080
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/inspection/cordis-query.ts",
+      "lines": 18,
+      "bytes": 696
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/inspection/realm.ts",
+      "lines": 55,
+      "bytes": 1937
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/client/bridge.ts",
+      "lines": 27,
+      "bytes": 978
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/client/console.ts",
+      "lines": 41,
+      "bytes": 1630
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/client/debugger.ts",
+      "lines": 12,
+      "bytes": 469
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/client/scripts.ts",
+      "lines": 28,
+      "bytes": 1117
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/host/console.ts",
+      "lines": 91,
+      "bytes": 3553
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/host/index.ts",
+      "lines": 68,
+      "bytes": 2548
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/host/scripts.ts",
+      "lines": 14,
+      "bytes": 537
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/host/sources.ts",
+      "lines": 100,
+      "bytes": 3904
+    },
+    {
+      "path": "packages/experimental/inspector/src/worker/realms/host/values.ts",
+      "lines": 35,
+      "bytes": 1266
+    }
+  ],
+  "interfaces": [
+    "ClientSourceError",
+    "InspectorRealmCapabilities",
+    "RuntimeConsoleEvent",
+    "RuntimeExceptionEvent",
+    "RuntimeDebuggerLocation",
+    "RuntimeDebuggerScope",
+    "RuntimeDebuggerCallFrame",
+    "RuntimeCallFrameEvaluationRequest",
+    "RuntimeDebuggerEnableRequest",
+    "RuntimeDebuggerResumeRequest",
+    "RuntimeCallFrame",
+    "RuntimeStackTrace",
+    "RuntimeExceptionDetails",
+    "RuntimeEvaluateRequest",
+    "RuntimeGetPropertiesRequest",
+    "RuntimeCallFunctionRequest",
+    "RuntimeAwaitPromiseRequest",
+    "RuntimeCompletion",
+    "RuntimeProperties",
+    "RuntimePropertyDescriptor",
+    "RuntimeInternalPropertyDescriptor",
+    "RuntimePrivatePropertyDescriptor",
+    "RuntimePropertyPreview",
+    "RuntimeObjectPreview",
+    "RuntimeRemoteObjectDescriptor",
+    "RuntimeBackendObjectReference",
+    "RuntimeRemoteObject",
+    "RuntimeScript",
+    "InspectorObjectReference",
+    "CordisTreeSource",
+    "CordisTreeSourceSnapshot",
+    "CordisInspectionTree",
+    "CordisRuntimeTreeReader",
+    "FetchIdentity",
+    "FetchStartPayload",
+    "FetchBodyChunkPayload",
+    "FetchRequestBodyEndPayload",
+    "FetchResponsePayload",
+    "FetchEndPayload",
+    "InspectorEventSourceMessage",
+    "FetchErrorPayload",
+    "CdpRequest",
+    "CdpNotification",
+    "CdpTransport",
+    "CdpTargetDescriptor",
+    "InspectorRealmDescriptor",
+    "InspectorRealmSession",
+    "InspectorRealm",
+    "ClientRealmBridge",
+    "HostScript"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ClientScriptDescriptor",
+    "ClientSourceContentKind",
+    "ClientSourceCommand",
+    "ClientSourceResult",
+    "RuntimeOperation",
+    "ConsoleOperation",
+    "SourceOperation",
+    "DebuggerOperation",
+    "RuntimeConsoleType",
+    "RuntimeConsoleBackendEvent",
+    "RuntimeDebuggerEvent",
+    "RuntimeCallFrameEvaluation",
+    "InspectorRealmId",
+    "RuntimeBackendObjectHandle",
+    "RuntimeScriptKey",
+    "RuntimeCallArgument",
+    "RuntimeExecutionContext",
+    "RuntimeRemoteObjectType",
+    "RuntimeRemoteObjectSubtype",
+    "InspectorObjectRegistryId",
+    "InspectorObjectHandle",
+    "CordisTreeSnapshotListener",
+    "CordisTreeSourceConnection",
+    "InspectorHeader",
+    "ClientSessionClosedFrame",
+    "CdpNumericId",
+    "InspectorConnectionId",
+    "CdpRemoteObjectId",
+    "CdpScriptId",
+    "CdpCallFrameId",
+    "CdpExecutionContextId",
+    "CdpNodeId",
+    "CdpBackendNodeId",
+    "InspectorRealmContext"
+  ],
+  "functions": [
+    "parseInspectorObjectReference",
+    "observeCordisTree",
+    "projectCordisRuntimeTree",
+    "projectRealm",
+    "projectContext",
+    "projectNode",
+    "publishCordisTree",
+    "createCordisRuntimeTreeReader",
+    "sendClientSessionClosed",
+    "parseCallFrameEvaluation",
+    "requestScriptId",
+    "cdpStringId",
+    "cdpNumericId",
+    "parseCdpRequest",
+    "cdpError",
+    "sendCdpFailure",
+    "respondToCdpRequest",
+    "handleScaffold",
+    "main",
+    "executeInspectorQuery",
+    "createClientRealmBridge",
+    "clientDebuggerCapability",
+    "hostScriptKey",
+    "isInteger",
+    "isNativeRecord",
+    "requireNativeRecord",
+    "optionalNativeField"
+  ],
+  "jsxRoots": 0
+}
