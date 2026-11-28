@@ -252,8 +252,10 @@ impl SubagentRuntime {
         }
         if provider.supports_local() {
             let provider_for_prepare = provider.clone();
+            let runtime = self.clone();
             return manager
                 .start_local(spec, move |request| async move {
+                    runtime.assert_provider_current(&provider_for_prepare)?;
                     provider_for_prepare.prepare_continuable(request).await
                 })
                 .await;

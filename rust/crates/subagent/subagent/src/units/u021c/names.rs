@@ -65,6 +65,14 @@ pub struct SiblingNameReservation {
     released: Mutex<bool>,
 }
 
+impl std::fmt::Debug for SiblingNameReservation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SiblingNameReservation")
+            .field("name", &self.name)
+            .finish()
+    }
+}
+
 impl SiblingNameReservation {
     pub fn name(&self) -> &str {
         &self.name

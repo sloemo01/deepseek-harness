@@ -37,6 +37,7 @@ pub enum SubagentDelivery {
 }
 
 /// Process-local capacity shared by every member of a subagent tree.
+#[derive(Debug)]
 pub struct ActivationPool {
     slots: AtomicUsize,
 }
@@ -81,6 +82,7 @@ impl ActivationPool {
 }
 
 /// One held activation slot.
+#[derive(Debug)]
 pub struct ActivationSlot {
     pool: Arc<ActivationPool>,
     released: AtomicBool,
@@ -1182,20 +1184,18 @@ impl SubagentManager {
         activation: Arc<Activation>,
         stop: bool,
     ) -> SubagentResult<()> {
-        let shared = {
-            let mut slot = activation.closing.lock().await;
-            if let Some(existing) = slot.clone() {
-                drop(slot);
-                return existing.await;
-            }
-            let activation_for_close = activation.clone();
-            let manager = self.clone();
-            let future: BoxFuture<'static, SubagentResult<()>> =
-                Box::pin(async move { manager.finish_disposal(activation_for_close, stop).await });
-            let shared = future.shared();
-            *slot = Some(shared.clone());
-            shared
-        };
+        let activation_for_close = activation.clone();
+        let manager = self.clone();
+        let future: BoxFuture<'static, SubagentResult<()>> =
+            Box::pin(async move { manager.finish_disposal(activation_for_close, stop).await });
+        let shared = future.shared();
+        let mut slot = activation.closing.lock().await;
+        if let Some(existing) = slot.clone() {
+            drop(slot);
+            return existing.await;
+        }
+        *slot = Some(shared.clone());
+        drop(slot);
         shared.await
     }
 
@@ -1626,9 +1626,12 @@ impl SubagentManager {
                     let source = serde_json::json!({"kind":"agent","agentId":sender.id()});
                     self.assert_admitting(sender).await?;
                     let message_id = handle.steer(content.clone(), source);
-                    if let ActivationResource::Local { omit_closing_text, .. } = &activation.resource {
-                        if activation.ancestors.last() == Some(target_id) {
-                            omit_closing_text.store(true, Ordering::SeqCst);
+                    let sender_activation = self.resident.lock().await.get(sender.id()).cloned();
+                    if let Some(sender_activation) = sender_activation {
+                        if let ActivationResource::Local { omit_closing_text, .. } = &sender_activation.resource {
+                            if sender_activation.ancestors.last() == Some(target_id) {
+                                omit_closing_text.store(true, Ordering::SeqCst);
+                            }
                         }
                     }
                     Ok(Some(message_id))

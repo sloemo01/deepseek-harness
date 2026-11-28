@@ -149,7 +149,7 @@ pub struct CancellationToken {
     inner: Arc<CancellationInner>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Default)]
 struct CancellationInner {
     cancelled: AtomicBool,
     notify: Notify,
