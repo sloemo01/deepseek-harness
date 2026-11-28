@@ -1,0 +1,924 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:09:19.357Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/ssh/fs-ssh/src/index.ts",
+      "bytes": 6419,
+      "lines": 127,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "posix",
+                "local": "posix"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "pathToFileURL",
+                "local": "pathToFileURL"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FS_ERROR_CODES",
+                "local": "FS_ERROR_CODES"
+              },
+              {
+                "imported": "FileSystem",
+                "local": "FileSystem"
+              },
+              {
+                "imported": "FsError",
+                "local": "FsError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FsDeleteOutcome",
+                "local": "FsDeleteOutcome"
+              },
+              {
+                "imported": "FsMoveOutcome",
+                "local": "FsMoveOutcome"
+              },
+              {
+                "imported": "FsDirEntry",
+                "local": "FsDirEntry"
+              },
+              {
+                "imported": "FsEditOutcome",
+                "local": "FsEditOutcome"
+              },
+              {
+                "imported": "FsEditRequest",
+                "local": "FsEditRequest"
+              },
+              {
+                "imported": "FsErrorCode",
+                "local": "FsErrorCode"
+              },
+              {
+                "imported": "FsInfo",
+                "local": "FsInfo"
+              },
+              {
+                "imported": "FsPathInfo",
+                "local": "FsPathInfo"
+              },
+              {
+                "imported": "FsTarget",
+                "local": "FsTarget"
+              },
+              {
+                "imported": "FsVersion",
+                "local": "FsVersion"
+              },
+              {
+                "imported": "FsWriteIntent",
+                "local": "FsWriteIntent"
+              },
+              {
+                "imported": "FsWriteOutcome",
+                "local": "FsWriteOutcome"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxExecutionPolicy",
+                "local": "SandboxExecutionPolicy"
+              },
+              {
+                "imported": "SandboxMode",
+                "local": "SandboxMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox-policy",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-ssh",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-ssh/protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteOperationError",
+                "local": "RemoteOperationError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-ssh/schemas",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "deleteResultSchema",
+                "local": "deleteResultSchema"
+              },
+              {
+                "imported": "moveResultSchema",
+                "local": "moveResultSchema"
+              },
+              {
+                "imported": "editResultSchema",
+                "local": "editResultSchema"
+              },
+              {
+                "imported": "entriesSchema",
+                "local": "entriesSchema"
+              },
+              {
+                "imported": "infoSchema",
+                "local": "infoSchema"
+              },
+              {
+                "imported": "pathInfoSchema",
+                "local": "pathInfoSchema"
+              },
+              {
+                "imported": "targetSchema",
+                "local": "targetSchema"
+              },
+              {
+                "imported": "textStreamIdSchema",
+                "local": "textStreamIdSchema"
+              },
+              {
+                "imported": "writeResultSchema",
+                "local": "writeResultSchema"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SshFileSystem"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const errorCodes = new Set<string>(FS_ERROR_CODES)",
+          "variables": [
+            {
+              "name": "errorCodes",
+              "type": null,
+              "initializer": "new Set<string>(FS_ERROR_CODES)"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SshFileSystem",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SshFileSystem extends FileSystem {\n  static inject = ['ssh', 'sandboxPolicy']\n\n  override get sandboxMode(): SandboxMode { return this.ctx.sandboxPolicy.defaultMode }\n\n  override async resolve(path: string, opts?: { cwd?: string; signal?: AbortSignal }): Promise<FsTarget> {\n    return await this.call('fs.resolve', { path, cwd: opts?.cwd }, targetSchema, opts?.signal) as FsTarget\n  }\n\n  override processPath(target: FsTarget): string { return String(target.targetKey) }\n\n  override fileUrl(target: FsTarget): string {\n    return pathToFileURL(this.processPath(target)).href\n  }\n\n  override contains(parent: FsTarget, child: FsTarget): boolean {\n    const path = posix.relative(this.processPath(parent), this.processPath(child))\n    return path === '' || (!path.startsWith('../') && path !== '..' && !posix.isAbsolute(path))\n  }\n\n  override async stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined> {\n    return await this.call('fs.stat', { target }, infoSchema.nullable(), signal) as FsInfo | null ?? undefined\n  }\n\n  override async lstat(path: string, opts?: { cwd?: string }, signal?: AbortSignal): Promise<FsPathInfo | undefined> {\n    return await this.call('fs.lstat', { path, cwd: opts?.cwd }, pathInfoSchema.nullable(), signal) as FsPathInfo | null ?? undefined\n  }\n\n  override readText(target: FsTarget, signal?: AbortSignal): Promise<string> {\n    return this.call('fs.readText', { target }, z.string(), signal)\n  }\n\n  override async streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {\n    const id = await this.call('fs.stream', { target }, textStreamIdSchema, signal)\n    const call = this.call.bind(this)\n    return (async function* () {\n      let ended = false\n      try {\n        while (!ended) {\n          signal?.throwIfAborted()\n          const next = await call('fs.next', { id }, z.object({ done: z.boolean(), value: z.string() }).strict(), signal)\n          ended = next.done\n          if (next.value.length > 0) yield next.value\n        }\n      } finally {\n        if (!ended) await call('fs.streamClose', { id }, z.null()).catch(() => {})\n      }\n    })()\n  }\n\n  override async readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array> {\n    return Buffer.from(await this.call('fs.readBytes', { target, maxBytes }, z.base64(), signal), 'base64')\n  }\n\n  override async readByteRange(target: FsTarget, range: { offset: number; length: number }, signal?: AbortSignal): Promise<Uint8Array> {\n    return Buffer.from(await this.call('fs.readRange', { target, ...range }, z.base64(), signal), 'base64')\n  }\n\n  override async listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]> {\n    return await this.call('fs.list', { target }, entriesSchema, signal) as FsDirEntry[]\n  }\n\n  override async writeText(\n    target: FsTarget, content: string, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,\n  ): Promise<FsWriteOutcome> {\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return await this.call('fs.write', { target, content, expected, policy }, writeResultSchema, signal) as FsWriteOutcome\n  }\n\n  override async editText(\n    target: FsTarget, edit: FsEditRequest, expected?: { version: FsVersion },\n    signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,\n  ): Promise<FsEditOutcome> {\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return await this.call('fs.edit', { target, edit, expected, policy }, editResultSchema, signal) as FsEditOutcome\n  }\n\n  override async patchText(\n    target: FsTarget, hunks: Parameters<FileSystem['patchText']>[1], expected?: { version: FsVersion },\n    signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,\n  ): Promise<FsEditOutcome> {\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return await this.call('fs.patch', { target, hunks, expected, policy }, editResultSchema, signal) as FsEditOutcome\n  }\n\n  override async deleteFile(\n    target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,\n  ): Promise<FsDeleteOutcome> {\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return this.call('fs.delete', { target, expected, policy }, deleteResultSchema, signal)\n  }\n\n  override async moveFile(\n    source: FsTarget, destination: FsTarget, options: Parameters<FileSystem['moveFile']>[2],\n    signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,\n  ): Promise<FsMoveOutcome> {\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return await this.call('fs.move', { source, destination, options, policy }, moveResultSchema, signal) as FsMoveOutcome\n  }\n\n  private async call<T>(method: string, params: unknown, schema: z.ZodType<T>, signal?: AbortSignal): Promise<T> {\n    try { return await this.ctx.ssh.request(method, params, schema, signal) } catch (error) {\n      if (error instanceof RemoteOperationError && error.code !== undefined && errorCodes.has(error.code)) {\n        throw new FsError(error.message, error.code as FsErrorCode, { cause: error })\n      }\n      throw new FsError(error instanceof Error ? error.message : String(error), signal?.aborted ? 'FS_ABORTED' : 'FS_IO_ERROR', { cause: error })\n    }\n  }\n}",
+          "heritage": [
+            "extends FileSystem"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['ssh', 'sandboxPolicy']"
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "sandboxMode",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "SandboxMode",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "SandboxMode",
+              "body": "{ return this.ctx.sandboxPolicy.defaultMode }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsTarget>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "opts",
+                  "type": "{ cwd?: string; signal?: AbortSignal }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsTarget>",
+              "body": "{\n    return await this.call('fs.resolve', { path, cwd: opts?.cwd }, targetSchema, opts?.signal) as FsTarget\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "processPath",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{ return String(target.targetKey) }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fileUrl",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    return pathToFileURL(this.processPath(target)).href\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "contains",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "parent",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "child",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    const path = posix.relative(this.processPath(parent), this.processPath(child))\n    return path === '' || (!path.startsWith('../') && path !== '..' && !posix.isAbsolute(path))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stat",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsInfo | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsInfo | undefined>",
+              "body": "{\n    return await this.call('fs.stat', { target }, infoSchema.nullable(), signal) as FsInfo | null ?? undefined\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "lstat",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsPathInfo | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "opts",
+                  "type": "{ cwd?: string }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsPathInfo | undefined>",
+              "body": "{\n    return await this.call('fs.lstat', { path, cwd: opts?.cwd }, pathInfoSchema.nullable(), signal) as FsPathInfo | null ?? undefined\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readText",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "Promise<string>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<string>",
+              "body": "{\n    return this.call('fs.readText', { target }, z.string(), signal)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "streamText",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<AsyncIterable<string>>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<AsyncIterable<string>>",
+              "body": "{\n    const id = await this.call('fs.stream', { target }, textStreamIdSchema, signal)\n    const call = this.call.bind(this)\n    return (async function* () {\n      let ended = false\n      try {\n        while (!ended) {\n          signal?.throwIfAborted()\n          const next = await call('fs.next', { id }, z.object({ done: z.boolean(), value: z.string() }).strict(), signal)\n          ended = next.done\n          if (next.value.length > 0) yield next.value\n        }\n      } finally {\n        if (!ended) await call('fs.streamClose', { id }, z.null()).catch(() => {})\n      }\n    })()\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readBytes",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<Uint8Array>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "maxBytes",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Uint8Array>",
+              "body": "{\n    return Buffer.from(await this.call('fs.readBytes', { target, maxBytes }, z.base64(), signal), 'base64')\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readByteRange",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<Uint8Array>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "range",
+                  "type": "{ offset: number; length: number }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Uint8Array>",
+              "body": "{\n    return Buffer.from(await this.call('fs.readRange', { target, ...range }, z.base64(), signal), 'base64')\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "listDir",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsDirEntry[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsDirEntry[]>",
+              "body": "{\n    return await this.call('fs.list', { target }, entriesSchema, signal) as FsDirEntry[]\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "writeText",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsWriteOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "content",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "FsWriteIntent",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sandboxPolicy",
+                  "type": "SandboxExecutionPolicy",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsWriteOutcome>",
+              "body": "{\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return await this.call('fs.write', { target, content, expected, policy }, writeResultSchema, signal) as FsWriteOutcome\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "editText",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsEditOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "edit",
+                  "type": "FsEditRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "{ version: FsVersion }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sandboxPolicy",
+                  "type": "SandboxExecutionPolicy",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsEditOutcome>",
+              "body": "{\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return await this.call('fs.edit', { target, edit, expected, policy }, editResultSchema, signal) as FsEditOutcome\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "patchText",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsEditOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "hunks",
+                  "type": "Parameters<FileSystem['patchText']>[1]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "{ version: FsVersion }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sandboxPolicy",
+                  "type": "SandboxExecutionPolicy",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsEditOutcome>",
+              "body": "{\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return await this.call('fs.patch', { target, hunks, expected, policy }, editResultSchema, signal) as FsEditOutcome\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "deleteFile",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsDeleteOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "{ version: FsVersion }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sandboxPolicy",
+                  "type": "SandboxExecutionPolicy",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsDeleteOutcome>",
+              "body": "{\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return this.call('fs.delete', { target, expected, policy }, deleteResultSchema, signal)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "moveFile",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FsMoveOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "source",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "destination",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Parameters<FileSystem['moveFile']>[2]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sandboxPolicy",
+                  "type": "SandboxExecutionPolicy",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsMoveOutcome>",
+              "body": "{\n    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()\n    return await this.call('fs.move', { source, destination, options, policy }, moveResultSchema, signal) as FsMoveOutcome\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "call",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<T>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "method",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "params",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "schema",
+                  "type": "z.ZodType<T>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<T>",
+              "body": "{\n    try { return await this.ctx.ssh.request(method, params, schema, signal) } catch (error) {\n      if (error instanceof RemoteOperationError && error.code !== undefined && errorCodes.has(error.code)) {\n        throw new FsError(error.message, error.code as FsErrorCode, { cause: error })\n      }\n      throw new FsError(error instanceof Error ? error.message : String(error), signal?.aborted ? 'FS_ABORTED' : 'FS_IO_ERROR', { cause: error })\n    }\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default SshFileSystem"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
