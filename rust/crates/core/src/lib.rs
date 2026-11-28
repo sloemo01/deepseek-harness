@@ -1,19 +1,46 @@
 //! Core domain vocabulary for the Rust DeepSeek Harness rewrite.
 //!
-//! These types are intentionally small in the scaffold. Migration units should
-//! evolve them toward the exact TypeScript contracts instead of cloning the
-//! contracts privately inside individual crates.
+//! Shared identities and Session record contracts for migration units.
 
 use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::{
-    chrono::{DateTime, Utc},
-    serde_json::Value,
-    uuid::Uuid,
-};
+use dsh_prelude::{serde_json::Value, uuid::Uuid};
 
 pub mod ids {
     use super::{Deserialize, Serialize, Uuid};
 
+    /// Maximum exact integer supported by the JavaScript Session log format.
+    pub const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
+
+    /// A non-negative safe integer identifying an event position, from
+    /// `packages/core/session/src/types.ts`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+    #[serde(try_from = "u64", into = "u64")]
+    pub struct SessionSeq(u64);
+
+    impl SessionSeq {
+        pub fn get(self) -> u64 {
+            self.0
+        }
+    }
+
+    impl TryFrom<u64> for SessionSeq {
+        type Error = &'static str;
+
+        fn try_from(value: u64) -> Result<Self, Self::Error> {
+            if value > MAX_SAFE_INTEGER {
+                return Err("SessionSeq must be a non-negative safe integer");
+            }
+            Ok(Self(value))
+        }
+    }
+
+    impl From<SessionSeq> for u64 {
+        fn from(value: SessionSeq) -> Self {
+            value.get()
+        }
+    }
+
+    // Branding preserves raw strings (packages/util/brand/src/index.ts).
     macro_rules! branded_id {
         ($name:ident) => {
             #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -21,6 +48,10 @@ pub mod ids {
             pub struct $name(pub String);
 
             impl $name {
+                pub fn as_str(&self) -> &str {
+                    &self.0
+                }
+
                 pub fn new() -> Self {
                     Self(Uuid::new_v4().to_string())
                 }
@@ -52,88 +83,11 @@ pub mod ids {
     branded_id!(StepId);
     branded_id!(ToolCallId);
     branded_id!(PeerId);
+    branded_id!(RpcId);
     branded_id!(WorkspaceId);
 }
 
-pub mod events {
-    use super::{
-        DateTime, Deserialize, Serialize, Utc, Value,
-        ids::{AgentId, SessionId, StepId, ToolCallId, TurnId},
-    };
-
-    #[derive(Debug, Clone, Serialize, Deserialize)]
-    pub struct EventEnvelope {
-        pub session_id: SessionId,
-        pub sequence: u64,
-        pub timestamp: DateTime<Utc>,
-        #[serde(flatten)]
-        pub event: SessionEvent,
-    }
-
-    #[derive(Debug, Clone, Serialize, Deserialize)]
-    #[serde(tag = "type", content = "data", rename_all = "kebab-case")]
-    pub enum SessionEvent {
-        TurnStart {
-            turn_id: TurnId,
-            agent_id: AgentId,
-        },
-        TurnEnd {
-            turn_id: TurnId,
-            agent_id: AgentId,
-        },
-        StepStart {
-            turn_id: TurnId,
-            step_id: StepId,
-        },
-        StepEnd {
-            turn_id: TurnId,
-            step_id: StepId,
-        },
-        SystemMessage {
-            message: Message,
-        },
-        UserMessage {
-            message: Message,
-        },
-        AssistantMessage {
-            message: Message,
-        },
-        AssistantAttempt {
-            message: Message,
-        },
-        ToolCall {
-            call_id: ToolCallId,
-            name: String,
-            input: Value,
-        },
-        ToolResult {
-            call_id: ToolCallId,
-            output: Value,
-            is_error: bool,
-        },
-        Extension {
-            kind: String,
-            payload: Value,
-        },
-    }
-
-    #[derive(Debug, Clone, Serialize, Deserialize)]
-    pub struct Message {
-        pub role: MessageRole,
-        pub content: Value,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        pub name: Option<String>,
-    }
-
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-    #[serde(rename_all = "lowercase")]
-    pub enum MessageRole {
-        System,
-        User,
-        Assistant,
-        Tool,
-    }
-}
+pub mod events;
 
 pub mod agent {
     use super::{Deserialize, Serialize, Value, events::Message, ids::AgentId};
