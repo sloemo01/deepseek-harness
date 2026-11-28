@@ -142,3 +142,43 @@ impl LocalDirectoryPicker {
 pub fn local_injected(cx: &App, prompt: Option<SharedString>) -> NativeFlowInjected {
     LocalDirectoryPicker::new(prompt).injected(cx)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn path_reply_conversion_preserves_selection_cancellation_and_failure() {
+        let (selected_tx, selected_rx) = oneshot::channel();
+        selected_tx
+            .send(Ok(Some(vec![PathBuf::from("/picked")])))
+            .unwrap();
+        assert_eq!(
+            dsh_prelude::futures::executor::block_on(read_paths(selected_rx)),
+            Ok(Some("/picked".into()))
+        );
+
+        let (cancelled_tx, cancelled_rx) = oneshot::channel();
+        cancelled_tx.send(Ok(None)).unwrap();
+        assert_eq!(
+            dsh_prelude::futures::executor::block_on(read_paths(cancelled_rx)),
+            Ok(None)
+        );
+
+        let (empty_tx, empty_rx) = oneshot::channel();
+        empty_tx.send(Ok(Some(Vec::new()))).unwrap();
+        assert_eq!(
+            dsh_prelude::futures::executor::block_on(read_paths(empty_rx)),
+            Ok(None)
+        );
+
+        let (failed_tx, failed_rx) = oneshot::channel();
+        failed_tx
+            .send(Err(dsh_prelude::anyhow::Error::msg("portal unavailable")))
+            .unwrap();
+        assert_eq!(
+            dsh_prelude::futures::executor::block_on(read_paths(failed_rx)),
+            Err("portal unavailable".into())
+        );
+    }
+}
