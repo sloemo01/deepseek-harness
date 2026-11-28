@@ -3411,8 +3411,11 @@ name = "dsh-experimental-inspector"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
+ "regex",
  "serde",
  "serde_json",
+ "url",
 ]
 
 [[package]]
