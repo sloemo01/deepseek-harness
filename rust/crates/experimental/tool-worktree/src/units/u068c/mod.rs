@@ -241,9 +241,10 @@ impl WorktreeRuntimeError {
 
     /// Convert to a failure marked as a true `WorktreeError`.
     pub fn into_failure(self) -> RuntimeFailure {
+        let Self { code, message } = self;
         RuntimeFailure {
-            message: self.message,
-            identity: Some(ErrorIdentity::new(WORKTREE_ERROR_NAME, self.code)),
+            message,
+            identity: Some(ErrorIdentity::new(WORKTREE_ERROR_NAME, code)),
             worktree_error: true,
         }
     }
@@ -1223,7 +1224,7 @@ pub async fn execute_exit_worktree(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
+    use std::sync::{Arc, Mutex};
 
     fn created() -> CreatedWorktree {
         CreatedWorktree {
@@ -1521,7 +1522,7 @@ mod tests {
         let args = json!({"name":"named","fetch":true});
         assert_eq!(
             present_enter_call(&args),
-            Some(json!({"card":"generic","title":"enter_worktree","rawInput":args}))
+            Some(json!({"card":"generic","title":"enter_worktree","rawInput":args.clone()}))
         );
         assert!(present_enter_call(&json!({"name": 1})).is_none());
         assert_eq!(
@@ -1536,16 +1537,12 @@ mod tests {
         let service = Arc::new(FakeService::new(Ok(entered())));
         let tool = EnterWorktreeTool::new(service.clone());
         let fixture = Fixture::new();
-        let value = tool
-            .execute(
-                &EnterWorktreeArguments {
-                    name: Some("new-checkout".into()),
-                    from: None,
-                },
-                &fixture.context(),
-            )
-            .await
-            .expect("entry succeeds");
+        let args = EnterWorktreeArguments {
+            name: Some("new-checkout".into()),
+            from: None,
+        };
+        let exec = fixture.context();
+        let value = tool.execute(&args, &exec).await.expect("entry succeeds");
 
         assert_eq!(value["created"], false);
         assert!(value.get("baseCommit").is_none());
@@ -1560,16 +1557,12 @@ mod tests {
         ))));
         let tool = EnterWorktreeTool::new(service.clone());
         let fixture = Fixture::new();
-        let value = tool
-            .execute(
-                &EnterWorktreeArguments {
-                    name: Some("new-checkout".into()),
-                    from: None,
-                },
-                &fixture.context(),
-            )
-            .await
-            .expect("creation succeeds");
+        let args = EnterWorktreeArguments {
+            name: Some("new-checkout".into()),
+            from: None,
+        };
+        let exec = fixture.context();
+        let value = tool.execute(&args, &exec).await.expect("creation succeeds");
 
         assert_eq!(value["created"], true);
         assert_eq!(value["baseCommit"], "abc123");
@@ -1593,14 +1586,13 @@ mod tests {
             let service = Arc::new(FakeService::new(Err(failure.clone())));
             let tool = EnterWorktreeTool::new(service.clone());
             let fixture = Fixture::new();
+            let args = EnterWorktreeArguments {
+                name: Some("new-checkout".into()),
+                from: None,
+            };
+            let exec = fixture.context();
             let error = tool
-                .execute(
-                    &EnterWorktreeArguments {
-                        name: Some("new-checkout".into()),
-                        from: None,
-                    },
-                    &fixture.context(),
-                )
+                .execute(&args, &exec)
                 .await
                 .expect_err("failure propagates");
             assert_eq!(error, WorktreeToolError::Runtime(failure));
@@ -1621,10 +1613,8 @@ mod tests {
             },
             EnterWorktreeArguments::default(),
         ] {
-            let value = tool
-                .execute(&args, &fixture.context())
-                .await
-                .expect("creation succeeds");
+            let exec = fixture.context();
+            let value = tool.execute(&args, &exec).await.expect("creation succeeds");
             assert_eq!(value["created"], true);
         }
         assert_eq!(service.calls(), vec!["create", "create"]);
@@ -1635,7 +1625,9 @@ mod tests {
         let service = Arc::new(FakeService::new(Ok(entered())));
         let tool = WorktreeTool::enter(service.clone());
         let fixture = Fixture::new();
-        tool.execute_json(&json!({"from":"main","fetch":true}), &fixture.context())
+        let raw_args = json!({"from":"main","fetch":true});
+        let exec = fixture.context();
+        tool.execute_json(&raw_args, &exec)
             .await
             .expect("creation succeeds");
 
@@ -1657,8 +1649,9 @@ mod tests {
         let signal_ref: SignalRef<'_> = &signal;
         let exec = ToolExecutionContext::agentless(Some(signal_ref));
 
+        let enter_args = EnterWorktreeArguments::default();
         let enter_error = enter
-            .execute(&EnterWorktreeArguments::default(), &exec)
+            .execute(&enter_args, &exec)
             .await
             .expect_err("enter requires an agent");
         assert_eq!(enter_error.message(), ENTER_CONTEXT_UNAVAILABLE_MESSAGE);
@@ -1683,10 +1676,8 @@ mod tests {
         let service = Arc::new(FakeService::new(Ok(entered())));
         let fixture = Fixture::new();
         let tool = ExitWorktreeTool::new(service.clone());
-        let value = tool
-            .execute(&fixture.context())
-            .await
-            .expect("exit succeeds");
+        let exec = fixture.context();
+        let value = tool.execute(&exec).await.expect("exit succeeds");
         assert_eq!(
             render_output(&value),
             "{\"path\":\"/repo/.agents/worktrees/new-checkout\",\"branch\":\"new-checkout\",\"baseCommit\":\"abc123\",\"repositoryRoot\":\"/repo\"}"
@@ -1696,10 +1687,7 @@ mod tests {
         let mut entry_service = FakeService::new(Ok(entered()));
         entry_service.exit_result = Ok(ExitedWorktree::Entered(entered()));
         let entry_tool = ExitWorktreeTool::new(Arc::new(entry_service));
-        let value = entry_tool
-            .execute(&fixture.context())
-            .await
-            .expect("exit succeeds");
+        let value = entry_tool.execute(&exec).await.expect("exit succeeds");
         assert!(value.get("baseCommit").is_none());
     }
 
