@@ -6,4 +6,10 @@ license = "MIT"
 publish = false
 
 [dependencies]
+async-stream = "0.3"
+dsh-llm-llm = { path = "../../llm/llm" }
 dsh-prelude = { path = "../../prelude" }
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
