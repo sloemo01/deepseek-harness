@@ -1011,10 +1011,14 @@ impl AgentHostFacade for LiveAgentHost {
                 .create_session_with_seed(header, events, inherited, parent_source)
                 .await
                 .map_err(|error| persistence_activation_error(&request.session_id, error))?;
-            let agent = persistence
-                .activate_agent(session, options_from_model(&request.model))
-                .map_err(|error| persistence_activation_error(&request.session_id, error))?;
-            return Ok(self.facade_for(agent) as Arc<dyn AgentFacade>);
+            let facade = self
+                .activate_session(
+                    session,
+                    options_from_model(&request.model),
+                    request.agent_preset.as_deref(),
+                )
+                .await?;
+            return Ok(facade as Arc<dyn AgentFacade>);
         }
         let session = LiveSession::new(header, events)
             .map_err(|error| AgentServiceFailure::Internal(error.to_string()))?;
@@ -1037,11 +1041,18 @@ impl AgentHostFacade for LiveAgentHost {
             return Err(writer_held(&request.session_id));
         }
         if let Some(persistence) = &self.persistence {
-            let agent = persistence
-                .resume_agent(&id, options_from_model(&request.model))
+            let session = persistence
+                .resume_session(&id)
                 .await
                 .map_err(|error| persistence_activation_error(&request.session_id, error))?;
-            return Ok(self.facade_for(agent) as Arc<dyn AgentFacade>);
+            let facade = self
+                .activate_session(
+                    session,
+                    options_from_model(&request.model),
+                    request.agent_preset.as_deref(),
+                )
+                .await?;
+            return Ok(facade as Arc<dyn AgentFacade>);
         }
         let Some(session) = self.materialized.materialized_session(&id) else {
             return Err(AgentServiceFailure::NotFound(format!(
