@@ -4833,11 +4833,18 @@ dependencies = [
 name = "dsh-llm-llm-deepseek-account"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "async-trait",
+ "dsh-account-deepseek-auth",
+ "dsh-cordis",
  "dsh-llm-llm",
+ "dsh-llm-llm-deepseek",
  "dsh-prelude",
+ "dsh-util-launch-environment",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
