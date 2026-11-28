@@ -491,12 +491,12 @@ fn js_interpolation(value: &Value) -> String {
 }
 
 /// Resolve `Config = z.object({})` with Schemastery's object default. An
-/// absent object becomes `{}`; every plain object retains unknown keys for the
-/// subsequent explicit removed-key rejection, while non-objects fail as a
-/// root `ValidationError`.
+/// absent or null object becomes `{}`; every plain object retains unknown keys
+/// for the subsequent explicit removed-key rejection, while non-objects fail
+/// as a root `ValidationError`.
 pub fn resolve_config(value: Option<&Value>) -> Result<Config, TeamToolError> {
     match value {
-        None => Ok(Config::new()),
+        None | Some(Value::Null) => Ok(Config::new()),
         Some(Value::Object(object)) => Ok(object.clone()),
         Some(value) => Err(TeamToolError::InvalidConfig(format!(
             "expected object but got {}",
@@ -1299,6 +1299,7 @@ mod tests {
         }
         assert!(apply(&Config::new()).is_ok());
         assert!(apply_config_value(None).is_ok());
+        assert!(apply_config_value(Some(&Value::Null)).is_ok());
         let unknown = json!({ "futureKey": "preserved" });
         let resolved = resolve_config(Some(&unknown)).unwrap();
         assert_eq!(resolved["futureKey"], "preserved");
