@@ -1,3 +1,7 @@
-//! Migration unit `u044` for `packages/experimental/client-ui-forge`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Rust implementation of the forge panel host/model surface (`u044`).
+
+pub mod branch_name;
+pub mod diff;
+pub mod parse;
+pub mod types;
+pub mod wildmatch;
