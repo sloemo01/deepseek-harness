@@ -947,16 +947,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "chrono-tz"
-version = "0.10.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6139a8597ed92cf816dfb33f5dd6cf0bb93a6adc938f11039f371bc5bcd26c3"
-dependencies = [
- "chrono",
- "phf 0.12.1",
-]
-
-[[package]]
 name = "cipher"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1550,12 +1540,6 @@ name = "dsh-account-deepseek-account"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
@@ -1571,13 +1555,7 @@ dependencies = [
 name = "dsh-acp-acp"
 version = "0.0.0"
 dependencies = [
- "base64 0.22.1",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1600,42 +1578,21 @@ dependencies = [
 name = "dsh-api-job-controller"
 version = "0.0.0"
 dependencies = [
- "async-stream",
- "async-trait",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
 name = "dsh-api-remote-access"
 version = "0.0.0"
 dependencies = [
- "async-stream",
- "async-trait",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
 name = "dsh-api-remotes"
 version = "0.0.0"
 dependencies = [
- "anyhow",
- "async-trait",
- "dsh-api-gateway",
- "dsh-cordis",
  "dsh-prelude",
- "futures",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -1657,12 +1614,7 @@ dependencies = [
 name = "dsh-api-settings-controller"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -1676,32 +1628,14 @@ dependencies = [
 name = "dsh-api-workspace-controller"
 version = "0.0.0"
 dependencies = [
- "async-stream",
- "async-trait",
- "chrono",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-api-workspace-files"
 version = "0.0.0"
 dependencies = [
- "async-stream",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_bytes",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
@@ -1769,14 +1703,6 @@ name = "dsh-attachment-attachment-local"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "futures",
- "image",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
 ]
 
 [[package]]
@@ -1805,12 +1731,6 @@ dependencies = [
  "dsh-preset-persona",
  "dsh-vendor-include",
  "dsh-vendor-loader",
- "regex",
- "semver",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "url",
 ]
 
 [[package]]
@@ -1851,29 +1771,14 @@ dependencies = [
 name = "dsh-boot-plugin-manager"
 version = "0.0.0"
 dependencies = [
- "dsh-boot-app-boot",
  "dsh-prelude",
- "regex",
- "semver",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "url",
 ]
 
 [[package]]
 name = "dsh-boot-plugin-market"
 version = "0.0.0"
 dependencies = [
- "dsh-boot-app-boot",
  "dsh-prelude",
- "semver",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-normalization",
- "url",
 ]
 
 [[package]]
@@ -1947,29 +1852,16 @@ dependencies = [
 name = "dsh-client-connection"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-client-file-upload"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "base64 0.22.1",
- "bytes",
  "dsh-prelude",
- "futures",
- "reqwest",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
+ "dsh-ui-prelude",
 ]
 
 [[package]]
@@ -1986,8 +1878,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -1996,9 +1886,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
- "sha1",
 ]
 
 [[package]]
@@ -2013,16 +1900,8 @@ dependencies = [
 name = "dsh-client-remote-connection"
 version = "0.0.0"
 dependencies = [
- "base64 0.22.1",
- "chrono",
  "dsh-prelude",
  "dsh-ui-prelude",
- "hmac",
- "rand 0.9.5",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "uuid",
 ]
 
 [[package]]
@@ -2053,14 +1932,8 @@ dependencies = [
 name = "dsh-client-shortcuts"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "dsh-client-store",
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
 ]
 
 [[package]]
@@ -2134,15 +2007,12 @@ dependencies = [
  "dsh-client-ui-conversation",
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-client-ui-commands"
 version = "0.0.0"
 dependencies = [
- "dsh-client-ui-input-trigger",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -2167,13 +2037,8 @@ dependencies = [
 name = "dsh-client-ui-conversation"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -2189,7 +2054,7 @@ name = "dsh-client-ui-deliverables"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "gpui",
+ "dsh-ui-prelude",
 ]
 
 [[package]]
@@ -2214,7 +2079,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "indexmap",
 ]
 
 [[package]]
@@ -2229,17 +2093,8 @@ dependencies = [
 name = "dsh-client-ui-file-actions"
 version = "0.0.0"
 dependencies = [
- "base64 0.22.1",
  "dsh-prelude",
  "dsh-ui-prelude",
- "image",
- "reqwest",
- "resvg",
- "thiserror 2.0.21",
- "tiny-skia",
- "tokio",
- "url",
- "usvg",
 ]
 
 [[package]]
@@ -2266,7 +2121,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "futures",
 ]
 
 [[package]]
@@ -2291,8 +2145,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "tokio",
 ]
 
 [[package]]
@@ -2301,7 +2153,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
 ]
 
 [[package]]
@@ -2342,8 +2193,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2385,9 +2234,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "jiff",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2421,8 +2267,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "tokio",
 ]
 
 [[package]]
@@ -2520,9 +2364,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
- "url",
 ]
 
 [[package]]
@@ -2539,8 +2380,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2549,8 +2388,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2559,8 +2396,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2577,7 +2412,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
 ]
 
 [[package]]
@@ -2594,8 +2428,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2604,8 +2436,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2614,8 +2444,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "indexmap",
- "pulldown-cmark",
 ]
 
 [[package]]
@@ -2632,7 +2460,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "serde",
 ]
 
 [[package]]
@@ -2655,60 +2482,35 @@ dependencies = [
 name = "dsh-compaction-command-compact"
 version = "0.0.0"
 dependencies = [
- "anyhow",
- "async-trait",
  "dsh-prelude",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
 name = "dsh-compaction-compaction"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "dsh-core",
- "dsh-llm-llm",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-compaction-compaction-basic"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-compaction-compaction-image-offload"
 version = "0.0.0"
 dependencies = [
- "dsh-core",
- "dsh-llm-llm",
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-compaction-compaction-tool-result-pruner"
 version = "0.0.0"
 dependencies = [
- "dsh-llm-llm",
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2724,8 +2526,6 @@ name = "dsh-connector-cli-account"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2733,10 +2533,6 @@ name = "dsh-connector-dingtalk"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2744,10 +2540,6 @@ name = "dsh-connector-feishu"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2755,8 +2547,6 @@ name = "dsh-connector-linear"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2764,8 +2554,6 @@ name = "dsh-connector-notion"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2773,8 +2561,6 @@ name = "dsh-connector-tencent-docs"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2782,10 +2568,6 @@ name = "dsh-connector-tencent-meeting"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2793,10 +2575,6 @@ name = "dsh-connector-upstream-skills"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2804,10 +2582,6 @@ name = "dsh-connector-wecom"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2821,18 +2595,14 @@ dependencies = [
 name = "dsh-context-file-reference"
 version = "0.0.0"
 dependencies = [
- "dsh-cordis",
  "dsh-prelude",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "dsh-context-file-reference-local"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "tokio",
 ]
 
 [[package]]
@@ -2847,21 +2617,13 @@ name = "dsh-context-session-reference"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-context-time-context"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "chrono",
- "chrono-tz",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -2970,7 +2732,6 @@ dependencies = [
 name = "dsh-core-tool-executor-ptc"
 version = "0.0.0"
 dependencies = [
- "dsh-core-tools",
  "dsh-prelude",
 ]
 
@@ -3034,13 +2795,7 @@ dependencies = [
 name = "dsh-deliverables-tool-present"
 version = "0.0.0"
 dependencies = [
- "dsh-core",
- "dsh-core-agent",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -3048,8 +2803,6 @@ name = "dsh-deliverables-workspace-changes"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3057,8 +2810,6 @@ name = "dsh-document-office-kit"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3066,18 +2817,13 @@ name = "dsh-document-tool-office"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-experimental-api-speech-to-text"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3085,8 +2831,6 @@ name = "dsh-experimental-auto-review"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3116,11 +2860,7 @@ dependencies = [
 name = "dsh-experimental-browser-use-runtime"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -3128,8 +2868,6 @@ name = "dsh-experimental-browser-use-stagehand-native"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3137,18 +2875,13 @@ name = "dsh-experimental-claude-code-mods"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-experimental-client-ui-claude-code-mods"
 version = "0.0.0"
 dependencies = [
- "dsh-experimental-claude-code-mods",
  "dsh-prelude",
- "dsh-ui-prelude",
- "serde_json",
 ]
 
 [[package]]
@@ -3156,8 +2889,6 @@ name = "dsh-experimental-client-ui-cot-translation"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3179,7 +2910,6 @@ name = "dsh-experimental-client-ui-stats"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
 ]
 
 [[package]]
@@ -3187,29 +2917,21 @@ name = "dsh-experimental-client-ui-voice-input"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
 ]
 
 [[package]]
 name = "dsh-experimental-computer-use-cua-driver-mcp"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
  "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "dsh-experimental-computer-use-cua-driver-native"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3223,11 +2945,7 @@ dependencies = [
 name = "dsh-experimental-cua"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3242,7 +2960,6 @@ name = "dsh-experimental-cua-macos"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
 ]
 
 [[package]]
@@ -3250,9 +2967,6 @@ name = "dsh-experimental-cua-mcp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3260,19 +2974,13 @@ name = "dsh-experimental-cua-windows"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
 ]
 
 [[package]]
 name = "dsh-experimental-deepseek-chat-import"
 version = "0.0.0"
 dependencies = [
- "chrono",
  "dsh-prelude",
- "flate2",
- "serde",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -3280,8 +2988,6 @@ name = "dsh-experimental-forge"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3295,18 +3001,14 @@ dependencies = [
 name = "dsh-experimental-forge-github"
 version = "0.0.0"
 dependencies = [
- "dsh-experimental-forge",
  "dsh-prelude",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-experimental-forge-gitlab"
 version = "0.0.0"
 dependencies = [
- "dsh-experimental-forge",
  "dsh-prelude",
- "serde_json",
 ]
 
 [[package]]
@@ -3314,8 +3016,6 @@ name = "dsh-experimental-forge-session"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3353,8 +3053,6 @@ name = "dsh-experimental-inspector"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3413,10 +3111,7 @@ dependencies = [
 name = "dsh-experimental-session-inspector"
 version = "0.0.0"
 dependencies = [
- "chrono",
  "dsh-prelude",
- "dsh-ui-prelude",
- "serde",
  "serde_json",
 ]
 
@@ -3432,8 +3127,6 @@ name = "dsh-experimental-session-title-all-prompts-llm"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3454,22 +3147,14 @@ dependencies = [
 name = "dsh-experimental-speech-to-text"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "dsh-experimental-speech-to-text-sensevoice"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -3492,20 +3177,15 @@ name = "dsh-experimental-terminal-panel"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
 ]
 
 [[package]]
 name = "dsh-experimental-timeline"
 version = "0.0.0"
 dependencies = [
- "chrono",
  "dsh-prelude",
- "dsh-ui-prelude",
  "serde",
  "serde_json",
- "sha2 0.10.9",
- "uuid",
 ]
 
 [[package]]
@@ -3513,9 +3193,6 @@ name = "dsh-experimental-tool-ralph"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3553,14 +3230,7 @@ dependencies = [
 name = "dsh-experimental-translator"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -3584,37 +3254,23 @@ name = "dsh-experimental-webhook-github"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "hmac",
- "ryu-js",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-experimental-webworker-packer"
 version = "0.0.0"
 dependencies = [
- "anyhow",
- "dsh-experimental-webworker-runtime",
  "dsh-prelude",
- "serde",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
 name = "dsh-experimental-webworker-runtime"
 version = "0.0.0"
 dependencies = [
- "anyhow",
  "dsh-prelude",
  "flate2",
  "serde",
  "serde_json",
- "sha2 0.10.9",
- "uuid",
 ]
 
 [[package]]
@@ -3623,23 +3279,14 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "serde",
- "thiserror 2.0.21",
  "tokio",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-extensions-cordis-client-runner"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "dsh-extensions-tool-cordis",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -3647,10 +3294,6 @@ name = "dsh-extensions-cordis-host-runner"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "regex",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3678,12 +3321,7 @@ dependencies = [
 name = "dsh-extensions-tool-cordis"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -3691,9 +3329,6 @@ name = "dsh-extensions-ui-cordis"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "gpui",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3786,8 +3421,6 @@ name = "dsh-fs-tool-fs-search"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -3813,12 +3446,7 @@ dependencies = [
 name = "dsh-goal-goal"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -3826,7 +3454,6 @@ name = "dsh-goal-goal-round-driver"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde_json",
 ]
 
 [[package]]
@@ -3834,8 +3461,6 @@ name = "dsh-goal-tool-goal"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3855,21 +3480,13 @@ name = "dsh-guard-repeat-tool-reminder"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "dsh-guard-timeout-policy"
 version = "0.0.0"
 dependencies = [
- "dsh-cordis",
- "dsh-llm-llm",
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -3904,30 +3521,14 @@ dependencies = [
 name = "dsh-host-authentication-token"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "base64 0.22.1",
  "dsh-prelude",
- "hmac",
- "rand 0.8.8",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "subtle",
- "tokio",
- "url",
 ]
 
 [[package]]
 name = "dsh-host-directory-picker"
 version = "0.0.0"
 dependencies = [
- "anyhow",
- "async-trait",
- "dsh-cordis",
  "dsh-prelude",
- "serde",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
@@ -3935,20 +3536,13 @@ name = "dsh-host-directory-picker-auto"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "libc",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-host-directory-picker-browse"
 version = "0.0.0"
 dependencies = [
- "dsh-cordis",
  "dsh-prelude",
- "icu_collator",
- "icu_locale_core",
- "serde",
- "tokio",
 ]
 
 [[package]]
@@ -3956,22 +3550,13 @@ name = "dsh-host-directory-picker-native"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
 name = "dsh-host-frontend-static"
 version = "0.0.0"
 dependencies = [
- "anyhow",
  "dsh-prelude",
- "serde",
- "sha1",
- "thiserror 2.0.21",
- "url",
 ]
 
 [[package]]
@@ -3979,9 +3564,6 @@ name = "dsh-host-open-in-app"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -3999,27 +3581,14 @@ dependencies = [
 name = "dsh-host-product-telemetry-otel"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "url",
 ]
 
 [[package]]
 name = "dsh-host-webserver"
 version = "0.0.0"
 dependencies = [
- "anyhow",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
@@ -4037,107 +3606,56 @@ dependencies = [
 name = "dsh-interaction-action-cards"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "futures",
- "regex",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
 ]
 
 [[package]]
 name = "dsh-interaction-commands"
 version = "0.0.0"
 dependencies = [
- "base64 0.22.1",
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
 ]
 
 [[package]]
 name = "dsh-interaction-permission-presets"
 version = "0.0.0"
 dependencies = [
- "dsh-core",
  "dsh-prelude",
- "dsh-typert-protocol",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
 ]
 
 [[package]]
 name = "dsh-interaction-tool-ask-user"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-interaction-user-approval"
 version = "0.0.0"
 dependencies = [
- "anyhow",
- "dsh-cordis",
- "dsh-core",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-interaction-user-questions"
 version = "0.0.0"
 dependencies = [
- "async-stream",
- "dsh-core",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-jobs-jobs"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "dsh-jobs-jobs-local"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -4145,8 +3663,6 @@ name = "dsh-jobs-tool-jobs"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -4315,10 +3831,8 @@ dependencies = [
  "dsh-prelude",
  "dsh-subprocess-subprocess",
  "futures",
- "reqwest",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
@@ -4354,9 +3868,6 @@ name = "dsh-plan-plan-mode"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -4421,9 +3932,6 @@ name = "dsh-ptc-runtime-ptc-runtime-node"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -4474,37 +3982,20 @@ name = "dsh-sandbox-sandbox-windows-acl"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "sha2 0.10.9",
 ]
 
 [[package]]
 name = "dsh-schedule-schedule"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "chrono",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-schedule-tool-schedule"
 version = "0.0.0"
 dependencies = [
- "anyhow",
- "async-trait",
- "chrono",
- "chrono-tz",
- "dsh-core-agent",
- "dsh-llm-llm",
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -4540,10 +4031,6 @@ name = "dsh-sdk-server"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -4551,72 +4038,42 @@ name = "dsh-session-message-quotes"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-ui-prelude",
- "gpui",
 ]
 
 [[package]]
 name = "dsh-session-query-session-log-export"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-session-query-session-query"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-session-query-session-query-sqlite"
 version = "0.0.0"
 dependencies = [
- "chrono",
  "dsh-prelude",
  "rusqlite",
- "serde",
- "serde_json",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-session-query-tool-session-list"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "dsh-core",
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
 ]
 
 [[package]]
 name = "dsh-session-session-checkpoint-policy"
 version = "0.0.0"
 dependencies = [
- "async-stream",
- "dsh-llm-llm",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
@@ -4633,10 +4090,7 @@ dependencies = [
 name = "dsh-session-session-format-catalog"
 version = "0.0.0"
 dependencies = [
- "dsh-core",
  "dsh-prelude",
- "dsh-session-session-format",
- "serde_json",
 ]
 
 [[package]]
@@ -4644,8 +4098,6 @@ name = "dsh-session-session-format-v0-to-v1"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-session-session-format",
- "dsh-session-session-format-v1-to-v2",
 ]
 
 [[package]]
@@ -4653,7 +4105,6 @@ name = "dsh-session-session-format-v1-to-v2"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-session-session-format",
 ]
 
 [[package]]
@@ -4661,10 +4112,6 @@ name = "dsh-session-session-format-v2-to-v3"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "hex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
 ]
 
 [[package]]
@@ -4672,8 +4119,6 @@ name = "dsh-session-session-format-v3-to-v4"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-session-session-format",
- "dsh-session-session-format-v1-to-v2",
 ]
 
 [[package]]
@@ -4681,9 +4126,6 @@ name = "dsh-session-session-log-deepseek"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "tracing",
 ]
 
 [[package]]
@@ -4702,7 +4144,6 @@ dependencies = [
 name = "dsh-session-session-persistence-jsonl"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-format",
@@ -4710,26 +4151,19 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "tokio",
- "zstd",
 ]
 
 [[package]]
 name = "dsh-session-session-persistence-sqlite"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-persistence",
  "rusqlite",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "thiserror 2.0.21",
- "tokio",
- "uuid",
- "zstd",
 ]
 
 [[package]]
@@ -4737,8 +4171,6 @@ name = "dsh-session-session-projection"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -4746,125 +4178,69 @@ name = "dsh-session-session-projection-cache"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-session-session-stats"
 version = "0.0.0"
 dependencies = [
- "dsh-core",
- "dsh-llm-llm",
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-session-session-telemetry"
 version = "0.0.0"
 dependencies = [
- "dsh-cordis",
- "dsh-core",
  "dsh-prelude",
- "serde",
 ]
 
 [[package]]
 name = "dsh-session-session-telemetry-otel"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "dsh-cordis",
- "dsh-core",
  "dsh-prelude",
- "flate2",
- "httpdate",
- "rand 0.9.5",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "url",
 ]
 
 [[package]]
 name = "dsh-session-session-title"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-session-session-title-first-prompt-llm"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-session-session-title-llm"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-session-session-turn-outline"
 version = "0.0.0"
 dependencies = [
- "anyhow",
- "dsh-cordis",
- "dsh-core",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-session-tool-session-control"
 version = "0.0.0"
 dependencies = [
- "anyhow",
- "async-trait",
- "dsh-cordis",
- "dsh-core",
  "dsh-prelude",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-session-working-directory"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "futures",
- "serde_json",
- "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -4872,8 +4248,6 @@ name = "dsh-settings-settings"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -4982,12 +4356,7 @@ dependencies = [
 name = "dsh-skill-skill"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
@@ -4995,18 +4364,13 @@ name = "dsh-skill-skill-filesystem"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-skill-skill-office"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -5014,7 +4378,6 @@ name = "dsh-skill-tool-skill"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde_json",
 ]
 
 [[package]]
@@ -5022,35 +4385,20 @@ name = "dsh-skill-tool-workspace-dependencies"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-spill-spill"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-spill-spill-local"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "dsh-spill-spill",
- "hex",
- "libc",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "uuid",
 ]
 
 [[package]]
@@ -5058,9 +4406,6 @@ name = "dsh-spill-spill-policy"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-spill-spill",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5093,8 +4438,6 @@ name = "dsh-ssh-ssh"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5120,64 +4463,36 @@ dependencies = [
 name = "dsh-storage-storage"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-storage-storage-domain"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "dsh-storage-storage",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
 ]
 
 [[package]]
 name = "dsh-storage-storage-json"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "chrono",
  "dsh-prelude",
- "dsh-storage-storage",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
 ]
 
 [[package]]
 name = "dsh-storage-storage-sqlite"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "dsh-storage-storage",
  "rusqlite",
- "serde",
- "serde_json",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-subagent-subagent"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
 ]
 
 [[package]]
@@ -5185,8 +4500,6 @@ name = "dsh-subagent-subagent-acp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5194,8 +4507,6 @@ name = "dsh-subagent-subagent-claude-code"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5203,8 +4514,6 @@ name = "dsh-subagent-subagent-codex"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5212,8 +4521,6 @@ name = "dsh-subagent-subagent-dsh-sdk"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5221,8 +4528,6 @@ name = "dsh-subagent-subagent-fork-in-process"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5230,8 +4535,6 @@ name = "dsh-subagent-subagent-spawn-in-process"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5239,8 +4542,6 @@ name = "dsh-subagent-tool-subagent"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5248,8 +4549,6 @@ name = "dsh-subagent-tool-subagent-control"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5267,10 +4566,7 @@ dependencies = [
  "dsh-prelude",
  "dsh-subprocess-subprocess",
  "rustix 1.1.6",
- "serde",
- "serde_json",
  "tokio",
- "uuid",
 ]
 
 [[package]]
@@ -5285,39 +4581,21 @@ dependencies = [
 name = "dsh-team-agent-team"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
 ]
 
 [[package]]
 name = "dsh-team-tool-agent-team"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "dsh-telemetry-otel"
 version = "0.0.0"
 dependencies = [
- "bytes",
  "dsh-prelude",
- "flate2",
- "rand 0.9.5",
- "reqwest",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
- "tracing",
 ]
 
 [[package]]
@@ -5405,9 +4683,6 @@ name = "dsh-todo-tool-todo"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -5466,7 +4741,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "libc",
- "sha2 0.10.9",
  "tokio",
 ]
 
@@ -5564,7 +4838,6 @@ name = "dsh-util-official-bundles"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-util-package-manifest",
 ]
 
 [[package]]
@@ -5581,8 +4854,6 @@ name = "dsh-util-package-manifest"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5597,9 +4868,6 @@ name = "dsh-util-plugin-market-index"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-util-package-manifest",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5623,7 +4891,6 @@ dependencies = [
 name = "dsh-util-time"
 version = "0.0.0"
 dependencies = [
- "chrono",
  "dsh-prelude",
  "serde",
 ]
@@ -5657,7 +4924,6 @@ name = "dsh-vendor-cordis"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "tokio",
 ]
 
 [[package]]
@@ -5671,9 +4937,9 @@ dependencies = [
 name = "dsh-vendor-group"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
  "dsh-prelude",
- "dsh-vendor-loader",
- "tokio",
+ "serde_json",
 ]
 
 [[package]]
@@ -5681,7 +4947,6 @@ name = "dsh-vendor-hmr"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-vendor-loader",
 ]
 
 [[package]]
@@ -5690,7 +4955,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-cordis",
  "dsh-prelude",
- "dsh-vendor-loader",
  "url",
 ]
 
@@ -5700,7 +4964,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-cordis",
  "dsh-prelude",
- "dsh-vendor-schemastery",
 ]
 
 [[package]]
@@ -5708,8 +4971,6 @@ name = "dsh-vendor-logger-console"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-vendor-cordis",
- "dsh-vendor-cosmokit",
 ]
 
 [[package]]
@@ -5717,8 +4978,6 @@ name = "dsh-vendor-schemastery"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "dsh-vendor-cosmokit",
- "regex",
 ]
 
 [[package]]
@@ -5726,7 +4985,6 @@ name = "dsh-vendor-timer"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "tokio",
 ]
 
 [[package]]
@@ -5799,18 +5057,13 @@ name = "dsh-workflow-tool-workflow"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde_json",
 ]
 
 [[package]]
 name = "dsh-workflow-workflow"
 version = "0.0.0"
 dependencies = [
- "async-trait",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -5818,8 +5071,6 @@ name = "dsh-workflow-workflow-ptc"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5827,8 +5078,6 @@ name = "dsh-workspace-workspace"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -6522,16 +5771,6 @@ dependencies = [
 
 [[package]]
 name = "gif"
-version = "0.13.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ae047235e33e2829703574b54fdec96bfbad892062d97fed2f76022287de61b"
-dependencies = [
- "color_quant",
- "weezl",
-]
-
-[[package]]
-name = "gif"
 version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee8cfcc411d9adbbaba82fb72661cc1bcca13e8bba98b364e62b2dba8f960159"
@@ -7192,31 +6431,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "icu_collator"
-version = "2.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24cb0205c419b2036da3f9082964905d6849b3f2130dd4a517940c45899a544b"
-dependencies = [
- "icu_collator_data",
- "icu_collections",
- "icu_locale_core",
- "icu_locale_fallback",
- "icu_normalizer",
- "icu_properties",
- "icu_provider",
- "smallvec",
- "utf16_iter",
- "utf8_iter",
- "zerovec",
-]
-
-[[package]]
-name = "icu_collator_data"
-version = "2.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "183f47e821a327661c1ebe152f61d5b6c2000010d228cadbbf226e0e2b8c2634"
-
-[[package]]
 name = "icu_collections"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7238,31 +6452,10 @@ checksum = "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0"
 dependencies = [
  "displaydoc",
  "litemap",
- "serde",
  "tinystr",
  "writeable",
  "zerovec",
 ]
-
-[[package]]
-name = "icu_locale_fallback"
-version = "2.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "406e9ae5b95d8aa37db6293405931b766a6172d1848daee22d70eb44aa78a43c"
-dependencies = [
- "icu_locale_core",
- "icu_locale_fallback_data",
- "icu_provider",
- "potential_utf",
- "tinystr",
- "zerovec",
-]
-
-[[package]]
-name = "icu_locale_fallback_data"
-version = "2.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3632ebbd0c5c3637ba1a40bdf8288f2cb9d2268e73441a69d5fc73d7cfbaa87c"
 
 [[package]]
 name = "icu_normalizer"
@@ -7275,9 +6468,6 @@ dependencies = [
  "icu_properties",
  "icu_provider",
  "smallvec",
- "utf16_iter",
- "utf8_iter",
- "write16",
  "zerovec",
 ]
 
@@ -7316,8 +6506,6 @@ checksum = "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514"
 dependencies = [
  "displaydoc",
  "icu_locale_core",
- "serde",
- "stable_deref_trait",
  "writeable",
  "yoke",
  "zerofrom",
@@ -7356,7 +6544,7 @@ dependencies = [
  "byteorder-lite",
  "color_quant",
  "exr",
- "gif 0.14.2",
+ "gif",
  "image-webp",
  "moxcms",
  "num-traits",
@@ -7366,8 +6554,8 @@ dependencies = [
  "rayon",
  "rgb",
  "tiff",
- "zune-core 0.5.3",
- "zune-jpeg 0.5.15",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -7503,59 +6691,6 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
-
-[[package]]
-name = "jiff"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
-dependencies = [
- "jiff-core",
- "jiff-static",
- "jiff-tzdb",
- "jiff-tzdb-platform",
- "log",
- "portable-atomic",
- "portable-atomic-util",
- "serde_core",
- "windows-link 0.2.1",
-]
-
-[[package]]
-name = "jiff-core"
-version = "1.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d44c923edf2bf456a982253f1a9ee1f6e89e421dffd0065d9b9a581da0def58f"
-dependencies = [
- "log",
-]
-
-[[package]]
-name = "jiff-static"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4996f71e569e3a3e32b925c28ef8f0027dc30bb1d594b33eeda409eea185f5c8"
-dependencies = [
- "jiff-core",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
-name = "jiff-tzdb"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
-
-[[package]]
-name = "jiff-tzdb-platform"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
-dependencies = [
- "jiff-tzdb",
-]
 
 [[package]]
 name = "jobserver"
@@ -8631,20 +7766,11 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "phf"
-version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "913273894cec178f401a31ec4b656318d95473527be05c0752cc41cdc32be8b7"
-dependencies = [
- "phf_shared 0.12.1",
-]
-
-[[package]]
-name = "phf"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "010378780309880b08997fae13be7834dba947d36393bd372f2b1556deb2a2f6"
 dependencies = [
- "phf_shared 0.14.0",
+ "phf_shared",
  "serde",
 ]
 
@@ -8655,7 +7781,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41b585a510fb76fdebead6897982ef2a03a21d8e6cbcca904999742a4afc6ffe"
 dependencies = [
  "phf_generator",
- "phf_shared 0.14.0",
+ "phf_shared",
 ]
 
 [[package]]
@@ -8665,16 +7791,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aeb62e0959d5a1bebc965f4d15d9e2b7cea002b6b0f5ba8cde6cc26738467100"
 dependencies = [
  "fastrand 2.5.0",
- "phf_shared 0.14.0",
-]
-
-[[package]]
-name = "phf_shared"
-version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "06005508882fb681fd97892ecff4b7fd0fee13ef1aa569f8695dae7ab9099981"
-dependencies = [
- "siphasher",
+ "phf_shared",
 ]
 
 [[package]]
@@ -8788,21 +7905,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5da3b0203fd7ee5720aa0b5e790b591aa5d3f41c3ed2c34a3a393382198af2f7"
 
 [[package]]
-name = "portable-atomic"
-version = "1.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
-
-[[package]]
-name = "portable-atomic-util"
-version = "0.2.8"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
-dependencies = [
- "portable-atomic",
-]
-
-[[package]]
 name = "postage"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8825,8 +7927,6 @@ version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661"
 dependencies = [
- "serde_core",
- "writeable",
  "zerovec",
 ]
 
@@ -9377,15 +8477,12 @@ version = "0.45.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a8928798c0a55e03c9ca6c4c6846f76377427d2c1e1f7e6de3c06ae57942df43"
 dependencies = [
- "gif 0.13.3",
- "image-webp",
  "log",
  "pico-args",
  "rgb",
  "svgtypes",
  "tiny-skia",
  "usvg",
- "zune-jpeg 0.4.21",
 ]
 
 [[package]]
@@ -9630,12 +8727,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
-name = "ryu-js"
-version = "1.0.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
-
-[[package]]
 name = "same-file"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9763,16 +8854,6 @@ checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
 dependencies = [
  "serde_core",
  "serde_derive",
-]
-
-[[package]]
-name = "serde_bytes"
-version = "0.11.19"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5d440709e79d88e51ac01c4b72fc6cb7314017bb7da9eeff678aa94c10e3ea8"
-dependencies = [
- "serde",
- "serde_core",
 ]
 
 [[package]]
@@ -10143,7 +9224,7 @@ checksum = "ffa8a5dbe8b3f0bbe29d4c3225daafaeead63afdc1b65fc4c01a1384166038e6"
 dependencies = [
  "new_debug_unreachable",
  "parking_lot",
- "phf_shared 0.14.0",
+ "phf_shared",
  "precomputed-hash",
 ]
 
@@ -10154,7 +9235,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "928dcdf75e47626b3617a976ec205d9f057584c371c1f23b782129268d0e6edc"
 dependencies = [
  "phf_generator",
- "phf_shared 0.14.0",
+ "phf_shared",
  "proc-macro2",
  "quote",
 ]
@@ -10587,7 +9668,7 @@ dependencies = [
  "half",
  "quick-error",
  "weezl",
- "zune-jpeg 0.5.15",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -10632,7 +9713,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a"
 dependencies = [
  "displaydoc",
- "serde_core",
  "zerovec",
 ]
 
@@ -11154,15 +10234,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09cc8ee72d2a9becf2f2febe0205bbed8fc6615b7cb429ad062dc7b7ddd036a9"
 
 [[package]]
-name = "utf16_iter"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c7de35d9d8757dbc1f5125dc8b51438c68b4430546a735c3a9b91aaaaf9a18a"
-dependencies = [
- "utf_types",
-]
-
-[[package]]
 name = "utf8_iter"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11522,7 +10593,7 @@ version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7572660c8890448ba236b7376f27e389c6a7e1c70195622faced601f855c0ada"
 dependencies = [
- "phf 0.14.0",
+ "phf",
  "phf_codegen",
  "string_cache",
  "string_cache_codegen",
@@ -12094,12 +11165,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
-name = "write16"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936"
-
-[[package]]
 name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -12551,7 +11616,6 @@ dependencies = [
  "displaydoc",
  "yoke",
  "zerofrom",
- "zerovec",
 ]
 
 [[package]]
@@ -12560,7 +11624,6 @@ version = "0.11.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40"
 dependencies = [
- "serde",
  "yoke",
  "zerofrom",
  "zerovec-derive",
@@ -12590,40 +11653,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
-name = "zstd"
-version = "0.13.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b04655dc7bf4abd8ebe23dac6bef20fceea52a29ad19e37a4101b3951d7e8b45"
-dependencies = [
- "zstd-safe",
-]
-
-[[package]]
-name = "zstd-safe"
-version = "7.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df2575690b2a3eccad509fe7898cdde32a5afca06a06449ff4dcfb318c7b7281"
-dependencies = [
- "zstd-sys",
-]
-
-[[package]]
-name = "zstd-sys"
-version = "2.2.0+zstd.1.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3f4089cda6dda4dc43c43dd9f8964140064fd2f752f3da46c3a483c3c175160"
-dependencies = [
- "cc",
- "pkg-config",
-]
-
-[[package]]
-name = "zune-core"
-version = "0.4.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f423a2c17029964870cfaabb1f13dfab7d092a62a29a89264f4d36990ca414a"
-
-[[package]]
 name = "zune-core"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -12640,20 +11669,11 @@ dependencies = [
 
 [[package]]
 name = "zune-jpeg"
-version = "0.4.21"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29ce2c8a9384ad323cf564b67da86e21d3cfdff87908bc1223ed5c99bc792713"
-dependencies = [
- "zune-core 0.4.12",
-]
-
-[[package]]
-name = "zune-jpeg"
 version = "0.5.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27bc9d5b815bc103f142aa054f561d9187d191692ec7c2d1e2b4737f8dbd7296"
 dependencies = [
- "zune-core 0.5.3",
+ "zune-core",
 ]
 
 [[package]]

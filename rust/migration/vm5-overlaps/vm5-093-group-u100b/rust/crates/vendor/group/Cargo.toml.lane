@@ -1,0 +1,11 @@
+[package]
+name = "dsh-vendor-group"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+dsh-cordis = { path = "../../cordis" }
+dsh-prelude = { path = "../../prelude" }
+serde_json = { workspace = true, features = ["preserve_order"] }
