@@ -363,6 +363,11 @@ enum StreamPullState {
     },
 }
 
+struct OpeningDispatchStream {
+    actor: ShareRpcActor,
+    cancel: CancellationToken,
+}
+
 /// One open stream owned by dispatch while the cross-lane lifecycle adapter is absent.
 struct OpenDispatchStream {
     actor: ShareRpcActor,
@@ -467,15 +472,29 @@ async fn pull_owned_stream(
 #[derive(Default)]
 struct DispatchStreamStore {
     streams: Mutex<HashMap<(String, u64), Arc<OpenDispatchStream>>>,
+    openings: Mutex<HashMap<(String, u64), Arc<OpeningDispatchStream>>>,
 }
 
 impl DispatchStreamStore {
-    fn actor_of(&self, share_id: &str, id: u64) -> Option<ShareRpcActor> {
+    fn stream_actor_of(&self, share_id: &str, id: u64) -> Option<ShareRpcActor> {
         self.streams
             .lock()
             .ok()?
             .get(&(share_id.to_owned(), id))
             .map(|stream| stream.actor.clone())
+    }
+
+    fn opening_actor_of(&self, share_id: &str, id: u64) -> Option<ShareRpcActor> {
+        self.openings
+            .lock()
+            .ok()?
+            .get(&(share_id.to_owned(), id))
+            .map(|opening| opening.actor.clone())
+    }
+
+    fn actor_of(&self, share_id: &str, id: u64) -> Option<ShareRpcActor> {
+        self.stream_actor_of(share_id, id)
+            .or_else(|| self.opening_actor_of(share_id, id))
     }
 
     fn get(&self, share_id: &str, id: u64) -> Option<Arc<OpenDispatchStream>> {
@@ -494,7 +513,31 @@ impl DispatchStreamStore {
         }
     }
 
+    fn reserve_opening(&self, share_id: &str, id: u64, opening: Arc<OpeningDispatchStream>) {
+        if let Ok(mut openings) = self.openings.lock() {
+            if let Some(previous) = openings.insert((share_id.to_owned(), id), opening) {
+                previous.cancel.cancel();
+            }
+        }
+    }
+
+    fn release_opening(&self, share_id: &str, id: u64, opening: &Arc<OpeningDispatchStream>) {
+        if let Ok(mut openings) = self.openings.lock() {
+            if openings
+                .get(&(share_id.to_owned(), id))
+                .is_some_and(|current| Arc::ptr_eq(current, opening))
+            {
+                openings.remove(&(share_id.to_owned(), id));
+            }
+        }
+    }
+
     fn release(&self, share_id: &str, id: u64) {
+        if let Ok(mut openings) = self.openings.lock() {
+            if let Some(opening) = openings.remove(&(share_id.to_owned(), id)) {
+                opening.cancel.cancel();
+            }
+        }
         if let Ok(mut streams) = self.streams.lock() {
             if let Some(stream) = streams.remove(&(share_id.to_owned(), id)) {
                 stream.cancel.cancel();
@@ -958,7 +1001,7 @@ impl ViewerDispatch {
         let Some(gateway) = self.deps.host.gateway() else {
             return Ok(owner_unavailable());
         };
-        if let Some(existing) = self.streams.actor_of(share_id, id) {
+        if let Some(existing) = self.streams.stream_actor_of(share_id, id) {
             if !same_actor(&existing, actor) {
                 return Ok(viewer_read_only_answer(endpoint));
             }
@@ -969,14 +1012,26 @@ impl ViewerDispatch {
                 endpoint
             );
         }
+        if let Some(reserved) = self.streams.opening_actor_of(share_id, id) {
+            if !same_actor(&reserved, actor) {
+                return Ok(viewer_read_only_answer(endpoint));
+            }
+        }
         let Some(peer) = self.deps.lifecycle.peer_for(share_id, actor) else {
             return Ok(owner_unavailable());
         };
         self.streams.release(share_id, id);
         let controller = CancellationToken::new();
+        let reservation = Arc::new(OpeningDispatchStream {
+            actor: actor.clone(),
+            cancel: controller.clone(),
+        });
+        self.streams
+            .reserve_opening(share_id, id, reservation.clone());
         let opened = gateway
             .open_stream(endpoint, payload.clone(), &peer, controller.clone())
             .await;
+        self.streams.release_opening(share_id, id, &reservation);
         if let Some(refused) = self.deps.lifecycle.share_refusal(share_id, actor) {
             controller.cancel();
             return Ok(refused);
