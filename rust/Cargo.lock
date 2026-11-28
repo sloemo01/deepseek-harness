@@ -3426,6 +3426,8 @@ name = "dsh-fs-tool-fs-search"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4443,6 +4445,8 @@ name = "dsh-ssh-ssh"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
