@@ -1,0 +1,40 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-039-client-ui-schedule",
+  "file_count": 26,
+  "files": [
+    "packages/client/ui-schedule/src/client/CalendarIcon.tsx",
+    "packages/client/ui-schedule/src/client/CatalogFeedback.tsx",
+    "packages/client/ui-schedule/src/client/DeleteToast.tsx",
+    "packages/client/ui-schedule/src/client/NewSessionLimit.tsx",
+    "packages/client/ui-schedule/src/client/PickerPopover.tsx",
+    "packages/client/ui-schedule/src/client/RecommendationArtwork.tsx",
+    "packages/client/ui-schedule/src/client/RuleSelectRow.tsx",
+    "packages/client/ui-schedule/src/client/ScheduleCreateCard.tsx",
+    "packages/client/ui-schedule/src/client/ScheduleEmptyIllustration.tsx",
+    "packages/client/ui-schedule/src/client/ScheduleRecommendations.tsx",
+    "packages/client/ui-schedule/src/client/ScheduleTaskTab.tsx",
+    "packages/client/ui-schedule/src/client/ScheduleTaskTabTitle.tsx",
+    "packages/client/ui-schedule/src/client/ScheduleTurnCard.tsx",
+    "packages/client/ui-schedule/src/client/SessionScheduleHover.tsx",
+    "packages/client/ui-schedule/src/client/SessionScheduleMark.tsx",
+    "packages/client/ui-schedule/src/client/TaskManagerIcon.tsx",
+    "packages/client/ui-schedule/src/client/TaskRuleControls.tsx",
+    "packages/client/ui-schedule/src/client/clear-ended.ts",
+    "packages/client/ui-schedule/src/client/definition.ts",
+    "packages/client/ui-schedule/src/client/editor-store.ts",
+    "packages/client/ui-schedule/src/client/recent-time-zones.ts",
+    "packages/client/ui-schedule/src/client/relative-clock.ts",
+    "packages/client/ui-schedule/src/client/session-link.ts",
+    "packages/client/ui-schedule/src/client/session-schedule-state.ts",
+    "packages/client/ui-schedule/src/client/task-record.ts",
+    "packages/client/ui-schedule/src/client/task-tab-target.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

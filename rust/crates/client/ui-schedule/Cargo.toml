@@ -8,6 +8,9 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-client-ui-tool = { path = "../ui-tool" }
+dsh-util-text-search = { path = "../../util/text-search" }
 jiff = { version = "1", features = ["tzdb-bundle-always"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
+lyon = "1"
