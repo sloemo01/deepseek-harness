@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "X08-accessibility-localization-e2e",
+  "file_count": 4,
+  "files": [
+    "packages/client/locale/src/index.ts",
+    "packages/client/ui-chat/src/client/locale.ts",
+    "packages/client/ui-theme/src/index.ts",
+    "packages/client/web/src/apply-injections.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

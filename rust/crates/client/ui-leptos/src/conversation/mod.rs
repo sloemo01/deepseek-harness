@@ -7,6 +7,8 @@ use dsh_client_ui_core::conversation::{
     TranscriptRow, TranscriptRowContent, TranscriptRowDetail, TranscriptRowKind,
 };
 use dsh_client_ui_core::locale::{MessageCatalog, PresentationCopy};
+use dsh_client_ui_core::conversation::{TranscriptRow, TranscriptRowKind};
+use dsh_client_ui_core::locale::{BrowserChromeCopy, interpolate};
 use leptos::prelude::*;
 
 use crate::platform::{localized_copy, use_message_catalog};
@@ -192,12 +194,24 @@ fn row_copy(kind: &TranscriptRowKind) -> PresentationCopy {
         TranscriptRowKind::Process => PresentationCopy::TranscriptRoleProcess,
         TranscriptRowKind::Notice => PresentationCopy::TranscriptRoleNotice,
         TranscriptRowKind::Error => PresentationCopy::TranscriptRoleError,
+fn row_label(kind: &TranscriptRowKind, copy: &BrowserChromeCopy) -> String {
+    match kind {
+        TranscriptRowKind::User => copy.role_user.clone(),
+        TranscriptRowKind::Assistant => copy.role_assistant.clone(),
+        TranscriptRowKind::Reasoning => copy.role_reasoning.clone(),
+        TranscriptRowKind::Process => copy.role_process.clone(),
+        TranscriptRowKind::Notice => copy.role_notice.clone(),
+        TranscriptRowKind::Error => copy.role_error.clone(),
     }
 }
 
 #[component]
-fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
+fn TranscriptRowView(
+    row: TranscriptRow,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
+) -> impl IntoView {
     let class = row_class(&row.kind);
+    let kind = row.kind.clone();
     let detail = row.detail.clone();
     let has_detail = detail.is_some();
     let catalog = use_message_catalog();
@@ -230,6 +244,12 @@ fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
                 <header><span class="dsh-row-detail">{detail_text}</span></header>
             })}
             <MarkdownText text=text/>
+        <article class=class data-key=row.key.clone()>
+            <header>
+                <strong>{move || copy.with(|copy| row_label(&kind, copy))}</strong>
+                {detail.map(|detail| view! { <span class="dsh-row-detail">{detail}</span> }.into_any())}
+            </header>
+            <MarkdownText text=row.text/>
         </article>
     }
 }
@@ -238,7 +258,10 @@ fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
 /// Row identity comes from neutral keys. Long reconnect baselines render their
 /// tail first; older rows page in without growing the DOM to the full history.
 #[component]
-pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl IntoView {
+pub fn ConversationTranscript(
+    rows: ReadSignal<Vec<TranscriptRow>>,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
+) -> impl IntoView {
     const INITIAL_ROWS: usize = 200;
     const PAGE_ROWS: usize = 200;
     const FOLLOW_BOTTOM_PX: i32 = 64;
@@ -280,6 +303,7 @@ pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl Into
         <div
             class="dsh-transcript"
             aria-label=transcript_label
+            aria-label=move || copy.with(|copy| copy.transcript_label.clone())
             node_ref=scroll_ref
             on:scroll=move |event| {
                 let element = event_target::<web_sys::HtmlDivElement>(&event);
@@ -291,17 +315,19 @@ pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl Into
                 <div class="dsh-transcript-window-control">
                     <button type="button" on:click=move |_| older_pages.update(|pages| *pages += 1)>
                         {load_older_text}
+                        {move || copy.with(|copy| interpolate(&copy.show_earlier, &[("count", hidden_count().min(PAGE_ROWS).to_string().as_str())]))}
                     </button>
                 </div>
             </Show>
             <Show
                 when=move || !rows.with(Vec::is_empty)
                 fallback=move || view! { <div class="dsh-empty-transcript">{empty_text.clone()}</div> }
+                fallback=move || view! { <div class="dsh-empty-transcript">{move || copy.with(|copy| copy.empty_transcript.clone())}</div> }
             >
                 <For
                     each=visible_rows
                     key=|row| row.key.clone()
-                    children=|row| view! { <TranscriptRowView row=row/> }
+                    children=move |row| view! { <TranscriptRowView row=row copy=copy/> }
                 />
             </Show>
         </div>

@@ -20,6 +20,9 @@ pub const MAX_BOOT_ACCESSIBILITY_NODES: usize = 1;
 /// The product shell declares a closed compile-time stylesheet input set:
 /// oracle shell/theme sheets plus the two native Leptos component sheets.
 pub const MAX_EXTERNAL_STYLESHEETS: usize = 12;
+/// The product shell declares exactly six compile-time stylesheet inputs:
+/// base, brand font, foundation, theme, shell, and bounded geometry tokens.
+pub const MAX_EXTERNAL_STYLESHEETS: usize = 6;
 /// Shipped locales are a closed generated set.
 pub const MAX_SHIPPED_LOCALES: usize = 8;
 /// Browser shell copy keys are closed and typed.
@@ -128,6 +131,7 @@ mod tests {
         assert_eq!(profile.theme_class_tokens, 4);
         assert_eq!(profile.boot_accessibility_nodes, 1);
         assert_eq!(profile.external_stylesheets, 12);
+        assert_eq!(profile.external_stylesheets, 6);
         assert_eq!(profile.shipped_locales, 8);
         assert_eq!(profile.browser_copy_keys, 16);
         assert_eq!(profile.retained_runtime_caches, 0);

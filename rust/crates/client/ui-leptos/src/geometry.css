@@ -1,0 +1,15 @@
+/* Binary pixel geometry tokens. Shell components compose the bits in calc(); this replaces thousands of per-pixel rules. */
+.dsh-px-bit-0{--dsh-px-bit-0:1px}
+.dsh-px-bit-1{--dsh-px-bit-1:2px}
+.dsh-px-bit-2{--dsh-px-bit-2:4px}
+.dsh-px-bit-3{--dsh-px-bit-3:8px}
+.dsh-px-bit-4{--dsh-px-bit-4:16px}
+.dsh-px-bit-5{--dsh-px-bit-5:32px}
+.dsh-px-bit-6{--dsh-px-bit-6:64px}
+.dsh-px-bit-7{--dsh-px-bit-7:128px}
+.dsh-px-bit-8{--dsh-px-bit-8:256px}
+.dsh-px-bit-9{--dsh-px-bit-9:512px}
+.dsh-px-bit-10{--dsh-px-bit-10:1024px}
+.dsh-px-bit-11{--dsh-px-bit-11:2048px}
+.dsh-px-bit-12{--dsh-px-bit-12:4096px}
+.dsh-px-bit-13{--dsh-px-bit-13:8192px}

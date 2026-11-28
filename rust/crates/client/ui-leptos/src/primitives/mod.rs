@@ -394,3 +394,9 @@ pub fn Icon(
         </svg>
     }
 }
+
+/// CSS custom-property installation for the foundation primitives.
+///
+/// This stylesheet is compiled into the external browser artifact. Runtime
+/// code must reference the linked asset rather than injecting this text.
+pub const FOUNDATION_CSS: &str = include_str!("foundation.css");

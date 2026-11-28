@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 use std::{collections::HashMap, sync::OnceLock};
 
+pub mod browser;
 pub mod dictionaries;
 mod generated;
 pub mod runtime;
@@ -757,6 +758,8 @@ impl MessageCatalog {
             message_table()
                 .get(&(namespace, locale.code(), key))
                 .copied()
+            browser::lookup(namespace, locale.code(), key)
+                .or_else(|| self.table.get(&(namespace, locale.code(), key)).copied())
         })
     }
 
@@ -791,7 +794,9 @@ fn is_word_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
 
-fn interpolate(template: &str, args: &[(&str, &str)]) -> String {
+/// Interpolate `{name}` placeholders using the client locale runtime semantics.
+/// Substitution is single-pass and substituted text is never rescanned.
+pub fn interpolate(template: &str, args: &[(&str, &str)]) -> String {
     let bytes = template.as_bytes();
     let mut out = String::with_capacity(template.len());
     let mut copied = 0;
@@ -892,6 +897,54 @@ pub enum PresentationCopy {
     SessionStatusIdle,
     SessionRowPinned,
     SessionRowArchived,
+    Cancel,
+    InputCommands,
+    InputFile,
+    ShortcutNewline,
+    ComposerRegion,
+    ComposerHostCommandClaim,
+    ComposerReferences,
+    ComposerMessage,
+    ComposerQuote,
+    ComposerHint,
+    TranscriptLabel,
+    ShowEarlier,
+    EmptyTranscript,
+    RoleUser,
+    RoleAssistant,
+    RoleReasoning,
+    RoleProcess,
+    RoleNotice,
+    RoleError,
+    AttachmentRetry,
+    AttachmentRemove,
+    AttachmentReading,
+    AttachmentUploading,
+    AttachmentReady,
+    AttachmentFailed,
+    AttachmentCancelled,
+    WorkspaceNavigation,
+    WorkspacePath,
+    WorkspacePathPlaceholder,
+    SectionWorkspaces,
+    SectionSessions,
+    WorkspaceAdd,
+    ActionsNewSession,
+    Rename,
+    RenameWorkspaceTitle,
+    RenameSessionTitle,
+    ActionsArchive,
+    ActionsUnarchive,
+    ActionsPin,
+    ActionsUnpin,
+    StatusRunning,
+    StatusIdle,
+    SessionNew,
+    RowArchived,
+    RowPinned,
+    ChatLoadOlder,
+    ResizeSidebar,
+    ResizeRightbar,
 }
 
 impl PresentationCopy {
@@ -1035,6 +1088,54 @@ impl PresentationCopy {
             SessionStatusIdle => (ns::WORKSPACE, "status.idle"),
             SessionRowPinned => (ns::WORKSPACE, "row.pinned"),
             SessionRowArchived => (ns::WORKSPACE, "row.archived"),
+            Cancel => (ns::COMMON, "cancel"),
+            InputCommands => (ns::CONVERSATION, "input.commands"),
+            InputFile => (ns::CONVERSATION, "input.file"),
+            ShortcutNewline => (ns::CONVERSATION, "shortcut.newline"),
+            ComposerRegion => (ns::CONVERSATION, "native.composer.region"),
+            ComposerHostCommandClaim => (ns::CONVERSATION, "native.composer.hostCommandClaim"),
+            ComposerReferences => (ns::CONVERSATION, "native.composer.references"),
+            ComposerMessage => (ns::CONVERSATION, "native.composer.message"),
+            ComposerQuote => (ns::CONVERSATION, "native.composer.quote"),
+            ComposerHint => (ns::CONVERSATION, "native.composer.hint"),
+            TranscriptLabel => (ns::CONVERSATION, "native.transcript"),
+            ShowEarlier => (ns::CONVERSATION, "native.showEarlier"),
+            EmptyTranscript => (ns::CONVERSATION, "native.emptyTranscript"),
+            RoleUser => (ns::CONVERSATION, "native.role.user"),
+            RoleAssistant => (ns::CONVERSATION, "native.role.assistant"),
+            RoleReasoning => (ns::CONVERSATION, "native.role.reasoning"),
+            RoleProcess => (ns::CONVERSATION, "native.role.process"),
+            RoleNotice => (ns::CONVERSATION, "native.role.notice"),
+            RoleError => (ns::CONVERSATION, "native.role.error"),
+            AttachmentRetry => (ns::CONVERSATION, "file.retry"),
+            AttachmentRemove => (ns::CONVERSATION, "file.remove"),
+            AttachmentReading => (ns::CONVERSATION, "native.attachment.reading"),
+            AttachmentUploading => (ns::CONVERSATION, "native.attachment.uploading"),
+            AttachmentReady => (ns::CONVERSATION, "native.attachment.ready"),
+            AttachmentFailed => (ns::CONVERSATION, "native.attachment.failed"),
+            AttachmentCancelled => (ns::CONVERSATION, "native.attachment.cancelled"),
+            WorkspaceNavigation => ("workspace", "native.navigation"),
+            WorkspacePath => ("workspace", "native.workspacePath"),
+            WorkspacePathPlaceholder => ("workspace", "native.workspacePathPlaceholder"),
+            SectionWorkspaces => ("workspace", "section.workspaces"),
+            SectionSessions => ("workspace", "section.sessions"),
+            WorkspaceAdd => ("workspace", "workspace.add"),
+            ActionsNewSession => ("workspace", "actions.newSession"),
+            Rename => ("workspace", "rename"),
+            RenameWorkspaceTitle => ("workspace", "rename.workspace.title"),
+            RenameSessionTitle => ("workspace", "rename.session.title"),
+            ActionsArchive => ("workspace", "actions.archive"),
+            ActionsUnarchive => ("workspace", "actions.unarchive"),
+            ActionsPin => ("workspace", "actions.pin"),
+            ActionsUnpin => ("workspace", "actions.unpin"),
+            StatusRunning => ("workspace", "status.running"),
+            StatusIdle => ("workspace", "status.idle"),
+            SessionNew => ("workspace", "session.new"),
+            RowArchived => ("workspace", "row.archived"),
+            RowPinned => ("workspace", "row.pinned"),
+            ChatLoadOlder => ("chat", "chat.loadOlder"),
+            ResizeSidebar => ("shell", "native.resizeSidebar"),
+            ResizeRightbar => ("shell", "native.resizeRightbar"),
         }
     }
 
@@ -1046,6 +1147,186 @@ impl PresentationCopy {
     pub fn resolve_with(self, catalog: &MessageCatalog, args: &[(&str, &str)]) -> String {
         let (namespace, key) = self.key();
         catalog.text_with(namespace, key, args)
+    }
+}
+
+/// Upper bound for one materialized browser-chrome copy set. The struct has a
+/// fixed field count, contains no transcript/workspace/user content, and is
+/// replaced atomically when locale changes rather than accumulated.
+pub const BROWSER_CHROME_COPY_BYTE_BUDGET: usize = 8192;
+
+/// Fixed browser chrome strings consumed by Leptos/GPUI presentation adapters.
+///
+/// Materializing this small struct at the composition root avoids cloning the
+/// full generated catalog into every component. Templates keep their `{name}`
+/// placeholders and are expanded at the render edge with [`interpolate`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BrowserChromeCopy {
+    pub composer_region: String,
+    pub composer_host_command_claim: String,
+    pub composer_references: String,
+    pub composer_message: String,
+    pub composer_placeholder: String,
+    pub composer_quote: String,
+    pub composer_hint: String,
+    pub attach: String,
+    pub send: String,
+    pub stop: String,
+    pub cancel: String,
+    pub retry_upload: String,
+    pub remove_file: String,
+    pub attachment_reading: String,
+    pub attachment_uploading: String,
+    pub attachment_ready: String,
+    pub attachment_failed: String,
+    pub attachment_cancelled: String,
+    pub workspace_navigation: String,
+    pub workspaces: String,
+    pub workspace_path: String,
+    pub workspace_path_placeholder: String,
+    pub add_workspace: String,
+    pub sessions: String,
+    pub new_session: String,
+    pub session_new: String,
+    pub rename: String,
+    pub rename_workspace_title: String,
+    pub rename_session_title: String,
+    pub archive: String,
+    pub unarchive: String,
+    pub pin: String,
+    pub unpin: String,
+    pub status_running: String,
+    pub status_idle: String,
+    pub row_archived: String,
+    pub row_pinned: String,
+    pub transcript_label: String,
+    pub load_older: String,
+    pub show_earlier: String,
+    pub empty_transcript: String,
+    pub role_user: String,
+    pub role_assistant: String,
+    pub role_reasoning: String,
+    pub role_process: String,
+    pub role_notice: String,
+    pub role_error: String,
+    pub resize_sidebar: String,
+    pub resize_rightbar: String,
+}
+
+impl BrowserChromeCopy {
+    /// Resolve every fixed chrome string for the catalog's active locale.
+    pub fn resolve(catalog: &MessageCatalog) -> Self {
+        use PresentationCopy::*;
+        let resolve = |key: PresentationCopy| key.resolve(catalog);
+        Self {
+            composer_region: resolve(ComposerRegion),
+            composer_host_command_claim: resolve(ComposerHostCommandClaim),
+            composer_references: resolve(ComposerReferences),
+            composer_message: resolve(ComposerMessage),
+            composer_placeholder: resolve(ComposerPlaceholder),
+            composer_quote: resolve(ComposerQuote),
+            composer_hint: resolve(ComposerHint),
+            attach: resolve(InputFile),
+            send: resolve(Send),
+            stop: resolve(Stop),
+            cancel: resolve(Cancel),
+            retry_upload: resolve(AttachmentRetry),
+            remove_file: resolve(AttachmentRemove),
+            attachment_reading: resolve(AttachmentReading),
+            attachment_uploading: resolve(AttachmentUploading),
+            attachment_ready: resolve(AttachmentReady),
+            attachment_failed: resolve(AttachmentFailed),
+            attachment_cancelled: resolve(AttachmentCancelled),
+            workspace_navigation: resolve(WorkspaceNavigation),
+            workspaces: resolve(SectionWorkspaces),
+            workspace_path: resolve(WorkspacePath),
+            workspace_path_placeholder: resolve(WorkspacePathPlaceholder),
+            add_workspace: resolve(WorkspaceAdd),
+            sessions: resolve(SectionSessions),
+            new_session: resolve(ActionsNewSession),
+            session_new: resolve(SessionNew),
+            rename: resolve(Rename),
+            rename_workspace_title: resolve(RenameWorkspaceTitle),
+            rename_session_title: resolve(RenameSessionTitle),
+            archive: resolve(ActionsArchive),
+            unarchive: resolve(ActionsUnarchive),
+            pin: resolve(ActionsPin),
+            unpin: resolve(ActionsUnpin),
+            status_running: resolve(StatusRunning),
+            status_idle: resolve(StatusIdle),
+            row_archived: resolve(RowArchived),
+            row_pinned: resolve(RowPinned),
+            transcript_label: resolve(TranscriptLabel),
+            load_older: resolve(ChatLoadOlder),
+            show_earlier: resolve(ShowEarlier),
+            empty_transcript: resolve(EmptyTranscript),
+            role_user: resolve(RoleUser),
+            role_assistant: resolve(RoleAssistant),
+            role_reasoning: resolve(RoleReasoning),
+            role_process: resolve(RoleProcess),
+            role_notice: resolve(RoleNotice),
+            role_error: resolve(RoleError),
+            resize_sidebar: resolve(ResizeSidebar),
+            resize_rightbar: resolve(ResizeRightbar),
+        }
+    }
+
+    /// Bytes retained by the owned strings, excluding fixed struct metadata.
+    pub fn retained_bytes(&self) -> usize {
+        [
+            &self.composer_region,
+            &self.composer_host_command_claim,
+            &self.composer_references,
+            &self.composer_message,
+            &self.composer_placeholder,
+            &self.composer_quote,
+            &self.composer_hint,
+            &self.attach,
+            &self.send,
+            &self.stop,
+            &self.cancel,
+            &self.retry_upload,
+            &self.remove_file,
+            &self.attachment_reading,
+            &self.attachment_uploading,
+            &self.attachment_ready,
+            &self.attachment_failed,
+            &self.attachment_cancelled,
+            &self.workspace_navigation,
+            &self.workspaces,
+            &self.workspace_path,
+            &self.workspace_path_placeholder,
+            &self.add_workspace,
+            &self.sessions,
+            &self.new_session,
+            &self.session_new,
+            &self.rename,
+            &self.rename_workspace_title,
+            &self.rename_session_title,
+            &self.archive,
+            &self.unarchive,
+            &self.pin,
+            &self.unpin,
+            &self.status_running,
+            &self.status_idle,
+            &self.row_archived,
+            &self.row_pinned,
+            &self.transcript_label,
+            &self.load_older,
+            &self.show_earlier,
+            &self.empty_transcript,
+            &self.role_user,
+            &self.role_assistant,
+            &self.role_reasoning,
+            &self.role_process,
+            &self.role_notice,
+            &self.role_error,
+            &self.resize_sidebar,
+            &self.resize_rightbar,
+        ]
+        .iter()
+        .map(|value| value.len())
+        .sum()
     }
 }
 
@@ -1146,5 +1427,22 @@ mod tests {
             ),
             "{b} {missing} {not-word} {}"
         );
+    }
+
+    #[test]
+    fn browser_chrome_copy_is_typed_localized_and_bounded() {
+        let english = MessageCatalog::new(Locale::En);
+        let copy = BrowserChromeCopy::resolve(&english);
+        assert_eq!(copy.send, "Send message");
+        assert_eq!(copy.composer_region, "Composer");
+        assert_eq!(copy.rename_session_title, "Rename session");
+        assert!(copy.retained_bytes() < BROWSER_CHROME_COPY_BYTE_BUDGET);
+
+        let zh = MessageCatalog::new(Locale::Zh);
+        let localized = BrowserChromeCopy::resolve(&zh);
+        assert_eq!(localized.composer_region, "消息编辑器");
+        assert_eq!(localized.rename_session_title, "重命名会话");
+        assert!(localized.retained_bytes() < BROWSER_CHROME_COPY_BYTE_BUDGET);
+        assert_ne!(localized.show_earlier, copy.show_earlier);
     }
 }

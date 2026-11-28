@@ -5,9 +5,15 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use dsh_client_ui_core::layout::{CENTER_MIN, ShellLayout};
+use dsh_client_ui_core::layout::{ShellLayout, layout_width_class, layout_x_class};
+use dsh_client_ui_core::locale::BrowserChromeCopy;
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, closure::Closure};
+
+/// Shell stylesheet compiled into the external browser artifact.
+/// It is exported for artifact tests and manifest validation; runtime code must
+/// reference the linked asset rather than injecting this text.
+pub const SHELL_CSS: &str = include_str!("shell.css");
 
 /// Which frame track a drag handle resizes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -21,6 +27,7 @@ pub enum ShellTrack {
 pub fn ShellDragHandle(
     track: ShellTrack,
     #[prop(into)] left: Signal<f32>,
+    #[prop(into)] label: Signal<String>,
     on_start: Callback<()>,
     on_drag: Callback<f32>,
     on_end: Callback<()>,
@@ -75,7 +82,9 @@ pub fn ShellDragHandle(
                 ShellTrack::Rightbar => "rightbar",
             }
             data-dragging=move || active.get().then_some("")
+            class=move || format!("dsh-shell-resize-handle {}", layout_x_class(left.get()))
             role="separator"
+            aria-label=move || label.get()
             aria-orientation="vertical"
             tabindex="0"
             on:pointerdown={
@@ -178,6 +187,7 @@ type ResizeSlot = StoredValue<Option<ResizeObservation>, LocalStorage>;
 #[component]
 pub fn AppFrame(
     layout: RwSignal<ShellLayout>,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
     sidebar: ChildrenFn,
     main: ChildrenFn,
     #[prop(optional)] rightbar: Option<ChildrenFn>,
@@ -295,6 +305,7 @@ pub fn AppFrame(
         <div
             node_ref=frame_ref
             class="dsh-app-frame"
+            data-rightbar-track=move || (frame().columns.rightbar > 0.0).then_some("")
             data-sidebar-collapsed=move || frame().sidebar_collapsed.then_some("")
             data-sidebar-drawer=move || frame().drawer.then_some("")
             data-rightbar-collapsed=move || (frame().columns.rightbar == 0.0).then_some("")
@@ -320,6 +331,7 @@ pub fn AppFrame(
             <div
                 node_ref=sidebar_ref
                 class="dsh-shell-sidebar-column"
+                class=move || format!("dsh-shell-sidebar-column {}", layout_width_class(frame().sidebar_width))
                 inert=move || {
                     let frame = frame();
                     frame.drawer && frame.sidebar_collapsed
@@ -330,7 +342,7 @@ pub fn AppFrame(
             <div class="dsh-shell-center-column" inert=move || frame().drawer_open>
                 {main()}
             </div>
-            <div class="dsh-shell-rightbar-column" data-rightbar-col inert=move || frame().drawer_open>
+            <div class=move || format!("dsh-shell-rightbar-column {}", layout_width_class(frame().columns.rightbar)) data-rightbar-col inert=move || frame().drawer_open>
                 {rightbar.as_ref().map(|rightbar| rightbar())}
             </div>
             <div class="dsh-shell-bottom-row" data-shell-bottom inert=move || frame().drawer_open>
@@ -357,6 +369,7 @@ pub fn AppFrame(
                         <ShellDragHandle
                             track=ShellTrack::Sidebar
                             left=sidebar_left
+                            label=move || copy.with(|copy| copy.resize_sidebar.clone())
                             on_start=Callback::new(move |_| {
                                 sidebar_base.set(current.columns.sidebar);
                                 dragging.set(true);
@@ -378,6 +391,7 @@ pub fn AppFrame(
                         <ShellDragHandle
                             track=ShellTrack::Rightbar
                             left=rightbar_left
+                            label=move || copy.with(|copy| copy.resize_rightbar.clone())
                             on_start=Callback::new(move |_| {
                                 rightbar_base.set(current.available_rightbar);
                                 dragging.set(true);
