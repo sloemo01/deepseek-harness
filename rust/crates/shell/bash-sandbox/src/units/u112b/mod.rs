@@ -34,6 +34,11 @@ pub const ENV_OVERRIDES: [(&str, &str); 4] = [
     ("GIT_PAGER", "cat"),
 ];
 
+/// Plugin configuration: the local executor's knobs, represented by the
+/// shared Rust shell configuration. Sandbox policy and runner selection are
+/// provider inputs rather than executor configuration.
+pub type Config = ShellConfig;
+
 /// Structured runner-failure evidence returned by a confinement backend.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunnerFailureRule {
