@@ -6,4 +6,5 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-host = { path = "../../crates/host", default-features = false }
 dsh-prelude = { path = "../../crates/prelude" }
