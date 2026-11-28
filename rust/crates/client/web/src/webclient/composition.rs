@@ -800,6 +800,11 @@ pub fn declare_shell_root_slots(
             SlotScope::Session,
         ),
         (
+            "conversation.chat.turnTail",
+            SlotKind::List,
+            SlotScope::Session,
+        ),
+        (
             "sidebar.right.pane.tab",
             SlotKind::Keyed,
             SlotScope::Session,
@@ -1003,6 +1008,71 @@ pub fn native_message_feedback_component() -> ComponentHandle {
     })
 }
 
+/// Owner data for a host-created question composer entity. Entity creation
+/// remains outside the pure render callback because GPUI entity construction
+/// requires a mutable context; composition then renders the exact feature entity.
+pub struct NativeQuestionComposerOwner {
+    pub entity: dsh_ui_prelude::gpui::Entity<
+        dsh_client_ui_user_questions::units::u123b::QuestionComposerEntity,
+    >,
+}
+
+pub fn native_question_composer_component() -> ComponentHandle {
+    NativeComponent::new(|input| {
+        let owner = input
+            .owner
+            .as_ref()
+            .downcast_ref::<NativeQuestionComposerOwner>()
+            .ok_or_else(|| "question composer owner has unexpected type".to_owned())?;
+        Ok(
+            dsh_client_ui_user_questions::units::u123b::render_question_composer_entity(
+                owner.entity.clone(),
+            ),
+        )
+    })
+}
+
+/// Owner data for a host-created plan chip entity.
+pub struct NativePlanChipOwner {
+    pub entity: dsh_ui_prelude::gpui::Entity<dsh_client_ui_plan::units::u146b::PlanChipView>,
+}
+
+pub fn native_plan_chip_component() -> ComponentHandle {
+    NativeComponent::new(|input| {
+        let owner = input
+            .owner
+            .as_ref()
+            .downcast_ref::<NativePlanChipOwner>()
+            .ok_or_else(|| "plan chip owner has unexpected type".to_owned())?;
+        Ok(owner.entity.clone().into_any_element())
+    })
+}
+
+/// Owner data for permanent plan cards at a Turn tail.
+pub struct NativePlanCardsOwner {
+    pub plans: Vec<dsh_client_ui_plan::units::u146b::Plan>,
+    pub locale: dsh_ui_prelude::Locale,
+    pub open: dsh_client_ui_plan::units::u146b::OpenPlan,
+}
+
+pub fn native_plan_cards_component() -> ComponentHandle {
+    NativeComponent::new(|input| {
+        let owner = input
+            .owner
+            .as_ref()
+            .downcast_ref::<NativePlanCardsOwner>()
+            .ok_or_else(|| "plan cards owner has unexpected type".to_owned())?;
+        Ok(dsh_client_ui_plan::units::u146b::cards(
+            &owner.plans,
+            owner.locale,
+            owner.open.clone(),
+            input.cx,
+        )
+        .map(|cards| cards.into_any_element())
+        .unwrap_or_else(empty_slot_fragment))
+    })
+}
+
 /// Owner shape of the conversation composer chain. Feature selectors narrow
 /// the type-erased pending interaction without coupling feature crates to one
 /// another; the composition assembly alone knows the concrete migration types.
@@ -1086,7 +1156,7 @@ pub fn install_interaction_feature_declarations(
         SlotKind::List,
         SlotScope::Session,
     );
-    match context.register_slot(question_composer, Rc::new("QuestionComposer")) {
+    match context.register_slot(question_composer, native_question_composer_component()) {
         Ok(_) => report.registered += 1,
         Err(error) => report.failures.push(error.to_string()),
     }
@@ -1095,6 +1165,16 @@ pub fn install_interaction_feature_declarations(
     question_node.locale = Some("question".into());
     question_node.registrant = Some("@deepseek-ai/dsh-client-ui-user-questions".into());
     match context.register_slot(question_node, Rc::new("QuestionReplyView")) {
+        Ok(_) => report.registered += 1,
+        Err(error) => report.failures.push(error.to_string()),
+    }
+
+    // Plan cards are permanent Turn-tail contributions.
+    let mut plan_cards = RegistrationOptions::new("conversation.chat.turnTail");
+    plan_cards.entry = entry_options(Some("@deepseek-ai/dsh-client-ui-plan"), None, None, None);
+    plan_cards.locale = Some("plan".into());
+    plan_cards.registrant = Some("@deepseek-ai/dsh-client-ui-plan".into());
+    match context.register_slot(plan_cards, native_plan_cards_component()) {
         Ok(_) => report.registered += 1,
         Err(error) => report.failures.push(error.to_string()),
     }
@@ -1125,7 +1205,7 @@ pub fn install_interaction_feature_declarations(
     let mut plan_chip = RegistrationOptions::new("conversation.input.plan");
     plan_chip.locale = Some("plan".into());
     plan_chip.registrant = Some(preview_id.into());
-    match context.register_slot(plan_chip, Rc::new("PlanChip")) {
+    match context.register_slot(plan_chip, native_plan_chip_component()) {
         Ok(_) => report.registered += 1,
         Err(error) => report.failures.push(error.to_string()),
     }
