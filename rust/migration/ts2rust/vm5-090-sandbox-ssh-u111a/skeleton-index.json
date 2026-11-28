@@ -1,0 +1,15 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/ssh/sandbox-ssh/src/index.ts",
+      "lines": 34,
+      "bytes": 1739
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [],
+  "jsxRoots": 0
+}
