@@ -1,0 +1,96 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChatSnapshot['legacy']['nodes']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "deriveStats"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChatViewSlotProps['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "formatDuration"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChatViewSlotProps['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "Translate"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'label' | 'text'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "reading"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "StatPillProps['useChat']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "useSessionStats"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ stat, icon, label, text }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PlainPill"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ stat, icon, label, text, title, titleValue, children }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DialogPill"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PillContent & { title: string titleValue?: string children: ReactNode }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "DialogPill"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(open: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "StatDialogSeat.setOpen"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ComposerBarProps['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "formatTokens"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ComposerBarProps['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ContextMeterProps.t"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useProjection, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ContextMeter"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "keyof typeof inputBarChildren",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "InputBarProps"
+    }
+  ]
+}

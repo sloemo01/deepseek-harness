@@ -19,6 +19,7 @@ use dsh_ui_prelude::gpui::{
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, FocusRing, Locale, icon};
 use serde_json::Value;
 
+use crate::browser::BrowserTranscriptRow;
 use crate::units::u115a::format::{
     format_cache_hit_percent, format_exact_tokens, format_tokens, format_tokens_per_second,
 };
@@ -29,6 +30,12 @@ use crate::units::u115a::settings::PerformanceUsageMode;
 /// Canonical whole-log projection keys read by the composer pills.
 pub const SESSION_STATS_KEY: &str = SESSION_STATS_PROJECTION_KEY;
 pub const TOKEN_USAGE_KEY: &str = TokenUsageProjectionDefinition::KEY;
+/// Canonical projection keys and wire views for shells that must keep only the
+/// composer-relevant scalar projections in resident memory.
+pub const SESSION_STATS_KEY: &str = SESSION_STATS_PROJECTION_KEY;
+pub const TOKEN_USAGE_KEY: &str = TokenUsageProjectionDefinition::KEY;
+pub type SessionStatsWireProjection = SessionStatsProjection;
+pub type TokenUsageWireProjection = TokenUsageProjection;
 
 /// Pure derivation used by composer statistics pills. Field names mirror the
 /// durable `sessionStats` projection so projection and fallback swap wholesale.
@@ -157,6 +164,53 @@ pub fn derive_stats_from_conversation_nodes(nodes: &[ConversationNode]) -> Windo
             }
             ConversationNode::Tool { block, .. } => {
                 stats.tool_ms += fold_conversation_tool_time(block);
+            }
+            _ => {}
+        }
+    }
+    stats.turns = turns.len() as u64;
+    stats
+}
+
+fn nonnegative_ms(delta: f64) -> u64 {
+    if delta.is_finite() {
+        delta.max(0.0) as u64
+    } else {
+        0
+    }
+}
+
+/// Browser-shell fallback over the same settled window rows the shell renders.
+/// Live rows are excluded because the oracle fold reads the settled legacy
+/// node window; durable whole-log values still come from `sessionStats`.
+pub fn derive_stats_from_browser_rows(rows: &[BrowserTranscriptRow]) -> WindowStats {
+    let mut turns = BTreeSet::new();
+    let mut stats = WindowStats::default();
+    for row in rows {
+        match row {
+            BrowserTranscriptRow::Assistant(row) if row.status != "running" => {
+                turns.insert(row.turn);
+                stats.steps += 1;
+                if let Some(timing) = row.timing {
+                    if let Some(start) = timing.step_start_time {
+                        stats.llm_ms += nonnegative_ms(timing.completed_time - start);
+                    }
+                    if let (Some(start), Some(first)) =
+                        (timing.step_start_time, timing.first_token_time)
+                    {
+                        stats.ttft_ms += nonnegative_ms(first - start);
+                        stats.ttft_steps += 1;
+                        if let Some(output_tokens) = usage_output_tokens(row.usage.as_ref()) {
+                            stats.decode_ms += nonnegative_ms(timing.completed_time - first);
+                            stats.decode_tokens += output_tokens;
+                        }
+                    }
+                }
+            }
+            BrowserTranscriptRow::Tool(row) => {
+                if let Some(result_time) = row.call.result_time {
+                    stats.tool_ms += nonnegative_ms(result_time - row.call.time);
+                }
             }
             _ => {}
         }
@@ -779,6 +833,65 @@ mod tests {
         assert_eq!(detailed.segments, ["1 turns 1 steps", "20 tok/s"]);
         assert!(detailed.interactive);
         assert!(detailed.rows.iter().any(|row| row.value == "3.8s"));
+    }
+
+    #[test]
+    fn browser_fallback_folds_only_settled_rows_with_oracle_timing_semantics() {
+        use crate::browser::{
+            BrowserAssistantRow, BrowserAssistantTiming, BrowserToolCall, BrowserToolRow,
+        };
+
+        let assistant = |status: &str| {
+            BrowserTranscriptRow::Assistant(BrowserAssistantRow {
+                key: format!("assistant:{status}"),
+                anchor_seq: 1.0,
+                time: 4_800.0,
+                turn: 1,
+                step: 1,
+                status: status.to_owned(),
+                blocks: Vec::new(),
+                usage: Some(serde_json::json!({ "outputTokens": 60 })),
+                provider_metadata: None,
+                request_config: None,
+                timing: Some(BrowserAssistantTiming {
+                    step_start_time: Some(1_000.0),
+                    first_token_time: Some(1_800.0),
+                    completed_time: 4_800.0,
+                }),
+                interrupted: status == "interrupted",
+            })
+        };
+        let tool = BrowserTranscriptRow::Tool(BrowserToolRow {
+            key: "tool".into(),
+            anchor_seq: 7.0,
+            call: BrowserToolCall {
+                call_id: "call".into(),
+                parent_call_id: None,
+                name: "tool".into(),
+                turn: 1,
+                step: 1,
+                time: 4_000.0,
+                phase: "result".into(),
+                args_raw: String::new(),
+                result_seq: Some(7.0),
+                result_time: Some(7_000.0),
+                result_content: Vec::new(),
+                is_error: false,
+                error: None,
+                meta: None,
+                sub_calls: Vec::new(),
+            },
+        });
+        let stats =
+            derive_stats_from_browser_rows(&[assistant("settled"), assistant("running"), tool]);
+        assert_eq!(stats.turns, 1);
+        assert_eq!(stats.steps, 1);
+        assert_eq!(stats.llm_ms, 3_800);
+        assert_eq!(stats.tool_ms, 3_000);
+        assert_eq!(stats.ttft_ms, 800);
+        assert_eq!(stats.ttft_steps, 1);
+        assert_eq!(stats.decode_ms, 3_000);
+        assert_eq!(stats.decode_tokens, 60);
     }
 
     #[test]
