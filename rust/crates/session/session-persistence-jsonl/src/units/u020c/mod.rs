@@ -17,7 +17,7 @@
 pub mod cancellation;
 pub mod lease;
 pub mod migration_verifier;
-mod sha256;
+pub(crate) mod sha256;
 pub mod storage;
 pub mod win32;
 pub mod zstd;
