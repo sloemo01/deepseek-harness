@@ -170,3 +170,12 @@ pub fn message(locale: Locale, key: &str) -> &'static str {
     };
     row[index]
 }
+
+/// Translate and substitute `{name}` placeholders in insertion order.
+pub fn message_with(locale: Locale, key: &str, args: &[(&str, &str)]) -> String {
+    let mut text = message(locale, key).to_owned();
+    for (name, value) in args {
+        text = text.replace(&format!("{{{name}}}"), value);
+    }
+    text
+}
