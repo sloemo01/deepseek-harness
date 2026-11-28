@@ -15,9 +15,11 @@ fn publish(snapshot: RwSignal<BrowserSettingsSnapshot>, controller: &BrowserWebS
 
 fn client_metadata() -> AccountClientMetadata {
     AccountClientMetadata {
-        client_name: "browser".into(),
-        client_version: env!("CARGO_PKG_VERSION").into(),
-        device_name: None,
+        version: env!("CARGO_PKG_VERSION").into(),
+        locale: web_sys::window()
+            .and_then(|window| window.navigator().language())
+            .unwrap_or_else(|| "en".into()),
+        timezone_offset_seconds: -(js_sys::Date::new_0().get_timezone_offset() as i64) * 60,
     }
 }
 
@@ -338,13 +340,13 @@ pub fn AgentPresetPanel(
             <select aria-label="Agent preset" on:change=select>
                 <For each=rows.clone() key=|row| row.id.clone() children=move |row| {
                     let id = row.id.clone();
-                    view! { <option value=id.clone() disabled=!row.is_healthy>{row.label}</option> }
+                    view! { <option value=id.clone() disabled=row.broken.is_some()>{row.name.clone().unwrap_or_else(|| row.id.clone())}</option> }
                 }/>
             </select>
             <select aria-label="Default agent preset" on:change=make_default>
                 <For each=rows key=|row| row.id.clone() children=move |row| {
                     let id = row.id.clone();
-                    view! { <option value=id.clone() disabled=!row.is_healthy>{row.label}</option> }
+                    view! { <option value=id.clone() disabled=row.broken.is_some()>{row.name.clone().unwrap_or_else(|| row.id.clone())}</option> }
                 }/>
             </select>
         </section>
@@ -371,12 +373,30 @@ pub fn BrowserSettingsPanels(session_id: String) -> impl IntoView {
             publish(snapshot, &controller);
         });
     }
+    let open_settings = {
+        let controller = controller.clone();
+        move |_| {
+            controller.set_open(true);
+            publish(snapshot, &controller);
+        }
+    };
+    let close_settings = {
+        let controller = controller.clone();
+        move |_| {
+            controller.set_open(false);
+            publish(snapshot, &controller);
+        }
+    };
     view! {
-        <div class="dsh-settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
-            <SettingsDocumentPanel controller=controller.clone() snapshot=snapshot/>
-            <ModelCatalogPanel controller=controller.clone() snapshot=snapshot session_id=session_id.clone()/>
-            <CredentialsAccountPanel controller=controller.clone() snapshot=snapshot/>
-            <AgentPresetPanel controller=controller snapshot=snapshot session_id=session_id/>
+        <div class="dsh-settings-surface">
+            <button type="button" data-action="settings-open" on:click=open_settings>"Settings"</button>
+            <div class="dsh-settings-modal" role="dialog" aria-modal="true" aria-label="Settings" hidden=move || !snapshot.with(|state| state.open)>
+                <button type="button" data-action="settings-close" on:click=close_settings>"Close"</button>
+                <SettingsDocumentPanel controller=controller.clone() snapshot=snapshot/>
+                <ModelCatalogPanel controller=controller.clone() snapshot=snapshot session_id=session_id.clone()/>
+                <CredentialsAccountPanel controller=controller.clone() snapshot=snapshot/>
+                <AgentPresetPanel controller=controller snapshot=snapshot session_id=session_id/>
+            </div>
         </div>
     }
 }

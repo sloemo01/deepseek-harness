@@ -1531,6 +1531,10 @@ impl<T: BrowserUnaryRemote> BrowserSettingsController<T> {
         Ok(())
     }
 
+    pub fn set_open(&self, open: bool) {
+        self.publish(|snapshot| snapshot.open = open);
+    }
+
     pub fn record_settings_error(&self, message: String) {
         self.publish(|snapshot| snapshot.settings_error = Some(message));
     }
