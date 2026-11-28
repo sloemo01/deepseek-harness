@@ -6,12 +6,18 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 
+pub mod registry;
 pub mod render;
 
+pub use registry::{
+    AssembleContext, ContributionText, PromptContext, PromptSection, RegistrationDisposer,
+    SectionRegistration, SystemPrompt, VariableProvider,
+};
 pub use render::{
     AssembledContext, AssembledSection, ContextSnapshotSection, PERSONA_PREFIX_SECTION,
-    PERSONA_SUFFIX_SECTION, PromptAssembly, TOOL_ORDER_REST, interpolate_prompt_text,
-    join_context_sections, render_context_sections, render_context_snapshot, render_prompt,
+    PERSONA_SUFFIX_SECTION, PromptAssembly, TOOL_ORDER_REST, context_order,
+    interpolate_prompt_text, join_context_sections, render_context_sections,
+    render_context_snapshot, render_prompt, section_order,
 };
 
 /// Projection key and version matching `sectionAdmissionsDefinition`.
@@ -24,6 +30,17 @@ pub enum SystemPromptError {
     DuplicateSection(String),
     MultipleCompleteSections(Vec<String>),
     DuplicateContext(String),
+    BlankRetirement(String),
+    InvalidVariableName(String),
+    DuplicateVariableInScope {
+        name: String,
+        scoped: bool,
+    },
+    DuplicateContextInScope {
+        name: String,
+        scoped: bool,
+    },
+    EffectRegistration(String),
 }
 
 impl std::fmt::Display for SystemPromptError {
@@ -42,6 +59,39 @@ impl std::fmt::Display for SystemPromptError {
             Self::DuplicateContext(name) => {
                 write!(f, "duplicate dynamic prompt context \"{name}\"")
             }
+            Self::BlankRetirement(name) => {
+                write!(
+                    f,
+                    "retirement for prompt section \"{name}\" requires nonempty literal text"
+                )
+            }
+            Self::InvalidVariableName(name) => {
+                write!(
+                    f,
+                    "invalid prompt variable name \"{name}\" (must match /^[a-z][a-z0-9_]*$/)"
+                )
+            }
+            Self::DuplicateVariableInScope { name, scoped } => {
+                if *scoped {
+                    write!(f, "prompt variable \"{name}\" is already registered in this scope")
+                } else {
+                    write!(
+                        f,
+                        "prompt variable \"{name}\" is already registered (for a per-agent value, register through that agent's scope instead)"
+                    )
+                }
+            }
+            Self::DuplicateContextInScope { name, scoped } => {
+                if *scoped {
+                    write!(f, "prompt context \"{name}\" is already registered in this scope")
+                } else {
+                    write!(
+                        f,
+                        "prompt context \"{name}\" is already registered (for a per-agent override, register through that agent's scope instead)"
+                    )
+                }
+            }
+            Self::EffectRegistration(message) => write!(f, "{message}"),
         }
     }
 }
@@ -200,6 +250,11 @@ pub fn interpolate_variables(template: &str, vars: &HashMap<String, String>) -> 
     }
     out.push_str(rest);
     out
+}
+
+/// Sort assembled sections in ascending `order`, breaking ties by code-unit name order.
+pub fn sort_sections_keyed(sections: &mut [render::AssembledSection]) {
+    sections.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.name.cmp(&b.name)));
 }
 
 /// Sort sections in ascending `order`, breaking ties by code-unit (lexicographic) `name` order.
