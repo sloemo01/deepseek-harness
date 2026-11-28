@@ -697,4 +697,62 @@ mod tests {
         });
         assert!(projection.rows.iter().all(|row| !row.streaming));
     }
+
+    #[test]
+    fn streamed_turn_reconnects_without_duplicate_rows() {
+        let mut projection = TranscriptProjection::default();
+        let user = SessionWireEvent {
+            event_type: "user/message".into(),
+            seq: 1,
+            time: 1,
+            data: json!({"content":[{"type":"text","text":"hello"}],"source":{"kind":"user"}}),
+            ignorable: None,
+        };
+        let assistant = SessionWireEvent {
+            event_type: "assistant/message".into(),
+            seq: 2,
+            time: 2,
+            data: json!({"message":{"content":[{"type":"text","text":"answer"}]},"turn":1,"step":1}),
+            ignorable: None,
+        };
+        projection.append_event(&user);
+        projection.apply_frame(SessionFollowFrame::AssistantStream {
+            frame: json!({"type":"start","attemptId":"a1","revision":1,"startedAfterSeq":1,"turn":1,"step":1}),
+        });
+        projection.apply_frame(SessionFollowFrame::AssistantStream {
+            frame: json!({"type":"chunk","attemptId":"a1","revision":1,"index":0,"time":2,"chunk":{"type":"text-delta","index":0,"text":"ans"}}),
+        });
+        assert!(projection.rows.iter().any(|row| row.streaming));
+        projection.append_event(&assistant);
+        projection.append_event(&assistant);
+        assert_eq!(
+            projection
+                .rows
+                .iter()
+                .filter(|row| row.text == "answer")
+                .count(),
+            1
+        );
+        assert!(projection.rows.iter().all(|row| !row.streaming));
+
+        projection.apply_frame(SessionFollowFrame::Snapshot {
+            cursor: 2,
+            records: vec![
+                SessionEventEntry {
+                    entry_type: "event".into(),
+                    event: user,
+                },
+                SessionEventEntry {
+                    entry_type: "event".into(),
+                    event: assistant,
+                },
+            ],
+            has_more: false,
+            projections: Value::Null,
+            assistant_stream: None,
+        });
+        assert_eq!(projection.rows.len(), 2);
+        assert_eq!(projection.rows[0].kind, TranscriptRowKind::User);
+        assert_eq!(projection.rows[1].kind, TranscriptRowKind::Assistant);
+    }
 }
