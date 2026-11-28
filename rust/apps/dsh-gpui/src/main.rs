@@ -104,13 +104,19 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
 };
 use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
+use dsh_client_ui_workspace::units::u163a::locales::workspace_copy;
 use dsh_client_ui_workspace::units::u163a::model as ui_workspace_model;
-use dsh_client_ui_workspace::units::u163a::stores::{SessionGroupBy, WorkspaceViewStore};
-use dsh_client_ui_workspace::units::u163a::tree::{
-    self as workspace_tree, SearchResultNode, SessionNode, UNGROUPED_KEY,
+use dsh_client_ui_workspace::units::u163a::stores::{
+    SessionGroupBy, SessionOrderBy, WorkspaceViewStore,
 };
-use dsh_client_ui_workspace::units::u163a::{
-    WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
+use dsh_client_ui_workspace::units::u163b::contract::SessionRenameTarget;
+use dsh_client_ui_workspace::units::u163c::rename::{SessionRenameEvent, SessionRenameView};
+use dsh_client_ui_workspace::units::u165c::ordering::{
+    OrderingInputs, active_session_orders, ordered_flat_sessions, ordered_ungrouped_sessions,
+    ordered_workspace_sessions, ungrouped_member_ids,
+};
+use dsh_client_ui_workspace::units::u165c::{
+    BrowserSnapshot, WorkspaceBrowser, WorkspaceBrowserEvent,
 };
 use dsh_client_web::units::u143c::{
     BrowserActivationReport, SETTINGS_SECTIONS_SLOT, SettingsSectionContribution,
@@ -331,7 +337,10 @@ fn install_session_runtime(
     .detach();
 }
 
-fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionListState {
+fn ui_session_list(
+    list: &api::SessionListState,
+    current_session: Option<&api::SessionId>,
+) -> ui_workspace_model::SessionListState {
     let by_id = list
         .by_id
         .iter()
@@ -348,6 +357,10 @@ fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionL
                         .collect()
                 })
                 .unwrap_or_default();
+            let mut retained_by = summary.retained_by.clone();
+            if current_session == Some(id) {
+                retained_by.insert("mainView".into(), 1);
+            }
             (
                 id.as_str().to_owned(),
                 ui_workspace_model::SessionSummary {
@@ -361,7 +374,7 @@ fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionL
                     running: summary.running,
                     updated_at: summary.updated_at.max(0) as u64,
                     cwd: summary.cwd.clone(),
-                    retained_by: summary.retained_by.clone(),
+                    retained_by,
                     projection_values,
                 },
             )
@@ -379,9 +392,13 @@ fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionL
                     entries
                         .iter()
                         .filter_map(|entry| {
-                            entry.get("id").and_then(Value::as_str).map(|id| {
-                                ui_workspace_model::SubagentCatalogEntry { id: id.to_owned() }
-                            })
+                            entry
+                                .get("id")
+                                .or_else(|| entry.get("sessionId"))
+                                .and_then(Value::as_str)
+                                .map(|id| ui_workspace_model::SubagentCatalogEntry {
+                                    id: id.to_owned(),
+                                })
                         })
                         .collect()
                 })
@@ -421,96 +438,38 @@ fn ui_workspace_views(
         .collect()
 }
 
-struct WorkspaceBrowserProjection {
-    groups: Vec<workspace_tree::GroupNode>,
-    flat: Vec<SessionNode>,
-    empty: bool,
-    workspaces: Vec<ui_workspace_model::WorkspaceView>,
-}
-
-fn project_workspace_browser(
-    session_list: &api::SessionListState,
-    workspace_snapshot: Option<&workspace_api::WorkspaceSnapshot>,
-    view_store: &WorkspaceViewStore,
-) -> WorkspaceBrowserProjection {
-    let list = ui_session_list(session_list);
-    let mut workspaces = workspace_snapshot
-        .map(ui_workspace_views)
-        .unwrap_or_default();
-    let archived = workspace_snapshot
-        .map(|snapshot| snapshot.archived_session_ids.clone())
-        .unwrap_or_default();
-    let pinned = workspace_snapshot
-        .map(|snapshot| snapshot.pinned_session_ids.clone())
-        .unwrap_or_default();
-    let row_state = workspace_tree::SessionRowState {
-        pinned_session_ids: pinned,
-        archived_session_ids: archived,
-        archived_filter: view_store.state().archived_filter,
+fn active_browser_session_orders(snapshot: &BrowserSnapshot) -> HashMap<String, Vec<String>> {
+    let current_blank = snapshot
+        .list
+        .main_session_id()
+        .and_then(|id| snapshot.list.by_id.get(id))
+        .filter(|summary| summary.blank)
+        .map(|summary| summary.id.clone());
+    let row_state = dsh_client_ui_workspace::units::u163a::tree::SessionRowState {
+        pinned_session_ids: snapshot.pinned_session_ids.clone(),
+        archived_session_ids: snapshot.archived_session_ids.clone(),
+        archived_filter: snapshot.archived_filter,
     };
-    let statuses = ui_workspace_model::SessionStatuses::new();
-    let current = list.main_session_id().cloned();
-    let current_blank = current
-        .as_ref()
-        .filter(|id| list.by_id.get(*id).is_some_and(|summary| summary.blank));
-    for workspace in &mut workspaces {
-        let base = workspace_tree::order_by_recency(&workspace.session_ids, &list.by_id);
-        let pin =
-            current_blank.filter(|id| workspace.session_ids.iter().any(|member| member == *id));
-        workspace.session_ids = workspace_tree::pin_current_blank(&base, pin);
-    }
-    let accounted: std::collections::HashSet<&str> = workspaces
+    let inputs = OrderingInputs {
+        list: &snapshot.list,
+        order_by: snapshot.order_by,
+        session_order_by_account: &snapshot.session_order_by_account,
+        row_state,
+        current_blank,
+    };
+    let workspaces: Vec<_> = snapshot
+        .workspaces
         .iter()
-        .flat_map(|workspace| workspace.session_ids.iter().map(String::as_str))
-        .collect();
-    let ungrouped_members: Vec<String> = list
-        .ids
-        .iter()
-        .filter(|id| !accounted.contains(id.as_str()))
-        .cloned()
-        .collect();
-    let ungrouped_base = workspace_tree::order_by_recency(&ungrouped_members, &list.by_id);
-    let ungrouped_pin =
-        current_blank.filter(|id| ungrouped_members.iter().any(|member| member == *id));
-    let ungrouped_order = workspace_tree::pin_current_blank(&ungrouped_base, ungrouped_pin);
-    let flat_members = workspace_tree::session_member_ids(&list);
-    let flat_base = workspace_tree::order_by_recency(&flat_members, &list.by_id);
-    let flat_pin = current_blank.filter(|id| flat_members.iter().any(|member| member == *id));
-    let flat_order = workspace_tree::pin_current_blank(&flat_base, flat_pin);
-    let current_group = current
-        .as_ref()
-        .map(|id| workspace_tree::owning_group_key(&workspaces, id));
-    let expanded_groups = workspaces
-        .iter()
-        .map(|workspace| workspace.workspace_id.clone())
-        .chain(std::iter::once(UNGROUPED_KEY.to_owned()))
-        .filter(|key| {
-            view_store
-                .state()
-                .group_expansion
-                .get(key)
-                .copied()
-                .unwrap_or_else(|| current_group.as_ref() == Some(key))
+        .map(|workspace| {
+            let mut ordered = workspace.clone();
+            ordered.session_ids = ordered_workspace_sessions(workspace, &inputs);
+            ordered
         })
         .collect();
-    let groups = workspace_tree::derive_groups(
-        &list,
-        &workspaces,
-        &row_state,
-        &statuses,
-        &workspace_tree::TreeView {
-            expanded_groups,
-            ungrouped_order: Some(ungrouped_order),
-        },
-    );
-    let flat = workspace_tree::derive_flat(&list, &flat_order, &row_state, &statuses);
-    let empty = groups.is_empty() && flat.is_empty();
-    WorkspaceBrowserProjection {
-        groups,
-        flat,
-        empty,
-        workspaces,
-    }
+    let ungrouped_members = ungrouped_member_ids(&snapshot.list, &snapshot.workspaces);
+    let ungrouped = ordered_ungrouped_sessions(&ungrouped_members, &inputs);
+    let flat = ordered_flat_sessions(&inputs);
+    active_session_orders(&workspaces, &ungrouped, &flat)
 }
 
 fn recent_workspace_id(
@@ -842,10 +801,12 @@ struct HarnessShell {
     last_viewport: f32,
     composer: Entity<ComposerInput>,
     workspace_browser: Entity<WorkspaceBrowser>,
+    session_rename: Entity<SessionRenameView>,
     right_sidebar: Entity<SidebarRightView>,
-    workspace_snapshot: WorkspaceBrowserSnapshot,
+    workspace_snapshot: BrowserSnapshot,
     workspace_view_store: WorkspaceViewStore,
     workspace_dirty: bool,
+    workspace_search_cancel: Option<api::CancelToken>,
     directory_picker: LocalDirectoryPicker,
     workspace_action_busy: bool,
     toggle_focus: FocusHandle,
@@ -940,13 +901,19 @@ impl HarnessShell {
                 });
             }
         });
-        let workspace_snapshot = WorkspaceBrowserSnapshot {
-            empty: true,
+        let workspace_view_store = WorkspaceViewStore::new();
+        let workspace_snapshot = BrowserSnapshot {
+            wide: true,
             group_by: SessionGroupBy::Workspace,
-            ..WorkspaceBrowserSnapshot::default()
+            order_by: workspace_view_store.state().order_by,
+            archived_filter: workspace_view_store.state().archived_filter,
+            directory_flow_available: true,
+            search_result_limit: api::SESSION_SEARCH_RESULT_LIMIT,
+            ..BrowserSnapshot::default()
         };
-        let workspace_browser =
-            cx.new(|cx| WorkspaceBrowser::new(workspace_snapshot.clone(), false, window, cx));
+        let workspace_browser = cx.new(|cx| WorkspaceBrowser::new(workspace_snapshot.clone(), cx));
+        let session_rename = cx
+            .new(|cx| SessionRenameView::new(workspace_copy(cx.global::<Catalog>().locale()), cx));
         let mut right_controller = SidebarRightController::new("local-session");
         right_controller.hide();
         let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
@@ -959,19 +926,84 @@ impl HarnessShell {
         });
         let workspace_events = cx.subscribe(&workspace_browser, |this, _, event, cx| {
             match event {
-                WorkspaceBrowserEvent::NewSession => this.reset_session(cx),
-                WorkspaceBrowserEvent::SetGroupExpanded { key, expanded } => {
-                    this.set_workspace_group_expanded(key, *expanded, cx);
-                }
                 WorkspaceBrowserEvent::OpenSession(session) => {
                     this.select_workspace_session(session, cx);
                 }
-                WorkspaceBrowserEvent::SearchChanged(query) => {
+                WorkspaceBrowserEvent::NotifyArchivedNotOpenable => {}
+                WorkspaceBrowserEvent::SetGroupExpanded { key, expanded } => {
+                    this.workspace_view_store
+                        .set_group_expanded(key.clone(), *expanded);
+                    this.sync_workspace_sessions(cx);
+                }
+                WorkspaceBrowserEvent::SetSessionOrder { account_key, order } => {
+                    this.set_workspace_session_order(account_key, order, cx);
+                }
+                WorkspaceBrowserEvent::InsertWorkspaceBefore {
+                    workspace_id,
+                    anchor,
+                } => {
+                    this.move_workspace(workspace_id, anchor.as_deref(), cx);
+                }
+                WorkspaceBrowserEvent::StartSession(workspace_id) => {
+                    this.start_workspace_session(workspace_id.clone(), cx);
+                }
+                WorkspaceBrowserEvent::RequestSearch => {}
+                WorkspaceBrowserEvent::RequestAddWorkspace => this.add_workspace(cx),
+                WorkspaceBrowserEvent::CloseAddWorkspace => {}
+                WorkspaceBrowserEvent::ExpandSidebar => {
+                    this.sidebar_open = true;
+                    this.sidebar_state.collapsed = false;
+                }
+                WorkspaceBrowserEvent::RemoteSearchRequested(query) => {
                     this.search_workspace_sessions(query, cx);
                 }
-                WorkspaceBrowserEvent::AddWorkspace => this.add_workspace(cx),
-                WorkspaceBrowserEvent::ArchivedSessionRequested(_)
-                | WorkspaceBrowserEvent::ClearSearch => {}
+                WorkspaceBrowserEvent::UnarchiveSession(session_id) => {
+                    this.unarchive_workspace_session(session_id, cx);
+                }
+                WorkspaceBrowserEvent::ArchiveSession(session_id) => {
+                    this.archive_workspace_session(session_id, false, cx);
+                }
+                WorkspaceBrowserEvent::PinSession(session_id) => {
+                    this.pin_workspace_session(session_id, true, cx);
+                }
+                WorkspaceBrowserEvent::UnpinSession(session_id) => {
+                    this.pin_workspace_session(session_id, false, cx);
+                }
+                WorkspaceBrowserEvent::RenameSessionRequest {
+                    session_id,
+                    current_title,
+                } => {
+                    this.rename_workspace_session(session_id, current_title, cx);
+                }
+                WorkspaceBrowserEvent::SetGroupBy(mode) => {
+                    this.workspace_view_store.set_group_by(*mode);
+                    this.sync_workspace_sessions(cx);
+                }
+                WorkspaceBrowserEvent::SetOrderBy(mode) => {
+                    this.set_workspace_order_by(*mode, cx);
+                }
+                WorkspaceBrowserEvent::SetArchivedFilter(filter) => {
+                    this.workspace_view_store.set_archived_filter(*filter);
+                    this.sync_workspace_sessions(cx);
+                }
+                WorkspaceBrowserEvent::RetainAccountKeys(keys) => {
+                    this.workspace_view_store.retain_account_keys(keys);
+                }
+                WorkspaceBrowserEvent::SyncSessionOrders(orders) => {
+                    this.workspace_view_store.sync_session_orders(orders);
+                    this.sync_workspace_sessions(cx);
+                }
+            }
+            cx.notify();
+        });
+        let rename_events = cx.subscribe(&session_rename, |this, dialog, event, cx| {
+            match event {
+                SessionRenameEvent::RenameRequested { session_id, title } => {
+                    this.perform_session_rename(dialog.clone(), session_id, title, cx);
+                }
+                SessionRenameEvent::Settled => {
+                    dialog.update(cx, |dialog, cx| dialog.settle(cx));
+                }
             }
             cx.notify();
         });
@@ -1202,10 +1234,12 @@ impl HarnessShell {
             last_viewport: f32::from(window.viewport_size().width),
             composer,
             workspace_browser,
+            session_rename,
             right_sidebar,
             workspace_snapshot,
-            workspace_view_store: WorkspaceViewStore::new(),
+            workspace_view_store,
             workspace_dirty: false,
+            workspace_search_cancel: None,
             directory_picker: LocalDirectoryPicker::new(None),
             workspace_action_busy: false,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
@@ -1273,6 +1307,7 @@ impl HarnessShell {
                 account_events,
                 composer_events,
                 workspace_events,
+                rename_events,
                 runtime_subscription,
                 terminal_shutdown,
                 files_events,
@@ -2111,13 +2146,18 @@ impl HarnessShell {
             return;
         };
         let known = self.preview_tab.version.clone();
+        let generation = self.document_generation;
+        let selected_path = path.clone();
         cx.spawn(async move |this, cx| {
             let version = cx
                 .background_executor()
                 .spawn(async move { backend.version(&path) })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if !this.preview_tab.auto_refresh {
+                if generation != this.document_generation
+                    || this.selected_file.as_deref() != Some(selected_path.as_str())
+                    || !this.preview_tab.auto_refresh
+                {
                     return;
                 }
                 match version {
@@ -2633,6 +2673,7 @@ impl HarnessShell {
             .and_then(|path| path.rsplit_once('/').map(|(parent, _)| parent.to_string()))
             .unwrap_or_default();
         let paths = paths.to_vec();
+        let generation = self.file_workspace_generation;
         self.workspace_status = Some("Importing dropped files…".into());
         cx.notify();
         cx.spawn(async move |this, cx| {
@@ -2641,6 +2682,9 @@ impl HarnessShell {
                 .spawn(async move { backend.import_paths(&paths, &destination) })
                 .await;
             let _ = this.update(cx, |this, cx| {
+                if generation != this.file_workspace_generation {
+                    return;
+                }
                 match imported {
                     Ok(paths) => {
                         this.workspace_status = Some(format!("Imported {} item(s)", paths.len()));
@@ -2868,31 +2912,78 @@ impl HarnessShell {
     }
 
     fn sync_workspace_sessions(&mut self, cx: &mut Context<Self>) {
-        let active_session_id = self.runtime.read(cx).active_session_id.clone();
-        let runtime = self.runtime.read(cx);
-        let sessions = match runtime.sessions.as_ref() {
-            Some(sessions) => sessions,
-            None => return,
+        let runtime_state = self.runtime.read(cx);
+        let active_session_id = runtime_state.active_session_id.clone();
+        let Some(sessions) = runtime_state.sessions.clone() else {
+            return;
         };
-        let list = sessions.list_snapshot();
-        let workspace_snapshot = runtime.workspaces.as_ref().map(|model| model.snapshot());
-        let projection = project_workspace_browser(
-            &list,
-            workspace_snapshot.as_ref(),
-            &self.workspace_view_store,
-        );
-        if self.workspace_snapshot.flat != projection.flat
-            || self.workspace_snapshot.groups != projection.groups
-            || self.workspace_snapshot.empty != projection.empty
-        {
-            self.workspace_snapshot.group_by = SessionGroupBy::Workspace;
-            self.workspace_snapshot.groups = projection.groups;
-            self.workspace_snapshot.flat = projection.flat;
-            self.workspace_snapshot.empty = projection.empty;
+        let api_list = sessions.list_snapshot();
+        let list = ui_session_list(&api_list, active_session_id.as_ref());
+        let workspace_snapshot = runtime_state
+            .workspaces
+            .as_ref()
+            .map(|workspaces| workspaces.snapshot());
+        let view = self.workspace_view_store.state().clone();
+        let statuses = list
+            .by_id
+            .iter()
+            .map(|(id, summary)| {
+                (
+                    id.clone(),
+                    ui_workspace_model::SessionStatus {
+                        running: summary.running,
+                        ..ui_workspace_model::SessionStatus::default()
+                    },
+                )
+            })
+            .collect();
+        let workspace_ready = workspace_snapshot.as_ref().is_some_and(|snapshot| {
+            snapshot.phase == workspace_api::WorkspaceListPhase::Ready
+                && snapshot.state != workspace_api::WorkspaceLoadState::Loading
+        });
+        let workspace_phase_ready = workspace_snapshot
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.phase == workspace_api::WorkspaceListPhase::Ready);
+        let snapshot = BrowserSnapshot {
+            wide: self.sidebar_open && !self.sidebar_state.collapsed,
+            panel_active: self.sidebar_state.active_panel_id.is_some(),
+            list,
+            statuses,
+            workspaces: workspace_snapshot
+                .as_ref()
+                .map(ui_workspace_views)
+                .unwrap_or_default(),
+            workspace_ready,
+            workspace_phase_ready,
+            archived_session_ids: workspace_snapshot
+                .as_ref()
+                .map(|snapshot| snapshot.archived_session_ids.clone())
+                .unwrap_or_default(),
+            pinned_session_ids: workspace_snapshot
+                .as_ref()
+                .map(|snapshot| snapshot.pinned_session_ids.clone())
+                .unwrap_or_default(),
+            group_by: view.group_by,
+            order_by: view.order_by,
+            archived_filter: view.archived_filter,
+            group_expansion: view.group_expansion,
+            session_order_by_account: view.session_order_by_account,
+            directory_flow_available: true,
+            search_result_limit: api::SESSION_SEARCH_RESULT_LIMIT,
+            home: std::env::var("HOME").ok(),
+            ..self.workspace_snapshot.clone()
+        };
+        if snapshot != self.workspace_snapshot {
+            self.workspace_snapshot = snapshot;
             self.publish_workspace_snapshot(cx);
         }
         if let Some(workspace_snapshot) = workspace_snapshot {
-            self.rebind_file_workspace(&workspace_snapshot, &list, active_session_id.as_ref());
+            self.rebind_file_workspace(
+                &workspace_snapshot,
+                &api_list,
+                active_session_id.as_ref(),
+                cx,
+            );
         }
     }
 
@@ -2901,6 +2992,7 @@ impl HarnessShell {
         workspace_snapshot: &workspace_api::WorkspaceSnapshot,
         sessions: &api::SessionListState,
         active_session_id: Option<&api::SessionId>,
+        cx: &mut Context<Self>,
     ) {
         let location = active_session_id.and_then(|session_id| {
             workspace_location_for_session(workspace_snapshot, sessions, session_id)
@@ -2918,6 +3010,7 @@ impl HarnessShell {
                 self.scan_generation = self.scan_generation.wrapping_add(1);
                 self.document_generation = self.document_generation.wrapping_add(1);
                 self.search_generation = self.search_generation.wrapping_add(1);
+                *self.open_path_cell.borrow_mut() = Some(backend.root().display().to_string());
                 self.workspace = Some(backend);
                 self.file_workspace_key = Some(key);
                 self.workspace_error = None;
@@ -2928,6 +3021,16 @@ impl HarnessShell {
                 self.selected_file = None;
                 self.operation = None;
                 self.active_preview_id = None;
+                self.preview_tab = TextTabState::default();
+                self.preview_zoom = ZoomPreference::default();
+                self.files_navigator.update(cx, |view, _cx| {
+                    view.controller.set_query("");
+                    view.controller.clear_selection();
+                });
+                self.apply_file_entries(Vec::new(), false, cx);
+                self.update_document_snapshot(cx);
+                self.update_open_target(cx);
+                self.refresh_workspace(cx);
             }
             Err(error) => {
                 self.workspace_error = Some(error);
@@ -2936,35 +3039,46 @@ impl HarnessShell {
     }
 
     fn search_workspace_sessions(&mut self, query: &str, cx: &mut Context<Self>) {
-        let query = query.trim().to_lowercase();
-        self.workspace_snapshot.searching = false;
-        self.workspace_snapshot.search.has_more = false;
-        if query.is_empty() {
-            self.workspace_snapshot.search.items.clear();
-        } else {
-            self.workspace_snapshot.search.items = self
-                .workspace_snapshot
-                .flat
-                .iter()
-                .filter(|session| {
-                    session.title.to_lowercase().contains(&query)
-                        || session.id.to_lowercase().contains(&query)
-                        || session
-                            .cwd
-                            .as_ref()
-                            .is_some_and(|cwd| cwd.to_lowercase().contains(&query))
-                })
-                .map(|session| SearchResultNode {
-                    id: session.id.clone(),
-                    title: session.title.clone(),
-                    workspace: session.cwd.clone().unwrap_or_default(),
-                    running: session.running,
-                    archived: session.archived,
-                    ..SearchResultNode::default()
-                })
-                .collect();
+        let Some(sessions) = self.runtime.read(cx).sessions.clone() else {
+            return;
+        };
+        if let Some(cancel) = self.workspace_search_cancel.take() {
+            cancel.cancel();
         }
-        self.publish_workspace_snapshot(cx);
+        let cancel = api::CancelToken::new();
+        self.workspace_search_cancel = Some(cancel.clone());
+        let query = query.to_owned();
+        let browser = self.workspace_browser.clone();
+        let handle = self.runtime_handle.clone();
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        handle.spawn(async move {
+            let result = sessions.search(query.clone(), cancel).await;
+            let _ = tx.send((query, result));
+        });
+        cx.spawn(async move |_, cx| {
+            let Ok((query, result)) = rx.await else {
+                return;
+            };
+            let _ = browser.update(cx, |browser, cx| match result {
+                Ok(value) => browser.complete_remote_search(
+                    &query,
+                    ui_workspace_model::ContentSearchPage {
+                        items: value
+                            .items
+                            .into_iter()
+                            .map(|item| ui_workspace_model::SessionSearchResultItem {
+                                session_id: item.session_id.to_string(),
+                                snippet: item.snippet,
+                            })
+                            .collect(),
+                        has_more: value.has_more,
+                    },
+                    cx,
+                ),
+                Err(_) => browser.fail_remote_search(&query, cx),
+            });
+        })
+        .detach();
     }
 
     fn publish_workspace_snapshot(&mut self, cx: &mut Context<Self>) {
@@ -2972,19 +3086,136 @@ impl HarnessShell {
         cx.notify();
     }
 
-    fn set_workspace_group_expanded(&mut self, key: &str, expanded: bool, cx: &mut Context<Self>) {
-        self.workspace_view_store.set_group_expanded(key, expanded);
-        for group in &mut self.workspace_snapshot.groups {
-            if group.key == key {
-                group.expanded = expanded;
+    fn set_workspace_order_by(&mut self, mode: SessionOrderBy, cx: &mut Context<Self>) {
+        let initial_orders = active_browser_session_orders(&self.workspace_snapshot);
+        self.workspace_view_store
+            .set_order_by(mode, &initial_orders);
+        self.sync_workspace_sessions(cx);
+    }
+
+    fn set_workspace_session_order(
+        &mut self,
+        account_key: &str,
+        order: &[String],
+        cx: &mut Context<Self>,
+    ) {
+        let initial_orders = active_browser_session_orders(&self.workspace_snapshot);
+        self.workspace_view_store.set_session_order(
+            account_key.to_owned(),
+            order.to_vec(),
+            &initial_orders,
+        );
+        self.sync_workspace_sessions(cx);
+    }
+
+    fn move_workspace(&mut self, workspace_id: &str, anchor: Option<&str>, cx: &mut Context<Self>) {
+        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
+            return;
+        };
+        let workspace_id = workspace_id.to_owned();
+        let before_workspace_id = anchor.map(str::to_owned);
+        self.runtime_handle.spawn(async move {
+            if let workspace_api::RemoteResult::Err(error) = workspaces
+                .insert_before(workspace_id, before_workspace_id)
+                .await
+            {
+                eprintln!("workspace move failed: {}: {}", error.code, error.message);
             }
-        }
-        self.publish_workspace_snapshot(cx);
+        });
+    }
+
+    fn unarchive_workspace_session(&mut self, session_id: &str, cx: &mut Context<Self>) {
+        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
+            return;
+        };
+        let session_id = session_id.to_owned();
+        self.runtime_handle.spawn(async move {
+            let _ = workspaces.unarchive_session(session_id).await;
+        });
+    }
+
+    fn archive_workspace_session(
+        &mut self,
+        session_id: &str,
+        stop_activity: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
+            return;
+        };
+        let session_id = session_id.to_owned();
+        self.runtime_handle.spawn(async move {
+            let _ = workspaces.archive_session(session_id, stop_activity).await;
+        });
+    }
+
+    fn pin_workspace_session(&mut self, session_id: &str, pin: bool, cx: &mut Context<Self>) {
+        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
+            return;
+        };
+        let session_id = session_id.to_owned();
+        self.runtime_handle.spawn(async move {
+            if pin {
+                let _ = workspaces.pin_session(session_id).await;
+            } else {
+                let _ = workspaces.unpin_session(session_id).await;
+            }
+        });
+    }
+
+    fn rename_workspace_session(
+        &mut self,
+        session_id: &str,
+        current_title: &str,
+        cx: &mut Context<Self>,
+    ) {
+        self.session_rename.update(cx, |dialog, cx| {
+            dialog.open(
+                &SessionRenameTarget {
+                    session_id: session_id.to_owned(),
+                    current_title: current_title.to_owned(),
+                },
+                cx,
+            );
+        });
+    }
+
+    fn perform_session_rename(
+        &mut self,
+        dialog: Entity<SessionRenameView>,
+        session_id: &str,
+        title: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(sessions) = self.runtime.read(cx).sessions.clone() else {
+            return;
+        };
+        let session_id = api::SessionId::new(session_id);
+        let title = title.to_owned();
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        self.runtime_handle.spawn(async move {
+            let result = match sessions.binding(&session_id) {
+                Some(binding) => binding
+                    .session
+                    .rename(title)
+                    .await
+                    .map(|_| ())
+                    .map_err(|error| error.to_string()),
+                None => Err("session is not open".to_owned()),
+            };
+            let _ = tx.send(result);
+        });
+        cx.spawn(async move |_, cx| {
+            let Ok(result) = rx.await else { return };
+            let _ = dialog.update(cx, |dialog, cx| match result {
+                Ok(()) => dialog.hop_resolved(cx),
+                Err(error) => dialog.hop_rejected(error, cx),
+            });
+        })
+        .detach();
     }
 
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
-        self.workspace_snapshot.selected_session = Some(session.to_owned());
-        self.publish_workspace_snapshot(cx);
         let runtime_state = self.runtime.read(cx);
         let Some((sessions, terminals)) = runtime_state
             .sessions
@@ -5732,7 +5963,7 @@ impl Render for HarnessShell {
             self.workspace_dirty = false;
             let snapshot = self.workspace_snapshot.clone();
             self.workspace_browser.update(cx, |browser, cx| {
-                browser.replace_snapshot(snapshot, window, cx);
+                browser.replace_snapshot(snapshot, cx);
             });
         }
         let (runtime_revision, central_events, remote_session_id) = {
@@ -5852,6 +6083,7 @@ impl Render for HarnessShell {
             root = root.child(self.workspace_panel(files_width, window, cx));
         }
         root = root.child(self.open_toast.clone());
+        root = root.child(self.session_rename.clone());
         if self.settings_state.open {
             let rows = self.settings_rows(cx);
             let active = self
@@ -6063,6 +6295,8 @@ fn main() {
             let handle = launch.runtime_handle();
             let runtime = runtime.clone();
             let (created_tx, mut created_rx) = tokio::sync::mpsc::unbounded_channel();
+            let (workspace_changed_tx, mut workspace_changed_rx) =
+                tokio::sync::mpsc::unbounded_channel::<()>();
             cx.spawn(async move |cx| {
                 let mut connecting = false;
                 loop {
@@ -6074,6 +6308,7 @@ fn main() {
                                 connecting = true;
                                 let Some(backend) = backend.clone() else { continue };
                                 let tx = created_tx.clone();
+                                let workspace_changed_tx = workspace_changed_tx.clone();
                                 handle.spawn(async move {
                                     let result = async {
                                         let (_, host) = backend.host().ok_or("backend host unavailable")?;
@@ -6082,6 +6317,13 @@ fn main() {
                                         let client = remote::HostUnaryClient::new(ready.url, ready.authentication_cookie);
                                         let workspace_remote = remote::NativeWorkspaceRemote::new(client.clone());
                                         let workspaces = Arc::new(workspace_api::ClientWorkspaceModel::new(Arc::new(workspace_remote)));
+                                        let workspace_notify = workspace_changed_tx.clone();
+                                        // The subscription lasts as long as the runtime-owned model; the
+                                        // returned disposer is intentionally forgotten because the native
+                                        // shell never replaces this controller generation.
+                                        std::mem::forget(workspaces.subscribe(Arc::new(move || {
+                                            let _ = workspace_notify.send(());
+                                        })));
                                         let follow = remote::NativeWorkspaceFollowControl::start(client.clone(), workspaces.clone());
                                         let terminal_remote = Arc::new(remote::NativeTerminalRemote::new(client.clone()));
                                         let terminal_storage = terminal::FileKeyValueStorage::new(
@@ -6118,6 +6360,11 @@ fn main() {
                                     }.await;
                                     let _ = tx.send(result);
                                 });
+                            }
+                        }
+                        workspace_changed = workspace_changed_rx.recv() => {
+                            if workspace_changed.is_some() {
+                                let _ = runtime.update(cx, |_, cx| cx.notify());
                             }
                         }
                         created = created_rx.recv() => {

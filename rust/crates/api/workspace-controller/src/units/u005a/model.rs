@@ -1,6 +1,6 @@
 //! Client-side Workspace projection, mutation echoes, and stream/unary race resolution.
 
-use std::collections::HashSet;
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use dsh_prelude::async_trait;
@@ -83,7 +83,7 @@ struct MutableModel {
     committed_order: Vec<WorkspaceId>,
     archive_request_seq: u64,
     pin_request_seq: u64,
-    removed_ids: HashSet<WorkspaceId>,
+    removed_ids: VecDeque<WorkspaceId>,
     snapshot_dirty: bool,
 }
 
@@ -101,11 +101,16 @@ impl Default for MutableModel {
             committed_order: Vec::new(),
             archive_request_seq: 0,
             pin_request_seq: 0,
-            removed_ids: HashSet::new(),
+            removed_ids: VecDeque::new(),
             snapshot_dirty: true,
         }
     }
 }
+
+/// Maximum removal tombstones retained for stream/unary resurrection protection.
+/// The queue is FIFO: newer removals preserve race protection while ancient
+/// deletions cannot grow memory without bound.
+const REMOVED_WORKSPACE_TOMBSTONE_CAP: usize = 1_024;
 
 /// State operations emitted by a decoded Workspace follow generation.
 pub trait WorkspaceFollowSink {
@@ -492,7 +497,7 @@ impl ClientWorkspaceModel {
     fn upsert(&self, view: WorkspaceView) {
         let changed = {
             let mut state = self.lock();
-            if state.removed_ids.contains(&view.workspace_id) {
+            if state.removed_ids.iter().any(|id| id == &view.workspace_id) {
                 false
             } else {
                 let index = state
@@ -524,7 +529,12 @@ impl ClientWorkspaceModel {
     fn remove(&self, workspace_id: &str) {
         let changed = {
             let mut state = self.lock();
-            state.removed_ids.insert(workspace_id.to_owned());
+            if !state.removed_ids.iter().any(|id| id == workspace_id) {
+                state.removed_ids.push_back(workspace_id.to_owned());
+            }
+            while state.removed_ids.len() > REMOVED_WORKSPACE_TOMBSTONE_CAP {
+                state.removed_ids.pop_front();
+            }
             state.committed_order.retain(|id| id != workspace_id);
             let before = state.items.len();
             state.items.retain(|item| item.workspace_id != workspace_id);
@@ -543,7 +553,7 @@ impl ClientWorkspaceModel {
         let mut state = self.lock();
         state.items = views
             .iter()
-            .filter(|view| !state.removed_ids.contains(&view.workspace_id))
+            .filter(|view| !state.removed_ids.iter().any(|id| id == &view.workspace_id))
             .cloned()
             .collect();
         state.committed_order = views.into_iter().map(|view| view.workspace_id).collect();
