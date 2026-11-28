@@ -653,7 +653,6 @@ fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
                 clip_budget(fallback_summary, field_budget);
             }
         }
-        Row::Process { .. } | Row::TurnTail { .. } => {}
     }
 }
 

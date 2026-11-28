@@ -1178,6 +1178,10 @@ mod tests {
                 message_count: 1,
                 tool_call_count: 1,
                 subagent_count: 0,
+                turn_status: None,
+                end_reason: None,
+                start_time_ms: None,
+                end_time_ms: None,
             }),
         );
         let mut closed = turn_context(1, TurnStatus::Closed);
