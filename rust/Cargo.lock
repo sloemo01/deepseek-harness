@@ -3843,6 +3843,8 @@ name = "dsh-gpui"
 version = "0.0.0"
 dependencies = [
  "cocoa 0.26.0",
+ "dsh-client-ui-chat",
+ "dsh-client-ui-conversation",
  "dsh-host",
  "dsh-ui-prelude",
  "gpui",

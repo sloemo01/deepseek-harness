@@ -2,22 +2,25 @@
 
 mod launch;
 
+use dsh_client_ui_chat::units::u115a::transcript::{render_row, rows};
+use dsh_client_ui_conversation::units::u117a::assembler::{ConversationAssembler, Event};
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
+use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
-    self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
-    MouseButton, ScrollHandle, SharedString, Subscription, Window, actions, div, linear_color_stop,
-    linear_gradient, prelude::*, px, relative,
+    self, App, Application, Context, Entity, FocusHandle, Focusable, FontWeight, KeyBinding,
+    KeyDownEvent, MouseButton, ScrollHandle, SharedString, Subscription, Window, actions, div,
+    linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
 use dsh_ui_prelude::metrics::{composer as cm, conversation as conv, radius, sidebar as sb};
-use dsh_ui_prelude::theme::TextToken;
+use dsh_ui_prelude::serde_json::json;
 use dsh_ui_prelude::window::{
     leading_chrome_clearance, main_window_options, windows_caption_controls,
 };
 use dsh_ui_prelude::{
-    ActiveTheme, Appearance, DshAssets, Elevation, FishLogo, FocusRing, InputModality, Locale,
-    Localize, Platform, Theme, WindowDragRegion, icon,
+    ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
+    Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
 
 actions!(
@@ -33,20 +36,16 @@ actions!(
     ]
 );
 
-struct Message {
-    from_user: bool,
-    body: SharedString,
-}
-
 struct HarnessShell {
     sidebar_open: bool,
     sidebar_width: f32,
     last_viewport: f32,
-    composer_focus: FocusHandle,
+    composer: Entity<ComposerInput>,
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
-    draft: String,
-    messages: Vec<Message>,
+    conversation: ConversationAssembler,
+    next_event_seq: u64,
+    session_title: Option<SharedString>,
     transcript_scroll: ScrollHandle,
     sidebar_scroll: ScrollHandle,
     _subscriptions: Vec<Subscription>,
@@ -59,20 +58,37 @@ impl HarnessShell {
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
             cx.notify();
         });
-        let composer_focus = cx.focus_handle().tab_index(3).tab_stop(true);
+        let composer = cx.new(|cx| {
+            ComposerInput::new(
+                Draft::new(""),
+                cx.t(ns::CONVERSATION, "placeholder.hero"),
+                cx,
+            )
+        });
+        let composer_focus = composer.read(cx).focus_handle(cx);
         window.focus(&composer_focus);
+        let composer_events = cx.subscribe(&composer, |this, input, event, cx| {
+            if matches!(event, ComposerInputEvent::Submit { .. }) {
+                this.submit_composer(cx);
+                input.update(cx, |input, cx| {
+                    input.set_draft(Draft::new(""), cx);
+                    input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.default"), cx);
+                });
+            }
+        });
         Self {
             sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
-            composer_focus,
+            composer,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
-            draft: String::new(),
-            messages: Vec::new(),
+            conversation: ConversationAssembler::new(),
+            next_event_seq: 1,
+            session_title: None,
             transcript_scroll: ScrollHandle::new(),
             sidebar_scroll: ScrollHandle::new(),
-            _subscriptions: vec![appearance],
+            _subscriptions: vec![appearance, composer_events],
         }
     }
 
@@ -91,52 +107,52 @@ impl HarnessShell {
     }
 
     fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
-        self.messages.clear();
-        self.draft.clear();
-        window.focus(&self.composer_focus);
+        self.conversation = ConversationAssembler::new();
+        self.next_event_seq = 1;
+        self.session_title = None;
+        self.composer.update(cx, |input, cx| {
+            input.set_draft(Draft::new(""), cx);
+            input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
+        });
+        let focus = self.composer.read(cx).focus_handle(cx);
+        window.focus(&focus);
         cx.notify();
     }
 
-    fn send(&mut self, _: &SendMessage, _: &mut Window, cx: &mut Context<Self>) {
-        let body = self.draft.trim().to_string();
+    fn submit_composer(&mut self, cx: &mut Context<Self>) {
+        let body = self.composer.read(cx).draft().text().trim().to_owned();
         if body.is_empty() {
             return;
         }
-        self.messages.push(Message {
-            from_user: true,
-            body: body.into(),
+        let seq = self.next_event_seq;
+        self.next_event_seq += 1;
+        let time = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_millis() as i64)
+            .unwrap_or(0);
+        self.conversation.apply(&Event {
+            kind: "user/message".into(),
+            seq,
+            time,
+            data: json!({
+                "id": format!("local-{seq}"),
+                "content": [{ "type": "text", "text": body.clone() }],
+                "source": { "kind": "user" }
+            }),
         });
-        self.draft.clear();
+        if self.session_title.is_none() {
+            self.session_title = Some(body.into());
+        }
         self.transcript_scroll.scroll_to_bottom();
         cx.notify();
     }
 
-    fn composer_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let ks = &event.keystroke;
-        if ks.modifiers.platform || ks.modifiers.control {
-            return;
-        }
-        match ks.key.as_str() {
-            "enter" if ks.modifiers.shift => self.draft.push('\n'),
-            "enter" => return self.send(&SendMessage, window, cx),
-            "backspace" => {
-                self.draft.pop();
-            }
-            "tab" | "escape" => return,
-            _ => match &ks.key_char {
-                Some(ch) => self.draft.push_str(ch),
-                None => return,
-            },
-        }
-        cx.stop_propagation();
-        cx.notify();
-    }
-
-    fn text(token: TextToken) -> gpui::Div {
-        div()
-            .text_size(px(token.size))
-            .line_height(px(token.line_height))
-            .font_weight(token.weight)
+    fn send(&mut self, _: &SendMessage, _: &mut Window, cx: &mut Context<Self>) {
+        self.submit_composer(cx);
+        self.composer.update(cx, |input, cx| {
+            input.set_draft(Draft::new(""), cx);
+            input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.default"), cx);
+        });
     }
 
     fn sidebar_toggle(&self, wide: bool, cx: &mut Context<Self>) -> impl IntoElement {
@@ -391,7 +407,7 @@ impl HarnessShell {
         &self,
         hero: bool,
         column: f32,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let theme = cx.theme();
@@ -399,41 +415,7 @@ impl HarnessShell {
         let token = theme.typography.composer();
         let family = theme.typography.text_family.clone();
         let shadow = theme.elevation_soft(p.alias_border_l2);
-        let focused = self.composer_focus.is_focused(window);
-        let placeholder = cx.t(
-            ns::CONVERSATION,
-            if hero {
-                "placeholder.hero"
-            } else {
-                "placeholder.default"
-            },
-        );
-        let empty = self.draft.is_empty();
-        let caret = || {
-            div()
-                .flex_none()
-                .w(px(1.5))
-                .h(px(token.size + 4.0))
-                .bg(p.alias_state_business_primary)
-        };
-        let lines: Vec<_> = self
-            .draft
-            .split('\n')
-            .map(|l| SharedString::from(l.to_string()))
-            .collect();
-        let last = lines.len().saturating_sub(1);
-        let text = div()
-            .flex()
-            .flex_col()
-            .text_color(p.alias_label_primary)
-            .children(lines.into_iter().enumerate().map(|(i, line)| {
-                div()
-                    .flex()
-                    .items_center()
-                    .min_h(px(token.line_height))
-                    .child(line)
-                    .when(focused && i == last, |row| row.child(caret()))
-            }));
+        let empty = self.composer.read(cx).draft().text().is_empty();
         let input = div()
             .relative()
             .min_h(px(if hero {
@@ -447,17 +429,8 @@ impl HarnessShell {
             .pr(px(cm::INPUT_PADDING.1))
             .pl(px(cm::INPUT_PADDING.3))
             .font_family(family)
-            .child(text)
-            .when(empty, |el| {
-                el.child(
-                    truncated(placeholder)
-                        .absolute()
-                        .top(px(cm::INPUT_PADDING.0))
-                        .left(px(cm::INPUT_PADDING.3 + if focused { 2.0 } else { 0.0 }))
-                        .right(px(cm::INPUT_PADDING.1))
-                        .text_color(p.alias_label_caption),
-                )
-            });
+            .text_color(p.alias_label_primary)
+            .child(self.composer.clone());
         let round = |id: &'static str, glyph: &'static str, bg, fg| {
             div()
                 .id(id)
@@ -492,12 +465,11 @@ impl HarnessShell {
             .shadow(shadow)
             .text_size(px(token.size))
             .line_height(px(token.line_height))
-            .track_focus(&self.composer_focus)
-            .on_key_down(cx.listener(Self::composer_key))
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|this, _, window, cx| {
-                    window.focus(&this.composer_focus);
+                cx.listener(move |this, _, window, cx| {
+                    let focus = this.composer.read(cx).focus_handle(cx);
+                    window.focus(&focus);
                     cx.notify();
                 }),
             )
@@ -532,16 +504,20 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
-        let blank = self.messages.is_empty();
+        let snapshot = self.conversation.snapshot();
+        let blank = snapshot.nodes.is_empty() && snapshot.streaming.is_none();
+        let chat_language = cx
+            .try_global::<Catalog>()
+            .map_or(Locale::En, |catalog| catalog.locale())
+            .code();
         let clearance = if self.sidebar_open {
             0.0
         } else {
             leading_chrome_clearance(platform, window.is_fullscreen())
         };
         let title: SharedString = self
-            .messages
-            .first()
-            .map(|m| m.body.clone())
+            .session_title
+            .clone()
             .unwrap_or_else(|| cx.t(ns::SIDEBAR, "session.new.label"));
         let header = div()
             .flex()
@@ -633,7 +609,6 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let base = typography.markdown_base();
             let transcript = div()
                 .flex()
                 .flex_col()
@@ -641,22 +616,13 @@ impl HarnessShell {
                 .w_full()
                 .py(px(16.0))
                 .gap(px(16.0))
-                .children(self.messages.iter().map(|m| {
-                    let row = div().flex().w(px(width)).max_w(relative(1.0));
-                    let text = Self::text(base)
-                        .text_color(p.alias_label_primary)
-                        .child(m.body.clone());
-                    if m.from_user {
-                        row.justify_end().child(
-                            text.max_w(relative(0.8))
-                                .px(px(12.0))
-                                .py(px(8.0))
-                                .rounded(px(radius::MD))
-                                .bg(p.specific_bubble),
-                        )
-                    } else {
-                        row.child(text)
-                    }
+                .children(rows(&snapshot, chat_language).iter().map(|row| {
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w(px(width))
+                        .max_w(relative(1.0))
+                        .child(render_row(row, cx))
                 }));
             div()
                 .flex()
