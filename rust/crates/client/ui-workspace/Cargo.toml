@@ -7,4 +7,5 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-client-ui-core = { path = "../ui-core" }
 dsh-ui-prelude = { path = "../../ui-prelude" }

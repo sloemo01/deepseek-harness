@@ -8,9 +8,9 @@
 
 pub mod format;
 pub mod locale;
-mod locale_data;
 pub mod markdown_view;
 pub mod model;
+pub mod process;
 pub mod projection;
 pub mod scroll;
 pub mod settings;
@@ -21,6 +21,7 @@ pub use format::*;
 pub use locale::*;
 pub use markdown_view::*;
 pub use model::*;
+pub use process::*;
 pub use projection::*;
 pub use scroll::*;
 pub use settings::*;
