@@ -2724,8 +2724,11 @@ name = "dsh-connector-cli-account"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-subprocess-subprocess",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
+ "url",
 ]
 
 [[package]]
