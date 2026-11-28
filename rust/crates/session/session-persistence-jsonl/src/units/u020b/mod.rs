@@ -2531,18 +2531,12 @@ impl JsonlSessionPersistence {
         // validation are catalog-owned behavior.
         let result = session_format_catalog().read_header(&value);
         let result_stored_version = match &result {
-            SessionFormatHeaderReadResult::Current {
-                stored_version, ..
+            SessionFormatHeaderReadResult::Current { stored_version, .. }
+            | SessionFormatHeaderReadResult::MigrationRequired { stored_version, .. }
+            | SessionFormatHeaderReadResult::Unsupported { stored_version, .. } => {
+                Some(*stored_version)
             }
-            | SessionFormatHeaderReadResult::MigrationRequired {
-                stored_version, ..
-            }
-            | SessionFormatHeaderReadResult::Unsupported {
-                stored_version, ..
-            } => Some(*stored_version),
-            SessionFormatHeaderReadResult::Malformed {
-                stored_version, ..
-            } => *stored_version,
+            SessionFormatHeaderReadResult::Malformed { stored_version, .. } => *stored_version,
         };
         if result_stored_version != Some(selected.source_version) {
             return Err(corruption(format!(
@@ -2557,15 +2551,19 @@ impl JsonlSessionPersistence {
             SessionFormatHeaderReadResult::Current { header, .. } => {
                 (current_header(&header)?, SessionFormatStatus::Current)
             }
-            SessionFormatHeaderReadResult::MigrationRequired { header, .. } => {
-                (current_header(&header)?, SessionFormatStatus::MigrationRequired)
-            }
+            SessionFormatHeaderReadResult::MigrationRequired { header, .. } => (
+                current_header(&header)?,
+                SessionFormatStatus::MigrationRequired,
+            ),
             SessionFormatHeaderReadResult::Unsupported {
                 stored_version,
                 reason,
                 ..
             } => {
-                let physical_id = value.get("id").and_then(Value::as_str).unwrap_or("<unknown>");
+                let physical_id = value
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("<unknown>");
                 let reason = if stored_version > u64::from(SESSION_FORMAT_VERSION) {
                     session_format_version_refusal(physical_id, stored_version)
                 } else {
@@ -3270,12 +3268,12 @@ mod tests {
         header.insert("createdAt".into(), json!(100));
         header.insert("isSeeded".into(), json!(false));
         header.insert("delegationDepth".into(), json!(0));
-        let encoded = codec
-            .encode_header(&header, 0)
-            .expect("encode v3 header");
-        let header_line = format!("{}\n", serde_json::to_string(&Value::Object(encoded)).unwrap());
-        let path = dir
-            .join(generation_log_filename(3, compression).expect("v3 filename"));
+        let encoded = codec.encode_header(&header, 0).expect("encode v3 header");
+        let header_line = format!(
+            "{}\n",
+            serde_json::to_string(&Value::Object(encoded)).unwrap()
+        );
+        let path = dir.join(generation_log_filename(3, compression).expect("v3 filename"));
         let bytes = if compression == JsonlCompression::Zstd {
             crate::units::u020c::zstd::compress_zstd_frame_sync(header_line.as_bytes())
                 .expect("compress header frame")
@@ -3344,6 +3342,54 @@ mod tests {
             let snapshot = service.stat(&id).await.unwrap().expect("stat");
             assert_eq!(snapshot.format_status, Some(SessionFormatStatus::Current));
         }
+    }
+
+    #[tokio::test]
+    async fn historical_v3_events_pass_through_the_migration_chain() {
+        use dsh_session_session_format::units::u034a::SessionFormatCurrentEncoder;
+        use dsh_session_session_format_v2_to_v3::units::u027a::catalog::ReleasedV3SessionFormatCodec;
+        let compression = JsonlCompression::None;
+        let root = tempdir("migrate-v3-events");
+        let service = JsonlSessionPersistence::open_root(&root, compression).unwrap();
+        let id = SessionId::from("historical-events");
+        let dir = session_dir(&root, None, &id).expect("session dir");
+        std::fs::create_dir_all(&dir).expect("create session dir");
+        let codec = ReleasedV3SessionFormatCodec;
+        let mut header = serde_json::Map::new();
+        header.insert("version".into(), json!(3));
+        header.insert("id".into(), json!(id.as_str()));
+        header.insert("createdAt".into(), json!(100));
+        header.insert("isSeeded".into(), json!(false));
+        header.insert("delegationDepth".into(), json!(0));
+        let encoded_header = codec.encode_header(&header, 0).expect("encode v3 header");
+        let mut bytes = format!(
+            "{}\n",
+            serde_json::to_string(&Value::Object(encoded_header)).unwrap()
+        );
+        let events = [
+            json!({"type":"turn/start","seq":0,"time":100,"data":{"turn":1}}),
+            json!({"type":"step/start","seq":1,"time":101,"data":{"turn":1,"step":1}}),
+            json!({"type":"step/end","seq":2,"time":102,"data":{"turn":1,"step":1}}),
+            json!({"type":"turn/end","seq":3,"time":103,"data":{"turn":1}}),
+        ];
+        for event in events {
+            let encoded = codec
+                .encode_event(event.as_object().expect("object event"))
+                .expect("encode v3 event");
+            bytes.push_str(&format!(
+                "{}\n",
+                serde_json::to_string(&Value::Object(encoded)).unwrap()
+            ));
+        }
+        let path = dir.join(generation_log_filename(3, compression).expect("v3 filename"));
+        std::fs::write(&path, bytes).expect("write v3 generation");
+
+        let writer = service.open(&id, SessionAccess::Write).await.unwrap();
+        let read = writer.read(0, None).await.unwrap();
+        assert_eq!(read.events.len(), 4, "all source events survive migration");
+        assert_eq!(read.events[0].kind, "turn/start");
+        assert_eq!(read.events[3].kind, "turn/end");
+        writer.close().await.unwrap();
     }
 
     #[tokio::test]
