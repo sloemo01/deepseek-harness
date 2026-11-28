@@ -557,20 +557,17 @@ impl Serialize for ToolCallBlock {
     {
         let value = match self {
             Self::Preparing(call) => merge_object(
-                serde_json::to_value(call)
-                    .map_err(serde::ser::Error::custom)?,
+                serde_json::to_value(call).map_err(serde::ser::Error::custom)?,
                 "phase",
                 "preparing",
             ),
             Self::Start(call) => merge_object(
-                serde_json::to_value(call)
-                    .map_err(serde::ser::Error::custom)?,
+                serde_json::to_value(call).map_err(serde::ser::Error::custom)?,
                 "phase",
                 "start",
             ),
             Self::Result(result) => merge_object(
-                serde_json::to_value(result)
-                    .map_err(serde::ser::Error::custom)?,
+                serde_json::to_value(result).map_err(serde::ser::Error::custom)?,
                 "kind",
                 "tool-result",
             ),
@@ -1008,6 +1005,27 @@ pub enum ProcessActivity {
     Context,
 }
 
+impl ProcessActivity {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::ReadImage => "readImage",
+            Self::Search => "search",
+            Self::Write => "write",
+            Self::Edit => "edit",
+            Self::Commands => "commands",
+            Self::Code => "code",
+            Self::WebSearch => "webSearch",
+            Self::WebFetch => "webFetch",
+            Self::Subagents => "subagents",
+            Self::Plan => "plan",
+            Self::Questions => "questions",
+            Self::Tools => "tools",
+            Self::Context => "context",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProcessActivityCount {
@@ -1135,8 +1153,7 @@ mod serde_tests {
 
     #[test]
     fn content_blocks_round_trip_type_tags_and_unknown_payloads() {
-        let text: ContentBlock =
-            serde_json::from_str(r#"{"type":"text","text":"hello"}"#).unwrap();
+        let text: ContentBlock = serde_json::from_str(r#"{"type":"text","text":"hello"}"#).unwrap();
         assert_eq!(text.as_text(), Some("hello"));
         let unknown: ContentBlock =
             serde_json::from_str(r#"{"type":"future","payload":1}"#).unwrap();
@@ -1183,8 +1200,7 @@ mod tool_serde_tests {
             meta: None,
             sub_calls: vec![],
         };
-        let encoded =
-            serde_json::to_value(ToolCallBlock::Result(result.clone())).unwrap();
+        let encoded = serde_json::to_value(ToolCallBlock::Result(result.clone())).unwrap();
         assert_eq!(
             encoded.get("kind").and_then(Value::as_str),
             Some("tool-result")

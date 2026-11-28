@@ -8,44 +8,10 @@ use serde_json::Value;
 
 use crate::chat::l10n::t;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum ProcessActivity {
-    Read,
-    ReadImage,
-    Search,
-    Write,
-    Edit,
-    Commands,
-    Code,
-    WebSearch,
-    WebFetch,
-    Subagents,
-    Plan,
-    Questions,
-    Tools,
-    Context,
-}
+use crate::chat::model::{ProcessActivity, ProcessActivityCount};
 
-impl ProcessActivity {
-    pub fn key(self) -> &'static str {
-        match self {
-            Self::Read => "read",
-            Self::ReadImage => "readImage",
-            Self::Search => "search",
-            Self::Write => "write",
-            Self::Edit => "edit",
-            Self::Commands => "commands",
-            Self::Code => "code",
-            Self::WebSearch => "webSearch",
-            Self::WebFetch => "webFetch",
-            Self::Subagents => "subagents",
-            Self::Plan => "plan",
-            Self::Questions => "questions",
-            Self::Tools => "tools",
-            Self::Context => "context",
-        }
-    }
-}
+/// Category ranking and current live task detail for process rows.
+pub type ProcessActivitySummary = crate::chat::model::ProcessActivitySummary;
 
 /// Activity kind for a tool name.
 pub fn activity(name: &str) -> ProcessActivity {
@@ -130,9 +96,7 @@ fn detail_value(key: &str, value: &Value) -> String {
 
 /// First non-empty detail from the (possibly partial) arguments, in key priority order.
 pub fn live_tool_detail(call: &ToolCallBlock) -> String {
-    let Some(args) =
-        crate::conversation::records::partial_json_object(&call.args_raw)
-    else {
+    let Some(args) = crate::conversation::records::partial_json_object(&call.args_raw) else {
         return String::new();
     };
     LIVE_TOOL_DETAIL_KEYS
@@ -142,21 +106,13 @@ pub fn live_tool_detail(call: &ToolCallBlock) -> String {
         .unwrap_or_default()
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ProcessActivitySummary {
-    pub counts: Vec<(ProcessActivity, usize)>,
-    pub running: Option<ProcessActivity>,
-    pub running_detail: String,
-    pub preparing: bool,
-}
-
 /// Summarize calls (and nested PTC calls) of one process group.
 pub fn summarize(calls: &[&ToolCallBlock], context_items: usize) -> ProcessActivitySummary {
     let mut summary = ProcessActivitySummary::default();
-    fn bump(counts: &mut Vec<(ProcessActivity, usize)>, kind: ProcessActivity) {
-        match counts.iter_mut().find(|(k, _)| *k == kind) {
-            Some((_, c)) => *c += 1,
-            None => counts.push((kind, 1)),
+    fn bump(counts: &mut Vec<ProcessActivityCount>, kind: ProcessActivity) {
+        match counts.iter_mut().find(|entry| entry.kind == kind) {
+            Some(entry) => entry.count += 1,
+            None => counts.push(ProcessActivityCount { kind, count: 1 }),
         }
     }
     fn walk(c: &ToolCallBlock, s: &mut ProcessActivitySummary) {
@@ -174,7 +130,7 @@ pub fn summarize(calls: &[&ToolCallBlock], context_items: usize) -> ProcessActiv
         bump(&mut summary.counts, ProcessActivity::Context);
     }
     // Stable sort keeps first-seen order among equal counts.
-    summary.counts.sort_by(|a, b| b.1.cmp(&a.1));
+    summary.counts.sort_by(|a, b| b.count.cmp(&a.count));
     summary
 }
 
@@ -184,7 +140,13 @@ pub fn process_title(summary: &ProcessActivitySummary, lang: &str) -> String {
         .counts
         .iter()
         .take(3)
-        .map(|(k, _)| t(lang, &format!("message.stepProcess.done.{}", k.key()), &[]))
+        .map(|entry| {
+            t(
+                lang,
+                &format!("message.stepProcess.done.{}", entry.kind.key()),
+                &[],
+            )
+        })
         .collect();
     let Some(first) = labels.first() else {
         return t(lang, "message.stepProcess.done.thinking", &[]);
@@ -263,7 +225,8 @@ mod tests {
     fn titles_follow_typescript_joining_rules() {
         let (a, b, c) = (call("read", true), call("read", true), call("bash", true));
         let s = summarize(&[&a, &b, &c], 0);
-        assert_eq!(s.counts[0], (ProcessActivity::Read, 2));
+        assert_eq!(s.counts[0].kind, ProcessActivity::Read);
+        assert_eq!(s.counts[0].count, 2);
         assert_eq!(process_title(&s, "zh"), "已读取文件并执行了命令");
         assert_eq!(
             process_title(&ProcessActivitySummary::default(), "zh"),

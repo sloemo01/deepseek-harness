@@ -1,11 +1,11 @@
 //! Per-window sidebar and right panel layout preferences.
 
-use crate::theme::Platform;
 use crate::layout::{
     Columns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE,
     SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT, SIDEBAR_MAX, SIDEBAR_MIN,
     clamp_width, compute_columns,
 };
+use crate::theme::Platform;
 
 const DRAWER_CLEARANCE: f32 = 48.0;
 

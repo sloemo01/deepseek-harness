@@ -108,10 +108,7 @@ fn as_record(value: &Value) -> Option<&serde_json::Map<String, Value>> {
     value.as_object()
 }
 
-fn read_string<'a>(
-    record: &'a serde_json::Map<String, Value>,
-    key: &str,
-) -> Option<&'a str> {
+fn read_string<'a>(record: &'a serde_json::Map<String, Value>, key: &str) -> Option<&'a str> {
     record
         .get(key)
         .and_then(Value::as_str)
@@ -589,35 +586,7 @@ fn live_tool_detail(call: &ToolCallBlock) -> String {
 
 /// Tool category of one live or settled call.
 pub fn process_activity_kind(name: &str) -> ProcessActivity {
-    if name == "read" {
-        ProcessActivity::Read
-    } else if name == "read_image" {
-        ProcessActivity::ReadImage
-    } else if name == "grep" || name == "glob" || name.ends_with("_inspect") {
-        ProcessActivity::Search
-    } else if name == "write" {
-        ProcessActivity::Write
-    } else if name == "edit" || name == "apply_patch" {
-        ProcessActivity::Edit
-    } else if ["bash", "pwsh", "exec_command", "write_stdin"].contains(&name)
-        || name.starts_with("terminal_")
-    {
-        ProcessActivity::Commands
-    } else if name == "run_code" || name == "cua_run_code" {
-        ProcessActivity::Code
-    } else if name == "web_search" {
-        ProcessActivity::WebSearch
-    } else if name == "web_fetch" {
-        ProcessActivity::WebFetch
-    } else if crate::chat::model::is_subagent_delegation_tool(name) {
-        ProcessActivity::Subagents
-    } else if ["todo_write", "create_goal", "update_goal", "get_goal"].contains(&name) {
-        ProcessActivity::Plan
-    } else if name == "ask_user_question" || name == "request_user_input" {
-        ProcessActivity::Questions
-    } else {
-        ProcessActivity::Tools
-    }
+    crate::chat::process::activity(name)
 }
 
 fn live_reasoning_detail(nodes: &[&ChatNode]) -> String {
@@ -987,10 +956,7 @@ impl ChatProjection {
             });
             let has_non_reply_process = nodes.iter().any(|node| match &node.data {
                 ChatNodeData::AssistantStep(data) => data.blocks.iter().any(|block| {
-                    matches!(
-                        block,
-                        crate::chat::model::AssistantBlock::Reasoning { .. }
-                    )
+                    matches!(block, crate::chat::model::AssistantBlock::Reasoning { .. })
                 }),
                 _ => !is_at_or_outside(node.group_tree, ChatGroupTree::Turn),
             });

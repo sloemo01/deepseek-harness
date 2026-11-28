@@ -2,8 +2,8 @@
 
 use gpui::{App, Global, SharedString};
 
-pub use dsh_client_ui_core::locale::{Locale, PresentationCopy, ns};
 use dsh_client_ui_core::locale::MessageCatalog;
+pub use dsh_client_ui_core::locale::{Locale, PresentationCopy, ns};
 
 /// Global message catalog; lookups fall back to English, then the zh key-set source.
 pub struct Catalog {

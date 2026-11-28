@@ -8,7 +8,9 @@ use crate::generated::tokens;
 pub use crate::generated::tokens::Palette;
 pub use dsh_client_ui_core::theme::tokens::TOKEN_NAMES;
 
-pub use dsh_client_ui_core::theme::{Appearance, Elevation, Platform, ThemePreference, TypographyScale};
+pub use dsh_client_ui_core::theme::{
+    Appearance, Elevation, Platform, ThemePreference, TypographyScale,
+};
 
 /// Convert a GPUI window appearance to the neutral appearance identity.
 pub fn appearance_from_window(appearance: WindowAppearance) -> Appearance {

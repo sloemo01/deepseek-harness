@@ -7,18 +7,29 @@ pub const STATIC_ASSET_BREACH_ATLAS: &str = "assets/ui-brand-official/breach-atl
 pub const STATIC_ASSET_RUNNING_WHALE_2X: &str = "assets/ui-chat/running-whale@2x.png";
 pub const STATIC_ASSET_ONBOARDING_BACK: &str = "assets/ui-settings-account/onboarding-back.svg";
 pub const STATIC_ASSET_ONBOARDING_CODE: &str = "assets/ui-settings-account/onboarding-code.svg";
-pub const STATIC_ASSET_ONBOARDING_COMPACT: &str = "assets/ui-settings-account/onboarding-compact.svg";
-pub const STATIC_ASSET_ONBOARDING_DETAILED: &str = "assets/ui-settings-account/onboarding-detailed.svg";
+pub const STATIC_ASSET_ONBOARDING_COMPACT: &str =
+    "assets/ui-settings-account/onboarding-compact.svg";
+pub const STATIC_ASSET_ONBOARDING_DETAILED: &str =
+    "assets/ui-settings-account/onboarding-detailed.svg";
 pub const STATIC_ASSET_ONBOARDING_OFFICE: &str = "assets/ui-settings-account/onboarding-office.svg";
-pub const STATIC_ASSET_ONBOARDING_RECHARGE: &str = "assets/ui-settings-account/onboarding-recharge.webp";
-pub const STATIC_ASSET_ONBOARDING_RECHARGE_DARK: &str = "assets/ui-settings-account/onboarding-recharge-dark.webp";
-pub const STATIC_ASSET_ONBOARDING_RECHARGE_ZH: &str = "assets/ui-settings-account/onboarding-recharge-zh.webp";
-pub const STATIC_ASSET_ONBOARDING_RECHARGE_ZH_DARK: &str = "assets/ui-settings-account/onboarding-recharge-zh-dark.webp";
-pub const STATIC_ASSET_ONBOARDING_STANDARD: &str = "assets/ui-settings-account/onboarding-standard.svg";
-pub const STATIC_ASSET_ONBOARDING_WELCOME: &str = "assets/ui-settings-account/onboarding-welcome.webp";
-pub const STATIC_ASSET_ONBOARDING_WELCOME_DARK: &str = "assets/ui-settings-account/onboarding-welcome-dark.webp";
-pub const STATIC_ASSET_ONBOARDING_WELCOME_ZH: &str = "assets/ui-settings-account/onboarding-welcome-zh.webp";
-pub const STATIC_ASSET_ONBOARDING_WELCOME_ZH_DARK: &str = "assets/ui-settings-account/onboarding-welcome-zh-dark.webp";
+pub const STATIC_ASSET_ONBOARDING_RECHARGE: &str =
+    "assets/ui-settings-account/onboarding-recharge.webp";
+pub const STATIC_ASSET_ONBOARDING_RECHARGE_DARK: &str =
+    "assets/ui-settings-account/onboarding-recharge-dark.webp";
+pub const STATIC_ASSET_ONBOARDING_RECHARGE_ZH: &str =
+    "assets/ui-settings-account/onboarding-recharge-zh.webp";
+pub const STATIC_ASSET_ONBOARDING_RECHARGE_ZH_DARK: &str =
+    "assets/ui-settings-account/onboarding-recharge-zh-dark.webp";
+pub const STATIC_ASSET_ONBOARDING_STANDARD: &str =
+    "assets/ui-settings-account/onboarding-standard.svg";
+pub const STATIC_ASSET_ONBOARDING_WELCOME: &str =
+    "assets/ui-settings-account/onboarding-welcome.webp";
+pub const STATIC_ASSET_ONBOARDING_WELCOME_DARK: &str =
+    "assets/ui-settings-account/onboarding-welcome-dark.webp";
+pub const STATIC_ASSET_ONBOARDING_WELCOME_ZH: &str =
+    "assets/ui-settings-account/onboarding-welcome-zh.webp";
+pub const STATIC_ASSET_ONBOARDING_WELCOME_ZH_DARK: &str =
+    "assets/ui-settings-account/onboarding-welcome-zh-dark.webp";
 
 /// Brand font asset keys in canonical order.
 pub const BRAND_FONT_PATHS: &[&str] = &[

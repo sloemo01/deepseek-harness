@@ -1,7 +1,7 @@
 //! Pure display formatting shared by Chat rows, statistics, and navigation.
 
-use chrono::{Datelike, Local, TimeZone, Timelike};
 use crate::locale::Locale;
+use chrono::{Datelike, Local, TimeZone, Timelike};
 
 use crate::chat::locale::{common_t, t_with};
 
@@ -40,10 +40,7 @@ pub fn format_exact_tokens(value: u64, locale: Locale) -> String {
         end = start;
     }
     groups.reverse();
-    groups.join(&crate::chat::locale::t(
-        locale,
-        "number.groupSeparator",
-    ))
+    groups.join(&crate::chat::locale::t(locale, "number.groupSeparator"))
 }
 
 /// Round a cache-read ratio to exact percentage units, with positive ties rounded up.
@@ -279,10 +276,7 @@ pub fn format_message_clock(time_ms: i64, now_ms: i64, locale: Locale) -> String
 }
 
 /// Extract Markdown text only from a valid compaction/summary event payload.
-pub fn compaction_summary_text(
-    event_type: &str,
-    data: &serde_json::Value,
-) -> Option<String> {
+pub fn compaction_summary_text(event_type: &str, data: &serde_json::Value) -> Option<String> {
     if event_type != "compaction/summary" {
         return None;
     }

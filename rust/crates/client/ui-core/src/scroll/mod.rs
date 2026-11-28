@@ -569,7 +569,6 @@ mod tests {
     }
 }
 
-
 /// Scalar bottom-follow/anchor-restoration policy shared by toolkit scroll adapters.
 ///
 /// Unlike [`ScrollFollow`], which owns animated transcript navigation commands,

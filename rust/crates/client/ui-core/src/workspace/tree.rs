@@ -43,15 +43,7 @@ pub struct SessionNode {
 }
 
 #[derive(
-    Clone,
-    Copy,
-    Debug,
-    Default,
-    Eq,
-    PartialEq,
-    Hash,
-    serde::Deserialize,
-    serde::Serialize,
+    Clone, Copy, Debug, Default, Eq, PartialEq, Hash, serde::Deserialize, serde::Serialize,
 )]
 #[serde(crate = "serde", rename_all = "lowercase")]
 pub enum SessionOrderBy {
@@ -101,15 +93,7 @@ pub struct TreeView {
 }
 
 #[derive(
-    Clone,
-    Copy,
-    Debug,
-    Default,
-    Eq,
-    PartialEq,
-    Hash,
-    serde::Deserialize,
-    serde::Serialize,
+    Clone, Copy, Debug, Default, Eq, PartialEq, Hash, serde::Deserialize, serde::Serialize,
 )]
 #[serde(crate = "serde", rename_all = "lowercase")]
 pub enum ArchivedFilter {

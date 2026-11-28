@@ -250,7 +250,6 @@ pub const TOKEN_NAMES: &[&str] = &[
     "dsw-static-violet-600",
 ];
 
-
 /// Validate a token identity without consulting a rendering adapter.
 pub fn theme_token_name(name: &str) -> Option<ThemeTokenName> {
     let normalized = name.strip_prefix("--").unwrap_or(name);
@@ -258,7 +257,12 @@ pub fn theme_token_name(name: &str) -> Option<ThemeTokenName> {
         .iter()
         .find(|candidate| **candidate == normalized)
         .map(|candidate| ThemeTokenName(candidate))
-        .or_else(|| TOKEN_NAMES.iter().find(|candidate| **candidate == name).map(|candidate| ThemeTokenName(candidate)))
+        .or_else(|| {
+            TOKEN_NAMES
+                .iter()
+                .find(|candidate| **candidate == name)
+                .map(|candidate| ThemeTokenName(candidate))
+        })
 }
 
 #[cfg(test)]
