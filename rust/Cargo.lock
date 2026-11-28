@@ -3136,7 +3136,10 @@ dependencies = [
 name = "dsh-fs-fs-local"
 version = "0.0.0"
 dependencies = [
+ "dsh-fs-fs",
  "dsh-prelude",
+ "rustix 1.1.6",
+ "tempfile",
 ]
 
 [[package]]
@@ -3843,6 +3846,10 @@ name = "dsh-shell-bash-local"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-shell-shell",
+ "dsh-subprocess-subprocess",
+ "dsh-subprocess-subprocess-local",
+ "tokio",
 ]
 
 [[package]]
@@ -3871,6 +3878,7 @@ name = "dsh-shell-shell"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-subprocess-subprocess",
 ]
 
 [[package]]
@@ -4095,6 +4103,7 @@ name = "dsh-subprocess-subprocess"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]
@@ -4102,6 +4111,9 @@ name = "dsh-subprocess-subprocess-local"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-subprocess-subprocess",
+ "rustix 1.1.6",
+ "tokio",
 ]
 
 [[package]]
@@ -4137,6 +4149,7 @@ name = "dsh-terminal-terminal"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-subprocess-subprocess",
 ]
 
 [[package]]

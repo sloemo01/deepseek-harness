@@ -7,3 +7,9 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-shell-shell = { path = "../shell" }
+dsh-subprocess-subprocess-local = { path = "../../subprocess/subprocess-local" }
+
+[dev-dependencies]
+dsh-subprocess-subprocess = { path = "../../subprocess/subprocess" }
+tokio = { workspace = true }
