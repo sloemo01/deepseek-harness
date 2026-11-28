@@ -1,0 +1,126 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "apps/plugin-market-generator/src/bin.ts",
+      "lines": 5,
+      "bytes": 184
+    },
+    {
+      "path": "apps/plugin-market-generator/src/cli.ts",
+      "lines": 117,
+      "bytes": 5828
+    },
+    {
+      "path": "apps/plugin-market-generator/src/fetchers.ts",
+      "lines": 265,
+      "bytes": 13302
+    },
+    {
+      "path": "apps/plugin-market-generator/src/files.ts",
+      "lines": 130,
+      "bytes": 5013
+    },
+    {
+      "path": "apps/plugin-market-generator/src/generate.ts",
+      "lines": 378,
+      "bytes": 19954
+    },
+    {
+      "path": "apps/plugin-market-generator/src/metadata.ts",
+      "lines": 235,
+      "bytes": 12828
+    },
+    {
+      "path": "apps/plugin-market-generator/src/metrics.ts",
+      "lines": 75,
+      "bytes": 4057
+    },
+    {
+      "path": "apps/plugin-market-generator/src/packages.ts",
+      "lines": 208,
+      "bytes": 10299
+    },
+    {
+      "path": "apps/plugin-market-generator/src/sources.ts",
+      "lines": 49,
+      "bytes": 2230
+    }
+  ],
+  "interfaces": [
+    "Options",
+    "FetchLimits",
+    "Packument",
+    "RemoteRefs",
+    "GitObjects",
+    "FileEntry",
+    "GeneratedVersion",
+    "GeneratedEntry",
+    "GenerateOptions",
+    "GenerateResult",
+    "Release",
+    "ReleaseTag",
+    "Display",
+    "DisplayOptions",
+    "IconFile",
+    "Manifest"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "GitTransports",
+    "Fields",
+    "Source"
+  ],
+  "functions": [
+    "integer",
+    "program",
+    "run",
+    "main",
+    "cacheKey",
+    "npmPackument",
+    "matchesIntegrity",
+    "unpack",
+    "npmTarball",
+    "gitEnv",
+    "git",
+    "gitRefs",
+    "withGitObjects",
+    "writeIfChanged",
+    "readJsonFile",
+    "invalid",
+    "entryOf",
+    "releaseOf",
+    "readDisplay",
+    "readNpm",
+    "releaseTag",
+    "readGit",
+    "headPackages",
+    "mapLimited",
+    "generate",
+    "text",
+    "resource",
+    "localeFields",
+    "dictionaries",
+    "localized",
+    "repositoryUrl",
+    "readRepository",
+    "readIcon",
+    "readDisplayMetadata",
+    "metricReader",
+    "isObject",
+    "readManifest",
+    "isBundle",
+    "isPrivate",
+    "dshRange",
+    "strings",
+    "workspaceGlobs",
+    "directories",
+    "segmentMatches",
+    "expandGlob",
+    "scan",
+    "findBundlePackages",
+    "check",
+    "parseSources"
+  ],
+  "jsxRoots": 0
+}
