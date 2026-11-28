@@ -3307,6 +3307,8 @@ name = "dsh-goal-tool-goal"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
