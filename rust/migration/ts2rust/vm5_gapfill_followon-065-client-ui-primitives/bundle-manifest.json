@@ -1,0 +1,33 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-065-client-ui-primitives",
+  "file_count": 19,
+  "files": [
+    "packages/client/ui-primitives/src/BrandWordmark.tsx",
+    "packages/client/ui-primitives/src/CodeToolbar.tsx",
+    "packages/client/ui-primitives/src/CommandText.tsx",
+    "packages/client/ui-primitives/src/ConfigField.tsx",
+    "packages/client/ui-primitives/src/ConnectionIndicator.tsx",
+    "packages/client/ui-primitives/src/HoverCardGroup.tsx",
+    "packages/client/ui-primitives/src/ImageLightbox.tsx",
+    "packages/client/ui-primitives/src/InlineEditor.tsx",
+    "packages/client/ui-primitives/src/Marquee.tsx",
+    "packages/client/ui-primitives/src/MenuGroup.tsx",
+    "packages/client/ui-primitives/src/MenuRow.tsx",
+    "packages/client/ui-primitives/src/MenuSurface.tsx",
+    "packages/client/ui-primitives/src/Modal.tsx",
+    "packages/client/ui-primitives/src/ReferenceIcon.tsx",
+    "packages/client/ui-primitives/src/RiskConfirmation.tsx",
+    "packages/client/ui-primitives/src/markdown/MarkdownText.tsx",
+    "packages/client/ui-primitives/src/markdown/diff-fence.ts",
+    "packages/client/ui-primitives/src/markdown/plain-text.ts",
+    "packages/client/ui-primitives/src/settings-form/fields.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
