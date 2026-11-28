@@ -1,0 +1,66 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:12:08.264Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/util/crypto/src/index.ts",
+      "bytes": 1683,
+      "lines": 42,
+      "imports": [],
+      "exports": [
+        "Uuid",
+        "bytesToBase64",
+        "randomUUID"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Uuid",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type Uuid = `${string}-${string}-${string}-${string}-${string}`",
+          "aliasType": "`${string}-${string}-${string}-${string}-${string}`"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "bytesToBase64",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function bytesToBase64(data: Uint8Array): string {\n  let binary = ''\n  const chunk = 0x8000\n  for (let offset = 0; offset < data.length; offset += chunk) {\n    binary += String.fromCharCode(...data.subarray(offset, offset + chunk))\n  }\n  return btoa(binary)\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "Uint8Array",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let binary = ''\n  const chunk = 0x8000\n  for (let offset = 0; offset < data.length; offset += chunk) {\n    binary += String.fromCharCode(...data.subarray(offset, offset + chunk))\n  }\n  return btoa(binary)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "randomUUID",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function randomUUID(): Uuid {\n  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16))\n  // RFC 9562 §5.4: version 4 in the high nibble of byte 6, variant 10 in byte 8.\n  const hex = Array.from(bytes, (byte, index) => {\n    const pinned = index === 6 ? (byte & 0x0f) | 0x40 : index === 8 ? (byte & 0x3f) | 0x80 : byte\n    return pinned.toString(16).padStart(2, '0')\n  }).join('')\n  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`\n}",
+          "params": [],
+          "returnType": "Uuid",
+          "body": "{\n  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16))\n  // RFC 9562 §5.4: version 4 in the high nibble of byte 6, variant 10 in byte 8.\n  const hex = Array.from(bytes, (byte, index) => {\n    const pinned = index === 6 ? (byte & 0x0f) | 0x40 : index === 8 ? (byte & 0x3f) | 0x80 : byte\n    return pinned.toString(16).padStart(2, '0')\n  }).join('')\n  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
