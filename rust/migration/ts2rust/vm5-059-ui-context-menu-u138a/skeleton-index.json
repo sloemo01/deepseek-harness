@@ -1,0 +1,109 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-context-menu/src/client/Button.tsx",
+      "lines": 54,
+      "bytes": 2504
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/View.tsx",
+      "lines": 63,
+      "bytes": 3393
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/external-trigger.ts",
+      "lines": 12,
+      "bytes": 477
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/index.ts",
+      "lines": 182,
+      "bytes": 9542
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/locales.ts",
+      "lines": 12,
+      "bytes": 916
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/registry.ts",
+      "lines": 178,
+      "bytes": 8245
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/store.ts",
+      "lines": 42,
+      "bytes": 1687
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/target-key.ts",
+      "lines": 15,
+      "bytes": 636
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/trigger.ts",
+      "lines": 44,
+      "bytes": 2085
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/types.ts",
+      "lines": 156,
+      "bytes": 7423
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/index.ts",
+      "lines": 21,
+      "bytes": 844
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/types.ts",
+      "lines": 9,
+      "bytes": 409
+    },
+    {
+      "path": "packages/client/ui-context-menu/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "ContextMenuButtonInjected",
+    "MenuOverlayInjected",
+    "Provider",
+    "Notice",
+    "MenuState",
+    "ContextMenuBindings",
+    "ContextMenuTargetMap",
+    "ContextMenuButtonProps",
+    "MenuPoint",
+    "ContextMenuIcon",
+    "MenuActionView",
+    "MenuAction",
+    "MenuContribution",
+    "MenuResolution",
+    "ContextMenus",
+    "ContextMenuConfig"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Props",
+    "MenuActions",
+    "ContextMenuTriggerProps",
+    "UseContextMenu",
+    "ContextMenuTarget",
+    "Config"
+  ],
+  "functions": [
+    "ContextMenuButton",
+    "menuEntries",
+    "MenuOverlay",
+    "isContextMenuTrigger",
+    "apply",
+    "createMenuStore",
+    "menuTargetKey",
+    "createContextMenuBindings",
+    "apply"
+  ],
+  "jsxRoots": 3
+}

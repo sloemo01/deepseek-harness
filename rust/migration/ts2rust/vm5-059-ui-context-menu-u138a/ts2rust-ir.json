@@ -1,0 +1,2405 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:52:46.519Z",
+  "fileCount": 13,
+  "files": [
+    {
+      "path": "packages/client/ui-context-menu/src/client/Button.tsx",
+      "bytes": 2504,
+      "lines": 54,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconEllipsisOutlineRegular",
+                "local": "IconEllipsisOutlineRegular"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FactoryComponentPropsOf",
+                "local": "FactoryComponentPropsOf"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useId",
+                "local": "useId"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MouseEvent",
+                "local": "MouseEvent"
+              },
+              {
+                "imported": "PointerEvent",
+                "local": "PointerEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenus",
+                "local": "ContextMenus"
+              },
+              {
+                "imported": "ContextMenuTarget",
+                "local": "ContextMenuTarget"
+              },
+              {
+                "imported": "MenuPoint",
+                "local": "MenuPoint"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ContextMenuButtonInjected",
+        "ContextMenuButton"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ContextMenuButtonInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ContextMenuButtonInjected {\n  hooks: {\n    /** Instance id of the shared button that opened the current popup; null for gestures and after dismissal. */\n    opener: ObservableSnapshot<string | null>\n    registeredKinds: ContextMenus['registeredKinds']\n  }\n  /**\n   * Close the popup this button opened, or open a new one for its target.\n   * @param button - instance id of the activated button.\n   * @param target - captured object.\n   * @param point - viewport anchor below the button.\n   */\n  toggle: (button: string, target: ContextMenuTarget, point: MenuPoint) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{\n    /** Instance id of the shared button that opened the current popup; null for gestures and after dismissal. */\n    opener: ObservableSnapshot<string | null>\n    registeredKinds: ContextMenus['registeredKinds']\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toggle",
+              "modifiers": [],
+              "type": "(button: string, target: ContextMenuTarget, point: MenuPoint) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ContextMenuButton",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ContextMenuButton({ target, label, className, size, useOpener, useRegisteredKinds, toggle }: FactoryComponentPropsOf<'contextMenu.button'>) {\n  const id = useId()\n  const expanded = useOpener(opener => opener === id)\n  const available = useRegisteredKinds(kinds => kinds.includes(target.kind))\n  if (!available) return null\n  const attributes = {\n    className,\n    'data-context-menu-trigger': '',\n    'aria-label': label,\n    'aria-haspopup': 'menu' as const,\n    'aria-expanded': expanded,\n    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => { event.stopPropagation() },\n    onClick: (event: MouseEvent<HTMLButtonElement>) => {\n      event.stopPropagation()\n      event.currentTarget.focus({ preventScroll: true })\n      const rect = event.currentTarget.getBoundingClientRect()\n      toggle(id, target, { x: rect.left, y: rect.bottom })\n    },\n  }\n  if (size !== 'sm') return <button {...attributes} type=\"button\"><IconEllipsisOutlineRegular /></button>\n  return <Tooltip label={label} side=\"bottom\" align=\"end\" portal>\n    <Button {...attributes} size=\"sm\" icon={<IconEllipsisOutlineRegular />} />\n  </Tooltip>\n}",
+          "params": [
+            {
+              "name": "{ target, label, className, size, useOpener, useRegisteredKinds, toggle }",
+              "type": "FactoryComponentPropsOf<'contextMenu.button'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const id = useId()\n  const expanded = useOpener(opener => opener === id)\n  const available = useRegisteredKinds(kinds => kinds.includes(target.kind))\n  if (!available) return null\n  const attributes = {\n    className,\n    'data-context-menu-trigger': '',\n    'aria-label': label,\n    'aria-haspopup': 'menu' as const,\n    'aria-expanded': expanded,\n    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => { event.stopPropagation() },\n    onClick: (event: MouseEvent<HTMLButtonElement>) => {\n      event.stopPropagation()\n      event.currentTarget.focus({ preventScroll: true })\n      const rect = event.currentTarget.getBoundingClientRect()\n      toggle(id, target, { x: rect.left, y: rect.bottom })\n    },\n  }\n  if (size !== 'sm') return <button {...attributes} type=\"button\"><IconEllipsisOutlineRegular /></button>\n  return <Tooltip label={label} side=\"bottom\" align=\"end\" portal>\n    <Button {...attributes} size=\"sm\" icon={<IconEllipsisOutlineRegular />} />\n  </Tooltip>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "...attributes": "spread",
+            "type": "\"button\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconEllipsisOutlineRegular",
+              "props": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{label}",
+            "side": "\"bottom\"",
+            "align": "\"end\"",
+            "portal": "true"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "Button",
+              "props": {
+                "...attributes": "spread",
+                "size": "\"sm\"",
+                "icon": "{<IconEllipsisOutlineRegular />}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/View.tsx",
+      "bytes": 3393,
+      "lines": 63,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Menu",
+                "local": "Menu"
+              },
+              {
+                "imported": "Toast",
+                "local": "Toast"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MenuEntry",
+                "local": "MenuEntry"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsStore",
+                "local": "PropsStore"
+              },
+              {
+                "imported": "PropsRenderSlots",
+                "local": "PropsRenderSlots"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Shortcuts",
+                "local": "Shortcuts"
+              },
+              {
+                "imported": "ShortcutCatalogEntry",
+                "local": "ShortcutCatalogEntry"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createMenuStore",
+                "local": "createMenuStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MenuActionView",
+                "local": "MenuActionView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./external-trigger.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isContextMenuTrigger",
+                "local": "isContextMenuTrigger"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "menuEntries",
+        "MenuOverlayInjected",
+        "MenuOverlay"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "menuEntries",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function menuEntries(\n  actions: readonly MenuActionView[], catalog: readonly ShortcutCatalogEntry[],\n  renderSlot: PropsRenderSlots<'contextMenu.icon'>['renderSlot'],\n): MenuEntry[] {\n  return actions.flatMap((action) => {\n    const shortcut = catalog.find(entry => entry.id === action.commandId)\n    const item: MenuEntry = { id: action.id, label: action.label,\n      ...(shortcut === undefined ? {} : { shortcut }),\n      ...(action.disabled === undefined ? {} : { disabled: action.disabled }),\n      ...(action.danger === undefined ? {} : { danger: action.danger }),\n      ...(action.icon === undefined ? {} : {\n        icon: renderSlot('contextMenu.icon', { icon: action.icon }, { entryKey: action.icon.key }),\n      }),\n      ...(action.children === undefined ? {} : { submenu: menuEntries(action.children, catalog, renderSlot) }),\n    }\n    return action.separatorBefore ? [{ type: 'separator', id: `${action.id}:separator` }, item] : [item]\n  })\n}",
+          "params": [
+            {
+              "name": "actions",
+              "type": "readonly MenuActionView[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "catalog",
+              "type": "readonly ShortcutCatalogEntry[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "renderSlot",
+              "type": "PropsRenderSlots<'contextMenu.icon'>['renderSlot']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MenuEntry[]",
+          "body": "{\n  return actions.flatMap((action) => {\n    const shortcut = catalog.find(entry => entry.id === action.commandId)\n    const item: MenuEntry = { id: action.id, label: action.label,\n      ...(shortcut === undefined ? {} : { shortcut }),\n      ...(action.disabled === undefined ? {} : { disabled: action.disabled }),\n      ...(action.danger === undefined ? {} : { danger: action.danger }),\n      ...(action.icon === undefined ? {} : {\n        icon: renderSlot('contextMenu.icon', { icon: action.icon }, { entryKey: action.icon.key }),\n      }),\n      ...(action.children === undefined ? {} : { submenu: menuEntries(action.children, catalog, renderSlot) }),\n    }\n    return action.separatorBefore ? [{ type: 'separator', id: `${action.id}:separator` }, item] : [item]\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MenuOverlayInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MenuOverlayInjected {\n  hooks: { catalog: Shortcuts['catalog'] }\n  close: () => void\n  returnFocus?: () => HTMLElement | null\n  select: (id: string) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{ catalog: Shortcuts['catalog'] }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "close",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "returnFocus",
+              "modifiers": [],
+              "type": "() => HTMLElement | null",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "select",
+              "modifiers": [],
+              "type": "(id: string) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Props",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Props = PropsStore<ReturnType<typeof createMenuStore>>\n  & PropsRenderSlots<'contextMenu.content' | 'contextMenu.icon'> & InjectFace<MenuOverlayInjected> & PropsLocale<'contextMenu'>",
+          "aliasType": "PropsStore<ReturnType<typeof createMenuStore>>\n  & PropsRenderSlots<'contextMenu.content' | 'contextMenu.icon'> & InjectFace<MenuOverlayInjected> & PropsLocale<'contextMenu'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "MenuOverlay",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function MenuOverlay({ useStore, actions, renderSlot, close, select, returnFocus, useCatalog, t }: Props) {\n  const catalog = useCatalog(value => value)\n  const { target, point, items, notice, occurrence, closing, replacing } = useStore(s => s)\n  return <>\n    <Menu key={occurrence} open={target !== null} anchor={null} portal autoFocus contextual returnFocus={returnFocus}\n      submenuBackLabel={t('back')} isExternalTrigger={isContextMenuTrigger}\n      exiting={closing ? replacing ? 'replace' : 'dismiss' : undefined}\n      anchorPoint={point}\n      items={menuEntries(items.filter(item => !item.afterContent), catalog, renderSlot)}\n      footer={menuEntries(items.filter(item => item.afterContent), catalog, renderSlot)} onClose={close} onSelect={select}>\n      {target !== null && renderSlot('contextMenu.content', { target, dismiss: close }, { entryKey: target.kind })}\n    </Menu>\n    {notice !== null && <Toast key={notice.id} text={notice.text}\n      {...notice.action === undefined ? {} : { actions: [notice.action] }}\n      {...notice.success ? { tone: 'success' as const } : {}} onDone={() => { actions.notify(null) }} />}\n  </>\n}",
+          "params": [
+            {
+              "name": "{ useStore, actions, renderSlot, close, select, returnFocus, useCatalog, t }",
+              "type": "Props",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const catalog = useCatalog(value => value)\n  const { target, point, items, notice, occurrence, closing, replacing } = useStore(s => s)\n  return <>\n    <Menu key={occurrence} open={target !== null} anchor={null} portal autoFocus contextual returnFocus={returnFocus}\n      submenuBackLabel={t('back')} isExternalTrigger={isContextMenuTrigger}\n      exiting={closing ? replacing ? 'replace' : 'dismiss' : undefined}\n      anchorPoint={point}\n      items={menuEntries(items.filter(item => !item.afterContent), catalog, renderSlot)}\n      footer={menuEntries(items.filter(item => item.afterContent), catalog, renderSlot)} onClose={close} onSelect={select}>\n      {target !== null && renderSlot('contextMenu.content', { target, dismiss: close }, { entryKey: target.kind })}\n    </Menu>\n    {notice !== null && <Toast key={notice.id} text={notice.text}\n      {...notice.action === undefined ? {} : { actions: [notice.action] }}\n      {...notice.success ? { tone: 'success' as const } : {}} onDone={() => { actions.notify(null) }} />}\n  </>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "Menu",
+              "props": {
+                "key": "{occurrence}",
+                "open": "{target !== null}",
+                "anchor": "{null}",
+                "portal": "true",
+                "autoFocus": "true",
+                "contextual": "true",
+                "returnFocus": "{returnFocus}",
+                "submenuBackLabel": "{t('back')}",
+                "isExternalTrigger": "{isContextMenuTrigger}",
+                "exiting": "{closing ? replacing ? 'replace' : 'dismiss' : undefined}",
+                "anchorPoint": "{point}",
+                "items": "{menuEntries(items.filter(item => !item.afterContent), catalog, renderSlot)}",
+                "footer": "{menuEntries(items.filter(item => item.afterContent), catalog, renderSlot)}",
+                "onClose": "{close}",
+                "onSelect": "{select}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "target !== null && renderSlot('contextMenu.content', { target, dismiss: close }, { entryKey: target.kind })"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "notice !== null && <Toast key={notice.id} text={notice.text}\n      {...notice.action === undefined ? {} : { actions: [notice.action] }}\n      {...notice.success ? { tone: 'success' as const } : {}} onDone={() => { actions.notify(null) }} />"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/external-trigger.ts",
+      "bytes": 477,
+      "lines": 12,
+      "imports": [],
+      "exports": [
+        "isContextMenuTrigger"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isContextMenuTrigger",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isContextMenuTrigger(node: Node): boolean {\n  const element = node instanceof Element ? node : node.parentElement\n  return element?.closest('[data-context-menu-trigger]') != null\n}",
+          "params": [
+            {
+              "name": "node",
+              "type": "Node",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const element = node instanceof Element ? node : node.parentElement\n  return element?.closest('[data-context-menu-trigger]') != null\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/index.ts",
+      "bytes": 9542,
+      "lines": 182,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-config/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SyncedConfig",
+                "local": "SyncedConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuConfig",
+                "local": "ContextMenuConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MENU_TRANSITION_MS",
+                "local": "MENU_TRANSITION_MS"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./target-key.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "menuTargetKey",
+                "local": "menuTargetKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./registry.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MenuRegistry",
+                "local": "MenuRegistry"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createMenuStore",
+                "local": "createMenuStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dictionaries",
+                "local": "dictionaries"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./View.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MenuOverlay",
+                "local": "MenuOverlay"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./Button.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuButton",
+                "local": "ContextMenuButton"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./Button.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuButtonInjected",
+                "local": "ContextMenuButtonInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuButtonProps",
+                "local": "ContextMenuButtonProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./external-trigger.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isContextMenuTrigger",
+                "local": "isContextMenuTrigger"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenus",
+                "local": "ContextMenus"
+              },
+              {
+                "imported": "MenuResolution",
+                "local": "MenuResolution"
+              },
+              {
+                "imported": "ContextMenuTarget",
+                "local": "ContextMenuTarget"
+              },
+              {
+                "imported": "ContextMenuIcon",
+                "local": "ContextMenuIcon"
+              },
+              {
+                "imported": "MenuPoint",
+                "local": "MenuPoint"
+              },
+              {
+                "imported": "UseContextMenu",
+                "local": "UseContextMenu"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./trigger.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createContextMenuBindings",
+                "local": "createContextMenuBindings"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ContextMenus, ContextMenuTarget, ContextMenuTargetMap, MenuPoint, MenuAction, MenuActionView, MenuContribution, MenuResolution } from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ContextMenuBindings, ContextMenuTriggerProps, UseContextMenu } from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ContextMenuIcon, ContextMenuButtonProps } from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { createMenuStore } from './store.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context { /** Extensible context menus for explicit clicked objects. */ contextMenus: ContextMenus }\n}",
+          "moduleBody": "{\n  interface Context { /** Extensible context menus for explicit clicked objects. */ contextMenus: ContextMenus }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface GlobalStandardProps {\n    /** Menu bindings for explicit objects, available in every Slot scope. */\n    useContextMenu: UseContextMenu\n  }\n  interface SlotFactoryMap {\n    /** Ellipsis button hidden only while its target kind has no registered contributions. */\n    'contextMenu.button': { scope: 'root'; props: ContextMenuButtonProps; inject: ContextMenuButtonInjected }\n  }\n  interface SlotMap {\n    /** Business-owned glyph or image selected by the action's icon key. */\n    'contextMenu.icon': { kind: 'keyed'; scope: 'root'; inline: true; owner: { icon: ContextMenuIcon } }\n    /** Optional React rows for existing extension positions; data contributions need no renderer. */\n    'contextMenu.content': { kind: 'keyed'; scope: 'root'; owner: { target: ContextMenuTarget; dismiss: () => void } }\n  }\n  interface LocaleNamespaceMap { /** Menu operation feedback. */ contextMenu: 'failed' | 'back' }\n}",
+          "moduleBody": "{\n  interface GlobalStandardProps {\n    /** Menu bindings for explicit objects, available in every Slot scope. */\n    useContextMenu: UseContextMenu\n  }\n  interface SlotFactoryMap {\n    /** Ellipsis button hidden only while its target kind has no registered contributions. */\n    'contextMenu.button': { scope: 'root'; props: ContextMenuButtonProps; inject: ContextMenuButtonInjected }\n  }\n  interface SlotMap {\n    /** Business-owned glyph or image selected by the action's icon key. */\n    'contextMenu.icon': { kind: 'keyed'; scope: 'root'; inline: true; owner: { icon: ContextMenuIcon } }\n    /** Optional React rows for existing extension positions; data contributions need no renderer. */\n    'contextMenu.content': { kind: 'keyed'; scope: 'root'; owner: { target: ContextMenuTarget; dismiss: () => void } }\n  }\n  interface LocaleNamespaceMap { /** Menu operation feedback. */ contextMenu: 'failed' | 'back' }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ABSENT_RESOLUTION_TIMEOUT_MS = 1000",
+          "variables": [
+            {
+              "name": "ABSENT_RESOLUTION_TIMEOUT_MS",
+              "type": null,
+              "initializer": "1000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['slots', 'locale', 'shortcuts']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'shortcuts']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: SyncedConfig<ContextMenuConfig>): void {\n  ctx.effect(() => ctx.locale.register('contextMenu', dictionaries), 'context menu: locale')\n  const t = ctx.locale.bind('contextMenu')\n  const handle = createMenuStore()\n  const instance = handle.create()\n  const store: typeof handle = { ...handle, create: () => instance }\n  const targetSource = createSnapshotStore<ContextMenuTarget | null>(null)\n  // Instance id of the shared button whose activation opened the current popup.\n  const opener = createSnapshotStore<string | null>(null)\n  let sequence = 0\n  let active: { resolution: MenuResolution; unsubscribe: () => void; target: ContextMenuTarget; point: MenuPoint } | undefined\n  let closeTimer: ReturnType<typeof setTimeout> | undefined\n  let openingTimer: ReturnType<typeof setTimeout> | undefined\n  let finishOpening: (() => void) | undefined\n  let returnFocus: HTMLElement | null = null\n  let disposed = false\n  const notify: ContextMenus['notify'] = (text, success = false, action) => {\n    if (disposed) return\n    const id = ++sequence\n    instance.actions.notify({ id, text, success, ...action === undefined ? {} : { action: {\n      label: action.label,\n      onClick: () => {\n        if (disposed || instance.getSnapshot().notice?.id !== id) return\n        instance.actions.notify(null)\n        try { void Promise.resolve(action.run()).catch(() => { notify(action.failureLabel) }) }\n        catch (_error) { notify(action.failureLabel) }\n      },\n    } } })\n  }\n  const registry = new MenuRegistry((message) => { notify(message ?? t('failed')) }, () => config.resolutionTimeoutMs.get() ?? ABSENT_RESOLUTION_TIMEOUT_MS)\n  const cancelOpening = (): void => {\n    clearTimeout(openingTimer); finishOpening?.(); finishOpening = undefined\n    active?.unsubscribe(); active?.resolution.dispose(); active = undefined\n    targetSource.set(null); opener.set(null)\n  }\n  const dismiss = (replacing: boolean): void => {\n    cancelOpening()\n    clearTimeout(closeTimer)\n    if (instance.getSnapshot().target === null) return\n    instance.actions.exit(replacing)\n    closeTimer = setTimeout(() => { instance.actions.close() }, replacing ? MENU_TRANSITION_MS.replace : MENU_TRANSITION_MS.dismiss)\n  }\n  const close = (): void => { dismiss(false) }\n  const contextMenus: ContextMenus = {\n    active: targetSource, registeredKinds: registry.registeredKinds,\n    register: input => registry.register(input), resolve: target => registry.resolve(target), notify, close,\n    open: (target, point, options) => {\n      const previous = active\n      // A repeated gesture closes; shared buttons toggle by their own instance instead.\n      if (options === undefined && previous !== undefined\n        && Math.hypot(previous.point.x - point.x, previous.point.y - point.y) <= 4\n        && menuTargetKey(previous.target) === menuTargetKey(target)) { close(); return }\n      show(target, point)\n      if (options !== undefined) opener.set(options.button)\n    },\n  }\n  function show(target: ContextMenuTarget, point: MenuPoint): void {\n    const focused = document.activeElement\n    if (!(focused instanceof Element) || focused.closest('[data-context-menu]') === null) {\n      returnFocus = focused instanceof HTMLElement ? focused : null\n    }\n    dismiss(true)\n    const resolution = registry.resolve(target)\n    targetSource.set(target)\n    let displayed = false\n    const publish = (): void => { if (displayed) instance.actions.items(resolution.source.getSnapshot()) }\n    const occurrence = { resolution, unsubscribe: resolution.source.subscribe(publish), target, point }\n    active = occurrence\n    const delay = new Promise<void>((resolve) => {\n      finishOpening = resolve; openingTimer = setTimeout(resolve, MENU_TRANSITION_MS.prepare)\n    })\n    void Promise.all([resolution.ready, delay]).then(() => {\n      if (active !== occurrence) return\n      clearTimeout(closeTimer)\n      instance.actions.open(target, point)\n      displayed = true\n      publish()\n    })\n  }\n  ctx.provide('contextMenus', contextMenus)\n  ctx.slots.registerFactory({\n    name: 'contextMenu.button', scope: 'root',\n    inject: () => ({\n      hooks: { opener, registeredKinds: registry.registeredKinds },\n      toggle: (button: string, target: ContextMenuTarget, point: MenuPoint) => {\n        if (disposed) return\n        if (opener.getSnapshot() === button) { close(); return }\n        contextMenus.open(target, point, { button })\n      },\n    }),\n  }, ContextMenuButton)\n  const bindings = createContextMenuBindings((target, point) => { contextMenus.open(target, point) }, () => !disposed)\n  ctx.slots.provideRoot({ props: { useContextMenu: () => bindings } })\n  ctx.effect(() => {\n    const outside = (event: PointerEvent): void => {\n      if (event.button === 2 || (event.target instanceof Node && isContextMenuTrigger(event.target))\n        || (event.target instanceof Element && event.target.closest('[role=\"menu\"]'))) return\n      close()\n    }\n    const context = (event: MouseEvent): void => { if (!event.defaultPrevented) close() }\n    const escape = (event: KeyboardEvent): void => {\n      if (active !== undefined && instance.getSnapshot().target === null && event.key === 'Escape') {\n        event.preventDefault(); event.stopImmediatePropagation(); close()\n      }\n    }\n    document.addEventListener('pointerdown', outside)\n    document.addEventListener('contextmenu', context)\n    window.addEventListener('keydown', escape, true)\n    return () => {\n      disposed = true; cancelOpening(); clearTimeout(closeTimer); registry.dispose(); instance.actions.close()\n      document.removeEventListener('pointerdown', outside)\n      document.removeEventListener('contextmenu', context)\n      window.removeEventListener('keydown', escape, true)\n    }\n  }, 'context menu: lifetime')\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'context-menu', store, locale: 'contextMenu',\n    children: {\n      'contextMenu.content': { kind: 'keyed', scope: 'root' },\n      'contextMenu.icon': { kind: 'keyed', scope: 'root', inline: true },\n    },\n    inject: () => ({ hooks: { catalog: ctx.shortcuts.catalog }, close, returnFocus: () => returnFocus, select: (id: string) => {\n      const selected = active?.resolution\n      active?.unsubscribe(); active = undefined\n      targetSource.set(null); opener.set(null); dismiss(false)\n      selected?.select(id); selected?.dispose() } }),\n  }, MenuOverlay))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "SyncedConfig<ContextMenuConfig>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => ctx.locale.register('contextMenu', dictionaries), 'context menu: locale')\n  const t = ctx.locale.bind('contextMenu')\n  const handle = createMenuStore()\n  const instance = handle.create()\n  const store: typeof handle = { ...handle, create: () => instance }\n  const targetSource = createSnapshotStore<ContextMenuTarget | null>(null)\n  // Instance id of the shared button whose activation opened the current popup.\n  const opener = createSnapshotStore<string | null>(null)\n  let sequence = 0\n  let active: { resolution: MenuResolution; unsubscribe: () => void; target: ContextMenuTarget; point: MenuPoint } | undefined\n  let closeTimer: ReturnType<typeof setTimeout> | undefined\n  let openingTimer: ReturnType<typeof setTimeout> | undefined\n  let finishOpening: (() => void) | undefined\n  let returnFocus: HTMLElement | null = null\n  let disposed = false\n  const notify: ContextMenus['notify'] = (text, success = false, action) => {\n    if (disposed) return\n    const id = ++sequence\n    instance.actions.notify({ id, text, success, ...action === undefined ? {} : { action: {\n      label: action.label,\n      onClick: () => {\n        if (disposed || instance.getSnapshot().notice?.id !== id) return\n        instance.actions.notify(null)\n        try { void Promise.resolve(action.run()).catch(() => { notify(action.failureLabel) }) }\n        catch (_error) { notify(action.failureLabel) }\n      },\n    } } })\n  }\n  const registry = new MenuRegistry((message) => { notify(message ?? t('failed')) }, () => config.resolutionTimeoutMs.get() ?? ABSENT_RESOLUTION_TIMEOUT_MS)\n  const cancelOpening = (): void => {\n    clearTimeout(openingTimer); finishOpening?.(); finishOpening = undefined\n    active?.unsubscribe(); active?.resolution.dispose(); active = undefined\n    targetSource.set(null); opener.set(null)\n  }\n  const dismiss = (replacing: boolean): void => {\n    cancelOpening()\n    clearTimeout(closeTimer)\n    if (instance.getSnapshot().target === null) return\n    instance.actions.exit(replacing)\n    closeTimer = setTimeout(() => { instance.actions.close() }, replacing ? MENU_TRANSITION_MS.replace : MENU_TRANSITION_MS.dismiss)\n  }\n  const close = (): void => { dismiss(false) }\n  const contextMenus: ContextMenus = {\n    active: targetSource, registeredKinds: registry.registeredKinds,\n    register: input => registry.register(input), resolve: target => registry.resolve(target), notify, close,\n    open: (target, point, options) => {\n      const previous = active\n      // A repeated gesture closes; shared buttons toggle by their own instance instead.\n      if (options === undefined && previous !== undefined\n        && Math.hypot(previous.point.x - point.x, previous.point.y - point.y) <= 4\n        && menuTargetKey(previous.target) === menuTargetKey(target)) { close(); return }\n      show(target, point)\n      if (options !== undefined) opener.set(options.button)\n    },\n  }\n  function show(target: ContextMenuTarget, point: MenuPoint): void {\n    const focused = document.activeElement\n    if (!(focused instanceof Element) || focused.closest('[data-context-menu]') === null) {\n      returnFocus = focused instanceof HTMLElement ? focused : null\n    }\n    dismiss(true)\n    const resolution = registry.resolve(target)\n    targetSource.set(target)\n    let displayed = false\n    const publish = (): void => { if (displayed) instance.actions.items(resolution.source.getSnapshot()) }\n    const occurrence = { resolution, unsubscribe: resolution.source.subscribe(publish), target, point }\n    active = occurrence\n    const delay = new Promise<void>((resolve) => {\n      finishOpening = resolve; openingTimer = setTimeout(resolve, MENU_TRANSITION_MS.prepare)\n    })\n    void Promise.all([resolution.ready, delay]).then(() => {\n      if (active !== occurrence) return\n      clearTimeout(closeTimer)\n      instance.actions.open(target, point)\n      displayed = true\n      publish()\n    })\n  }\n  ctx.provide('contextMenus', contextMenus)\n  ctx.slots.registerFactory({\n    name: 'contextMenu.button', scope: 'root',\n    inject: () => ({\n      hooks: { opener, registeredKinds: registry.registeredKinds },\n      toggle: (button: string, target: ContextMenuTarget, point: MenuPoint) => {\n        if (disposed) return\n        if (opener.getSnapshot() === button) { close(); return }\n        contextMenus.open(target, point, { button })\n      },\n    }),\n  }, ContextMenuButton)\n  const bindings = createContextMenuBindings((target, point) => { contextMenus.open(target, point) }, () => !disposed)\n  ctx.slots.provideRoot({ props: { useContextMenu: () => bindings } })\n  ctx.effect(() => {\n    const outside = (event: PointerEvent): void => {\n      if (event.button === 2 || (event.target instanceof Node && isContextMenuTrigger(event.target))\n        || (event.target instanceof Element && event.target.closest('[role=\"menu\"]'))) return\n      close()\n    }\n    const context = (event: MouseEvent): void => { if (!event.defaultPrevented) close() }\n    const escape = (event: KeyboardEvent): void => {\n      if (active !== undefined && instance.getSnapshot().target === null && event.key === 'Escape') {\n        event.preventDefault(); event.stopImmediatePropagation(); close()\n      }\n    }\n    document.addEventListener('pointerdown', outside)\n    document.addEventListener('contextmenu', context)\n    window.addEventListener('keydown', escape, true)\n    return () => {\n      disposed = true; cancelOpening(); clearTimeout(closeTimer); registry.dispose(); instance.actions.close()\n      document.removeEventListener('pointerdown', outside)\n      document.removeEventListener('contextmenu', context)\n      window.removeEventListener('keydown', escape, true)\n    }\n  }, 'context menu: lifetime')\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'context-menu', store, locale: 'contextMenu',\n    children: {\n      'contextMenu.content': { kind: 'keyed', scope: 'root' },\n      'contextMenu.icon': { kind: 'keyed', scope: 'root', inline: true },\n    },\n    inject: () => ({ hooks: { catalog: ctx.shortcuts.catalog }, close, returnFocus: () => returnFocus, select: (id: string) => {\n      const selected = active?.resolution\n      active?.unsubscribe(); active = undefined\n      targetSource.set(null); opener.set(null); dismiss(false)\n      selected?.select(id); selected?.dispose() } }),\n  }, MenuOverlay))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/locales.ts",
+      "bytes": 916,
+      "lines": 12,
+      "imports": [],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const dictionaries = {\n  zh: { back: '返回', failed: '操作失败，请重试' },\n  en: { back: 'Back', failed: 'Could not complete the action. Try again.' },\n  ja: { back: '戻る', failed: '操作に失敗しました。再試行してください。' },\n  es: { back: 'Atrás', failed: 'No se pudo completar la acción. Inténtelo de nuevo.' },\n  fr: { back: 'Retour', failed: 'Impossible de terminer l’action. Réessayez.' },\n  de: { back: 'Zurück', failed: 'Die Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.' },\n  ru: { back: 'Назад', failed: 'Не удалось выполнить действие. Повторите попытку.' },\n  pt: { back: 'Voltar', failed: 'Não foi possível concluir a ação. Tente novamente.' },\n} satisfies Record<string, { back: string; failed: string }>",
+          "variables": [
+            {
+              "name": "dictionaries",
+              "type": null,
+              "initializer": "{\n  zh: { back: '返回', failed: '操作失败，请重试' },\n  en: { back: 'Back', failed: 'Could not complete the action. Try again.' },\n  ja: { back: '戻る', failed: '操作に失敗しました。再試行してください。' },\n  es: { back: 'Atrás', failed: 'No se pudo completar la acción. Inténtelo de nuevo.' },\n  fr: { back: 'Retour', failed: 'Impossible de terminer l’action. Réessayez.' },\n  de: { back: 'Zurück', failed: 'Die Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.' },\n  ru: { back: 'Назад', failed: 'Не удалось выполнить действие. Повторите попытку.' },\n  pt: { back: 'Voltar', failed: 'Não foi possível concluir a ação. Tente novamente.' },\n} satisfies Record<string, { back: string; failed: string }>"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/registry.ts",
+      "bytes": 8245,
+      "lines": 178,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MenuAction",
+                "local": "MenuAction"
+              },
+              {
+                "imported": "MenuActionView",
+                "local": "MenuActionView"
+              },
+              {
+                "imported": "MenuContribution",
+                "local": "MenuContribution"
+              },
+              {
+                "imported": "MenuResolution",
+                "local": "MenuResolution"
+              },
+              {
+                "imported": "ContextMenuTarget",
+                "local": "ContextMenuTarget"
+              },
+              {
+                "imported": "ContextMenuTargetMap",
+                "local": "ContextMenuTargetMap"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "MenuRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Provider",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Provider {\n  readonly id: string\n  readonly order: number\n  readonly kind: keyof ContextMenuTargetMap\n  readonly lifetime: AbortController\n  observe(target: ContextMenuTarget): readonly ObservableSnapshot<unknown>[]\n  resolve(target: ContextMenuTarget, signal: AbortSignal): readonly MenuAction[] | Promise<readonly MenuAction[]>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "order",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "keyof ContextMenuTargetMap",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lifetime",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "AbortController",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "observe",
+              "modifiers": [],
+              "type": "readonly ObservableSnapshot<unknown>[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "readonly MenuAction[] | Promise<readonly MenuAction[]>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MenuRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class MenuRegistry {\n  private readonly kindsSource = createSnapshotStore<readonly (keyof ContextMenuTargetMap)[]>([])\n  /** Registered target kinds, independent of asynchronous action availability. */\n  readonly registeredKinds: ObservableSnapshot<readonly (keyof ContextMenuTargetMap)[]> = this.kindsSource\n  private readonly providers = new Map<string, Provider>()\n  private readonly occurrences = new Set<() => void>()\n  private disposed = false\n  constructor(\n    private readonly failed: (message?: string) => void,\n    private readonly timeoutMs: () => number | undefined = () => undefined,\n  ) {}\n\n  /**\n   * Register actions for subsequent openings.\n   * @param input - provider definition.\n   * @returns removal of this contribution and its pending resolutions.\n   */\n  register<K extends keyof ContextMenuTargetMap>(input: MenuContribution<K>): () => void {\n    if (this.disposed) throw new Error('Menu registry is disposed')\n    const key = `${encodeURIComponent(input.target)}/${encodeURIComponent(input.id)}`\n    if (this.providers.has(key)) throw new Error(`Duplicate menu contribution: ${key}`)\n    const provider: Provider = {\n      id: input.id, kind: input.target, order: input.order, lifetime: new AbortController(),\n      observe: target => input.observe?.(target.value as ContextMenuTargetMap[K]) ?? [],\n      resolve: (target, signal) => input.resolve(target.value as ContextMenuTargetMap[K], signal),\n    }\n    this.providers.set(key, provider)\n    this.publishKinds()\n    return () => {\n      if (provider.lifetime.signal.aborted) return\n      this.providers.delete(key)\n      this.publishKinds()\n      provider.lifetime.abort()\n    }\n  }\n\n  /**\n   * Resolve an independently owned occurrence.\n   * @param target - captured clicked identity.\n   * @returns presentation, selection, and disposal.\n   */\n  resolve(target: ContextMenuTarget): MenuResolution {\n    if (this.disposed) throw new Error('Menu registry is disposed')\n    const lifetime = new AbortController()\n    const source = createSnapshotStore<readonly MenuActionView[]>([])\n    const resolved = new Map<Provider, readonly MenuActionView[]>()\n    const callbacks = new Map<string, { provider: Provider; action: MenuAction }>()\n    const providers = [...this.providers.values()].filter(p => p.kind === target.kind)\n      .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))\n    const refresh = (): void => {\n      source.set(providers.flatMap(provider =>\n        provider.lifetime.signal.aborted ? [] : resolved.get(provider) ?? []))\n    }\n    const cleanup: (() => void)[] = []\n    const dispose = (): void => {\n      if (lifetime.signal.aborted) return\n      lifetime.abort()\n      for (const detach of cleanup) detach()\n      callbacks.clear()\n      this.occurrences.delete(dispose)\n    }\n    this.occurrences.add(dispose)\n    const pending: Promise<void>[] = []\n    for (const provider of providers) {\n      let preparation: AbortController | undefined\n      let actionIds: string[] = []\n      let preparing: Promise<void> | undefined\n      const clear = (): void => {\n        for (const id of actionIds) callbacks.delete(id)\n        actionIds = []\n        resolved.delete(provider)\n        refresh()\n      }\n      const prepare = (): void => {\n        preparation?.abort()\n        const deadline = new AbortController()\n        preparation = deadline\n        const signal = AbortSignal.any([lifetime.signal, provider.lifetime.signal, deadline.signal])\n        const accept = (actions: readonly MenuAction[]): void => {\n          if (signal.aborted) return\n          const next = new Map<string, MenuAction>()\n          const project = (action: MenuAction, parent: string): MenuActionView => {\n            const id = `${parent}/${encodeURIComponent(action.id)}`\n            if (next.has(id)) throw new Error(`Duplicate menu action: ${id}`)\n            next.set(id, action)\n            const { run: _run, failureLabel: _failureLabel, children, ...view } = action\n            return { ...view, id, ...(children === undefined ? {} : { children: children.map(child => project(child, id)) }) }\n          }\n          const views = actions.map(action => project(action, encodeURIComponent(provider.id)))\n          for (const id of actionIds) callbacks.delete(id)\n          for (const [id, action] of next) callbacks.set(id, { provider, action })\n          actionIds = [...next.keys()]\n          resolved.set(provider, views)\n          refresh()\n        }\n        preparing = undefined\n        try {\n          const result = provider.resolve(target, signal)\n          if (result instanceof Promise) clear()\n          preparing = result instanceof Promise ? new Promise<void>((settle) => {\n            const timeoutMs = this.timeoutMs()\n            const timer = timeoutMs === undefined ? undefined : setTimeout(() => {\n              deadline.abort(); this.failed()\n            }, timeoutMs)\n            const finish = (): void => { clearTimeout(timer); signal.removeEventListener('abort', finish); settle() }\n            signal.addEventListener('abort', finish, { once: true })\n            void result.then(accept).catch(() => { if (!signal.aborted) this.failed() }).finally(finish)\n          }) : undefined\n          if (!(result instanceof Promise)) accept(result)\n        } catch (_error) { if (!signal.aborted) { clear(); this.failed() } }\n      }\n      const subscriptions: (() => void)[] = []\n      const withdraw = (): void => {\n        preparation?.abort()\n        for (const detach of subscriptions.splice(0)) detach()\n        clear()\n      }\n      provider.lifetime.signal.addEventListener('abort', withdraw, { once: true })\n      cleanup.push(() => {\n        provider.lifetime.signal.removeEventListener('abort', withdraw)\n        withdraw()\n      })\n      try {\n        for (const input of provider.observe(target)) subscriptions.push(input.subscribe(prepare))\n        prepare()\n      } catch (_error) { if (!lifetime.signal.aborted && !provider.lifetime.signal.aborted) this.failed() }\n      pending.push((async () => {\n        let current: Promise<void> | undefined\n        do { current = preparing; await current } while (current !== preparing)\n      })())\n    }\n    return {\n      source, dispose, ready: Promise.all(pending).then(() => {}),\n      select: (id) => {\n        const selected = callbacks.get(id)\n        if (lifetime.signal.aborted || selected === undefined || selected.provider.lifetime.signal.aborted\n          || selected.action.disabled || selected.action.children !== undefined) return\n        const run = selected.action.run\n        dispose()\n        try { void Promise.resolve(run?.()).catch(() => { this.failed(selected.action.failureLabel) }) }\n        catch (_error) { this.failed(selected.action.failureLabel) }\n      },\n    }\n  }\n\n  /** Cancel every occurrence and reject further registrations or resolutions. */\n  dispose(): void {\n    if (this.disposed) return\n    this.disposed = true\n    for (const dispose of this.occurrences) dispose()\n    for (const provider of this.providers.values()) provider.lifetime.abort()\n    this.providers.clear()\n    this.publishKinds()\n  }\n\n  private publishKinds(): void {\n    const kinds = [...new Set([...this.providers.values()].map(provider => provider.kind))].sort()\n    const previous = this.kindsSource.getSnapshot()\n    if (kinds.length === previous.length && kinds.every((kind, index) => kind === previous[index])) return\n    this.kindsSource.set(kinds)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "kindsSource",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "createSnapshotStore<readonly (keyof ContextMenuTargetMap)[]>([])"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "registeredKinds",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ObservableSnapshot<readonly (keyof ContextMenuTargetMap)[]>",
+              "optional": false,
+              "readonly": true,
+              "initializer": "this.kindsSource"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "providers",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, Provider>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "occurrences",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<() => void>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "failed",
+                  "type": "(message?: string) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "timeoutMs",
+                  "type": "() => number | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "() => undefined"
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "input",
+                  "type": "MenuContribution<K>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    if (this.disposed) throw new Error('Menu registry is disposed')\n    const key = `${encodeURIComponent(input.target)}/${encodeURIComponent(input.id)}`\n    if (this.providers.has(key)) throw new Error(`Duplicate menu contribution: ${key}`)\n    const provider: Provider = {\n      id: input.id, kind: input.target, order: input.order, lifetime: new AbortController(),\n      observe: target => input.observe?.(target.value as ContextMenuTargetMap[K]) ?? [],\n      resolve: (target, signal) => input.resolve(target.value as ContextMenuTargetMap[K], signal),\n    }\n    this.providers.set(key, provider)\n    this.publishKinds()\n    return () => {\n      if (provider.lifetime.signal.aborted) return\n      this.providers.delete(key)\n      this.publishKinds()\n      provider.lifetime.abort()\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "MenuResolution",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "ContextMenuTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "MenuResolution",
+              "body": "{\n    if (this.disposed) throw new Error('Menu registry is disposed')\n    const lifetime = new AbortController()\n    const source = createSnapshotStore<readonly MenuActionView[]>([])\n    const resolved = new Map<Provider, readonly MenuActionView[]>()\n    const callbacks = new Map<string, { provider: Provider; action: MenuAction }>()\n    const providers = [...this.providers.values()].filter(p => p.kind === target.kind)\n      .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))\n    const refresh = (): void => {\n      source.set(providers.flatMap(provider =>\n        provider.lifetime.signal.aborted ? [] : resolved.get(provider) ?? []))\n    }\n    const cleanup: (() => void)[] = []\n    const dispose = (): void => {\n      if (lifetime.signal.aborted) return\n      lifetime.abort()\n      for (const detach of cleanup) detach()\n      callbacks.clear()\n      this.occurrences.delete(dispose)\n    }\n    this.occurrences.add(dispose)\n    const pending: Promise<void>[] = []\n    for (const provider of providers) {\n      let preparation: AbortController | undefined\n      let actionIds: string[] = []\n      let preparing: Promise<void> | undefined\n      const clear = (): void => {\n        for (const id of actionIds) callbacks.delete(id)\n        actionIds = []\n        resolved.delete(provider)\n        refresh()\n      }\n      const prepare = (): void => {\n        preparation?.abort()\n        const deadline = new AbortController()\n        preparation = deadline\n        const signal = AbortSignal.any([lifetime.signal, provider.lifetime.signal, deadline.signal])\n        const accept = (actions: readonly MenuAction[]): void => {\n          if (signal.aborted) return\n          const next = new Map<string, MenuAction>()\n          const project = (action: MenuAction, parent: string): MenuActionView => {\n            const id = `${parent}/${encodeURIComponent(action.id)}`\n            if (next.has(id)) throw new Error(`Duplicate menu action: ${id}`)\n            next.set(id, action)\n            const { run: _run, failureLabel: _failureLabel, children, ...view } = action\n            return { ...view, id, ...(children === undefined ? {} : { children: children.map(child => project(child, id)) }) }\n          }\n          const views = actions.map(action => project(action, encodeURIComponent(provider.id)))\n          for (const id of actionIds) callbacks.delete(id)\n          for (const [id, action] of next) callbacks.set(id, { provider, action })\n          actionIds = [...next.keys()]\n          resolved.set(provider, views)\n          refresh()\n        }\n        preparing = undefined\n        try {\n          const result = provider.resolve(target, signal)\n          if (result instanceof Promise) clear()\n          preparing = result instanceof Promise ? new Promise<void>((settle) => {\n            const timeoutMs = this.timeoutMs()\n            const timer = timeoutMs === undefined ? undefined : setTimeout(() => {\n              deadline.abort(); this.failed()\n            }, timeoutMs)\n            const finish = (): void => { clearTimeout(timer); signal.removeEventListener('abort', finish); settle() }\n            signal.addEventListener('abort', finish, { once: true })\n            void result.then(accept).catch(() => { if (!signal.aborted) this.failed() }).finally(finish)\n          }) : undefined\n          if (!(result instanceof Promise)) accept(result)\n        } catch (_error) { if (!signal.aborted) { clear(); this.failed() } }\n      }\n      const subscriptions: (() => void)[] = []\n      const withdraw = (): void => {\n        preparation?.abort()\n        for (const detach of subscriptions.splice(0)) detach()\n        clear()\n      }\n      provider.lifetime.signal.addEventListener('abort', withdraw, { once: true })\n      cleanup.push(() => {\n        provider.lifetime.signal.removeEventListener('abort', withdraw)\n        withdraw()\n      })\n      try {\n        for (const input of provider.observe(target)) subscriptions.push(input.subscribe(prepare))\n        prepare()\n      } catch (_error) { if (!lifetime.signal.aborted && !provider.lifetime.signal.aborted) this.failed() }\n      pending.push((async () => {\n        let current: Promise<void> | undefined\n        do { current = preparing; await current } while (current !== preparing)\n      })())\n    }\n    return {\n      source, dispose, ready: Promise.all(pending).then(() => {}),\n      select: (id) => {\n        const selected = callbacks.get(id)\n        if (lifetime.signal.aborted || selected === undefined || selected.provider.lifetime.signal.aborted\n          || selected.action.disabled || selected.action.children !== undefined) return\n        const run = selected.action.run\n        dispose()\n        try { void Promise.resolve(run?.()).catch(() => { this.failed(selected.action.failureLabel) }) }\n        catch (_error) { this.failed(selected.action.failureLabel) }\n      },\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (this.disposed) return\n    this.disposed = true\n    for (const dispose of this.occurrences) dispose()\n    for (const provider of this.providers.values()) provider.lifetime.abort()\n    this.providers.clear()\n    this.publishKinds()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "publishKinds",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const kinds = [...new Set([...this.providers.values()].map(provider => provider.kind))].sort()\n    const previous = this.kindsSource.getSnapshot()\n    if (kinds.length === previous.length && kinds.every((kind, index) => kind === previous[index])) return\n    this.kindsSource.set(kinds)\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/store.ts",
+      "bytes": 1687,
+      "lines": 42,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineStore",
+                "local": "defineStore"
+              },
+              {
+                "imported": "EngineStoreHandle",
+                "local": "EngineStoreHandle"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MenuActionView",
+                "local": "MenuActionView"
+              },
+              {
+                "imported": "MenuPoint",
+                "local": "MenuPoint"
+              },
+              {
+                "imported": "ContextMenuTarget",
+                "local": "ContextMenuTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "createMenuStore"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Notice",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Notice { id: number; text: string; success: boolean; action?: { label: string; onClick: () => void } }",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "success",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "action",
+              "modifiers": [],
+              "type": "{ label: string; onClick: () => void }",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MenuState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface MenuState {\n  occurrence: number\n  closing: boolean\n  replacing: boolean\n  target: ContextMenuTarget | null\n  point: MenuPoint\n  items: readonly MenuActionView[]\n  notice: Notice | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "occurrence",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "closing",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "replacing",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "target",
+              "modifiers": [],
+              "type": "ContextMenuTarget | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "point",
+              "modifiers": [],
+              "type": "MenuPoint",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "items",
+              "modifiers": [],
+              "type": "readonly MenuActionView[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "notice",
+              "modifiers": [],
+              "type": "Notice | null",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MenuActions",
+          "exported": false,
+          "modifiers": [],
+          "text": "type MenuActions = {\n  open(draft: MenuState, target: ContextMenuTarget, point: MenuPoint): void\n  items(draft: MenuState, items: readonly MenuActionView[]): void\n  exit(draft: MenuState, replacing: boolean): void\n  close(draft: MenuState): void\n  notify(draft: MenuState, notice: Notice | null): void\n}",
+          "aliasType": "{\n  open(draft: MenuState, target: ContextMenuTarget, point: MenuPoint): void\n  items(draft: MenuState, items: readonly MenuActionView[]): void\n  exit(draft: MenuState, replacing: boolean): void\n  close(draft: MenuState): void\n  notify(draft: MenuState, notice: Notice | null): void\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createMenuStore",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createMenuStore(): EngineStoreHandle<MenuState, MenuActions> {\n  return defineStore<MenuState, MenuActions>({\n    init: () => ({ occurrence: 0, closing: false, replacing: false, target: null, point: { x: 0, y: 0 }, items: [], notice: null }),\n    actions: {\n      open(draft, target, point) {\n        draft.occurrence++; draft.closing = false; draft.replacing = false\n        draft.target = target; draft.point = point; draft.items = []\n      },\n      items(draft, items) { draft.items = items },\n      exit(draft, replacing) { draft.closing = true; draft.replacing = replacing },\n      close(draft) { draft.target = null; draft.items = [] },\n      notify(draft, notice) { draft.notice = notice },\n    },\n  })\n}",
+          "params": [],
+          "returnType": "EngineStoreHandle<MenuState, MenuActions>",
+          "body": "{\n  return defineStore<MenuState, MenuActions>({\n    init: () => ({ occurrence: 0, closing: false, replacing: false, target: null, point: { x: 0, y: 0 }, items: [], notice: null }),\n    actions: {\n      open(draft, target, point) {\n        draft.occurrence++; draft.closing = false; draft.replacing = false\n        draft.target = target; draft.point = point; draft.items = []\n      },\n      items(draft, items) { draft.items = items },\n      exit(draft, replacing) { draft.closing = true; draft.replacing = replacing },\n      close(draft) { draft.target = null; draft.items = [] },\n      notify(draft, notice) { draft.notice = notice },\n    },\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/target-key.ts",
+      "bytes": 636,
+      "lines": 15,
+      "imports": [
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuTarget",
+                "local": "ContextMenuTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "menuTargetKey"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "menuTargetKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function menuTargetKey(target: ContextMenuTarget): string {\n  return JSON.stringify(target, (_key: string, value: unknown): unknown => {\n    if (typeof value !== 'object' || value === null || Array.isArray(value)) return value\n    return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right)))\n  })\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "ContextMenuTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return JSON.stringify(target, (_key: string, value: unknown): unknown => {\n    if (typeof value !== 'object' || value === null || Array.isArray(value)) return value\n    return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right)))\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/trigger.ts",
+      "bytes": 2085,
+      "lines": 44,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SyntheticEvent",
+                "local": "SyntheticEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuTriggerProps",
+                "local": "ContextMenuTriggerProps"
+              },
+              {
+                "imported": "MenuPoint",
+                "local": "MenuPoint"
+              },
+              {
+                "imported": "ContextMenuTarget",
+                "local": "ContextMenuTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "createContextMenuBindings"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createContextMenuBindings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createContextMenuBindings<Target extends object = ContextMenuTarget>(\n  open: (target: Target, point: MenuPoint) => void, active: () => boolean,\n): { getTriggerProps: (target: Target | (() => Target) | undefined, handlers?: ContextMenuTriggerProps) => ContextMenuTriggerProps } {\n  return {\n    getTriggerProps(target, handlers = {}) {\n      if (target === undefined) return handlers\n      const show = (event: SyntheticEvent<HTMLElement>, x: number, y: number): void => {\n        if (event.defaultPrevented || !active()) return\n        const captured = typeof target === 'function' ? target() : target\n        event.preventDefault()\n        event.stopPropagation()\n        event.currentTarget.focus({ preventScroll: true })\n        open(captured, { x, y })\n      }\n      return {\n        ...handlers,\n        tabIndex: handlers.tabIndex ?? 0,\n        onContextMenu(event) {\n          handlers.onContextMenu?.(event)\n          const rect = event.clientX === 0 && event.clientY === 0 ? event.currentTarget.getBoundingClientRect() : undefined\n          show(event, rect?.left ?? event.clientX, rect?.bottom ?? event.clientY)\n        },\n        onKeyDown(event) {\n          handlers.onKeyDown?.(event)\n          if (event.defaultPrevented || event.repeat || event.nativeEvent.isComposing || event.ctrlKey || event.altKey || event.metaKey\n            || !(event.key === 'ContextMenu' || event.key === 'F10' && event.shiftKey)) return\n          const rect = event.currentTarget.getBoundingClientRect()\n          show(event, rect.left, rect.bottom)\n        },\n      }\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "open",
+              "type": "(target: Target, point: MenuPoint) => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "active",
+              "type": "() => boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ getTriggerProps: (target: Target | (() => Target) | undefined, handlers?: ContextMenuTriggerProps) => ContextMenuTriggerProps }",
+          "body": "{\n  return {\n    getTriggerProps(target, handlers = {}) {\n      if (target === undefined) return handlers\n      const show = (event: SyntheticEvent<HTMLElement>, x: number, y: number): void => {\n        if (event.defaultPrevented || !active()) return\n        const captured = typeof target === 'function' ? target() : target\n        event.preventDefault()\n        event.stopPropagation()\n        event.currentTarget.focus({ preventScroll: true })\n        open(captured, { x, y })\n      }\n      return {\n        ...handlers,\n        tabIndex: handlers.tabIndex ?? 0,\n        onContextMenu(event) {\n          handlers.onContextMenu?.(event)\n          const rect = event.clientX === 0 && event.clientY === 0 ? event.currentTarget.getBoundingClientRect() : undefined\n          show(event, rect?.left ?? event.clientX, rect?.bottom ?? event.clientY)\n        },\n        onKeyDown(event) {\n          handlers.onKeyDown?.(event)\n          if (event.defaultPrevented || event.repeat || event.nativeEvent.isComposing || event.ctrlKey || event.altKey || event.metaKey\n            || !(event.key === 'ContextMenu' || event.key === 'F10' && event.shiftKey)) return\n          const rect = event.currentTarget.getBoundingClientRect()\n          show(event, rect.left, rect.bottom)\n        },\n      }\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/client/types.ts",
+      "bytes": 7423,
+      "lines": 156,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCommandId",
+                "local": "ShortcutCommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-dockkit",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PaneId",
+                "local": "PaneId"
+              },
+              {
+                "imported": "TabRecord",
+                "local": "TabRecord"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HTMLAttributes",
+                "local": "HTMLAttributes"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ContextMenuTriggerProps",
+        "ContextMenuBindings",
+        "UseContextMenu",
+        "ContextMenuTargetMap",
+        "ContextMenuTarget",
+        "ContextMenuButtonProps",
+        "MenuPoint",
+        "ContextMenuIcon",
+        "MenuActionView",
+        "MenuAction",
+        "MenuContribution",
+        "MenuResolution",
+        "ContextMenus"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ContextMenuTriggerProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ContextMenuTriggerProps = Pick<HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown' | 'tabIndex'>",
+          "aliasType": "Pick<HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown' | 'tabIndex'>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ContextMenuBindings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ContextMenuBindings {\n  /**\n   * Bind an object or deferred business target to one element. This is an ordinary function, safe in loops.\n   * @param target - Object captured when the gesture runs; undefined retains native behavior.\n   * @param handlers - Existing handlers run first and can cancel with preventDefault().\n   * @returns Combined pointer and keyboard handlers plus a keyboard focus stop.\n   */\n  getTriggerProps: (\n    target: ContextMenuTarget | (() => ContextMenuTarget) | undefined, handlers?: ContextMenuTriggerProps,\n  ) => ContextMenuTriggerProps\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "getTriggerProps",
+              "modifiers": [],
+              "type": "(\n    target: ContextMenuTarget | (() => ContextMenuTarget) | undefined, handlers?: ContextMenuTriggerProps,\n  ) => ContextMenuTriggerProps",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "UseContextMenu",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type UseContextMenu = () => ContextMenuBindings",
+          "aliasType": "() => ContextMenuBindings"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ContextMenuTargetMap",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ContextMenuTargetMap {\n  session: { readonly sessionId: SessionId; readonly displayTitle: string }\n  file: { readonly sessionId: SessionId; readonly path: string; readonly line?: number; readonly paneId?: PaneId }\n  directory: { readonly sessionId: SessionId; readonly path: string }\n  url: { readonly sessionId: SessionId; readonly url: string }\n  image: {\n    readonly sessionId?: SessionId\n    readonly url: string\n    readonly name?: string\n    readonly mediaType?: string\n    readonly path?: string\n  }\n  tab: { readonly sessionId: SessionId; readonly paneId: PaneId; readonly tab: TabRecord }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [],
+              "type": "{ readonly sessionId: SessionId; readonly displayTitle: string }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "file",
+              "modifiers": [],
+              "type": "{ readonly sessionId: SessionId; readonly path: string; readonly line?: number; readonly paneId?: PaneId }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "directory",
+              "modifiers": [],
+              "type": "{ readonly sessionId: SessionId; readonly path: string }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [],
+              "type": "{ readonly sessionId: SessionId; readonly url: string }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "image",
+              "modifiers": [],
+              "type": "{\n    readonly sessionId?: SessionId\n    readonly url: string\n    readonly name?: string\n    readonly mediaType?: string\n    readonly path?: string\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tab",
+              "modifiers": [],
+              "type": "{ readonly sessionId: SessionId; readonly paneId: PaneId; readonly tab: TabRecord }",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ContextMenuTarget",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ContextMenuTarget = {\n  [K in keyof ContextMenuTargetMap]: { readonly kind: K; readonly value: ContextMenuTargetMap[K] }\n}[keyof ContextMenuTargetMap]",
+          "aliasType": "{\n  [K in keyof ContextMenuTargetMap]: { readonly kind: K; readonly value: ContextMenuTargetMap[K] }\n}[keyof ContextMenuTargetMap]"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ContextMenuButtonProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ContextMenuButtonProps {\n  readonly target: ContextMenuTarget\n  readonly label: string\n  readonly className?: string | undefined\n  /** Use the compact toolbar control with a label tooltip; omission preserves caller-styled row button geometry without a tooltip. */\n  readonly size?: 'sm'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "target",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ContextMenuTarget",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "className",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "size",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'sm'",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MenuPoint",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MenuPoint { readonly x: number; readonly y: number }",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "x",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "y",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ContextMenuIcon",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ContextMenuIcon {\n  readonly key: string\n  readonly src?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "key",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "src",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MenuActionView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MenuActionView {\n  readonly id: string\n  readonly label: string\n  /** Command identity for live shortcut display only; selection still invokes this action’s run callback. */\n  readonly commandId?: ShortcutCommandId\n  readonly disabled?: boolean\n  readonly icon?: ContextMenuIcon\n  readonly danger?: boolean\n  readonly separatorBefore?: boolean\n  /** Render after legacy component contributions in the shared Web popup. */\n  readonly afterContent?: boolean\n  readonly children?: readonly MenuActionView[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "commandId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ShortcutCommandId",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "disabled",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "icon",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ContextMenuIcon",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "danger",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "separatorBefore",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "afterContent",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "children",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly MenuActionView[]",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MenuAction",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MenuAction extends Omit<MenuActionView, 'children'> {\n  readonly children?: readonly MenuAction[]\n  /** Localized operation and recovery guidance when execution rejects. */\n  readonly failureLabel?: string\n  /** Execute against the captured target. Reject for a visible failure; cancellation resolves normally. */\n  readonly run?: () => void | Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends Omit<MenuActionView, 'children'>"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "children",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly MenuAction[]",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "failureLabel",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "run",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void | Promise<void>",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MenuContribution",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MenuContribution<K extends keyof ContextMenuTargetMap> {\n  readonly id: string\n  readonly target: K\n  readonly order: number\n  /**\n   * Reactive inputs that re-resolve actions for the same captured target.\n   * @param target - clicked object.\n   * @returns sources owned by the contributing feature; unsubscribed on dismissal or unload.\n   */\n  observe?(target: ContextMenuTargetMap[K]): readonly ObservableSnapshot<unknown>[]\n  /**\n   * @param target - clicked object.\n   * @param signal - aborted on dismissal, plugin unload, or a newer observed preparation.\n   * @returns available actions.\n   */\n  resolve(target: ContextMenuTargetMap[K], signal: AbortSignal): readonly MenuAction[] | Promise<readonly MenuAction[]>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "target",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "K",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "order",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "observe",
+              "modifiers": [],
+              "type": "readonly ObservableSnapshot<unknown>[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "readonly MenuAction[] | Promise<readonly MenuAction[]>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MenuResolution",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MenuResolution {\n  /** Read a new immutable presentation after each provider settles, updates, or is withdrawn. */\n  readonly source: ObservableSnapshot<readonly MenuActionView[]>\n  /** Settles when all opening contributions have completed or been withdrawn. */\n  readonly ready: Promise<void>\n  /**\n   * Select once; disposed or removed contributions cannot execute.\n   * @param id - resolved action id.\n   */\n  select(id: string): void\n  /** Cancel metadata queries and discard callbacks. */\n  dispose(): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ObservableSnapshot<readonly MenuActionView[]>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ready",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "select",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ContextMenus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ContextMenus {\n  /** Captured target of the shared popup; null after dismissal. */\n  readonly active: ObservableSnapshot<ContextMenuTarget | null>\n  /** Target kinds with registered contributions; updates synchronously on registration and withdrawal, without resolving actions. */\n  readonly registeredKinds: ObservableSnapshot<readonly (keyof ContextMenuTargetMap)[]>\n  /**\n   * Register for subsequent openings; unloading withdraws actions and aborts their queries. Duplicate ids within a target fail.\n   * @param contribution - target provider.\n   * @returns unregister.\n   */\n  register<K extends keyof ContextMenuTargetMap>(contribution: MenuContribution<K>): () => void\n  /**\n   * Open the single shared popup; a repeated gesture on the same target within 4 CSS pixels closes it instead.\n   * @param target - captured object.\n   * @param point - viewport position.\n   * @param options - set by the shared `contextMenu.button`: its instance id replaces the repeated-gesture check.\n   */\n  open(target: ContextMenuTarget, point: MenuPoint, options?: { readonly button: string }): void\n  /**\n   * Resolve an embedded menu without opening the shared popup.\n   * @param target - captured object.\n   * @returns owned occurrence.\n   */\n  resolve(target: ContextMenuTarget): MenuResolution\n  /** Close the shared popup and cancel its metadata queries. */\n  close(): void\n  /**\n   * Show localized feedback outside the originating surface.\n   * @param text - localized message.\n   * @param success - successful action.\n   * @param action - optional text action retained by this notice; rejects with localized failure feedback.\n   */\n  notify(text: string, success?: boolean, action?: {\n    readonly label: string\n    readonly run: () => void | Promise<void>\n    readonly failureLabel: string\n  }): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "active",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ObservableSnapshot<ContextMenuTarget | null>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "registeredKinds",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ObservableSnapshot<readonly (keyof ContextMenuTargetMap)[]>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "open",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "MenuResolution",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "close",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "notify",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/index.ts",
+      "bytes": 844,
+      "lines": 21,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuConfig",
+                "local": "ContextMenuConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type Config = ContextMenuConfig",
+          "aliasType": "ContextMenuConfig"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config = z.object({\n  resolutionTimeoutMs: z.natural().min(1).default(1000).volatile(),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": null,
+              "initializer": "z.object({\n  resolutionTimeoutMs: z.natural().min(1).default(1000).volatile(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(_ctx: Context, _config: Config): void {}",
+          "params": [
+            {
+              "name": "_ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "_config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/src/types.ts",
+      "bytes": 409,
+      "lines": 9,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ContextMenuConfig"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ContextMenuConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ContextMenuConfig {\n  /** Maximum time in milliseconds to prepare each contribution before omitting its pending actions. */\n  resolutionTimeoutMs: Volatile<number>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "resolutionTimeoutMs",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-context-menu/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

@@ -82,6 +82,53 @@ pub struct ContextMenuController {
     inner: Rc<ControllerInner>,
 }
 
+/// Public window-local menu capability (`ContextMenus`).
+pub trait ContextMenus {
+    fn active(&self) -> SnapshotStore<Option<ContextMenuTarget>>;
+    fn registered_kinds(&self) -> SnapshotStore<Vec<String>>;
+    fn register(
+        &self,
+        contribution: MenuContribution,
+    ) -> Result<MenuContributionRegistration, super::RegistryError>;
+    fn open(&self, target: ContextMenuTarget, point: MenuPoint, button: Option<&str>);
+    fn resolve(&self, target: ContextMenuTarget) -> Result<MenuResolution, super::RegistryError>;
+    fn close(&self);
+    fn notify(&self, text: &str, success: bool, action: Option<MenuNoticeAction>);
+}
+
+impl ContextMenus for ContextMenuController {
+    fn active(&self) -> SnapshotStore<Option<ContextMenuTarget>> {
+        ContextMenuController::active(self)
+    }
+
+    fn registered_kinds(&self) -> SnapshotStore<Vec<String>> {
+        ContextMenuController::registered_kinds(self)
+    }
+
+    fn register(
+        &self,
+        contribution: MenuContribution,
+    ) -> Result<MenuContributionRegistration, super::RegistryError> {
+        ContextMenuController::register(self, contribution)
+    }
+
+    fn open(&self, target: ContextMenuTarget, point: MenuPoint, button: Option<&str>) {
+        ContextMenuController::open(self, target, point, button);
+    }
+
+    fn resolve(&self, target: ContextMenuTarget) -> Result<MenuResolution, super::RegistryError> {
+        ContextMenuController::resolve(self, target)
+    }
+
+    fn close(&self) {
+        ContextMenuController::close(self);
+    }
+
+    fn notify(&self, text: &str, success: bool, action: Option<MenuNoticeAction>) {
+        ContextMenuController::notify(self, text, success, action);
+    }
+}
+
 impl ContextMenuController {
     pub fn new(config: ContextMenuControllerConfig) -> Self {
         let store = MenuStore::new();

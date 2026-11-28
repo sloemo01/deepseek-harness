@@ -296,6 +296,13 @@ pub fn encode_uri_component(input: &str) -> String {
     encoded
 }
 
+/// Host entry behavior. The Host intentionally owns no runtime menu behavior;
+/// validation is the whole operation, and the validated volatile value is
+/// synced to the Client by the host integration layer.
+pub fn apply_host(config: ContextMenuConfig) -> Result<(), &'static str> {
+    config.validate().map(|_| ())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -353,5 +360,16 @@ mod tests {
             panic!("child row")
         };
         assert_eq!(shortcut.as_ref().unwrap().aria.as_deref(), Some("Meta+R"));
+    }
+    #[test]
+    fn host_config_is_positive_and_defaults_to_one_second() {
+        assert_eq!(ContextMenuConfig::default().resolution_timeout_ms, 1000);
+        assert!(apply_host(ContextMenuConfig::default()).is_ok());
+        assert!(
+            apply_host(ContextMenuConfig {
+                resolution_timeout_ms: 0
+            })
+            .is_err()
+        );
     }
 }

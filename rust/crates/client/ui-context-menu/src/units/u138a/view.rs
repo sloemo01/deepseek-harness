@@ -6,8 +6,8 @@ use dsh_ui_prelude::{
     ActiveTheme, Locale,
     components::truncated,
     gpui::{
-        AnyElement, App, Context, EventEmitter, FocusHandle, IntoElement, KeyDownEvent, Pixels,
-        Point, Render, Window, anchored, deferred, div, prelude::*, px,
+        AnyElement, App, Context, EventEmitter, FocusHandle, IntoElement, KeyDownEvent,
+        MouseButton, Pixels, Point, Render, Window, anchored, deferred, div, prelude::*, px,
     },
     icon,
 };
@@ -300,6 +300,12 @@ impl<T: 'static, A: 'static> Menu<T, A> {
     }
 
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if event.keystroke.modifiers.control
+            || event.keystroke.modifiers.alt
+            || event.keystroke.modifiers.platform
+        {
+            return;
+        }
         match event.keystroke.key.as_str() {
             "escape" => {
                 if self.submenu.is_some() {
@@ -490,6 +496,9 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                 })
                 .child(row)
         };
+        if rows.is_empty() && content.is_none() {
+            return div();
+        }
         let opacity = if self.reduced_motion {
             if self.exiting.is_some() { 0.0 } else { 1.0 }
         } else if let Some((exit, started)) = self.exiting {
@@ -534,14 +543,25 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
             .min_w(px(144.).min(window.viewport_size().width - px(24.)))
             .max_w(px(360.).min(window.viewport_size().width - px(24.)))
             .max_h(window.viewport_size().height - px(24.))
-            .overflow_y_scroll()
+            .flex_col()
             .p(px(4.))
             .rounded(px(12.))
             .bg(p.specific_menu)
             .shadow(shadow)
             .opacity(opacity)
             .on_key_down(cx.listener(Self::key))
-            .on_mouse_down_out(cx.listener(|this, _, window, cx| this.close(window, cx)))
+            .on_mouse_down_out(cx.listener(|this, event, window, cx| {
+                if event.button != MouseButton::Right {
+                    this.close(window, cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.close(window, cx);
+                }),
+            )
             .when(nested, |panel| {
                 panel.child(
                     div()
@@ -560,8 +580,14 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                         .on_click(cx.listener(|this, _, _, cx| this.back(cx))),
                 )
             })
-            .children(rows.iter().enumerate().take(footer).map(&render_row))
-            .children(content)
+            .child(
+                div()
+                    .flex_col()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .children(rows.iter().enumerate().take(footer).map(&render_row))
+                    .children(content),
+            )
             .when(footer < rows.len(), |panel| {
                 let first_footer_is_separator = rows
                     .get(footer)

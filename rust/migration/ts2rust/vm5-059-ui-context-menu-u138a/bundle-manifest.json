@@ -1,0 +1,27 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-059-ui-context-menu-u138a",
+  "file_count": 13,
+  "files": [
+    "packages/client/ui-context-menu/src/client/Button.tsx",
+    "packages/client/ui-context-menu/src/client/View.tsx",
+    "packages/client/ui-context-menu/src/client/external-trigger.ts",
+    "packages/client/ui-context-menu/src/client/index.ts",
+    "packages/client/ui-context-menu/src/client/locales.ts",
+    "packages/client/ui-context-menu/src/client/registry.ts",
+    "packages/client/ui-context-menu/src/client/store.ts",
+    "packages/client/ui-context-menu/src/client/target-key.ts",
+    "packages/client/ui-context-menu/src/client/trigger.ts",
+    "packages/client/ui-context-menu/src/client/types.ts",
+    "packages/client/ui-context-menu/src/index.ts",
+    "packages/client/ui-context-menu/src/types.ts",
+    "packages/client/ui-context-menu/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

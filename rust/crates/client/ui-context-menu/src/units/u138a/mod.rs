@@ -18,7 +18,7 @@ mod view;
 
 pub use button::{ContextMenuButton, ContextMenuButtonToggle};
 pub use controller::{
-    ABSENT_RESOLUTION_TIMEOUT_MS, ContextMenuController, ContextMenuControllerConfig,
+    ABSENT_RESOLUTION_TIMEOUT_MS, ContextMenuController, ContextMenuControllerConfig, ContextMenus,
     GpuiForegroundSpawner, MenuNoticeAction, REPEATED_GESTURE_DISTANCE_PX, gpui_controller_config,
 };
 pub use feedback::{ContextMenuToast, ToastDone};
@@ -37,8 +37,8 @@ pub use trigger::{
 };
 pub use types::{
     ContextMenuConfig, ContextMenuIcon, ContextMenuTarget, MenuAction, MenuActionView, MenuEntry,
-    MenuPoint, MenuRun, MenuRunFuture, MenuShortcut, ShortcutCatalogEntry, encode_uri_component,
-    menu_entries, menu_target_key, sync_fallible_run, sync_run,
+    MenuPoint, MenuRun, MenuRunFuture, MenuShortcut, ShortcutCatalogEntry, apply_host,
+    encode_uri_component, menu_entries, menu_target_key, sync_fallible_run, sync_run,
 };
 pub mod overlay;
 
