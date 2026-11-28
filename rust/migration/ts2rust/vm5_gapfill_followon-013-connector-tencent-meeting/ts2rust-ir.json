@@ -1,0 +1,1426 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:47:17.735Z",
+  "fileCount": 7,
+  "files": [
+    {
+      "path": "packages/connector/tencent-meeting/src/account.ts",
+      "bytes": 4716,
+      "lines": 89,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-cli-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CliOperationControl",
+                "local": "CliOperationControl"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UpstreamSkillsHandle",
+                "local": "UpstreamSkillsHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TencentMeetingAccountState",
+                "local": "TencentMeetingAccountState"
+              },
+              {
+                "imported": "TencentMeetingCommand",
+                "local": "TencentMeetingCommand"
+              },
+              {
+                "imported": "TencentMeetingOperationKind",
+                "local": "TencentMeetingOperationKind"
+              },
+              {
+                "imported": "TencentMeetingPhase",
+                "local": "TencentMeetingPhase"
+              },
+              {
+                "imported": "TencentMeetingSignIn",
+                "local": "TencentMeetingSignIn"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "performWith"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LOGIN_LINK = /^authorize url: (https:\\/\\/\\S+)[ \\t]*$/u",
+          "variables": [
+            {
+              "name": "LOGIN_LINK",
+              "type": null,
+              "initializer": "/^authorize url: (https:\\/\\/\\S+)[ \\t]*$/u"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Control",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Control = CliOperationControl<TencentMeetingAccountState, TencentMeetingPhase, TencentMeetingCommand>",
+          "aliasType": "CliOperationControl<TencentMeetingAccountState, TencentMeetingPhase, TencentMeetingCommand>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Guides",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Guides = Pick<UpstreamSkillsHandle, 'state' | 'retry'>",
+          "aliasType": "Pick<UpstreamSkillsHandle, 'state' | 'retry'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readStatus",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readStatus(stdout: string): TencentMeetingSignIn | undefined {\n  if (/^[ \\t]*(?:Not logged in|Session has expired)\\./mu.test(stdout)) return { state: 'signed-out' }\n  if (!/^Logged in$/mu.test(stdout)) return undefined\n  if (/^[ \\t]*RefreshToken:[ \\t]+expired\\b/mu.test(stdout)) return { state: 'signed-out' }\n  const userName = /^[ \\t]*UserName:[ \\t]+(\\S.*?)[ \\t]*$/mu.exec(stdout)?.[1]\n  return userName === undefined ? { state: 'unverified' } : { state: 'connected', userName }\n}",
+          "params": [
+            {
+              "name": "stdout",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TencentMeetingSignIn | undefined",
+          "body": "{\n  if (/^[ \\t]*(?:Not logged in|Session has expired)\\./mu.test(stdout)) return { state: 'signed-out' }\n  if (!/^Logged in$/mu.test(stdout)) return undefined\n  if (/^[ \\t]*RefreshToken:[ \\t]+expired\\b/mu.test(stdout)) return { state: 'signed-out' }\n  const userName = /^[ \\t]*UserName:[ \\t]+(\\S.*?)[ \\t]*$/mu.exec(stdout)?.[1]\n  return userName === undefined ? { state: 'unverified' } : { state: 'connected', userName }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "performWith",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function performWith(guides: Guides): (kind: TencentMeetingOperationKind, control: Control, signal: AbortSignal) => Promise<void> {\n  return async (kind, control, signal) => {\n    switch (kind) {\n      case 'check':\n        await check(guides, control, signal)\n        return\n      case 'sign-in': return signIn(guides, control, signal)\n      case 'sign-out': return signOut(guides, control, signal)\n      /* v8 ignore next -- closed operation kind union */\n      default: return assertNever(kind)\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "guides",
+              "type": "Guides",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "(kind: TencentMeetingOperationKind, control: Control, signal: AbortSignal) => Promise<void>",
+          "body": "{\n  return async (kind, control, signal) => {\n    switch (kind) {\n      case 'check':\n        await check(guides, control, signal)\n        return\n      case 'sign-in': return signIn(guides, control, signal)\n      case 'sign-out': return signOut(guides, control, signal)\n      /* v8 ignore next -- closed operation kind union */\n      default: return assertNever(kind)\n    }\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "signIn",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function signIn(guides: Guides, control: Control, signal: AbortSignal): Promise<void> {\n  control.stage('authorizing')\n  const login = await control.run('auth-login', ['auth', 'login', '--no-browser'], signal, {\n    awaitsUser: true,\n    onLine: (stream, line) => {\n      const link = stream === 'stdout' ? LOGIN_LINK.exec(line) : null\n      if (link !== null) control.offer(link[1] as string)\n    },\n  })\n  if (login.exitCode !== 0) throw new Error(`tencent-meeting: auth login exited with ${String(login.exitCode)}`)\n  control.stage('checking')\n  if ((await check(guides, control, signal)).state !== 'connected') throw new Error('tencent-meeting: auth login left no verified sign-in')\n}",
+          "params": [
+            {
+              "name": "guides",
+              "type": "Guides",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "control",
+              "type": "Control",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  control.stage('authorizing')\n  const login = await control.run('auth-login', ['auth', 'login', '--no-browser'], signal, {\n    awaitsUser: true,\n    onLine: (stream, line) => {\n      const link = stream === 'stdout' ? LOGIN_LINK.exec(line) : null\n      if (link !== null) control.offer(link[1] as string)\n    },\n  })\n  if (login.exitCode !== 0) throw new Error(`tencent-meeting: auth login exited with ${String(login.exitCode)}`)\n  control.stage('checking')\n  if ((await check(guides, control, signal)).state !== 'connected') throw new Error('tencent-meeting: auth login left no verified sign-in')\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "signOut",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function signOut(guides: Guides, control: Control, signal: AbortSignal): Promise<void> {\n  control.stage('signing-out')\n  const logout = await control.run('auth-logout', ['auth', 'logout'], signal)\n  if (logout.exitCode !== 0) throw new Error(`tencent-meeting: auth logout exited with ${String(logout.exitCode)}`)\n  await check(guides, control, signal)\n}",
+          "params": [
+            {
+              "name": "guides",
+              "type": "Guides",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "control",
+              "type": "Control",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  control.stage('signing-out')\n  const logout = await control.run('auth-logout', ['auth', 'logout'], signal)\n  if (logout.exitCode !== 0) throw new Error(`tencent-meeting: auth logout exited with ${String(logout.exitCode)}`)\n  await check(guides, control, signal)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "check",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function check(guides: Guides, control: Control, signal: AbortSignal): Promise<TencentMeetingAccountState> {\n  guides.retry()\n  const result = await control.run('auth-status', ['auth', 'status'], signal)\n  const signIn = result.exitCode === 0 ? readStatus(result.stdout) : undefined\n  if (signIn === undefined) throw new Error(`tencent-meeting: auth status exited with ${String(result.exitCode)} or printed an unknown status`)\n  const account: TencentMeetingAccountState = { ...signIn, skills: guides.state }\n  control.publish(account)\n  return account\n}",
+          "params": [
+            {
+              "name": "guides",
+              "type": "Guides",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "control",
+              "type": "Control",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<TencentMeetingAccountState>",
+          "body": "{\n  guides.retry()\n  const result = await control.run('auth-status', ['auth', 'status'], signal)\n  const signIn = result.exitCode === 0 ? readStatus(result.stdout) : undefined\n  if (signIn === undefined) throw new Error(`tencent-meeting: auth status exited with ${String(result.exitCode)} or printed an unknown status`)\n  const account: TencentMeetingAccountState = { ...signIn, skills: guides.state }\n  control.publish(account)\n  return account\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/directory.ts",
+      "bytes": 2444,
+      "lines": 62,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "accessSync",
+                "local": "accessSync"
+              },
+              {
+                "imported": "constants",
+                "local": "constants"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "executableFileName",
+        "resolveCliExecutable"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PROGRAM = 'tmeet'",
+          "variables": [
+            {
+              "name": "PROGRAM",
+              "type": null,
+              "initializer": "'tmeet'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "executableFileName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function executableFileName(platform: NodeJS.Platform): string {\n  return platform === 'win32' ? `${PROGRAM}.exe` : PROGRAM\n}",
+          "params": [
+            {
+              "name": "platform",
+              "type": "NodeJS.Platform",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return platform === 'win32' ? `${PROGRAM}.exe` : PROGRAM\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PLATFORM_EXECUTABLES: Readonly<Partial<Record<string, string>>> = {\n  'darwin-arm64': 'tmeet-macOS-AppleSilicon',\n  'darwin-x64': 'tmeet-macOS-Intel',\n  'linux-arm64': 'tmeet-Linux-ARM64',\n  'linux-x64': 'tmeet-Linux-x86_64',\n  'win32-x64': 'tmeet-Windows-x86_64.exe',\n}",
+          "variables": [
+            {
+              "name": "PLATFORM_EXECUTABLES",
+              "type": "Readonly<Partial<Record<string, string>>>",
+              "initializer": "{\n  'darwin-arm64': 'tmeet-macOS-AppleSilicon',\n  'darwin-x64': 'tmeet-macOS-Intel',\n  'linux-arm64': 'tmeet-Linux-ARM64',\n  'linux-x64': 'tmeet-Linux-x86_64',\n  'win32-x64': 'tmeet-Windows-x86_64.exe',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "requireExecutable",
+          "exported": false,
+          "modifiers": [],
+          "text": "function requireExecutable(program: string, remedy: string): void {\n  try {\n    accessSync(program, constants.X_OK)\n  } catch (error) {\n    throw new Error(`tencent-meeting: ${program} is not executable; ${remedy}`, { cause: error })\n  }\n}",
+          "params": [
+            {
+              "name": "program",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "remedy",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  try {\n    accessSync(program, constants.X_OK)\n  } catch (error) {\n    throw new Error(`tencent-meeting: ${program} is not executable; ${remedy}`, { cause: error })\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "platformExecutable",
+          "exported": false,
+          "modifiers": [],
+          "text": "function platformExecutable(): string {\n  const executable = PLATFORM_EXECUTABLES[`${process.platform}-${process.arch}`]\n  if (executable === undefined) {\n    throw new Error(`tencent-meeting: @tencentcloud/tmeet has no executable for ${process.platform}-${process.arch}; set binDir`)\n  }\n  return join(dirname(fileURLToPath(import.meta.resolve('@tencentcloud/tmeet/package.json'))), 'dist', executable)\n}",
+          "params": [],
+          "returnType": "string",
+          "body": "{\n  const executable = PLATFORM_EXECUTABLES[`${process.platform}-${process.arch}`]\n  if (executable === undefined) {\n    throw new Error(`tencent-meeting: @tencentcloud/tmeet has no executable for ${process.platform}-${process.arch}; set binDir`)\n  }\n  return join(dirname(fileURLToPath(import.meta.resolve('@tencentcloud/tmeet/package.json'))), 'dist', executable)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveCliExecutable",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveCliExecutable(binDir: string | undefined): string {\n  if (binDir !== undefined) {\n    const file = executableFileName(process.platform)\n    const executable = join(binDir, file)\n    requireExecutable(executable, `set binDir to a directory containing an executable ${file}`)\n    return executable\n  }\n  const executable = platformExecutable()\n  requireExecutable(executable, 'reinstall the plugin or set binDir')\n  return executable\n}",
+          "params": [
+            {
+              "name": "binDir",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (binDir !== undefined) {\n    const file = executableFileName(process.platform)\n    const executable = join(binDir, file)\n    requireExecutable(executable, `set binDir to a directory containing an executable ${file}`)\n    return executable\n  }\n  const executable = platformExecutable()\n  requireExecutable(executable, 'reinstall the plugin or set binDir')\n  return executable\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/index.ts",
+      "bytes": 3244,
+      "lines": 69,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-cli-account",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./account.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "performWith",
+                "local": "performWith"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./directory.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PROGRAM",
+                "local": "PROGRAM"
+              },
+              {
+                "imported": "resolveCliExecutable",
+                "local": "resolveCliExecutable"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dictionaries",
+                "local": "dictionaries"
+              },
+              {
+                "imported": "TencentMeetingTextKey",
+                "local": "TencentMeetingTextKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./presentation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "copy",
+                "local": "copy"
+              },
+              {
+                "imported": "operations",
+                "local": "operations"
+              },
+              {
+                "imported": "presentAccount",
+                "local": "presentAccount"
+              },
+              {
+                "imported": "TENCENT_MEETING_PACKAGE",
+                "local": "TENCENT_MEETING_PACKAGE"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./skills.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ENTRY",
+                "local": "ENTRY"
+              },
+              {
+                "imported": "TMEET_SKILLS",
+                "local": "TMEET_SKILLS"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TencentMeetingAccountState",
+                "local": "TencentMeetingAccountState"
+              },
+              {
+                "imported": "TencentMeetingCommand",
+                "local": "TencentMeetingCommand"
+              },
+              {
+                "imported": "TencentMeetingOperationKind",
+                "local": "TencentMeetingOperationKind"
+              },
+              {
+                "imported": "TencentMeetingPhase",
+                "local": "TencentMeetingPhase"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'tencent-meeting'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'tencent-meeting'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['cliAccounts', 'upstreamSkills']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['cliAccounts', 'upstreamSkills']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Absolute directory holding the `tmeet` executable; defaults to the installed `@tencentcloud/tmeet` executable for this platform. */\n  binDir?: string\n  /** Absolute directory holding the upstream guide at its repository paths; when set, nothing is downloaded. */\n  skillsDir?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "binDir",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "skillsDir",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  binDir: z.string().min(1),\n  skillsDir: z.string().min(1),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  binDir: z.string().min(1),\n  skillsDir: z.string().min(1),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  const executable = resolveCliExecutable(config.binDir)\n  const guides = ctx.upstreamSkills.register({ name, entry: ENTRY, set: TMEET_SKILLS, skillsDir: config.skillsDir })\n  const account = ctx.cliAccounts.register<\n    TencentMeetingAccountState, TencentMeetingOperationKind, TencentMeetingPhase, TencentMeetingCommand, TencentMeetingTextKey\n  >({\n    name,\n    packageName: TENCENT_MEETING_PACKAGE,\n    cli: { product: 'Tencent Meeting', program: PROGRAM, executable },\n    account: { state: 'unchecked', skills: guides.state },\n    check: 'check',\n    cancellable: ['authorizing'],\n    authorizationHosts: ['meeting.tencent.com'],\n    perform: performWith(guides),\n    dictionaries,\n    operations,\n    copy,\n    present: presentAccount,\n  })\n  ctx.effect(() => guides.watch((skills) => { account.publish({ ...account.snapshot().account, skills }) }), 'tencent-meeting: guide')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const executable = resolveCliExecutable(config.binDir)\n  const guides = ctx.upstreamSkills.register({ name, entry: ENTRY, set: TMEET_SKILLS, skillsDir: config.skillsDir })\n  const account = ctx.cliAccounts.register<\n    TencentMeetingAccountState, TencentMeetingOperationKind, TencentMeetingPhase, TencentMeetingCommand, TencentMeetingTextKey\n  >({\n    name,\n    packageName: TENCENT_MEETING_PACKAGE,\n    cli: { product: 'Tencent Meeting', program: PROGRAM, executable },\n    account: { state: 'unchecked', skills: guides.state },\n    check: 'check',\n    cancellable: ['authorizing'],\n    authorizationHosts: ['meeting.tencent.com'],\n    perform: performWith(guides),\n    dictionaries,\n    operations,\n    copy,\n    present: presentAccount,\n  })\n  ctx.effect(() => guides.watch((skills) => { account.publish({ ...account.snapshot().account, skills }) }), 'tencent-meeting: guide')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/locales.ts",
+      "bytes": 21289,
+      "lines": 288,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "TencentMeetingTextKey",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh = {\n  'section.title': '腾讯会议账号',\n  'status.checking': '正在检查连接',\n  'status.disconnected': '未连接',\n  'status.unavailable': '暂时无法确认登录状态',\n  'status.connected': '已连接',\n  'step.authorizing': '等待在腾讯会议页面授权',\n  'step.connecting': '正在连接',\n  'step.signing-out': '正在退出登录',\n  'detail.disconnected': '登录腾讯会议账号后，就可以在对话中使用会议、录制、纪要和会议报告等功能。',\n  'detail.unavailable': '已保留现有登录，可以稍后重试。',\n  'detail.connected': '已登录为 {name}。可以在对话中直接请 Agent 使用腾讯会议。',\n  'detail.authorizing': '在打开的腾讯会议页面中确认授权，完成后回到这里查看结果。页面没有打开时，点击“打开腾讯会议页面”。',\n  'skills.downloading': '正在从 GitHub 下载腾讯会议技能，下载完成后即可在对话中使用。',\n  'skills.failed': '腾讯会议技能没能下载，Agent 暂时用不了腾讯会议的子指南。请确认这台电脑能访问 GitHub，然后重试。',\n  hint: '腾讯会议账号与这台电脑终端里的 tmeet 共用；关闭插件不会退出登录。',\n  failed: '操作未完成，请重试',\n  'action.connect': '连接腾讯会议',\n  'action.open': '打开腾讯会议页面',\n  'action.cancel': '取消',\n  'action.signOut': '退出登录',\n  'action.retry': '重试',\n  'badge.connected': '已连接',\n  'badge.disconnected': '未连接',\n  'badge.connecting': '连接中',\n  'badge.unavailable': '待确认',\n  'signOut.title': '退出腾讯会议登录？',\n  'signOut.body': '将退出 tmeet 的登录，这台电脑终端里的 tmeet 也会一起退出。',\n  'activation.title': '连接腾讯会议账号',\n  'activation.body': '腾讯会议插件已开启。连接你的腾讯会议账号后，就可以在对话中使用它。',\n  'notice.connected': '腾讯会议已连接',\n  'notice.signed-out': '已退出腾讯会议登录',\n}",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  'section.title': '腾讯会议账号',\n  'status.checking': '正在检查连接',\n  'status.disconnected': '未连接',\n  'status.unavailable': '暂时无法确认登录状态',\n  'status.connected': '已连接',\n  'step.authorizing': '等待在腾讯会议页面授权',\n  'step.connecting': '正在连接',\n  'step.signing-out': '正在退出登录',\n  'detail.disconnected': '登录腾讯会议账号后，就可以在对话中使用会议、录制、纪要和会议报告等功能。',\n  'detail.unavailable': '已保留现有登录，可以稍后重试。',\n  'detail.connected': '已登录为 {name}。可以在对话中直接请 Agent 使用腾讯会议。',\n  'detail.authorizing': '在打开的腾讯会议页面中确认授权，完成后回到这里查看结果。页面没有打开时，点击“打开腾讯会议页面”。',\n  'skills.downloading': '正在从 GitHub 下载腾讯会议技能，下载完成后即可在对话中使用。',\n  'skills.failed': '腾讯会议技能没能下载，Agent 暂时用不了腾讯会议的子指南。请确认这台电脑能访问 GitHub，然后重试。',\n  hint: '腾讯会议账号与这台电脑终端里的 tmeet 共用；关闭插件不会退出登录。',\n  failed: '操作未完成，请重试',\n  'action.connect': '连接腾讯会议',\n  'action.open': '打开腾讯会议页面',\n  'action.cancel': '取消',\n  'action.signOut': '退出登录',\n  'action.retry': '重试',\n  'badge.connected': '已连接',\n  'badge.disconnected': '未连接',\n  'badge.connecting': '连接中',\n  'badge.unavailable': '待确认',\n  'signOut.title': '退出腾讯会议登录？',\n  'signOut.body': '将退出 tmeet 的登录，这台电脑终端里的 tmeet 也会一起退出。',\n  'activation.title': '连接腾讯会议账号',\n  'activation.body': '腾讯会议插件已开启。连接你的腾讯会议账号后，就可以在对话中使用它。',\n  'notice.connected': '腾讯会议已连接',\n  'notice.signed-out': '已退出腾讯会议登录',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TencentMeetingTextKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TencentMeetingTextKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en: Record<TencentMeetingTextKey, string> = {\n  'section.title': 'Tencent Meeting account',\n  'status.checking': 'Checking connection',\n  'status.disconnected': 'Not connected',\n  'status.unavailable': 'Cannot confirm sign-in right now',\n  'status.connected': 'Connected',\n  'step.authorizing': 'Waiting for authorization on the Tencent Meeting page',\n  'step.connecting': 'Connecting',\n  'step.signing-out': 'Signing out',\n  'detail.disconnected': 'Sign in to Tencent Meeting to use meetings, recordings, minutes, meeting reports, and other features in conversations.',\n  'detail.unavailable': 'The existing sign-in is kept. Try again later.',\n  'detail.connected': 'Signed in as {name}. Ask the agent to use Tencent Meeting directly in a conversation.',\n  'detail.authorizing': 'Confirm the authorization on the Tencent Meeting page that opened, then come back here to see the result. If the page did not open, select Open Tencent Meeting page.',\n  'skills.downloading': 'Downloading the Tencent Meeting skill from GitHub. It becomes available in conversations when the download finishes.',\n  'skills.failed': 'The Tencent Meeting skill could not be downloaded, so the agent cannot use the Tencent Meeting guide yet. Check that this computer can reach GitHub, then retry.',\n  hint: 'The Tencent Meeting account is shared with tmeet in this computer\\'s terminal. Turning the plugin off does not sign it out.',\n  failed: 'The action did not finish. Try again.',\n  'action.connect': 'Connect Tencent Meeting',\n  'action.open': 'Open Tencent Meeting page',\n  'action.cancel': 'Cancel',\n  'action.signOut': 'Sign out',\n  'action.retry': 'Retry',\n  'badge.connected': 'Connected',\n  'badge.disconnected': 'Not connected',\n  'badge.connecting': 'Connecting',\n  'badge.unavailable': 'Unconfirmed',\n  'signOut.title': 'Sign out of Tencent Meeting?',\n  'signOut.body': 'This signs out tmeet, including tmeet in this computer\\'s terminal.',\n  'activation.title': 'Connect your Tencent Meeting account',\n  'activation.body': 'The Tencent Meeting plugin is on. Connect your Tencent Meeting account to use it in conversations.',\n  'notice.connected': 'Tencent Meeting connected',\n  'notice.signed-out': 'Signed out of Tencent Meeting',\n}",
+          "variables": [
+            {
+              "name": "en",
+              "type": "Record<TencentMeetingTextKey, string>",
+              "initializer": "{\n  'section.title': 'Tencent Meeting account',\n  'status.checking': 'Checking connection',\n  'status.disconnected': 'Not connected',\n  'status.unavailable': 'Cannot confirm sign-in right now',\n  'status.connected': 'Connected',\n  'step.authorizing': 'Waiting for authorization on the Tencent Meeting page',\n  'step.connecting': 'Connecting',\n  'step.signing-out': 'Signing out',\n  'detail.disconnected': 'Sign in to Tencent Meeting to use meetings, recordings, minutes, meeting reports, and other features in conversations.',\n  'detail.unavailable': 'The existing sign-in is kept. Try again later.',\n  'detail.connected': 'Signed in as {name}. Ask the agent to use Tencent Meeting directly in a conversation.',\n  'detail.authorizing': 'Confirm the authorization on the Tencent Meeting page that opened, then come back here to see the result. If the page did not open, select Open Tencent Meeting page.',\n  'skills.downloading': 'Downloading the Tencent Meeting skill from GitHub. It becomes available in conversations when the download finishes.',\n  'skills.failed': 'The Tencent Meeting skill could not be downloaded, so the agent cannot use the Tencent Meeting guide yet. Check that this computer can reach GitHub, then retry.',\n  hint: 'The Tencent Meeting account is shared with tmeet in this computer\\'s terminal. Turning the plugin off does not sign it out.',\n  failed: 'The action did not finish. Try again.',\n  'action.connect': 'Connect Tencent Meeting',\n  'action.open': 'Open Tencent Meeting page',\n  'action.cancel': 'Cancel',\n  'action.signOut': 'Sign out',\n  'action.retry': 'Retry',\n  'badge.connected': 'Connected',\n  'badge.disconnected': 'Not connected',\n  'badge.connecting': 'Connecting',\n  'badge.unavailable': 'Unconfirmed',\n  'signOut.title': 'Sign out of Tencent Meeting?',\n  'signOut.body': 'This signs out tmeet, including tmeet in this computer\\'s terminal.',\n  'activation.title': 'Connect your Tencent Meeting account',\n  'activation.body': 'The Tencent Meeting plugin is on. Connect your Tencent Meeting account to use it in conversations.',\n  'notice.connected': 'Tencent Meeting connected',\n  'notice.signed-out': 'Signed out of Tencent Meeting',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja: Record<TencentMeetingTextKey, string> = {\n  'section.title': 'Tencent Meeting アカウント',\n  'status.checking': '接続を確認中',\n  'status.disconnected': '未接続',\n  'status.unavailable': '現在サインイン状態を確認できません',\n  'status.connected': '接続済み',\n  'step.authorizing': 'Tencent Meeting ページでの認可を待っています',\n  'step.connecting': '接続中',\n  'step.signing-out': 'サインアウト中',\n  'detail.disconnected': 'Tencent Meeting にサインインすると、会話の中で会議、録画、議事録、会議レポートなどの機能を使用できます。',\n  'detail.unavailable': '現在のサインイン状態は保持されています。しばらくしてから再試行してください。',\n  'detail.connected': '{name} としてサインインしています。会話の中でエージェントに Tencent Meeting の使用を直接依頼できます。',\n  'detail.authorizing': '開いた Tencent Meeting ページで認可を確定し、完了したらここに戻って結果を確認してください。ページが開かない場合は、「Tencent Meeting ページを開く」を選択してください。',\n  'skills.downloading': 'GitHub から Tencent Meeting のスキルをダウンロードしています。ダウンロードが完了すると、会話の中で使用できます。',\n  'skills.failed': 'Tencent Meeting のスキルをダウンロードできなかったため、エージェントはまだ Tencent Meeting のガイドを使用できません。このコンピューターから GitHub にアクセスできることを確認してから、再試行してください。',\n  hint: 'Tencent Meeting アカウントは、このコンピューターのターミナルにある tmeet と共有されます。プラグインをオフにしてもサインアウトはされません。',\n  failed: '操作が完了しませんでした。もう一度お試しください。',\n  'action.connect': 'Tencent Meeting を接続',\n  'action.open': 'Tencent Meeting ページを開く',\n  'action.cancel': 'キャンセル',\n  'action.signOut': 'サインアウト',\n  'action.retry': '再試行',\n  'badge.connected': '接続済み',\n  'badge.disconnected': '未接続',\n  'badge.connecting': '接続中',\n  'badge.unavailable': '未確認',\n  'signOut.title': 'Tencent Meeting からサインアウトしますか？',\n  'signOut.body': 'tmeet からサインアウトします。このコンピューターのターミナルにある tmeet もサインアウトされます。',\n  'activation.title': 'Tencent Meeting アカウントを接続',\n  'activation.body': 'Tencent Meeting プラグインがオンになりました。Tencent Meeting アカウントを接続すると、会話の中で使用できます。',\n  'notice.connected': 'Tencent Meeting を接続しました',\n  'notice.signed-out': 'Tencent Meeting からサインアウトしました',\n}",
+          "variables": [
+            {
+              "name": "ja",
+              "type": "Record<TencentMeetingTextKey, string>",
+              "initializer": "{\n  'section.title': 'Tencent Meeting アカウント',\n  'status.checking': '接続を確認中',\n  'status.disconnected': '未接続',\n  'status.unavailable': '現在サインイン状態を確認できません',\n  'status.connected': '接続済み',\n  'step.authorizing': 'Tencent Meeting ページでの認可を待っています',\n  'step.connecting': '接続中',\n  'step.signing-out': 'サインアウト中',\n  'detail.disconnected': 'Tencent Meeting にサインインすると、会話の中で会議、録画、議事録、会議レポートなどの機能を使用できます。',\n  'detail.unavailable': '現在のサインイン状態は保持されています。しばらくしてから再試行してください。',\n  'detail.connected': '{name} としてサインインしています。会話の中でエージェントに Tencent Meeting の使用を直接依頼できます。',\n  'detail.authorizing': '開いた Tencent Meeting ページで認可を確定し、完了したらここに戻って結果を確認してください。ページが開かない場合は、「Tencent Meeting ページを開く」を選択してください。',\n  'skills.downloading': 'GitHub から Tencent Meeting のスキルをダウンロードしています。ダウンロードが完了すると、会話の中で使用できます。',\n  'skills.failed': 'Tencent Meeting のスキルをダウンロードできなかったため、エージェントはまだ Tencent Meeting のガイドを使用できません。このコンピューターから GitHub にアクセスできることを確認してから、再試行してください。',\n  hint: 'Tencent Meeting アカウントは、このコンピューターのターミナルにある tmeet と共有されます。プラグインをオフにしてもサインアウトはされません。',\n  failed: '操作が完了しませんでした。もう一度お試しください。',\n  'action.connect': 'Tencent Meeting を接続',\n  'action.open': 'Tencent Meeting ページを開く',\n  'action.cancel': 'キャンセル',\n  'action.signOut': 'サインアウト',\n  'action.retry': '再試行',\n  'badge.connected': '接続済み',\n  'badge.disconnected': '未接続',\n  'badge.connecting': '接続中',\n  'badge.unavailable': '未確認',\n  'signOut.title': 'Tencent Meeting からサインアウトしますか？',\n  'signOut.body': 'tmeet からサインアウトします。このコンピューターのターミナルにある tmeet もサインアウトされます。',\n  'activation.title': 'Tencent Meeting アカウントを接続',\n  'activation.body': 'Tencent Meeting プラグインがオンになりました。Tencent Meeting アカウントを接続すると、会話の中で使用できます。',\n  'notice.connected': 'Tencent Meeting を接続しました',\n  'notice.signed-out': 'Tencent Meeting からサインアウトしました',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es: Record<TencentMeetingTextKey, string> = {\n  'section.title': 'Cuenta de Tencent Meeting',\n  'status.checking': 'Comprobando la conexión',\n  'status.disconnected': 'No conectado',\n  'status.unavailable': 'No se puede confirmar el inicio de sesión en este momento',\n  'status.connected': 'Conectado',\n  'step.authorizing': 'Esperando la autorización en la página de Tencent Meeting',\n  'step.connecting': 'Conectando',\n  'step.signing-out': 'Cerrando sesión',\n  'detail.disconnected': 'Inicie sesión en Tencent Meeting para usar reuniones, grabaciones, actas, informes de reuniones y otras funciones en las conversaciones.',\n  'detail.unavailable': 'Se conserva el inicio de sesión actual. Inténtelo de nuevo más tarde.',\n  'detail.connected': 'Sesión iniciada como {name}. Pida al agente que use Tencent Meeting directamente en una conversación.',\n  'detail.authorizing': 'Confirme la autorización en la página de Tencent Meeting que se abrió y luego vuelva aquí para ver el resultado. Si la página no se abrió, seleccione “Abrir página de Tencent Meeting”.',\n  'skills.downloading': 'Descargando la habilidad de Tencent Meeting desde GitHub. Estará disponible en las conversaciones cuando termine la descarga.',\n  'skills.failed': 'No se pudo descargar la habilidad de Tencent Meeting, por lo que el agente aún no puede usar la guía de Tencent Meeting. Compruebe que esta computadora puede acceder a GitHub y vuelva a intentarlo.',\n  hint: 'La cuenta de Tencent Meeting se comparte con tmeet en la terminal de esta computadora. Desactivar el complemento no cierra su sesión.',\n  failed: 'La acción no se completó. Inténtelo de nuevo.',\n  'action.connect': 'Conectar Tencent Meeting',\n  'action.open': 'Abrir página de Tencent Meeting',\n  'action.cancel': 'Cancelar',\n  'action.signOut': 'Cerrar sesión',\n  'action.retry': 'Reintentar',\n  'badge.connected': 'Conectado',\n  'badge.disconnected': 'No conectado',\n  'badge.connecting': 'Conectando',\n  'badge.unavailable': 'Sin confirmar',\n  'signOut.title': '¿Cerrar sesión en Tencent Meeting?',\n  'signOut.body': 'Se cerrará la sesión de tmeet, incluido tmeet en la terminal de esta computadora.',\n  'activation.title': 'Conecte su cuenta de Tencent Meeting',\n  'activation.body': 'El complemento de Tencent Meeting está activado. Conecte su cuenta de Tencent Meeting para usarlo en las conversaciones.',\n  'notice.connected': 'Tencent Meeting conectado',\n  'notice.signed-out': 'Sesión de Tencent Meeting cerrada',\n}",
+          "variables": [
+            {
+              "name": "es",
+              "type": "Record<TencentMeetingTextKey, string>",
+              "initializer": "{\n  'section.title': 'Cuenta de Tencent Meeting',\n  'status.checking': 'Comprobando la conexión',\n  'status.disconnected': 'No conectado',\n  'status.unavailable': 'No se puede confirmar el inicio de sesión en este momento',\n  'status.connected': 'Conectado',\n  'step.authorizing': 'Esperando la autorización en la página de Tencent Meeting',\n  'step.connecting': 'Conectando',\n  'step.signing-out': 'Cerrando sesión',\n  'detail.disconnected': 'Inicie sesión en Tencent Meeting para usar reuniones, grabaciones, actas, informes de reuniones y otras funciones en las conversaciones.',\n  'detail.unavailable': 'Se conserva el inicio de sesión actual. Inténtelo de nuevo más tarde.',\n  'detail.connected': 'Sesión iniciada como {name}. Pida al agente que use Tencent Meeting directamente en una conversación.',\n  'detail.authorizing': 'Confirme la autorización en la página de Tencent Meeting que se abrió y luego vuelva aquí para ver el resultado. Si la página no se abrió, seleccione “Abrir página de Tencent Meeting”.',\n  'skills.downloading': 'Descargando la habilidad de Tencent Meeting desde GitHub. Estará disponible en las conversaciones cuando termine la descarga.',\n  'skills.failed': 'No se pudo descargar la habilidad de Tencent Meeting, por lo que el agente aún no puede usar la guía de Tencent Meeting. Compruebe que esta computadora puede acceder a GitHub y vuelva a intentarlo.',\n  hint: 'La cuenta de Tencent Meeting se comparte con tmeet en la terminal de esta computadora. Desactivar el complemento no cierra su sesión.',\n  failed: 'La acción no se completó. Inténtelo de nuevo.',\n  'action.connect': 'Conectar Tencent Meeting',\n  'action.open': 'Abrir página de Tencent Meeting',\n  'action.cancel': 'Cancelar',\n  'action.signOut': 'Cerrar sesión',\n  'action.retry': 'Reintentar',\n  'badge.connected': 'Conectado',\n  'badge.disconnected': 'No conectado',\n  'badge.connecting': 'Conectando',\n  'badge.unavailable': 'Sin confirmar',\n  'signOut.title': '¿Cerrar sesión en Tencent Meeting?',\n  'signOut.body': 'Se cerrará la sesión de tmeet, incluido tmeet en la terminal de esta computadora.',\n  'activation.title': 'Conecte su cuenta de Tencent Meeting',\n  'activation.body': 'El complemento de Tencent Meeting está activado. Conecte su cuenta de Tencent Meeting para usarlo en las conversaciones.',\n  'notice.connected': 'Tencent Meeting conectado',\n  'notice.signed-out': 'Sesión de Tencent Meeting cerrada',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr: Record<TencentMeetingTextKey, string> = {\n  'section.title': 'Compte Tencent Meeting',\n  'status.checking': 'Vérification de la connexion',\n  'status.disconnected': 'Non connecté',\n  'status.unavailable': 'Impossible de confirmer la connexion pour le moment',\n  'status.connected': 'Connecté',\n  'step.authorizing': 'En attente de l’autorisation sur la page Tencent Meeting',\n  'step.connecting': 'Connexion en cours',\n  'step.signing-out': 'Déconnexion en cours',\n  'detail.disconnected': 'Connectez-vous à Tencent Meeting pour utiliser les réunions, les enregistrements, les comptes rendus, les rapports de réunion et d’autres fonctionnalités dans les conversations.',\n  'detail.unavailable': 'La connexion existante est conservée. Réessayez plus tard.',\n  'detail.connected': 'Connecté en tant que {name}. Demandez à l’agent d’utiliser Tencent Meeting directement dans une conversation.',\n  'detail.authorizing': 'Confirmez l’autorisation sur la page Tencent Meeting qui s’est ouverte, puis revenez ici pour voir le résultat. Si la page ne s’est pas ouverte, sélectionnez « Ouvrir la page Tencent Meeting ».',\n  'skills.downloading': 'Téléchargement de la compétence Tencent Meeting depuis GitHub. Elle sera disponible dans les conversations une fois le téléchargement terminé.',\n  'skills.failed': 'La compétence Tencent Meeting n’a pas pu être téléchargée : l’agent ne peut donc pas encore utiliser le guide Tencent Meeting. Vérifiez que cet ordinateur peut accéder à GitHub, puis réessayez.',\n  hint: 'Le compte Tencent Meeting est partagé avec tmeet dans le terminal de cet ordinateur. Désactiver le plugin ne le déconnecte pas.',\n  failed: 'L’action n’a pas abouti. Réessayez.',\n  'action.connect': 'Connecter Tencent Meeting',\n  'action.open': 'Ouvrir la page Tencent Meeting',\n  'action.cancel': 'Annuler',\n  'action.signOut': 'Se déconnecter',\n  'action.retry': 'Réessayer',\n  'badge.connected': 'Connecté',\n  'badge.disconnected': 'Non connecté',\n  'badge.connecting': 'Connexion en cours',\n  'badge.unavailable': 'Non confirmé',\n  'signOut.title': 'Se déconnecter de Tencent Meeting ?',\n  'signOut.body': 'Cela déconnecte tmeet, y compris tmeet dans le terminal de cet ordinateur.',\n  'activation.title': 'Connectez votre compte Tencent Meeting',\n  'activation.body': 'Le plugin Tencent Meeting est activé. Connectez votre compte Tencent Meeting pour l’utiliser dans les conversations.',\n  'notice.connected': 'Tencent Meeting connecté',\n  'notice.signed-out': 'Déconnecté de Tencent Meeting',\n}",
+          "variables": [
+            {
+              "name": "fr",
+              "type": "Record<TencentMeetingTextKey, string>",
+              "initializer": "{\n  'section.title': 'Compte Tencent Meeting',\n  'status.checking': 'Vérification de la connexion',\n  'status.disconnected': 'Non connecté',\n  'status.unavailable': 'Impossible de confirmer la connexion pour le moment',\n  'status.connected': 'Connecté',\n  'step.authorizing': 'En attente de l’autorisation sur la page Tencent Meeting',\n  'step.connecting': 'Connexion en cours',\n  'step.signing-out': 'Déconnexion en cours',\n  'detail.disconnected': 'Connectez-vous à Tencent Meeting pour utiliser les réunions, les enregistrements, les comptes rendus, les rapports de réunion et d’autres fonctionnalités dans les conversations.',\n  'detail.unavailable': 'La connexion existante est conservée. Réessayez plus tard.',\n  'detail.connected': 'Connecté en tant que {name}. Demandez à l’agent d’utiliser Tencent Meeting directement dans une conversation.',\n  'detail.authorizing': 'Confirmez l’autorisation sur la page Tencent Meeting qui s’est ouverte, puis revenez ici pour voir le résultat. Si la page ne s’est pas ouverte, sélectionnez « Ouvrir la page Tencent Meeting ».',\n  'skills.downloading': 'Téléchargement de la compétence Tencent Meeting depuis GitHub. Elle sera disponible dans les conversations une fois le téléchargement terminé.',\n  'skills.failed': 'La compétence Tencent Meeting n’a pas pu être téléchargée : l’agent ne peut donc pas encore utiliser le guide Tencent Meeting. Vérifiez que cet ordinateur peut accéder à GitHub, puis réessayez.',\n  hint: 'Le compte Tencent Meeting est partagé avec tmeet dans le terminal de cet ordinateur. Désactiver le plugin ne le déconnecte pas.',\n  failed: 'L’action n’a pas abouti. Réessayez.',\n  'action.connect': 'Connecter Tencent Meeting',\n  'action.open': 'Ouvrir la page Tencent Meeting',\n  'action.cancel': 'Annuler',\n  'action.signOut': 'Se déconnecter',\n  'action.retry': 'Réessayer',\n  'badge.connected': 'Connecté',\n  'badge.disconnected': 'Non connecté',\n  'badge.connecting': 'Connexion en cours',\n  'badge.unavailable': 'Non confirmé',\n  'signOut.title': 'Se déconnecter de Tencent Meeting ?',\n  'signOut.body': 'Cela déconnecte tmeet, y compris tmeet dans le terminal de cet ordinateur.',\n  'activation.title': 'Connectez votre compte Tencent Meeting',\n  'activation.body': 'Le plugin Tencent Meeting est activé. Connectez votre compte Tencent Meeting pour l’utiliser dans les conversations.',\n  'notice.connected': 'Tencent Meeting connecté',\n  'notice.signed-out': 'Déconnecté de Tencent Meeting',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de: Record<TencentMeetingTextKey, string> = {\n  'section.title': 'Tencent Meeting-Konto',\n  'status.checking': 'Verbindung wird geprüft',\n  'status.disconnected': 'Nicht verbunden',\n  'status.unavailable': 'Anmeldung kann gerade nicht bestätigt werden',\n  'status.connected': 'Verbunden',\n  'step.authorizing': 'Warten auf die Autorisierung auf der Tencent Meeting-Seite',\n  'step.connecting': 'Wird verbunden',\n  'step.signing-out': 'Wird abgemeldet',\n  'detail.disconnected': 'Melden Sie sich bei Tencent Meeting an, um Besprechungen, Aufzeichnungen, Protokolle, Besprechungsberichte und weitere Funktionen in Unterhaltungen zu verwenden.',\n  'detail.unavailable': 'Die bestehende Anmeldung bleibt erhalten. Versuchen Sie es später erneut.',\n  'detail.connected': 'Angemeldet als {name}. Bitten Sie den Agenten, Tencent Meeting direkt in einer Unterhaltung zu verwenden.',\n  'detail.authorizing': 'Bestätigen Sie die Autorisierung auf der geöffneten Tencent Meeting-Seite und kehren Sie dann hierher zurück, um das Ergebnis zu sehen. Falls sich die Seite nicht geöffnet hat, wählen Sie „Tencent Meeting-Seite öffnen“.',\n  'skills.downloading': 'Die Fertigkeit von Tencent Meeting wird von GitHub heruntergeladen. Sie steht in Unterhaltungen zur Verfügung, sobald der Download abgeschlossen ist.',\n  'skills.failed': 'Die Fertigkeit von Tencent Meeting konnte nicht heruntergeladen werden, daher kann der Agent die Tencent Meeting-Anleitung noch nicht verwenden. Prüfen Sie, ob dieser Computer GitHub erreichen kann, und versuchen Sie es dann erneut.',\n  hint: 'Das Tencent Meeting-Konto wird mit tmeet im Terminal dieses Computers geteilt. Wenn Sie das Plugin deaktivieren, bleibt es angemeldet.',\n  failed: 'Die Aktion wurde nicht abgeschlossen. Versuchen Sie es erneut.',\n  'action.connect': 'Tencent Meeting verbinden',\n  'action.open': 'Tencent Meeting-Seite öffnen',\n  'action.cancel': 'Abbrechen',\n  'action.signOut': 'Abmelden',\n  'action.retry': 'Erneut versuchen',\n  'badge.connected': 'Verbunden',\n  'badge.disconnected': 'Nicht verbunden',\n  'badge.connecting': 'Wird verbunden',\n  'badge.unavailable': 'Unbestätigt',\n  'signOut.title': 'Von Tencent Meeting abmelden?',\n  'signOut.body': 'Dadurch wird tmeet abgemeldet, auch tmeet im Terminal dieses Computers.',\n  'activation.title': 'Tencent Meeting-Konto verbinden',\n  'activation.body': 'Das Tencent Meeting-Plugin ist aktiviert. Verbinden Sie Ihr Tencent Meeting-Konto, um es in Unterhaltungen zu verwenden.',\n  'notice.connected': 'Tencent Meeting verbunden',\n  'notice.signed-out': 'Von Tencent Meeting abgemeldet',\n}",
+          "variables": [
+            {
+              "name": "de",
+              "type": "Record<TencentMeetingTextKey, string>",
+              "initializer": "{\n  'section.title': 'Tencent Meeting-Konto',\n  'status.checking': 'Verbindung wird geprüft',\n  'status.disconnected': 'Nicht verbunden',\n  'status.unavailable': 'Anmeldung kann gerade nicht bestätigt werden',\n  'status.connected': 'Verbunden',\n  'step.authorizing': 'Warten auf die Autorisierung auf der Tencent Meeting-Seite',\n  'step.connecting': 'Wird verbunden',\n  'step.signing-out': 'Wird abgemeldet',\n  'detail.disconnected': 'Melden Sie sich bei Tencent Meeting an, um Besprechungen, Aufzeichnungen, Protokolle, Besprechungsberichte und weitere Funktionen in Unterhaltungen zu verwenden.',\n  'detail.unavailable': 'Die bestehende Anmeldung bleibt erhalten. Versuchen Sie es später erneut.',\n  'detail.connected': 'Angemeldet als {name}. Bitten Sie den Agenten, Tencent Meeting direkt in einer Unterhaltung zu verwenden.',\n  'detail.authorizing': 'Bestätigen Sie die Autorisierung auf der geöffneten Tencent Meeting-Seite und kehren Sie dann hierher zurück, um das Ergebnis zu sehen. Falls sich die Seite nicht geöffnet hat, wählen Sie „Tencent Meeting-Seite öffnen“.',\n  'skills.downloading': 'Die Fertigkeit von Tencent Meeting wird von GitHub heruntergeladen. Sie steht in Unterhaltungen zur Verfügung, sobald der Download abgeschlossen ist.',\n  'skills.failed': 'Die Fertigkeit von Tencent Meeting konnte nicht heruntergeladen werden, daher kann der Agent die Tencent Meeting-Anleitung noch nicht verwenden. Prüfen Sie, ob dieser Computer GitHub erreichen kann, und versuchen Sie es dann erneut.',\n  hint: 'Das Tencent Meeting-Konto wird mit tmeet im Terminal dieses Computers geteilt. Wenn Sie das Plugin deaktivieren, bleibt es angemeldet.',\n  failed: 'Die Aktion wurde nicht abgeschlossen. Versuchen Sie es erneut.',\n  'action.connect': 'Tencent Meeting verbinden',\n  'action.open': 'Tencent Meeting-Seite öffnen',\n  'action.cancel': 'Abbrechen',\n  'action.signOut': 'Abmelden',\n  'action.retry': 'Erneut versuchen',\n  'badge.connected': 'Verbunden',\n  'badge.disconnected': 'Nicht verbunden',\n  'badge.connecting': 'Wird verbunden',\n  'badge.unavailable': 'Unbestätigt',\n  'signOut.title': 'Von Tencent Meeting abmelden?',\n  'signOut.body': 'Dadurch wird tmeet abgemeldet, auch tmeet im Terminal dieses Computers.',\n  'activation.title': 'Tencent Meeting-Konto verbinden',\n  'activation.body': 'Das Tencent Meeting-Plugin ist aktiviert. Verbinden Sie Ihr Tencent Meeting-Konto, um es in Unterhaltungen zu verwenden.',\n  'notice.connected': 'Tencent Meeting verbunden',\n  'notice.signed-out': 'Von Tencent Meeting abgemeldet',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru: Record<TencentMeetingTextKey, string> = {\n  'section.title': 'Аккаунт Tencent Meeting',\n  'status.checking': 'Проверка подключения',\n  'status.disconnected': 'Не подключено',\n  'status.unavailable': 'Сейчас не удаётся подтвердить вход',\n  'status.connected': 'Подключено',\n  'step.authorizing': 'Ожидание авторизации на странице Tencent Meeting',\n  'step.connecting': 'Подключение',\n  'step.signing-out': 'Выполняется выход',\n  'detail.disconnected': 'Войдите в Tencent Meeting, чтобы использовать в беседах встречи, записи, протоколы, отчёты о встречах и другие функции.',\n  'detail.unavailable': 'Текущий вход сохранён. Повторите попытку позже.',\n  'detail.connected': 'Выполнен вход как {name}. Попросите агента использовать Tencent Meeting прямо в беседе.',\n  'detail.authorizing': 'Подтвердите авторизацию на открывшейся странице Tencent Meeting, затем вернитесь сюда, чтобы увидеть результат. Если страница не открылась, нажмите «Открыть страницу Tencent Meeting».',\n  'skills.downloading': 'Навык Tencent Meeting загружается с GitHub. Он станет доступен в беседах, когда загрузка завершится.',\n  'skills.failed': 'Не удалось загрузить навык Tencent Meeting, поэтому агент пока не может использовать руководство Tencent Meeting. Убедитесь, что этот компьютер может подключиться к GitHub, затем повторите попытку.',\n  hint: 'Аккаунт Tencent Meeting общий с tmeet в терминале этого компьютера. Отключение плагина не приводит к выходу из аккаунта.',\n  failed: 'Действие не завершено. Повторите попытку.',\n  'action.connect': 'Подключить Tencent Meeting',\n  'action.open': 'Открыть страницу Tencent Meeting',\n  'action.cancel': 'Отмена',\n  'action.signOut': 'Выйти',\n  'action.retry': 'Повторить',\n  'badge.connected': 'Подключено',\n  'badge.disconnected': 'Не подключено',\n  'badge.connecting': 'Подключение',\n  'badge.unavailable': 'Не подтверждено',\n  'signOut.title': 'Выйти из Tencent Meeting?',\n  'signOut.body': 'Будет выполнен выход из tmeet, в том числе для tmeet в терминале этого компьютера.',\n  'activation.title': 'Подключите аккаунт Tencent Meeting',\n  'activation.body': 'Плагин Tencent Meeting включён. Подключите аккаунт Tencent Meeting, чтобы использовать его в беседах.',\n  'notice.connected': 'Tencent Meeting подключён',\n  'notice.signed-out': 'Выполнен выход из Tencent Meeting',\n}",
+          "variables": [
+            {
+              "name": "ru",
+              "type": "Record<TencentMeetingTextKey, string>",
+              "initializer": "{\n  'section.title': 'Аккаунт Tencent Meeting',\n  'status.checking': 'Проверка подключения',\n  'status.disconnected': 'Не подключено',\n  'status.unavailable': 'Сейчас не удаётся подтвердить вход',\n  'status.connected': 'Подключено',\n  'step.authorizing': 'Ожидание авторизации на странице Tencent Meeting',\n  'step.connecting': 'Подключение',\n  'step.signing-out': 'Выполняется выход',\n  'detail.disconnected': 'Войдите в Tencent Meeting, чтобы использовать в беседах встречи, записи, протоколы, отчёты о встречах и другие функции.',\n  'detail.unavailable': 'Текущий вход сохранён. Повторите попытку позже.',\n  'detail.connected': 'Выполнен вход как {name}. Попросите агента использовать Tencent Meeting прямо в беседе.',\n  'detail.authorizing': 'Подтвердите авторизацию на открывшейся странице Tencent Meeting, затем вернитесь сюда, чтобы увидеть результат. Если страница не открылась, нажмите «Открыть страницу Tencent Meeting».',\n  'skills.downloading': 'Навык Tencent Meeting загружается с GitHub. Он станет доступен в беседах, когда загрузка завершится.',\n  'skills.failed': 'Не удалось загрузить навык Tencent Meeting, поэтому агент пока не может использовать руководство Tencent Meeting. Убедитесь, что этот компьютер может подключиться к GitHub, затем повторите попытку.',\n  hint: 'Аккаунт Tencent Meeting общий с tmeet в терминале этого компьютера. Отключение плагина не приводит к выходу из аккаунта.',\n  failed: 'Действие не завершено. Повторите попытку.',\n  'action.connect': 'Подключить Tencent Meeting',\n  'action.open': 'Открыть страницу Tencent Meeting',\n  'action.cancel': 'Отмена',\n  'action.signOut': 'Выйти',\n  'action.retry': 'Повторить',\n  'badge.connected': 'Подключено',\n  'badge.disconnected': 'Не подключено',\n  'badge.connecting': 'Подключение',\n  'badge.unavailable': 'Не подтверждено',\n  'signOut.title': 'Выйти из Tencent Meeting?',\n  'signOut.body': 'Будет выполнен выход из tmeet, в том числе для tmeet в терминале этого компьютера.',\n  'activation.title': 'Подключите аккаунт Tencent Meeting',\n  'activation.body': 'Плагин Tencent Meeting включён. Подключите аккаунт Tencent Meeting, чтобы использовать его в беседах.',\n  'notice.connected': 'Tencent Meeting подключён',\n  'notice.signed-out': 'Выполнен выход из Tencent Meeting',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt: Record<TencentMeetingTextKey, string> = {\n  'section.title': 'Conta do Tencent Meeting',\n  'status.checking': 'Verificando a conexão',\n  'status.disconnected': 'Não conectado',\n  'status.unavailable': 'Não é possível confirmar o login no momento',\n  'status.connected': 'Conectado',\n  'step.authorizing': 'Aguardando a autorização na página do Tencent Meeting',\n  'step.connecting': 'Conectando',\n  'step.signing-out': 'Saindo',\n  'detail.disconnected': 'Entre no Tencent Meeting para usar reuniões, gravações, atas, relatórios de reunião e outros recursos nas conversas.',\n  'detail.unavailable': 'O login atual foi mantido. Tente novamente mais tarde.',\n  'detail.connected': 'Conectado como {name}. Peça ao agente que use o Tencent Meeting diretamente em uma conversa.',\n  'detail.authorizing': 'Confirme a autorização na página do Tencent Meeting que foi aberta e depois volte aqui para ver o resultado. Se a página não abriu, selecione “Abrir página do Tencent Meeting”.',\n  'skills.downloading': 'Baixando a habilidade do Tencent Meeting do GitHub. Ela ficará disponível nas conversas quando o download terminar.',\n  'skills.failed': 'Não foi possível baixar a habilidade do Tencent Meeting, então o agente ainda não pode usar o guia do Tencent Meeting. Verifique se este computador consegue acessar o GitHub e tente novamente.',\n  hint: 'A conta do Tencent Meeting é compartilhada com o tmeet no terminal deste computador. Desativar o plugin não encerra a sessão dela.',\n  failed: 'A ação não foi concluída. Tente novamente.',\n  'action.connect': 'Conectar Tencent Meeting',\n  'action.open': 'Abrir página do Tencent Meeting',\n  'action.cancel': 'Cancelar',\n  'action.signOut': 'Sair',\n  'action.retry': 'Tentar novamente',\n  'badge.connected': 'Conectado',\n  'badge.disconnected': 'Não conectado',\n  'badge.connecting': 'Conectando',\n  'badge.unavailable': 'Não confirmado',\n  'signOut.title': 'Sair do Tencent Meeting?',\n  'signOut.body': 'Isso encerra a sessão do tmeet, incluindo o tmeet no terminal deste computador.',\n  'activation.title': 'Conecte sua conta do Tencent Meeting',\n  'activation.body': 'O plugin do Tencent Meeting está ativado. Conecte sua conta do Tencent Meeting para usá-lo nas conversas.',\n  'notice.connected': 'Tencent Meeting conectado',\n  'notice.signed-out': 'Você saiu do Tencent Meeting',\n}",
+          "variables": [
+            {
+              "name": "pt",
+              "type": "Record<TencentMeetingTextKey, string>",
+              "initializer": "{\n  'section.title': 'Conta do Tencent Meeting',\n  'status.checking': 'Verificando a conexão',\n  'status.disconnected': 'Não conectado',\n  'status.unavailable': 'Não é possível confirmar o login no momento',\n  'status.connected': 'Conectado',\n  'step.authorizing': 'Aguardando a autorização na página do Tencent Meeting',\n  'step.connecting': 'Conectando',\n  'step.signing-out': 'Saindo',\n  'detail.disconnected': 'Entre no Tencent Meeting para usar reuniões, gravações, atas, relatórios de reunião e outros recursos nas conversas.',\n  'detail.unavailable': 'O login atual foi mantido. Tente novamente mais tarde.',\n  'detail.connected': 'Conectado como {name}. Peça ao agente que use o Tencent Meeting diretamente em uma conversa.',\n  'detail.authorizing': 'Confirme a autorização na página do Tencent Meeting que foi aberta e depois volte aqui para ver o resultado. Se a página não abriu, selecione “Abrir página do Tencent Meeting”.',\n  'skills.downloading': 'Baixando a habilidade do Tencent Meeting do GitHub. Ela ficará disponível nas conversas quando o download terminar.',\n  'skills.failed': 'Não foi possível baixar a habilidade do Tencent Meeting, então o agente ainda não pode usar o guia do Tencent Meeting. Verifique se este computador consegue acessar o GitHub e tente novamente.',\n  hint: 'A conta do Tencent Meeting é compartilhada com o tmeet no terminal deste computador. Desativar o plugin não encerra a sessão dela.',\n  failed: 'A ação não foi concluída. Tente novamente.',\n  'action.connect': 'Conectar Tencent Meeting',\n  'action.open': 'Abrir página do Tencent Meeting',\n  'action.cancel': 'Cancelar',\n  'action.signOut': 'Sair',\n  'action.retry': 'Tentar novamente',\n  'badge.connected': 'Conectado',\n  'badge.disconnected': 'Não conectado',\n  'badge.connecting': 'Conectando',\n  'badge.unavailable': 'Não confirmado',\n  'signOut.title': 'Sair do Tencent Meeting?',\n  'signOut.body': 'Isso encerra a sessão do tmeet, incluindo o tmeet no terminal deste computador.',\n  'activation.title': 'Conecte sua conta do Tencent Meeting',\n  'activation.body': 'O plugin do Tencent Meeting está ativado. Conecte sua conta do Tencent Meeting para usá-lo nas conversas.',\n  'notice.connected': 'Tencent Meeting conectado',\n  'notice.signed-out': 'Você saiu do Tencent Meeting',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const dictionaries = { zh, en, ja, es, fr, de, ru, pt }",
+          "variables": [
+            {
+              "name": "dictionaries",
+              "type": null,
+              "initializer": "{ zh, en, ja, es, fr, de, ru, pt }"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/presentation.ts",
+      "bytes": 6395,
+      "lines": 123,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-cli-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CliAccountText",
+                "local": "CliAccountText"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-connector-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountButton",
+                "local": "ConnectorAccountButton"
+              },
+              {
+                "imported": "ConnectorAccountCopy",
+                "local": "ConnectorAccountCopy"
+              },
+              {
+                "imported": "ConnectorAccountDisplay",
+                "local": "ConnectorAccountDisplay"
+              },
+              {
+                "imported": "ConnectorAccountFailure",
+                "local": "ConnectorAccountFailure"
+              },
+              {
+                "imported": "ConnectorAccountNote",
+                "local": "ConnectorAccountNote"
+              },
+              {
+                "imported": "ConnectorAccountOperation",
+                "local": "ConnectorAccountOperation"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UpstreamSkillsState",
+                "local": "UpstreamSkillsState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TencentMeetingTextKey",
+                "local": "TencentMeetingTextKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TencentMeetingOperationKind",
+                "local": "TencentMeetingOperationKind"
+              },
+              {
+                "imported": "TencentMeetingState",
+                "local": "TencentMeetingState"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "operations",
+        "copy",
+        "presentAccount"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Text",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Text = CliAccountText<TencentMeetingTextKey>",
+          "aliasType": "CliAccountText<TencentMeetingTextKey>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const TENCENT_MEETING_PACKAGE = '@deepseek-ai/dsh-tencent-meeting'",
+          "variables": [
+            {
+              "name": "TENCENT_MEETING_PACKAGE",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-tencent-meeting'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "operations",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function operations(text: Text): readonly ConnectorAccountOperation<TencentMeetingOperationKind>[] {\n  return [\n    { kind: 'check' },\n    { kind: 'sign-in', notice: text('notice.connected') },\n    { kind: 'sign-out', notice: text('notice.signed-out') },\n  ]\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly ConnectorAccountOperation<TencentMeetingOperationKind>[]",
+          "body": "{\n  return [\n    { kind: 'check' },\n    { kind: 'sign-in', notice: text('notice.connected') },\n    { kind: 'sign-out', notice: text('notice.signed-out') },\n  ]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "copy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function copy(text: Text): ConnectorAccountCopy {\n  return {\n    title: text('section.title'),\n    hint: text('hint'),\n    activation: { title: text('activation.title'), body: text('activation.body'), connect: text('action.connect') },\n  }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountCopy",
+          "body": "{\n  return {\n    title: text('section.title'),\n    hint: text('hint'),\n    activation: { title: text('activation.title'), body: text('activation.body'), connect: text('action.connect') },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CHECK = { kind: 'start', operation: 'check' } as const",
+          "variables": [
+            {
+              "name": "CHECK",
+              "type": null,
+              "initializer": "{ kind: 'start', operation: 'check' } as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SIGN_IN = { kind: 'start', operation: 'sign-in' } as const",
+          "variables": [
+            {
+              "name": "SIGN_IN",
+              "type": null,
+              "initializer": "{ kind: 'start', operation: 'sign-in' } as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SIGN_OUT = { kind: 'start', operation: 'sign-out' } as const",
+          "variables": [
+            {
+              "name": "SIGN_OUT",
+              "type": null,
+              "initializer": "{ kind: 'start', operation: 'sign-out' } as const"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "skillsNotes",
+          "exported": false,
+          "modifiers": [],
+          "text": "function skillsNotes(skills: UpstreamSkillsState, text: Text): ConnectorAccountNote[] {\n  switch (skills) {\n    case 'installed': return []\n    case 'downloading': return [{ text: text('skills.downloading') }]\n    case 'failed': return [{ text: text('skills.failed'), button: { label: text('action.retry'), command: CHECK } }]\n    /* v8 ignore next -- closed skills state union */\n    default: return assertNever(skills)\n  }\n}",
+          "params": [
+            {
+              "name": "skills",
+              "type": "UpstreamSkillsState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountNote[]",
+          "body": "{\n  switch (skills) {\n    case 'installed': return []\n    case 'downloading': return [{ text: text('skills.downloading') }]\n    case 'failed': return [{ text: text('skills.failed'), button: { label: text('action.retry'), command: CHECK } }]\n    /* v8 ignore next -- closed skills state union */\n    default: return assertNever(skills)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Operation",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Operation = NonNullable<TencentMeetingState['operation']>",
+          "aliasType": "NonNullable<TencentMeetingState['operation']>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "step",
+          "exported": false,
+          "modifiers": [],
+          "text": "function step(operation: Operation): 'step.authorizing' | 'step.connecting' | 'step.signing-out' {\n  if (operation.kind === 'sign-out') return 'step.signing-out'\n  return operation.phase === 'authorizing' ? 'step.authorizing' : 'step.connecting'\n}",
+          "params": [
+            {
+              "name": "operation",
+              "type": "Operation",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "'step.authorizing' | 'step.connecting' | 'step.signing-out'",
+          "body": "{\n  if (operation.kind === 'sign-out') return 'step.signing-out'\n  return operation.phase === 'authorizing' ? 'step.authorizing' : 'step.connecting'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "presentOperation",
+          "exported": false,
+          "modifiers": [],
+          "text": "function presentOperation(operation: Operation, notes: ConnectorAccountNote[], text: Text): ConnectorAccountDisplay {\n  const authorizing = step(operation) === 'step.authorizing' && operation.authorizationUrl !== undefined\n  const buttons: ConnectorAccountButton[] = []\n  if (authorizing) buttons.push({ label: text('action.open'), command: { kind: 'open' }, variant: 'primary' })\n  if (operation.cancellable) buttons.push({ label: text('action.cancel'), command: { kind: 'cancel' }, variant: 'ghost' })\n  return {\n    phase: 'connecting', status: text(step(operation)), badge: text('badge.connecting'), buttons, notes,\n    ...authorizing ? { detail: text('detail.authorizing') } : {},\n  }\n}",
+          "params": [
+            {
+              "name": "operation",
+              "type": "Operation",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "notes",
+              "type": "ConnectorAccountNote[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountDisplay",
+          "body": "{\n  const authorizing = step(operation) === 'step.authorizing' && operation.authorizationUrl !== undefined\n  const buttons: ConnectorAccountButton[] = []\n  if (authorizing) buttons.push({ label: text('action.open'), command: { kind: 'open' }, variant: 'primary' })\n  if (operation.cancellable) buttons.push({ label: text('action.cancel'), command: { kind: 'cancel' }, variant: 'ghost' })\n  return {\n    phase: 'connecting', status: text(step(operation)), badge: text('badge.connecting'), buttons, notes,\n    ...authorizing ? { detail: text('detail.authorizing') } : {},\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "presentAccount",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function presentAccount(view: TencentMeetingState, text: Text): ConnectorAccountDisplay {\n  const notes = skillsNotes(view.account.skills, text)\n  const { account, operation } = view\n  if (operation?.kind === 'check') return { phase: 'checking', status: text('status.checking'), buttons: [], notes }\n  if (operation !== undefined) return presentOperation(operation, notes, text)\n  const failed = view.result?.outcome === 'failed'\n  // The Service adds the failed command and its exit code.\n  const failure: { failure?: ConnectorAccountFailure } = failed ? { failure: { text: text('failed') } } : {}\n  const unavailable: ConnectorAccountDisplay = {\n    phase: 'unavailable', status: text('status.unavailable'), badge: text('badge.unavailable'),\n    buttons: [{ label: text('action.retry'), command: CHECK }], detail: text('detail.unavailable'), notes, ...failure,\n  }\n  switch (account.state) {\n    case 'unchecked': return failed ? unavailable : { phase: 'checking', status: text('status.checking'), buttons: [], notes }\n    case 'unverified': return unavailable\n    case 'signed-out':\n      return {\n        phase: 'disconnected', status: text('status.disconnected'), badge: text('badge.disconnected'),\n        buttons: [{ label: text('action.connect'), command: SIGN_IN, variant: 'primary' }], connect: SIGN_IN,\n        detail: text('detail.disconnected'), notes, ...failure,\n      }\n    /* jscpd:ignore-start -- CLI app plugins that sign out offer the same confirmed sign-out button. */\n    case 'connected':\n      return {\n        phase: 'connected', status: text('status.connected'), badge: text('badge.connected'),\n        buttons: [{\n          label: text('action.signOut'), command: SIGN_OUT,\n          confirm: { title: text('signOut.title'), body: text('signOut.body'), label: text('action.signOut') },\n        }],\n        detail: text('detail.connected', { name: account.userName }), notes, ...failure,\n      }\n    /* jscpd:ignore-end */\n    /* v8 ignore next -- closed account state union */\n    default: return assertNever(account)\n  }\n}",
+          "params": [
+            {
+              "name": "view",
+              "type": "TencentMeetingState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountDisplay",
+          "body": "{\n  const notes = skillsNotes(view.account.skills, text)\n  const { account, operation } = view\n  if (operation?.kind === 'check') return { phase: 'checking', status: text('status.checking'), buttons: [], notes }\n  if (operation !== undefined) return presentOperation(operation, notes, text)\n  const failed = view.result?.outcome === 'failed'\n  // The Service adds the failed command and its exit code.\n  const failure: { failure?: ConnectorAccountFailure } = failed ? { failure: { text: text('failed') } } : {}\n  const unavailable: ConnectorAccountDisplay = {\n    phase: 'unavailable', status: text('status.unavailable'), badge: text('badge.unavailable'),\n    buttons: [{ label: text('action.retry'), command: CHECK }], detail: text('detail.unavailable'), notes, ...failure,\n  }\n  switch (account.state) {\n    case 'unchecked': return failed ? unavailable : { phase: 'checking', status: text('status.checking'), buttons: [], notes }\n    case 'unverified': return unavailable\n    case 'signed-out':\n      return {\n        phase: 'disconnected', status: text('status.disconnected'), badge: text('badge.disconnected'),\n        buttons: [{ label: text('action.connect'), command: SIGN_IN, variant: 'primary' }], connect: SIGN_IN,\n        detail: text('detail.disconnected'), notes, ...failure,\n      }\n    /* jscpd:ignore-start -- CLI app plugins that sign out offer the same confirmed sign-out button. */\n    case 'connected':\n      return {\n        phase: 'connected', status: text('status.connected'), badge: text('badge.connected'),\n        buttons: [{\n          label: text('action.signOut'), command: SIGN_OUT,\n          confirm: { title: text('signOut.title'), body: text('signOut.body'), label: text('action.signOut') },\n        }],\n        detail: text('detail.connected', { name: account.userName }), notes, ...failure,\n      }\n    /* jscpd:ignore-end */\n    /* v8 ignore next -- closed account state union */\n    default: return assertNever(account)\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/skills.ts",
+      "bytes": 962,
+      "lines": 22,
+      "imports": [
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UpstreamSkillSet",
+                "local": "UpstreamSkillSet"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ENTRY = fileURLToPath(new URL('../skills/tencent-meeting/SKILL.md', import.meta.url))",
+          "variables": [
+            {
+              "name": "ENTRY",
+              "type": null,
+              "initializer": "fileURLToPath(new URL('../skills/tencent-meeting/SKILL.md', import.meta.url))"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const TMEET_SKILLS: UpstreamSkillSet = {\n  repository: 'TencentCloud/tencentmeeting-cli',\n  commit: 'e631b355da2b001d24b82f453b65d96f39c59865',\n  directory: 'skills/tmeet-skill',\n  exclude: ['skills/tmeet-skill/scripts/agent_init.py'],\n  license: 'LICENSE',\n  bytes: 181_429,\n  sha256: '9bbdf81af17a49e1610063acd2a29f274313411e64a91e028588e3feb55bb7db',\n}",
+          "variables": [
+            {
+              "name": "TMEET_SKILLS",
+              "type": "UpstreamSkillSet",
+              "initializer": "{\n  repository: 'TencentCloud/tencentmeeting-cli',\n  commit: 'e631b355da2b001d24b82f453b65d96f39c59865',\n  directory: 'skills/tmeet-skill',\n  exclude: ['skills/tmeet-skill/scripts/agent_init.py'],\n  license: 'LICENSE',\n  bytes: 181_429,\n  sha256: '9bbdf81af17a49e1610063acd2a29f274313411e64a91e028588e3feb55bb7db',\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/types.ts",
+      "bytes": 1530,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-cli-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CliAccountView",
+                "local": "CliAccountView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UpstreamSkillsState",
+                "local": "UpstreamSkillsState"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TencentMeetingSignIn",
+        "TencentMeetingAccountState",
+        "TencentMeetingOperationKind",
+        "TencentMeetingPhase",
+        "TencentMeetingCommand",
+        "TencentMeetingState"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TencentMeetingSignIn",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TencentMeetingSignIn =\n  | { readonly state: 'unchecked' | 'signed-out' | 'unverified' }\n  | { readonly state: 'connected'; readonly userName: string }",
+          "aliasType": "| { readonly state: 'unchecked' | 'signed-out' | 'unverified' }\n  | { readonly state: 'connected'; readonly userName: string }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TencentMeetingAccountState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TencentMeetingAccountState = TencentMeetingSignIn & {\n  /** Whether the guide the `tencent-meeting` skill indexes is in place, downloading, or unavailable until a check retries it. */\n  readonly skills: UpstreamSkillsState\n}",
+          "aliasType": "TencentMeetingSignIn & {\n  /** Whether the guide the `tencent-meeting` skill indexes is in place, downloading, or unavailable until a check retries it. */\n  readonly skills: UpstreamSkillsState\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TencentMeetingOperationKind",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TencentMeetingOperationKind = 'check' | 'sign-in' | 'sign-out'",
+          "aliasType": "'check' | 'sign-in' | 'sign-out'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TencentMeetingPhase",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TencentMeetingPhase = 'authorizing' | 'signing-out'",
+          "aliasType": "'authorizing' | 'signing-out'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TencentMeetingCommand",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TencentMeetingCommand = 'auth-status' | 'auth-login' | 'auth-logout'",
+          "aliasType": "'auth-status' | 'auth-login' | 'auth-logout'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TencentMeetingState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TencentMeetingState = CliAccountView<\n  TencentMeetingAccountState, TencentMeetingOperationKind, TencentMeetingPhase, TencentMeetingCommand\n>",
+          "aliasType": "CliAccountView<\n  TencentMeetingAccountState, TencentMeetingOperationKind, TencentMeetingPhase, TencentMeetingCommand\n>"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
