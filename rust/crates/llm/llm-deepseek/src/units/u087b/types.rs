@@ -19,10 +19,89 @@ use dsh_llm_llm::units::u085a::{
     ImageAttachmentRef, ModelModality, ResolvedRetryPolicy, ToolUpdate,
 };
 
-pub type DeepSeekFileId = String;
-pub type DeepSeekFileScope = String;
-pub type ImageVariantId = String;
-pub type AttachmentId = String;
+/// Attachment identity is owned by the attachment plane and re-exported through
+/// the LLM vocabulary, matching the oracle's `@deepseek-ai/dsh-attachment/types`
+/// import in `file-id.ts`/`upload-index.ts`.
+pub use dsh_llm_llm::units::u085a::{AttachmentId, ImageVariantId};
+
+/// Opaque identifier returned by the DeepSeek Files API, branded after wire
+/// validation exactly as `DeepSeekFileId` in the oracle's `file-id.ts`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct DeepSeekFileId(String);
+
+impl DeepSeekFileId {
+    /// Brand a provider-returned file identifier after wire validation.
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl std::fmt::Display for DeepSeekFileId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl AsRef<str> for DeepSeekFileId {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl PartialEq<str> for DeepSeekFileId {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+/// Non-secret digest identifying one endpoint and API-key file namespace,
+/// branded as `DeepSeekFileScope` in the oracle's `file-id.ts`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct DeepSeekFileScope(String);
+
+impl DeepSeekFileScope {
+    /// Brand a locally derived namespace digest.
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl std::fmt::Display for DeepSeekFileScope {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl AsRef<str> for DeepSeekFileScope {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl PartialEq<str> for DeepSeekFileScope {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
 pub type AnonymousUserId = String;
 
 pub type BoxFutureSend<T> = Pin<Box<dyn Future<Output = T> + Send + 'static>>;
