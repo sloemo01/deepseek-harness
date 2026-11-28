@@ -4241,6 +4241,7 @@ dependencies = [
 name = "dsh-ui-prelude"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "dsh-prelude",
  "gpui",
 ]
