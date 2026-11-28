@@ -12,8 +12,8 @@ use crate::units::u049d::{
 };
 
 use super::{
-    ReaderWriteAction, ShareViewerPrincipal, ViewerAnswer, ViewerLifecycle, ViewerStreamSource,
-    open_viewer_stream, write_action_for_endpoint,
+    ShareViewerPrincipal, ViewerAnswer, ViewerLifecycle, ViewerStreamSource, open_viewer_stream,
+    poll_viewer_stream, write_action_for_endpoint,
 };
 
 /// Narrow host facade one dispatched unary call uses. The owner gateway implements the real
@@ -49,7 +49,7 @@ fn endpoint_refusal(endpoint: &str) -> ViewerAnswer {
     viewer_read_only_answer(endpoint)
 }
 
-fn path_session_id(path: &str, body: &Value) -> Option<String> {
+fn path_session_id(_path: &str, body: &Value) -> Option<String> {
     viewer_request_target(body)
         .and_then(|target| target.get("sessionId"))
         .and_then(Value::as_str)
@@ -235,10 +235,6 @@ pub async fn dispatch_viewer_request(
             endpoint,
             payload,
         } => {
-            let principal = ShareViewerPrincipal {
-                share_id: share_id.clone(),
-                actor: actor.clone(),
-            };
             if let Some(refusal) = context
                 .lifecycle
                 .share_refusal(&share_id, context.share, &actor, context.viewer_admitted)
@@ -271,12 +267,9 @@ pub async fn dispatch_viewer_request(
             }
         }
         ViewerRequest::StreamNext { id } => {
-            match context.lifecycle.poll_stream(&share_id, id, &actor).await {
-                Some(_stream) => ViewerAnswer {
-                    status: 200,
-                    body: json!({"pending":true}),
-                },
-                None => endpoint_refusal("stream-next"),
+            match poll_viewer_stream(context.lifecycle, &share_id, id, &actor).await {
+                Ok(body) => ViewerAnswer { status: 200, body },
+                Err(_) => endpoint_refusal("stream-next"),
             }
         }
         ViewerRequest::StreamCancel { id } => {
@@ -304,8 +297,6 @@ pub async fn dispatch_viewer_request(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
-
     #[test]
     fn asset_paths_are_page_relative_and_cannot_escape() {
         assert_eq!(sanitize_asset_path("assets/../x"), None);

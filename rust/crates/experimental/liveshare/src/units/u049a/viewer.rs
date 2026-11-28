@@ -14,7 +14,7 @@ use async_trait::async_trait;
 use dsh_experimental_liveshare_protocol::units::u083a::{
     IdentityTriple, ShareRpcActor, identity_key_of,
 };
-use futures::Stream;
+use futures::{Stream, StreamExt};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
@@ -105,6 +105,7 @@ pub struct OpenStream {
     pub actor: ShareRpcActor,
     pub controller: CancellationToken,
     pub last_polled_at: i64,
+    pub stream: Arc<Mutex<ViewerEventStream>>,
     pub aborted: Arc<AtomicBool>,
 }
 
@@ -115,6 +116,7 @@ impl OpenStream {
         endpoint: String,
         actor: ShareRpcActor,
         controller: CancellationToken,
+        stream: ViewerEventStream,
     ) -> Self {
         Self {
             share_id,
@@ -123,6 +125,7 @@ impl OpenStream {
             actor,
             controller,
             last_polled_at: now_ms(),
+            stream: Arc::new(Mutex::new(stream)),
             aborted: Arc::new(AtomicBool::new(false)),
         }
     }
@@ -535,7 +538,7 @@ pub async fn open_viewer_stream(
         .open(endpoint, params, &principal, controller.clone())
         .await;
     match result {
-        Ok(_stream) => {
+        Ok(stream) => {
             if lifecycle.release_opening(share_id, id, &reservation).await {
                 lifecycle
                     .register_stream(OpenStream::new(
@@ -544,6 +547,7 @@ pub async fn open_viewer_stream(
                         endpoint.to_owned(),
                         actor,
                         controller,
+                        stream,
                     ))
                     .await;
                 Ok(())
@@ -559,6 +563,57 @@ pub async fn open_viewer_stream(
         Err(answer) => {
             lifecycle.release_opening(share_id, id, &reservation).await;
             Err(answer)
+        }
+    }
+}
+
+/// Poll one open stream, batching the immediate upstream burst. Answers use the carrier's
+/// `values`, `value`, `end`, and `pending` shapes in exact stream order.
+pub async fn poll_viewer_stream(
+    lifecycle: &ViewerLifecycle,
+    share_id: &str,
+    id: u64,
+    actor: &ShareRpcActor,
+) -> Result<Value, ViewerAnswer> {
+    let Some(stream) = lifecycle.poll_stream(share_id, id, actor).await else {
+        return Err(ViewerAnswer::refused_with_reason(
+            "liveshare/read-only",
+            "stream-next",
+        ));
+    };
+    let mut source = stream.stream.lock().await;
+    let first = tokio::time::timeout(
+        std::time::Duration::from_millis(crate::units::u049d::STREAM_POLL_HOLD_MS),
+        source.next(),
+    )
+    .await;
+    match first {
+        Err(_) => Ok(serde_json::json!({"pending": true})),
+        Ok(None) => {
+            drop(source);
+            lifecycle.release(share_id, id).await;
+            Ok(serde_json::json!({"end": true}))
+        }
+        Ok(Some(first)) => {
+            let mut batch = crate::units::u049d::StreamBatch::new();
+            batch.push(first.clone());
+            let window =
+                std::time::Duration::from_millis(crate::units::u049d::STREAM_BATCH_WINDOW_MS);
+            while batch.values.len() < crate::units::u049d::STREAM_BATCH_MAX {
+                match tokio::time::timeout(window, source.next()).await {
+                    Ok(Some(value)) if batch.push(value.clone()) => {}
+                    Ok(Some(_value)) => {
+                        break;
+                    }
+                    Ok(None) | Err(_) => break,
+                }
+            }
+            let values = batch.take();
+            if values.len() == 1 {
+                Ok(serde_json::json!({"value": values[0]}))
+            } else {
+                Ok(serde_json::json!({"values": values}))
+            }
         }
     }
 }
@@ -601,6 +656,7 @@ mod tests {
                 "a".into(),
                 actor("u"),
                 CancellationToken::new(),
+                Box::pin(futures::stream::empty()),
             ))
             .await;
         let first = lifecycle.stream_of("s", 1).await.unwrap();
@@ -611,6 +667,7 @@ mod tests {
                 "b".into(),
                 actor("u"),
                 CancellationToken::new(),
+                Box::pin(futures::stream::empty()),
             ))
             .await;
         assert!(first.aborted.load(Ordering::SeqCst));
@@ -635,6 +692,7 @@ mod tests {
                 "a".into(),
                 actor("u"),
                 CancellationToken::new(),
+                Box::pin(futures::stream::empty()),
             ))
             .await;
         lifecycle
@@ -644,6 +702,7 @@ mod tests {
                 "a".into(),
                 actor("v"),
                 CancellationToken::new(),
+                Box::pin(futures::stream::empty()),
             ))
             .await;
         lifecycle.close_viewer("s", &actor("u")).await;
