@@ -148,6 +148,10 @@ mod tests {
             message_count: 0,
             tool_call_count: 0,
             subagent_count: 0,
+            turn_status: None,
+            end_reason: None,
+            start_time_ms: None,
+            end_time_ms: None,
         };
         assert!(!turn_process_open(&state, &spec, true));
         let next_answer = TurnProcessSpec {

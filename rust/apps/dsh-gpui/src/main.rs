@@ -5864,11 +5864,18 @@ impl HarnessShell {
             let width = conv::chat_content_width(column);
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            let chat_events: Vec<_> = runtime_state
-                .entries
-                .iter()
-                .filter_map(runtime_chat_event)
-                .collect();
+            let has_terminal_turn = runtime_state.entries.iter().any(|entry| {
+                matches!(entry, api::SessionEventLikeEntry::Event(event) if event.event_type == "turn/end")
+            });
+            let chat_events: Vec<_> = if has_terminal_turn {
+                runtime_state
+                    .entries
+                    .iter()
+                    .filter_map(runtime_chat_event)
+                    .collect()
+            } else {
+                Vec::new()
+            };
             let mut terminal_rows = transcript_turn_status_rows(&chat_events, chat_language);
             for row in &mut terminal_rows {
                 if let Row::TurnStatus { seq, .. } = row {

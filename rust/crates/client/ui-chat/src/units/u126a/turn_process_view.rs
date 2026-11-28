@@ -382,6 +382,10 @@ mod tests {
             message_count: 1,
             tool_call_count: 0,
             subagent_count: 0,
+            turn_status: Some(TurnStatus::Closed),
+            end_reason: None,
+            start_time_ms: Some(0),
+            end_time_ms: Some(48_999),
         }
     }
 
@@ -393,8 +397,8 @@ mod tests {
             data,
             turn_status: Some(TurnStatus::Closed),
             end_reason: reason,
-            start_time_ms: Some(0),
-            end_time_ms: Some(48_999),
+            start_time_ms: data.start_time_ms,
+            end_time_ms: data.end_time_ms,
             foldable: true,
             has_content: true,
             always_open: false,
@@ -433,5 +437,36 @@ mod tests {
         .unwrap();
         assert_eq!(model.label, "Failed");
         assert!(model.duration.is_empty());
+    }
+    #[test]
+    fn raw_turn_events_project_completed_status_row() {
+        let rows = transcript_turn_status_rows(
+            &[
+                SessionEventLike::new("turn/start", 1, 1_000, serde_json::json!({"turn": 1})),
+                SessionEventLike::new(
+                    "turn/end",
+                    2,
+                    49_000,
+                    serde_json::json!({"turn": 1, "reason": {"kind": "completed"}}),
+                ),
+            ],
+            Locale::En,
+        );
+        let [
+            crate::units::u115a::transcript::Row::TurnStatus {
+                label, duration, ..
+            },
+        ] = rows.as_slice()
+        else {
+            panic!("expected one turn-status row");
+        };
+        assert_eq!(label.as_str(), "Completed in ");
+        assert_eq!(
+            duration
+                .iter()
+                .map(|part| part.text.as_str())
+                .collect::<String>(),
+            "48s"
+        );
     }
 }
