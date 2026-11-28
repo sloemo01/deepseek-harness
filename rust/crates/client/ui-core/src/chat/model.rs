@@ -1141,8 +1141,8 @@ mod serde_tests {
         let unknown: ContentBlock =
             serde_json::from_str(r#"{"type":"future","payload":1}"#).unwrap();
         assert_eq!(
-            serde_json::to_string(&unknown).unwrap(),
-            r#"{"type":"future","payload":1}"#
+            serde_json::to_value(&unknown).unwrap(),
+            serde_json::json!({"type":"future","payload":1})
         );
     }
 
@@ -1156,8 +1156,8 @@ mod serde_tests {
         let unknown: AssistantBlock =
             serde_json::from_str(r#"{"kind":"future","payload":1}"#).unwrap();
         assert_eq!(
-            serde_json::to_string(&unknown).unwrap(),
-            r#"{"kind":"other","block":{"kind":"future","payload":1}}"#
+            serde_json::to_value(&unknown).unwrap(),
+            serde_json::json!({"kind":"other","block":{"kind":"future","payload":1}})
         );
     }
 }

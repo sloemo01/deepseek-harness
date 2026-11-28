@@ -1,5 +1,8 @@
 //! Platform-neutral theme identity, preference and typography-scale types.
 
+pub mod assets;
+pub mod tokens;
+
 use serde::{Deserialize, Serialize};
 
 /// Resolved light/dark appearance (`body` vs `body[data-ds-dark-theme]`).

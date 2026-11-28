@@ -5,7 +5,8 @@ use gpui::{
 };
 
 use crate::generated::tokens;
-pub use crate::generated::tokens::{Palette, TOKEN_NAMES};
+pub use crate::generated::tokens::Palette;
+pub use dsh_client_ui_core::theme::tokens::TOKEN_NAMES;
 
 pub use dsh_client_ui_core::theme::{Appearance, Elevation, Platform, ThemePreference, TypographyScale};
 

@@ -6,32 +6,7 @@ pub const THEME_SETTINGS_NAMESPACE: &str = "ui-theme";
 pub const THEME_PREFERENCE_FIELD: &str = "preference";
 pub const FONT_SIZE_FIELD: &str = "fontSize";
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ThemePreference {
-    Light,
-    Dark,
-    #[default]
-    System,
-}
-
-impl ThemePreference {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Light => "light",
-            Self::Dark => "dark",
-            Self::System => "system",
-        }
-    }
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "light" => Some(Self::Light),
-            "dark" => Some(Self::Dark),
-            "system" => Some(Self::System),
-            _ => None,
-        }
-    }
-}
+pub use dsh_ui_prelude::ThemePreference;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
