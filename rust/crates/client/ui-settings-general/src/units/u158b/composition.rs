@@ -1,257 +1,473 @@
-//! Composition contract of the browser plugin entrypoint (`index.ts`).
+//! Dynamic Settings section composition.
 //!
-//! Cordis service activation and GPUI entity wiring are integration-layer
-//! concerns, but every slot identity, order, child declaration, shortcut
-//! default, and conditional registration owned by this package is represented
-//! here as data so the native composition adapter cannot drift silently.
+//! This registry is the native counterpart of the `settings.section` list slot:
+//! feature crates contribute one stable id, an order, a locale-following label,
+//! an optional icon treatment, and the factory that renders their page. The
+//! shell owns only ordering, fallback, and invocation; it never hard-codes the
+//! product roster.
 
-use dsh_client_ui_slots::units::u143b::{FactoryOptions, RegistrationOptions, SlotKind, SlotScope};
+use std::any::Any;
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::rc::{Rc, Weak};
 
-use crate::units::u158c::NAMESPACE;
+use dsh_ui_prelude::gpui::{AnyElement, Context, Window};
+use dsh_ui_prelude::{Locale, icon};
 
-/// Settings-open command id registered with the shortcuts service.
-pub const SETTINGS_OPEN_COMMAND: &str = "settings.open";
-/// Modal identity used by the command resolver and panel keyboard isolation.
-pub const SETTINGS_MODAL: &str = "settings";
-/// Desktop preload protocol accepted by the oracle.
-pub const DESKTOP_PROTOCOL_VERSION: u32 = 1;
+use super::super::u158a::nav_icon_glyph;
 
-/// One slot registration exactly as `apply` performs it when its condition is met.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SlotRegistrationSpec {
-    pub name: &'static str,
-    pub id: Option<&'static str>,
-    pub order: Option<i32>,
-    pub locale: &'static str,
-    pub condition: RegistrationCondition,
+/// Renderer-owned input passed through the shell boundary. Implementations are
+/// type-erased because each feature page owns a different controller type; the
+/// registering composition knows its concrete host and downcasts it there.
+pub type SettingsSectionHost = dyn Any;
+/// GPUI context face passed beside the host. Factories downcast this to the
+/// concrete `gpui::Context<T>` used by the composing application.
+pub type SettingsSectionCx = dyn Any;
+
+/// Render one registered section body.
+pub type SettingsSectionFactory =
+    Rc<dyn Fn(&mut SettingsSectionHost, &mut Window, &mut SettingsSectionCx) -> AnyElement>;
+
+/// A section label resolved for every render. Static strings and localized
+/// closures occupy the same contribution slot, matching slot label resolution.
+#[derive(Clone)]
+pub enum SettingsSectionLabel {
+    Static(&'static str),
+    Owned(String),
+    Localized(Rc<dyn Fn(Locale) -> String>),
 }
 
-/// Runtime availability gate for a contribution.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RegistrationCondition {
-    Always,
-    DesktopChannelBridge,
-    LoopbackSettingsDocument,
-}
-
-/// Static registrations whose component wiring is supplied by the native shell.
-pub const SLOT_REGISTRATIONS: &[SlotRegistrationSpec] = &[
-    SlotRegistrationSpec {
-        name: "settings.general.item",
-        id: Some("developer-tools"),
-        order: Some(15),
-        locale: NAMESPACE,
-        condition: RegistrationCondition::Always,
-    },
-    SlotRegistrationSpec {
-        name: "settings.general.item",
-        id: Some("current-version"),
-        order: Some(100),
-        locale: NAMESPACE,
-        condition: RegistrationCondition::Always,
-    },
-    SlotRegistrationSpec {
-        name: "settings.general.item",
-        id: Some("desktop-update-channel"),
-        order: Some(95),
-        locale: NAMESPACE,
-        condition: RegistrationCondition::DesktopChannelBridge,
-    },
-    SlotRegistrationSpec {
-        name: "shell.overlay",
-        id: Some("desktop-channel-toast"),
-        order: None,
-        locale: NAMESPACE,
-        condition: RegistrationCondition::DesktopChannelBridge,
-    },
-    SlotRegistrationSpec {
-        name: "sidebar.toggle.badge",
-        id: None,
-        order: None,
-        locale: NAMESPACE,
-        condition: RegistrationCondition::Always,
-    },
-    SlotRegistrationSpec {
-        name: "settings.trigger",
-        id: None,
-        order: None,
-        locale: NAMESPACE,
-        condition: RegistrationCondition::Always,
-    },
-    SlotRegistrationSpec {
-        name: "settings.header",
-        id: None,
-        order: None,
-        locale: NAMESPACE,
-        condition: RegistrationCondition::Always,
-    },
-    SlotRegistrationSpec {
-        name: "settings.action",
-        id: Some("open-document"),
-        order: Some(0),
-        locale: NAMESPACE,
-        condition: RegistrationCondition::LoopbackSettingsDocument,
-    },
-    SlotRegistrationSpec {
-        name: "settings.close",
-        id: None,
-        order: None,
-        locale: NAMESPACE,
-        condition: RegistrationCondition::Always,
-    },
-    SlotRegistrationSpec {
-        name: "settings.section",
-        id: Some("general"),
-        order: Some(0),
-        locale: NAMESPACE,
-        condition: RegistrationCondition::Always,
-    },
-    SlotRegistrationSpec {
-        name: "shell.overlay",
-        id: Some("host-release-change"),
-        order: None,
-        locale: NAMESPACE,
-        condition: RegistrationCondition::Always,
-    },
-];
-
-/// Child declarations owned by the `sidebar.settings` occupant.
-pub fn sidebar_settings_registration() -> RegistrationOptions {
-    RegistrationOptions::new("sidebar.settings")
-        .child("settings.launcher", SlotKind::Single, SlotScope::Root)
-        .child("settings.notice", SlotKind::Single, SlotScope::Root)
-        .child("settings.trigger", SlotKind::Single, SlotScope::Root)
-        .child("settings.header", SlotKind::Single, SlotScope::Root)
-        .child("settings.action", SlotKind::List, SlotScope::Root)
-        .child("settings.close", SlotKind::Single, SlotScope::Root)
-        .child("settings.section.icon", SlotKind::List, SlotScope::Root)
-        .child("settings.onboarding", SlotKind::List, SlotScope::Root)
-}
-
-/// The General section declares its feature-owned item list.
-pub fn general_section_registration() -> RegistrationOptions {
-    RegistrationOptions::new("settings.section").child(
-        "settings.general.item",
-        SlotKind::List,
-        SlotScope::Root,
-    )
-}
-
-/// Every surface that shows a settings page renders it through this factory.
-pub fn settings_section_view_factory() -> FactoryOptions {
-    let mut options = FactoryOptions::new("settings.section.view");
-    options.children.insert(
-        "settings.section".into(),
-        dsh_client_ui_slots::units::u143b::SlotSpec::new(SlotKind::List, SlotScope::Root),
-    );
-    options
-}
-
-/// Physical-key default for one shortcut profile.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ShortcutDefault {
-    pub profile: &'static str,
-    pub code: &'static str,
-    pub modifiers: &'static [&'static str],
-}
-
-/// Exact shortcut defaults from `apply`. `primary` is the platform-normalized
-/// Command/Ctrl modifier owned by the shortcuts service.
-pub const SETTINGS_OPEN_DEFAULTS: &[ShortcutDefault] = &[
-    ShortcutDefault {
-        profile: "desktop:macos",
-        code: "Comma",
-        modifiers: &["primary"],
-    },
-    ShortcutDefault {
-        profile: "desktop:windows",
-        code: "Comma",
-        modifiers: &["primary"],
-    },
-    ShortcutDefault {
-        profile: "desktop:linux",
-        code: "Comma",
-        modifiers: &["primary"],
-    },
-    ShortcutDefault {
-        profile: "web:macos",
-        code: "Comma",
-        modifiers: &["primary", "alt"],
-    },
-    ShortcutDefault {
-        profile: "web:windows",
-        code: "Comma",
-        modifiers: &["primary", "alt"],
-    },
-];
-
-/// Input regions where the application command participates.
-pub const SETTINGS_OPEN_REGIONS: &[&str] = &["page", "editable", "terminal"];
-/// The command is allowed inside its own modal so pressing it again closes the panel.
-pub const SETTINGS_OPEN_MODALS: &[&str] = &[SETTINGS_MODAL];
-/// Search aliases contributed with the command.
-pub const SETTINGS_OPEN_ALIASES: &[&str] = &["settings", "preferences"];
-
-/// Resolve the command's modal behavior. `None` means no modal is open.
-pub fn settings_open_resolution(modal: Option<&str>) -> ShortcutResolution {
-    match modal {
-        Some(current) if current != SETTINGS_MODAL => ShortcutResolution::BlockedModal,
-        Some(_) => ShortcutResolution::CloseSettings,
-        None => ShortcutResolution::OpenSettings,
+impl SettingsSectionLabel {
+    pub fn resolve(&self, locale: Locale) -> String {
+        match self {
+            Self::Static(label) => (*label).to_owned(),
+            Self::Owned(label) => label.clone(),
+            Self::Localized(resolve) => resolve(locale),
+        }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ShortcutResolution {
-    OpenSettings,
-    CloseSettings,
-    BlockedModal,
+impl From<&'static str> for SettingsSectionLabel {
+    fn from(value: &'static str) -> Self {
+        Self::Static(value)
+    }
+}
+
+impl From<String> for SettingsSectionLabel {
+    fn from(value: String) -> Self {
+        Self::Owned(value)
+    }
+}
+
+/// Optional feature-owned icon override. The shell falls back to its known-id
+/// glyph map and then the settings gear when no contribution supplies one.
+#[derive(Clone)]
+pub enum SettingsSectionIcon {
+    Glyph(&'static str),
+    Dynamic(Rc<dyn Fn(bool) -> &'static str>),
+}
+
+impl SettingsSectionIcon {
+    pub fn resolve(&self, active: bool) -> &'static str {
+        match self {
+            Self::Glyph(glyph) => glyph,
+            Self::Dynamic(resolve) => resolve(active),
+        }
+    }
+}
+
+/// One `settings.section` contribution. `order` and `label` use the list-slot
+/// defaults (0 and empty) when omitted.
+pub struct SettingsSectionContribution {
+    pub id: String,
+    pub order: Option<i32>,
+    pub label: Option<SettingsSectionLabel>,
+    pub icon: Option<SettingsSectionIcon>,
+    pub factory: SettingsSectionFactory,
+}
+
+impl SettingsSectionContribution {
+    pub fn new(
+        id: impl Into<String>,
+        order: i32,
+        label: impl Into<SettingsSectionLabel>,
+        factory: SettingsSectionFactory,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            order: Some(order),
+            label: Some(label.into()),
+            icon: None,
+            factory,
+        }
+    }
+
+    pub fn bare(id: impl Into<String>, factory: SettingsSectionFactory) -> Self {
+        Self {
+            id: id.into(),
+            order: None,
+            label: None,
+            icon: None,
+            factory,
+        }
+    }
+
+    pub fn icon(mut self, icon: SettingsSectionIcon) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+}
+
+/// Projected navigation row. Equality is structural because rows cross into
+/// render code as ordinary data.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ComposedSettingsSectionRow {
+    pub id: String,
+    pub order: i32,
+    pub label: String,
+    pub icon: Option<&'static str>,
+}
+
+struct StoredContribution {
+    id: String,
+    order: i32,
+    label: Option<SettingsSectionLabel>,
+    icon: Option<SettingsSectionIcon>,
+    factory: SettingsSectionFactory,
+    sequence: u64,
+}
+
+#[derive(Default)]
+struct RegistryInner {
+    entries: BTreeMap<u64, StoredContribution>,
+    ids: BTreeMap<String, u64>,
+    listeners: BTreeMap<u64, Rc<dyn Fn()>>,
+    version: u64,
+    next_entry: u64,
+    next_listener: u64,
+    next_sequence: u64,
+    row_cache: Option<(u64, Locale, Rc<Vec<ComposedSettingsSectionRow>>)>,
+}
+
+impl RegistryInner {
+    fn bump_locked(&mut self) {
+        self.version += 1;
+        self.row_cache = None;
+    }
+}
+
+/// Foreground-owned dynamic section ledger. Clones share one registry.
+#[derive(Clone)]
+pub struct SettingsSectionRegistry {
+    inner: Rc<RefCell<RegistryInner>>,
+}
+
+impl Default for SettingsSectionRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SettingsSectionRegistry {
+    pub fn new() -> Self {
+        Self {
+            inner: Rc::new(RefCell::new(RegistryInner::default())),
+        }
+    }
+
+    /// Register one section. Re-registering the same id replaces the earlier
+    /// contribution, mirroring a feature rebuilding its localized registration.
+    pub fn register(
+        &self,
+        contribution: SettingsSectionContribution,
+    ) -> SettingsSectionRegistration {
+        if contribution.id.is_empty() {
+            panic!("settings section id must not be empty");
+        }
+        let (entry_id, sequence) = {
+            let mut inner = self.inner.borrow_mut();
+            if let Some(existing) = inner.ids.get(&contribution.id).copied() {
+                inner.entries.remove(&existing);
+            }
+            inner.next_entry += 1;
+            inner.next_sequence += 1;
+            let entry_id = inner.next_entry;
+            let sequence = inner.next_sequence;
+            inner.ids.insert(contribution.id.clone(), entry_id);
+            inner.entries.insert(
+                entry_id,
+                StoredContribution {
+                    id: contribution.id,
+                    order: contribution.order.unwrap_or(0),
+                    label: contribution.label,
+                    icon: contribution.icon,
+                    factory: contribution.factory,
+                    sequence,
+                },
+            );
+            inner.bump_locked();
+            (entry_id, sequence)
+        };
+        self.notify();
+        SettingsSectionRegistration {
+            registry: Rc::downgrade(&self.inner),
+            entry_id,
+            sequence,
+        }
+    }
+
+    fn unregister(&self, entry_id: u64, sequence: u64) {
+        let removed = {
+            let mut inner = self.inner.borrow_mut();
+            let matches = inner
+                .entries
+                .get(&entry_id)
+                .is_some_and(|entry| entry.sequence == sequence);
+            if matches {
+                if let Some(entry) = inner.entries.remove(&entry_id) {
+                    inner.ids.remove(&entry.id);
+                }
+                inner.bump_locked();
+                true
+            } else {
+                false
+            }
+        };
+        if removed {
+            self.notify();
+        }
+    }
+
+    /// Current monotonic ledger version.
+    pub fn version(&self) -> u64 {
+        self.inner.borrow().version
+    }
+
+    /// Ordered rows for one locale. The snapshot is reference-stable until the
+    /// ledger or locale key changes, preserving the observable projection contract.
+    pub fn rows(&self, locale: Locale) -> Rc<Vec<ComposedSettingsSectionRow>> {
+        {
+            let inner = self.inner.borrow();
+            if let Some((version, cached_locale, rows)) = &inner.row_cache
+                && *version == inner.version
+                && *cached_locale == locale
+            {
+                return rows.clone();
+            }
+        }
+        let rows = {
+            let inner = self.inner.borrow();
+            let mut entries: Vec<_> = inner.entries.values().collect();
+            entries.sort_by_key(|entry| (entry.order, entry.sequence));
+            Rc::new(
+                entries
+                    .into_iter()
+                    .map(|entry| ComposedSettingsSectionRow {
+                        id: entry.id.clone(),
+                        order: entry.order,
+                        label: entry
+                            .label
+                            .as_ref()
+                            .map(|label| label.resolve(locale))
+                            .unwrap_or_default(),
+                        icon: entry.icon.clone().map(|icon| icon.resolve(false)),
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let version = self.inner.borrow().version;
+        self.inner.borrow_mut().row_cache = Some((version, locale, rows.clone()));
+        rows
+    }
+
+    /// Resolve the glyph for one navigation cell. Feature icons win; known-id
+    /// shell icons and then the gear fallback mirror the oracle renderer.
+    pub fn icon_glyph(&self, id: &str, active: bool) -> &'static str {
+        let inner = self.inner.borrow();
+        inner
+            .ids
+            .get(id)
+            .and_then(|entry_id| inner.entries.get(entry_id))
+            .and_then(|entry| entry.icon.as_ref())
+            .map(|icon| icon.resolve(active))
+            .unwrap_or_else(|| nav_icon_glyph(id))
+    }
+
+    /// Render one contribution. A missing or unregistered id is an empty hole,
+    /// never a shell-owned substitute page.
+    pub fn render(
+        &self,
+        id: &str,
+        host: &mut SettingsSectionHost,
+        window: &mut Window,
+        cx: &mut SettingsSectionCx,
+    ) -> Option<AnyElement> {
+        let factory = {
+            let inner = self.inner.borrow();
+            inner
+                .ids
+                .get(id)
+                .and_then(|entry_id| inner.entries.get(entry_id))
+                .map(|entry| entry.factory.clone())
+        }?;
+        Some(factory(host, window, cx))
+    }
+
+    /// Render through GPUI's typed entity context. GPUI context references carry
+    /// a borrow lifetime, while the feature-factory boundary is type-erased. The
+    /// lifetime is erased only for the synchronous factory call; factories must
+    /// not retain the reference, and all registered factories in the shell are
+    /// immediate render callbacks.
+    pub fn render_in_context<T: 'static>(
+        &self,
+        id: &str,
+        host: &mut T,
+        window: &mut Window,
+        cx: &mut Context<'_, T>,
+    ) -> Option<AnyElement> {
+        let cx = unsafe { &mut *(cx as *mut Context<'_, T> as *mut Context<'static, T>) };
+        self.render(id, host, window, cx)
+    }
+
+    /// Subscribe to ledger mutations. The returned handle owns the subscription.
+    pub fn subscribe(&self, listener: Rc<dyn Fn()>) -> SettingsSectionSubscription {
+        let id = {
+            let mut inner = self.inner.borrow_mut();
+            inner.next_listener += 1;
+            let id = inner.next_listener;
+            inner.listeners.insert(id, listener);
+            id
+        };
+        SettingsSectionSubscription {
+            registry: Rc::downgrade(&self.inner),
+            id,
+        }
+    }
+
+    fn notify(&self) {
+        let listeners: Vec<_> = self.inner.borrow().listeners.values().cloned().collect();
+        for listener in listeners {
+            listener();
+        }
+    }
+}
+
+/// Live registration identity. Dropping it removes exactly the contribution it
+/// registered; stale handles from replaced registrations are inert.
+#[must_use = "dropping this handle unregisters the settings section"]
+pub struct SettingsSectionRegistration {
+    registry: Weak<RefCell<RegistryInner>>,
+    entry_id: u64,
+    sequence: u64,
+}
+
+impl Drop for SettingsSectionRegistration {
+    fn drop(&mut self) {
+        if let Some(inner) = self.registry.upgrade() {
+            SettingsSectionRegistry { inner }.unregister(self.entry_id, self.sequence);
+        }
+    }
+}
+
+/// Live ledger subscription.
+#[must_use = "dropping this handle ends the settings-section subscription"]
+pub struct SettingsSectionSubscription {
+    registry: Weak<RefCell<RegistryInner>>,
+    id: u64,
+}
+
+impl Drop for SettingsSectionSubscription {
+    fn drop(&mut self) {
+        if let Some(inner) = self.registry.upgrade() {
+            inner.borrow_mut().listeners.remove(&self.id);
+        }
+    }
+}
+
+/// Render a section icon through the shared GPUI asset adapter.
+pub fn render_section_icon(
+    registry: &SettingsSectionRegistry,
+    id: &str,
+    active: bool,
+    size: f32,
+    color: dsh_ui_prelude::gpui::Hsla,
+) -> impl dsh_ui_prelude::gpui::IntoElement {
+    icon(registry.icon_glyph(id, active))
+        .size(size)
+        .color(color)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn composition_ids_orders_and_children_match_the_oracle() {
-        assert_eq!(SLOT_REGISTRATIONS.len(), 11);
-        assert!(
-            SLOT_REGISTRATIONS
-                .iter()
-                .any(|spec| spec.name == "settings.general.item"
-                    && spec.id == Some("developer-tools")
-                    && spec.order == Some(15))
-        );
-        assert!(
-            SLOT_REGISTRATIONS
-                .iter()
-                .any(|spec| spec.name == "settings.general.item"
-                    && spec.id == Some("desktop-update-channel")
-                    && spec.order == Some(95)
-                    && spec.condition == RegistrationCondition::DesktopChannelBridge)
-        );
-        let sidebar = sidebar_settings_registration();
-        assert_eq!(sidebar.children.len(), 8);
-        assert_eq!(sidebar.children["settings.action"].kind, SlotKind::List);
-        let factory = settings_section_view_factory();
-        assert_eq!(factory.children["settings.section"].kind, SlotKind::List);
+    fn unused_factory() -> SettingsSectionFactory {
+        Rc::new(|_, _, _| panic!("test factory is metadata-only"))
     }
 
     #[test]
-    fn shortcut_metadata_and_modal_resolution_are_exact() {
-        assert_eq!(SETTINGS_OPEN_DEFAULTS.len(), 5);
-        assert_eq!(SETTINGS_OPEN_DEFAULTS[0].code, "Comma");
+    fn rows_are_ordered_dynamic_and_use_slot_defaults() {
+        let registry = SettingsSectionRegistry::new();
+        let z = registry.register(SettingsSectionContribution::new(
+            "z",
+            1_000,
+            "Z",
+            unused_factory(),
+        ));
+        let a = registry.register(SettingsSectionContribution::bare("a", unused_factory()));
+        let rows = registry.rows(Locale::En);
         assert_eq!(
-            settings_open_resolution(None),
-            ShortcutResolution::OpenSettings
+            rows.last()
+                .map(|row| (row.id.as_str(), row.order, row.label.as_str())),
+            Some(("z", 1000, "Z"))
+        );
+        assert!(
+            rows.iter()
+                .any(|row| row.id == "a" && row.order == 0 && row.label.is_empty())
+        );
+        let cached = registry.rows(Locale::En);
+        assert!(Rc::ptr_eq(&rows, &cached));
+        drop(z);
+        drop(a);
+        assert!(registry.rows(Locale::En).is_empty());
+    }
+
+    #[test]
+    fn replacement_is_not_removed_by_the_stale_handle() {
+        let registry = SettingsSectionRegistry::new();
+        let stale = registry.register(SettingsSectionContribution::new(
+            "general",
+            0,
+            "Old",
+            unused_factory(),
+        ));
+        let current = registry.register(SettingsSectionContribution::new(
+            "general",
+            0,
+            "New",
+            unused_factory(),
+        ));
+        drop(stale);
+        assert_eq!(registry.rows(Locale::En)[0].label, "New");
+        drop(current);
+        assert!(registry.rows(Locale::En).is_empty());
+    }
+
+    #[test]
+    fn contributed_icons_win_and_unknown_ids_use_the_shell_fallback() {
+        let registry = SettingsSectionRegistry::new();
+        let _registration = registry.register(
+            SettingsSectionContribution::new("custom", 0, "Custom", unused_factory())
+                .icon(SettingsSectionIcon::Glyph("archive-outline")),
+        );
+        assert_eq!(registry.icon_glyph("custom", false), "archive-outline");
+        assert_eq!(
+            registry.icon_glyph("remote-connection", false),
+            "remote-connection-outline"
         );
         assert_eq!(
-            settings_open_resolution(Some("settings")),
-            ShortcutResolution::CloseSettings
-        );
-        assert_eq!(
-            settings_open_resolution(Some("other")),
-            ShortcutResolution::BlockedModal
+            registry.icon_glyph("never-heard-of-it", false),
+            "settings-outline"
         );
     }
 }

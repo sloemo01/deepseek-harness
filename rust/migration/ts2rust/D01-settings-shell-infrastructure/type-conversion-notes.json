@@ -1,0 +1,54 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Controller snapshot bound by the UI renderer as useSnapshot. */ snapshot: SettingsDocumentStore['store'] }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SettingsDocumentActionInjected.hooks"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.action'> & PropsLocale<'settings'> & InjectFace<SettingsDocumentActionInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "SettingsDocumentActionProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ controller, useSnapshot, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "SettingsDocumentAction"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ rows: readonly SettingsSectionRow[] renderSlot: SettingsRootComponentProps['renderSlot'] renderFactorySlot: SettingsRootComponentProps['renderFactorySlot'] activeId: string | undefined onSelect: (id: string) => void onClose: () => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PanelProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "SettingsPanel"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'idle' | 'loading' | 'ready' | 'unavailable'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "SettingsDocumentState.status"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SettingsDocumentStore.following"
+    }
+  ]
+}

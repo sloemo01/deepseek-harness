@@ -13,7 +13,8 @@ pub mod types;
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, Window, prelude::*,
+    AnyElement, App, Context, Div, FontWeight, MouseButton, ScrollHandle, SharedString, Window,
+    prelude::*,
 };
 use dsh_ui_prelude::metrics::{radius, sidebar};
 use dsh_ui_prelude::{ActiveTheme, Elevation, FocusRing, Locale, components, div, icon, px};
@@ -28,6 +29,8 @@ pub const TRIGGER_HEIGHT_WIDE: f32 = 42.0;
 pub const TRIGGER_SIZE_RAIL: f32 = 36.0;
 pub const RECOVERY_CONFIRMATION_MS: u64 = 2_000;
 pub const CONNECTING_MIN_VISIBLE_MS: u64 = 800;
+/// Time the web indicator spends fading after the confirmation window.
+pub const CONNECTION_RECOVERY_FADE_MS: u64 = 150;
 
 /// Map a settings section id to its sidebar navigation glyph.
 pub fn nav_icon_glyph(section_id: &str) -> &'static str {
@@ -72,7 +75,7 @@ pub enum Gesture {
 
 pub type Dispatch = Rc<dyn Fn(Gesture, &mut Window, &mut App)>;
 
-fn interactive_row(
+pub(crate) fn interactive_row(
     id: impl Into<dsh_ui_prelude::gpui::ElementId>,
     body: Div,
     gesture: Gesture,
@@ -96,12 +99,47 @@ fn interactive_row(
         })
 }
 
+/// Effective key presentation for the native `settings.open` command.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SettingsShortcutPresentation {
+    pub keys: Vec<String>,
+    pub aria: Option<String>,
+}
+
+struct SettingsTooltip {
+    label: SharedString,
+}
+
+impl Render for SettingsTooltip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        div()
+            .px(px(8.0))
+            .py(px(4.0))
+            .rounded(px(radius::SM))
+            .bg(p.alias_tooltip_bg)
+            .text_color(p.alias_tooltip_label)
+            .text_size(px(12.0))
+            .child(self.label.clone())
+    }
+}
+
+fn shortcut_label(locale: Locale, shortcut: &SettingsShortcutPresentation) -> SharedString {
+    let mut label = copy(locale, "trigger").to_owned();
+    if !shortcut.keys.is_empty() {
+        label.push(' ');
+        label.push_str(&shortcut.keys.join(" "));
+    }
+    label.into()
+}
+
 /// Render the sidebar-foot settings trigger button (wide row or 36×36 rail icon).
 pub fn render_trigger(
     wide: bool,
     open: bool,
     connection_indicator: Option<ConnectionIndicatorState>,
     desktop_update: &DesktopUpdateView,
+    shortcut: Option<&SettingsShortcutPresentation>,
     locale: Locale,
     dispatch: &Dispatch,
     cx: &App,
@@ -153,6 +191,17 @@ pub fn render_trigger(
         dispatch,
         cx,
     );
+    let trigger_el = if let Some(shortcut) = shortcut.filter(|row| !row.keys.is_empty()) {
+        let label = shortcut_label(locale, shortcut);
+        trigger_el.tooltip(move |_, cx| {
+            cx.new(|_| SettingsTooltip {
+                label: label.clone(),
+            })
+            .into()
+        })
+    } else {
+        trigger_el
+    };
 
     let mut row = div()
         .flex()

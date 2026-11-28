@@ -1,0 +1,57 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-settings-general/src/client/SettingsDocumentAction.tsx",
+      "lines": 52,
+      "bytes": 1906,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/SettingsRoot.tsx",
+      "lines": 285,
+      "bytes": 13164,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "lines": 290,
+      "bytes": 14617,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/settings-document-store.ts",
+      "lines": 101,
+      "bytes": 3567,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/tests/shell.client.spec.ts",
+      "lines": 186,
+      "bytes": 10073,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "SettingsDocumentActionInjected",
+    "SettingsDocumentState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SettingsDocumentActionProps",
+    "PanelProps"
+  ],
+  "classes": [
+    "SettingsDocumentStore"
+  ],
+  "functions": [
+    "SettingsDocumentAction",
+    "navIcon",
+    "SettingsPanel",
+    "SettingsRoot",
+    "apply",
+    "injectedOf"
+  ],
+  "jsxRoots": 10,
+  "typeConversionNotes": 7
+}
