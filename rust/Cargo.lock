@@ -3083,6 +3083,7 @@ name = "dsh-experimental-tool-subagent-oar"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
@@ -3097,6 +3098,8 @@ name = "dsh-experimental-tool-worktree"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
