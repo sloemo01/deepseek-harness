@@ -6,4 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-core = { path = "../../core" }
 dsh-prelude = { path = "../../prelude" }
+serde = { workspace = true }
+thiserror = { workspace = true }
