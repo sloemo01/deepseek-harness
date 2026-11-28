@@ -175,6 +175,8 @@ pub enum SkillOfficeError {
     MissingDescription { path: String },
     /// YAML frontmatter could not be parsed.
     Yaml { message: String },
+    /// YAML frontmatter referenced an anchor before defining it.
+    Reference { message: String },
     /// Reading `SKILL.md` failed.
     Io {
         /// Node-style error code when one is known.
@@ -193,6 +195,7 @@ impl SkillOfficeError {
     pub fn name(&self) -> &'static str {
         match self {
             Self::Yaml { .. } => "YAMLParseError",
+            Self::Reference { .. } => "ReferenceError",
             Self::Aborted => "AbortError",
             _ => "Error",
         }
@@ -211,7 +214,7 @@ impl SkillOfficeError {
             Self::MissingDescription { path } => {
                 format!("skill-office: {path} has no description")
             }
-            Self::Yaml { message } => message.clone(),
+            Self::Yaml { message } | Self::Reference { message } => message.clone(),
             Self::Io {
                 code,
                 message,
@@ -585,6 +588,34 @@ impl MarkedEventReceiver for CoreYamlLoader {
     }
 }
 
+fn yaml_parse_error(frontmatter: &str, error: ScanError) -> SkillOfficeError {
+    if error.info() == "while parsing node, found unknown anchor" {
+        let characters: Vec<char> = frontmatter.chars().collect();
+        let start = error.marker().index();
+        if characters.get(start) == Some(&'*') {
+            let alias: String = characters[start + 1..]
+                .iter()
+                .take_while(|&&character| {
+                    !character.is_whitespace()
+                        && !character.is_control()
+                        && !matches!(character, ',' | '[' | ']' | '{' | '}')
+                })
+                .copied()
+                .collect();
+            if !alias.is_empty() {
+                return SkillOfficeError::Reference {
+                    message: format!(
+                        "Unresolved alias (the anchor must be set before the alias): {alias}"
+                    ),
+                };
+            }
+        }
+    }
+    SkillOfficeError::Yaml {
+        message: error.to_string(),
+    }
+}
+
 /// Parse the exact frontmatter/body contract of one `SKILL.md` file.
 pub fn parse_skill(raw: &str, path: &str) -> Result<ParsedSkill, SkillOfficeError> {
     let Some((frontmatter, body)) = split_frontmatter(raw) else {
@@ -592,9 +623,8 @@ pub fn parse_skill(raw: &str, path: &str) -> Result<ParsedSkill, SkillOfficeErro
             path: path.to_string(),
         });
     };
-    let documents = CoreYamlLoader::load(frontmatter).map_err(|error| SkillOfficeError::Yaml {
-        message: error.to_string(),
-    })?;
+    let documents =
+        CoreYamlLoader::load(frontmatter).map_err(|error| yaml_parse_error(frontmatter, error))?;
     let description = documents.first().and_then(|document| {
         let CoreYamlValue::Mapping(entries) = document else {
             return None;
@@ -1328,6 +1358,17 @@ mod tests {
                 "{duplicate}"
             );
         }
+    }
+
+    #[test]
+    fn unresolved_yaml_aliases_keep_the_reference_error_contract() {
+        let error =
+            parse_skill("---\ndescription: *missing\n---\nbody", "/tmp/SKILL.md").unwrap_err();
+        assert_eq!(error.name(), "ReferenceError");
+        assert_eq!(
+            error.message(),
+            "Unresolved alias (the anchor must be set before the alias): missing"
+        );
     }
 
     #[test]
