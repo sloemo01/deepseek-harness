@@ -1,0 +1,3569 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:20.928Z",
+  "fileCount": 6,
+  "files": [
+    {
+      "path": "packages/util/time/src/cron.ts",
+      "bytes": 22767,
+      "lines": 493,
+      "imports": [
+        {
+          "module": "@js-temporal/polyfill",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Temporal",
+                "local": "Temporal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./instant.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MAX_FOUR_DIGIT_YEAR_MS",
+                "local": "MAX_FOUR_DIGIT_YEAR_MS"
+              },
+              {
+                "imported": "MIN_FOUR_DIGIT_YEAR_MS",
+                "local": "MIN_FOUR_DIGIT_YEAR_MS"
+              },
+              {
+                "imported": "canonicalizeTimeZone",
+                "local": "canonicalizeTimeZone"
+              },
+              {
+                "imported": "isFourDigitYearInstant",
+                "local": "isFourDigitYearInstant"
+              },
+              {
+                "imported": "resolveLocalInstant",
+                "local": "resolveLocalInstant"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./recurrence.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RecurrenceInputError",
+                "local": "RecurrenceInputError"
+              },
+              {
+                "imported": "parseRecurrence",
+                "local": "parseRecurrence"
+              },
+              {
+                "imported": "recurrenceDecision",
+                "local": "recurrenceDecision"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./recurrence.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RecurrenceOccurrence",
+                "local": "RecurrenceOccurrence"
+              },
+              {
+                "imported": "RecurrenceResult",
+                "local": "RecurrenceResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "CronFields",
+        "Cron"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const CRON_SEARCH_HORIZON_YEARS = 400",
+          "variables": [
+            {
+              "name": "CRON_SEARCH_HORIZON_YEARS",
+              "type": null,
+              "initializer": "400"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "localDate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function localDate(epoch: number, timeZone: string): Temporal.PlainDate {\n  return Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(timeZone).toPlainDate()\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "timeZone",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Temporal.PlainDate",
+          "body": "{\n  return Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(timeZone).toPlainDate()\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WeekdayMatch",
+          "exported": false,
+          "modifiers": [],
+          "text": "type WeekdayMatch = (date: Temporal.PlainDate) => boolean",
+          "aliasType": "(date: Temporal.PlainDate) => boolean"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CronFieldSpec",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CronFieldSpec {\n  /** Field name used in diagnostics. */\n  readonly name: string\n  /** Lowest value accepted in the input dialect. */\n  readonly min: number\n  /** Highest value accepted in the input dialect; Sunday accepts both 0 and 7. */\n  readonly max: number\n  /** Highest value retained after folding Sunday 7 onto 0. */\n  readonly canonicalMax: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "min",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "max",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "canonicalMax",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CRON_FIELDS: readonly [CronFieldSpec, CronFieldSpec, CronFieldSpec, CronFieldSpec, CronFieldSpec] = [\n  { name: 'minute', min: 0, max: 59, canonicalMax: 59 },\n  { name: 'hour', min: 0, max: 23, canonicalMax: 23 },\n  { name: 'day-of-month', min: 1, max: 31, canonicalMax: 31 },\n  { name: 'month', min: 1, max: 12, canonicalMax: 12 },\n  { name: 'day-of-week', min: 0, max: 7, canonicalMax: 6 },\n]",
+          "variables": [
+            {
+              "name": "CRON_FIELDS",
+              "type": "readonly [CronFieldSpec, CronFieldSpec, CronFieldSpec, CronFieldSpec, CronFieldSpec]",
+              "initializer": "[\n  { name: 'minute', min: 0, max: 59, canonicalMax: 59 },\n  { name: 'hour', min: 0, max: 23, canonicalMax: 23 },\n  { name: 'day-of-month', min: 1, max: 31, canonicalMax: 31 },\n  { name: 'month', min: 1, max: 12, canonicalMax: 12 },\n  { name: 'day-of-week', min: 0, max: 7, canonicalMax: 6 },\n]"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ParsedCronField",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ParsedCronField {\n  /** Unique ascending matched values after Sunday folding. */\n  readonly values: readonly number[]\n  /** Canonical spelling of exactly those values. */\n  readonly canonical: string\n  /** Whether the field text starts with `*`, which is Vixie's DOM_STAR/DOW_STAR test. */\n  readonly star: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "values",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly number[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "canonical",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "star",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "invalidCronField",
+          "exported": false,
+          "modifiers": [],
+          "text": "function invalidCronField(spec: CronFieldSpec, element: string): RecurrenceInputError {\n  return new RecurrenceInputError(\n    'syntax',\n    `cron.expression ${spec.name} field element ${JSON.stringify(element)} must be *, a value, a-b, */n, a-b/n, `\n    + 'or a comma-separated list of those.',\n  )\n}",
+          "params": [
+            {
+              "name": "spec",
+              "type": "CronFieldSpec",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "element",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "RecurrenceInputError",
+          "body": "{\n  return new RecurrenceInputError(\n    'syntax',\n    `cron.expression ${spec.name} field element ${JSON.stringify(element)} must be *, a value, a-b, */n, a-b/n, `\n    + 'or a comma-separated list of those.',\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cronFieldValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function cronFieldValue(text: string, spec: CronFieldSpec): number {\n  const value = Number(text)\n  if (!Number.isSafeInteger(value) || value < spec.min || value > spec.max) {\n    throw new RecurrenceInputError(\n      'syntax',\n      `cron.expression ${spec.name} field value ${text} is outside ${spec.min}-${spec.max}.`,\n    )\n  }\n  return value\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "spec",
+              "type": "CronFieldSpec",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const value = Number(text)\n  if (!Number.isSafeInteger(value) || value < spec.min || value > spec.max) {\n    throw new RecurrenceInputError(\n      'syntax',\n      `cron.expression ${spec.name} field value ${text} is outside ${spec.min}-${spec.max}.`,\n    )\n  }\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cronFieldStep",
+          "exported": false,
+          "modifiers": [],
+          "text": "function cronFieldStep(text: string, spec: CronFieldSpec): number {\n  const step = Number(text)\n  if (!Number.isSafeInteger(step) || step < 1) {\n    throw new RecurrenceInputError('syntax', `cron.expression ${spec.name} field step must be a positive integer.`)\n  }\n  return step\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "spec",
+              "type": "CronFieldSpec",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const step = Number(text)\n  if (!Number.isSafeInteger(step) || step < 1) {\n    throw new RecurrenceInputError('syntax', `cron.expression ${spec.name} field step must be a positive integer.`)\n  }\n  return step\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cronFieldValues",
+          "exported": false,
+          "modifiers": [],
+          "text": "function cronFieldValues(raw: string, spec: CronFieldSpec): number[] {\n  const matched = new Set<number>()\n  for (const element of raw.split(',')) {\n    if (element.length === 0) {\n      throw new RecurrenceInputError(\n        'syntax', `cron.expression ${spec.name} field must not contain an empty list element.`,\n      )\n    }\n    if (element === '*') {\n      for (let value = spec.min; value <= spec.max; value += 1) matched.add(value)\n      continue\n    }\n    if (element.startsWith('*')) {\n      const stepped = /^\\*\\/(?<step>\\d+)$/.exec(element)\n      const groups = stepped?.groups\n      if (groups === undefined) throw invalidCronField(spec, element)\n      const stepText = groups['step']\n      /* v8 ignore next -- a successful fixed regex always provides the step group. */\n      if (stepText === undefined) throw invalidCronField(spec, element)\n      const step = cronFieldStep(stepText, spec)\n      for (let value = spec.min; value <= spec.max; value += step) matched.add(value)\n      continue\n    }\n    const parsed = /^(?<start>\\d+)(?:-(?<end>\\d+))?(?:\\/(?<step>\\d+))?$/.exec(element)\n    const groups = parsed?.groups\n    if (groups === undefined) throw invalidCronField(spec, element)\n    const startText = groups['start']\n    /* v8 ignore next -- a successful fixed regex always provides the start group. */\n    if (startText === undefined) throw invalidCronField(spec, element)\n    const start = cronFieldValue(startText, spec)\n    const end = groups['end']\n    const stepText = groups['step']\n    if (end === undefined) {\n      if (stepText !== undefined) throw invalidCronField(spec, element)\n      matched.add(start)\n      continue\n    }\n    const last = cronFieldValue(end, spec)\n    if (start > last) {\n      throw new RecurrenceInputError(\n        'syntax', `cron.expression ${spec.name} field range ${start}-${last} is inverted.`,\n      )\n    }\n    const step = stepText === undefined ? 1 : cronFieldStep(stepText, spec)\n    for (let value = start; value <= last; value += step) matched.add(value)\n  }\n  const values = new Set<number>()\n  for (const value of matched) {\n    values.add(spec.canonicalMax !== spec.max && value === spec.max ? spec.min : value)\n  }\n  return [...values].sort((left, right) => left - right)\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "spec",
+              "type": "CronFieldSpec",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number[]",
+          "body": "{\n  const matched = new Set<number>()\n  for (const element of raw.split(',')) {\n    if (element.length === 0) {\n      throw new RecurrenceInputError(\n        'syntax', `cron.expression ${spec.name} field must not contain an empty list element.`,\n      )\n    }\n    if (element === '*') {\n      for (let value = spec.min; value <= spec.max; value += 1) matched.add(value)\n      continue\n    }\n    if (element.startsWith('*')) {\n      const stepped = /^\\*\\/(?<step>\\d+)$/.exec(element)\n      const groups = stepped?.groups\n      if (groups === undefined) throw invalidCronField(spec, element)\n      const stepText = groups['step']\n      /* v8 ignore next -- a successful fixed regex always provides the step group. */\n      if (stepText === undefined) throw invalidCronField(spec, element)\n      const step = cronFieldStep(stepText, spec)\n      for (let value = spec.min; value <= spec.max; value += step) matched.add(value)\n      continue\n    }\n    const parsed = /^(?<start>\\d+)(?:-(?<end>\\d+))?(?:\\/(?<step>\\d+))?$/.exec(element)\n    const groups = parsed?.groups\n    if (groups === undefined) throw invalidCronField(spec, element)\n    const startText = groups['start']\n    /* v8 ignore next -- a successful fixed regex always provides the start group. */\n    if (startText === undefined) throw invalidCronField(spec, element)\n    const start = cronFieldValue(startText, spec)\n    const end = groups['end']\n    const stepText = groups['step']\n    if (end === undefined) {\n      if (stepText !== undefined) throw invalidCronField(spec, element)\n      matched.add(start)\n      continue\n    }\n    const last = cronFieldValue(end, spec)\n    if (start > last) {\n      throw new RecurrenceInputError(\n        'syntax', `cron.expression ${spec.name} field range ${start}-${last} is inverted.`,\n      )\n    }\n    const step = stepText === undefined ? 1 : cronFieldStep(stepText, spec)\n    for (let value = start; value <= last; value += step) matched.add(value)\n  }\n  const values = new Set<number>()\n  for (const value of matched) {\n    values.add(spec.canonicalMax !== spec.max && value === spec.max ? spec.min : value)\n  }\n  return [...values].sort((left, right) => left - right)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cronFieldValueAt",
+          "exported": false,
+          "modifiers": [],
+          "text": "function cronFieldValueAt(values: readonly number[], index: number): number {\n  const value = values[index]\n  /* v8 ignore next -- a parsed cron field always matches at least one value. */\n  if (value === undefined) throw new Error('cron field encoding requires a non-empty value set')\n  return value\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "readonly number[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const value = values[index]\n  /* v8 ignore next -- a parsed cron field always matches at least one value. */\n  if (value === undefined) throw new Error('cron field encoding requires a non-empty value set')\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "encodeCronField",
+          "exported": false,
+          "modifiers": [],
+          "text": "function encodeCronField(values: readonly number[]): string {\n  const first = cronFieldValueAt(values, 0)\n  if (values.length === 1) return String(first)\n  const last = cronFieldValueAt(values, values.length - 1)\n  const step = cronFieldValueAt(values, 1) - first\n  let uniform = true\n  for (let index = 2; index < values.length; index += 1) {\n    if (cronFieldValueAt(values, index) - cronFieldValueAt(values, index - 1) !== step) {\n      uniform = false\n      break\n    }\n  }\n  if (uniform) {\n    if (step === 1) return `${first}-${last}`\n    return `${first}-${last}/${step}`\n  }\n  const parts: string[] = []\n  let runStart = first\n  for (let index = 1; index < values.length; index += 1) {\n    const current = cronFieldValueAt(values, index)\n    const previous = cronFieldValueAt(values, index - 1)\n    if (current === previous + 1) continue\n    parts.push(runStart === previous ? String(runStart) : `${runStart}-${previous}`)\n    runStart = current\n  }\n  const final = cronFieldValueAt(values, values.length - 1)\n  parts.push(runStart === final ? String(runStart) : `${runStart}-${final}`)\n  return parts.join(',')\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "readonly number[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const first = cronFieldValueAt(values, 0)\n  if (values.length === 1) return String(first)\n  const last = cronFieldValueAt(values, values.length - 1)\n  const step = cronFieldValueAt(values, 1) - first\n  let uniform = true\n  for (let index = 2; index < values.length; index += 1) {\n    if (cronFieldValueAt(values, index) - cronFieldValueAt(values, index - 1) !== step) {\n      uniform = false\n      break\n    }\n  }\n  if (uniform) {\n    if (step === 1) return `${first}-${last}`\n    return `${first}-${last}/${step}`\n  }\n  const parts: string[] = []\n  let runStart = first\n  for (let index = 1; index < values.length; index += 1) {\n    const current = cronFieldValueAt(values, index)\n    const previous = cronFieldValueAt(values, index - 1)\n    if (current === previous + 1) continue\n    parts.push(runStart === previous ? String(runStart) : `${runStart}-${previous}`)\n    runStart = current\n  }\n  const final = cronFieldValueAt(values, values.length - 1)\n  parts.push(runStart === final ? String(runStart) : `${runStart}-${final}`)\n  return parts.join(',')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "starWalk",
+          "exported": false,
+          "modifiers": [],
+          "text": "function starWalk(spec: CronFieldSpec, step: number): number[] {\n  const walked = new Set<number>()\n  for (let value = spec.min; value <= spec.max; value += step) {\n    walked.add(spec.canonicalMax !== spec.max && value === spec.max ? spec.min : value)\n  }\n  return [...walked].sort((left, right) => left - right)\n}",
+          "params": [
+            {
+              "name": "spec",
+              "type": "CronFieldSpec",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "step",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number[]",
+          "body": "{\n  const walked = new Set<number>()\n  for (let value = spec.min; value <= spec.max; value += step) {\n    walked.add(spec.canonicalMax !== spec.max && value === spec.max ? spec.min : value)\n  }\n  return [...walked].sort((left, right) => left - right)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "encodeStarCronField",
+          "exported": false,
+          "modifiers": [],
+          "text": "function encodeStarCronField(values: readonly number[], spec: CronFieldSpec): string {\n  if (values.length === spec.canonicalMax - spec.min + 1) return '*'\n  const present = new Set(values)\n  let bestStep: number | undefined\n  let bestWalk: number[] = []\n  for (let step = 1; step <= spec.max - spec.min + 1; step += 1) {\n    const walk = starWalk(spec, step)\n    if (walk.length > bestWalk.length && walk.every(value => present.has(value))) {\n      bestStep = step\n      bestWalk = walk\n    }\n  }\n  /* v8 ignore next -- the widest step yields the single minimum, which every `*`-led field matches. */\n  if (bestStep === undefined) throw new RecurrenceInputError('syntax', `${spec.name} cannot keep a leading \\`*\\`.`)\n  const walked = new Set(bestWalk)\n  const remaining = values.filter(value => !walked.has(value))\n  const walkText = `*/${bestStep}`\n  return remaining.length === 0\n    ? walkText\n    : `${walkText},${encodeCronField(remaining)}`\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "readonly number[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "spec",
+              "type": "CronFieldSpec",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (values.length === spec.canonicalMax - spec.min + 1) return '*'\n  const present = new Set(values)\n  let bestStep: number | undefined\n  let bestWalk: number[] = []\n  for (let step = 1; step <= spec.max - spec.min + 1; step += 1) {\n    const walk = starWalk(spec, step)\n    if (walk.length > bestWalk.length && walk.every(value => present.has(value))) {\n      bestStep = step\n      bestWalk = walk\n    }\n  }\n  /* v8 ignore next -- the widest step yields the single minimum, which every `*`-led field matches. */\n  if (bestStep === undefined) throw new RecurrenceInputError('syntax', `${spec.name} cannot keep a leading \\`*\\`.`)\n  const walked = new Set(bestWalk)\n  const remaining = values.filter(value => !walked.has(value))\n  const walkText = `*/${bestStep}`\n  return remaining.length === 0\n    ? walkText\n    : `${walkText},${encodeCronField(remaining)}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseCronField",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseCronField(raw: string, spec: CronFieldSpec): ParsedCronField {\n  const values = cronFieldValues(raw, spec)\n  const star = raw.startsWith('*')\n  return Object.freeze({\n    values: Object.freeze(values),\n    canonical: star ? encodeStarCronField(values, spec) : encodeCronField(values),\n    star,\n  })\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "spec",
+              "type": "CronFieldSpec",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ParsedCronField",
+          "body": "{\n  const values = cronFieldValues(raw, spec)\n  const star = raw.startsWith('*')\n  return Object.freeze({\n    values: Object.freeze(values),\n    canonical: star ? encodeStarCronField(values, spec) : encodeCronField(values),\n    star,\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CronFields",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CronFields {\n  /** Canonical expression stored in the durable record. */\n  readonly expression: string\n  /** Unique ascending matched minutes. */\n  readonly minutes: readonly number[]\n  /** Unique ascending matched hours. */\n  readonly hours: readonly number[]\n  /** Unique ascending matched days of the month. */\n  readonly daysOfMonth: readonly number[]\n  /** Unique ascending matched months. */\n  readonly months: readonly number[]\n  /** Unique ascending matched cron weekdays, Sunday 0 through Saturday 6. */\n  readonly daysOfWeek: readonly number[]\n  /** Whether the day-of-month field text starts with `*` (Vixie `DOM_STAR`). */\n  readonly dayOfMonthStar: boolean\n  /** Whether the day-of-week field text starts with `*` (Vixie `DOW_STAR`). */\n  readonly dayOfWeekStar: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "expression",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "minutes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly number[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hours",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly number[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "daysOfMonth",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly number[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "months",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly number[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "daysOfWeek",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly number[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dayOfMonthStar",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dayOfWeekStar",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseCronExpression",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseCronExpression(expression: string): CronFields {\n  if (typeof expression !== 'string' || expression.length === 0 || expression.trim() !== expression) {\n    throw new RecurrenceInputError('syntax', 'cron.expression must be a non-empty trimmed string.')\n  }\n  const fields = expression.split(/\\s+/)\n  if (fields.length !== 5) {\n    throw new RecurrenceInputError(\n      'syntax',\n      'cron.expression must contain exactly five whitespace-separated fields: '\n      + 'minute hour day-of-month month day-of-week.',\n    )\n  }\n  const [minute, hour, dayOfMonth, month, dayOfWeek] = fields.map(\n    (field, index) => {\n      const fieldSpec = CRON_FIELDS[index]\n      /* v8 ignore next -- the five-field split bounds this index. */\n      if (fieldSpec === undefined) throw new Error('cron field specification is missing')\n      return parseCronField(field, fieldSpec)\n    },\n  ) as [ParsedCronField, ParsedCronField, ParsedCronField, ParsedCronField, ParsedCronField]\n  return Object.freeze({\n    expression: [minute, hour, dayOfMonth, month, dayOfWeek].map(field => field.canonical).join(' '),\n    minutes: minute.values,\n    hours: hour.values,\n    daysOfMonth: dayOfMonth.values,\n    months: month.values,\n    daysOfWeek: dayOfWeek.values,\n    dayOfMonthStar: dayOfMonth.star,\n    dayOfWeekStar: dayOfWeek.star,\n  })\n}",
+          "params": [
+            {
+              "name": "expression",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CronFields",
+          "body": "{\n  if (typeof expression !== 'string' || expression.length === 0 || expression.trim() !== expression) {\n    throw new RecurrenceInputError('syntax', 'cron.expression must be a non-empty trimmed string.')\n  }\n  const fields = expression.split(/\\s+/)\n  if (fields.length !== 5) {\n    throw new RecurrenceInputError(\n      'syntax',\n      'cron.expression must contain exactly five whitespace-separated fields: '\n      + 'minute hour day-of-month month day-of-week.',\n    )\n  }\n  const [minute, hour, dayOfMonth, month, dayOfWeek] = fields.map(\n    (field, index) => {\n      const fieldSpec = CRON_FIELDS[index]\n      /* v8 ignore next -- the five-field split bounds this index. */\n      if (fieldSpec === undefined) throw new Error('cron field specification is missing')\n      return parseCronField(field, fieldSpec)\n    },\n  ) as [ParsedCronField, ParsedCronField, ParsedCronField, ParsedCronField, ParsedCronField]\n  return Object.freeze({\n    expression: [minute, hour, dayOfMonth, month, dayOfWeek].map(field => field.canonical).join(' '),\n    minutes: minute.values,\n    hours: hour.values,\n    daysOfMonth: dayOfMonth.values,\n    months: month.values,\n    daysOfWeek: dayOfWeek.values,\n    dayOfMonthStar: dayOfMonth.star,\n    dayOfWeekStar: dayOfWeek.star,\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cronDateMatch",
+          "exported": false,
+          "modifiers": [],
+          "text": "function cronDateMatch(parsed: CronFields): WeekdayMatch {\n  const months = new Set(parsed.months)\n  const daysOfMonth = new Set(parsed.daysOfMonth)\n  const daysOfWeek = new Set(parsed.daysOfWeek)\n  const dayOfMonthRestricted = !parsed.dayOfMonthStar\n  const dayOfWeekRestricted = !parsed.dayOfWeekStar\n  return (date) => {\n    /* v8 ignore next -- both callers pre-filter by month before matching a date. */\n    if (!months.has(date.month)) return false\n    const dayOfMonth = daysOfMonth.has(date.day)\n    const dayOfWeek = daysOfWeek.has(date.dayOfWeek % 7)\n    if (dayOfMonthRestricted && dayOfWeekRestricted) return dayOfMonth || dayOfWeek\n    return dayOfMonth && dayOfWeek\n  }\n}",
+          "params": [
+            {
+              "name": "parsed",
+              "type": "CronFields",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WeekdayMatch",
+          "body": "{\n  const months = new Set(parsed.months)\n  const daysOfMonth = new Set(parsed.daysOfMonth)\n  const daysOfWeek = new Set(parsed.daysOfWeek)\n  const dayOfMonthRestricted = !parsed.dayOfMonthStar\n  const dayOfWeekRestricted = !parsed.dayOfWeekStar\n  return (date) => {\n    /* v8 ignore next -- both callers pre-filter by month before matching a date. */\n    if (!months.has(date.month)) return false\n    const dayOfMonth = daysOfMonth.has(date.day)\n    const dayOfWeek = daysOfWeek.has(date.dayOfWeek % 7)\n    if (dayOfMonthRestricted && dayOfWeekRestricted) return dayOfMonth || dayOfWeek\n    return dayOfMonth && dayOfWeek\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cronTimes",
+          "exported": false,
+          "modifiers": [],
+          "text": "function* cronTimes(parsed: CronFields, reverse = false): Generator<number> {\n  const hours = reverse ? parsed.hours.toReversed() : parsed.hours\n  const minutes = reverse ? parsed.minutes.toReversed() : parsed.minutes\n  for (const hour of hours) {\n    for (const minute of minutes) yield hour * 60 + minute\n  }\n}",
+          "params": [
+            {
+              "name": "parsed",
+              "type": "CronFields",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "reverse",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "Generator<number>",
+          "body": "{\n  const hours = reverse ? parsed.hours.toReversed() : parsed.hours\n  const minutes = reverse ? parsed.minutes.toReversed() : parsed.minutes\n  for (const hour of hours) {\n    for (const minute of minutes) yield hour * 60 + minute\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nextCronTarget",
+          "exported": false,
+          "modifiers": [],
+          "text": "function nextCronTarget(parsed: CronFields, timeZone: string, floor: number): string | undefined {\n  const matches = cronDateMatch(parsed)\n  const months = new Set(parsed.months)\n  const localFloor = Temporal.Instant.fromEpochMilliseconds(floor).toZonedDateTimeISO(timeZone)\n  const firstDate = localFloor.toPlainDate()\n  let date = firstDate\n  // The floor's own local wall clock, so the first date converts only candidates\n  // that can exceed it instead of its whole day of times.\n  const floorMinute = localFloor.hour * 60 + localFloor.minute\n  const ceiling = localDate(MAX_FOUR_DIGIT_YEAR_MS, 'UTC').add({ days: 1 })\n  const horizon = date.add({ years: CRON_SEARCH_HORIZON_YEARS })\n  const lastDate = Temporal.PlainDate.compare(horizon, ceiling) < 0 ? horizon : ceiling\n  while (Temporal.PlainDate.compare(date, lastDate) <= 0) {\n    if (!months.has(date.month)) {\n      date = date.add({ months: 1 }).with({ day: 1 })\n      continue\n    }\n    if (matches(date)) {\n      for (const minute of cronTimes(parsed)) {\n        if (date.equals(firstDate) && minute < floorMinute) continue\n        const target = resolveLocalInstant(date.toPlainDateTime({ hour: Math.floor(minute / 60), minute: minute % 60 }), timeZone)\n        if (target === undefined) continue\n        if (target > MAX_FOUR_DIGIT_YEAR_MS) return undefined\n        if (target >= MIN_FOUR_DIGIT_YEAR_MS && target > floor) return new Date(target).toISOString()\n      }\n    }\n    date = date.add({ days: 1 })\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "parsed",
+              "type": "CronFields",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "timeZone",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "floor",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const matches = cronDateMatch(parsed)\n  const months = new Set(parsed.months)\n  const localFloor = Temporal.Instant.fromEpochMilliseconds(floor).toZonedDateTimeISO(timeZone)\n  const firstDate = localFloor.toPlainDate()\n  let date = firstDate\n  // The floor's own local wall clock, so the first date converts only candidates\n  // that can exceed it instead of its whole day of times.\n  const floorMinute = localFloor.hour * 60 + localFloor.minute\n  const ceiling = localDate(MAX_FOUR_DIGIT_YEAR_MS, 'UTC').add({ days: 1 })\n  const horizon = date.add({ years: CRON_SEARCH_HORIZON_YEARS })\n  const lastDate = Temporal.PlainDate.compare(horizon, ceiling) < 0 ? horizon : ceiling\n  while (Temporal.PlainDate.compare(date, lastDate) <= 0) {\n    if (!months.has(date.month)) {\n      date = date.add({ months: 1 }).with({ day: 1 })\n      continue\n    }\n    if (matches(date)) {\n      for (const minute of cronTimes(parsed)) {\n        if (date.equals(firstDate) && minute < floorMinute) continue\n        const target = resolveLocalInstant(date.toPlainDateTime({ hour: Math.floor(minute / 60), minute: minute % 60 }), timeZone)\n        if (target === undefined) continue\n        if (target > MAX_FOUR_DIGIT_YEAR_MS) return undefined\n        if (target >= MIN_FOUR_DIGIT_YEAR_MS && target > floor) return new Date(target).toISOString()\n      }\n    }\n    date = date.add({ days: 1 })\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "latestCronOccurrence",
+          "exported": false,
+          "modifiers": [],
+          "text": "function latestCronOccurrence(\n  parsed: CronFields,\n  timeZone: string,\n  decision: number,\n  savedTarget: number,\n): number {\n  const matches = cronDateMatch(parsed)\n  const months = new Set(parsed.months)\n  // Offsets are less than 24 hours; a date-line rollback can make a due local date\n  // later than the UTC decision date, which is why the walk starts one day after it.\n  let date = localDate(decision, 'UTC').add({ days: 1 })\n  // The floor is an instant: the earliest local date the walk may reach is the one\n  // holding it in the rule's own zone, and candidates below it are skipped, so a\n  // negative offset can still resolve a due local minute dated before the UTC floor.\n  const floorDate = localDate(MIN_FOUR_DIGIT_YEAR_MS, timeZone)\n  const horizon = date.subtract({ years: CRON_SEARCH_HORIZON_YEARS })\n  const firstDate = Temporal.PlainDate.compare(horizon, floorDate) > 0 ? horizon : floorDate\n  while (Temporal.PlainDate.compare(date, firstDate) >= 0) {\n    if (!months.has(date.month)) {\n      date = date.with({ day: 1 }).subtract({ days: 1 })\n      continue\n    }\n    if (matches(date)) {\n      // One conversion of the date's earliest wall clock decides whether the whole\n      // date lies beyond the decision: every later time on it is later too, so the\n      // walk steps back instead of converting the rest of a day that cannot match.\n      // An earliest time that a DST gap removes leaves the bound to the first time\n      // that does exist, and a date with no existing time keeps the full walk.\n      let earliest: number | undefined\n      for (const minute of cronTimes(parsed)) {\n        earliest = resolveLocalInstant(date.toPlainDateTime({ hour: Math.floor(minute / 60), minute: minute % 60 }), timeZone)\n        if (earliest !== undefined) break\n      }\n      if (earliest !== undefined && earliest > decision) {\n        date = date.subtract({ days: 1 })\n        continue\n      }\n      for (const minute of cronTimes(parsed, true)) {\n        const candidate = resolveLocalInstant(date.toPlainDateTime({ hour: Math.floor(minute / 60), minute: minute % 60 }), timeZone)\n        if (candidate === undefined || candidate > decision || candidate < MIN_FOUR_DIGIT_YEAR_MS) continue\n        // A committed target remains due even if current tzdata places the rule before it.\n        return Math.max(candidate, savedTarget)\n      }\n    }\n    date = date.subtract({ days: 1 })\n  }\n  return savedTarget\n}",
+          "params": [
+            {
+              "name": "parsed",
+              "type": "CronFields",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "timeZone",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "decision",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "savedTarget",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const matches = cronDateMatch(parsed)\n  const months = new Set(parsed.months)\n  // Offsets are less than 24 hours; a date-line rollback can make a due local date\n  // later than the UTC decision date, which is why the walk starts one day after it.\n  let date = localDate(decision, 'UTC').add({ days: 1 })\n  // The floor is an instant: the earliest local date the walk may reach is the one\n  // holding it in the rule's own zone, and candidates below it are skipped, so a\n  // negative offset can still resolve a due local minute dated before the UTC floor.\n  const floorDate = localDate(MIN_FOUR_DIGIT_YEAR_MS, timeZone)\n  const horizon = date.subtract({ years: CRON_SEARCH_HORIZON_YEARS })\n  const firstDate = Temporal.PlainDate.compare(horizon, floorDate) > 0 ? horizon : floorDate\n  while (Temporal.PlainDate.compare(date, firstDate) >= 0) {\n    if (!months.has(date.month)) {\n      date = date.with({ day: 1 }).subtract({ days: 1 })\n      continue\n    }\n    if (matches(date)) {\n      // One conversion of the date's earliest wall clock decides whether the whole\n      // date lies beyond the decision: every later time on it is later too, so the\n      // walk steps back instead of converting the rest of a day that cannot match.\n      // An earliest time that a DST gap removes leaves the bound to the first time\n      // that does exist, and a date with no existing time keeps the full walk.\n      let earliest: number | undefined\n      for (const minute of cronTimes(parsed)) {\n        earliest = resolveLocalInstant(date.toPlainDateTime({ hour: Math.floor(minute / 60), minute: minute % 60 }), timeZone)\n        if (earliest !== undefined) break\n      }\n      if (earliest !== undefined && earliest > decision) {\n        date = date.subtract({ days: 1 })\n        continue\n      }\n      for (const minute of cronTimes(parsed, true)) {\n        const candidate = resolveLocalInstant(date.toPlainDateTime({ hour: Math.floor(minute / 60), minute: minute % 60 }), timeZone)\n        if (candidate === undefined || candidate > decision || candidate < MIN_FOUR_DIGIT_YEAR_MS) continue\n        // A committed target remains due even if current tzdata places the rule before it.\n        return Math.max(candidate, savedTarget)\n      }\n    }\n    date = date.subtract({ days: 1 })\n  }\n  return savedTarget\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "Cron",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class Cron {\n  private constructor(private readonly parsed: CronFields, readonly timeZone: string) {}\n\n  /** Immutable matched fields and canonical text for consumers such as rule descriptions. */\n  get fields(): CronFields { return this.parsed }\n\n  /** Canonical five-field expression, preserving Vixie star semantics. */\n  get expression(): string { return this.parsed.expression }\n\n  /**\n   * Parse one five-field expression and its explicit IANA zone.\n   * @param expression - Five numeric Cron fields with Vixie day matching.\n   * @param timeZone - UTC or an IANA Area/Location zone.\n   * @returns A parsed value, or a syntax/zone refusal without task policy.\n   */\n  static parse(expression: string, timeZone: string): RecurrenceResult<Cron> {\n    return parseRecurrence(() => {\n      const parsed = parseCronExpression(expression)\n      const zone = canonicalizeTimeZone(timeZone)\n      if (zone.kind === 'rejected') throw new RecurrenceInputError('time_zone', 'Cron requires a valid UTC or IANA Area/Location zone.', { cause: zone })\n      const rule = new Cron(parsed, zone.timeZone)\n      Object.freeze(rule)\n      return rule\n    })\n  }\n\n  /**\n   * First strictly future occurrence, skipping gaps and choosing the earlier overlap.\n   * @param after - Representable epoch milliseconds that the occurrence must exceed.\n   * @returns The UTC occurrence, or exhaustion of the bounded search.\n   */\n  next(after: number): string | undefined {\n    if (!isFourDigitYearInstant(after)) throw new RangeError('Cron lower bound must be a four-digit-year instant')\n    return nextCronTarget(this.parsed, this.timeZone, after)\n  }\n\n  /**\n   * Latest due occurrence and first future occurrence, without replaying a backlog.\n   * @param scheduledAt - Canonical four-digit-year UTC occurrence with milliseconds, retained across zone-data changes.\n   * @param acceptedAt - Representable decision time at or after that occurrence.\n   * @returns The latest due occurrence and optional future successor.\n   * @throws RangeError when either instant is invalid or the decision precedes the committed occurrence.\n   */\n  resolve(scheduledAt: string, acceptedAt: number): RecurrenceOccurrence {\n    const savedTarget = recurrenceDecision(scheduledAt, acceptedAt)\n    const occurrenceAt = new Date(latestCronOccurrence(this.parsed, this.timeZone, acceptedAt, savedTarget)).toISOString()\n    const nextScheduledAt = this.next(acceptedAt)\n    return Object.freeze(nextScheduledAt === undefined ? { occurrenceAt } : { occurrenceAt, nextScheduledAt })\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "parsed",
+                  "type": "CronFields",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "timeZone",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "fields",
+              "modifiers": [],
+              "type": "CronFields",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "CronFields",
+              "body": "{ return this.parsed }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "expression",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{ return this.parsed.expression }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "parse",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "RecurrenceResult<Cron>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "expression",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "timeZone",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "RecurrenceResult<Cron>",
+              "body": "{\n    return parseRecurrence(() => {\n      const parsed = parseCronExpression(expression)\n      const zone = canonicalizeTimeZone(timeZone)\n      if (zone.kind === 'rejected') throw new RecurrenceInputError('time_zone', 'Cron requires a valid UTC or IANA Area/Location zone.', { cause: zone })\n      const rule = new Cron(parsed, zone.timeZone)\n      Object.freeze(rule)\n      return rule\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "next",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "after",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string | undefined",
+              "body": "{\n    if (!isFourDigitYearInstant(after)) throw new RangeError('Cron lower bound must be a four-digit-year instant')\n    return nextCronTarget(this.parsed, this.timeZone, after)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "RecurrenceOccurrence",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "scheduledAt",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "acceptedAt",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "RecurrenceOccurrence",
+              "body": "{\n    const savedTarget = recurrenceDecision(scheduledAt, acceptedAt)\n    const occurrenceAt = new Date(latestCronOccurrence(this.parsed, this.timeZone, acceptedAt, savedTarget)).toISOString()\n    const nextScheduledAt = this.next(acceptedAt)\n    return Object.freeze(nextScheduledAt === undefined ? { occurrenceAt } : { occurrenceAt, nextScheduledAt })\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/time/src/duration.ts",
+      "bytes": 4431,
+      "lines": 111,
+      "imports": [],
+      "exports": [
+        "DurationParts",
+        "Duration"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MS_PER_SECOND = 1_000",
+          "variables": [
+            {
+              "name": "MS_PER_SECOND",
+              "type": null,
+              "initializer": "1_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SECONDS_PER_DAY = 86_400",
+          "variables": [
+            {
+              "name": "SECONDS_PER_DAY",
+              "type": null,
+              "initializer": "86_400"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SECONDS_PER_HOUR = 3_600",
+          "variables": [
+            {
+              "name": "SECONDS_PER_HOUR",
+              "type": null,
+              "initializer": "3_600"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SECONDS_PER_MINUTE = 60",
+          "variables": [
+            {
+              "name": "SECONDS_PER_MINUTE",
+              "type": null,
+              "initializer": "60"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DurationParts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DurationParts {\n  /** Whole days. */\n  readonly days: number\n  /** Whole hours left after the days, from 0 through 23. */\n  readonly hours: number\n  /** Whole minutes left after the hours, from 0 through 59. */\n  readonly minutes: number\n  /** Whole seconds left after the minutes, from 0 through 59. */\n  readonly seconds: number\n  /** Fractional milliseconds left after the seconds, from 0 up to (but excluding) 1000. */\n  readonly milliseconds: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "days",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hours",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "minutes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "seconds",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "milliseconds",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MAX_SPAN_MS = Number.MAX_SAFE_INTEGER",
+          "variables": [
+            {
+              "name": "MAX_SPAN_MS",
+              "type": null,
+              "initializer": "Number.MAX_SAFE_INTEGER"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "Duration",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class Duration {\n  private readonly span: number\n\n  private constructor(milliseconds: number) {\n    this.span = milliseconds\n    Object.freeze(this)\n  }\n\n  /**\n   * Build one span from a millisecond count.\n   * A negative count is accepted, so a caller can hold a backward clock difference;\n   * such a span cannot be decomposed, and the caller states its own sign policy.\n   * @param milliseconds - Signed count within the exactly representable range (about 285,000 years); fractions are kept.\n   * @returns The span.\n   * @throws TypeError when the count is not finite, or exceeds the exactly representable millisecond range.\n   */\n  static fromMilliseconds(milliseconds: number): Duration {\n    if (!Number.isFinite(milliseconds)) {\n      throw new TypeError(`duration milliseconds must be finite, got ${String(milliseconds)}`)\n    }\n    if (Math.abs(milliseconds) > MAX_SPAN_MS) {\n      throw new TypeError(\n        `duration milliseconds must not exceed ${MAX_SPAN_MS} so its parts stay exact, got ${String(milliseconds)}`,\n      )\n    }\n    return new Duration(milliseconds)\n  }\n\n  /**\n   * Split the span into whole days, hours, minutes, seconds, and the remaining\n   * fraction of a second. Days, hours, minutes, and seconds are floored; the\n   * millisecond part keeps the fraction below one second. Every span this class\n   * accepts is inside the exactly representable millisecond range, so the parts\n   * add back up to the span.\n   * @returns The frozen whole parts.\n   * @throws RangeError when the span is negative, because a negative interval\n   * has no single whole-part decomposition: the caller owns that policy.\n   */\n  decompose(): DurationParts {\n    if (this.span < 0) {\n      throw new RangeError('a negative duration has no whole-part decomposition')\n    }\n    let seconds = Math.floor(this.span / MS_PER_SECOND)\n    const days = Math.floor(seconds / SECONDS_PER_DAY)\n    seconds %= SECONDS_PER_DAY\n    const hours = Math.floor(seconds / SECONDS_PER_HOUR)\n    seconds %= SECONDS_PER_HOUR\n    const minutes = Math.floor(seconds / SECONDS_PER_MINUTE)\n    seconds %= SECONDS_PER_MINUTE\n    return Object.freeze({\n      days,\n      hours,\n      minutes,\n      seconds,\n      milliseconds: this.span - Math.floor(this.span / MS_PER_SECOND) * MS_PER_SECOND,\n    })\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "span",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "milliseconds",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.span = milliseconds\n    Object.freeze(this)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fromMilliseconds",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "Duration",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "milliseconds",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Duration",
+              "body": "{\n    if (!Number.isFinite(milliseconds)) {\n      throw new TypeError(`duration milliseconds must be finite, got ${String(milliseconds)}`)\n    }\n    if (Math.abs(milliseconds) > MAX_SPAN_MS) {\n      throw new TypeError(\n        `duration milliseconds must not exceed ${MAX_SPAN_MS} so its parts stay exact, got ${String(milliseconds)}`,\n      )\n    }\n    return new Duration(milliseconds)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "decompose",
+              "modifiers": [],
+              "type": "DurationParts",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "DurationParts",
+              "body": "{\n    if (this.span < 0) {\n      throw new RangeError('a negative duration has no whole-part decomposition')\n    }\n    let seconds = Math.floor(this.span / MS_PER_SECOND)\n    const days = Math.floor(seconds / SECONDS_PER_DAY)\n    seconds %= SECONDS_PER_DAY\n    const hours = Math.floor(seconds / SECONDS_PER_HOUR)\n    seconds %= SECONDS_PER_HOUR\n    const minutes = Math.floor(seconds / SECONDS_PER_MINUTE)\n    seconds %= SECONDS_PER_MINUTE\n    return Object.freeze({\n      days,\n      hours,\n      minutes,\n      seconds,\n      milliseconds: this.span - Math.floor(this.span / MS_PER_SECOND) * MS_PER_SECOND,\n    })\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/time/src/index.ts",
+      "bytes": 2268,
+      "lines": 51,
+      "imports": [
+        {
+          "module": "./instant.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "canonicalizeTimeZone",
+                "local": "canonicalizeTimeZone"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "canonicalClientTimeZone"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { Duration } from './duration.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {\n  MAX_FOUR_DIGIT_YEAR_MS,\n  MIN_FOUR_DIGIT_YEAR_MS,\n  canonicalizeTimeZone,\n  formatFourDigitYearInstant,\n  fourDigitYearEpoch,\n  isFourDigitYearInstant,\n  parseLocalCalendar,\n  parseOffsetInstant,\n  resolveLocalInstant,\n} from './instant.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { InstantRejection, LocalCalendarRejection, LocalCalendarTime, TimeZoneRejection } from './instant.ts'"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "canonicalClientTimeZone",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function canonicalClientTimeZone(value: string): string | undefined {\n  const resolved = canonicalizeTimeZone(value)\n  return resolved.kind === 'accepted' ? resolved.timeZone : undefined\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const resolved = canonicalizeTimeZone(value)\n  return resolved.kind === 'accepted' ? resolved.timeZone : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { Cron, CRON_SEARCH_HORIZON_YEARS } from './cron.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { CronFields } from './cron.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { RRule } from './rrule.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { RecurrenceOccurrence, RecurrenceRejection, RecurrenceResult } from './recurrence.ts'"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/time/src/instant.ts",
+      "bytes": 14104,
+      "lines": 314,
+      "imports": [
+        {
+          "module": "@js-temporal/polyfill",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Temporal",
+                "local": "Temporal"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "LocalCalendarTime",
+        "InstantRejection",
+        "LocalCalendarRejection",
+        "TimeZoneRejection",
+        "InstantResult",
+        "LocalCalendarResult",
+        "TimeZoneResult",
+        "parseLocalCalendar",
+        "parseOffsetInstant",
+        "fourDigitYearEpoch",
+        "isFourDigitYearInstant",
+        "formatFourDigitYearInstant",
+        "canonicalizeTimeZone",
+        "resolveLocalInstant"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MIN_FOUR_DIGIT_YEAR_MS = Date.parse('0001-01-01T00:00:00.000Z')",
+          "variables": [
+            {
+              "name": "MIN_FOUR_DIGIT_YEAR_MS",
+              "type": null,
+              "initializer": "Date.parse('0001-01-01T00:00:00.000Z')"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MAX_FOUR_DIGIT_YEAR_MS = Date.parse('9999-12-31T23:59:59.999Z')",
+          "variables": [
+            {
+              "name": "MAX_FOUR_DIGIT_YEAR_MS",
+              "type": null,
+              "initializer": "Date.parse('9999-12-31T23:59:59.999Z')"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const UTC_INSTANT =\n  /^(?!0000)\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}Z$/",
+          "variables": [
+            {
+              "name": "UTC_INSTANT",
+              "type": null,
+              "initializer": "/^(?!0000)\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}Z$/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const OFFSET_INSTANT = new RegExp(\n  String.raw`^(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})`\n  + String.raw`T(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})`\n  + String.raw`(?:\\.(?<fraction>\\d{1,3}))?(?<zone>Z|(?<sign>[+-])`\n  + String.raw`(?<offsetHour>\\d{2}):(?<offsetMinute>\\d{2}))$`,\n)",
+          "variables": [
+            {
+              "name": "OFFSET_INSTANT",
+              "type": null,
+              "initializer": "new RegExp(\n  String.raw`^(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})`\n  + String.raw`T(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})`\n  + String.raw`(?:\\.(?<fraction>\\d{1,3}))?(?<zone>Z|(?<sign>[+-])`\n  + String.raw`(?<offsetHour>\\d{2}):(?<offsetMinute>\\d{2}))$`,\n)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LOCAL_DATE = /^(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})$/",
+          "variables": [
+            {
+              "name": "LOCAL_DATE",
+              "type": null,
+              "initializer": "/^(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})$/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LOCAL_TIME = /^(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})(?:\\.(?<fraction>\\d{1,3}))?$/",
+          "variables": [
+            {
+              "name": "LOCAL_TIME",
+              "type": null,
+              "initializer": "/^(?<hour>\\d{2}):(?<minute>\\d{2}):(?<second>\\d{2})(?:\\.(?<fraction>\\d{1,3}))?$/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const IANA_TIME_ZONE = /^[A-Za-z][A-Za-z0-9_+.-]*(?:\\/[A-Za-z0-9_+.-]+)+$/",
+          "variables": [
+            {
+              "name": "IANA_TIME_ZONE",
+              "type": null,
+              "initializer": "/^[A-Za-z][A-Za-z0-9_+.-]*(?:\\/[A-Za-z0-9_+.-]+)+$/"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LocalCalendarTime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface LocalCalendarTime {\n  /**\n   * Year of the calendar date. `parseLocalCalendar` rejects year 0 in untrusted\n   * text; `resolveLocalInstant` accepts any year a real `Temporal` date carries,\n   * so a caller that needs the four-digit bound filters the answered epoch.\n   */\n  readonly year: number\n  /** Month from 1 through 12. */\n  readonly month: number\n  /** Day of month from 1 through the month's length. */\n  readonly day: number\n  /** Hour from 0 through 23. */\n  readonly hour: number\n  /** Minute from 0 through 59. */\n  readonly minute: number\n  /** Second from 0 through 59; leap seconds are rejected. */\n  readonly second: number\n  /** Millisecond from 0 through 999. */\n  readonly millisecond: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "year",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "month",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "day",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hour",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "minute",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "second",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "millisecond",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "InstantRejection",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type InstantRejection =\n  | 'not_rfc3339'\n  /** A field outside its calendar range: year 0, or an hour, minute, or second above its maximum. */\n  | 'out_of_range'\n  | 'not_a_calendar_date'\n  | 'invalid_numeric_offset'",
+          "aliasType": "| 'not_rfc3339'\n  /** A field outside its calendar range: year 0, or an hour, minute, or second above its maximum. */\n  | 'out_of_range'\n  | 'not_a_calendar_date'\n  | 'invalid_numeric_offset'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "LocalCalendarRejection",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type LocalCalendarRejection = 'malformed' | 'out_of_range' | 'not_a_calendar_date'",
+          "aliasType": "'malformed' | 'out_of_range' | 'not_a_calendar_date'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TimeZoneRejection",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TimeZoneRejection =\n  | 'blank'\n  | 'padded'\n  | 'not_area_location'\n  | 'unsupported'\n  | 'not_canonical_shape'",
+          "aliasType": "| 'blank'\n  | 'padded'\n  | 'not_area_location'\n  | 'unsupported'\n  | 'not_canonical_shape'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "InstantResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type InstantResult =\n  | { readonly kind: 'accepted'; readonly epoch: number }\n  | { readonly kind: 'rejected'; readonly reason: InstantRejection }",
+          "aliasType": "| { readonly kind: 'accepted'; readonly epoch: number }\n  | { readonly kind: 'rejected'; readonly reason: InstantRejection }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "LocalCalendarResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type LocalCalendarResult =\n  | { readonly kind: 'accepted'; readonly time: LocalCalendarTime }\n  | { readonly kind: 'rejected'; readonly reason: LocalCalendarRejection }",
+          "aliasType": "| { readonly kind: 'accepted'; readonly time: LocalCalendarTime }\n  | { readonly kind: 'rejected'; readonly reason: LocalCalendarRejection }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TimeZoneResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TimeZoneResult =\n  | { readonly kind: 'accepted'; readonly timeZone: string }\n  | {\n    readonly kind: 'rejected'\n    readonly reason: TimeZoneRejection\n    /** Platform error caught while resolving the name; present when the platform refused a well-formed one. */\n    readonly cause?: unknown\n  }",
+          "aliasType": "| { readonly kind: 'accepted'; readonly timeZone: string }\n  | {\n    readonly kind: 'rejected'\n    readonly reason: TimeZoneRejection\n    /** Platform error caught while resolving the name; present when the platform refused a well-formed one. */\n    readonly cause?: unknown\n  }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "rejected",
+          "exported": false,
+          "modifiers": [],
+          "text": "function rejected<Reason extends string>(reason: Reason): { kind: 'rejected'; reason: Reason } {\n  return Object.freeze({ kind: 'rejected', reason } as const)\n}",
+          "params": [
+            {
+              "name": "reason",
+              "type": "Reason",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ kind: 'rejected'; reason: Reason }",
+          "body": "{\n  return Object.freeze({ kind: 'rejected', reason } as const)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "groupNumber",
+          "exported": false,
+          "modifiers": [],
+          "text": "function groupNumber(groups: Record<string, string | undefined>, name: string): number {\n  const value = groups[name]\n  /* v8 ignore next -- a successful fixed regex always provides every requested group. */\n  if (value === undefined) throw new TypeError(`missing required regex group ${name}`)\n  return Number(value)\n}",
+          "params": [
+            {
+              "name": "groups",
+              "type": "Record<string, string | undefined>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const value = groups[name]\n  /* v8 ignore next -- a successful fixed regex always provides every requested group. */\n  if (value === undefined) throw new TypeError(`missing required regex group ${name}`)\n  return Number(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fractionalMilliseconds",
+          "exported": false,
+          "modifiers": [],
+          "text": "function fractionalMilliseconds(value: string | undefined): number {\n  return value === undefined ? 0 : Number(value.padEnd(3, '0'))\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return value === undefined ? 0 : Number(value.padEnd(3, '0'))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "inFourDigitYearRange",
+          "exported": false,
+          "modifiers": [],
+          "text": "function inFourDigitYearRange(epoch: number): boolean {\n  return Number.isSafeInteger(epoch) && epoch >= MIN_FOUR_DIGIT_YEAR_MS && epoch <= MAX_FOUR_DIGIT_YEAR_MS\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return Number.isSafeInteger(epoch) && epoch >= MIN_FOUR_DIGIT_YEAR_MS && epoch <= MAX_FOUR_DIGIT_YEAR_MS\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "plainDateTime",
+          "exported": false,
+          "modifiers": [],
+          "text": "function plainDateTime(time: LocalCalendarTime): Temporal.PlainDateTime | undefined {\n  try {\n    return Temporal.PlainDateTime.from(time, { overflow: 'reject' })\n  } catch (error: unknown) {\n    /* v8 ignore next -- a rejected overflow answers a RangeError, so the false path is unreachable. */\n    if (error instanceof RangeError) return undefined\n    /* v8 ignore next -- reached only when Temporal throws something other than a RangeError. */\n    throw error\n  }\n}",
+          "params": [
+            {
+              "name": "time",
+              "type": "LocalCalendarTime",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Temporal.PlainDateTime | undefined",
+          "body": "{\n  try {\n    return Temporal.PlainDateTime.from(time, { overflow: 'reject' })\n  } catch (error: unknown) {\n    /* v8 ignore next -- a rejected overflow answers a RangeError, so the false path is unreachable. */\n    if (error instanceof RangeError) return undefined\n    /* v8 ignore next -- reached only when Temporal throws something other than a RangeError. */\n    throw error\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseLocalCalendar",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseLocalCalendar(date: string, time: string): LocalCalendarResult {\n  const dateMatch = LOCAL_DATE.exec(date)\n  const timeMatch = LOCAL_TIME.exec(time)\n  const dateGroups = dateMatch?.groups\n  const timeGroups = timeMatch?.groups\n  if (dateGroups === undefined || timeGroups === undefined) return rejected('malformed')\n  const parts: LocalCalendarTime = {\n    year: groupNumber(dateGroups, 'year'),\n    month: groupNumber(dateGroups, 'month'),\n    day: groupNumber(dateGroups, 'day'),\n    hour: groupNumber(timeGroups, 'hour'),\n    minute: groupNumber(timeGroups, 'minute'),\n    second: groupNumber(timeGroups, 'second'),\n    millisecond: fractionalMilliseconds(timeGroups['fraction']),\n  }\n  if (parts.year === 0 || parts.hour > 23 || parts.minute > 59 || parts.second > 59) {\n    return rejected('out_of_range')\n  }\n  if (plainDateTime(parts) === undefined) return rejected('not_a_calendar_date')\n  return Object.freeze({ kind: 'accepted', time: parts })\n}",
+          "params": [
+            {
+              "name": "date",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "time",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "LocalCalendarResult",
+          "body": "{\n  const dateMatch = LOCAL_DATE.exec(date)\n  const timeMatch = LOCAL_TIME.exec(time)\n  const dateGroups = dateMatch?.groups\n  const timeGroups = timeMatch?.groups\n  if (dateGroups === undefined || timeGroups === undefined) return rejected('malformed')\n  const parts: LocalCalendarTime = {\n    year: groupNumber(dateGroups, 'year'),\n    month: groupNumber(dateGroups, 'month'),\n    day: groupNumber(dateGroups, 'day'),\n    hour: groupNumber(timeGroups, 'hour'),\n    minute: groupNumber(timeGroups, 'minute'),\n    second: groupNumber(timeGroups, 'second'),\n    millisecond: fractionalMilliseconds(timeGroups['fraction']),\n  }\n  if (parts.year === 0 || parts.hour > 23 || parts.minute > 59 || parts.second > 59) {\n    return rejected('out_of_range')\n  }\n  if (plainDateTime(parts) === undefined) return rejected('not_a_calendar_date')\n  return Object.freeze({ kind: 'accepted', time: parts })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseOffsetInstant",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseOffsetInstant(value: string): InstantResult {\n  const groups = OFFSET_INSTANT.exec(value)?.groups\n  if (groups === undefined) return rejected('not_rfc3339')\n  const parts: LocalCalendarTime = {\n    year: groupNumber(groups, 'year'),\n    month: groupNumber(groups, 'month'),\n    day: groupNumber(groups, 'day'),\n    hour: groupNumber(groups, 'hour'),\n    minute: groupNumber(groups, 'minute'),\n    second: groupNumber(groups, 'second'),\n    millisecond: fractionalMilliseconds(groups['fraction']),\n  }\n  if (parts.year === 0 || parts.hour > 23 || parts.minute > 59 || parts.second > 59) {\n    return rejected('out_of_range')\n  }\n  const local = plainDateTime(parts)\n  if (local === undefined) return rejected('not_a_calendar_date')\n  const localEpoch = local.toZonedDateTime('UTC').epochMilliseconds\n  if (groups['zone'] === 'Z') return Object.freeze({ kind: 'accepted', epoch: localEpoch })\n  const offsetHour = groupNumber(groups, 'offsetHour')\n  const offsetMinute = groupNumber(groups, 'offsetMinute')\n  if (offsetHour > 23 || offsetMinute > 59\n    || (groups['sign'] === '-' && offsetHour === 0 && offsetMinute === 0)) {\n    return rejected('invalid_numeric_offset')\n  }\n  const direction = groups['sign'] === '+' ? 1 : -1\n  return Object.freeze({\n    kind: 'accepted',\n    epoch: localEpoch - direction * (offsetHour * 60 + offsetMinute) * 60_000,\n  })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "InstantResult",
+          "body": "{\n  const groups = OFFSET_INSTANT.exec(value)?.groups\n  if (groups === undefined) return rejected('not_rfc3339')\n  const parts: LocalCalendarTime = {\n    year: groupNumber(groups, 'year'),\n    month: groupNumber(groups, 'month'),\n    day: groupNumber(groups, 'day'),\n    hour: groupNumber(groups, 'hour'),\n    minute: groupNumber(groups, 'minute'),\n    second: groupNumber(groups, 'second'),\n    millisecond: fractionalMilliseconds(groups['fraction']),\n  }\n  if (parts.year === 0 || parts.hour > 23 || parts.minute > 59 || parts.second > 59) {\n    return rejected('out_of_range')\n  }\n  const local = plainDateTime(parts)\n  if (local === undefined) return rejected('not_a_calendar_date')\n  const localEpoch = local.toZonedDateTime('UTC').epochMilliseconds\n  if (groups['zone'] === 'Z') return Object.freeze({ kind: 'accepted', epoch: localEpoch })\n  const offsetHour = groupNumber(groups, 'offsetHour')\n  const offsetMinute = groupNumber(groups, 'offsetMinute')\n  if (offsetHour > 23 || offsetMinute > 59\n    || (groups['sign'] === '-' && offsetHour === 0 && offsetMinute === 0)) {\n    return rejected('invalid_numeric_offset')\n  }\n  const direction = groups['sign'] === '+' ? 1 : -1\n  return Object.freeze({\n    kind: 'accepted',\n    epoch: localEpoch - direction * (offsetHour * 60 + offsetMinute) * 60_000,\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fourDigitYearEpoch",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function fourDigitYearEpoch(value: string): InstantResult {\n  if (!UTC_INSTANT.test(value)) return rejected('not_rfc3339')\n  const epoch = Date.parse(value)\n  if (!Number.isFinite(epoch) || !inFourDigitYearRange(epoch) || new Date(epoch).toISOString() !== value) {\n    return rejected('not_a_calendar_date')\n  }\n  return Object.freeze({ kind: 'accepted', epoch })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "InstantResult",
+          "body": "{\n  if (!UTC_INSTANT.test(value)) return rejected('not_rfc3339')\n  const epoch = Date.parse(value)\n  if (!Number.isFinite(epoch) || !inFourDigitYearRange(epoch) || new Date(epoch).toISOString() !== value) {\n    return rejected('not_a_calendar_date')\n  }\n  return Object.freeze({ kind: 'accepted', epoch })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isFourDigitYearInstant",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isFourDigitYearInstant(epoch: number): boolean {\n  return inFourDigitYearRange(epoch)\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return inFourDigitYearRange(epoch)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatFourDigitYearInstant",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatFourDigitYearInstant(epoch: number): string | undefined {\n  if (!inFourDigitYearRange(epoch)) return undefined\n  const instant = new Date(epoch).toISOString()\n  /* v8 ignore next -- an in-range integral Date always formats as the canonical UTC profile. */\n  if (!UTC_INSTANT.test(instant)) return undefined\n  return instant\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  if (!inFourDigitYearRange(epoch)) return undefined\n  const instant = new Date(epoch).toISOString()\n  /* v8 ignore next -- an in-range integral Date always formats as the canonical UTC profile. */\n  if (!UTC_INSTANT.test(instant)) return undefined\n  return instant\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "canonicalizeTimeZone",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function canonicalizeTimeZone(value: string): TimeZoneResult {\n  if (value.length === 0) return rejected('blank')\n  if (value.trim() !== value) return rejected('padded')\n  if (value !== 'UTC' && !IANA_TIME_ZONE.test(value)) return rejected('not_area_location')\n  let canonical: string\n  try {\n    canonical = new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone\n  } catch (error: unknown) {\n    // Intl rejects a well-formed name the platform's IANA data does not know;\n    // the caught error is the caller's only evidence for its own diagnostic.\n    return Object.freeze({ kind: 'rejected', reason: 'unsupported', cause: error } as const)\n  }\n  /* v8 ignore next -- Intl answers UTC or a canonical IANA Area/Location for every accepted name. */\n  if (canonical !== 'UTC' && !IANA_TIME_ZONE.test(canonical)) return rejected('not_canonical_shape')\n  return Object.freeze({ kind: 'accepted', timeZone: canonical })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TimeZoneResult",
+          "body": "{\n  if (value.length === 0) return rejected('blank')\n  if (value.trim() !== value) return rejected('padded')\n  if (value !== 'UTC' && !IANA_TIME_ZONE.test(value)) return rejected('not_area_location')\n  let canonical: string\n  try {\n    canonical = new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone\n  } catch (error: unknown) {\n    // Intl rejects a well-formed name the platform's IANA data does not know;\n    // the caught error is the caller's only evidence for its own diagnostic.\n    return Object.freeze({ kind: 'rejected', reason: 'unsupported', cause: error } as const)\n  }\n  /* v8 ignore next -- Intl answers UTC or a canonical IANA Area/Location for every accepted name. */\n  if (canonical !== 'UTC' && !IANA_TIME_ZONE.test(canonical)) return rejected('not_canonical_shape')\n  return Object.freeze({ kind: 'accepted', timeZone: canonical })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveLocalInstant",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveLocalInstant(\n  time: LocalCalendarTime | Temporal.PlainDateTime,\n  timeZone: string,\n): number | undefined {\n  // A caller walking candidate dates already holds an instance, and `from` copies it.\n  const local = time instanceof Temporal.PlainDateTime\n    ? time\n    : Temporal.PlainDateTime.from(time, { overflow: 'reject' })\n  const zoned = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' })\n  return zoned.toPlainDateTime().equals(local) ? zoned.epochMilliseconds : undefined\n}",
+          "params": [
+            {
+              "name": "time",
+              "type": "LocalCalendarTime | Temporal.PlainDateTime",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "timeZone",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  // A caller walking candidate dates already holds an instance, and `from` copies it.\n  const local = time instanceof Temporal.PlainDateTime\n    ? time\n    : Temporal.PlainDateTime.from(time, { overflow: 'reject' })\n  const zoned = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' })\n  return zoned.toPlainDateTime().equals(local) ? zoned.epochMilliseconds : undefined\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/time/src/recurrence.ts",
+      "bytes": 2544,
+      "lines": 55,
+      "imports": [
+        {
+          "module": "./instant.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fourDigitYearEpoch",
+                "local": "fourDigitYearEpoch"
+              },
+              {
+                "imported": "isFourDigitYearInstant",
+                "local": "isFourDigitYearInstant"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "RecurrenceOccurrence",
+        "RecurrenceRejection",
+        "RecurrenceResult",
+        "RecurrenceInputError",
+        "parseRecurrence",
+        "recurrenceDecision"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RecurrenceOccurrence",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RecurrenceOccurrence {\n  /** Latest due UTC occurrence, never before the committed lower bound. */\n  readonly occurrenceAt: string\n  /** First strictly future UTC occurrence, omitted at exhaustion. */\n  readonly nextScheduledAt?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "occurrenceAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "nextScheduledAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RecurrenceRejection",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RecurrenceRejection = 'syntax' | 'time_zone' | 'density'",
+          "aliasType": "'syntax' | 'time_zone' | 'density'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RecurrenceResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RecurrenceResult<T> =\n  | { readonly kind: 'accepted'; readonly rule: T }\n  | { readonly kind: 'rejected'; readonly reason: RecurrenceRejection; readonly detail: string; readonly cause?: unknown }",
+          "aliasType": "| { readonly kind: 'accepted'; readonly rule: T }\n  | { readonly kind: 'rejected'; readonly reason: RecurrenceRejection; readonly detail: string; readonly cause?: unknown }"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "RecurrenceInputError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class RecurrenceInputError extends Error {\n  constructor(readonly reason: RecurrenceRejection, message: string, options?: ErrorOptions) {\n    super(message, options)\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "reason",
+                  "type": "RecurrenceRejection",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ErrorOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, options)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseRecurrence",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseRecurrence<T>(parse: () => T): RecurrenceResult<T> {\n  try {\n    return { kind: 'accepted', rule: parse() }\n  } catch (error: unknown) {\n    if (!(error instanceof RecurrenceInputError)) throw error\n    return { kind: 'rejected', reason: error.reason, detail: error.message,\n      ...(error.cause === undefined ? {} : { cause: error.cause }) }\n  }\n}",
+          "params": [
+            {
+              "name": "parse",
+              "type": "() => T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "RecurrenceResult<T>",
+          "body": "{\n  try {\n    return { kind: 'accepted', rule: parse() }\n  } catch (error: unknown) {\n    if (!(error instanceof RecurrenceInputError)) throw error\n    return { kind: 'rejected', reason: error.reason, detail: error.message,\n      ...(error.cause === undefined ? {} : { cause: error.cause }) }\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "recurrenceDecision",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function recurrenceDecision(scheduledAt: string, acceptedAt: number): number {\n  const savedTarget = fourDigitYearEpoch(scheduledAt)\n  if (!isFourDigitYearInstant(acceptedAt) || savedTarget.kind === 'rejected' || acceptedAt < savedTarget.epoch) {\n    throw new RangeError('Recurrence decision must be representable and at or after its committed target')\n  }\n  return savedTarget.epoch\n}",
+          "params": [
+            {
+              "name": "scheduledAt",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "acceptedAt",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const savedTarget = fourDigitYearEpoch(scheduledAt)\n  if (!isFourDigitYearInstant(acceptedAt) || savedTarget.kind === 'rejected' || acceptedAt < savedTarget.epoch) {\n    throw new RangeError('Recurrence decision must be representable and at or after its committed target')\n  }\n  return savedTarget.epoch\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/time/src/rrule.ts",
+      "bytes": 30176,
+      "lines": 690,
+      "imports": [
+        {
+          "module": "@js-temporal/polyfill",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Temporal",
+                "local": "Temporal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "rrule",
+          "clause": {
+            "default": "rrulePackage",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./instant.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MAX_FOUR_DIGIT_YEAR_MS",
+                "local": "MAX_FOUR_DIGIT_YEAR_MS"
+              },
+              {
+                "imported": "canonicalizeTimeZone",
+                "local": "canonicalizeTimeZone"
+              },
+              {
+                "imported": "isFourDigitYearInstant",
+                "local": "isFourDigitYearInstant"
+              },
+              {
+                "imported": "resolveLocalInstant",
+                "local": "resolveLocalInstant"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./recurrence.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RecurrenceInputError",
+                "local": "RecurrenceInputError"
+              },
+              {
+                "imported": "parseRecurrence",
+                "local": "parseRecurrence"
+              },
+              {
+                "imported": "recurrenceDecision",
+                "local": "recurrenceDecision"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./recurrence.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RecurrenceOccurrence",
+                "local": "RecurrenceOccurrence"
+              },
+              {
+                "imported": "RecurrenceResult",
+                "local": "RecurrenceResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "RRule"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "validatedZone",
+          "exported": false,
+          "modifiers": [],
+          "text": "function validatedZone(value: string): string {\n  const result = canonicalizeTimeZone(value)\n  if (result.kind === 'rejected') throw new RecurrenceInputError('time_zone', 'TZID must be UTC or a valid IANA Area/Location name.', { cause: result })\n  return result.timeZone\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const result = canonicalizeTimeZone(value)\n  if (result.kind === 'rejected') throw new RecurrenceInputError('time_zone', 'TZID must be UTC or a valid IANA Area/Location name.', { cause: result })\n  return result.timeZone\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const { Weekday, rrulestr } = rrulePackage",
+          "variables": [
+            {
+              "name": "{ Weekday, rrulestr }",
+              "type": null,
+              "initializer": "rrulePackage"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MAX_RRULE_COUNT = 1_000",
+          "variables": [
+            {
+              "name": "MAX_RRULE_COUNT",
+              "type": null,
+              "initializer": "1_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MAX_PERIOD_CANDIDATES = 10_080",
+          "variables": [
+            {
+              "name": "MAX_PERIOD_CANDIDATES",
+              "type": null,
+              "initializer": "10_080"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MAX_SET_POSITIONS = 31",
+          "variables": [
+            {
+              "name": "MAX_SET_POSITIONS",
+              "type": null,
+              "initializer": "31"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MIN_RRULE_YEAR = 100",
+          "variables": [
+            {
+              "name": "MIN_RRULE_YEAR",
+              "type": null,
+              "initializer": "100"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DAY_MS = 86_400_000",
+          "variables": [
+            {
+              "name": "DAY_MS",
+              "type": null,
+              "initializer": "86_400_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LAST_RRULE_WALL_MS = Date.UTC(9999, 11, 31, 23, 59, 59)",
+          "variables": [
+            {
+              "name": "LAST_RRULE_WALL_MS",
+              "type": null,
+              "initializer": "Date.UTC(9999, 11, 31, 23, 59, 59)"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Frequency",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Frequency = 'MINUTELY' | 'HOURLY' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'",
+          "aliasType": "'MINUTELY' | 'HOURLY' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CYCLE_PERIODS: Readonly<Record<Frequency, number>> = {\n  MINUTELY: 210_379_680,\n  HOURLY: 3_506_328,\n  DAILY: 146_097,\n  WEEKLY: 20_871,\n  MONTHLY: 4_800,\n  YEARLY: 400,\n}",
+          "variables": [
+            {
+              "name": "CYCLE_PERIODS",
+              "type": "Readonly<Record<Frequency, number>>",
+              "initializer": "{\n  MINUTELY: 210_379_680,\n  HOURLY: 3_506_328,\n  DAILY: 146_097,\n  WEEKLY: 20_871,\n  MONTHLY: 4_800,\n  YEARLY: 400,\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CYCLE_MS = CYCLE_PERIODS.DAILY * DAY_MS",
+          "variables": [
+            {
+              "name": "CYCLE_MS",
+              "type": null,
+              "initializer": "CYCLE_PERIODS.DAILY * DAY_MS"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const WEEKDAYS: readonly string[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']",
+          "variables": [
+            {
+              "name": "WEEKDAYS",
+              "type": "readonly string[]",
+              "initializer": "['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SUPPORTED_PARTS: readonly string[] = [\n  'FREQ', 'INTERVAL', 'COUNT', 'UNTIL', 'WKST', 'BYSECOND', 'BYMINUTE', 'BYHOUR', 'BYDAY', 'BYMONTHDAY',\n  'BYYEARDAY', 'BYWEEKNO', 'BYMONTH', 'BYSETPOS',\n]",
+          "variables": [
+            {
+              "name": "SUPPORTED_PARTS",
+              "type": "readonly string[]",
+              "initializer": "[\n  'FREQ', 'INTERVAL', 'COUNT', 'UNTIL', 'WKST', 'BYSECOND', 'BYMINUTE', 'BYHOUR', 'BYDAY', 'BYMONTHDAY',\n  'BYYEARDAY', 'BYWEEKNO', 'BYMONTH', 'BYSETPOS',\n]"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ListRange",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ListRange {\n  readonly min: number\n  readonly max: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "min",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "max",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LIST_RANGES: ReadonlyMap<string, ListRange> = new Map([\n  ['BYSECOND', { min: 0, max: 59 }],\n  ['BYMINUTE', { min: 0, max: 59 }],\n  ['BYHOUR', { min: 0, max: 23 }],\n  ['BYMONTHDAY', { min: -31, max: 31 }],\n  ['BYYEARDAY', { min: -366, max: 366 }],\n  ['BYWEEKNO', { min: -53, max: 53 }],\n  ['BYMONTH', { min: 1, max: 12 }],\n  ['BYSETPOS', { min: -366, max: 366 }],\n])",
+          "variables": [
+            {
+              "name": "LIST_RANGES",
+              "type": "ReadonlyMap<string, ListRange>",
+              "initializer": "new Map([\n  ['BYSECOND', { min: 0, max: 59 }],\n  ['BYMINUTE', { min: 0, max: 59 }],\n  ['BYHOUR', { min: 0, max: 23 }],\n  ['BYMONTHDAY', { min: -31, max: 31 }],\n  ['BYYEARDAY', { min: -366, max: 366 }],\n  ['BYWEEKNO', { min: -53, max: 53 }],\n  ['BYMONTH', { min: 1, max: 12 }],\n  ['BYSETPOS', { min: -366, max: 366 }],\n])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TIME_PARTS: readonly string[] = ['BYHOUR', 'BYMINUTE', 'BYSECOND']",
+          "variables": [
+            {
+              "name": "TIME_PARTS",
+              "type": "readonly string[]",
+              "initializer": "['BYHOUR', 'BYMINUTE', 'BYSECOND']"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DTSTART_UTC = /^DTSTART:\\d{8}T\\d{6}Z$/",
+          "variables": [
+            {
+              "name": "DTSTART_UTC",
+              "type": null,
+              "initializer": "/^DTSTART:\\d{8}T\\d{6}Z$/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DTSTART_ZONED = /^DTSTART;TZID=[^:;]+:\\d{8}T\\d{6}$/",
+          "variables": [
+            {
+              "name": "DTSTART_ZONED",
+              "type": null,
+              "initializer": "/^DTSTART;TZID=[^:;]+:\\d{8}T\\d{6}$/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BASIC_UTC = /^\\d{8}T\\d{6}Z$/",
+          "variables": [
+            {
+              "name": "BASIC_UTC",
+              "type": null,
+              "initializer": "/^\\d{8}T\\d{6}Z$/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const UNSIGNED_INTEGER = /^\\d+$/",
+          "variables": [
+            {
+              "name": "UNSIGNED_INTEGER",
+              "type": null,
+              "initializer": "/^\\d+$/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SIGNED_INTEGER = /^[+-]?\\d+$/",
+          "variables": [
+            {
+              "name": "SIGNED_INTEGER",
+              "type": null,
+              "initializer": "/^[+-]?\\d+$/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const WEEKDAY_SELECTOR = /^(?:[+-]?(?:[1-9]|[1-4]\\d|5[0-3]))?(?:MO|TU|WE|TH|FR|SA|SU)$/",
+          "variables": [
+            {
+              "name": "WEEKDAY_SELECTOR",
+              "type": null,
+              "initializer": "/^(?:[+-]?(?:[1-9]|[1-4]\\d|5[0-3]))?(?:MO|TU|WE|TH|FR|SA|SU)$/"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ByDayCounts",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ByDayCounts {\n  readonly entries: number\n  readonly ordinals: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "entries",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ordinals",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RuleValues",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface RuleValues {\n  readonly frequency: Frequency\n  readonly interval: number\n  readonly count: number | undefined\n  /** UNTIL instant in epoch milliseconds. */\n  readonly until: number | undefined\n  /** WKST index; 0 is Monday. */\n  readonly weekStart: number\n  readonly lists: ReadonlyMap<string, readonly number[]>\n  readonly byDay: ByDayCounts | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "frequency",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Frequency",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "interval",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "count",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "until",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "weekStart",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lists",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReadonlyMap<string, readonly number[]>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "byDay",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ByDayCounts | undefined",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PreparedRRule",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface PreparedRRule {\n  /** Trimmed two-line input; stored records keep this text. */\n  readonly normalized: string\n  /** Canonical zone; `UTC` when DTSTART ends in Z. */\n  readonly timeZone: string\n  /** DTSTART wall time as UTC-shaped epoch milliseconds. */\n  readonly start: number\n  readonly frequency: Frequency\n  readonly interval: number\n  /** WKST index; 0 is Monday. */\n  readonly weekStart: number\n  readonly count: number | undefined\n  /** UNTIL instant, or the latest four-digit-year instant. */\n  readonly limit: number\n  /**\n   * RRULE line with explicit DTSTART-derived defaults, ascending time lists, and without COUNT and UNTIL, which this\n   * module applies to actual instants; any period start can replace DTSTART.\n   */\n  readonly recurrence: string\n  /** Wall-time length of one complete calendar and INTERVAL cycle; a longer run of gap wall times never ends. */\n  readonly invalidRunLimit: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "normalized",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timeZone",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "start",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "frequency",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Frequency",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "interval",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "weekStart",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "count",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "limit",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "recurrence",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "invalidRunLimit",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "OccurrenceWindow",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface OccurrenceWindow {\n  latest: number | undefined\n  next: number | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "latest",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "next",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "basicTime",
+          "exported": false,
+          "modifiers": [],
+          "text": "function basicTime(field: string, text: string): number {\n  const year = Number(text.slice(0, 4))\n  const month = Number(text.slice(4, 6))\n  const day = Number(text.slice(6, 8))\n  const hour = Number(text.slice(9, 11))\n  const minute = Number(text.slice(11, 13))\n  const second = Number(text.slice(13, 15))\n  const message = `${field} must be a real calendar date and time in years 0100 through 9999.`\n  if (year < MIN_RRULE_YEAR) throw new RecurrenceInputError('syntax', message)\n  try {\n    Temporal.PlainDateTime.from({ year, month, day, hour, minute, second }, { overflow: 'reject' })\n  } catch (error: unknown) {\n    throw new RecurrenceInputError('syntax', message, { cause: error })\n  }\n  return Date.UTC(year, month - 1, day, hour, minute, second)\n}",
+          "params": [
+            {
+              "name": "field",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const year = Number(text.slice(0, 4))\n  const month = Number(text.slice(4, 6))\n  const day = Number(text.slice(6, 8))\n  const hour = Number(text.slice(9, 11))\n  const minute = Number(text.slice(11, 13))\n  const second = Number(text.slice(13, 15))\n  const message = `${field} must be a real calendar date and time in years 0100 through 9999.`\n  if (year < MIN_RRULE_YEAR) throw new RecurrenceInputError('syntax', message)\n  try {\n    Temporal.PlainDateTime.from({ year, month, day, hour, minute, second }, { overflow: 'reject' })\n  } catch (error: unknown) {\n    throw new RecurrenceInputError('syntax', message, { cause: error })\n  }\n  return Date.UTC(year, month - 1, day, hour, minute, second)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "recurrenceLines",
+          "exported": false,
+          "modifiers": [],
+          "text": "function recurrenceLines(value: string): readonly [string, string] {\n  const [startLine, ruleLine, ...rest] = value.replaceAll('\\r\\n', '\\n').trim().split('\\n')\n    .map(line => line.trim()).filter(Boolean)\n  if (startLine === undefined || ruleLine === undefined || rest.length > 0\n    || !startLine.startsWith('DTSTART') || !ruleLine.startsWith('RRULE:')) {\n    throw new RecurrenceInputError('syntax', 'rrule must contain one DTSTART line followed by one RRULE line.')\n  }\n  return [startLine, ruleLine]\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly [string, string]",
+          "body": "{\n  const [startLine, ruleLine, ...rest] = value.replaceAll('\\r\\n', '\\n').trim().split('\\n')\n    .map(line => line.trim()).filter(Boolean)\n  if (startLine === undefined || ruleLine === undefined || rest.length > 0\n    || !startLine.startsWith('DTSTART') || !ruleLine.startsWith('RRULE:')) {\n    throw new RecurrenceInputError('syntax', 'rrule must contain one DTSTART line followed by one RRULE line.')\n  }\n  return [startLine, ruleLine]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseStart",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseStart(line: string): { readonly timeZone: string; readonly start: number } {\n  if (DTSTART_UTC.test(line)) return { timeZone: 'UTC', start: basicTime('DTSTART', line.slice(-16, -1)) }\n  if (!DTSTART_ZONED.test(line)) {\n    throw new RecurrenceInputError('syntax', 'DTSTART must use UTC with Z or a local date-time with an explicit TZID.')\n  }\n  return { timeZone: validatedZone(line.slice('DTSTART;TZID='.length, -16)), start: basicTime('DTSTART', line.slice(-15)) }\n}",
+          "params": [
+            {
+              "name": "line",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ readonly timeZone: string; readonly start: number }",
+          "body": "{\n  if (DTSTART_UTC.test(line)) return { timeZone: 'UTC', start: basicTime('DTSTART', line.slice(-16, -1)) }\n  if (!DTSTART_ZONED.test(line)) {\n    throw new RecurrenceInputError('syntax', 'DTSTART must use UTC with Z or a local date-time with an explicit TZID.')\n  }\n  return { timeZone: validatedZone(line.slice('DTSTART;TZID='.length, -16)), start: basicTime('DTSTART', line.slice(-15)) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ruleParts",
+          "exported": false,
+          "modifiers": [],
+          "text": "function ruleParts(line: string): ReadonlyMap<string, string> {\n  const parts = new Map<string, string>()\n  for (const component of line.slice('RRULE:'.length).split(';')) {\n    const separator = component.indexOf('=')\n    const key = component.slice(0, separator)\n    const text = component.slice(separator + 1)\n    if (separator <= 0 || text.length === 0 || parts.has(key)) {\n      throw new RecurrenceInputError('syntax', 'RRULE fields must be non-empty and unique.')\n    }\n    if (!SUPPORTED_PARTS.includes(key)) {\n      throw new RecurrenceInputError('syntax', `RRULE supports only ${SUPPORTED_PARTS.join(', ')}.`)\n    }\n    parts.set(key, text)\n  }\n  return parts\n}",
+          "params": [
+            {
+              "name": "line",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReadonlyMap<string, string>",
+          "body": "{\n  const parts = new Map<string, string>()\n  for (const component of line.slice('RRULE:'.length).split(';')) {\n    const separator = component.indexOf('=')\n    const key = component.slice(0, separator)\n    const text = component.slice(separator + 1)\n    if (separator <= 0 || text.length === 0 || parts.has(key)) {\n      throw new RecurrenceInputError('syntax', 'RRULE fields must be non-empty and unique.')\n    }\n    if (!SUPPORTED_PARTS.includes(key)) {\n      throw new RecurrenceInputError('syntax', `RRULE supports only ${SUPPORTED_PARTS.join(', ')}.`)\n    }\n    parts.set(key, text)\n  }\n  return parts\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isFrequency",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isFrequency(value: string): value is Frequency {\n  return Object.hasOwn(CYCLE_PERIODS, value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is Frequency",
+          "body": "{\n  return Object.hasOwn(CYCLE_PERIODS, value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "frequencyOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function frequencyOf(text: string | undefined): Frequency {\n  if (text === undefined) throw new RecurrenceInputError('syntax', 'RRULE must contain FREQ.')\n  if (text === 'SECONDLY') {\n    throw new RecurrenceInputError(\n      'density',\n      'FREQ=SECONDLY is not supported; occurrences must be at least 60 seconds apart.',\n    )\n  }\n  if (!isFrequency(text)) {\n    throw new RecurrenceInputError('syntax', 'FREQ must be MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY, or YEARLY.')\n  }\n  return text\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Frequency",
+          "body": "{\n  if (text === undefined) throw new RecurrenceInputError('syntax', 'RRULE must contain FREQ.')\n  if (text === 'SECONDLY') {\n    throw new RecurrenceInputError(\n      'density',\n      'FREQ=SECONDLY is not supported; occurrences must be at least 60 seconds apart.',\n    )\n  }\n  if (!isFrequency(text)) {\n    throw new RecurrenceInputError('syntax', 'FREQ must be MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY, or YEARLY.')\n  }\n  return text\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "positiveValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function positiveValue(text: string | undefined, max: number, message: string): number | undefined {\n  if (text === undefined) return undefined\n  const value = Number(text)\n  if (!UNSIGNED_INTEGER.test(text) || value < 1 || value > max) throw new RecurrenceInputError('syntax', message)\n  return value\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  if (text === undefined) return undefined\n  const value = Number(text)\n  if (!UNSIGNED_INTEGER.test(text) || value < 1 || value > max) throw new RecurrenceInputError('syntax', message)\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "untilOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function untilOf(text: string | undefined): number | undefined {\n  if (text === undefined) return undefined\n  if (!BASIC_UTC.test(text)) {\n    throw new RecurrenceInputError('syntax', 'UNTIL must be an absolute UTC date-time ending in Z.')\n  }\n  return basicTime('UNTIL', text.slice(0, -1))\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  if (text === undefined) return undefined\n  if (!BASIC_UTC.test(text)) {\n    throw new RecurrenceInputError('syntax', 'UNTIL must be an absolute UTC date-time ending in Z.')\n  }\n  return basicTime('UNTIL', text.slice(0, -1))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "weekStartOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function weekStartOf(text: string | undefined): number {\n  const index = WEEKDAYS.indexOf(text ?? 'MO')\n  if (index < 0) throw new RecurrenceInputError('syntax', 'WKST must be MO, TU, WE, TH, FR, SA, or SU.')\n  return index\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const index = WEEKDAYS.indexOf(text ?? 'MO')\n  if (index < 0) throw new RecurrenceInputError('syntax', 'WKST must be MO, TU, WE, TH, FR, SA, or SU.')\n  return index\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "listValues",
+          "exported": false,
+          "modifiers": [],
+          "text": "function listValues(key: string, text: string, range: ListRange): readonly number[] {\n  const signed = range.min < 0\n  const values = text.split(',').map((item) => {\n    const value = Number(item)\n    if (!(signed ? SIGNED_INTEGER : UNSIGNED_INTEGER).test(item) || value < range.min || value > range.max\n      || (signed && value === 0)) {\n      throw new RecurrenceInputError(\n        'syntax',\n        `${key} values must be integers from ${range.min} to ${range.max}${signed ? ', excluding 0' : ''}.`,\n      )\n    }\n    return value\n  })\n  if (new Set(values).size !== values.length) throw new RecurrenceInputError('syntax', `${key} values must be unique.`)\n  return values\n}",
+          "params": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "range",
+              "type": "ListRange",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly number[]",
+          "body": "{\n  const signed = range.min < 0\n  const values = text.split(',').map((item) => {\n    const value = Number(item)\n    if (!(signed ? SIGNED_INTEGER : UNSIGNED_INTEGER).test(item) || value < range.min || value > range.max\n      || (signed && value === 0)) {\n      throw new RecurrenceInputError(\n        'syntax',\n        `${key} values must be integers from ${range.min} to ${range.max}${signed ? ', excluding 0' : ''}.`,\n      )\n    }\n    return value\n  })\n  if (new Set(values).size !== values.length) throw new RecurrenceInputError('syntax', `${key} values must be unique.`)\n  return values\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "byDayOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function byDayOf(text: string | undefined): ByDayCounts | undefined {\n  if (text === undefined) return undefined\n  const selectors = text.split(',')\n  const seen = new Set<string>()\n  let ordinals = 0\n  for (const selector of selectors) {\n    if (!WEEKDAY_SELECTOR.test(selector)) {\n      throw new RecurrenceInputError('syntax', 'BYDAY contains an invalid weekday selector.')\n    }\n    const ordinal = selector.slice(0, -2)\n    seen.add(`${Number(ordinal)}${selector.slice(-2)}`)\n    if (ordinal.length > 0) ordinals += 1\n  }\n  if (seen.size !== selectors.length) throw new RecurrenceInputError('syntax', 'BYDAY values must be unique.')\n  return { entries: selectors.length, ordinals }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ByDayCounts | undefined",
+          "body": "{\n  if (text === undefined) return undefined\n  const selectors = text.split(',')\n  const seen = new Set<string>()\n  let ordinals = 0\n  for (const selector of selectors) {\n    if (!WEEKDAY_SELECTOR.test(selector)) {\n      throw new RecurrenceInputError('syntax', 'BYDAY contains an invalid weekday selector.')\n    }\n    const ordinal = selector.slice(0, -2)\n    seen.add(`${Number(ordinal)}${selector.slice(-2)}`)\n    if (ordinal.length > 0) ordinals += 1\n  }\n  if (seen.size !== selectors.length) throw new RecurrenceInputError('syntax', 'BYDAY values must be unique.')\n  return { entries: selectors.length, ordinals }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ruleValues",
+          "exported": false,
+          "modifiers": [],
+          "text": "function ruleValues(parts: ReadonlyMap<string, string>): RuleValues {\n  const frequency = frequencyOf(parts.get('FREQ'))\n  const interval = positiveValue(parts.get('INTERVAL'), Number.MAX_SAFE_INTEGER, 'INTERVAL must be a positive safe integer.')\n  const count = positiveValue(\n    parts.get('COUNT'),\n    MAX_RRULE_COUNT,\n    `COUNT must be an integer from 1 to ${MAX_RRULE_COUNT}; use UNTIL for a longer finite recurrence.`,\n  )\n  const until = untilOf(parts.get('UNTIL'))\n  const weekStart = weekStartOf(parts.get('WKST'))\n  const lists = new Map<string, readonly number[]>()\n  for (const [key, range] of LIST_RANGES) {\n    const text = parts.get(key)\n    if (text !== undefined) lists.set(key, listValues(key, text, range))\n  }\n  return { frequency, interval: interval ?? 1, count, until, weekStart, lists, byDay: byDayOf(parts.get('BYDAY')) }\n}",
+          "params": [
+            {
+              "name": "parts",
+              "type": "ReadonlyMap<string, string>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "RuleValues",
+          "body": "{\n  const frequency = frequencyOf(parts.get('FREQ'))\n  const interval = positiveValue(parts.get('INTERVAL'), Number.MAX_SAFE_INTEGER, 'INTERVAL must be a positive safe integer.')\n  const count = positiveValue(\n    parts.get('COUNT'),\n    MAX_RRULE_COUNT,\n    `COUNT must be an integer from 1 to ${MAX_RRULE_COUNT}; use UNTIL for a longer finite recurrence.`,\n  )\n  const until = untilOf(parts.get('UNTIL'))\n  const weekStart = weekStartOf(parts.get('WKST'))\n  const lists = new Map<string, readonly number[]>()\n  for (const [key, range] of LIST_RANGES) {\n    const text = parts.get(key)\n    if (text !== undefined) lists.set(key, listValues(key, text, range))\n  }\n  return { frequency, interval: interval ?? 1, count, until, weekStart, lists, byDay: byDayOf(parts.get('BYDAY')) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "checkCombination",
+          "exported": false,
+          "modifiers": [],
+          "text": "function checkCombination(values: RuleValues): void {\n  const { frequency, lists, byDay } = values\n  const ordinals = byDay?.ordinals ?? 0\n  if (values.count !== undefined && values.until !== undefined) {\n    throw new RecurrenceInputError('syntax', 'RRULE must not contain both COUNT and UNTIL.')\n  }\n  if ((lists.get('BYSECOND')?.length ?? 1) > 1) {\n    throw new RecurrenceInputError(\n      'density',\n      'BYSECOND must contain one value; occurrences must be at least 60 seconds apart.',\n    )\n  }\n  if ((frequency === 'MINUTELY' || frequency === 'HOURLY') && (lists.size > 0 || byDay !== undefined)) {\n    throw new RecurrenceInputError(\n      'syntax',\n      `FREQ=${frequency} does not support BY rule parts; use FREQ=DAILY or FREQ=WEEKLY with BYHOUR and BYMINUTE.`,\n    )\n  }\n  for (const key of ['BYWEEKNO', 'BYYEARDAY']) {\n    if (lists.has(key) && frequency !== 'YEARLY') throw new RecurrenceInputError('syntax', `${key} requires FREQ=YEARLY.`)\n  }\n  if (lists.has('BYMONTHDAY') && frequency !== 'MONTHLY' && frequency !== 'YEARLY') {\n    throw new RecurrenceInputError('syntax', 'BYMONTHDAY requires FREQ=MONTHLY or FREQ=YEARLY.')\n  }\n  if (ordinals > 0 && frequency !== 'MONTHLY' && frequency !== 'YEARLY') {\n    throw new RecurrenceInputError('syntax', 'BYDAY ordinals require FREQ=MONTHLY or FREQ=YEARLY.')\n  }\n  if (ordinals > 0 && lists.has('BYWEEKNO')) {\n    throw new RecurrenceInputError('syntax', 'BYDAY ordinals cannot be combined with BYWEEKNO.')\n  }\n  if (lists.has('BYSETPOS') && lists.size === 1 && byDay === undefined) {\n    throw new RecurrenceInputError('syntax', 'BYSETPOS requires another BY rule part.')\n  }\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "RuleValues",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const { frequency, lists, byDay } = values\n  const ordinals = byDay?.ordinals ?? 0\n  if (values.count !== undefined && values.until !== undefined) {\n    throw new RecurrenceInputError('syntax', 'RRULE must not contain both COUNT and UNTIL.')\n  }\n  if ((lists.get('BYSECOND')?.length ?? 1) > 1) {\n    throw new RecurrenceInputError(\n      'density',\n      'BYSECOND must contain one value; occurrences must be at least 60 seconds apart.',\n    )\n  }\n  if ((frequency === 'MINUTELY' || frequency === 'HOURLY') && (lists.size > 0 || byDay !== undefined)) {\n    throw new RecurrenceInputError(\n      'syntax',\n      `FREQ=${frequency} does not support BY rule parts; use FREQ=DAILY or FREQ=WEEKLY with BYHOUR and BYMINUTE.`,\n    )\n  }\n  for (const key of ['BYWEEKNO', 'BYYEARDAY']) {\n    if (lists.has(key) && frequency !== 'YEARLY') throw new RecurrenceInputError('syntax', `${key} requires FREQ=YEARLY.`)\n  }\n  if (lists.has('BYMONTHDAY') && frequency !== 'MONTHLY' && frequency !== 'YEARLY') {\n    throw new RecurrenceInputError('syntax', 'BYMONTHDAY requires FREQ=MONTHLY or FREQ=YEARLY.')\n  }\n  if (ordinals > 0 && frequency !== 'MONTHLY' && frequency !== 'YEARLY') {\n    throw new RecurrenceInputError('syntax', 'BYDAY ordinals require FREQ=MONTHLY or FREQ=YEARLY.')\n  }\n  if (ordinals > 0 && lists.has('BYWEEKNO')) {\n    throw new RecurrenceInputError('syntax', 'BYDAY ordinals cannot be combined with BYWEEKNO.')\n  }\n  if (lists.has('BYSETPOS') && lists.size === 1 && byDay === undefined) {\n    throw new RecurrenceInputError('syntax', 'BYSETPOS requires another BY rule part.')\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "byDayDays",
+          "exported": false,
+          "modifiers": [],
+          "text": "function byDayDays(byDay: ByDayCounts | undefined, perWeekday: number): number {\n  return byDay === undefined ? Infinity : byDay.ordinals + perWeekday * (byDay.entries - byDay.ordinals)\n}",
+          "params": [
+            {
+              "name": "byDay",
+              "type": "ByDayCounts | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "perWeekday",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return byDay === undefined ? Infinity : byDay.ordinals + perWeekday * (byDay.entries - byDay.ordinals)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "periodDays",
+          "exported": false,
+          "modifiers": [],
+          "text": "function periodDays(values: RuleValues): number {\n  const { lists, byDay } = values\n  const size = (key: string): number => lists.get(key)?.length ?? Infinity\n  const months = lists.get('BYMONTH')?.length\n  switch (values.frequency) {\n    case 'MINUTELY':\n    case 'HOURLY':\n    case 'DAILY':\n      return 1\n    case 'WEEKLY':\n      return Math.min(7, byDayDays(byDay, 1))\n    case 'MONTHLY':\n      return Math.min(31, size('BYMONTHDAY'), byDayDays(byDay, 5))\n    case 'YEARLY':\n      if (months === undefined) {\n        return Math.min(366, size('BYYEARDAY'), 12 * size('BYMONTHDAY'), 9 * size('BYWEEKNO'), byDayDays(byDay, 53))\n      }\n      return Math.min(\n        31 * months,\n        size('BYYEARDAY'),\n        months * size('BYMONTHDAY'),\n        9 * size('BYWEEKNO'),\n        months * byDayDays(byDay, 5),\n      )\n  }\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "RuleValues",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const { lists, byDay } = values\n  const size = (key: string): number => lists.get(key)?.length ?? Infinity\n  const months = lists.get('BYMONTH')?.length\n  switch (values.frequency) {\n    case 'MINUTELY':\n    case 'HOURLY':\n    case 'DAILY':\n      return 1\n    case 'WEEKLY':\n      return Math.min(7, byDayDays(byDay, 1))\n    case 'MONTHLY':\n      return Math.min(31, size('BYMONTHDAY'), byDayDays(byDay, 5))\n    case 'YEARLY':\n      if (months === undefined) {\n        return Math.min(366, size('BYYEARDAY'), 12 * size('BYMONTHDAY'), 9 * size('BYWEEKNO'), byDayDays(byDay, 53))\n      }\n      return Math.min(\n        31 * months,\n        size('BYYEARDAY'),\n        months * size('BYMONTHDAY'),\n        9 * size('BYWEEKNO'),\n        months * byDayDays(byDay, 5),\n      )\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "checkCost",
+          "exported": false,
+          "modifiers": [],
+          "text": "function checkCost(values: RuleValues, rejectIneffectiveSetPositions: boolean): void {\n  const times = ['BYHOUR', 'BYMINUTE', 'BYSECOND']\n    .reduce((product, key) => product * (values.lists.get(key)?.length ?? 1), 1)\n  const candidates = periodDays(values) * times\n  if (candidates > MAX_PERIOD_CANDIDATES) {\n    throw new RecurrenceInputError(\n      'density',\n      `One FREQ period of this RRULE can contain up to ${candidates} occurrences; the limit is ${MAX_PERIOD_CANDIDATES}.`,\n    )\n  }\n  const positions = values.lists.get('BYSETPOS') ?? []\n  if (rejectIneffectiveSetPositions && candidates === 1 && positions.length > 0) {\n    throw new RecurrenceInputError(\n      'syntax',\n      `BYSETPOS has no effect because one FREQ=${values.frequency} period of this RRULE contains at most 1 occurrence. `\n      + 'BYSETPOS selects among the occurrences of one period; for example, '\n      + 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1 selects the last weekday of each month.',\n    )\n  }\n  if (positions.length > MAX_SET_POSITIONS) {\n    throw new RecurrenceInputError('syntax', `BYSETPOS must contain at most ${MAX_SET_POSITIONS} values.`)\n  }\n  if (positions.some(position => Math.abs(position) > candidates)) {\n    throw new RecurrenceInputError(\n      'syntax',\n      `BYSETPOS values must be from 1 to ${candidates} or from -${candidates} to -1; `\n      + `one FREQ period of this RRULE contains at most ${candidates} occurrences.`,\n    )\n  }\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "RuleValues",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rejectIneffectiveSetPositions",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const times = ['BYHOUR', 'BYMINUTE', 'BYSECOND']\n    .reduce((product, key) => product * (values.lists.get(key)?.length ?? 1), 1)\n  const candidates = periodDays(values) * times\n  if (candidates > MAX_PERIOD_CANDIDATES) {\n    throw new RecurrenceInputError(\n      'density',\n      `One FREQ period of this RRULE can contain up to ${candidates} occurrences; the limit is ${MAX_PERIOD_CANDIDATES}.`,\n    )\n  }\n  const positions = values.lists.get('BYSETPOS') ?? []\n  if (rejectIneffectiveSetPositions && candidates === 1 && positions.length > 0) {\n    throw new RecurrenceInputError(\n      'syntax',\n      `BYSETPOS has no effect because one FREQ=${values.frequency} period of this RRULE contains at most 1 occurrence. `\n      + 'BYSETPOS selects among the occurrences of one period; for example, '\n      + 'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1 selects the last weekday of each month.',\n    )\n  }\n  if (positions.length > MAX_SET_POSITIONS) {\n    throw new RecurrenceInputError('syntax', `BYSETPOS must contain at most ${MAX_SET_POSITIONS} values.`)\n  }\n  if (positions.some(position => Math.abs(position) > candidates)) {\n    throw new RecurrenceInputError(\n      'syntax',\n      `BYSETPOS values must be from 1 to ${candidates} or from -${candidates} to -1; `\n      + `one FREQ period of this RRULE contains at most ${candidates} occurrences.`,\n    )\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "startDefaults",
+          "exported": false,
+          "modifiers": [],
+          "text": "function startDefaults(values: RuleValues, start: number): ReadonlyMap<string, string> {\n  const defaults = new Map<string, string>()\n  const { frequency, lists, byDay } = values\n  if (frequency === 'MINUTELY' || frequency === 'HOURLY') return defaults\n  const date = new Date(start)\n  if (!lists.has('BYHOUR')) defaults.set('BYHOUR', String(date.getUTCHours()))\n  if (!lists.has('BYMINUTE')) defaults.set('BYMINUTE', String(date.getUTCMinutes()))\n  if (!lists.has('BYSECOND')) defaults.set('BYSECOND', String(date.getUTCSeconds()))\n  if (byDay !== undefined || lists.has('BYMONTHDAY') || lists.has('BYYEARDAY') || lists.has('BYWEEKNO')) return defaults\n  if (frequency === 'WEEKLY') defaults.set('BYDAY', new Weekday((date.getUTCDay() + 6) % 7).toString())\n  if (frequency === 'MONTHLY' || frequency === 'YEARLY') defaults.set('BYMONTHDAY', String(date.getUTCDate()))\n  if (frequency === 'YEARLY' && !lists.has('BYMONTH')) defaults.set('BYMONTH', String(date.getUTCMonth() + 1))\n  return defaults\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "RuleValues",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReadonlyMap<string, string>",
+          "body": "{\n  const defaults = new Map<string, string>()\n  const { frequency, lists, byDay } = values\n  if (frequency === 'MINUTELY' || frequency === 'HOURLY') return defaults\n  const date = new Date(start)\n  if (!lists.has('BYHOUR')) defaults.set('BYHOUR', String(date.getUTCHours()))\n  if (!lists.has('BYMINUTE')) defaults.set('BYMINUTE', String(date.getUTCMinutes()))\n  if (!lists.has('BYSECOND')) defaults.set('BYSECOND', String(date.getUTCSeconds()))\n  if (byDay !== undefined || lists.has('BYMONTHDAY') || lists.has('BYYEARDAY') || lists.has('BYWEEKNO')) return defaults\n  if (frequency === 'WEEKLY') defaults.set('BYDAY', new Weekday((date.getUTCDay() + 6) % 7).toString())\n  if (frequency === 'MONTHLY' || frequency === 'YEARLY') defaults.set('BYMONTHDAY', String(date.getUTCDate()))\n  if (frequency === 'YEARLY' && !lists.has('BYMONTH')) defaults.set('BYMONTH', String(date.getUTCMonth() + 1))\n  return defaults\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "gcd",
+          "exported": false,
+          "modifiers": [],
+          "text": "function gcd(left: number, right: number): number {\n  return right === 0 ? left : gcd(right, left % right)\n}",
+          "params": [
+            {
+              "name": "left",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "right",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return right === 0 ? left : gcd(right, left % right)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "prepareRRule",
+          "exported": false,
+          "modifiers": [],
+          "text": "function prepareRRule(value: string, rejectIneffectiveSetPositions: boolean): PreparedRRule {\n  const [startLine, ruleLine] = recurrenceLines(value)\n  const { timeZone, start } = parseStart(startLine)\n  if (instantOf(new Date(start), timeZone) === undefined) {\n    throw new RecurrenceInputError('syntax', 'DTSTART must be a real local date and time in its time zone.')\n  }\n  const parts = ruleParts(ruleLine)\n  const values = ruleValues(parts)\n  checkCombination(values)\n  const recurrenceParts = new Map([...parts, ...startDefaults(values, start)])\n  const recurrenceValues = ruleValues(recurrenceParts)\n  checkCost(recurrenceValues, rejectIneffectiveSetPositions)\n  recurrenceParts.delete('COUNT')\n  recurrenceParts.delete('UNTIL')\n  // The recurrence library combines the time lists in their given order, so ascending lists enumerate each day in time order.\n  for (const key of TIME_PARTS) {\n    const list = recurrenceValues.lists.get(key)\n    if (list !== undefined) recurrenceParts.set(key, list.toSorted((left, right) => left - right).join(','))\n  }\n  const recurrence = [...recurrenceParts].map(([key, text]) => `${key}=${text}`).join(';')\n  return {\n    normalized: `${startLine}\\n${ruleLine}`,\n    timeZone,\n    start,\n    frequency: values.frequency,\n    interval: values.interval,\n    weekStart: values.weekStart,\n    count: values.count,\n    limit: values.until ?? MAX_FOUR_DIGIT_YEAR_MS,\n    recurrence: `RRULE:${recurrence}`,\n    invalidRunLimit: CYCLE_MS * values.interval / gcd(values.interval, CYCLE_PERIODS[values.frequency]),\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rejectIneffectiveSetPositions",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PreparedRRule",
+          "body": "{\n  const [startLine, ruleLine] = recurrenceLines(value)\n  const { timeZone, start } = parseStart(startLine)\n  if (instantOf(new Date(start), timeZone) === undefined) {\n    throw new RecurrenceInputError('syntax', 'DTSTART must be a real local date and time in its time zone.')\n  }\n  const parts = ruleParts(ruleLine)\n  const values = ruleValues(parts)\n  checkCombination(values)\n  const recurrenceParts = new Map([...parts, ...startDefaults(values, start)])\n  const recurrenceValues = ruleValues(recurrenceParts)\n  checkCost(recurrenceValues, rejectIneffectiveSetPositions)\n  recurrenceParts.delete('COUNT')\n  recurrenceParts.delete('UNTIL')\n  // The recurrence library combines the time lists in their given order, so ascending lists enumerate each day in time order.\n  for (const key of TIME_PARTS) {\n    const list = recurrenceValues.lists.get(key)\n    if (list !== undefined) recurrenceParts.set(key, list.toSorted((left, right) => left - right).join(','))\n  }\n  const recurrence = [...recurrenceParts].map(([key, text]) => `${key}=${text}`).join(';')\n  return {\n    normalized: `${startLine}\\n${ruleLine}`,\n    timeZone,\n    start,\n    frequency: values.frequency,\n    interval: values.interval,\n    weekStart: values.weekStart,\n    count: values.count,\n    limit: values.until ?? MAX_FOUR_DIGIT_YEAR_MS,\n    recurrence: `RRULE:${recurrence}`,\n    invalidRunLimit: CYCLE_MS * values.interval / gcd(values.interval, CYCLE_PERIODS[values.frequency]),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "wallOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function wallOf(epoch: number, timeZone: string): number {\n  return epoch + Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(timeZone).offsetNanoseconds / 1_000_000\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "timeZone",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return epoch + Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(timeZone).offsetNanoseconds / 1_000_000\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "instantOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function instantOf(date: Date, timeZone: string): number | undefined {\n  return resolveLocalInstant(new Temporal.PlainDateTime(\n    date.getUTCFullYear(),\n    date.getUTCMonth() + 1,\n    date.getUTCDate(),\n    date.getUTCHours(),\n    date.getUTCMinutes(),\n    date.getUTCSeconds(),\n  ), timeZone)\n}",
+          "params": [
+            {
+              "name": "date",
+              "type": "Date",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "timeZone",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  return resolveLocalInstant(new Temporal.PlainDateTime(\n    date.getUTCFullYear(),\n    date.getUTCMonth() + 1,\n    date.getUTCDate(),\n    date.getUTCHours(),\n    date.getUTCMinutes(),\n    date.getUTCSeconds(),\n  ), timeZone)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "basic",
+          "exported": false,
+          "modifiers": [],
+          "text": "function basic(epoch: number): string {\n  return new Date(epoch).toISOString().replaceAll('-', '').replaceAll(':', '').slice(0, 15)\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return new Date(epoch).toISOString().replaceAll('-', '').replaceAll(':', '').slice(0, 15)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "dayOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function dayOf(epoch: number): number {\n  return Math.floor(epoch / DAY_MS)\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return Math.floor(epoch / DAY_MS)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "weekStartDay",
+          "exported": false,
+          "modifiers": [],
+          "text": "function weekStartDay(day: number, weekStart: number): number {\n  return day - ((((day + 3 - weekStart) % 7) + 7) % 7)\n}",
+          "params": [
+            {
+              "name": "day",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "weekStart",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return day - ((((day + 3 - weekStart) % 7) + 7) % 7)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "monthOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function monthOf(epoch: number): number {\n  const date = new Date(epoch)\n  return date.getUTCFullYear() * 12 + date.getUTCMonth()\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const date = new Date(epoch)\n  return date.getUTCFullYear() * 12 + date.getUTCMonth()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "yearOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function yearOf(epoch: number): number {\n  return new Date(epoch).getUTCFullYear()\n}",
+          "params": [
+            {
+              "name": "epoch",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return new Date(epoch).getUTCFullYear()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "floorStep",
+          "exported": false,
+          "modifiers": [],
+          "text": "function floorStep(origin: number, value: number, step: number): number {\n  return origin + Math.floor((value - origin) / step) * step\n}",
+          "params": [
+            {
+              "name": "origin",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "step",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return origin + Math.floor((value - origin) / step) * step\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "periodStart",
+          "exported": false,
+          "modifiers": [],
+          "text": "function periodStart(prepared: PreparedRRule, wall: number): number {\n  const { start, interval, weekStart } = prepared\n  switch (prepared.frequency) {\n    case 'MINUTELY':\n      return floorStep(start, wall, interval * 60_000)\n    case 'HOURLY':\n      return floorStep(start, wall, interval * 3_600_000)\n    case 'DAILY':\n      return floorStep(dayOf(start), dayOf(wall), interval) * DAY_MS\n    case 'WEEKLY':\n      return floorStep(weekStartDay(dayOf(start), weekStart), weekStartDay(dayOf(wall), weekStart), 7 * interval) * DAY_MS\n    case 'MONTHLY': {\n      const month = floorStep(monthOf(start), monthOf(wall), interval)\n      return Date.UTC(Math.floor(month / 12), month % 12, 1)\n    }\n    case 'YEARLY':\n      return Date.UTC(floorStep(yearOf(start), yearOf(wall), interval), 0, 1)\n  }\n}",
+          "params": [
+            {
+              "name": "prepared",
+              "type": "PreparedRRule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "wall",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const { start, interval, weekStart } = prepared\n  switch (prepared.frequency) {\n    case 'MINUTELY':\n      return floorStep(start, wall, interval * 60_000)\n    case 'HOURLY':\n      return floorStep(start, wall, interval * 3_600_000)\n    case 'DAILY':\n      return floorStep(dayOf(start), dayOf(wall), interval) * DAY_MS\n    case 'WEEKLY':\n      return floorStep(weekStartDay(dayOf(start), weekStart), weekStartDay(dayOf(wall), weekStart), 7 * interval) * DAY_MS\n    case 'MONTHLY': {\n      const month = floorStep(monthOf(start), monthOf(wall), interval)\n      return Date.UTC(Math.floor(month / 12), month % 12, 1)\n    }\n    case 'YEARLY':\n      return Date.UTC(floorStep(yearOf(start), yearOf(wall), interval), 0, 1)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "periodAnchor",
+          "exported": false,
+          "modifiers": [],
+          "text": "function periodAnchor(prepared: PreparedRRule, wall: number): number {\n  return wall > prepared.start ? Math.max(periodStart(prepared, wall), prepared.start) : prepared.start\n}",
+          "params": [
+            {
+              "name": "prepared",
+              "type": "PreparedRRule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "wall",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return wall > prepared.start ? Math.max(periodStart(prepared, wall), prepared.start) : prepared.start\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "libraryRule",
+          "exported": false,
+          "modifiers": [],
+          "text": "function libraryRule(prepared: PreparedRRule, anchor: number): ReturnType<typeof rrulestr> {\n  return rrulestr(`DTSTART:${basic(anchor)}Z\\n${prepared.recurrence}`)\n}",
+          "params": [
+            {
+              "name": "prepared",
+              "type": "PreparedRRule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "anchor",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReturnType<typeof rrulestr>",
+          "body": "{\n  return rrulestr(`DTSTART:${basic(anchor)}Z\\n${prepared.recurrence}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasCandidate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function hasCandidate(prepared: PreparedRRule): boolean {\n  if (prepared.frequency === 'MINUTELY' || prepared.frequency === 'HOURLY') return true\n  const first = periodStart(prepared, prepared.start)\n  const firstYear = yearOf(first)\n  const years = CYCLE_PERIODS.YEARLY\n  const cycleYears = years * prepared.interval / gcd(prepared.interval, CYCLE_PERIODS[prepared.frequency])\n  const cycles = Math.max(firstYear < MIN_RRULE_YEAR ? 1 : 0, Math.floor((9999 - firstYear - cycleYears - 1) / years))\n  const anchor = first + cycles * CYCLE_MS\n  return libraryRule(prepared, anchor).after(new Date(anchor), true) !== null\n}",
+          "params": [
+            {
+              "name": "prepared",
+              "type": "PreparedRRule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (prepared.frequency === 'MINUTELY' || prepared.frequency === 'HOURLY') return true\n  const first = periodStart(prepared, prepared.start)\n  const firstYear = yearOf(first)\n  const years = CYCLE_PERIODS.YEARLY\n  const cycleYears = years * prepared.interval / gcd(prepared.interval, CYCLE_PERIODS[prepared.frequency])\n  const cycles = Math.max(firstYear < MIN_RRULE_YEAR ? 1 : 0, Math.floor((9999 - firstYear - cycleYears - 1) / years))\n  const anchor = first + cycles * CYCLE_MS\n  return libraryRule(prepared, anchor).after(new Date(anchor), true) !== null\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scanWindow",
+          "exported": false,
+          "modifiers": [],
+          "text": "function scanWindow(prepared: PreparedRRule, fromWall: number, decision: number): OccurrenceWindow {\n  const window: OccurrenceWindow = { latest: undefined, next: undefined }\n  if (fromWall > LAST_RRULE_WALL_MS) return window\n  const bound = Math.min(decision, prepared.limit)\n  const boundWall = wallOf(bound, prepared.timeZone)\n  const below: Date[] = []\n  const run = { lastValidWall: boundWall }\n  libraryRule(prepared, periodAnchor(prepared, fromWall)).all((date) => {\n    const wall = date.getTime()\n    if (wall < fromWall) return true\n    if (wall <= boundWall) {\n      below.push(date)\n      return true\n    }\n    // UTC offsets are shorter than one day.\n    if (wall >= prepared.limit + DAY_MS) return false\n    const instant = instantOf(date, prepared.timeZone)\n    if (instant === undefined) return wall - run.lastValidWall <= prepared.invalidRunLimit\n    run.lastValidWall = wall\n    if (instant <= bound) {\n      window.latest = instant\n      return true\n    }\n    if (instant <= prepared.limit) window.next = instant\n    return false\n  })\n  while (window.latest === undefined) {\n    const date = below.pop()\n    if (date === undefined) break\n    const instant = instantOf(date, prepared.timeZone)\n    if (instant !== undefined && instant <= bound) window.latest = instant\n  }\n  return window\n}",
+          "params": [
+            {
+              "name": "prepared",
+              "type": "PreparedRRule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fromWall",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "decision",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "OccurrenceWindow",
+          "body": "{\n  const window: OccurrenceWindow = { latest: undefined, next: undefined }\n  if (fromWall > LAST_RRULE_WALL_MS) return window\n  const bound = Math.min(decision, prepared.limit)\n  const boundWall = wallOf(bound, prepared.timeZone)\n  const below: Date[] = []\n  const run = { lastValidWall: boundWall }\n  libraryRule(prepared, periodAnchor(prepared, fromWall)).all((date) => {\n    const wall = date.getTime()\n    if (wall < fromWall) return true\n    if (wall <= boundWall) {\n      below.push(date)\n      return true\n    }\n    // UTC offsets are shorter than one day.\n    if (wall >= prepared.limit + DAY_MS) return false\n    const instant = instantOf(date, prepared.timeZone)\n    if (instant === undefined) return wall - run.lastValidWall <= prepared.invalidRunLimit\n    run.lastValidWall = wall\n    if (instant <= bound) {\n      window.latest = instant\n      return true\n    }\n    if (instant <= prepared.limit) window.next = instant\n    return false\n  })\n  while (window.latest === undefined) {\n    const date = below.pop()\n    if (date === undefined) break\n    const instant = instantOf(date, prepared.timeZone)\n    if (instant !== undefined && instant <= bound) window.latest = instant\n  }\n  return window\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "dispatchWindow",
+          "exported": false,
+          "modifiers": [],
+          "text": "function dispatchWindow(prepared: PreparedRRule, saved: number, decision: number): OccurrenceWindow {\n  const savedWall = wallOf(saved, prepared.timeZone)\n  const boundWall = wallOf(Math.min(decision, prepared.limit), prepared.timeZone)\n  for (let span = 2 * DAY_MS; ; span *= 2) {\n    const fromWall = Math.max(boundWall - span, savedWall)\n    const window = scanWindow(prepared, fromWall, decision)\n    if (window.latest !== undefined || fromWall === savedWall) return window\n  }\n}",
+          "params": [
+            {
+              "name": "prepared",
+              "type": "PreparedRRule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "saved",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "decision",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "OccurrenceWindow",
+          "body": "{\n  const savedWall = wallOf(saved, prepared.timeZone)\n  const boundWall = wallOf(Math.min(decision, prepared.limit), prepared.timeZone)\n  for (let span = 2 * DAY_MS; ; span *= 2) {\n    const fromWall = Math.max(boundWall - span, savedWall)\n    const window = scanWindow(prepared, fromWall, decision)\n    if (window.latest !== undefined || fromWall === savedWall) return window\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "countWindow",
+          "exported": false,
+          "modifiers": [],
+          "text": "function countWindow(prepared: PreparedRRule, decision: number, count: number): OccurrenceWindow {\n  const window: OccurrenceWindow = { latest: undefined, next: undefined }\n  const run = { remaining: count, lastValidWall: prepared.start }\n  libraryRule(prepared, prepared.start).all((date) => {\n    const wall = date.getTime()\n    const instant = instantOf(date, prepared.timeZone)\n    if (instant === undefined) return wall - run.lastValidWall <= prepared.invalidRunLimit\n    if (instant === window.latest) return true\n    run.lastValidWall = wall\n    if (instant > decision) {\n      if (instant <= MAX_FOUR_DIGIT_YEAR_MS) window.next = instant\n      return false\n    }\n    window.latest = instant\n    run.remaining -= 1\n    return run.remaining > 0\n  })\n  return window\n}",
+          "params": [
+            {
+              "name": "prepared",
+              "type": "PreparedRRule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "decision",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "count",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "OccurrenceWindow",
+          "body": "{\n  const window: OccurrenceWindow = { latest: undefined, next: undefined }\n  const run = { remaining: count, lastValidWall: prepared.start }\n  libraryRule(prepared, prepared.start).all((date) => {\n    const wall = date.getTime()\n    const instant = instantOf(date, prepared.timeZone)\n    if (instant === undefined) return wall - run.lastValidWall <= prepared.invalidRunLimit\n    if (instant === window.latest) return true\n    run.lastValidWall = wall\n    if (instant > decision) {\n      if (instant <= MAX_FOUR_DIGIT_YEAR_MS) window.next = instant\n      return false\n    }\n    window.latest = instant\n    run.remaining -= 1\n    return run.remaining > 0\n  })\n  return window\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nextOccurrence",
+          "exported": false,
+          "modifiers": [],
+          "text": "function nextOccurrence(prepared: PreparedRRule, after: number): string | undefined {\n  if (!hasCandidate(prepared)) return undefined\n  const next = prepared.count === undefined\n    ? scanWindow(prepared, wallOf(after, prepared.timeZone), after).next\n    : countWindow(prepared, after, prepared.count).next\n  return next === undefined ? undefined : new Date(next).toISOString()\n}",
+          "params": [
+            {
+              "name": "prepared",
+              "type": "PreparedRRule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "after",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  if (!hasCandidate(prepared)) return undefined\n  const next = prepared.count === undefined\n    ? scanWindow(prepared, wallOf(after, prepared.timeZone), after).next\n    : countWindow(prepared, after, prepared.count).next\n  return next === undefined ? undefined : new Date(next).toISOString()\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "RRule",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class RRule {\n  private constructor(private readonly prepared: PreparedRRule) {}\n\n  /** Trimmed two-line expression; DTSTART owns the zone and recurrence anchor. */\n  get expression(): string { return this.prepared.normalized }\n\n  /** Canonical zone from DTSTART, or UTC for a Z start. */\n  get timeZone(): string { return this.prepared.timeZone }\n\n  /**\n   * Validate syntax and enumeration cost before any occurrence search.\n   * @param expression - Exactly one DTSTART line followed by one RRULE line.\n   * @param options - Optional stricter BYSETPOS authoring checks.\n   * @returns A bounded parsed value, or a syntax, zone, or density refusal.\n   */\n  static parse(expression: string, options: { readonly rejectIneffectiveSetPositions?: boolean } = {}): RecurrenceResult<RRule> {\n    return parseRecurrence(() => {\n      const rule = new RRule(prepareRRule(expression, options.rejectIneffectiveSetPositions ?? false))\n      Object.freeze(rule)\n      return rule\n    })\n  }\n\n  /**\n   * First occurrence strictly after the explicit lower bound, or exhaustion.\n   * @param after - Representable epoch milliseconds that the occurrence must exceed.\n   * @returns The UTC occurrence, or exhaustion of the accepted rule.\n   */\n  next(after: number): string | undefined {\n    if (!isFourDigitYearInstant(after)) throw new RangeError('RRULE lower bound must be a four-digit-year instant')\n    return nextOccurrence(this.prepared, after)\n  }\n\n  /**\n   * Latest due occurrence and first future occurrence, retaining the committed floor.\n   * @param scheduledAt - Canonical four-digit-year UTC occurrence with milliseconds, retained across zone-data changes.\n   * @param acceptedAt - Representable decision time at or after that occurrence.\n   * @returns The latest due occurrence and optional future successor.\n   * @throws RangeError when either instant is invalid or the decision precedes the committed occurrence.\n   */\n  resolve(scheduledAt: string, acceptedAt: number): RecurrenceOccurrence {\n    const savedTarget = recurrenceDecision(scheduledAt, acceptedAt)\n    const prepared = this.prepared\n    const window = prepared.count === undefined\n      ? dispatchWindow(prepared, savedTarget, acceptedAt)\n      : countWindow(prepared, acceptedAt, prepared.count)\n    const occurrenceAt = new Date(Math.max(window.latest ?? savedTarget, savedTarget)).toISOString()\n    const nextScheduledAt = window.next === undefined ? undefined : new Date(window.next).toISOString()\n    return Object.freeze(nextScheduledAt === undefined ? { occurrenceAt } : { occurrenceAt, nextScheduledAt })\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "prepared",
+                  "type": "PreparedRRule",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "expression",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{ return this.prepared.normalized }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "timeZone",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{ return this.prepared.timeZone }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "parse",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "RecurrenceResult<RRule>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "expression",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "{ readonly rejectIneffectiveSetPositions?: boolean }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": "RecurrenceResult<RRule>",
+              "body": "{\n    return parseRecurrence(() => {\n      const rule = new RRule(prepareRRule(expression, options.rejectIneffectiveSetPositions ?? false))\n      Object.freeze(rule)\n      return rule\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "next",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "after",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string | undefined",
+              "body": "{\n    if (!isFourDigitYearInstant(after)) throw new RangeError('RRULE lower bound must be a four-digit-year instant')\n    return nextOccurrence(this.prepared, after)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "RecurrenceOccurrence",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "scheduledAt",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "acceptedAt",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "RecurrenceOccurrence",
+              "body": "{\n    const savedTarget = recurrenceDecision(scheduledAt, acceptedAt)\n    const prepared = this.prepared\n    const window = prepared.count === undefined\n      ? dispatchWindow(prepared, savedTarget, acceptedAt)\n      : countWindow(prepared, acceptedAt, prepared.count)\n    const occurrenceAt = new Date(Math.max(window.latest ?? savedTarget, savedTarget)).toISOString()\n    const nextScheduledAt = window.next === undefined ? undefined : new Date(window.next).toISOString()\n    return Object.freeze(nextScheduledAt === undefined ? { occurrenceAt } : { occurrenceAt, nextScheduledAt })\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
