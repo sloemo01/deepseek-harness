@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-082-script-realm-iframe-u143a",
+  "file_count": 4,
+  "files": [
+    "packages/client/script-realm-iframe/src/client/iframe.ts",
+    "packages/client/script-realm-iframe/src/client/index.ts",
+    "packages/client/script-realm-iframe/src/index.ts",
+    "packages/client/script-realm-iframe/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

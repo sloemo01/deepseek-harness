@@ -1,0 +1,36 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/script-realm-iframe/src/client/iframe.ts",
+      "lines": 170,
+      "bytes": 6922
+    },
+    {
+      "path": "packages/client/script-realm-iframe/src/client/index.ts",
+      "lines": 17,
+      "bytes": 633
+    },
+    {
+      "path": "packages/client/script-realm-iframe/src/index.ts",
+      "lines": 5,
+      "bytes": 166
+    },
+    {
+      "path": "packages/client/script-realm-iframe/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "IFrameScriptRealmOptions"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "createIFrameScriptRealmFactory",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 0
+}
