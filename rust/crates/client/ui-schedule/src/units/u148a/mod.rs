@@ -4,5 +4,6 @@
 //! native GPUI task-management views.
 
 pub mod cron;
+pub mod rrule;
 
 pub use cron::{Cron, CronFields, format_four_digit_year_instant, parse_instant_ms};
