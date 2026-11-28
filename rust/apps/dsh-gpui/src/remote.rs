@@ -17,6 +17,13 @@ use dsh_api_session_controller::units::u003::{
     CancelToken, CommandsNamespace, SessionEventStream, SessionEventStreamFactory,
     SessionJournalChange, SessionNamespace, SessionRemotes, SubagentsNamespace,
 };
+use dsh_api_terminal_controller::units::u004b::types::{
+    TerminalCreateRequest, TerminalEnvironment, TerminalFrame, TerminalInput,
+    TerminalRetentionFrame, TerminalShell, WebTerminalId, WebTerminalInfo,
+};
+use dsh_api_terminal_controller::units::u004c::remote::{
+    RemoteOutput, TerminalAttachmentStream, TerminalRemote,
+};
 use futures::{SinkExt, StreamExt};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -70,12 +77,21 @@ impl HostUnaryClient {
         Request: Serialize + Sync,
         Response: DeserializeOwned,
     {
+        self.unary_args(endpoint, json!({ argument_name: request }))
+            .await
+    }
+
+    /// Invoke one generated unary endpoint with its exact wire argument object.
+    pub async fn unary_args<Response>(&self, endpoint: &str, args: Value) -> RemoteResult<Response>
+    where
+        Response: DeserializeOwned,
+    {
         let rpc_id = uuid::Uuid::new_v4().to_string();
         let body = json!({
             "type": "client-request",
             "rpcId": rpc_id,
             "method": endpoint,
-            "payload": { "args": { argument_name: request } },
+            "payload": { "args": args },
         });
         let url = format!("{}/api/{endpoint}", self.base_url.trim_end_matches('/'));
         let response = self
@@ -631,6 +647,344 @@ impl SessionEventStreamFactory for NativeSessionEventStreamFactory {
         failed: StreamFailureListener,
     ) -> Arc<dyn SessionEventStream> {
         NativeSessionEventStream::new(self.client.clone(), address, publish, failed)
+    }
+}
+
+/// Authenticated native implementation of the generated terminal namespace.
+///
+/// Unary methods use the same HTTP RPC transport as the Session namespace.
+/// Stream methods use the Gateway's logical-stream protocol on
+/// `/api/remote.mux`; each native logical stream owns one socket in this
+/// embedding, while preserving the exact open/item/end/cancel wire contract.
+pub struct NativeTerminalRemote {
+    client: HostUnaryClient,
+    runtime: tokio::runtime::Handle,
+}
+
+impl NativeTerminalRemote {
+    pub fn new(client: HostUnaryClient) -> Self {
+        Self {
+            client,
+            runtime: tokio::runtime::Handle::current(),
+        }
+    }
+
+    async fn unary<Response>(
+        &self,
+        endpoint: &str,
+        args: Value,
+        cancellation: &dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+    ) -> Result<Response, String>
+    where
+        Response: DeserializeOwned,
+    {
+        cancellation.throw_if_aborted().map_err(|error| error.0)?;
+        tokio::select! {
+            result = self.client.unary_args(endpoint, args) => result.map_err(remote_failure_text),
+            _ = cancellation.cancelled() => Err(cancellation.reason().unwrap_or_else(|| "cancelled".into())),
+        }
+    }
+
+    fn open_stream<Down, Up>(
+        &self,
+        endpoint: &str,
+        args: Value,
+        cancellation: dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+        uplink: tokio::sync::mpsc::UnboundedReceiver<Up>,
+    ) -> RemoteOutput<Down>
+    where
+        Down: DeserializeOwned + Send + 'static,
+        Up: Serialize + Send + 'static,
+    {
+        let (output, receiver) = tokio::sync::mpsc::unbounded_channel();
+        let client = self.client.clone();
+        let endpoint = endpoint.to_owned();
+        self.runtime.spawn(async move {
+            run_mux_stream(client, endpoint, args, cancellation, uplink, output).await;
+        });
+        receiver
+    }
+}
+
+fn remote_failure_text(error: RemoteFailure) -> String {
+    format!("{}: {}", error.code, error.message)
+}
+
+fn mux_url(base_url: &str) -> String {
+    let mut url = format!("{}/api/remote.mux", base_url.trim_end_matches('/'));
+    if let Some(rest) = url.strip_prefix("https://") {
+        url = format!("wss://{rest}");
+    } else if let Some(rest) = url.strip_prefix("http://") {
+        url = format!("ws://{rest}");
+    }
+    url
+}
+
+async fn run_mux_stream<Down, Up>(
+    client: HostUnaryClient,
+    endpoint: String,
+    args: Value,
+    cancellation: dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+    mut uplink: tokio::sync::mpsc::UnboundedReceiver<Up>,
+    output: tokio::sync::mpsc::UnboundedSender<Result<Down, String>>,
+) where
+    Down: DeserializeOwned + Send + 'static,
+    Up: Serialize + Send + 'static,
+{
+    async fn connect(
+        client: &HostUnaryClient,
+    ) -> Result<
+        tokio_tungstenite::WebSocketStream<
+            tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
+        >,
+        String,
+    > {
+        let request = tokio_tungstenite::tungstenite::http::Request::builder()
+            .uri(mux_url(client.base_url()))
+            .header("cookie", client.cookie())
+            .header("origin", client.base_url())
+            .body(())
+            .map_err(|error| format!("gateway/internal: Remote stream request failed: {error}"))?;
+        let (socket, _) = tokio_tungstenite::connect_async(request)
+            .await
+            .map_err(|error| format!("gateway/internal: Remote stream connect failed: {error}"))?;
+        Ok(socket)
+    }
+
+    let socket = match connect(&client).await {
+        Ok(socket) => socket,
+        Err(error) => {
+            let _ = output.send(Err(error));
+            return;
+        }
+    };
+    let (mut writer, mut reader) = socket.split();
+    let stream_id = uuid::Uuid::new_v4().to_string();
+    let open = json!({
+        "type": "open",
+        "streamId": stream_id,
+        "endpoint": endpoint,
+        "payload": { "args": args },
+    });
+    if let Err(error) = writer.send(Message::Text(open.to_string().into())).await {
+        let _ = output.send(Err(format!(
+            "gateway/internal: Remote stream open failed: {error}"
+        )));
+        return;
+    }
+
+    let mut uplink_open = true;
+    let mut cancelled = false;
+    while !cancelled {
+        tokio::select! {
+            frame = reader.next() => {
+                let Some(frame) = frame else { break };
+                let frame = match frame {
+                    Ok(frame) => frame,
+                    Err(error) => {
+                        let _ = output.send(Err(format!("gateway/carrier-lost: Remote stream read failed: {error}")));
+                        break;
+                    }
+                };
+                let Message::Text(text) = frame else {
+                    if matches!(frame, Message::Close(_)) {
+                        let _ = output.send(Err("gateway/carrier-lost: Remote stream carrier disconnected".into()));
+                        break;
+                    }
+                    continue;
+                };
+                let message: Value = match serde_json::from_str(&text) {
+                    Ok(message) => message,
+                    Err(error) => {
+                        let _ = output.send(Err(format!("gateway/result-invalid: Remote stream frame is not JSON: {error}")));
+                        break;
+                    }
+                };
+                if message.get("streamId").and_then(Value::as_str) != Some(stream_id.as_str()) {
+                    continue;
+                }
+                match message.get("type").and_then(Value::as_str) {
+                    Some("item") => {
+                        let value = message.get("value").cloned().unwrap_or(Value::Null);
+                        match serde_json::from_value::<Down>(value) {
+                            Ok(item) => {
+                                if output.send(Ok(item)).is_err() {
+                                    cancelled = true;
+                                }
+                            }
+                            Err(error) => {
+                                let _ = output.send(Err(format!("gateway/result-invalid: Remote stream item failed to decode: {error}")));
+                                break;
+                            }
+                        }
+                    }
+                    Some("error") => {
+                        let error = message.get("error").cloned().unwrap_or(Value::Null);
+                        let code = error.get("code").and_then(Value::as_str).unwrap_or("gateway/internal");
+                        let text = error.get("message").and_then(Value::as_str).unwrap_or("Remote stream failed");
+                        let _ = output.send(Err(format!("{code}: {text}")));
+                        break;
+                    }
+                    Some("end") => break,
+                    _ => {}
+                }
+            }
+            command = uplink.recv(), if uplink_open => {
+                match command {
+                    Some(command) => {
+                        let value = match serde_json::to_value(command) {
+                            Ok(value) => value,
+                            Err(error) => {
+                                let _ = output.send(Err(format!("gateway/input-invalid: Remote uplink item failed to encode: {error}")));
+                                break;
+                            }
+                        };
+                        let item = json!({ "type": "item", "streamId": stream_id, "value": value });
+                        if let Err(error) = writer.send(Message::Text(item.to_string().into())).await {
+                            let _ = output.send(Err(format!("gateway/carrier-lost: Remote uplink write failed: {error}")));
+                            break;
+                        }
+                    }
+                    None => {
+                        uplink_open = false;
+                        let end = json!({ "type": "end", "streamId": stream_id });
+                        let _ = writer.send(Message::Text(end.to_string().into())).await;
+                    }
+                }
+            }
+            _ = cancellation.cancelled() => {
+                cancelled = true;
+            }
+        }
+    }
+    if cancellation.is_aborted() || cancelled {
+        let cancel = json!({ "type": "cancel", "streamId": stream_id });
+        let _ = writer.send(Message::Text(cancel.to_string().into())).await;
+    }
+    let _ = writer.close().await;
+}
+
+#[async_trait]
+impl TerminalRemote for NativeTerminalRemote {
+    async fn environment(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        cancellation: &dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+    ) -> Result<TerminalEnvironment, String> {
+        self.unary(
+            "terminal/environment",
+            json!({ "agentId": session }),
+            cancellation,
+        )
+        .await
+    }
+
+    async fn shells(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        cancellation: &dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+    ) -> Result<Vec<TerminalShell>, String> {
+        self.unary(
+            "terminal/shells",
+            json!({ "agentId": session }),
+            cancellation,
+        )
+        .await
+    }
+
+    async fn list(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+    ) -> Result<Vec<WebTerminalInfo>, String> {
+        self.client
+            .unary_args("terminal/list", json!({ "sessionId": session }))
+            .await
+            .map_err(remote_failure_text)
+    }
+
+    async fn create(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        request: TerminalCreateRequest,
+        cancellation: &dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+    ) -> Result<WebTerminalInfo, String> {
+        self.unary(
+            "terminal/create",
+            json!({ "agentId": session, "request": request }),
+            cancellation,
+        )
+        .await
+    }
+
+    fn attach(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        id: &WebTerminalId,
+        cancellation: dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+    ) -> TerminalAttachmentStream {
+        let (input, uplink) = tokio::sync::mpsc::unbounded_channel::<TerminalInput>();
+        let output = self.open_stream(
+            "terminal/attach",
+            json!({ "agentId": session, "id": id }),
+            cancellation,
+            uplink,
+        );
+        TerminalAttachmentStream::new(output, input)
+    }
+
+    fn retain(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        id: &WebTerminalId,
+        cancellation: dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+    ) -> RemoteOutput<TerminalRetentionFrame> {
+        let (_input, uplink) = tokio::sync::mpsc::unbounded_channel::<Value>();
+        self.open_stream(
+            "terminal/retain",
+            json!({ "sessionId": session, "id": id }),
+            cancellation,
+            uplink,
+        )
+    }
+
+    fn watch(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        cancellation: dsh_api_terminal_controller::units::u004b::signal::CancelToken,
+    ) -> RemoteOutput<Vec<WebTerminalInfo>> {
+        let (_input, uplink) = tokio::sync::mpsc::unbounded_channel::<Value>();
+        self.open_stream(
+            "terminal/watch",
+            json!({ "sessionId": session }),
+            cancellation,
+            uplink,
+        )
+    }
+
+    async fn rename(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        id: &WebTerminalId,
+        title: &str,
+    ) -> Result<(), String> {
+        self.client
+            .unary_args(
+                "terminal/rename",
+                json!({ "agentId": session, "id": id, "title": title }),
+            )
+            .await
+            .map_err(remote_failure_text)
+    }
+
+    async fn close(
+        &self,
+        session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        id: &WebTerminalId,
+    ) -> Result<(), String> {
+        self.client
+            .unary_args("terminal/close", json!({ "agentId": session, "id": id }))
+            .await
+            .map_err(remote_failure_text)
     }
 }
 

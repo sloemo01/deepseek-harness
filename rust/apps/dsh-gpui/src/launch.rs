@@ -182,7 +182,7 @@ fn host_launch(instance_dir: &std::path::Path) -> Option<HostLaunch> {
 }
 
 /// Profile-scoped ownership directory, overridable for isolated profiles.
-fn instance_directory() -> PathBuf {
+pub(crate) fn instance_directory() -> PathBuf {
     if let Some(directory) = std::env::var_os("DSH_DESKTOP_INSTANCE_DIR") {
         return directory.into();
     }
