@@ -273,9 +273,14 @@ impl HostProcess {
         self.shared.generation
     }
 
+    /// Owned receiver for ready facts, letting callers await without borrowing this process.
+    pub fn ready_receiver(&self) -> watch::Receiver<Option<Result<HostReady, HostFailure>>> {
+        self.shared.ready.subscribe()
+    }
+
     /// Await ready facts after the authentication handoff.
     pub async fn ready(&self) -> Result<HostReady, HostFailure> {
-        let mut ready = self.shared.ready.subscribe();
+        let mut ready = self.ready_receiver();
         let settled = ready
             .wait_for(Option::is_some)
             .await

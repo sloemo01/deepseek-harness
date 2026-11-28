@@ -4,10 +4,12 @@ mod launch;
 mod remote;
 mod resilience;
 mod terminal;
+mod workspace_files;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use dsh_api_session_controller::units::u003::{
@@ -17,12 +19,45 @@ use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
+use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
 use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
-use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
+use dsh_client_ui_open_in_app::units::u169a::{
+    applications::app_label_key,
+    locales::message as open_in_app_message,
+    open_toast::OpenInAppToastSource,
+    outcome::{OpenInAppOutcome, OpenInAppPathFailure},
+    view::{
+        Execute, OpenTargetApplication, OpenTargetButton, OpenTargetKind, OpenTargetOperation,
+        OpenTargetSpec, Report, toast::OpenInAppToast,
+    },
+};
+use dsh_client_ui_permission_presets::units::u147b::copy as permission_copy;
+use dsh_client_ui_plugin_manager::units::u153b::presentation::translate as plugin_copy;
+use dsh_client_ui_reference::units::u147c::{Kind as ReferenceKind, format_mention, next_mention};
+use dsh_client_ui_schedule::units::u148a::copy::ScheduleCopy;
+use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
+use dsh_client_ui_settings_general::units::u158a::{
+    self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
+    SettingsSectionRow, SettingsShellState,
+};
+use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
+use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
+use dsh_client_ui_sidebar::units::u168a::{
+    self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
+};
+use dsh_client_ui_sidebar_documentpreview::units::u164a::{
+    DocumentFileBytes, DocumentLoadMode, DocumentPreview, DocumentPreviewDefinition,
+    DocumentPreviewEvent, DocumentPreviewSnapshot, ExcelLimits, RemoteFailure, TextPage,
+    TextTabState, ZoomPreference, builtin_document_previews, derive_document_data,
+    document_content, matching_document_previews,
+};
+use dsh_client_ui_sidebar_files::units::u162a::{
+    EntryKind as FileEntryKind, FilesController, FilesNavigatorView, WorkspaceEntry,
+};
 use dsh_client_ui_sidebar_right::units::u161a::{
     SidebarRightController, SidebarRightView, occurrence_key,
 };
@@ -30,15 +65,21 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
     TerminalPhase, TerminalProcessState, TerminalStatus, TerminalViewState, fit_grid,
     status_locale_key, terminal_copy, terminal_status,
 };
+use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
+use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
+use dsh_client_ui_workspace::units::u163a::stores::SessionGroupBy;
+use dsh_client_ui_workspace::units::u163a::tree::{SearchResultNode, SessionNode};
 use dsh_client_ui_workspace::units::u163a::{
     WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
 };
+use dsh_host::supervisor::{BackendController, ProcessBackend};
 use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
-    self, App, Application, Context, Entity, FocusHandle, Focusable, FontWeight, KeyBinding,
-    KeyDownEvent, ListAlignment, ListState, MouseButton, ScrollHandle, SharedString, Subscription,
-    Window, actions, div, linear_color_stop, linear_gradient, prelude::*, px, relative, Timer,
+    self, App, Application, ClipboardItem, Context, Div, ElementId, Entity, ExternalPaths,
+    FocusHandle, Focusable, FontWeight, KeyBinding, KeyDownEvent, ListAlignment, ListState,
+    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, div,
+    linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -51,12 +92,18 @@ use dsh_ui_prelude::{
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
 use resilience::ResidencyLimits;
+use serde_json::{Value, json};
 use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
+use workspace_files::{
+    BINARY_PREVIEW_BYTES, FileOperationKind, WorkspaceBackend, WorkspaceScan, available_open_apps,
+    open_target_path,
+};
 
 actions!(
     dsh,
     [
         ToggleSidebar,
+        ToggleFiles,
         NewSession,
         SendMessage,
         FocusNext,
@@ -64,6 +111,7 @@ actions!(
         CloseDrawer,
         ToggleTerminal,
         NewTerminal,
+        OpenSettings,
         Quit
     ]
 );
@@ -109,7 +157,14 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
         time: event.time,
         data: event.data,
         transient: matches!(entry, api::SessionEventLikeEntry::Transient(_)),
-        surface_op: None,
+        surface_op: match entry {
+            api::SessionEventLikeEntry::Event(event) => event
+                .surface_op
+                .as_ref()
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            api::SessionEventLikeEntry::Transient(_) => None,
+        },
     }
 }
 
@@ -229,8 +284,125 @@ fn row_resident_bytes(row: &Row) -> usize {
     std::mem::size_of::<Row>() + text_bytes
 }
 
+#[derive(Clone)]
+struct HostBridge {
+    backend: Option<Arc<BackendController<ProcessBackend>>>,
+    runtime: tokio::runtime::Handle,
+}
+
+#[derive(Debug)]
+struct HostEvent {
+    method: &'static str,
+    result: Result<Value, String>,
+}
+
+impl HostBridge {
+    fn spawn_rpc(&self, method: &'static str, args: Vec<Value>, events: mpsc::Sender<HostEvent>) {
+        let Some(backend) = self.backend.clone() else {
+            let _ = events.send(HostEvent {
+                method,
+                result: Err("desktop backend is unavailable".into()),
+            });
+            return;
+        };
+        self.runtime.spawn(async move {
+            let result = host_rpc(&backend, method, args).await;
+            let _ = events.send(HostEvent { method, result });
+        });
+    }
+}
+
+async fn host_rpc(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, String> {
+    let (_, process_backend) = backend
+        .host()
+        .ok_or_else(|| "desktop backend is not ready".to_owned())?;
+    let process = process_backend
+        .process()
+        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+    let mut ready_receiver = process.ready_receiver();
+    let ready = ready_receiver
+        .wait_for(Option::is_some)
+        .await
+        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+        .clone()
+        .expect("ready receiver settled")
+        .map_err(|error| error.to_string())?;
+    let url = format!(
+        "{}/api/{method}",
+        ready.url.trim_end_matches('/'),
+        method = method
+    );
+    let body = json!({
+        "type": "client-request",
+        "rpcId": uuid::Uuid::new_v4().to_string(),
+        "method": method,
+        "payload": { "args": args },
+    });
+    let response = reqwest::Client::new()
+        .post(url)
+        .header(reqwest::header::COOKIE, ready.authentication_cookie)
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .json(&body)
+        .send()
+        .await
+        .map_err(|error| format!("transport failure for {method}: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "transport failure for {method}: HTTP {}",
+            response.status()
+        ));
+    }
+    let envelope: Value = response
+        .json()
+        .await
+        .map_err(|error| format!("invalid response for {method}: {error}"))?;
+    let result = envelope
+        .get("result")
+        .ok_or_else(|| format!("invalid response for {method}: missing result"))?;
+    if result.get("ok").and_then(Value::as_bool) == Some(true) {
+        Ok(result.get("value").cloned().unwrap_or(Value::Null))
+    } else {
+        Err(result
+            .get("error")
+            .and_then(|error| error.get("message"))
+            .and_then(Value::as_str)
+            .unwrap_or("remote settings call failed")
+            .to_owned())
+    }
+}
+
+struct FileOperationState {
+    kind: FileOperationKind,
+    target: String,
+    draft: String,
+}
+
 struct HarnessShell {
     sidebar_open: bool,
+    sidebar_state: SidebarState,
+    sidebar_panels: Vec<SidebarPanelMetadata>,
+    sidebar_dispatch: sidebar_shell::Dispatch,
+    settings_state: SettingsShellState,
+    settings_document: SettingsDocumentState,
+    settings_desktop_update: DesktopUpdateView,
+    settings_nav_scroll: ScrollHandle,
+    settings_options_scroll: ScrollHandle,
+    settings_dispatch: settings_shell::Dispatch,
+    host_bridge: HostBridge,
+    host_events: mpsc::Sender<HostEvent>,
+    settings_values: BTreeMap<String, Value>,
+    settings_loading: bool,
+    settings_writable: bool,
+    settings_error: Option<String>,
+    agent_presets: Option<Value>,
+    plugin_bundles: Option<Value>,
+    connection_indicator: Option<ConnectionIndicatorState>,
+    developer_tools: bool,
+    session_log_upload: bool,
     sidebar_width: f32,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
@@ -258,11 +430,45 @@ struct HarnessShell {
     workflow_panels: HashMap<String, Entity<WorkflowRunPanel>>,
     session_id: SessionId,
     pending_navigations: Rc<RefCell<Vec<SubagentAddress>>>,
+    files_open: bool,
+    files_navigator: Entity<FilesNavigatorView>,
+    document_preview: Entity<DocumentPreview>,
+    open_target: Entity<OpenTargetButton>,
+    open_toast: Entity<OpenInAppToast>,
+    open_toast_source: Rc<OpenInAppToastSource>,
+    workspace: Option<Arc<WorkspaceBackend>>,
+    workspace_error: Option<String>,
+    workspace_truncated: bool,
+    workspace_status: Option<String>,
+    base_entries: Vec<WorkspaceEntry>,
+    files_query: String,
+    loaded_dirs: BTreeSet<String>,
+    scan_generation: u64,
+    search_generation: u64,
+    document_generation: u64,
+    selected_file: Option<String>,
+    preview_definitions: Vec<DocumentPreviewDefinition>,
+    active_preview_id: Option<String>,
+    preview_tab: TextTabState,
+    preview_zoom: ZoomPreference,
+    operation: Option<FileOperationState>,
+    operation_focus: FocusHandle,
+    open_apps: Vec<String>,
+    open_path_cell: Rc<RefCell<Option<String>>>,
+    open_execute: Execute,
+    open_report: Report,
+    runtime_handle: tokio::runtime::Handle,
     _subscriptions: Vec<Subscription>,
 }
 
 impl HarnessShell {
-    fn new(window: &mut Window, cx: &mut Context<Self>, runtime: Entity<ChatRuntime>) -> Self {
+    fn new(
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        runtime: Entity<ChatRuntime>,
+        host_bridge: HostBridge,
+    ) -> Self {
+        let runtime_handle = host_bridge.runtime.clone();
         let appearance = cx.observe_window_appearance(window, |_, window, cx| {
             let system = Appearance::from_window(window.appearance());
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
@@ -288,6 +494,7 @@ impl HarnessShell {
         });
         let workspace_snapshot = WorkspaceBrowserSnapshot {
             empty: true,
+            group_by: SessionGroupBy::Flat,
             ..WorkspaceBrowserSnapshot::default()
         };
         let workspace_browser =
@@ -310,9 +517,7 @@ impl HarnessShell {
                     this.select_workspace_session(session, cx);
                 }
                 WorkspaceBrowserEvent::SearchChanged(query) => {
-                    this.workspace_snapshot.searching = false;
-                    this.publish_workspace_snapshot(cx);
-                    let _ = query;
+                    this.search_workspace_sessions(query, cx);
                 }
                 WorkspaceBrowserEvent::ArchivedSessionRequested(_)
                 | WorkspaceBrowserEvent::AddWorkspace
@@ -324,8 +529,119 @@ impl HarnessShell {
         let central_effects = register_central_definitions(&registry)
             .expect("central workflow definitions register once");
         let central_engine = CentralConversationEngine::new(registry);
-        Self {
-            sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
+
+        let entity = cx.entity();
+        let sidebar_entity = entity.clone();
+        let sidebar_dispatch: sidebar_shell::Dispatch = Rc::new(move |action, _window, cx| {
+            let _ = sidebar_entity.update(cx, |this, cx| this.handle_sidebar_action(action, cx));
+        });
+        let settings_entity = entity;
+        let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, _window, cx| {
+            let _ =
+                settings_entity.update(cx, |this, cx| this.handle_settings_gesture(gesture, cx));
+        });
+        let locale = cx.global::<Catalog>().locale();
+
+        let (workspace, workspace_error) = match WorkspaceBackend::current() {
+            Ok(workspace) => (Some(workspace), None),
+            Err(error) => (None, Some(error)),
+        };
+        let files_navigator =
+            cx.new(|cx| FilesNavigatorView::new(FilesController::new(Vec::new()), cx));
+        let document_preview = cx.new(|cx| DocumentPreview::new(locale, cx));
+        let open_toast_source = OpenInAppToastSource::new(false);
+        let open_toast = cx.new(|_| OpenInAppToast::new(open_toast_source.clone()));
+        let open_path_cell = Rc::new(RefCell::new(None::<String>));
+        let execute = {
+            let handle = runtime_handle.clone();
+            let open_path_cell = open_path_cell.clone();
+            Rc::new(move |operation: OpenTargetOperation| {
+                let path = open_path_cell.borrow().clone();
+                let handle = handle.clone();
+                Box::pin(async move {
+                    let Some(path) = path else {
+                        return OpenInAppOutcome::Failed(OpenInAppPathFailure::OpenError);
+                    };
+                    let (tx, rx) = tokio::sync::oneshot::channel();
+                    handle.spawn(async move {
+                        let outcome = open_target_path(&path, operation).await;
+                        let _ = tx.send(outcome);
+                    });
+                    rx.await
+                        .unwrap_or(OpenInAppOutcome::Failed(OpenInAppPathFailure::OpenError))
+                }) as futures::future::LocalBoxFuture<'static, OpenInAppOutcome>
+            })
+        };
+        let report = {
+            let source = open_toast_source.clone();
+            Rc::new(move |outcome: OpenInAppOutcome| source.report(outcome))
+        };
+        let open_target = cx.new(|_| {
+            OpenTargetButton::new(OpenTargetSpec {
+                kind: OpenTargetKind::Directory,
+                applications: Vec::new(),
+                default_id: None,
+                failed: false,
+                busy: false,
+                loading: true,
+                prominent: false,
+                shortcut_keys: None,
+                execute: execute.clone(),
+                report: report.clone(),
+                refresh: None,
+            })
+        });
+        let files_events = cx.observe(&files_navigator, |this, navigator, cx| {
+            this.navigator_changed(navigator, cx);
+        });
+        let document_events = cx.subscribe(&document_preview, |this, _, event, cx| {
+            this.document_event(event, cx);
+        });
+
+        let language = locale.code();
+        let sidebar_panels = vec![
+            SidebarPanelMetadata {
+                id: "plugins".into(),
+                order: 0,
+                label: plugin_copy(language, "panel", &[]),
+                icon_glyph: "personalization-outline",
+                trailing_badge: None,
+            },
+            SidebarPanelMetadata {
+                id: "schedule".into(),
+                order: 10,
+                label: ScheduleCopy::manager(language).template("panel").to_owned(),
+                icon_glyph: "clock-outline",
+                trailing_badge: None,
+            },
+        ];
+        let sidebar_open = f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE;
+        let mut sidebar_state = SidebarState::default();
+        sidebar_state.collapsed = !sidebar_open;
+        sidebar_state.width = layout::SIDEBAR_DEFAULT;
+        let (host_events, host_rx) = mpsc::channel();
+        let mut this = Self {
+            sidebar_open,
+            sidebar_state,
+            sidebar_panels,
+            sidebar_dispatch,
+            settings_state: SettingsShellState::default(),
+            settings_document: SettingsDocumentState::default(),
+            settings_desktop_update: DesktopUpdateView::default(),
+            settings_nav_scroll: ScrollHandle::new(),
+            settings_options_scroll: ScrollHandle::new(),
+            settings_dispatch,
+            host_bridge,
+            host_events,
+            settings_values: BTreeMap::new(),
+            settings_loading: false,
+            settings_writable: false,
+            settings_error: None,
+            agent_presets: None,
+            plugin_bundles: None,
+            connection_indicator: Some(ConnectionIndicatorState::Connecting),
+            developer_tools: false,
+            session_log_upload: false,
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
@@ -353,14 +669,291 @@ impl HarnessShell {
             workflow_panels: HashMap::new(),
             session_id: SessionId("local".to_owned()),
             pending_navigations: Rc::new(RefCell::new(Vec::new())),
+            files_open: true,
+            files_navigator,
+            document_preview,
+            open_target,
+            open_toast,
+            open_toast_source,
+            workspace,
+            workspace_error,
+            workspace_truncated: false,
+            workspace_status: None,
+            base_entries: Vec::new(),
+            files_query: String::new(),
+            loaded_dirs: BTreeSet::new(),
+            scan_generation: 0,
+            search_generation: 0,
+            document_generation: 0,
+            selected_file: None,
+            preview_definitions: builtin_document_previews(),
+            active_preview_id: None,
+            preview_tab: TextTabState::default(),
+            preview_zoom: ZoomPreference::default(),
+            operation: None,
+            operation_focus: cx.focus_handle().tab_index(5).tab_stop(true),
+            open_apps: Vec::new(),
+            open_path_cell,
+            open_execute: execute.clone(),
+            open_report: report.clone(),
+            runtime_handle,
             _subscriptions: vec![
                 appearance,
                 composer_events,
                 workspace_events,
                 runtime_subscription,
                 terminal_shutdown,
+                files_events,
+                document_events,
             ],
+        };
+        this.refresh_workspace(cx);
+        this.load_open_apps(cx);
+        this.start_workspace_polling(cx);
+        this.start_host_listener(host_rx, cx);
+        this.request_settings_describe();
+        this
+    }
+
+    fn start_host_listener(&mut self, rx: mpsc::Receiver<HostEvent>, cx: &mut Context<Self>) {
+        cx.spawn(async move |entity, cx| {
+            loop {
+                let mut events = Vec::new();
+                while let Ok(event) = rx.try_recv() {
+                    events.push(event);
+                }
+                if !events.is_empty() {
+                    let _ = entity.update(cx, |this, cx| {
+                        for event in events {
+                            this.apply_host_event(event, cx);
+                        }
+                        cx.notify();
+                    });
+                }
+                Timer::after(Duration::from_millis(50)).await;
+            }
+        })
+        .detach();
+    }
+
+    fn request_settings_describe(&mut self) {
+        if self.settings_loading {
+            return;
         }
+        self.settings_loading = true;
+        self.host_bridge
+            .spawn_rpc("settings/describe", Vec::new(), self.host_events.clone());
+    }
+
+    fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
+        match event.method {
+            "settings/describe" => {
+                self.settings_loading = false;
+                match event.result {
+                    Ok(value) => {
+                        self.connection_indicator = None;
+                        self.apply_settings_describe(&value, cx);
+                    }
+                    Err(error) => {
+                        self.connection_indicator = Some(ConnectionIndicatorState::Disconnected);
+                        self.settings_error = Some(error.clone());
+                        self.settings_document.apply_describe(None, Some(error));
+                    }
+                }
+            }
+            "settings/mutate" => match event.result {
+                Ok(value) => {
+                    self.settings_error = None;
+                    if let Some(ns) = value.get("ns").and_then(Value::as_str) {
+                        self.settings_values.insert(ns.to_owned(), value);
+                    }
+                }
+                Err(error) => {
+                    self.settings_error = Some(error);
+                    self.request_settings_describe();
+                }
+            },
+            "settings/openSettingsDocument" => {
+                self.settings_document
+                    .finish_open(event.result.err().map(Into::into));
+            }
+            "agentPresets/list" => {
+                if let Ok(value) = event.result {
+                    self.agent_presets = Some(value);
+                }
+            }
+            "pluginManager/listBundles" => {
+                if let Ok(value) = event.result {
+                    self.plugin_bundles = Some(value);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn apply_settings_describe(&mut self, value: &Value, cx: &mut Context<Self>) {
+        self.settings_error = None;
+        self.settings_writable = value
+            .get("writable")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        self.settings_document
+            .apply_describe(value.get("hasDocument").and_then(Value::as_bool), None);
+        if let Some(namespaces) = value.get("namespaces").and_then(Value::as_array) {
+            for namespace in namespaces {
+                if let Some(ns) = namespace.get("ns").and_then(Value::as_str) {
+                    self.settings_values
+                        .insert(ns.to_owned(), namespace.clone());
+                }
+            }
+        }
+        if let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) {
+            if let Some(locale) = Locale::ALL
+                .iter()
+                .copied()
+                .find(|locale| locale.code() == preference)
+            {
+                cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(locale));
+            }
+        }
+        if let Some(preference) = self
+            .setting("ui-theme", "preference")
+            .and_then(Value::as_str)
+        {
+            let preference = match preference {
+                "light" => Some(dsh_ui_prelude::ThemePreference::Light),
+                "dark" => Some(dsh_ui_prelude::ThemePreference::Dark),
+                "system" => Some(dsh_ui_prelude::ThemePreference::System),
+                _ => None,
+            };
+            if let Some(preference) = preference {
+                cx.update_global::<Theme, _>(|theme, _| theme.set_preference(preference));
+            }
+        }
+        if let Some(enabled) = self
+            .setting("ui-settings", "enabled")
+            .and_then(Value::as_bool)
+        {
+            self.developer_tools = enabled;
+        }
+        if let Some(enabled) = self
+            .setting("session-log-deepseek", "enabled")
+            .and_then(Value::as_bool)
+        {
+            self.session_log_upload = enabled;
+        }
+    }
+
+    fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
+        self.settings_values.get(ns)?.get("value")?.get(key)
+    }
+
+    fn persist_setting(&mut self, ns: &'static str, key: &'static str, value: Value) {
+        let revision = self
+            .settings_values
+            .get(ns)
+            .and_then(|namespace| namespace.get("revision"))
+            .and_then(Value::as_u64);
+        let ops = json!([{ "op": "set", "path": [key], "value": value }]);
+        let mut args = vec![json!(ns), ops];
+        if let Some(revision) = revision {
+            args.push(json!(revision));
+        }
+        self.host_bridge
+            .spawn_rpc("settings/mutate", args, self.host_events.clone());
+    }
+
+    fn request_section_data(&mut self, section: &str) {
+        match section {
+            "agent-presets" if self.agent_presets.is_none() => self.host_bridge.spawn_rpc(
+                "agentPresets/list",
+                Vec::new(),
+                self.host_events.clone(),
+            ),
+            "plugins" if self.plugin_bundles.is_none() => self.host_bridge.spawn_rpc(
+                "pluginManager/listBundles",
+                Vec::new(),
+                self.host_events.clone(),
+            ),
+            _ => {}
+        }
+    }
+
+    fn handle_sidebar_action(&mut self, action: SidebarAction, cx: &mut Context<Self>) {
+        match action {
+            SidebarAction::ToggleSidebar => {
+                self.sidebar_open = !self.sidebar_open;
+                self.sidebar_state.toggle_collapsed();
+            }
+            SidebarAction::StartSession(_) => self.reset_session(cx),
+            SidebarAction::SelectPanel(id) => {
+                self.sidebar_state.select_panel(id.clone());
+            }
+            SidebarAction::SetPinned { id, pinned } => {
+                self.sidebar_state.pins.set_pinned(&id, pinned);
+            }
+            SidebarAction::ToggleMoreMenu => {
+                self.sidebar_state.more_open = !self.sidebar_state.more_open;
+            }
+            SidebarAction::DismissMoreMenu => {
+                self.sidebar_state.more_open = false;
+            }
+            SidebarAction::CopyBuildVersion(_) => {}
+        }
+        cx.notify();
+    }
+
+    fn handle_settings_gesture(
+        &mut self,
+        gesture: settings_shell::Gesture,
+        cx: &mut Context<Self>,
+    ) {
+        use settings_shell::Gesture as G;
+        match gesture {
+            G::Open => {
+                self.settings_state.open();
+                self.request_settings_describe();
+            }
+            G::Close => self.settings_state.close(),
+            G::SelectSection(id) => {
+                self.settings_state.select(id.clone());
+                self.request_section_data(&id);
+            }
+            G::OpenSection(id) => {
+                self.settings_state.open();
+                self.request_section_data(&id);
+                self.settings_state.select(id);
+            }
+            G::ToggleDeveloperTools(enabled) => {
+                self.developer_tools = enabled;
+                self.persist_setting("ui-settings", "enabled", json!(enabled));
+            }
+            G::OpenSettingsDocument => {
+                if self.settings_document.begin_open() {
+                    self.host_bridge.spawn_rpc(
+                        "settings/openSettingsDocument",
+                        Vec::new(),
+                        self.host_events.clone(),
+                    );
+                }
+            }
+            G::SelectDesktopChannel(_)
+            | G::DismissChannelNotice(_)
+            | G::OpenDesktopUpdate
+            | G::DismissReleasePrompt
+            | G::ReloadPage => {}
+            G::Reconnect => {
+                self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
+                self.request_settings_describe();
+            }
+        }
+        cx.notify();
+    }
+
+    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
+        self.settings_state.open();
+        self.request_settings_describe();
+        cx.notify();
     }
 
     /// Fold durable session events into the central Conversation engine and
@@ -437,16 +1030,707 @@ impl HarnessShell {
         std::mem::take(&mut *self.pending_navigations.borrow_mut())
     }
 
+    fn toggle_files(&mut self, _: &ToggleFiles, _: &mut Window, cx: &mut Context<Self>) {
+        self.files_open = !self.files_open;
+        cx.notify();
+    }
+
+    fn navigator_changed(&mut self, navigator: Entity<FilesNavigatorView>, cx: &mut Context<Self>) {
+        let (selected, query, expanded) = {
+            let view = navigator.read(cx);
+            (
+                view.controller.state().selected.clone(),
+                view.controller.state().query.clone(),
+                view.controller.state().expanded.clone(),
+            )
+        };
+        if expanded != self.loaded_dirs {
+            self.loaded_dirs = expanded;
+            self.refresh_workspace(cx);
+        }
+        if query != self.files_query {
+            self.files_query = query.clone();
+            if query.trim().is_empty() {
+                self.search_generation += 1;
+                let entries = self.base_entries.clone();
+                self.apply_file_entries(entries, false, cx);
+            } else {
+                self.spawn_workspace_search(query, cx);
+            }
+        }
+        if selected != self.selected_file {
+            if let Some(path) = selected {
+                self.select_workspace_file(path, cx);
+            }
+        }
+    }
+
+    fn apply_file_entries(
+        &mut self,
+        entries: Vec<WorkspaceEntry>,
+        truncated: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.workspace_truncated = truncated;
+        let searching = !self.files_query.trim().is_empty();
+        self.files_navigator.update(cx, move |view, cx| {
+            let expand: Vec<String> = if searching {
+                entries
+                    .iter()
+                    .filter(|entry| entry.kind == FileEntryKind::Directory)
+                    .map(|entry| entry.path.clone())
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            view.controller.replace_entries(entries);
+            for path in expand {
+                view.controller.expand(&path);
+            }
+            cx.notify();
+        });
+    }
+
+    fn refresh_workspace(&mut self, cx: &mut Context<Self>) {
+        let Some(backend) = self.workspace.clone() else {
+            return;
+        };
+        self.scan_generation += 1;
+        let generation = self.scan_generation;
+        let expanded: Vec<String> = self.loaded_dirs.iter().cloned().collect();
+        cx.spawn(async move |this, cx| {
+            let scan = cx
+                .background_executor()
+                .spawn(async move { backend.scan_visible(&expanded) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if generation != this.scan_generation {
+                    return;
+                }
+                match scan {
+                    Ok(scan) => {
+                        this.workspace_error = None;
+                        this.base_entries = scan.entries.clone();
+                        if this.files_query.trim().is_empty() {
+                            this.apply_file_entries(scan.entries, scan.truncated, cx);
+                        } else {
+                            let query = this.files_query.clone();
+                            this.spawn_workspace_search(query, cx);
+                        }
+                    }
+                    Err(error) => this.workspace_error = Some(error),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn poll_selected_document(&mut self, cx: &mut Context<Self>) {
+        let (Some(path), Some(backend)) = (self.selected_file.clone(), self.workspace.clone())
+        else {
+            return;
+        };
+        let known = self.preview_tab.version.clone();
+        cx.spawn(async move |this, cx| {
+            let version = cx
+                .background_executor()
+                .spawn(async move { backend.version(&path) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if !this.preview_tab.auto_refresh {
+                    return;
+                }
+                match version {
+                    Ok(Some(version)) if Some(&version) != known.as_ref() => {
+                        this.load_selected_document(cx);
+                    }
+                    Ok(None) if this.preview_tab.failure.is_none() => {
+                        this.preview_tab.failure = Some(RemoteFailure::new(
+                            "workspace-file/absent",
+                            "file is absent",
+                        ));
+                        this.preview_tab.loading = false;
+                        this.update_document_snapshot(cx);
+                    }
+                    _ => {}
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Poll the real filesystem backend at desktop UI cadence. This preserves
+    /// live-refresh behavior on platforms where the local capability does not
+    /// expose an invalidation stream through the migrated units yet.
+    fn start_workspace_polling(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(2)).await;
+                let alive = this
+                    .update(cx, |this, cx| {
+                        if this.files_open {
+                            this.refresh_workspace(cx);
+                        }
+                        if this.preview_tab.auto_refresh {
+                            this.poll_selected_document(cx);
+                        }
+                    })
+                    .is_ok();
+                if !alive {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn spawn_workspace_search(&mut self, query: String, cx: &mut Context<Self>) {
+        let Some(backend) = self.workspace.clone() else {
+            return;
+        };
+        self.search_generation += 1;
+        let generation = self.search_generation;
+        cx.spawn(async move |this, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(150))
+                .await;
+            let search_backend = backend.clone();
+            let search_query = query.clone();
+            let scan = cx
+                .background_executor()
+                .spawn(async move { search_backend.search_entries(&search_query) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if generation == this.search_generation && this.files_query == query {
+                    match scan {
+                        Ok(scan) => {
+                            this.workspace_error = None;
+                            this.apply_file_entries(scan.entries, scan.truncated, cx);
+                        }
+                        Err(error) => this.workspace_error = Some(error),
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn load_document_data(
+        backend: &WorkspaceBackend,
+        path: &str,
+        implementation: &DocumentPreviewDefinition,
+    ) -> Result<TextTabState, RemoteFailure> {
+        let mut tab = TextTabState {
+            mode: Some(implementation.loading),
+            content_renderer_id: Some(implementation.id.clone()),
+            loading: true,
+            ..TextTabState::default()
+        };
+        let result =
+            match implementation.loading {
+                DocumentLoadMode::TextPages => {
+                    backend
+                        .read_text_page(path)
+                        .map(|(text, lines, eof, version)| {
+                            tab.version = Some(version);
+                            tab.eof = eof;
+                            tab.pages.insert(1, TextPage { text, lines });
+                        })
+                }
+                DocumentLoadMode::BytesComplete => backend
+                    .read_bytes(path, BINARY_PREVIEW_BYTES)
+                    .map(|(data, version)| {
+                        let absolute_path = backend
+                            .absolute_child(path)
+                            .map(|path| path.display().to_string())
+                            .unwrap_or_else(|_| path.to_string());
+                        tab.version = Some(version.clone());
+                        tab.complete = Some(DocumentFileBytes {
+                            absolute_path,
+                            version,
+                            data,
+                        });
+                        tab.eof = true;
+                    }),
+                DocumentLoadMode::Renderer => Ok(()),
+            };
+        tab.loading = false;
+        if let Err(message) = result {
+            tab.failure = Some(RemoteFailure::new("workspace-file/read-failed", message));
+        }
+        Ok(tab)
+    }
+
+    fn implementation_for(&self, path: &str) -> DocumentPreviewDefinition {
+        let candidates = matching_document_previews(&self.preview_definitions, path);
+        if let Some(active) = self.active_preview_id.as_deref() {
+            if let Some(found) = candidates.iter().find(|candidate| candidate.id == active) {
+                return found.clone();
+            }
+        }
+        if let Some(first) = candidates.first() {
+            return first.clone();
+        }
+        self.preview_definitions
+            .iter()
+            .find(|definition| definition.id.ends_with("/text"))
+            .or_else(|| self.preview_definitions.last())
+            .expect("builtin document previews include text")
+            .clone()
+    }
+
+    fn update_document_snapshot(&mut self, cx: &mut Context<Self>) {
+        let snapshot = if let Some(path) = self.selected_file.clone() {
+            let mut implementations = matching_document_previews(&self.preview_definitions, &path);
+            if implementations.is_empty() {
+                implementations.push(self.implementation_for(&path));
+            }
+            let active = self
+                .active_preview_id
+                .as_deref()
+                .and_then(|active| {
+                    implementations
+                        .iter()
+                        .find(|implementation| implementation.id == active)
+                        .cloned()
+                })
+                .or_else(|| implementations.first().cloned());
+            let content = document_content(&self.preview_tab);
+            let data = active.as_ref().map_or_else(
+                || dsh_client_ui_sidebar_documentpreview::units::u164a::DocumentData::None,
+                |implementation| {
+                    derive_document_data(
+                        implementation,
+                        &path,
+                        content.as_ref(),
+                        ExcelLimits::default(),
+                        None,
+                    )
+                },
+            );
+            DocumentPreviewSnapshot {
+                tab_id: format!("file:{path}"),
+                title: path.rsplit('/').next().unwrap_or(path.as_str()).into(),
+                path: path.clone(),
+                implementations,
+                active_implementation: active,
+                tab: Some(self.preview_tab.clone()),
+                zoom: self.preview_zoom,
+                data,
+                active_failure: self.preview_tab.failure.clone(),
+                selected_sheet: 0,
+            }
+        } else {
+            DocumentPreviewSnapshot::default()
+        };
+        self.document_preview.update(cx, |view, cx| {
+            view.update_snapshot(snapshot, cx);
+        });
+    }
+
+    fn load_selected_document(&mut self, cx: &mut Context<Self>) {
+        let Some(path) = self.selected_file.clone() else {
+            self.update_document_snapshot(cx);
+            return;
+        };
+        let Some(backend) = self.workspace.clone() else {
+            return;
+        };
+        let implementation = self.implementation_for(&path);
+        self.active_preview_id = Some(implementation.id.clone());
+        self.preview_tab = TextTabState {
+            mode: Some(implementation.loading),
+            content_renderer_id: Some(implementation.id.clone()),
+            loading: true,
+            ..TextTabState::default()
+        };
+        self.update_document_snapshot(cx);
+        self.document_generation += 1;
+        let generation = self.document_generation;
+        cx.spawn(async move |this, cx| {
+            let load_path = path.clone();
+            let load_implementation = implementation.clone();
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    Self::load_document_data(&backend, &load_path, &load_implementation)
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if generation != this.document_generation {
+                    return;
+                }
+                match result {
+                    Ok(tab) => this.preview_tab = tab,
+                    Err(failure) => {
+                        this.preview_tab.loading = false;
+                        this.preview_tab.failure = Some(failure);
+                    }
+                }
+                this.update_document_snapshot(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn select_workspace_file(&mut self, path: String, cx: &mut Context<Self>) {
+        if self.selected_file.as_deref() == Some(path.as_str()) {
+            return;
+        }
+        self.selected_file = Some(path.clone());
+        self.preview_zoom = ZoomPreference::default();
+        if let Some(workspace) = &self.workspace {
+            if let Ok(absolute) = workspace.absolute_child(&path) {
+                *self.open_path_cell.borrow_mut() = Some(absolute.display().to_string());
+            }
+        }
+        let selection = path.clone();
+        self.files_navigator.update(cx, |view, _cx| {
+            view.controller.select(&selection);
+        });
+        self.update_open_target(cx);
+        self.load_selected_document(cx);
+        cx.notify();
+    }
+
+    fn open_applications(&self, locale: Locale) -> Vec<OpenTargetApplication> {
+        self.open_apps
+            .iter()
+            .filter_map(|id| {
+                let key = app_label_key(id)?;
+                Some(OpenTargetApplication {
+                    id: id.clone(),
+                    name: open_in_app_message(locale, key),
+                    icon: None,
+                })
+            })
+            .collect()
+    }
+
+    fn update_open_target(&mut self, cx: &mut Context<Self>) {
+        let locale = cx
+            .try_global::<Catalog>()
+            .map_or(Locale::En, |catalog| catalog.locale());
+        let applications = self.open_applications(locale);
+        let default_id = applications.first().map(|app| app.id.clone());
+        let spec = OpenTargetSpec {
+            kind: if self.selected_file.is_some() {
+                OpenTargetKind::File
+            } else {
+                OpenTargetKind::Directory
+            },
+            applications,
+            default_id,
+            failed: false,
+            busy: false,
+            loading: false,
+            prominent: false,
+            shortcut_keys: None,
+            execute: self.open_execute.clone(),
+            report: self.open_report.clone(),
+            refresh: None,
+        };
+        self.open_target.update(cx, |view, cx| {
+            view.update_spec(spec, cx);
+        });
+    }
+
+    fn load_open_apps(&mut self, cx: &mut Context<Self>) {
+        let handle = self.runtime_handle.clone();
+        cx.spawn(async move |this, cx| {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            handle.spawn(async move {
+                let _ = tx.send(available_open_apps().await);
+            });
+            let apps = rx.await.unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                this.open_apps = apps;
+                if this.open_path_cell.borrow().is_none() {
+                    if let Some(workspace) = &this.workspace {
+                        *this.open_path_cell.borrow_mut() =
+                            Some(workspace.root().display().to_string());
+                    }
+                }
+                this.update_open_target(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn spawn_open_selected(&mut self, operation: OpenTargetOperation, cx: &mut Context<Self>) {
+        let Some(path) = self.open_path_cell.borrow().clone() else {
+            return;
+        };
+        let handle = self.runtime_handle.clone();
+        let source = self.open_toast_source.clone();
+        cx.spawn(async move |this, cx| {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            handle.spawn(async move {
+                let outcome = open_target_path(&path, operation).await;
+                let _ = tx.send(outcome);
+            });
+            let outcome = rx
+                .await
+                .unwrap_or(OpenInAppOutcome::Failed(OpenInAppPathFailure::OpenError));
+            source.report(outcome);
+            let _ = this.update(cx, |_, cx| cx.notify());
+        })
+        .detach();
+    }
+
+    fn document_event(&mut self, event: &DocumentPreviewEvent, cx: &mut Context<Self>) {
+        match event {
+            DocumentPreviewEvent::Reload => self.load_selected_document(cx),
+            DocumentPreviewEvent::ToggleWrap => {
+                self.preview_tab.wrap = !self.preview_tab.wrap;
+                self.update_document_snapshot(cx);
+            }
+            DocumentPreviewEvent::ToggleAutoRefresh => {
+                self.preview_tab.auto_refresh = !self.preview_tab.auto_refresh;
+                self.update_document_snapshot(cx);
+            }
+            DocumentPreviewEvent::FitWidth => {
+                self.preview_zoom = ZoomPreference::FitWidth;
+                self.update_document_snapshot(cx);
+            }
+            DocumentPreviewEvent::ZoomFixed(scale) => {
+                self.preview_zoom = ZoomPreference::Fixed { scale: *scale };
+                self.update_document_snapshot(cx);
+            }
+            DocumentPreviewEvent::SelectRenderer(id) => {
+                self.active_preview_id = Some(id.clone());
+                self.load_selected_document(cx);
+            }
+            DocumentPreviewEvent::OpenExternally => {
+                self.spawn_open_selected(OpenTargetOperation::Default, cx);
+            }
+            DocumentPreviewEvent::Copy => {
+                let text = match document_content(&self.preview_tab) {
+                    Some(dsh_client_ui_sidebar_documentpreview::units::u164a::DocumentContent::Text { text, .. }) => text,
+                    _ => self.selected_file.clone().unwrap_or_default(),
+                };
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+            }
+            DocumentPreviewEvent::ZoomIn | DocumentPreviewEvent::ZoomOut => {}
+            DocumentPreviewEvent::SelectSheet(index) => {
+                self.document_preview.update(cx, |view, cx| {
+                    let mut snapshot = view.snapshot().clone();
+                    snapshot.selected_sheet = *index;
+                    view.update_snapshot(snapshot, cx);
+                });
+            }
+        }
+        cx.notify();
+    }
+
+    fn begin_file_operation(
+        &mut self,
+        kind: FileOperationKind,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let selected = self.selected_file.clone();
+        let (target, draft) = match kind {
+            FileOperationKind::NewFile | FileOperationKind::NewFolder => {
+                let base = selected
+                    .as_deref()
+                    .and_then(|path| path.rsplit_once('/').map(|(parent, _)| parent.to_string()))
+                    .unwrap_or_default();
+                (base, String::new())
+            }
+            FileOperationKind::Rename | FileOperationKind::Delete => {
+                let Some(path) = selected else {
+                    self.workspace_status = Some("Select a file first".into());
+                    cx.notify();
+                    return;
+                };
+                let name = path.rsplit('/').next().unwrap_or(&path).to_string();
+                (path, name)
+            }
+        };
+        self.operation = Some(FileOperationState {
+            kind,
+            target,
+            draft,
+        });
+        window.focus(&self.operation_focus);
+        cx.notify();
+    }
+
+    fn commit_file_operation(&mut self, cx: &mut Context<Self>) {
+        let Some(operation) = self.operation.take() else {
+            return;
+        };
+        let Some(backend) = self.workspace.clone() else {
+            return;
+        };
+        let draft = operation.draft.trim().to_string();
+        let path = match operation.kind {
+            FileOperationKind::NewFile | FileOperationKind::NewFolder => {
+                if draft.is_empty() {
+                    self.workspace_error = Some("Enter a file name".into());
+                    cx.notify();
+                    return;
+                }
+                if operation.target.is_empty() {
+                    draft.clone()
+                } else {
+                    format!("{}/{draft}", operation.target)
+                }
+            }
+            FileOperationKind::Rename | FileOperationKind::Delete => operation.target.clone(),
+        };
+        match backend.perform_operation(operation.kind, &path, &draft) {
+            Ok(message) => {
+                self.workspace_status = Some(message);
+                self.workspace_error = None;
+                if operation.kind == FileOperationKind::Delete
+                    && self.selected_file.as_deref() == Some(path.as_str())
+                {
+                    self.selected_file = None;
+                    *self.open_path_cell.borrow_mut() = self
+                        .workspace
+                        .as_ref()
+                        .map(|workspace| workspace.root().display().to_string());
+                    self.update_document_snapshot(cx);
+                }
+                self.refresh_workspace(cx);
+            }
+            Err(error) => {
+                self.workspace_error = Some(error);
+            }
+        }
+        cx.notify();
+    }
+
+    fn file_operation_key(
+        &mut self,
+        event: &KeyDownEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.operation.is_none() {
+            return;
+        }
+        let key = event.keystroke.key.as_str();
+        match key {
+            "escape" => self.operation = None,
+            "enter" => return self.commit_file_operation(cx),
+            "backspace" => {
+                if let Some(operation) = &mut self.operation {
+                    operation.draft.pop();
+                }
+            }
+            "tab" => return,
+            _ => {
+                if let Some(operation) = &mut self.operation {
+                    if let Some(ch) = &event.keystroke.key_char {
+                        operation.draft.push_str(ch);
+                    }
+                }
+            }
+        }
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn import_external_paths(&mut self, paths: &[std::path::PathBuf], cx: &mut Context<Self>) {
+        let Some(backend) = self.workspace.clone() else {
+            return;
+        };
+        let destination = self
+            .selected_file
+            .as_deref()
+            .and_then(|path| path.rsplit_once('/').map(|(parent, _)| parent.to_string()))
+            .unwrap_or_default();
+        let paths = paths.to_vec();
+        self.workspace_status = Some("Importing dropped files…".into());
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let imported = cx
+                .background_executor()
+                .spawn(async move { backend.import_paths(&paths, &destination) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                match imported {
+                    Ok(paths) => {
+                        this.workspace_status = Some(format!("Imported {} item(s)", paths.len()));
+                        this.workspace_error = None;
+                        let mentions: Vec<String> = paths
+                            .iter()
+                            .filter_map(|path| format_mention(path, ReferenceKind::File, true))
+                            .collect();
+                        if !mentions.is_empty() {
+                            this.composer.update(cx, |input, cx| {
+                                let mut draft = input.draft().text().to_owned();
+                                for mention in mentions {
+                                    if !draft.is_empty() && !draft.ends_with([' ', '\n']) {
+                                        draft.push(' ');
+                                    }
+                                    draft.push_str(&mention);
+                                }
+                                input.set_draft(Draft::new(draft.as_str()), cx);
+                            });
+                        }
+                        this.refresh_workspace(cx);
+                    }
+                    Err(error) => this.workspace_error = Some(error),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn open_reference(&mut self, path: &str, cx: &mut Context<Self>) {
+        let Some(workspace) = self.workspace.clone() else {
+            return;
+        };
+        let Some(relative) = workspace.workspace_relative(path) else {
+            self.workspace_error = Some(format!("{path} is outside the workspace"));
+            cx.notify();
+            return;
+        };
+        self.files_open = true;
+        self.select_workspace_file(relative, cx);
+    }
+
+    fn file_mentions(text: &str) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        let mut at = 0;
+        while let Some(mention) = next_mention(text, at, ReferenceKind::File) {
+            out.push((mention.path.to_string(), mention.label.to_string()));
+            at = mention.span.end;
+        }
+        out
+    }
+
     fn toggle_sidebar(&mut self, _: &ToggleSidebar, _: &mut Window, cx: &mut Context<Self>) {
         self.sidebar_open = !self.sidebar_open;
+        self.sidebar_state.collapsed = !self.sidebar_open;
         cx.notify();
     }
 
     fn close_drawer(&mut self, _: &CloseDrawer, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_state.open {
+            self.settings_state.close();
+            cx.notify();
+            return;
+        }
+        if self.sidebar_state.more_open {
+            self.sidebar_state.more_open = false;
+            cx.notify();
+            return;
+        }
         if SidebarPresentation::for_viewport(f32::from(window.viewport_size().width))
             == SidebarPresentation::Drawer
         {
             self.sidebar_open = false;
+            self.sidebar_state.collapsed = true;
             cx.notify();
         }
     }
@@ -456,6 +1740,101 @@ impl HarnessShell {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
         });
+        let sessions = self.runtime.read(cx).sessions.clone();
+        let Some(sessions) = sessions else {
+            return;
+        };
+        let runtime_entity = self.runtime.clone();
+        cx.spawn(async move |_, cx| {
+            let cwd = std::env::current_dir()
+                .ok()
+                .map(|path| path.display().to_string());
+            let result = sessions
+                .create(api::SessionCreateRequest {
+                    workspace_id: None,
+                    cwd,
+                    session_id: None,
+                    agent_preset: None,
+                })
+                .await;
+            match result {
+                Ok(session_id) => {
+                    let runtime_entity = runtime_entity.clone();
+                    let sessions = sessions.clone();
+                    let _ = cx.update(|cx| {
+                        install_session_runtime(runtime_entity, sessions, session_id, cx)
+                    });
+                }
+                Err(error) => {
+                    let _ = runtime_entity.update(cx, |runtime, cx| {
+                        runtime.error = Some(error.to_string());
+                        cx.notify();
+                    });
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn sync_workspace_sessions(&mut self, cx: &mut Context<Self>) {
+        let Some(sessions) = self.runtime.read(cx).sessions.clone() else {
+            return;
+        };
+        let list = sessions.list_snapshot();
+        let mut flat = Vec::new();
+        for id in &list.ids {
+            let Some(summary) = list.by_id.get(id) else {
+                continue;
+            };
+            flat.push(SessionNode {
+                id: summary.id.as_str().to_owned(),
+                title: summary.display_title.clone(),
+                blank: summary.blank,
+                running: summary.running,
+                updated_at: summary.updated_at.max(0) as u64,
+                cwd: summary.cwd.clone(),
+                ..SessionNode::default()
+            });
+        }
+        let empty = flat.is_empty();
+        if self.workspace_snapshot.flat != flat || self.workspace_snapshot.empty != empty {
+            self.workspace_snapshot.flat = flat;
+            self.workspace_snapshot.groups.clear();
+            self.workspace_snapshot.empty = empty;
+            self.publish_workspace_snapshot(cx);
+        }
+    }
+
+    fn search_workspace_sessions(&mut self, query: &str, cx: &mut Context<Self>) {
+        let query = query.trim().to_lowercase();
+        self.workspace_snapshot.searching = false;
+        self.workspace_snapshot.search.has_more = false;
+        if query.is_empty() {
+            self.workspace_snapshot.search.items.clear();
+        } else {
+            self.workspace_snapshot.search.items = self
+                .workspace_snapshot
+                .flat
+                .iter()
+                .filter(|session| {
+                    session.title.to_lowercase().contains(&query)
+                        || session.id.to_lowercase().contains(&query)
+                        || session
+                            .cwd
+                            .as_ref()
+                            .is_some_and(|cwd| cwd.to_lowercase().contains(&query))
+                })
+                .map(|session| SearchResultNode {
+                    id: session.id.clone(),
+                    title: session.title.clone(),
+                    workspace: session.cwd.clone().unwrap_or_default(),
+                    running: session.running,
+                    archived: session.archived,
+                    ..SearchResultNode::default()
+                })
+                .collect();
+        }
+        self.publish_workspace_snapshot(cx);
     }
 
     fn publish_workspace_snapshot(&mut self, cx: &mut Context<Self>) {
@@ -475,6 +1854,16 @@ impl HarnessShell {
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
         self.workspace_snapshot.selected_session = Some(session.to_owned());
         self.publish_workspace_snapshot(cx);
+        let Some(sessions) = self.runtime.read(cx).sessions.clone() else {
+            return;
+        };
+        let runtime_entity = self.runtime.clone();
+        let session_id = api::SessionId::new(session);
+        cx.spawn(async move |_, cx| {
+            let _ =
+                cx.update(|cx| install_session_runtime(runtime_entity, sessions, session_id, cx));
+        })
+        .detach();
     }
 
     fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
@@ -848,6 +2237,197 @@ impl HarnessShell {
             )
     }
 
+    fn panel_navigation(&self, wide: bool, cx: &App) -> Div {
+        let p = cx.theme().palette;
+        let mut list = div().flex().flex_col().gap(px(2.0)).mb(px(6.0));
+        if !wide {
+            list = list.items_center();
+        }
+        for panel in self
+            .sidebar_state
+            .visible_pinned_panels(&self.sidebar_panels)
+        {
+            let active = self.sidebar_state.active_panel_id.as_deref() == Some(panel.id.as_str());
+            let dispatch = self.sidebar_dispatch.clone();
+            let id = panel.id.clone();
+            let glyph = panel.icon_glyph;
+            let label = panel.label.clone();
+            let row = div()
+                .id(SharedString::from(format!("sidebar-panel-{}", panel.id)))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(radius::MD))
+                .cursor_pointer()
+                .when(active, |d| d.bg(p.alias_interactive_bg_hover))
+                .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    dispatch(SidebarAction::SelectPanel(id.clone()), window, cx);
+                })
+                .child(
+                    icon(glyph)
+                        .size(if wide { 16.0 } else { 18.0 })
+                        .color(if active {
+                            p.alias_label_primary
+                        } else {
+                            p.alias_label_secondary
+                        }),
+                );
+            if wide {
+                list = list.child(
+                    row.h(px(34.0))
+                        .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
+                        .justify_start()
+                        .gap(px(sb::LABEL_GAP))
+                        .child(truncated(label).text_size(px(sb::FONT_SIZE)).text_color(
+                            if active {
+                                p.alias_label_primary
+                            } else {
+                                p.alias_label_secondary
+                            },
+                        )),
+                );
+            } else {
+                list = list.child(row.size(px(sb::RAIL_BUTTON)));
+            }
+        }
+        if self.sidebar_state.has_entry_actions {
+            let dispatch = self.sidebar_dispatch.clone();
+            let more = div()
+                .id(if wide {
+                    "sidebar-more"
+                } else {
+                    "sidebar-rail-more"
+                })
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(radius::MD))
+                .cursor_pointer()
+                .when(self.sidebar_state.more_open, |d| {
+                    d.bg(p.alias_interactive_bg_hover)
+                })
+                .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    dispatch(SidebarAction::ToggleMoreMenu, window, cx);
+                })
+                .child(
+                    icon("apps-add-outline")
+                        .size(if wide { 16.0 } else { 18.0 })
+                        .color(p.alias_label_secondary),
+                );
+            list = list.child(if wide {
+                more.h(px(34.0))
+                    .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
+                    .justify_start()
+                    .gap(px(sb::LABEL_GAP))
+                    .child(
+                        truncated(sidebar_shell::t(cx.global::<Catalog>().locale(), "more"))
+                            .text_size(px(sb::FONT_SIZE))
+                            .text_color(p.alias_label_secondary),
+                    )
+            } else {
+                more.size(px(sb::RAIL_BUTTON))
+            });
+            if self.sidebar_state.more_open {
+                let mut menu = div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.0))
+                    .p(px(4.0))
+                    .mt(px(2.0))
+                    .rounded(px(radius::MD))
+                    .bg(p.alias_bg_layer_2)
+                    .border(px(0.5))
+                    .border_color(p.alias_border_l2);
+                for panel in &self.sidebar_panels {
+                    let pinned = self.sidebar_state.pins.is_pinned(&panel.id);
+                    let open_dispatch = self.sidebar_dispatch.clone();
+                    let pin_dispatch = self.sidebar_dispatch.clone();
+                    let open_id = panel.id.clone();
+                    let pin_id = panel.id.clone();
+                    let mut item = div()
+                        .id(SharedString::from(format!(
+                            "sidebar-more-item-{}",
+                            panel.id
+                        )))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.0))
+                        .h(px(32.0))
+                        .px(px(8.0))
+                        .rounded(px(radius::SM))
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                            open_dispatch(SidebarAction::SelectPanel(open_id.clone()), window, cx);
+                        })
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(8.0))
+                                .min_w_0()
+                                .child(
+                                    icon(panel.icon_glyph)
+                                        .size(15.0)
+                                        .color(p.alias_label_secondary),
+                                )
+                                .child(truncated(panel.label.clone()).text_size(px(13.0))),
+                        );
+                    if panel.id != sidebar_shell::FIXED_PANEL_ID {
+                        item = item.child(
+                            div()
+                                .id(SharedString::from(format!("sidebar-more-pin-{}", panel.id)))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .size(px(22.0))
+                                .rounded(px(radius::XS))
+                                .hover(move |s| s.bg(p.alias_interactive_bg_active))
+                                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                                    cx.stop_propagation();
+                                    pin_dispatch(
+                                        SidebarAction::SetPinned {
+                                            id: pin_id.clone(),
+                                            pinned: !pinned,
+                                        },
+                                        window,
+                                        cx,
+                                    );
+                                })
+                                .child(
+                                    icon(if pinned { "pin-fill" } else { "pin-outline" })
+                                        .size(12.0)
+                                        .color(if pinned {
+                                            p.alias_brand_primary
+                                        } else {
+                                            p.alias_label_tertiary
+                                        }),
+                                ),
+                        );
+                    }
+                    menu = menu.child(item);
+                }
+                list = list.child(menu);
+            }
+        }
+        list
+    }
+
+    fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
+        settings_shell::render_trigger(
+            wide,
+            self.settings_state.open,
+            self.connection_indicator,
+            &self.settings_desktop_update,
+            cx.global::<Catalog>().locale(),
+            &self.settings_dispatch,
+            cx,
+        )
+    }
+
     fn sidebar(&self, width: f32, drawer: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let p = theme.palette;
@@ -936,6 +2516,7 @@ impl HarnessShell {
                         .flex_1()
                         .min_h_0()
                         .px(px(sb::PAINT_INSET))
+                        .child(self.panel_navigation(true, cx))
                         .child(
                             div()
                                 .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
@@ -954,6 +2535,7 @@ impl HarnessShell {
                                 .child(self.workspace_browser.clone()),
                         ),
                 )
+                .child(self.settings_trigger(true, cx))
         } else {
             div()
                 .flex()
@@ -972,6 +2554,9 @@ impl HarnessShell {
                 .window_drag_region()
                 .child(self.sidebar_toggle(false, cx))
                 .child(self.new_session_button(false, cx))
+                .child(self.panel_navigation(false, cx))
+                .child(div().flex_1())
+                .child(self.settings_trigger(false, cx))
         };
         root.child(content)
     }
@@ -1369,6 +2954,706 @@ impl HarnessShell {
             .child(body)
     }
 
+    fn cycle_locale(&mut self, cx: &mut Context<Self>) {
+        let current = cx.global::<Catalog>().locale();
+        let index = Locale::ALL.iter().position(|l| *l == current).unwrap_or(0);
+        let next = Locale::ALL[(index + 1) % Locale::ALL.len()];
+        cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(next));
+        self.persist_setting("locale", "preference", json!(next.code()));
+        cx.notify();
+    }
+
+    fn cycle_appearance(&mut self, cx: &mut Context<Self>) {
+        let preference = cx.theme().preference.next();
+        cx.update_global::<Theme, _>(|theme, _| {
+            theme.set_preference(preference);
+        });
+        let stored = match preference {
+            dsh_ui_prelude::ThemePreference::System => "system",
+            dsh_ui_prelude::ThemePreference::Light => "light",
+            dsh_ui_prelude::ThemePreference::Dark => "dark",
+        };
+        self.persist_setting("ui-theme", "preference", json!(stored));
+        cx.notify();
+    }
+
+    fn settings_rows(&self, cx: &App) -> Vec<SettingsSectionRow> {
+        let locale = cx.global::<Catalog>().locale();
+        let language = locale.code();
+        let models = ModelsCopy::current(cx);
+        vec![
+            SettingsSectionRow {
+                id: "account".into(),
+                order: -10,
+                label: account_copy(locale, "nav").unwrap_or("Account").into(),
+            },
+            SettingsSectionRow {
+                id: "general".into(),
+                order: 0,
+                label: settings_shell::copy(locale, "general.nav").into(),
+            },
+            SettingsSectionRow {
+                id: "models".into(),
+                order: 10,
+                label: models.text("nav"),
+            },
+            SettingsSectionRow {
+                id: "agent-presets".into(),
+                order: 20,
+                label: AgentPresetCopy::new(locale).t("nav").to_string(),
+            },
+            SettingsSectionRow {
+                id: "plugins".into(),
+                order: 30,
+                label: plugin_copy(language, "settingsEntry", &[]),
+            },
+        ]
+    }
+
+    fn settings_row(
+        &self,
+        title: impl Into<SharedString>,
+        description: Option<SharedString>,
+        control: Option<gpui::AnyElement>,
+        cx: &App,
+    ) -> Div {
+        let p = cx.theme().palette;
+        let mut text = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .gap(px(3.0))
+            .pr(px(24.0))
+            .child(
+                truncated(title.into())
+                    .text_size(px(14.0))
+                    .line_height(px(22.0))
+                    .text_color(p.alias_label_primary),
+            );
+        if let Some(description) = description {
+            text = text.child(
+                div()
+                    .text_size(px(12.0))
+                    .line_height(px(18.0))
+                    .text_color(p.alias_label_tertiary)
+                    .child(description),
+            );
+        }
+        let mut row = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(12.0))
+            .py(px(14.0))
+            .border_b(px(0.5))
+            .border_color(p.alias_border_l2)
+            .child(text);
+        if let Some(control) = control {
+            row = row.child(control);
+        }
+        row
+    }
+
+    fn settings_button(
+        &self,
+        id: &'static str,
+        label: SharedString,
+        on_click: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let p = cx.theme().palette;
+        div()
+            .id(id)
+            .flex()
+            .items_center()
+            .justify_center()
+            .min_w(px(88.0))
+            .h(px(34.0))
+            .px(px(12.0))
+            .rounded(px(radius::MD))
+            .bg(p.alias_bg_module_platform)
+            .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+            .cursor_pointer()
+            .text_size(px(13.0))
+            .text_color(p.alias_label_primary)
+            .child(label)
+            .on_click(cx.listener(move |this, _, window, cx| on_click(this, window, cx)))
+            .into_any_element()
+    }
+
+    fn general_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
+        let locale = cx.global::<Catalog>().locale();
+        let language = locale.code();
+        let p = cx.theme().palette;
+        let mut col = div().flex().flex_col().w_full();
+
+        let language_label = match locale {
+            Locale::Zh => "中文",
+            Locale::En => "English",
+            Locale::Ja => "日本語",
+            Locale::Es => "Español",
+            Locale::Fr => "Français",
+            Locale::De => "Deutsch",
+            Locale::Ru => "Русский",
+            Locale::Pt => "Português",
+        };
+        let language_title = match locale {
+            Locale::Zh => "语言",
+            Locale::Ja => "言語",
+            Locale::Es => "Idioma",
+            Locale::Fr => "Langue",
+            Locale::De => "Sprache",
+            Locale::Ru => "Язык",
+            Locale::Pt => "Idioma",
+            Locale::En => "Language",
+        };
+        if self.settings_loading {
+            col = col.child(
+                div()
+                    .py(px(8.0))
+                    .text_size(px(13.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(cx.t(ns::COMMON, "loading")),
+            );
+        }
+        if self.settings_error.is_some() {
+            col = col.child(
+                div()
+                    .py(px(8.0))
+                    .text_size(px(13.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(cx.t(ns::COMMON, "load.failed")),
+            );
+        }
+
+        col = col.child(self.settings_row(
+            language_title,
+            None,
+            Some(self.settings_button(
+                "settings-language",
+                language_label.into(),
+                |this, _, cx| {
+                    if this.settings_writable {
+                        this.cycle_locale(cx);
+                    }
+                },
+                cx,
+            )),
+            cx,
+        ));
+
+        let appearance = match cx.theme().preference {
+            dsh_ui_prelude::ThemePreference::System => theme_copy(language, "appearance.system"),
+            dsh_ui_prelude::ThemePreference::Light => theme_copy(language, "appearance.light"),
+            dsh_ui_prelude::ThemePreference::Dark => theme_copy(language, "appearance.dark"),
+        };
+        col = col.child(self.settings_row(
+            theme_copy(language, "appearance.title"),
+            None,
+            Some(self.settings_button(
+                "settings-appearance",
+                appearance.into(),
+                |this, _, cx| {
+                    if this.settings_writable {
+                        this.cycle_appearance(cx);
+                    }
+                },
+                cx,
+            )),
+            cx,
+        ));
+
+        let dev_title = settings_shell::copy(locale, "developerTools.title");
+        let dev_description = settings_shell::copy(locale, "developerTools.description");
+        let toggle_label = if self.developer_tools {
+            cx.t(ns::COMMON, "close")
+        } else {
+            cx.t(ns::COMMON, "ok")
+        };
+        let enabled = self.developer_tools;
+        col = col.child(
+            self.settings_row(
+                dev_title,
+                Some(dev_description.into()),
+                Some(
+                    div()
+                        .id("settings-developer-tools")
+                        .flex()
+                        .items_center()
+                        .w(px(36.0))
+                        .h(px(20.0))
+                        .p(px(2.0))
+                        .rounded(px(radius::PILL))
+                        .cursor_pointer()
+                        .bg(if enabled {
+                            p.alias_brand_primary
+                        } else {
+                            p.alias_border_l1
+                        })
+                        .when(enabled, |d| d.justify_end())
+                        .when(!enabled, |d| d.justify_start())
+                        .child(
+                            div()
+                                .size(px(16.0))
+                                .rounded(px(radius::PILL))
+                                .bg(p.alias_label_on_color),
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.developer_tools = !this.developer_tools;
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                ),
+                cx,
+            ),
+        );
+        let _ = toggle_label;
+
+        col = col.child(
+            self.settings_row(
+                permission_copy::settings(locale, "title"),
+                Some(permission_copy::settings(locale, "description").into()),
+                Some(
+                    div()
+                        .text_size(px(13.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(permission_copy::settings(locale, "preset.workspaceWrite"))
+                        .into_any_element(),
+                ),
+                cx,
+            ),
+        );
+
+        col = col.child(
+            self.settings_row(
+                session_log_copy(locale, "title").unwrap_or("Session log"),
+                Some(session_log_copy(locale, "description").unwrap_or("").into()),
+                Some(
+                    div()
+                        .id("settings-session-log-upload")
+                        .flex()
+                        .items_center()
+                        .w(px(36.0))
+                        .h(px(20.0))
+                        .p(px(2.0))
+                        .rounded(px(radius::PILL))
+                        .cursor_pointer()
+                        .bg(if self.session_log_upload {
+                            p.alias_brand_primary
+                        } else {
+                            p.alias_border_l1
+                        })
+                        .when(self.session_log_upload, |d| d.justify_end())
+                        .when(!self.session_log_upload, |d| d.justify_start())
+                        .child(
+                            div()
+                                .size(px(16.0))
+                                .rounded(px(radius::PILL))
+                                .bg(p.alias_label_on_color),
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.session_log_upload = !this.session_log_upload;
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                ),
+                cx,
+            ),
+        );
+
+        col.child(
+            self.settings_row(
+                settings_shell::copy(locale, "version.label"),
+                None,
+                Some(
+                    div()
+                        .text_size(px(13.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(env!("CARGO_PKG_VERSION"))
+                        .into_any_element(),
+                ),
+                cx,
+            ),
+        )
+    }
+
+    fn simple_settings_body(&self, active: &str, cx: &mut Context<Self>) -> Div {
+        let locale = cx.global::<Catalog>().locale();
+        let p = cx.theme().palette;
+        let title: SharedString = match active {
+            "account" => account_copy(locale, "signedOut")
+                .unwrap_or("Not signed in")
+                .into(),
+            "models" => ModelsCopy::current(cx).text("title").into(),
+            "agent-presets" => AgentPresetCopy::new(locale).t("sectionIntro"),
+            "plugins" => plugin_copy(locale.code(), "manager.title", &[]).into(),
+            _ => active.to_string().into(),
+        };
+        let detail: SharedString = match active {
+            "account" => account_copy(locale, "profileUnavailable")
+                .unwrap_or("Account details are not available yet.")
+                .into(),
+            "models" => ModelsCopy::current(cx).text("intro").into(),
+            "agent-presets" => AgentPresetCopy::new(locale).t("sectionIntro"),
+            "plugins" => plugin_copy(locale.code(), "manager.search.placeholder", &[]).into(),
+            _ => "".into(),
+        };
+        let mut body = div().flex().flex_col().gap(px(12.0)).w_full().child(
+            div()
+                .text_size(px(15.0))
+                .line_height(px(22.0))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(p.alias_label_primary)
+                .child(title),
+        );
+        if !detail.is_empty() {
+            body = body.child(
+                div()
+                    .text_size(px(13.0))
+                    .line_height(px(20.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(detail),
+            );
+        }
+        if active == "agent-presets" {
+            if let Some(roster) = &self.agent_presets {
+                if let Some(presets) = roster.get("presets").and_then(Value::as_array) {
+                    for preset in presets {
+                        let id = preset.get("id").and_then(Value::as_str).unwrap_or("");
+                        let copy = AgentPresetCopy::new(locale);
+                        let builtin = match id {
+                            "standard" => Some(copy.t("presetStandardName")),
+                            "ptc" => Some(copy.t("presetPtcName")),
+                            "minimal" => Some(copy.t("presetMinimalName")),
+                            "cordis" => Some(copy.t("presetCordisName")),
+                            _ => None,
+                        };
+                        let name = builtin.unwrap_or_else(|| {
+                            SharedString::from(
+                                preset
+                                    .get("name")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or(id)
+                                    .to_owned(),
+                            )
+                        });
+                        let description = preset
+                            .get("description")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| copy.t("noDescription").to_string());
+                        let mut row = self.settings_row(name, Some(description.into()), None, cx);
+                        if preset.get("broken").and_then(Value::as_str).is_some() {
+                            row = row.child(
+                                div()
+                                    .text_size(px(12.0))
+                                    .text_color(p.alias_state_error_primary)
+                                    .child(copy.t("brokenBadge")),
+                            );
+                        }
+                        body = body.child(row);
+                    }
+                }
+            } else {
+                body = body.child(
+                    div()
+                        .text_color(p.alias_label_secondary)
+                        .child(cx.t(ns::COMMON, "loading")),
+                );
+            }
+        }
+        if active == "plugins" {
+            if let Some(bundles) = &self.plugin_bundles {
+                if let Some(bundles) = bundles.as_array() {
+                    for bundle in bundles {
+                        let name = bundle.get("name").and_then(Value::as_str).unwrap_or("");
+                        let description = bundle
+                            .get("description")
+                            .and_then(Value::as_str)
+                            .or_else(|| {
+                                bundle
+                                    .pointer("/meta/description/english")
+                                    .and_then(Value::as_str)
+                            });
+                        let enabled = bundle
+                            .get("enabled")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false);
+                        body =
+                            body.child(
+                                self.settings_row(
+                                    SharedString::from(name.to_owned()),
+                                    description.map(|text| SharedString::from(text.to_owned())),
+                                    Some(
+                                        div()
+                                            .text_size(px(12.0))
+                                            .text_color(if enabled {
+                                                p.alias_brand_primary
+                                            } else {
+                                                p.alias_label_tertiary
+                                            })
+                                            .child(
+                                                icon(if enabled {
+                                                    "check-outline"
+                                                } else {
+                                                    "close-outline"
+                                                })
+                                                .size(14.0)
+                                                .color(if enabled {
+                                                    p.alias_brand_primary
+                                                } else {
+                                                    p.alias_label_tertiary
+                                                }),
+                                            )
+                                            .into_any_element(),
+                                    ),
+                                    cx,
+                                ),
+                            );
+                    }
+                }
+            } else {
+                body = body.child(
+                    div()
+                        .text_color(p.alias_label_secondary)
+                        .child(cx.t(ns::COMMON, "loading")),
+                );
+            }
+        }
+        body
+    }
+
+    fn settings_section_body(
+        &mut self,
+        active: Option<&str>,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        match active.unwrap_or("general") {
+            "general" => self.general_settings_body(cx).into_any_element(),
+            other => self.simple_settings_body(other, cx).into_any_element(),
+        }
+    }
+
+    fn workspace_panel(
+        &self,
+        width: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let theme = cx.theme();
+        let p = theme.palette;
+        let action_button = |id: &'static str, label: &'static str, enabled: bool| {
+            div()
+                .id(id)
+                .px(px(7.0))
+                .py(px(3.0))
+                .rounded(px(radius::SM))
+                .bg(if enabled {
+                    p.specific_selector
+                } else {
+                    p.alias_bg_base
+                })
+                .text_color(if enabled {
+                    p.alias_label_primary
+                } else {
+                    p.alias_label_tertiary
+                })
+                .text_size(px(11.0))
+                .line_height(px(16.0))
+                .cursor_pointer()
+                .child(label)
+        };
+        let selected = self.selected_file.is_some();
+        let toolbar = div()
+            .flex()
+            .flex_wrap()
+            .gap(px(4.0))
+            .px(px(8.0))
+            .pb(px(6.0))
+            .child(
+                action_button("workspace-new-file", "New file", true).on_click(cx.listener(
+                    |this, _, window, cx| {
+                        this.begin_file_operation(FileOperationKind::NewFile, window, cx)
+                    },
+                )),
+            )
+            .child(
+                action_button("workspace-new-folder", "New folder", true).on_click(cx.listener(
+                    |this, _, window, cx| {
+                        this.begin_file_operation(FileOperationKind::NewFolder, window, cx)
+                    },
+                )),
+            )
+            .child(
+                action_button("workspace-rename", "Rename", selected).on_click(cx.listener(
+                    |this, _, window, cx| {
+                        this.begin_file_operation(FileOperationKind::Rename, window, cx)
+                    },
+                )),
+            )
+            .child(
+                action_button("workspace-delete", "Delete", selected).on_click(cx.listener(
+                    |this, _, window, cx| {
+                        this.begin_file_operation(FileOperationKind::Delete, window, cx)
+                    },
+                )),
+            )
+            .child(
+                action_button("workspace-refresh", "Refresh", true)
+                    .on_click(cx.listener(|this, _, _, cx| this.refresh_workspace(cx))),
+            )
+            .child(
+                action_button("workspace-reveal", "Reveal", true).on_click(cx.listener(
+                    |this, _, _, cx| this.spawn_open_selected(OpenTargetOperation::Reveal, cx),
+                )),
+            );
+        let operation_editor = self.operation.as_ref().map(|operation| {
+            let kind = match operation.kind {
+                FileOperationKind::NewFile => "New file",
+                FileOperationKind::NewFolder => "New folder",
+                FileOperationKind::Rename => "Rename",
+                FileOperationKind::Delete => "Delete (Enter confirms)",
+            };
+            div()
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .mx(px(8.0))
+                .mb(px(6.0))
+                .px(px(7.0))
+                .py(px(5.0))
+                .rounded(px(radius::SM))
+                .bg(p.specific_input_major)
+                .track_focus(&self.operation_focus)
+                .on_key_down(cx.listener(Self::file_operation_key))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, window, _| {
+                        window.focus(&this.operation_focus);
+                    }),
+                )
+                .child(
+                    div()
+                        .text_size(px(11.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(kind),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_size(px(12.0))
+                        .text_color(p.alias_label_primary)
+                        .child(if operation.draft.is_empty() {
+                            SharedString::from("type name/path")
+                        } else {
+                            SharedString::from(operation.draft.clone())
+                        }),
+                )
+        });
+        let status = self
+            .workspace_error
+            .as_ref()
+            .map(|message| (message.clone(), p.alias_state_warn_label))
+            .or_else(|| {
+                self.workspace_status
+                    .as_ref()
+                    .map(|message| (message.clone(), p.alias_label_secondary))
+            })
+            .map(|(message, color)| {
+                div()
+                    .px(px(8.0))
+                    .pb(px(4.0))
+                    .text_size(px(11.0))
+                    .line_height(px(16.0))
+                    .text_color(color)
+                    .child(truncated(SharedString::from(message)))
+            });
+        let navigator = div()
+            .flex_none()
+            .h(px(250.0))
+            .border_b_1()
+            .border_color(p.alias_border_l2)
+            .child(self.files_navigator.clone());
+        let preview = div()
+            .flex_1()
+            .min_h_0()
+            .child(self.document_preview.clone());
+        let open_row = div()
+            .flex_none()
+            .px(px(8.0))
+            .py(px(5.0))
+            .border_b_1()
+            .border_color(p.alias_border_l2)
+            .child(self.open_target.clone());
+        div()
+            .flex()
+            .flex_col()
+            .w(px(width))
+            .h_full()
+            .border_l_1()
+            .border_color(p.alias_border_l2)
+            .bg(p.alias_bg_layer_1)
+            .drag_over::<ExternalPaths>(move |style, _, _, _| {
+                style.bg(p.alias_state_business_tertiary)
+            })
+            .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
+                this.import_external_paths(paths.paths(), cx)
+            }))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .h(px(42.0))
+                    .px(px(10.0))
+                    .border_b_1()
+                    .border_color(p.alias_border_l2)
+                    .child(
+                        div()
+                            .text_size(px(13.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(p.alias_label_primary)
+                            .child(self.workspace.as_ref().map_or_else(
+                                || SharedString::from("Workspace files"),
+                                |workspace| SharedString::from(workspace.root_title()),
+                            )),
+                    )
+                    .child(
+                        div()
+                            .id("workspace-close")
+                            .cursor_pointer()
+                            .px(px(5.0))
+                            .text_color(p.alias_label_secondary)
+                            .child("×")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.files_open = false;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(toolbar)
+            .children(operation_editor)
+            .children(status)
+            .child(navigator)
+            .child(open_row)
+            .child(preview)
+            .child(
+                div()
+                    .flex_none()
+                    .px(px(8.0))
+                    .py(px(4.0))
+                    .text_size(px(10.0))
+                    .text_color(p.alias_label_tertiary)
+                    .child(if self.workspace_truncated {
+                        "Listing/search truncated; narrow the query."
+                    } else {
+                        "Drop files here to import them."
+                    }),
+            )
+    }
+
     fn composer(
         &self,
         hero: bool,
@@ -1638,7 +3923,10 @@ impl HarnessShell {
             }
             transcript_rows.reverse();
             if let Some(error) = runtime_error {
-                transcript_rows.push(Row::Error { seq: 0, text: error });
+                transcript_rows.push(Row::Error {
+                    seq: 0,
+                    text: error,
+                });
             }
             let workflow_rows: Vec<_> = workflow_nodes
                 .iter()
@@ -1719,10 +4007,30 @@ impl Render for HarnessShell {
                 browser.replace_snapshot(snapshot, window, cx);
             });
         }
-        let (runtime_revision, central_events) = {
+        let (runtime_revision, central_events, remote_session_id) = {
             let runtime = self.runtime.read(cx);
-            (runtime.revision, runtime.central_events())
+            (
+                runtime.revision,
+                runtime.central_events(),
+                runtime
+                    .reference
+                    .as_ref()
+                    .map(|reference| reference.session_id().clone()),
+            )
         };
+        if let Some(session_id) = remote_session_id {
+            if self.session_id.0 != session_id.as_str() {
+                self.session_id = SessionId(session_id.as_str().to_owned());
+                self.workflow_panels.clear();
+            }
+            if self.right_sidebar.read(cx).controller.session_id != session_id.as_str() {
+                self.right_sidebar.update(cx, |view, cx| {
+                    view.controller.session_id = session_id.as_str().to_owned();
+                    cx.notify();
+                });
+            }
+        }
+        self.sync_workspace_sessions(cx);
         if runtime_revision != self.runtime_revision {
             if let Err(error) = self.central_engine.replace_window(central_events) {
                 eprintln!("dsh-gpui: conversation engine rejected window: {error}");
@@ -1761,7 +4069,12 @@ impl Render for HarnessShell {
         } else {
             0.0
         };
-        let rightbar = right_sidebar_width + terminal_width;
+        let files_width = if self.files_open {
+            (viewport * layout::RIGHTBAR_DEFAULT_RATIO).max(layout::RIGHTBAR_MIN)
+        } else {
+            0.0
+        };
+        let rightbar = right_sidebar_width + terminal_width + files_width;
         let columns = layout::compute_columns(viewport, requested, rightbar, collapsed, false);
         let theme = cx.theme();
         let p = theme.palette;
@@ -1778,6 +4091,8 @@ impl Render for HarnessShell {
             .on_action(cx.listener(Self::close_drawer))
             .on_action(cx.listener(Self::toggle_terminal))
             .on_action(cx.listener(Self::new_terminal))
+            .on_action(cx.listener(Self::toggle_files))
+            .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(|_, _: &FocusNext, window, _| window.focus_next()))
             .on_action(cx.listener(|_, _: &FocusPrevious, window, _| window.focus_prev()))
             .capture_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| {
@@ -1801,6 +4116,29 @@ impl Render for HarnessShell {
         if terminal_width > 0.0 {
             let height = f32::from(window.viewport_size().height);
             root = root.child(self.terminal_sidebar(terminal_width, height, window, cx));
+        }
+        if files_width > 0.0 {
+            root = root.child(self.workspace_panel(files_width, window, cx));
+        }
+        root = root.child(self.open_toast.clone());
+        if self.settings_state.open {
+            let rows = self.settings_rows(cx);
+            let active = self
+                .settings_state
+                .resolved_active(&rows)
+                .map(str::to_owned);
+            let body = self.settings_section_body(active.as_deref(), cx);
+            root = root.child(settings_shell::render_settings_modal(
+                &rows,
+                active.as_deref(),
+                Some(&self.settings_document),
+                &self.settings_nav_scroll,
+                &self.settings_options_scroll,
+                body,
+                cx.global::<Catalog>().locale(),
+                &self.settings_dispatch,
+                cx,
+            ));
         }
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
@@ -1882,12 +4220,12 @@ fn apply_sidebar_vibrancy_material() {
 #[cfg(not(target_os = "macos"))]
 fn apply_sidebar_vibrancy_material() {}
 
-fn open_main_window(runtime: Entity<ChatRuntime>, cx: &mut App) {
+fn open_main_window(runtime: Entity<ChatRuntime>, host_bridge: HostBridge, cx: &mut App) {
     let platform = Platform::current();
     let title = cx.t(ns::COMMON, "brand.localBuild");
     let options = main_window_options(cx, platform, title);
     cx.open_window(options, |window, cx| {
-        cx.new(|cx| HarnessShell::new(window, cx, runtime.clone()))
+        cx.new(|cx| HarnessShell::new(window, cx, runtime.clone(), host_bridge.clone()))
     })
     .expect("open main window");
     apply_sidebar_vibrancy_material();
@@ -1897,6 +4235,7 @@ fn open_main_window(runtime: Entity<ChatRuntime>, cx: &mut App) {
 fn focus_primary_window(
     launch: &launch::Launch,
     runtime: Entity<ChatRuntime>,
+    host_bridge: HostBridge,
     cx: &mut App,
 ) {
     if launch.is_quitting() {
@@ -1906,7 +4245,7 @@ fn focus_primary_window(
         Some(window) => {
             let _ = window.update(cx, |_, window, _| window.activate_window());
         }
-        None => open_main_window(runtime, cx),
+        None => open_main_window(runtime, host_bridge, cx),
     }
     cx.activate(true);
 }
@@ -1919,6 +4258,10 @@ fn main() {
     let activations = launch.activations();
     let backend_states = launch.backend_states();
     let launch = std::rc::Rc::new(launch);
+    let host_bridge = HostBridge {
+        backend: launch.backend(),
+        runtime: launch.runtime_handle(),
+    };
     let runtime_slot: Rc<RefCell<Option<Entity<ChatRuntime>>>> = Rc::new(RefCell::new(None));
     let application = Application::new().with_assets(DshAssets::new());
     {
@@ -1928,11 +4271,12 @@ fn main() {
     {
         let launch = launch.clone();
         let runtime_slot = runtime_slot.clone();
+        let host_bridge = host_bridge.clone();
         application.on_reopen(move |cx| {
             if cx.windows().is_empty()
                 && let Some(runtime) = runtime_slot.borrow().clone()
             {
-                focus_primary_window(&launch, runtime, cx);
+                focus_primary_window(&launch, runtime, host_bridge.clone(), cx);
             }
         });
     }
@@ -1949,6 +4293,8 @@ fn main() {
             KeyBinding::new("escape", CloseDrawer, None),
             KeyBinding::new("secondary-j", ToggleTerminal, None),
             KeyBinding::new("secondary-t", NewTerminal, None),
+            KeyBinding::new("secondary-shift-f", ToggleFiles, None),
+            KeyBinding::new("secondary-comma", OpenSettings, None),
             KeyBinding::new("cmd-q", Quit, None),
         ]);
         {
@@ -1965,12 +4311,14 @@ fn main() {
         if let Some(mut activations) = activations {
             let launch = launch.clone();
             let runtime = runtime.clone();
+            let host_bridge = host_bridge.clone();
             cx.spawn(async move |cx| {
                 while activations.recv().await.is_some() {
                     let launch = launch.clone();
                     let runtime = runtime.clone();
+                    let host_bridge = host_bridge.clone();
                     if cx
-                        .update(|cx| focus_primary_window(&launch, runtime, cx))
+                        .update(|cx| focus_primary_window(&launch, runtime, host_bridge, cx))
                         .is_err()
                     {
                         break;
@@ -2037,7 +4385,7 @@ fn main() {
             .detach();
         }
         launch.start_backend();
-        open_main_window(runtime.clone(), cx);
+        open_main_window(runtime.clone(), host_bridge.clone(), cx);
         cx.activate(true);
     });
 }
