@@ -6,6 +6,7 @@
 //! typed native-view presentation model. The split keeps behavior reusable by a
 //! GPUI adapter without embedding or invoking a browser runtime.
 
+pub mod abort;
 pub mod audio;
 pub mod capture_session;
 pub mod controller;
@@ -22,6 +23,7 @@ pub mod style;
 pub mod types;
 pub mod view;
 
+pub use abort::{VoiceAbortController, VoiceAbortSignal};
 pub use audio::{
     CaptureDeviceInfo, CaptureLifecycle, Recording, RecordingError, RecordingErrorKind,
     VoiceFailure, WaveformBar, WaveformModel, audio_base64, canonical_pcm_frame, encode_wave,

@@ -50,73 +50,119 @@ pub enum VoiceCaptureFinish {
     Conflict { pending_text: String },
 }
 
-/// Joined click-to-record operation state. The session deliberately does not
-/// spawn timers or tasks: GPUI/window owners schedule maximum-duration stops,
-/// cancellation signals, and animation frames using their native runtimes.
+/// Shared operation state. Interior mutability is deliberate: transcription is
+/// asynchronous, but cancellation, device interruption, and window events must
+/// remain able to mutate the state machine while that Remote future is pending.
 #[derive(Debug, Default)]
-pub struct VoiceCaptureSession {
+struct VoiceCaptureState {
     controller: VoiceInputController,
     capture: Option<Recording>,
+    abort: Option<(u64, crate::units::u077a::abort::VoiceAbortController)>,
+}
+
+/// Joined click-to-record operation state. The session deliberately does not
+/// spawn timers or tasks: GPUI/window owners schedule maximum-duration stops,
+/// cancellation signals, and animation frames using their native runtimes. It
+/// is a clonable single-threaded UI handle; clones share one capture operation.
+#[derive(Clone, Debug, Default)]
+pub struct VoiceCaptureSession {
+    state: std::rc::Rc<std::cell::RefCell<VoiceCaptureState>>,
 }
 
 impl VoiceCaptureSession {
     pub fn new() -> Self {
         Self::default()
     }
-    pub const fn controller(&self) -> &VoiceInputController {
-        &self.controller
+
+    /// Snapshot the visible controller state. Mutation remains method-owned so
+    /// pending asynchronous transcription cannot alias it.
+    pub fn controller_snapshot(&self) -> VoiceInputController {
+        self.state.borrow().controller.clone()
     }
-    pub fn controller_mut(&mut self) -> &mut VoiceInputController {
-        &mut self.controller
+
+    /// Inspect the currently owned capture without escaping the state borrow.
+    pub fn with_capture<R>(&self, inspect: impl FnOnce(&Recording) -> R) -> Option<R> {
+        self.state
+            .borrow()
+            .capture
+            .as_ref()
+            .map(|capture| inspect(capture))
     }
-    pub fn capture(&self) -> Option<&Recording> {
-        self.capture.as_ref()
-    }
-    pub fn capture_mut(&mut self) -> Option<&mut Recording> {
-        self.capture.as_mut()
+
+    /// Feed native mono samples into the active fake/platform capture.
+    pub fn push_capture_samples(&self, samples: &[f32]) -> bool {
+        let mut state = self.state.borrow_mut();
+        let Some(capture) = state.capture.as_mut() else {
+            return false;
+        };
+        capture.push_samples(samples);
+        true
     }
 
     /// Begin one permission/acquisition request. The composer span must be
     /// captured synchronously by the caller before opening the microphone.
     pub fn begin(
-        &mut self,
+        &self,
         catalog: &SpeechCatalog,
         connected: bool,
         locked: bool,
         span: TokenSpan,
     ) -> Option<u64> {
-        self.controller
-            .start(catalog, connected, locked, span)
-            .map(|active| active.generation)
+        let mut state = self.state.borrow_mut();
+        let active = state.controller.start(catalog, connected, locked, span)?;
+        state.abort = Some((
+            active.generation,
+            crate::units::u077a::abort::VoiceAbortController::new(),
+        ));
+        Some(active.generation)
+    }
+
+    /// Current transcription cancellation signal for one generation.
+    pub fn abort_signal(
+        &self,
+        generation: u64,
+    ) -> Option<crate::units::u077a::abort::VoiceAbortSignal> {
+        self.state
+            .borrow()
+            .abort
+            .as_ref()
+            .filter(|(active, _)| *active == generation)
+            .map(|(_, controller)| controller.signal())
     }
 
     /// Publish a successfully acquired native capture. A late permission grant
     /// after cancellation/session replacement is rejected; the adapter must
     /// release that grant immediately, exactly as the browser object does.
-    pub fn capture_started(&mut self, generation: u64, capture: Recording) -> bool {
-        if !self.controller.recording_started(generation) {
+    pub fn capture_started(&self, generation: u64, capture: Recording) -> bool {
+        let mut state = self.state.borrow_mut();
+        if !state.controller.recording_started(generation) {
             return false;
         }
-        self.capture = Some(capture);
+        state.capture = Some(capture);
         true
     }
 
     /// Device acquisition or startup failed before recording became visible.
     pub fn acquisition_failed(
-        &mut self,
+        &self,
         generation: u64,
         kind: RecordingErrorKind,
         locale: VoiceLocale,
     ) -> bool {
-        self.capture = None;
-        self.controller.capture_failed(generation, kind, locale)
+        let mut state = self.state.borrow_mut();
+        state.capture = None;
+        let published = state.controller.capture_failed(generation, kind, locale);
+        if published {
+            state.abort = None;
+        }
+        published
     }
 
-    /// Stop, convert, transcribe, and insert one active recording. Generation
-    /// checks occur after every asynchronous settlement so Session switches and
-    /// cancellation cannot publish stale audio or text.
+    /// Stop, convert, transcribe, and insert one active recording. The state
+    /// borrow is never held across the Remote await, so cancellation/session
+    /// replacement can invalidate and abort the operation while it is pending.
     pub async fn finish<R, I>(
-        &mut self,
+        &self,
         remote: &R,
         insertion: &mut I,
         locale: VoiceLocale,
@@ -126,61 +172,138 @@ impl VoiceCaptureSession {
         R::Error: Display,
         I: DraftInsertion,
     {
-        let Some(generation) = self.controller.finish() else {
-            return VoiceCaptureFinish::NotRecording;
-        };
-        let Some(active) = self.controller.active().cloned() else {
-            return VoiceCaptureFinish::Stale;
-        };
-        let Some(capture) = self.capture.as_mut() else {
-            return VoiceCaptureFinish::Stale;
-        };
-        let wav = match capture.stop(active.max_duration_seconds) {
-            Ok(wav) => wav,
-            Err(error) => {
-                self.controller
-                    .capture_failed(generation, error.kind, locale);
-                self.capture = None;
-                return VoiceCaptureFinish::ConversionFailed(error.kind);
-            }
-        };
-        let request = match self
-            .controller
-            .conversion_finished(generation, &wav, locale)
-        {
-            crate::units::u077a::controller::ConversionOutcome::Submit(request) => request,
-            crate::units::u077a::controller::ConversionOutcome::TooLarge => {
-                self.capture = None;
-                return VoiceCaptureFinish::TooLarge;
-            }
-            crate::units::u077a::controller::ConversionOutcome::Stale => {
-                self.release_capture_if_inactive();
+        enum Preflight {
+            Done(VoiceCaptureFinish),
+            Submit {
+                generation: u64,
+                span: TokenSpan,
+                request: crate::units::u077a::types::TranscriptionRequest,
+                signal: crate::units::u077a::abort::VoiceAbortSignal,
+            },
+        }
+
+        let preflight = {
+            let mut state = self.state.borrow_mut();
+            let Some(generation) = state.controller.finish() else {
+                return VoiceCaptureFinish::NotRecording;
+            };
+            let Some(active) = state.controller.active().cloned() else {
                 return VoiceCaptureFinish::Stale;
+            };
+            let Some(capture) = state.capture.as_mut() else {
+                return VoiceCaptureFinish::Stale;
+            };
+            let wav = match capture.stop(active.max_duration_seconds) {
+                Ok(wav) => wav,
+                Err(error) => {
+                    state
+                        .controller
+                        .capture_failed(generation, error.kind, locale);
+                    state.capture = None;
+                    state.abort = None;
+                    return VoiceCaptureFinish::ConversionFailed(error.kind);
+                }
+            };
+            match state
+                .controller
+                .conversion_finished(generation, &wav, locale)
+            {
+                crate::units::u077a::controller::ConversionOutcome::Submit(request) => {
+                    let Some(signal) = state
+                        .abort
+                        .as_ref()
+                        .filter(|(active, _)| *active == generation)
+                        .map(|(_, controller)| controller.signal())
+                    else {
+                        return VoiceCaptureFinish::Stale;
+                    };
+                    Preflight::Submit {
+                        generation,
+                        span: active.span,
+                        request,
+                        signal,
+                    }
+                }
+                crate::units::u077a::controller::ConversionOutcome::TooLarge => {
+                    state.capture = None;
+                    state.abort = None;
+                    Preflight::Done(VoiceCaptureFinish::TooLarge)
+                }
+                crate::units::u077a::controller::ConversionOutcome::Stale => {
+                    if state.controller.active().is_none() {
+                        if let Some(capture) = state.capture.as_mut() {
+                            capture.dispose();
+                        }
+                        state.capture = None;
+                        state.abort = None;
+                    }
+                    Preflight::Done(VoiceCaptureFinish::Stale)
+                }
             }
         };
-        let result = remote.transcribe(request).await;
+        let Preflight::Submit {
+            generation,
+            span,
+            request,
+            signal,
+        } = preflight
+        else {
+            let Preflight::Done(outcome) = preflight else {
+                unreachable!()
+            };
+            return outcome;
+        };
+
+        let result = remote.transcribe(request, signal).await;
         match result {
             RemoteResult::Err(error) => {
-                if !self
+                let mut state = self.state.borrow_mut();
+                if !state
                     .controller
                     .transcription_failed(generation, &error.to_string(), locale)
                 {
-                    self.release_capture_if_inactive();
+                    if state.controller.active().is_none() {
+                        if let Some(capture) = state.capture.as_mut() {
+                            capture.dispose();
+                        }
+                        state.capture = None;
+                        state.abort = None;
+                    }
                     return VoiceCaptureFinish::Stale;
                 }
-                self.capture = None;
+                state.capture = None;
+                state.abort = None;
                 VoiceCaptureFinish::RemoteFailed
             }
             RemoteResult::Ok(transcript) => {
-                let inserted = !transcript.text.is_empty()
-                    && insertion.insert_text(&transcript.text, active.span);
-                let outcome = self.controller.transcription_finished(
+                let live = {
+                    let state = self.state.borrow();
+                    generation == state.controller.generation()
+                        && state
+                            .controller
+                            .active()
+                            .is_some_and(|active| active.generation == generation)
+                };
+                if !live {
+                    let mut state = self.state.borrow_mut();
+                    if let Some(capture) = state.capture.as_mut() {
+                        capture.dispose();
+                    }
+                    state.capture = None;
+                    state.abort = None;
+                    return VoiceCaptureFinish::Stale;
+                }
+                let inserted =
+                    !transcript.text.is_empty() && insertion.insert_text(&transcript.text, span);
+                let mut state = self.state.borrow_mut();
+                let outcome = state.controller.transcription_finished(
                     generation,
                     &transcript,
                     inserted,
                     locale,
                 );
-                self.capture = None;
+                state.capture = None;
+                state.abort = None;
                 match outcome {
                     TranscriptionOutcome::Stale => VoiceCaptureFinish::Stale,
                     TranscriptionOutcome::Empty => VoiceCaptureFinish::Empty,
@@ -196,56 +319,55 @@ impl VoiceCaptureSession {
 
     /// Insert transcript text retained after a draft conflict. The adapter
     /// captures a fresh insertion span immediately before invoking this method.
-    pub fn insert_pending<I>(&mut self, insertion: &mut I, span: TokenSpan) -> bool
+    pub fn insert_pending<I>(&self, insertion: &mut I, span: TokenSpan) -> bool
     where
         I: DraftInsertion,
     {
-        let inserted = !self.controller.pending_text.is_empty()
-            && insertion.insert_text(&self.controller.pending_text.clone(), span);
-        self.controller.insert_pending(inserted)
+        let pending = self.state.borrow().controller.pending_text.clone();
+        let inserted = !pending.is_empty() && insertion.insert_text(&pending, span);
+        self.state.borrow_mut().controller.insert_pending(inserted)
     }
 
-    /// Cancel/discard and release the still-owned capture synchronously.
-    pub fn cancel(&mut self) -> bool {
-        if let Some(capture) = self.capture.as_mut() {
+    /// Cancel/discard, abort in-flight transcription, and release capture.
+    pub fn cancel(&self) -> bool {
+        let mut state = self.state.borrow_mut();
+        if let Some((_, abort)) = state.abort.take() {
+            abort.abort("cancelled");
+        }
+        if let Some(capture) = state.capture.as_mut() {
             capture.dispose();
         }
-        self.capture = None;
-        self.controller.cancel()
+        state.capture = None;
+        state.controller.cancel()
     }
 
     /// Publish a device interruption immediately, even if platform resource
     /// closure continues asynchronously in the adapter.
-    pub fn interrupted(&mut self, generation: u64, locale: VoiceLocale) -> bool {
-        if !self.controller.interrupted(generation, locale) {
+    pub fn interrupted(&self, generation: u64, locale: VoiceLocale) -> bool {
+        let mut state = self.state.borrow_mut();
+        if !state.controller.interrupted(generation, locale) {
             return false;
         }
-        if let Some(capture) = self.capture.as_mut() {
+        if let Some((_, abort)) = state.abort.take() {
+            abort.abort("interrupted");
+        }
+        if let Some(capture) = state.capture.as_mut() {
             capture.dispose();
         }
-        self.capture = None;
+        state.capture = None;
         true
     }
 
     /// Unmount/session replacement joins cancellation and capture release.
-    pub fn dispose(&mut self) {
+    pub fn dispose(&self) {
         self.cancel();
-    }
-
-    fn release_capture_if_inactive(&mut self) {
-        if self.controller.active().is_none() {
-            if let Some(capture) = self.capture.as_mut() {
-                capture.dispose();
-            }
-            self.capture = None;
-        }
     }
 }
 
 /// Convenience helper mirroring the oracle's synchronous caret capture before
 /// microphone acquisition.
 pub fn begin_voice_capture<I: DraftInsertion>(
-    session: &mut VoiceCaptureSession,
+    session: &VoiceCaptureSession,
     catalog: &SpeechCatalog,
     connected: bool,
     locked: bool,
@@ -268,6 +390,8 @@ mod tests {
         },
     };
     use dsh_prelude::async_trait;
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
     use std::sync::Mutex;
 
     fn catalog() -> SpeechCatalog {
@@ -319,6 +443,7 @@ mod tests {
         async fn transcribe(
             &self,
             request: TranscriptionRequest,
+            _signal: crate::units::u077a::abort::VoiceAbortSignal,
         ) -> RemoteResult<Transcript, Self::Error> {
             self.requests.lock().unwrap().push(request);
             RemoteResult::Ok(Transcript {
@@ -348,6 +473,65 @@ mod tests {
         }
     }
 
+    struct CancellationObservingRemote {
+        started: dsh_prelude::tokio::sync::watch::Sender<bool>,
+    }
+    #[async_trait]
+    impl SpeechRemoteTransport for CancellationObservingRemote {
+        type Error = String;
+        async fn transcribe(
+            &self,
+            _request: TranscriptionRequest,
+            signal: crate::units::u077a::abort::VoiceAbortSignal,
+        ) -> RemoteResult<Transcript, Self::Error> {
+            self.started.send_replace(true);
+            signal.cancelled().await;
+            RemoteResult::Ok(Transcript {
+                text: "late".into(),
+                audio_seconds: 1.0,
+                inference_seconds: 0.01,
+            })
+        }
+        async fn configure(
+            &self,
+            _patch: crate::units::u077a::types::SpeechSelectionPatch,
+        ) -> RemoteResult<(), Self::Error> {
+            RemoteResult::Ok(())
+        }
+        async fn prepare(
+            &self,
+            _provider_id: SpeechProviderId,
+            _options: Option<crate::units::u077a::types::SpeechPreparationOptions>,
+        ) -> RemoteResult<(), Self::Error> {
+            RemoteResult::Ok(())
+        }
+        async fn cancel_preparation(
+            &self,
+            _provider_id: SpeechProviderId,
+        ) -> RemoteResult<(), Self::Error> {
+            RemoteResult::Ok(())
+        }
+    }
+
+    #[derive(Clone, Default)]
+    struct SharedDraft {
+        inserted: Rc<RefCell<Vec<String>>>,
+        accept: Rc<Cell<bool>>,
+    }
+    impl DraftInsertion for SharedDraft {
+        fn capture_insertion(&mut self) -> TokenSpan {
+            TokenSpan {
+                start: 2,
+                end: 2,
+                draft_rev: 1,
+            }
+        }
+        fn insert_text(&mut self, text: &str, _span: TokenSpan) -> bool {
+            self.inserted.borrow_mut().push(text.to_owned());
+            self.accept.get()
+        }
+    }
+
     fn runtime() -> dsh_prelude::tokio::runtime::Runtime {
         dsh_prelude::tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -362,7 +546,7 @@ mod tests {
     fn fake_device_capture_transcribes_and_inserts_at_original_span() {
         runtime().block_on(async {
             let catalog = catalog();
-            let mut session = VoiceCaptureSession::new();
+            let session = VoiceCaptureSession::new();
             let mut draft = FakeDraft {
                 accept: true,
                 ..FakeDraft::default()
@@ -389,7 +573,7 @@ mod tests {
             assert_eq!(request.provider_id, Some(SpeechProviderId::from("local")));
             assert_eq!(request.language.as_deref(), Some("auto"));
             assert!(request.audio_base64.len() > 44);
-            assert_eq!(session.controller().phase, VoiceUiPhase::Idle);
+            assert_eq!(session.controller_snapshot().phase, VoiceUiPhase::Idle);
         });
     }
 
@@ -397,7 +581,7 @@ mod tests {
     fn fake_device_conflict_preserves_text_until_explicit_insertion() {
         runtime().block_on(async {
             let catalog = catalog();
-            let mut session = VoiceCaptureSession::new();
+            let session = VoiceCaptureSession::new();
             let mut draft = FakeDraft::default();
             let generation = begin_voice_capture(&mut session, &catalog, true, false, &mut draft)
                 .expect("ready catalog starts capture");
@@ -415,11 +599,52 @@ mod tests {
                     pending_text: "conflicted".into()
                 }
             );
-            assert_eq!(session.controller().pending_text, "conflicted");
+            assert_eq!(session.controller_snapshot().pending_text, "conflicted");
             draft.accept = true;
             let fresh = draft.capture_insertion();
             assert!(session.insert_pending(&mut draft, fresh));
-            assert_eq!(session.controller().phase, VoiceUiPhase::Idle);
+            assert_eq!(session.controller_snapshot().phase, VoiceUiPhase::Idle);
+        });
+    }
+
+    /// The oracle passes an AbortSignal into transcription. Cancellation must
+    /// reach that signal while the Remote future is pending, then generation
+    /// invalidation must suppress the late transcript and insertion.
+    #[test]
+    fn cancellation_aborts_pending_transcription_and_suppresses_late_insertion() {
+        let runtime = runtime();
+        let local = dsh_prelude::tokio::task::LocalSet::new();
+        local.block_on(&runtime, async {
+            let catalog = catalog();
+            let session = VoiceCaptureSession::new();
+            let mut acquisition_draft = SharedDraft::default();
+            let generation =
+                begin_voice_capture(&session, &catalog, true, false, &mut acquisition_draft)
+                    .expect("ready catalog starts capture");
+            let mut device = Recording::new("fake-usb");
+            device.start().unwrap();
+            device.push_samples(&[0.5; 16_000]);
+            assert!(session.capture_started(generation, device));
+
+            let (started, started_rx) = dsh_prelude::tokio::sync::watch::channel(false);
+            let remote = CancellationObservingRemote { started };
+            let finish_session = session.clone();
+            let draft = SharedDraft::default();
+            draft.accept.set(true);
+            let mut insertion = draft.clone();
+            let finish = dsh_prelude::tokio::task::spawn_local(async move {
+                finish_session
+                    .finish(&remote, &mut insertion, VoiceLocale::En)
+                    .await
+            });
+
+            while !*started_rx.borrow() {
+                dsh_prelude::tokio::task::yield_now().await;
+            }
+            assert!(session.cancel());
+            assert_eq!(finish.await.unwrap(), VoiceCaptureFinish::Stale);
+            assert!(draft.inserted.borrow().is_empty());
+            assert_eq!(session.controller_snapshot().phase, VoiceUiPhase::Idle);
         });
     }
 

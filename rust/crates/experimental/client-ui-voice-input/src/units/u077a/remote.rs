@@ -2,6 +2,7 @@
 
 use dsh_prelude::async_trait;
 
+use crate::units::u077a::abort::VoiceAbortSignal;
 use crate::units::u077a::types::{
     RemoteResult, SpeechPreparationOptions, SpeechProviderId, SpeechSelectionPatch, Transcript,
     TranscriptionRequest,
@@ -16,6 +17,7 @@ pub trait SpeechRemoteTransport: Send + Sync {
     async fn transcribe(
         &self,
         request: TranscriptionRequest,
+        signal: VoiceAbortSignal,
     ) -> RemoteResult<Transcript, Self::Error>;
     async fn configure(&self, patch: SpeechSelectionPatch) -> RemoteResult<(), Self::Error>;
     async fn prepare(
@@ -50,8 +52,9 @@ impl<R: SpeechRemoteTransport> VoiceRemoteActions<R> {
     pub async fn transcribe(
         &self,
         request: TranscriptionRequest,
+        signal: VoiceAbortSignal,
     ) -> RemoteResult<Transcript, R::Error> {
-        self.remote.transcribe(request).await
+        self.remote.transcribe(request, signal).await
     }
     pub async fn configure(&self, patch: SpeechSelectionPatch) -> Result<(), R::Error> {
         match self.remote.configure(patch).await {
@@ -93,6 +96,7 @@ mod tests {
         async fn transcribe(
             &self,
             _request: TranscriptionRequest,
+            _signal: VoiceAbortSignal,
         ) -> RemoteResult<Transcript, Self::Error> {
             RemoteResult::Ok(Transcript {
                 text: "text".into(),
@@ -152,11 +156,14 @@ mod tests {
             );
             assert!(
                 actions
-                    .transcribe(TranscriptionRequest {
-                        audio_base64: String::new(),
-                        provider_id: None,
-                        language: None,
-                    })
+                    .transcribe(
+                        TranscriptionRequest {
+                            audio_base64: String::new(),
+                            provider_id: None,
+                            language: None,
+                        },
+                        VoiceAbortSignal::aborted("test")
+                    )
                     .await
                     .is_ok()
             );
