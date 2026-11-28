@@ -1,6 +1,8 @@
-# DeepSeek Harness
+# DeepSeek Harness GPUI Rewrite
 
 English | [中文](README.zh.md)
+
+> **Work in progress:** this repository is an experimental native Rust rewrite of DeepSeek Harness with a GPUI desktop UI and a planned Rust-native browser UI. It is **not yet a complete or drop-in replacement** for DeepSeek Harness. The TypeScript source tree is temporarily retained as the migration oracle while implementation, integration, and parity validation continue. Expect incomplete features, breaking changes, and unstable behavior.
 
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 
