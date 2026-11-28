@@ -124,13 +124,21 @@ async fn serve_web(
     let options = web_host_options(startup)?;
 
     let (stop, stopped) = oneshot::channel::<()>();
-    let mut server = tokio::spawn(serve_until(
-        options,
-        Arc::new(HostState::default()),
-        async move {
-            let _ = stopped.await;
-        },
-    ));
+    let state = Arc::new(HostState::default());
+    let lifecycle = state.lifecycle().subscribe();
+    let mut server = tokio::spawn(serve_until(options, state, async move {
+        let _ = stopped.await;
+    }));
+    if dsh_host::lifecycle::wait_ready(lifecycle).await.is_err() {
+        runtime.mark_transport_failed();
+        runtime.shutdown().await;
+        return match server.await {
+            Ok(Err(error)) => Err(anyhow::anyhow!("dsh web host could not listen: {error}")),
+            Ok(Ok(())) => Err(anyhow::anyhow!("dsh web host stopped before it was ready")),
+            Err(error) => Err(anyhow::anyhow!("dsh web host task failed to join: {error}")),
+        };
+    }
+    runtime.mark_transport_ready();
     let trigger = loop {
         if let Some(code) = *exit_events.borrow() {
             break Trigger::Natural(code);
