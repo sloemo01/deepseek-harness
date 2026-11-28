@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-109-config-u144a",
+  "file_count": 4,
+  "files": [
+    "packages/client/config/src/client/index.ts",
+    "packages/client/config/src/index.ts",
+    "packages/client/config/src/types.ts",
+    "packages/client/config/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

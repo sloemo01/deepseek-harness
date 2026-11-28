@@ -1,0 +1,39 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/config/src/client/index.ts",
+      "lines": 6,
+      "bytes": 225
+    },
+    {
+      "path": "packages/client/config/src/index.ts",
+      "lines": 6,
+      "bytes": 220
+    },
+    {
+      "path": "packages/client/config/src/types.ts",
+      "lines": 50,
+      "bytes": 2619
+    },
+    {
+      "path": "packages/client/config/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "SyncedConfigRef",
+    "SyncedConfigService"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SyncedConfigValues",
+    "SyncedConfig"
+  ],
+  "functions": [
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 0
+}
