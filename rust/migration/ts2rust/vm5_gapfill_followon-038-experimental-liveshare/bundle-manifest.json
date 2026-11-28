@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-038-experimental-liveshare",
+  "file_count": 8,
+  "files": [
+    "packages/experimental/liveshare/src/host/fork-policy.ts",
+    "packages/experimental/liveshare/src/host/fork-tool-guard.ts",
+    "packages/experimental/liveshare/src/host/owner-authorization.ts",
+    "packages/experimental/liveshare/src/host/owner-host-claim.ts",
+    "packages/experimental/liveshare/src/host/owner-http-routes.ts",
+    "packages/experimental/liveshare/src/host/owner-persistence.ts",
+    "packages/experimental/liveshare/src/host/shared-tools.ts",
+    "packages/experimental/liveshare/src/share-api-types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
