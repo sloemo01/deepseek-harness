@@ -468,11 +468,11 @@ impl Interpreter<'_> {
         ExpansionContext {
             state,
             fs: &self.fs,
-            substitute: &|shell: &ShellLine| -> String {
+            substitute: Rc::new(move |shell: &ShellLine| -> String {
                 // The depth guard lives in the oracle's interpreter construction;
                 // the closure captures the depth through the recursive call below.
                 substitute_nested(self, shell, state)
-            },
+            }),
         }
     }
 
