@@ -7,8 +7,9 @@
 //! from readiness, locale, and waveform state.
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, Bounds, Context, Div, EventEmitter, Hsla, KeyDownEvent, MouseButton, Render,
-    SharedString, Stateful, Window, anchored, canvas, deferred, div, fill, point, prelude::*, px,
+    AnyElement, Bounds, Context, Div, EventEmitter, FocusHandle, Hsla, KeyDownEvent, MouseButton,
+    Render, SharedString, Stateful, Window, anchored, canvas, deferred, div, fill, point,
+    prelude::*, px,
 };
 use dsh_ui_prelude::{ActiveTheme, FocusRing, icon, metrics::radius};
 
@@ -46,15 +47,34 @@ impl Render for VoiceTextTooltip {
     }
 }
 
+/// Focus ownership inside the setup modal. Order follows the oracle DOM:
+/// header close, footer later, footer details; Tab wraps at both edges.
+#[derive(Clone)]
+struct VoiceSetupFocus {
+    close: FocusHandle,
+    later: FocusHandle,
+    details: FocusHandle,
+}
+
 /// Native GPUI occupant for the compact microphone trigger and expanded
 /// capture/transcription/feedback row.
 pub struct VoiceInputView {
     presentation: VoiceInputPresentation,
+    setup_focus: VoiceSetupFocus,
+    setup_focused: bool,
 }
 
 impl VoiceInputView {
-    pub fn new(presentation: VoiceInputPresentation) -> Self {
-        Self { presentation }
+    pub fn new(presentation: VoiceInputPresentation, cx: &mut Context<Self>) -> Self {
+        Self {
+            presentation,
+            setup_focus: VoiceSetupFocus {
+                close: cx.focus_handle().tab_stop(true),
+                later: cx.focus_handle().tab_stop(true),
+                details: cx.focus_handle().tab_stop(true),
+            },
+            setup_focused: false,
+        }
     }
     pub fn presentation(&self) -> &VoiceInputPresentation {
         &self.presentation
@@ -66,6 +86,23 @@ impl VoiceInputView {
     ) {
         self.presentation = presentation;
         cx.notify();
+    }
+
+    fn focus_setup_neighbor(&self, shift: bool, details: bool, window: &mut Window) {
+        let mut handles = vec![&self.setup_focus.close, &self.setup_focus.later];
+        if details {
+            handles.push(&self.setup_focus.details);
+        }
+        let focused = handles
+            .iter()
+            .position(|handle| handle.is_focused(window))
+            .unwrap_or(if shift { 0 } else { handles.len() - 1 });
+        let next = if shift {
+            (focused + handles.len() - 1) % handles.len()
+        } else {
+            (focused + 1) % handles.len()
+        };
+        handles[next].focus(window);
     }
 
     fn emit(&mut self, event: VoiceInputEvent, cx: &mut Context<Self>) {
@@ -130,10 +167,11 @@ fn round_icon_button(
     icon_size: f32,
     event: VoiceInputEvent,
     enabled: bool,
+    focus: Option<FocusHandle>,
     cx: &mut Context<VoiceInputView>,
 ) -> Stateful<Div> {
     let palette = cx.theme().palette;
-    let control = div()
+    let mut control = div()
         .id(id)
         .flex()
         .flex_none()
@@ -142,6 +180,9 @@ fn round_icon_button(
         .size(px(32.0))
         .rounded(px(16.0))
         .text_color(palette.alias_label_secondary);
+    if let Some(focus) = focus {
+        control = control.track_focus(&focus);
+    }
     if !enabled {
         return control.opacity(0.4).child(icon(glyph).size(icon_size));
     }
@@ -266,6 +307,7 @@ fn capture_row(row: &CaptureRowPresentation, cx: &mut Context<VoiceInputView>) -
             14.0,
             VoiceInputEvent::Cancel,
             true,
+            None,
             cx,
         ))
         .child(content);
@@ -278,6 +320,7 @@ fn capture_row(row: &CaptureRowPresentation, cx: &mut Context<VoiceInputView>) -
                     14.0,
                     VoiceInputEvent::Stop,
                     true,
+                    None,
                     cx,
                 ));
             }
@@ -312,6 +355,7 @@ fn capture_row(row: &CaptureRowPresentation, cx: &mut Context<VoiceInputView>) -
                     18.0,
                     VoiceInputEvent::Retry,
                     !disabled,
+                    None,
                     cx,
                 ));
             }
@@ -325,6 +369,7 @@ fn dialog_button(
     label: String,
     primary: bool,
     event: VoiceInputEvent,
+    focus: FocusHandle,
     cx: &mut Context<VoiceInputView>,
 ) -> Stateful<Div> {
     let palette = cx.theme().palette;
@@ -353,6 +398,7 @@ fn dialog_button(
         .text_color(ink)
         .bg(fill_color)
         .cursor_pointer()
+        .track_focus(&focus)
         .focusable()
         .tab_index(0)
         .focus_ring(cx)
@@ -373,7 +419,11 @@ fn gpui_transparent() -> Hsla {
     dsh_ui_prelude::gpui::transparent_black().into()
 }
 
-fn setup_dialog(dialog: &SetupDialogPresentation, cx: &mut Context<VoiceInputView>) -> AnyElement {
+fn setup_dialog(
+    dialog: &SetupDialogPresentation,
+    focus: VoiceSetupFocus,
+    cx: &mut Context<VoiceInputView>,
+) -> AnyElement {
     let palette = cx.theme().palette;
     let mut footer = div()
         .flex()
@@ -385,6 +435,7 @@ fn setup_dialog(dialog: &SetupDialogPresentation, cx: &mut Context<VoiceInputVie
             dialog.later_label.clone(),
             false,
             VoiceInputEvent::DismissSetup,
+            focus.later.clone(),
             cx,
         ));
     if let Some(label) = &dialog.details_label {
@@ -393,6 +444,7 @@ fn setup_dialog(dialog: &SetupDialogPresentation, cx: &mut Context<VoiceInputVie
             label.clone(),
             true,
             VoiceInputEvent::OpenSetupDetails,
+            focus.details.clone(),
             cx,
         ));
     }
@@ -405,6 +457,15 @@ fn setup_dialog(dialog: &SetupDialogPresentation, cx: &mut Context<VoiceInputVie
         .gap(px(16.0))
         .p(px(24.0))
         .on_click(|_, _, cx| cx.stop_propagation())
+        .on_key_down({
+            let details = dialog.details_label.is_some();
+            cx.listener(move |this, key: &KeyDownEvent, window, cx| {
+                if key.keystroke.key == "tab" && !key.is_held {
+                    cx.stop_propagation();
+                    this.focus_setup_neighbor(key.keystroke.modifiers.shift, details, window);
+                }
+            })
+        })
         .rounded(px(radius::PANEL))
         .bg(palette.alias_bg_layer_2)
         .text_color(palette.alias_label_primary)
@@ -428,6 +489,7 @@ fn setup_dialog(dialog: &SetupDialogPresentation, cx: &mut Context<VoiceInputVie
                     14.0,
                     VoiceInputEvent::DismissSetup,
                     true,
+                    Some(focus.close.clone()),
                     cx,
                 )),
         )
@@ -466,16 +528,36 @@ fn setup_dialog(dialog: &SetupDialogPresentation, cx: &mut Context<VoiceInputVie
 }
 
 impl Render for VoiceInputView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match &self.presentation {
             VoiceInputPresentation::Trigger(trigger) => {
+                if trigger.setup_dialog.open {
+                    if !self.setup_focused {
+                        self.setup_focused = true;
+                        let focus = if trigger.setup_dialog.details_label.is_some() {
+                            self.setup_focus.details.clone()
+                        } else {
+                            self.setup_focus.close.clone()
+                        };
+                        window.defer(cx, move |window, _| focus.focus(window));
+                    }
+                } else {
+                    self.setup_focused = false;
+                }
                 let mut root = div().flex_none().child(trigger_control(trigger, cx));
                 if trigger.setup_dialog.open {
-                    root = root.child(setup_dialog(&trigger.setup_dialog, cx));
+                    root = root.child(setup_dialog(
+                        &trigger.setup_dialog,
+                        self.setup_focus.clone(),
+                        cx,
+                    ));
                 }
                 root.into_any_element()
             }
-            VoiceInputPresentation::Capture(row) => capture_row(row, cx).into_any_element(),
+            VoiceInputPresentation::Capture(row) => {
+                self.setup_focused = false;
+                capture_row(row, cx).into_any_element()
+            }
         }
     }
 }
