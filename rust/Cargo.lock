@@ -4534,6 +4534,7 @@ name = "dsh-util-time"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -4548,6 +4549,7 @@ name = "dsh-util-values"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
