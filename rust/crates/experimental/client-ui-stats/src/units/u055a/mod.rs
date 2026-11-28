@@ -6,6 +6,7 @@
 //! them while its own locale/table migration is independently owned.
 
 pub mod format;
+pub mod interactions;
 pub mod logic;
 pub mod model;
 pub mod projection;
@@ -15,6 +16,7 @@ pub mod tree;
 pub mod view;
 
 pub use format::*;
+pub use interactions::*;
 pub use logic::*;
 pub use model::*;
 pub use projection::*;

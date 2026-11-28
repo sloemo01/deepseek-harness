@@ -1342,9 +1342,7 @@ pub fn step_rows(options: &StepRowsOptions<'_>) -> Vec<UiNode> {
         let expanded = options.state.open.get(&step.step).copied().unwrap_or(false);
         let has_answer = step.answer_body.is_some();
         let has_detail = !step.calls.is_empty() || has_answer;
-        let mut row = UiElement::new(UiTag::Tr)
-            .key(format!("step:{}:{}", turn.turn, step.step))
-            .data("turn", turn.turn.to_string());
+        let mut row = UiElement::new(UiTag::Tr).key(format!("step:{}:{}", turn.turn, step.step));
         if has_detail {
             row = row
                 .class("stepRowClickable")

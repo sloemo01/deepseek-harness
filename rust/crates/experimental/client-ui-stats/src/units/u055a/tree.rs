@@ -6,7 +6,7 @@
 //! and user actions. `view.rs` lowers the same tree to GPUI, while tests can
 //! inspect behavior without a windowing runtime.
 
-use super::model::StepViewPatch;
+use super::model::{ContextMode, StepViewPatch};
 
 /// Semantic element tag corresponding to the oracle's HTML structure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +60,18 @@ pub enum UiAction {
         attachment_id: String,
     },
     CloseLightbox,
+    /// Expand or collapse every turn through the table-level mode state.
+    ToggleAllTurns,
+    /// Toggle the full/window totals footer.
+    SetShowTotals(bool),
+    /// Toggle synthetic event and compaction rows.
+    SetShowEvents(bool),
+    /// Toggle per-step context deltas.
+    SetShowContextDelta(bool),
+    /// Select final-prompt or cumulative context accounting.
+    SetContextMode(ContextMode),
+    /// Request one older history page.
+    LoadOlder,
     Activate,
 }
 
