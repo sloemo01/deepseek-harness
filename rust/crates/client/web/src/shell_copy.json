@@ -592,6 +592,476 @@
     }
   },
   "workspace": {
+    "actions.archive": {
+      "en": "Archive",
+      "zh": "归档会话",
+      "ja": "アーカイブ",
+      "es": "Archivo",
+      "fr": "Archiver",
+      "de": "Archiv",
+      "ru": "Архив",
+      "pt": "Arquivo"
+    },
+    "actions.newSession": {
+      "en": "New session",
+      "zh": "新会话",
+      "ja": "新しいセッション",
+      "es": "Nueva sesión",
+      "fr": "Nouvelle séance",
+      "de": "Neue Sitzung",
+      "ru": "Новая сессия",
+      "pt": "Nova sessão"
+    },
+    "actions.newSession.aria": {
+      "en": "New session in {name}",
+      "zh": "在“{name}”中新建会话",
+      "ja": "{name} で新しいセッション",
+      "es": "Nueva sesión en {name}",
+      "fr": "Nouvelle séance dans {name}",
+      "de": "Neue Sitzung in {name}",
+      "ru": "Новая сессия в {name}",
+      "pt": "Nova sessão em {name}"
+    },
+    "actions.pin": {
+      "en": "Pin",
+      "zh": "置顶会话",
+      "ja": "ピン留め",
+      "es": "Fijar",
+      "fr": "Épingler",
+      "de": "Anheften",
+      "ru": "Закрепить",
+      "pt": "Fixar"
+    },
+    "actions.session.aria": {
+      "en": "Session actions for {name}",
+      "zh": "会话“{name}”的操作",
+      "ja": "{name} のセッション操作",
+      "es": "Acciones de sesión para {name}",
+      "fr": "Actions de session pour {name}",
+      "de": "Sitzungsaktionen für {name}",
+      "ru": "Действия сеанса для {name}",
+      "pt": "Ações de sessão para {name}"
+    },
+    "actions.unarchive": {
+      "en": "Unarchive",
+      "zh": "取消归档",
+      "ja": "アーカイブを解除",
+      "es": "Desarchivar",
+      "fr": "Désarchiver",
+      "de": "Dearchivieren",
+      "ru": "Разархивировать",
+      "pt": "Desarquivar"
+    },
+    "actions.unpin": {
+      "en": "Unpin",
+      "zh": "取消置顶",
+      "ja": "ピン留めを解除",
+      "es": "Desfijar",
+      "fr": "Désépingler",
+      "de": "Lösen",
+      "ru": "Открепить",
+      "pt": "Desafixar"
+    },
+    "actions.workspace.aria": {
+      "en": "Workspace actions for {name}",
+      "zh": "工作区“{name}”的操作",
+      "ja": "{name} のワークスペース操作",
+      "es": "Acciones del espacio de trabajo para {name}",
+      "fr": "Workspace actions for {name}",
+      "de": "Arbeitsbereichsaktionen für {name}",
+      "ru": "Действия рабочей области для {name}",
+      "pt": "Ações do espaço de trabalho para {name}"
+    },
+    "archive.confirm.action": {
+      "en": "Stop and archive",
+      "zh": "停止并归档",
+      "ja": "停止してアーカイブ",
+      "es": "Detener y archivar",
+      "fr": "Arrêter et archiver",
+      "de": "Stoppen und archivieren",
+      "ru": "Остановить и заархивировать",
+      "pt": "Pare e arquive"
+    },
+    "archive.confirm.activity": {
+      "en": "Work that will be stopped",
+      "zh": "将被停止的工作",
+      "ja": "停止される作業",
+      "es": "Trabajo que será detenido",
+      "fr": "Travaux qui seront arrêtés",
+      "de": "Arbeiten, die gestoppt werden",
+      "ru": "Работа, которая будет остановлена",
+      "pt": "Obra que será interrompida"
+    },
+    "archive.confirm.desc": {
+      "en": "“{title}” still has work in progress. Archiving stops it first; you can restore the session later from the “All conversations (show archived)” filter in the sidebar, and the stopped work will not resume on its own.",
+      "zh": "“{title}”仍有正在进行的工作。归档会先停止这些工作；之后可在侧栏筛选“全部对话（显示已归档）”中恢复会话，被停止的工作不会自动继续。",
+      "ja": "「{title}」には進行中の作業があります。アーカイブするとまず停止されます。セッションは後からサイドバーの「すべての会話（アーカイブを表示）」フィルターで復元できますが、停止された作業は自動的に再開されません。",
+      "es": "“{title}” todavía tiene trabajo en progreso. Archivarlo lo detiene primero; puedes restaurar la sesión más tarde desde el filtro “Todas las conversaciones (mostrar archivadas)” en la barra lateral, y el trabajo detenido no se reanudará por sí solo.",
+      "fr": "“{title}” still has work in progress. Archiving stops it first; you can restore the session later from the “All conversations (show archived)” filter in the sidebar, and the stopped work will not resume on its own.",
+      "de": "„{title}“ ist noch in Arbeit. Die Archivierung stoppt es zunächst; Sie können die Sitzung später über den Filter „Alle Konversationen (archivierte anzeigen)“ in der Seitenleiste wiederherstellen, und die angehaltene Arbeit wird nicht von alleine fortgesetzt.",
+      "ru": "Над «{title}» все еще ведется работа. Архивирование останавливает его первым; восстановить сессию можно позже из фильтра «Все разговоры (показать в архиве)» в боковой панели, при этом остановленная работа не возобновится сама по себе.",
+      "pt": "“{title}” ainda tem trabalho em andamento. O arquivamento interrompe primeiro; você pode restaurar a sessão posteriormente a partir do filtro “Todas as conversas (mostrar arquivadas)” na barra lateral, e o trabalho interrompido não será retomado por conta própria."
+    },
+    "archive.confirm.jobs.one": {
+      "en": "{n} background job: {names}",
+      "zh": "{n} 个后台任务：{names}",
+      "ja": "バックグラウンドジョブ {n} 件: {names}",
+      "es": "Trabajo en segundo plano {n}: {names}",
+      "fr": "Travail en arrière-plan {n} : {names}",
+      "de": "{n} Hintergrundjob: {names}",
+      "ru": "{n} фоновое задание: {names}",
+      "pt": "{n} trabalho em segundo plano: {names}"
+    },
+    "archive.confirm.jobs.other": {
+      "en": "{n} background jobs: {names}",
+      "zh": "{n} 个后台任务：{names}",
+      "ja": "バックグラウンドジョブ {n} 件: {names}",
+      "es": "Trabajos en segundo plano {n}: {names}",
+      "fr": "Travaux en arrière-plan {n} : {names}",
+      "de": "{n} Hintergrundjobs: {names}",
+      "ru": "{n} фоновые задания: {names}",
+      "pt": "{n} trabalhos em segundo plano: {names}"
+    },
+    "archive.confirm.listSeparator": {
+      "en": ", ",
+      "zh": "、",
+      "ja": "、",
+      "es": ", ",
+      "fr": ", ",
+      "de": ", ",
+      "ru": ", ",
+      "pt": ", "
+    },
+    "archive.confirm.other.one": {
+      "en": "{n} other item of work ({kind})",
+      "zh": "{n} 项其他工作（{kind}）",
+      "ja": "その他の作業 {n} 件（{kind}）",
+      "es": "{n} otro elemento de trabajo ({kind})",
+      "fr": "{n} autre élément de travail ({kind})",
+      "de": "{n} sonstiger Arbeitsgegenstand ({kind})",
+      "ru": "{n} другой элемент работы ({kind})",
+      "pt": "{n} outro item de trabalho ({kind})"
+    },
+    "archive.confirm.other.other": {
+      "en": "{n} other items of work ({kind})",
+      "zh": "{n} 项其他工作（{kind}）",
+      "ja": "その他の作業 {n} 件（{kind}）",
+      "es": "{n} otros elementos de trabajo ({kind})",
+      "fr": "{n} autres éléments de travail ({kind})",
+      "de": "{n} sonstige Arbeiten ({kind})",
+      "ru": "{n} прочие работы ({kind})",
+      "pt": "{n} outros itens de trabalho ({kind})"
+    },
+    "archive.confirm.pending": {
+      "en": "Stopping and archiving…",
+      "zh": "正在停止并归档…",
+      "ja": "停止してアーカイブ中…",
+      "es": "Deteniendo y archivando…",
+      "fr": "Arrêt et archivage…",
+      "de": "Stoppen und archivieren…",
+      "ru": "Остановка и архивирование…",
+      "pt": "Parando e arquivando…"
+    },
+    "archive.confirm.schedules.one": {
+      "en": "{n} scheduled reminder: {names}",
+      "zh": "{n} 条定时提醒：{names}",
+      "ja": "スケジュールされたリマインダー {n} 件: {names}",
+      "es": "Recordatorio programado {n}: {names}",
+      "fr": "Rappel programmé {n} : {names}",
+      "de": "{n} geplante Erinnerung: {names}",
+      "ru": "Запланированное напоминание {n}: {names}",
+      "pt": "{n} lembrete programado: {names}"
+    },
+    "archive.confirm.schedules.other": {
+      "en": "{n} scheduled reminders: {names}",
+      "zh": "{n} 条定时提醒：{names}",
+      "ja": "スケジュールされたリマインダー {n} 件: {names}",
+      "es": "{n} recordatorios programados: {names}",
+      "fr": "Rappels programmés {n} : {names}",
+      "de": "{n} geplante Erinnerungen: {names}",
+      "ru": "Запланированные напоминания {n}: {names}",
+      "pt": "{n} lembretes programados: {names}"
+    },
+    "archive.confirm.subagents.one": {
+      "en": "{n} running subagent: {names}",
+      "zh": "{n} 个运行中的子智能体：{names}",
+      "ja": "実行中のサブエージェント {n} 件: {names}",
+      "es": "{n} ejecutando subagente: {names}",
+      "fr": "{n} running subagent: {names}",
+      "de": "{n}, laufender Subagent: {names}",
+      "ru": "{n} работающий субагент: {names}",
+      "pt": "{n} subagente em execução: {names}"
+    },
+    "archive.confirm.subagents.other": {
+      "en": "{n} running subagents: {names}",
+      "zh": "{n} 个运行中的子智能体：{names}",
+      "ja": "実行中のサブエージェント {n} 件: {names}",
+      "es": "{n} ejecutando subagentes: {names}",
+      "fr": "{n} exécutant des sous-agents : {names}",
+      "de": "{n}, auf dem Subagenten ausgeführt werden: {names}",
+      "ru": "{n} работающие субагенты: {names}",
+      "pt": "{n} executando subagentes: {names}"
+    },
+    "archive.confirm.title": {
+      "en": "Stop and archive this session?",
+      "zh": "停止并归档此会话？",
+      "ja": "このセッションを停止してアーカイブしますか？",
+      "es": "¿Detener y archivar esta sesión?",
+      "fr": "Arrêter et archiver cette session ?",
+      "de": "Diese Sitzung stoppen und archivieren?",
+      "ru": "Остановить и заархивировать этот сеанс?",
+      "pt": "Parar e arquivar esta sessão?"
+    },
+    "archive.confirm.turn": {
+      "en": "The turn in progress",
+      "zh": "进行中的回合",
+      "ja": "進行中のターン",
+      "es": "El turno en curso",
+      "fr": "Le tour en cours",
+      "de": "Die laufende Runde",
+      "ru": "Текущий ход",
+      "pt": "O turno em andamento"
+    },
+    "conflict.named": {
+      "en": "A workspace named “{name}” already exists.",
+      "zh": "已存在名为“{name}”的工作区。",
+      "ja": "「{name}」という名前のワークスペースは既に存在します。",
+      "es": "Ya existe un espacio de trabajo denominado \"{name}\".",
+      "fr": "Un espace de travail nommé « {name} » existe déjà.",
+      "de": "Ein Arbeitsbereich mit dem Namen „{name}“ ist bereits vorhanden.",
+      "ru": "Рабочая область с именем «{name}» уже существует.",
+      "pt": "Já existe um espaço de trabalho chamado “{name}”."
+    },
+    "date.ymd": {
+      "en": "{y}-{m}-{d}",
+      "zh": "{y}年{m}月{d}日",
+      "ja": "{y}-{m}-{d}",
+      "es": "{y}-{m}-{d}",
+      "fr": "{y}-{m}-{d}",
+      "de": "{y}-{m}-{d}",
+      "ru": "{y}-{m}-{d}",
+      "pt": "{y}-{m}-{d}"
+    },
+    "defaultWorkspace.failed": {
+      "en": "Unable to create default workspace. Use Choose workspace to select a folder.",
+      "zh": "无法创建默认工作区，请通过“选择工作区”选择文件夹",
+      "ja": "デフォルトのワークスペースを作成できません。ワークスペースを選択してフォルダーを選んでください。",
+      "es": "No se puede crear el espacio de trabajo predeterminado. Utilice Elegir espacio de trabajo para seleccionar una carpeta.",
+      "fr": "Impossible de créer un espace de travail par défaut. Utilisez Choisir un espace de travail pour sélectionner un dossier.",
+      "de": "Der Standardarbeitsbereich kann nicht erstellt werden. Verwenden Sie „Arbeitsbereich auswählen“, um einen Ordner auszuwählen.",
+      "ru": "Невозможно создать рабочую область по умолчанию. Используйте «Выбрать рабочее пространство», чтобы выбрать папку.",
+      "pt": "Não foi possível criar o espaço de trabalho padrão. Use Escolher espaço de trabalho para selecionar uma pasta."
+    },
+    "delete.desc": {
+      "en": "This removes “{name}” from the workspace list. The folder and session logs will be kept. Its sessions will appear under Ungrouped.",
+      "zh": "将把“{name}”从工作区列表中移除。文件夹与会话记录会保留，其会话将显示在“未分组”下。",
+      "ja": "「{name}」をワークスペース一覧から削除します。フォルダとセッションログは保持されます。このワークスペースのセッションは「未分類」に表示されます。",
+      "es": "Esto elimina \"{name}\" de la lista de espacios de trabajo. Se conservarán los registros de carpetas y sesiones. Sus sesiones aparecerán en Desagrupadas.",
+      "fr": "Cela supprime « {name} » de la liste des espaces de travail. Les journaux de dossiers et de sessions seront conservés. Ses sessions apparaîtront sous Non groupées.",
+      "de": "Dadurch wird „{name}“ aus der Arbeitsbereichsliste entfernt. Die Ordner- und Sitzungsprotokolle werden aufbewahrt. Seine Sitzungen werden unter „Nicht gruppiert“ angezeigt.",
+      "ru": "Это удалит «{name}» из списка рабочей области. Журналы папок и сеансов будут сохранены. Его сеансы появятся в разделе «Разгруппировано».",
+      "pt": "Isso remove “{name}” da lista de espaços de trabalho. A pasta e os logs de sessão serão mantidos. Suas sessões aparecerão em Desagrupado."
+    },
+    "delete.pending": {
+      "en": "Deleting workspace…",
+      "zh": "正在删除工作区…",
+      "ja": "ワークスペースを削除中…",
+      "es": "Eliminando espacio de trabajo…",
+      "fr": "Deleting workspace…",
+      "de": "Arbeitsbereich wird gelöscht…",
+      "ru": "Удаление рабочей области…",
+      "pt": "Excluindo espaço de trabalho…"
+    },
+    "delete.workspace": {
+      "en": "Delete workspace",
+      "zh": "删除工作区",
+      "ja": "ワークスペースを削除",
+      "es": "Eliminar espacio de trabajo",
+      "fr": "Delete workspace",
+      "de": "Arbeitsbereich löschen",
+      "ru": "Удалить рабочую область",
+      "pt": "Excluir espaço de trabalho"
+    },
+    "draft.initializationFailed": {
+      "en": "Could not fill the draft. Please try again shortly.",
+      "zh": "暂时无法填入草稿，请稍后重试",
+      "ja": "下書きを埋め込めませんでした。しばらくしてからもう一度お試しください。",
+      "es": "No se pudo completar el borrador. Inténtelo de nuevo en breve.",
+      "fr": "Impossible de remplir le projet. Veuillez réessayer sous peu.",
+      "de": "Der Entwurf konnte nicht ausgefüllt werden. Bitte versuchen Sie es in Kürze noch einmal.",
+      "ru": "Не удалось заполнить черновик. Пожалуйста, повторите попытку в ближайшее время.",
+      "pt": "Não foi possível preencher o rascunho. Por favor, tente novamente em breve."
+    },
+    "draft.workspaceRequired": {
+      "en": "Choose a workspace first.",
+      "zh": "请先选择工作区",
+      "ja": "先にワークスペースを選択してください。",
+      "es": "Elija un espacio de trabajo primero.",
+      "fr": "Choose a workspace first.",
+      "de": "Wählen Sie zunächst einen Arbeitsbereich.",
+      "ru": "Сначала выберите рабочее место.",
+      "pt": "Escolha um espaço de trabalho primeiro."
+    },
+    "empty.noMatches": {
+      "en": "No matches",
+      "zh": "无匹配结果",
+      "ja": "一致なし",
+      "es": "No hay coincidencias",
+      "fr": "Aucune correspondance",
+      "de": "Keine Übereinstimmungen",
+      "ru": "Нет совпадений",
+      "pt": "Nenhuma correspondência"
+    },
+    "empty.none": {
+      "en": "No sessions yet",
+      "zh": "暂无会话",
+      "ja": "セッションはまだありません",
+      "es": "Aún no hay sesiones",
+      "fr": "No sessions yet",
+      "de": "Noch keine Sitzungen",
+      "ru": "Сеансов пока нет",
+      "pt": "Ainda não há sessões"
+    },
+    "empty.noneArchived": {
+      "en": "No archived sessions yet",
+      "zh": "暂无已归档会话",
+      "ja": "アーカイブされたセッションはまだありません",
+      "es": "Aún no hay sesiones archivadas",
+      "fr": "No archived sessions yet",
+      "de": "Noch keine archivierten Sitzungen",
+      "ru": "Архивированных сессий пока нет",
+      "pt": "Ainda não há sessões arquivadas"
+    },
+    "empty.viewOthers": {
+      "en": "View other sessions",
+      "zh": "查看其他会话",
+      "ja": "他のセッションを表示",
+      "es": "Ver otras sesiones",
+      "fr": "Voir les autres séances",
+      "de": "Andere Sitzungen anzeigen",
+      "ru": "Посмотреть другие сессии",
+      "pt": "Ver outras sessões"
+    },
+    "field.sessionName": {
+      "en": "Session name",
+      "zh": "会话名称",
+      "ja": "セッション名",
+      "es": "Nombre de la sesión",
+      "fr": "Nom de la séance",
+      "de": "Sitzungsname",
+      "ru": "Имя сеанса",
+      "pt": "Nome da sessão"
+    },
+    "field.workspaceName": {
+      "en": "Workspace name",
+      "zh": "工作区名称",
+      "ja": "ワークスペース名",
+      "es": "Nombre del espacio de trabajo",
+      "fr": "Workspace name",
+      "de": "Name des Arbeitsbereichs",
+      "ru": "Имя рабочей области",
+      "pt": "Nome do espaço de trabalho"
+    },
+    "filterBy.label": {
+      "en": "Filter sessions",
+      "zh": "筛选会话",
+      "ja": "セッションを絞り込む",
+      "es": "Filtrar sesiones",
+      "fr": "Filtrer les sessions",
+      "de": "Sitzungen filtern",
+      "ru": "Фильтровать сеансы",
+      "pt": "Filtrar sessões"
+    },
+    "folderError.retry": {
+      "en": "Choose again",
+      "zh": "重新选择",
+      "ja": "選び直す",
+      "es": "Elige de nuevo",
+      "fr": "Choisir à nouveau",
+      "de": "Wählen Sie erneut",
+      "ru": "Выбрать еще раз",
+      "pt": "Escolha novamente"
+    },
+    "folderError.title": {
+      "en": "Couldn’t open folder",
+      "zh": "无法打开文件夹",
+      "ja": "フォルダーを開けませんでした",
+      "es": "No se pudo abrir la carpeta",
+      "fr": "Couldn’t open folder",
+      "de": "Der Ordner konnte nicht geöffnet werden",
+      "ru": "Не удалось открыть папку",
+      "pt": "Não foi possível abrir a pasta"
+    },
+    "group.ungrouped": {
+      "en": "Ungrouped",
+      "zh": "未分组",
+      "ja": "グループなし",
+      "es": "Desagrupados",
+      "fr": "Non groupé",
+      "de": "Nicht gruppiert",
+      "ru": "Разгруппировано",
+      "pt": "Desagrupado"
+    },
+    "groupBy.flat": {
+      "en": "In one list",
+      "zh": "单列表",
+      "ja": "1つのリスト",
+      "es": "en una lista",
+      "fr": "Dans une liste",
+      "de": "In einer Liste",
+      "ru": "В одном списке",
+      "pt": "Em uma lista"
+    },
+    "groupBy.label": {
+      "en": "Group by",
+      "zh": "分组方式",
+      "ja": "グループ化",
+      "es": "Agrupar por",
+      "fr": "Regrouper par",
+      "de": "Gruppieren nach",
+      "ru": "Группировать по",
+      "pt": "Agrupar por"
+    },
+    "groupBy.workspace": {
+      "en": "WorkSpace",
+      "zh": "按工作区",
+      "ja": "ワークスペース",
+      "es": "Espacio de trabajo",
+      "fr": "Espace de travail",
+      "de": "WorkSpace",
+      "ru": "Рабочее пространство",
+      "pt": "Espaço de trabalho"
+    },
+    "groupBy.workspaceTree": {
+      "en": "Workspace Tree",
+      "zh": "按工作区树",
+      "ja": "ワークスペースツリー",
+      "es": "Árbol del espacio de trabajo",
+      "fr": "Workspace Tree",
+      "de": "Arbeitsbereichsbaum",
+      "ru": "Дерево рабочей области",
+      "pt": "Árvore do espaço de trabalho"
+    },
+    "hover.copied": {
+      "en": "Copied",
+      "zh": "已复制",
+      "ja": "コピーしました",
+      "es": "Copiado",
+      "fr": "Copié",
+      "de": "Kopiert",
+      "ru": "Скопировано",
+      "pt": "Copiado"
+    },
+    "hover.created": {
+      "en": "Created {time}",
+      "zh": "创建于 {time}",
+      "ja": "作成日時 {time}",
+      "es": "Creado {time}",
+      "fr": "Créé {time}",
+      "de": "Erstellt {time}",
+      "ru": "Создано {time}",
+      "pt": "Criado {time}"
+    },
     "menu.addWorkspace": {
       "en": "Add workspace…",
       "zh": "添加工作区…",
@@ -601,6 +1071,958 @@
       "de": "Arbeitsbereich hinzufügen…",
       "ru": "Добавить рабочее пространство…",
       "pt": "Adicionar espaço de trabalho…"
+    },
+    "menu.archiveSession": {
+      "en": "Archive session",
+      "zh": "归档会话",
+      "ja": "セッションをアーカイブ",
+      "es": "Sesión de archivo",
+      "fr": "Archive session",
+      "de": "Archivsitzung",
+      "ru": "Архив сеанса",
+      "pt": "Sessão de arquivamento"
+    },
+    "menu.fork": {
+      "en": "Fork session",
+      "zh": "分叉会话",
+      "ja": "セッションをフォーク",
+      "es": "Crear una bifurcación de la sesión",
+      "fr": "Créer une branche de la session",
+      "de": "Sitzung abzweigen",
+      "ru": "Создать ответвление сеанса",
+      "pt": "Bifurcar sessão"
+    },
+    "menu.markRead": {
+      "en": "Mark as read",
+      "zh": "标为已读",
+      "ja": "既読にする",
+      "es": "Marcar como leído",
+      "fr": "Marquer comme lu",
+      "de": "Als gelesen markieren",
+      "ru": "Отметить как прочитанное",
+      "pt": "Marcar como lido"
+    },
+    "menu.markUnread": {
+      "en": "Mark as unread",
+      "zh": "标为未读",
+      "ja": "未読にする",
+      "es": "Marcar como no leído",
+      "fr": "Marquer comme non lu",
+      "de": "Als ungelesen markieren",
+      "ru": "Отметить как непрочитанное",
+      "pt": "Marcar como não lido"
+    },
+    "menu.pinSession": {
+      "en": "Pin session",
+      "zh": "置顶会话",
+      "ja": "セッションをピン留め",
+      "es": "Fijar sesión",
+      "fr": "Épingler la session",
+      "de": "Sitzung anheften",
+      "ru": "Закрепить сеанс",
+      "pt": "Fixar sessão"
+    },
+    "menu.sessionId": {
+      "en": "Copy Session ID",
+      "zh": "复制 Session ID",
+      "ja": "セッションIDをコピー",
+      "es": "Copiar ID de sesión",
+      "fr": "Copy Session ID",
+      "de": "Sitzungs-ID kopieren",
+      "ru": "Копировать идентификатор сеанса",
+      "pt": "Copiar ID da sessão"
+    },
+    "menu.unarchiveSession": {
+      "en": "Unarchive session",
+      "zh": "取消归档",
+      "ja": "セッションのアーカイブを解除",
+      "es": "Desarchivar sesión",
+      "fr": "Session de désarchivage",
+      "de": "Sitzung dearchivieren",
+      "ru": "Разархивировать сеанс",
+      "pt": "Desarquivar sessão"
+    },
+    "menu.unpinSession": {
+      "en": "Unpin session",
+      "zh": "取消置顶",
+      "ja": "セッションのピン留めを解除",
+      "es": "Desfijar sesión",
+      "fr": "Désépingler la session",
+      "de": "Sitzung lösen",
+      "ru": "Открепить сеанс",
+      "pt": "Desafixar sessão"
+    },
+    "orderBy.label": {
+      "en": "Order by",
+      "zh": "排序方式",
+      "ja": "並び順",
+      "es": "Ordenar por",
+      "fr": "Commander par",
+      "de": "Bestellen nach",
+      "ru": "Заказать по",
+      "pt": "Encomendar por"
+    },
+    "orderBy.manual": {
+      "en": "Manual",
+      "zh": "手动排序",
+      "ja": "手動",
+      "es": "manuales",
+      "fr": "Manuel",
+      "de": "Handbuch",
+      "ru": "Руководство",
+      "pt": "Manuais"
+    },
+    "orderBy.updated": {
+      "en": "Last updated",
+      "zh": "最近更新",
+      "ja": "最終更新",
+      "es": "Última actualización",
+      "fr": "Dernière mise à jour",
+      "de": "Zuletzt aktualisiert",
+      "ru": "Последнее обновление",
+      "pt": "Última atualização"
+    },
+    "picker.loading": {
+      "en": "Loading workspaces…",
+      "zh": "正在加载工作区…",
+      "ja": "ワークスペースを読み込み中…",
+      "es": "Cargando espacios de trabajo…",
+      "fr": "Chargement des espaces de travail…",
+      "de": "Arbeitsbereiche werden geladen…",
+      "ru": "Загрузка рабочих областей…",
+      "pt": "Carregando áreas de trabalho…"
+    },
+    "picker.noResults": {
+      "en": "No matching workspaces",
+      "zh": "未找到匹配的工作区",
+      "ja": "一致するワークスペースがありません",
+      "es": "No se encontraron espacios de trabajo",
+      "fr": "Aucun espace de travail correspondant",
+      "de": "Keine passenden Arbeitsbereiche",
+      "ru": "Подходящие рабочие области не найдены",
+      "pt": "Nenhum espaço de trabalho correspondente"
+    },
+    "picker.search": {
+      "en": "Search workspaces",
+      "zh": "搜索工作区",
+      "ja": "ワークスペースを検索",
+      "es": "Buscar espacios de trabajo",
+      "fr": "Rechercher des espaces de travail",
+      "de": "Arbeitsbereiche suchen",
+      "ru": "Поиск рабочих областей",
+      "pt": "Buscar espaços de trabalho"
+    },
+    "rename": {
+      "en": "Rename",
+      "zh": "重命名",
+      "ja": "名前を変更",
+      "es": "Cambiar nombre",
+      "fr": "Renommer",
+      "de": "Umbenennen",
+      "ru": "Переименовать",
+      "pt": "Renomear"
+    },
+    "rename.session.title": {
+      "en": "Rename session",
+      "zh": "重命名会话",
+      "ja": "セッション名を変更",
+      "es": "Cambiar nombre de sesión",
+      "fr": "Renommer la session",
+      "de": "Sitzung umbenennen",
+      "ru": "Переименовать сеанс",
+      "pt": "Renomear sessão"
+    },
+    "rename.workspace.title": {
+      "en": "Rename workspace",
+      "zh": "重命名工作区",
+      "ja": "ワークスペース名を変更",
+      "es": "Cambiar nombre del espacio de trabajo",
+      "fr": "Rename workspace",
+      "de": "Arbeitsbereich umbenennen",
+      "ru": "Переименовать рабочую область",
+      "pt": "Renomear espaço de trabalho"
+    },
+    "row.archived": {
+      "en": "Archived",
+      "zh": "已归档",
+      "ja": "アーカイブ済み",
+      "es": "Archivado",
+      "fr": "Archivé",
+      "de": "Archiviert",
+      "ru": "В архиве",
+      "pt": "Arquivado"
+    },
+    "row.pinned": {
+      "en": "Pinned",
+      "zh": "已置顶",
+      "ja": "ピン留め済み",
+      "es": "Fijado",
+      "fr": "Épinglé",
+      "de": "Angepinnt",
+      "ru": "Закреплено",
+      "pt": "Fixado"
+    },
+    "search.clear": {
+      "en": "Clear search",
+      "zh": "清除搜索",
+      "ja": "検索をクリア",
+      "es": "Borrar búsqueda",
+      "fr": "Effacer la recherche",
+      "de": "Suche löschen",
+      "ru": "Очистить поиск",
+      "pt": "Limpar pesquisa"
+    },
+    "search.hasMore": {
+      "en": "Showing the first {n} results. Narrow your search.",
+      "zh": "仅显示前 {n} 条结果，请缩小搜索范围。",
+      "ja": "最初の{n}件の結果を表示しています。検索を絞り込んでください。",
+      "es": "Mostrando los primeros resultados de {n}. Limita tu búsqueda.",
+      "fr": "Affichage des premiers résultats {n}. Affinez votre recherche.",
+      "de": "Zeigt die ersten {n}-Ergebnisse. Grenzen Sie Ihre Suche ein.",
+      "ru": "Показаны первые результаты {n}. Сузьте область поиска.",
+      "pt": "Mostrando os primeiros {n} resultados. Restrinja sua pesquisa."
+    },
+    "search.noMatches": {
+      "en": "No matching sessions",
+      "zh": "无匹配会话",
+      "ja": "一致するセッションはありません",
+      "es": "No hay sesiones coincidentes",
+      "fr": "Aucune session correspondante",
+      "de": "Keine passenden Sitzungen",
+      "ru": "Нет подходящих сеансов",
+      "pt": "Nenhuma sessão correspondente"
+    },
+    "search.pending": {
+      "en": "Searching session history…",
+      "zh": "正在搜索会话历史…",
+      "ja": "セッション履歴を検索中…",
+      "es": "Buscando el historial de sesiones…",
+      "fr": "Searching session history…",
+      "de": "Sitzungsverlauf wird durchsucht…",
+      "ru": "Поиск истории сеансов…",
+      "pt": "Pesquisando histórico da sessão…"
+    },
+    "search.placeholder": {
+      "en": "Search session names",
+      "zh": "搜索会话名称",
+      "ja": "セッション名を検索",
+      "es": "Buscar nombres de sesiones",
+      "fr": "Rechercher des noms de sessions",
+      "de": "Suchen Sie nach Sitzungsnamen",
+      "ru": "Поиск названий сеансов",
+      "pt": "Pesquisar nomes de sessões"
+    },
+    "search.results.aria": {
+      "en": "Search results",
+      "zh": "搜索结果",
+      "ja": "検索結果",
+      "es": "Resultados de la búsqueda",
+      "fr": "Résultats de la recherche",
+      "de": "Suchergebnisse",
+      "ru": "Результаты поиска",
+      "pt": "Resultados da pesquisa"
+    },
+    "search.sessions.aria": {
+      "en": "Search sessions",
+      "zh": "搜索会话",
+      "ja": "セッションを検索",
+      "es": "Buscar sesiones",
+      "fr": "Rechercher des sessions",
+      "de": "Sitzungen suchen",
+      "ru": "Поиск сеансов",
+      "pt": "Buscar sessões"
+    },
+    "section.sessions": {
+      "en": "Sessions",
+      "zh": "会话",
+      "ja": "セッション",
+      "es": "Sesiones",
+      "fr": "Séances",
+      "de": "Sitzungen",
+      "ru": "Сессии",
+      "pt": "Sessões"
+    },
+    "section.workspaces": {
+      "en": "Workspaces",
+      "zh": "工作区",
+      "ja": "ワークスペース",
+      "es": "Espacios de trabajo",
+      "fr": "Espaces de travail",
+      "de": "Arbeitsbereiche",
+      "ru": "Рабочие пространства",
+      "pt": "Espaços de trabalho"
+    },
+    "session.new": {
+      "en": "New Session",
+      "zh": "新会话",
+      "ja": "新しいセッション",
+      "es": "Nueva sesión",
+      "fr": "Nouvelle séance",
+      "de": "Neue Sitzung",
+      "ru": "Новая сессия",
+      "pt": "Nova sessão"
+    },
+    "session.untitled": {
+      "en": "Untitled",
+      "zh": "未命名",
+      "ja": "無題",
+      "es": "Sin título",
+      "fr": "Sans titre",
+      "de": "Ohne Titel",
+      "ru": "Без названия",
+      "pt": "Sem título"
+    },
+    "sessions.collapse": {
+      "en": "Show less",
+      "zh": "收起",
+      "ja": "折りたたむ",
+      "es": "Mostrar menos",
+      "fr": "Afficher moins",
+      "de": "Weniger anzeigen",
+      "ru": "Показать меньше",
+      "pt": "Mostrar menos"
+    },
+    "sessions.count.one": {
+      "en": "{n} session",
+      "zh": "{n} 个会话",
+      "ja": "セッション {n} 件",
+      "es": "Sesión {n}",
+      "fr": "Séance {n}",
+      "de": "{n}-Sitzung",
+      "ru": "Сеанс {n}",
+      "pt": "{n} sessão"
+    },
+    "sessions.count.other": {
+      "en": "{n} sessions",
+      "zh": "{n} 个会话",
+      "ja": "セッション {n} 件",
+      "es": "Sesiones {n}",
+      "fr": "Séances {n}",
+      "de": "{n}-Sitzungen",
+      "ru": "Сессии {n}",
+      "pt": "{n} sessões"
+    },
+    "sessions.expand": {
+      "en": "Show {n} more sessions",
+      "zh": "展开其余 {n} 个会话",
+      "ja": "さらに{n}件のセッションを表示",
+      "es": "Mostrar {n} más sesiones",
+      "fr": "Afficher {n} plus de sessions",
+      "de": "Weitere Sitzungen anzeigen {n}",
+      "ru": "Показать больше сеансов {n}",
+      "pt": "Mostrar mais {n} sessões"
+    },
+    "shortcut.archivedReading": {
+      "en": "Archived sessions have no unread reminders",
+      "zh": "已归档的会话没有未读提醒",
+      "ja": "アーカイブ済みのセッションには未読の通知がありません",
+      "es": "Las sesiones archivadas no tienen avisos de no leído",
+      "fr": "Archived sessions have no unread reminders",
+      "de": "Archivierte Sitzungen haben keine Ungelesen-Hinweise",
+      "ru": "У архивных сеансов нет напоминаний о непрочитанном",
+      "pt": "Sessões arquivadas não têm avisos de não lido"
+    },
+    "shortcut.closeDialog": {
+      "en": "Close the open dialog first",
+      "zh": "请先关闭打开的对话框",
+      "ja": "先に開いているダイアログを閉じてください",
+      "es": "Cierre primero el cuadro de diálogo abierto",
+      "fr": "Close the open dialog first",
+      "de": "Schließen Sie zuerst den geöffneten Dialog",
+      "ru": "Сначала закройте открытое диалоговое окно",
+      "pt": "Feche primeiro a caixa de diálogo aberta"
+    },
+    "shortcut.closePanel": {
+      "en": "Close the open panel to return to the session",
+      "zh": "请先关闭打开的面板，返回会话",
+      "ja": "開いているパネルを閉じてセッションに戻ってください",
+      "es": "Cierre el panel abierto para volver a la sesión",
+      "fr": "Fermez le panneau ouvert pour revenir à la session",
+      "de": "Schließen Sie das geöffnete Panel, um zur Sitzung zurückzukehren",
+      "ru": "Закройте открытую панель, чтобы вернуться к сеансу",
+      "pt": "Feche o painel aberto para voltar à sessão"
+    },
+    "shortcut.directoryBusy": {
+      "en": "Selecting or adding a workspace",
+      "zh": "正在选择或添加工作区",
+      "ja": "ワークスペースを選択または追加しています",
+      "es": "Seleccionar o agregar un espacio de trabajo",
+      "fr": "Selecting or adding a workspace",
+      "de": "Auswählen oder Hinzufügen eines Arbeitsbereichs",
+      "ru": "Выбор или добавление рабочего пространства",
+      "pt": "Selecionando ou adicionando um espaço de trabalho"
+    },
+    "shortcut.forkFailed": {
+      "en": "Could not fork the session. Try again.",
+      "zh": "无法分叉会话，请重试",
+      "ja": "セッションをフォークできませんでした。もう一度お試しください。",
+      "es": "No se pudo bifurcar la sesión. Intentar otra vez.",
+      "fr": "Impossible de bifurquer la session. Essayer à nouveau.",
+      "de": "Die Sitzung konnte nicht aufgeteilt werden. Versuchen Sie es erneut.",
+      "ru": "Не удалось разветвить сеанс. Попробуйте еще раз.",
+      "pt": "Não foi possível bifurcar a sessão. Tente novamente."
+    },
+    "shortcut.noCompletedTurn": {
+      "en": "This session has no completed turn",
+      "zh": "当前会话没有已结束的轮次",
+      "ja": "このセッションには完了したターンがありません",
+      "es": "Esta sesión no tiene turno completo",
+      "fr": "This session has no completed turn",
+      "de": "Diese Sitzung hat keine abgeschlossene Runde",
+      "ru": "В этой сессии нет завершенных ходов",
+      "pt": "Esta sessão não tem turno concluído"
+    },
+    "shortcut.noPicker": {
+      "en": "Directory picker unavailable",
+      "zh": "目录选择器不可用",
+      "ja": "ディレクトリピッカーを利用できません",
+      "es": "Selector de directorio no disponible",
+      "fr": "Sélecteur de répertoire indisponible",
+      "de": "Verzeichnisauswahl nicht verfügbar",
+      "ru": "Выбор каталога недоступен.",
+      "pt": "Seletor de diretório indisponível"
+    },
+    "shortcut.noSession": {
+      "en": "Select a session first",
+      "zh": "请先选择一个会话",
+      "ja": "先にセッションを選択してください",
+      "es": "Seleccione una sesión primero",
+      "fr": "Select a session first",
+      "de": "Wählen Sie zunächst eine Sitzung aus",
+      "ru": "Сначала выберите сеанс",
+      "pt": "Selecione uma sessão primeiro"
+    },
+    "shortcut.readingUnavailable": {
+      "en": "Reading state is unavailable. Reload the page to reconnect.",
+      "zh": "当前无法修改阅读状态，请刷新页面以重新连接",
+      "ja": "現在、既読状態を変更できません。ページを再読み込みして接続し直してください。",
+      "es": "El estado de lectura no está disponible. Recarga la página para volver a conectarte.",
+      "fr": "Le statut de lecture est indisponible. Rechargez la page pour vous reconnecter.",
+      "de": "Der Lesestatus ist nicht verfügbar. Lade die Seite neu, um die Verbindung wiederherzustellen.",
+      "ru": "Статус прочтения недоступен. Перезагрузите страницу для повторного подключения.",
+      "pt": "O estado de leitura está indisponível. Recarregue a página para voltar a conectar."
+    },
+    "shortcut.toggleRead": {
+      "en": "Toggle read/unread",
+      "zh": "切换已读/未读",
+      "ja": "既読・未読を切り替え",
+      "es": "Alternar leído/no leído",
+      "fr": "Basculer lu/non lu",
+      "de": "Gelesen/ungelesen umschalten",
+      "ru": "Переключить прочитано/не прочитано",
+      "pt": "Alternar lido/não lido"
+    },
+    "status.compact.answer": {
+      "en": "Answer",
+      "zh": "待回答",
+      "ja": "回答",
+      "es": "respuesta",
+      "fr": "Réponse",
+      "de": "Antwort",
+      "ru": "Ответ",
+      "pt": "Resposta"
+    },
+    "status.compact.approval": {
+      "en": "Approval",
+      "zh": "待审批",
+      "ja": "承認",
+      "es": "Aprobación",
+      "fr": "Approbation",
+      "de": "Zustimmung",
+      "ru": "Одобрение",
+      "pt": "Aprovação"
+    },
+    "status.compact.planReview": {
+      "en": "Plan review",
+      "zh": "计划待审",
+      "ja": "計画レビュー",
+      "es": "Revisión del plan",
+      "fr": "Révision des plans",
+      "de": "Planüberprüfung",
+      "ru": "Обзор плана",
+      "pt": "Revisão do plano"
+    },
+    "status.failed": {
+      "en": "Run failed",
+      "zh": "运行出错",
+      "ja": "実行エラー",
+      "es": "La ejecución ha fallado",
+      "fr": "Échec de l’exécution",
+      "de": "Ausführung fehlgeschlagen",
+      "ru": "Ошибка выполнения",
+      "pt": "Falha na execução"
+    },
+    "status.idle": {
+      "en": "Idle",
+      "zh": "空闲",
+      "ja": "待機中",
+      "es": "inactivo",
+      "fr": "Inactif",
+      "de": "Leerlauf",
+      "ru": "Простой",
+      "pt": "Inativo"
+    },
+    "status.planReview": {
+      "en": "Plan awaiting review",
+      "zh": "计划待审",
+      "ja": "計画のレビュー待ち",
+      "es": "Plan pendiente de revisión",
+      "fr": "Plan awaiting review",
+      "de": "Plan wartet auf Überprüfung",
+      "ru": "План ожидает рассмотрения",
+      "pt": "Plano aguardando revisão"
+    },
+    "status.running": {
+      "en": "Running",
+      "zh": "进行中",
+      "ja": "実行中",
+      "es": "corriendo",
+      "fr": "Courir",
+      "de": "Laufen",
+      "ru": "Бег",
+      "pt": "Correndo"
+    },
+    "status.subagentsRunning.one": {
+      "en": "{n} subagent running",
+      "zh": "{n} 个子智能体运行中",
+      "ja": "サブエージェント {n} 件が実行中",
+      "es": "Subagente {n} ejecutándose",
+      "fr": "{n} subagent running",
+      "de": "{n}-Subagent läuft",
+      "ru": "Субагент {n} работает",
+      "pt": "{n} subagente em execução"
+    },
+    "status.subagentsRunning.other": {
+      "en": "{n} subagents running",
+      "zh": "{n} 个子智能体运行中",
+      "ja": "サブエージェント {n} 件が実行中",
+      "es": "Subagentes {n} ejecutándose",
+      "fr": "{n} subagents running",
+      "de": "{n} Subagenten laufen",
+      "ru": "Субагенты {n} работают",
+      "pt": "{n} subagentes em execução"
+    },
+    "status.unread": {
+      "en": "Unread",
+      "zh": "未读",
+      "ja": "未読",
+      "es": "No leído",
+      "fr": "Non lu",
+      "de": "Ungelesen",
+      "ru": "Не прочитано",
+      "pt": "Não lido"
+    },
+    "status.waitingAnswer": {
+      "en": "Waiting for answer",
+      "zh": "等待回答",
+      "ja": "回答待ち",
+      "es": "esperando respuesta",
+      "fr": "En attente de réponse",
+      "de": "Warte auf Antwort",
+      "ru": "Ожидание ответа",
+      "pt": "Esperando por resposta"
+    },
+    "status.waitingApproval": {
+      "en": "Waiting for approval",
+      "zh": "等待审批",
+      "ja": "承認待ち",
+      "es": "Esperando aprobación",
+      "fr": "Waiting for approval",
+      "de": "Warten auf Genehmigung",
+      "ru": "Ожидание одобрения",
+      "pt": "Aguardando aprovação"
+    },
+    "time.ago": {
+      "en": "{t} ago",
+      "zh": "{t}前",
+      "ja": "{t}前",
+      "es": "Hace {t}",
+      "fr": "Il y a {t}",
+      "de": "Vor {t}",
+      "ru": "{t} назад",
+      "pt": "{t} atrás"
+    },
+    "time.days": {
+      "en": "{n}d",
+      "zh": "{n}天",
+      "ja": "{n}日",
+      "es": "{n}d",
+      "fr": "{n}d",
+      "de": "{n}d",
+      "ru": "{n}d",
+      "pt": "{n}d"
+    },
+    "time.hours": {
+      "en": "{n}h",
+      "zh": "{n}小时",
+      "ja": "{n}時間",
+      "es": "{n}h",
+      "fr": "{n}h",
+      "de": "{n}h",
+      "ru": "{n}h",
+      "pt": "{n}h"
+    },
+    "time.minutes": {
+      "en": "{n}min",
+      "zh": "{n}分钟",
+      "ja": "{n}分",
+      "es": "{n}min",
+      "fr": "{n}min",
+      "de": "{n}min",
+      "ru": "{n}мин",
+      "pt": "{n}min"
+    },
+    "time.months": {
+      "en": "{n}mo",
+      "zh": "{n}个月",
+      "ja": "{n}か月",
+      "es": "{n}mo",
+      "fr": "{n}mo",
+      "de": "{n}mo",
+      "ru": "{n}mo",
+      "pt": "{n} mês"
+    },
+    "time.now": {
+      "en": "now",
+      "zh": "刚刚",
+      "ja": "今",
+      "es": "ahora",
+      "fr": "maintenant",
+      "de": "jetzt",
+      "ru": "сейчас",
+      "pt": "agora"
+    },
+    "time.years": {
+      "en": "{n}y",
+      "zh": "{n}年",
+      "ja": "{n}年",
+      "es": "{n}y",
+      "fr": "{n}y",
+      "de": "{n}y",
+      "ru": "{n}y",
+      "pt": "{n}s"
+    },
+    "toast.archived": {
+      "en": "Session archived. You can ",
+      "zh": "会话已归档，可",
+      "ja": "セッションをアーカイブしました。",
+      "es": "Sesión archivada. tu puedes ",
+      "fr": "Séance archivée. Vous pouvez ",
+      "de": "Sitzung archiviert. Du kannst ",
+      "ru": "Сессия заархивирована. Вы можете ",
+      "pt": "Sessão arquivada. Você pode "
+    },
+    "toast.archivedFilter": {
+      "en": "filter archived sessions",
+      "zh": "筛选已归档会话",
+      "ja": "アーカイブ済みセッションを絞り込む",
+      "es": "filtrar sesiones archivadas",
+      "fr": "filtrer les sessions archivées",
+      "de": "Archivierte Sitzungen filtern",
+      "ru": "фильтровать архивированные сеансы",
+      "pt": "filtrar sessões arquivadas"
+    },
+    "toast.archivedNotOpenable": {
+      "en": "Archived sessions cannot be opened. Unarchive it to view.",
+      "zh": "已归档对话暂时无法查看，请取消归档后查看",
+      "ja": "アーカイブ済みセッションは開けません。アーカイブを解除して表示してください。",
+      "es": "Las sesiones archivadas no se pueden abrir. Desarchivarlo para verlo.",
+      "fr": "Les sessions archivées ne peuvent pas être ouvertes. Désarchivez-le pour le visualiser.",
+      "de": "Archivierte Sitzungen können nicht geöffnet werden. Entpacken Sie es zur Ansicht.",
+      "ru": "Архивированные сеансы невозможно открыть. Разархивируйте его для просмотра.",
+      "pt": "As sessões arquivadas não podem ser abertas. Desarquive-o para visualizar."
+    },
+    "toast.archivedOr": {
+      "en": " or ",
+      "zh": "或",
+      "ja": " または ",
+      "es": " o ",
+      "fr": " ou ",
+      "de": " oder ",
+      "ru": " или ",
+      "pt": " ou "
+    },
+    "toast.archivedUndo": {
+      "en": "undo",
+      "zh": "撤销",
+      "ja": "元に戻す",
+      "es": "deshacer",
+      "fr": "annuler",
+      "de": "rückgängig machen",
+      "ru": "отменить",
+      "pt": "desfazer"
+    },
+    "toast.createFailed": {
+      "en": "New session failed: {message}",
+      "zh": "新建会话失败：{message}",
+      "ja": "新しいセッションの作成に失敗しました: {message}",
+      "es": "Nueva sesión falló: {message}",
+      "fr": "Échec de la nouvelle session : {message}",
+      "de": "Neue Sitzung fehlgeschlagen: {message}",
+      "ru": "Не удалось создать новый сеанс: {message}.",
+      "pt": "Falha na nova sessão: {message}"
+    },
+    "toast.forkRequiresOpen": {
+      "en": "Open the original session to complete migration before creating a branch.",
+      "zh": "请先打开原会话完成迁移，再创建分支",
+      "ja": "ブランチを作成する前に、移行を完了するため元のセッションを開いてください。",
+      "es": "Abra la sesión original para completar la migración antes de crear una rama.",
+      "fr": "Open the original session to complete migration before creating a branch.",
+      "de": "Öffnen Sie die ursprüngliche Sitzung, um die Migration abzuschließen, bevor Sie einen Zweig erstellen.",
+      "ru": "Откройте исходный сеанс, чтобы завершить миграцию, прежде чем создавать ветку.",
+      "pt": "Abra a sessão original para concluir a migração antes de criar uma ramificação."
+    },
+    "toast.openForkSource": {
+      "en": "Open original session",
+      "zh": "打开原会话",
+      "ja": "元のセッションを開く",
+      "es": "Abrir sesión original",
+      "fr": "Ouvrir la session originale",
+      "de": "Öffnen Sie die ursprüngliche Sitzung",
+      "ru": "Открыть исходный сеанс",
+      "pt": "Abrir sessão original"
+    },
+    "toast.pinFailed": {
+      "en": "Pin failed. Try again later.",
+      "zh": "置顶失败，请稍后重试",
+      "ja": "ピン留めに失敗しました。後でもう一度お試しください。",
+      "es": "No se pudo fijar. Inténtalo de nuevo más tarde.",
+      "fr": "L’épinglage a échoué. Réessayez plus tard.",
+      "de": "Anheften fehlgeschlagen. Versuchen Sie es später erneut.",
+      "ru": "Не удалось закрепить. Повторите попытку позже.",
+      "pt": "Não foi possível fixar. Tente novamente mais tarde."
+    },
+    "toast.readingFailed": {
+      "en": "Could not confirm reading state. Try again.",
+      "zh": "未能确认阅读状态，请重试",
+      "ja": "既読状態を確認できませんでした。再試行してください。",
+      "es": "No se pudo confirmar el estado de lectura. Inténtalo de nuevo.",
+      "fr": "Impossible de confirmer le statut de lecture. Réessayez.",
+      "de": "Der Lesestatus konnte nicht bestätigt werden. Versuche es erneut.",
+      "ru": "Не удалось подтвердить статус прочтения. Повторите попытку.",
+      "pt": "Não foi possível confirmar o estado de leitura. Tente novamente."
+    },
+    "toast.sessionIdCopied": {
+      "en": "Session ID copied",
+      "zh": "Session ID 已复制",
+      "ja": "セッションIDをコピーしました",
+      "es": "ID de sesión copiada",
+      "fr": "ID de session copié",
+      "de": "Sitzungs-ID kopiert",
+      "ru": "Идентификатор сеанса скопирован.",
+      "pt": "ID da sessão copiado"
+    },
+    "toast.sessionIdCopyFailed": {
+      "en": "Copy failed. Try again.",
+      "zh": "复制失败，请重试",
+      "ja": "コピーに失敗しました。もう一度お試しください。",
+      "es": "La copia falló. Intentar otra vez.",
+      "fr": "La copie a échoué. Essayer à nouveau.",
+      "de": "Der Kopiervorgang ist fehlgeschlagen. Versuchen Sie es erneut.",
+      "ru": "Копировать не удалось. Попробуйте еще раз.",
+      "pt": "Falha na cópia. Tente novamente."
+    },
+    "toast.stoppedAndArchived": {
+      "en": "Session stopped and archived. You can ",
+      "zh": "已停止并归档，可",
+      "ja": "セッションを停止してアーカイブしました。",
+      "es": "Sesión detenida y archivada. tu puedes ",
+      "fr": "Session arrêtée et archivée. Vous pouvez ",
+      "de": "Sitzung gestoppt und archiviert. Du kannst ",
+      "ru": "Сеанс остановлен и заархивирован. Вы можете ",
+      "pt": "Sessão interrompida e arquivada. Você pode "
+    },
+    "toast.unpinFailed": {
+      "en": "Unpin failed. Try again later.",
+      "zh": "取消置顶失败，请稍后重试",
+      "ja": "ピン留めの解除に失敗しました。後でもう一度お試しください。",
+      "es": "No se pudo desfijar. Inténtalo de nuevo más tarde.",
+      "fr": "Impossible de désépingler. Réessayez plus tard.",
+      "de": "Lösen fehlgeschlagen. Versuchen Sie es später erneut.",
+      "ru": "Не удалось открепить. Повторите попытку позже.",
+      "pt": "Não foi possível desafixar. Tente novamente mais tarde."
+    },
+    "viewOptions.hideArchived": {
+      "en": "Hide archived",
+      "zh": "隐藏已归档",
+      "ja": "アーカイブを非表示",
+      "es": "Ocultar archivado",
+      "fr": "Masquer les archives",
+      "de": "Archiviert ausblenden",
+      "ru": "Скрыть в архиве",
+      "pt": "Ocultar arquivado"
+    },
+    "viewOptions.label": {
+      "en": "View options",
+      "zh": "视图选项",
+      "ja": "表示オプション",
+      "es": "Ver opciones",
+      "fr": "Afficher les options",
+      "de": "Optionen anzeigen",
+      "ru": "Посмотреть варианты",
+      "pt": "Ver opções"
+    },
+    "viewOptions.onlyArchived": {
+      "en": "Archived only",
+      "zh": "仅显示已归档",
+      "ja": "アーカイブのみ",
+      "es": "Sólo archivado",
+      "fr": "Archivé uniquement",
+      "de": "Nur archiviert",
+      "ru": "Только в архиве",
+      "pt": "Somente arquivado"
+    },
+    "viewOptions.showArchived": {
+      "en": "All conversations (show archived)",
+      "zh": "全部对话（显示已归档）",
+      "ja": "すべての会話（アーカイブを表示）",
+      "es": "Todas las conversaciones (mostrar archivadas)",
+      "fr": "Toutes les conversations (afficher les archives)",
+      "de": "Alle Gespräche (archiviert anzeigen)",
+      "ru": "Все разговоры (показать в архиве)",
+      "pt": "Todas as conversas (mostrar arquivadas)"
+    },
+    "workspace.add": {
+      "en": "Add workspace",
+      "zh": "添加工作区",
+      "ja": "ワークスペースを追加",
+      "es": "Agregar espacio de trabajo",
+      "fr": "Ajouter un espace de travail",
+      "de": "Arbeitsbereich hinzufügen",
+      "ru": "Добавить рабочую область",
+      "pt": "Adicionar espaço de trabalho"
+    }
+  },
+  "directory-browser": {
+    "browser.cancel": {
+      "en": "Cancel",
+      "zh": "取消",
+      "ja": "キャンセル",
+      "es": "Cancelar",
+      "fr": "Annuler",
+      "de": "Abbrechen",
+      "ru": "Отмена",
+      "pt": "Cancelar"
+    },
+    "browser.create": {
+      "en": "Create",
+      "zh": "创建",
+      "ja": "作成",
+      "es": "Crear",
+      "fr": "Créer",
+      "de": "Erstellen",
+      "ru": "Создать",
+      "pt": "Criar"
+    },
+    "browser.createIn": {
+      "en": "New folder in \"{name}\"",
+      "zh": "在\"{name}\"中新建文件夹",
+      "ja": "「{name}」内に新しいフォルダ",
+      "es": "Nueva carpeta en \"{name}\"",
+      "fr": "Nouveau dossier dans « {name} »",
+      "de": "Neuer Ordner in „{name}“",
+      "ru": "Новая папка в «{name}»",
+      "pt": "Nova pasta em \"{name}\""
+    },
+    "browser.editPath": {
+      "en": "Edit path",
+      "zh": "编辑路径",
+      "ja": "パスを編集",
+      "es": "Editar ruta",
+      "fr": "Modifier le chemin",
+      "de": "Pfad bearbeiten",
+      "ru": "Изменить путь",
+      "pt": "Editar caminho"
+    },
+    "browser.folderName": {
+      "en": "Folder name",
+      "zh": "文件夹名称",
+      "ja": "フォルダ名",
+      "es": "Nombre de la carpeta",
+      "fr": "Nom du dossier",
+      "de": "Ordnername",
+      "ru": "Имя папки",
+      "pt": "Nome da pasta"
+    },
+    "browser.home": {
+      "en": "Home",
+      "zh": "主目录",
+      "ja": "ホーム",
+      "es": "Inicio",
+      "fr": "Dossier personnel",
+      "de": "Persönlicher Ordner",
+      "ru": "Домашняя папка",
+      "pt": "Pasta pessoal"
+    },
+    "browser.loading": {
+      "en": "Loading…",
+      "zh": "加载中…",
+      "ja": "読み込み中…",
+      "es": "Cargando…",
+      "fr": "Chargement…",
+      "de": "Laden…",
+      "ru": "Загрузка…",
+      "pt": "Carregando…"
+    },
+    "browser.newFolder": {
+      "en": "New folder",
+      "zh": "新建文件夹",
+      "ja": "新しいフォルダ",
+      "es": "Nueva carpeta",
+      "fr": "Nouveau dossier",
+      "de": "Neuer Ordner",
+      "ru": "Новая папка",
+      "pt": "Nova pasta"
+    },
+    "browser.open": {
+      "en": "Open",
+      "zh": "打开",
+      "ja": "開く",
+      "es": "Abrir",
+      "fr": "Ouvrir",
+      "de": "Öffnen",
+      "ru": "Открыть",
+      "pt": "Abrir"
+    },
+    "browser.showHidden": {
+      "en": "Show hidden files",
+      "zh": "显示隐藏文件",
+      "ja": "隠しファイルを表示",
+      "es": "Mostrar archivos ocultos",
+      "fr": "Afficher les fichiers cachés",
+      "de": "Versteckte Dateien anzeigen",
+      "ru": "Показать скрытые файлы",
+      "pt": "Mostrar arquivos ocultos"
+    },
+    "browser.title": {
+      "en": "Select Workspace Directory",
+      "zh": "选择工作区目录",
+      "ja": "ワークスペースディレクトリを選択",
+      "es": "Seleccionar carpeta de trabajo",
+      "fr": "Choisir le dossier de travail",
+      "de": "Arbeitsverzeichnis auswählen",
+      "ru": "Выбрать рабочую папку",
+      "pt": "Selecionar pasta de trabalho"
+    },
+    "browser.truncated": {
+      "en": "Too many folders to list; only the beginning is shown.",
+      "zh": "文件夹过多，仅显示开头部分。",
+      "ja": "フォルダが多すぎて一覧表示できません。先頭のみ表示しています。",
+      "es": "Hay demasiadas carpetas; solo se muestra el principio.",
+      "fr": "Trop de dossiers à afficher ; seul le début est affiché.",
+      "de": "Zu viele Ordner; nur der Anfang wird angezeigt.",
+      "ru": "Папок слишком много; показана только начальная часть списка.",
+      "pt": "Há pastas demais; apenas o início é exibido."
+    },
+    "browser.untitledFolder": {
+      "en": "Untitled folder",
+      "zh": "未命名文件夹",
+      "ja": "名称未設定フォルダ",
+      "es": "Carpeta sin título",
+      "fr": "Dossier sans titre",
+      "de": "Unbenannter Ordner",
+      "ru": "Папка без названия",
+      "pt": "Pasta sem nome"
     }
   }
 }

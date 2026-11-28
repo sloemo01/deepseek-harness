@@ -60,6 +60,13 @@ fn more_icon(size: u32) -> impl IntoView {
 fn chevron_icon(size: u32) -> impl IntoView {
     view! { <svg width=size height=size viewBox="1 1 14 14" fill="none" stroke-width="1" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M4 6L7.29289 9.29289C7.68342 9.68342 8.31658 9.68342 8.70711 9.29289L12 6" stroke="currentColor"></path></svg> }
 }
+fn state_dot(state: &'static str) -> impl IntoView {
+    if state == "ongoing" {
+        view! { <svg class="sd-spinner" data-state="ongoing" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g class="sd-spinnerMotion"><circle class="sd-spinnerTrack" cx="12" cy="12" r="9.5"></circle><circle class="sd-spinnerArc" cx="12" cy="12" r="9.5"></circle></g></svg> }.into_any()
+    } else {
+        view! { <span class="sd-dot" data-state=state style="width:10px;height:10px" aria-hidden="true"></span> }.into_any()
+    }
+}
 fn folder_icon(size: u32) -> impl IntoView {
     view! { <svg width=size height=size viewBox="0 0 16 16" fill="none" stroke-width="1" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M1.50439 3.11059C1.50439 2.55831 1.95211 2.1106 2.50439 2.1106H5.43389C5.67773 2.1106 5.91318 2.19969 6.09593 2.36113L7.71649 3.79265C7.89924 3.95409 8.1347 4.04319 8.3785 4.04319H13.4958C14.0481 4.04319 14.4958 4.4909 14.4958 5.04319V12.8894C14.4958 13.4417 14.0481 13.8894 13.4958 13.8894H2.50439C1.95211 13.8894 1.50439 13.4417 1.50439 12.8894V4.04319V3.11059Z" stroke="currentColor"></path><path vector-effect="non-scaling-stroke" d="M3.63501 7.66614H12.3647" stroke="currentColor"></path></svg> }
 }
@@ -142,6 +149,27 @@ const MAX_WORKSPACES: usize = 256;
 const MAX_MODEL_ROWS: usize = 256;
 const MAX_PRESETS: usize = 128;
 const MAX_DIRECTORY_ENTRIES: usize = 512;
+const MAX_SESSION_ROWS: usize = 256;
+const MAX_TRANSCRIPT_MESSAGES: usize = 128;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SessionRow {
+    id: String,
+    title: String,
+    cwd: Option<String>,
+    blank: bool,
+    running: bool,
+    updated_at: u64,
+    parent_session_id: Option<String>,
+    origin_subagent: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct TranscriptMessage {
+    role: String,
+    text: String,
+    time: u64,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ModelRow {
@@ -188,8 +216,10 @@ struct ShellState {
     draft: RwSignal<String>,
     workspaces: RwSignal<Vec<WorkspaceRow>>,
     selected_workspace: RwSignal<Option<String>>,
-    workspace_menu_open: RwSignal<bool>,
+    active_menu: RwSignal<Option<&'static str>>,
     session_id: RwSignal<Option<String>>,
+    sessions: RwSignal<Vec<SessionRow>>,
+    transcript: RwSignal<Vec<TranscriptMessage>>,
     connection_error: RwSignal<Option<String>>,
     notice: RwSignal<Option<String>>,
     models: RwSignal<Vec<ModelRow>>,
@@ -287,6 +317,116 @@ fn preset_description_copy(id: &str, declared: Option<String>, locale: &str) -> 
     key.map(|key| copy_value(locale, key))
         .or(declared)
         .unwrap_or_else(|| copy_value(locale, "settings.agentPreset:noDescription"))
+}
+
+fn parse_session_rows(value: &Value) -> Vec<SessionRow> {
+    let items = value
+        .get("items")
+        .and_then(Value::as_array)
+        .or_else(|| value.as_array());
+    let mut rows = Vec::new();
+    for item in items.into_iter().flatten().take(MAX_SESSION_ROWS) {
+        let Some(id) = item.get("sessionId").and_then(Value::as_str) else {
+            continue;
+        };
+        let values = item
+            .get("projections")
+            .and_then(|projections| projections.get("values"));
+        let projected_title = values
+            .and_then(|values| values.get("title"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_owned();
+        let cwd = item
+            .get("cwd")
+            .and_then(Value::as_str)
+            .filter(|cwd| !cwd.is_empty())
+            .map(str::to_owned);
+        rows.push(SessionRow {
+            id: id.to_owned(),
+            title: projected_title,
+            cwd,
+            blank: item.get("blank").and_then(Value::as_bool).unwrap_or(false),
+            running: item
+                .get("running")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            updated_at: item
+                .get("updatedAt")
+                .and_then(Value::as_u64)
+                .unwrap_or_default(),
+            parent_session_id: item
+                .get("parentSessionId")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            origin_subagent: item.get("origin").and_then(Value::as_str) == Some("subagent"),
+        });
+    }
+    rows
+}
+
+fn path_basename(path: &str) -> &str {
+    path.trim_end_matches(['/', '\\'])
+        .rsplit(['/', '\\'])
+        .next()
+        .filter(|part| !part.is_empty())
+        .unwrap_or(path)
+}
+
+fn session_display_title(row: &SessionRow, locale: &str) -> String {
+    if row.blank {
+        return copy_value(locale, "workspace:session.new");
+    }
+    if !row.title.is_empty() {
+        return row.title.clone();
+    }
+    if let Some(cwd) = row.cwd.as_deref() {
+        let basename = path_basename(cwd);
+        if !basename.is_empty() {
+            return basename.to_owned();
+        }
+    }
+    copy_value(locale, "workspace:session.untitled")
+}
+
+fn relative_time_label(updated_at: u64, locale: &str) -> String {
+    const MINUTE: u64 = 60_000;
+    const HOUR: u64 = 3_600_000;
+    const DAY: u64 = 86_400_000;
+    let now = js_sys::Date::now() as u64;
+    let diff = now.saturating_sub(updated_at);
+    let (unit, n) = if diff < MINUTE {
+        ("now", 0)
+    } else if diff < HOUR {
+        ("minutes", diff / MINUTE)
+    } else if diff < DAY {
+        ("hours", diff / HOUR)
+    } else if diff < 30 * DAY {
+        ("days", diff / DAY)
+    } else if diff < 365 * DAY {
+        ("months", diff / (30 * DAY))
+    } else {
+        ("years", diff / (365 * DAY))
+    };
+    copy_value(locale, &format!("workspace:time.{unit}")).replace("{n}", &n.to_string())
+}
+
+fn session_matches_workspace(row: &SessionRow, workspace: &WorkspaceRow) -> bool {
+    row.cwd.as_deref() == Some(workspace.path.as_str())
+}
+
+fn upsert_session_rows(rows: &mut Vec<SessionRow>, incoming: Vec<SessionRow>) {
+    rows.clear();
+    rows.extend(incoming.into_iter().take(MAX_SESSION_ROWS));
+}
+
+async fn refresh_sessions(state: ShellState) {
+    if let Ok(value) = unary_call("session/list", json!({})).await {
+        state
+            .sessions
+            .update(|rows| upsert_session_rows(rows, parse_session_rows(&value)));
+    }
 }
 
 fn parse_model_catalog(value: &Value) -> Vec<ModelRow> {
@@ -432,8 +572,29 @@ fn parse_directory_listing(value: &Value) -> Option<DirectoryListing> {
 }
 
 async fn create_session(state: ShellState, workspace_id: Option<String>) {
+    refresh_sessions(state).await;
     let preset = state.selected_preset.get_untracked();
+    let workspace_id_for_rows = workspace_id.clone();
+    let workspace_path = workspace_id_for_rows.as_deref().and_then(|id| {
+        state
+            .workspaces
+            .get_untracked()
+            .into_iter()
+            .find(|row| row.id == id)
+            .map(|row| row.path)
+    });
+    let reusable_blank = workspace_path.and_then(|path| {
+        state
+            .sessions
+            .get_untracked()
+            .into_iter()
+            .find(|row| row.blank && row.cwd.as_deref() == Some(path.as_str()))
+            .map(|row| row.id)
+    });
     let mut request = json!({});
+    if let Some(session_id) = reusable_blank {
+        request["sessionId"] = json!(session_id);
+    }
     if let Some(workspace_id) = workspace_id {
         request["workspaceId"] = json!(workspace_id);
     }
@@ -445,12 +606,96 @@ async fn create_session(state: ShellState, workspace_id: Option<String>) {
             if let Some(id) = value.get("sessionId").and_then(Value::as_str) {
                 state.session_id.set(Some(id.to_owned()));
                 state.connection_error.set(None);
+                refresh_sessions(state).await;
             }
         }
         Err(error) => state
             .connection_error
             .set(Some(format!("session/create: {error}"))),
     }
+}
+
+fn transcript_text(content: &Value) -> String {
+    content
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|part| {
+            (part.get("type").and_then(Value::as_str) == Some("text"))
+                .then(|| part.get("text").and_then(Value::as_str).unwrap_or_default())
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn parse_transcript(value: &Value) -> Vec<TranscriptMessage> {
+    let mut messages = Vec::new();
+    for record in value
+        .get("records")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let Some(event) = record.get("event") else {
+            continue;
+        };
+        let event_type = event
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let data = event.get("data").cloned().unwrap_or(Value::Null);
+        let role = match event_type {
+            "user/message" => {
+                let source_kind = data
+                    .get("source")
+                    .and_then(|source| source.get("kind"))
+                    .and_then(Value::as_str);
+                if source_kind != Some("user") && source_kind != Some("retry") {
+                    continue;
+                }
+                "user"
+            }
+            "assistant/message" => "assistant",
+            _ => continue,
+        };
+        let text = transcript_text(data.get("content").unwrap_or(&Value::Null));
+        if text.trim().is_empty() {
+            continue;
+        }
+        if messages.len() >= MAX_TRANSCRIPT_MESSAGES {
+            messages.remove(0);
+        }
+        messages.push(TranscriptMessage {
+            role: role.to_owned(),
+            text,
+            time: event
+                .get("time")
+                .and_then(Value::as_u64)
+                .unwrap_or_default(),
+        });
+    }
+    messages
+}
+
+async fn refresh_transcript(state: ShellState) {
+    let Some(session_id) = state.session_id.get_untracked() else {
+        return;
+    };
+    let request = json!({
+        "address": {"kind":"session","sessionId":session_id},
+        "maxMessages": MAX_TRANSCRIPT_MESSAGES,
+    });
+    if let Ok(value) = unary_call("session/events", json!({"request": request})).await {
+        state.transcript.set(parse_transcript(&value));
+    }
+}
+
+fn schedule_transcript_refresh(state: ShellState, millis: i32) {
+    wasm_bindgen_futures::spawn_local(async move {
+        gloo_timers::future::TimeoutFuture::new(millis as u32).await;
+        refresh_sessions(state).await;
+        refresh_transcript(state).await;
+    });
 }
 
 async fn send_prompt(state: ShellState) {
@@ -472,7 +717,6 @@ async fn send_prompt(state: ShellState) {
         "content": [{"type":"text","text":text}],
     });
     let result = unary_call("session/prompt", json!({"request": request})).await;
-    state.sending.set(false);
     match result {
         Ok(_) => {
             state.draft.set(String::new());
@@ -487,11 +731,235 @@ async fn send_prompt(state: ShellState) {
             {
                 element.set_text_content(Some(""));
             }
-            state
-                .notice
-                .set(Some("Prompt accepted by the Host".to_owned()));
+            state.notice.set(None);
+            refresh_sessions(state).await;
+            refresh_transcript(state).await;
+            schedule_transcript_refresh(state, 1_000);
+            schedule_transcript_refresh(state, 3_000);
         }
         Err(error) => state.notice.set(Some(format!("Prompt failed: {error}"))),
+    }
+    state.sending.set(false);
+}
+
+async fn load_directory_signal(
+    browse: RwSignal<Option<DirectoryListing>>,
+    browse_error: RwSignal<Option<String>>,
+    path: Option<String>,
+) {
+    let args = path
+        .map(|path| json!({"path":path}))
+        .unwrap_or_else(|| json!({}));
+    match unary_call("directoryPicker/list", args).await {
+        Ok(value) => {
+            browse.set(parse_directory_listing(&value));
+            browse_error.set(None);
+        }
+        Err(error) => browse_error.set(Some(error)),
+    }
+}
+
+fn spawn_workspace_adopt(state: ShellState, path: String) {
+    wasm_bindgen_futures::spawn_local(async move {
+        if let Ok(value) = unary_call("workspace/create", json!({"request":{"path":path}})).await {
+            if let Some(row) = parse_workspace(&value) {
+                state.selected_workspace.set(Some(row.id.clone()));
+                state.workspaces.update(|rows| {
+                    if !rows.iter().any(|existing| existing.id == row.id)
+                        && rows.len() < MAX_WORKSPACES
+                    {
+                        rows.push(row.clone());
+                    }
+                });
+                create_session(state, Some(row.id)).await;
+            }
+        }
+    });
+    state.active_menu.set(None);
+}
+
+#[component]
+fn WorkspaceSection(row: WorkspaceRow, state: ShellState) -> impl IntoView {
+    let locale = state.locale;
+    let project_row = row.clone();
+    view! {
+      <section class="wbb-groupSection">
+        <div class="wr-projectRow" role="treeitem" aria-expanded="true" tabindex="0" on:click=move |_| {
+            state.selected_workspace.set(Some(project_row.id.clone()));
+            wasm_bindgen_futures::spawn_local(create_session(state, Some(project_row.id.clone())));
+        }><span class="wr-slot wr-folder wr-folderActive">{folder_icon(16)}</span><span class="wr-slot wr-chevron"></span><span class="wr-projectText"><span class="wr-title">{workspace_label_copy(&row, &locale.get_untracked())}</span></span><span class="wr-rowActions"></span></div>
+        {move || {
+          let workspace = row.clone();
+          let mut sessions = state.sessions.get().into_iter()
+            .filter(|session| !session.origin_subagent && session_matches_workspace(session, &workspace))
+            .filter(|session| !session.blank || state.session_id.get().as_deref() == Some(session.id.as_str()))
+            .collect::<Vec<_>>();
+          if sessions.is_empty() {
+            sessions.push(SessionRow {
+              id: state.session_id.get().unwrap_or_default(),
+              title: String::new(),
+              cwd: Some(workspace.path.clone()),
+              blank: true,
+              running: false,
+              updated_at: 0,
+              parent_session_id: None,
+              origin_subagent: false,
+            });
+          }
+          sessions.into_iter().map(|session| {
+            let aria_session = session.id.clone();
+            let click_session = session.id.clone();
+            let selected_id = session.id.clone();
+            let key_session = session.id.clone();
+            let row_key = session.id.clone();
+            let title_session = session.clone();
+            let blank = session.blank;
+            let running = session.running;
+            let updated_at = session.updated_at;
+            view! {
+              <div class=move || if state.session_id.get().as_deref() == Some(selected_id.as_str()) { "wr-sessionRow wr-selected" } else { "wr-sessionRow" }
+                data-row-key=format!("session:{row_key}") role="treeitem" aria-selected=move || (state.session_id.get().as_deref() == Some(aria_session.as_str())).to_string() tabindex="0"
+                on:click=move |_| {
+                  if !click_session.is_empty() {
+                    state.session_id.set(Some(click_session.clone()));
+                    wasm_bindgen_futures::spawn_local(refresh_transcript(state));
+                  }
+                }
+                on:keydown=move |event| {
+                  if (event.key() == "Enter" || event.key() == " ") && !key_session.is_empty() {
+                    event.prevent_default();
+                    state.session_id.set(Some(key_session.clone()));
+                    wasm_bindgen_futures::spawn_local(refresh_transcript(state));
+                  }
+                }>
+                <span class="wr-slot">{running.then(|| state_dot("ongoing"))}</span>
+                <span class="wr-title">{move || session_display_title(&title_session, &locale.get())}</span>
+                {(!blank).then(|| view! {
+                  <span class="wr-rowResting"><span class="wr-time wr-timestamp">{move || relative_time_label(updated_at, &locale.get())}</span></span>
+                  <span class="wr-rowActions" on:click=move |event| event.stop_propagation()><button type="button" class="wr-iconButton" aria-label=move || copy_value(&locale.get(), "workspace:actions.session.aria")>{more_icon(14)}</button></span>
+                })}
+              </div>
+            }
+          }).collect_view()
+        }}
+      </section>
+    }
+}
+
+#[component]
+fn DirectoryBrowserDialog(
+    state: ShellState,
+    browse: RwSignal<Option<DirectoryListing>>,
+    browse_error: RwSignal<Option<String>>,
+) -> impl IntoView {
+    let child = RwSignal::new(None::<DirectoryListing>);
+    let selected_path = RwSignal::new(None::<String>);
+    let show_hidden = RwSignal::new(false);
+    let create_open = RwSignal::new(false);
+    let create_name = RwSignal::new(String::new());
+    let create_error = RwSignal::new(None::<String>);
+    let locale = state.locale;
+    view! {
+      {move || browse.get().map(|listing| {
+        let current_path = listing.path.clone();
+        let create_in_label = copy_value(&locale.get_untracked(), "directory-browser:browser.createIn").replace("{name}", path_basename(&current_path));
+        let crumbs = listing.crumbs.clone();
+        let entries = listing.entries.clone();
+        let truncated = listing.truncated;
+        view! {
+          <div class="dp-mask" data-modal-root>
+            <div class="dp-dialog" role="dialog" aria-modal="true" aria-label=move || copy_value(&locale.get(), "directory-browser:browser.title") on:keydown=move |event| {
+              if event.key() == "Escape" {
+                browse.set(None);
+                child.set(None);
+                selected_path.set(None);
+              }
+            }>
+              <div class="dp-header">
+                <h2 class="dp-title">{move || copy_value(&locale.get(), "directory-browser:browser.title")}</h2>
+                <div class="dp-crumbBar"><div class="dp-crumbTrail">
+                  {crumbs.into_iter().map(|crumb| {
+                    let path = crumb.path.clone();
+                    view! { <span class="dp-crumbSeat"><button type="button" class="dp-crumb" on:click=move |_| {
+                      child.set(None);
+                      selected_path.set(None);
+                      wasm_bindgen_futures::spawn_local(load_directory_signal(browse, browse_error, Some(path.clone())));
+                    }>{crumb.name.clone()}</button><span class="dp-crumbChevron">{chevron_icon(12)}</span></span> }
+                  }).collect_view()}
+                </div><span class="dp-crumbEditZone" aria-label=move || copy_value(&locale.get(), "directory-browser:browser.editPath")></span></div>
+              </div>
+              <div class="dp-content"><div class="dp-millerRow">
+                <div class="dp-column" role="list">
+                  {entries.into_iter().filter(|entry| show_hidden.get() || !entry.hidden).map(|entry| {
+                    let entry_path = entry.path.clone();
+                    let row_path = entry.path.clone();
+                    view! { <span role="listitem" class="dp-rowSeat"><button type="button" class=move || if selected_path.get().as_deref() == Some(row_path.as_str()) { "dp-row dp-rowSelected" } else { "dp-row" } aria-current=move || (selected_path.get().as_deref() == Some(entry_path.as_str())).then_some("true") on:click=move |_| {
+                      selected_path.set(Some(entry.path.clone()));
+                      child.set(None);
+                      let child_path = entry.path.clone();
+                      wasm_bindgen_futures::spawn_local(async move {
+                        if let Ok(value) = unary_call("directoryPicker/list", json!({"path":child_path})).await {
+                          child.set(parse_directory_listing(&value));
+                        }
+                      });
+                    }><span class="dp-rowIcon">{folder_icon(16)}</span><span class="dp-rowName">{entry.name.clone()}</span><span class="dp-rowChevron">{chevron_icon(12)}</span></button></span> }
+                  }).collect_view()}
+                </div>
+                {move || child.get().map(|child_listing| view! {
+                  <><span class="dp-divider"></span><div class="dp-column" role="list">
+                    {child_listing.entries.into_iter().filter(|entry| show_hidden.get() || !entry.hidden).map(|entry| view! {
+                      <span role="listitem" class="dp-rowSeat"><button type="button" class="dp-row"><span class="dp-rowIcon">{folder_icon(16)}</span><span class="dp-rowName">{entry.name.clone()}</span><span class="dp-rowChevron">{chevron_icon(12)}</span></button></span>
+                    }).collect_view()}
+                  </div></>
+                })}
+              </div>
+              {truncated.then(|| view! { <div class="dp-status">{move || copy_value(&locale.get(), "directory-browser:browser.truncated")}</div> })}
+              {move || browse_error.get().map(|error| view! { <div class="dp-error" role="alert">{error}</div> })}
+              </div>
+              <div class="dp-footerBar">
+                <button type="button" class="dsh-button dp-newFolder" on:click=move |_| {
+                  create_name.set(String::new());
+                  create_error.set(None);
+                  create_open.set(true);
+                }>{plus_icon(14)}{move || copy_value(&locale.get(), "directory-browser:browser.newFolder")}</button>
+                <button type="button" class=move || if show_hidden.get() { "dp-showHidden dp-showHiddenActive" } else { "dp-showHidden" } aria-pressed=move || show_hidden.get().to_string() on:click=move |_| show_hidden.update(|value| *value = !*value)>{move || copy_value(&locale.get(), "directory-browser:browser.showHidden")}{show_hidden.get().then(|| view!{<span class="dp-check">{"✓"}</span>})}</button>
+                <span class="dp-footerGap"></span>
+                <button type="button" class="dsh-button dp-footerAction" on:click=move |_| {
+                  browse.set(None);
+                  child.set(None);
+                  selected_path.set(None);
+                }>{move || copy_value(&locale.get(), "directory-browser:browser.cancel")}</button>
+                <button type="button" class="dsh-button dsh-buttonPrimary dp-footerAction" on:click=move |_| {
+                  let path = selected_path.get().or_else(|| browse.get_untracked().map(|listing| listing.path)).unwrap_or_default();
+                  spawn_workspace_adopt(state, path);
+                  browse.set(None);
+                  child.set(None);
+                  selected_path.set(None);
+                }>{move || copy_value(&locale.get(), "directory-browser:browser.open")}</button>
+              </div>
+            </div>
+            <Show when=move || create_open.get()><div class="dp-createMask"><div class="dp-createDialog" role="dialog" aria-modal="true">
+              <div class="dp-createBody"><h3 class="dp-createTitle">{move || copy_value(&locale.get(), "directory-browser:browser.newFolder")}</h3><p class="dp-createIn">{create_in_label.clone()}</p>
+              <input class="dp-createInput" type="text" placeholder=move || copy_value(&locale.get(), "directory-browser:browser.untitledFolder") aria-label=move || copy_value(&locale.get(), "directory-browser:browser.folderName") prop:value=move || create_name.get() on:input=move |event| create_name.set(event_target_value(&event))/>
+              {move || create_error.get().map(|error| view! { <div class="dp-error" role="alert">{error}</div> })}</div>
+              <div class="dp-createActions"><button type="button" class="dsh-button" on:click=move |_| create_open.set(false)>{move || copy_value(&locale.get(), "directory-browser:browser.cancel")}</button><button type="button" class="dsh-button dsh-buttonPrimary" disabled=move || create_name.with(|name| name.trim().is_empty()) on:click=move |_| {
+                let name = create_name.get().trim().to_owned();
+                let path = selected_path.get().or_else(|| browse.get_untracked().map(|listing| listing.path)).unwrap_or_default();
+                let refresh_path = path.clone();
+                wasm_bindgen_futures::spawn_local(async move {
+                  match unary_call("directoryPicker/createDirectory", json!({"path":path,"name":name})).await {
+                    Ok(_) => {
+                      create_open.set(false);
+                      load_directory_signal(browse, browse_error, Some(refresh_path.clone())).await;
+                    }
+                    Err(error) => create_error.set(Some(error)),
+                  }
+                });
+              }>{move || copy_value(&locale.get(), "directory-browser:browser.create")}</button></div>
+            </div></div></Show>
+          </div>
+        }
+      })}
     }
 }
 
@@ -519,28 +987,118 @@ fn Sidebar(collapsed: RwSignal<bool>, state: ShellState) -> impl IntoView {
             <div class="sb-panelEntry sb-panelEntryWide"><button type="button" class="sb-panelRow" aria-label=move || copy_value(&locale.get(), "sidebar:panels.more") aria-haspopup="menu"><span class="sb-panelGlyph">{apps_add_icon(16)}</span><span class="sb-panelTitle sb-wide">{move || copy_value(&locale.get(), "sidebar:panels.more")}</span><span class="sb-panelTrailing"></span></button></div>
           </nav>
           <div class="sb-regionArea" aria-label=move || copy_value(&locale.get(), "sidebar:navigation.label")><div class="wbb-root">
-            <div class="wbb-sectionHeader"><span class="wbb-sectionLabel">{move || copy_value(&locale.get(), "sidebar:workspaces")}</span><div class="wbb-searchSlot"><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "sidebar:session.search")>{search_icon(16)}</button></div><div class="wbb-headerActions"><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "sidebar:workspace.viewOptions")>{sliders_icon(16)}</button><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "workspace:menu.addWorkspace") on:click=move |_| state.workspace_menu_open.set(true)>{project_add_icon(16)}</button></div></div>
+            <div class="wbb-sectionHeader"><span class="wbb-sectionLabel">{move || copy_value(&locale.get(), "sidebar:workspaces")}</span><div class="wbb-searchSlot"><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "sidebar:session.search")>{search_icon(16)}</button></div><div class="wbb-headerActions"><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "sidebar:workspace.viewOptions")>{sliders_icon(16)}</button><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "workspace:menu.addWorkspace") on:click=move |_| open_menu(state, "workspace")>{project_add_icon(16)}</button></div></div>
             <div class="wbb-listArea"><div class="wbb-list">
-              {move || state.workspaces.get().into_iter().map(|row| {
-                let label = workspace_label_copy(&row, &locale.get());
-                let row_id = row.id.clone();
-                let row_id_class = row_id.clone();
-                view! {
-                  <section class="wbb-groupSection">
-                    <div class="wr-projectRow" role="treeitem" aria-expanded="true" tabindex="0" on:click=move |_| {
-                        state.selected_workspace.set(Some(row.id.clone()));
-                        wasm_bindgen_futures::spawn_local(create_session(state, Some(row.id.clone())));
-                    }><span class="wr-slot wr-folder wr-folderActive">{folder_icon(16)}</span><span class="wr-slot wr-chevron"></span><span class="wr-projectText"><span class="wr-title">{label}</span></span><span class="wr-rowActions"></span></div>
-                    <div class=move || if state.selected_workspace.get().as_deref() == Some(row_id_class.as_str()) { "wr-sessionRow wr-selected" } else { "wr-sessionRow" } role="treeitem" aria-selected=move || (state.selected_workspace.get().as_deref() == Some(row_id.as_str())).to_string() tabindex="0"><span class="wr-slot"></span><span class="wr-title">{move || copy_value(&locale.get(), "sidebar:session.new")}</span></div>
-                  </section>
-                }
-              }).collect_view()}
+              {move || state.workspaces.get().into_iter().map(|row| view! { <WorkspaceSection row=row state=state/> }).collect_view()}
             </div></div>
           </div></div>
         </div><span class="sb-scrollFade" aria-hidden="true"></span></div>
         <div class="sb-footArea"><div class="sb-footerActions"><button type="button" class="sb-panelRow" aria-label=move || copy_value(&locale.get(), "sidebar:panels.more")><span class="sb-panelGlyph">{more_icon(16)}</span><span class="sb-panelTitle sb-wide">{move || copy_value(&locale.get(), "sidebar:panels.more")}</span></button></div><div class="sb-settingsArea"></div></div>
       </div>
     }
+}
+
+fn open_menu(state: ShellState, menu: &'static str) {
+    let opening = state.active_menu.get_untracked() != Some(menu);
+    state.active_menu.set(opening.then_some(menu));
+    if !opening {
+        return;
+    }
+    wasm_bindgen_futures::spawn_local(async move {
+        gloo_timers::future::TimeoutFuture::new(0).await;
+        let selector = format!("[data-menu='{menu}'] [role='menuitem']:not([disabled])");
+        if let Some(element) = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.query_selector(&selector).ok().flatten())
+            .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok())
+        {
+            let _ = element.focus();
+        }
+    });
+}
+
+fn menu_keydown(event: web_sys::KeyboardEvent) {
+    let key = event.key();
+    if !matches!(key.as_str(), "ArrowDown" | "ArrowUp" | "Home" | "End") {
+        return;
+    }
+    let Some(document) = web_sys::window().and_then(|window| window.document()) else {
+        return;
+    };
+    let Some(menu) = event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+        .and_then(|element| element.closest(".dsh-workspace-menu").ok().flatten())
+    else {
+        return;
+    };
+    let Ok(items) = menu.query_selector_all("[role='menuitem']:not([disabled])") else {
+        return;
+    };
+    if items.length() == 0 {
+        return;
+    }
+    event.prevent_default();
+    let active = document.active_element();
+    let mut current = None;
+    for index in 0..items.length() {
+        if items.item(index).as_ref().is_some_and(|node| {
+            node.is_same_node(
+                active
+                    .as_ref()
+                    .map(|element| element.unchecked_ref::<web_sys::Node>()),
+            )
+        }) {
+            current = Some(index);
+            break;
+        }
+    }
+    let last = items.length() - 1;
+    let next = match key.as_str() {
+        "Home" => 0,
+        "End" => last,
+        "ArrowDown" => current.map(|index| (index + 1).min(last)).unwrap_or(0),
+        _ => current.map(|index| index.saturating_sub(1)).unwrap_or(last),
+    };
+    if let Some(element) = items
+        .item(next)
+        .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok())
+    {
+        let _ = element.focus();
+    }
+}
+
+fn install_menu_lifecycle(state: ShellState) {
+    let Some(document) = web_sys::window().and_then(|window| window.document()) else {
+        return;
+    };
+    let click_state = state;
+    let click = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
+        let inside = event
+            .target()
+            .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+            .and_then(|element| {
+                element
+                    .closest("[data-menu-root],[data-modal-root]")
+                    .ok()
+                    .flatten()
+            })
+            .is_some();
+        if !inside {
+            click_state.active_menu.set(None);
+        }
+    });
+    let _ = document.add_event_listener_with_callback("click", click.as_ref().unchecked_ref());
+    click.forget();
+    let key_state = state;
+    let keydown =
+        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
+            if event.key() == "Escape" {
+                key_state.active_menu.set(None);
+            }
+        });
+    let _ = document.add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref());
+    keydown.forget();
 }
 
 fn spawn_permission_select(state: ShellState, preset: String) {
@@ -560,10 +1118,8 @@ fn spawn_permission_select(state: ShellState, preset: String) {
 fn Composer(state: ShellState) -> impl IntoView {
     let locale = state.locale;
     let empty = move || state.draft.with(|text| text.trim().is_empty());
-    let permission_open = RwSignal::new(false);
     let permission_confirmation = RwSignal::new(None::<String>);
     let permission_acknowledged = RwSignal::new(false);
-    let model_open = RwSignal::new(false);
     let model_query = RwSignal::new(String::new());
     view! {
       <div class="ib-root ib-hero">
@@ -584,13 +1140,13 @@ fn Composer(state: ShellState) -> impl IntoView {
             <Show when=empty><div class="ib-placeholder">{move || copy_value(&locale.get(), "conversation:placeholder.hero")}</div></Show>
           </div></div>
           <div class="ib-row">
-            <div class="ib-tools"><button type="button" class="ib-add" aria-label=move || copy_value(&locale.get(), "conversation:input.commands") aria-haspopup="listbox">{plus_icon(14)}</button><div class="ib-modes"><span style="position:relative;display:inline-flex"><button type="button" class="ps-trigger" aria-haspopup="menu" aria-expanded=move || permission_open.get().to_string() aria-label=move || format!("Access mode, current: {}", permission_label(&state.current_permission.get(), &locale.get())) on:click=move |_| permission_open.update(|open| *open = !*open)><span class="ps-triggerIcon">{workspace_write_icon(16)}</span><span class="ps-triggerLabel">{move || permission_label(&state.current_permission.get(), &locale.get())}</span><span class=move || if permission_open.get() { "ps-chevron ps-chevronOpen" } else { "ps-chevron" }>{chevron_icon(14)}</span></button>
-              <Show when=move || permission_open.get()><div class="dsh-workspace-menu" role="menu" style="bottom:34px;top:auto;min-width:260px">
+            <div class="ib-tools"><button type="button" class="ib-add" aria-label=move || copy_value(&locale.get(), "conversation:input.commands") aria-haspopup="listbox">{plus_icon(14)}</button><div class="ib-modes"><span data-menu-root style="position:relative;display:inline-flex"><button type="button" class="ps-trigger" aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("permission")).to_string() aria-label=move || format!("Access mode, current: {}", permission_label(&state.current_permission.get(), &locale.get())) on:click=move |_| open_menu(state, "permission")><span class="ps-triggerIcon">{workspace_write_icon(16)}</span><span class="ps-triggerLabel">{move || permission_label(&state.current_permission.get(), &locale.get())}</span><span class=move || if state.active_menu.get() == Some("permission") { "ps-chevron ps-chevronOpen" } else { "ps-chevron" }>{chevron_icon(14)}</span></button>
+              <Show when=move || state.active_menu.get() == Some("permission")><div class="dsh-workspace-menu" data-menu="permission" role="menu" style="bottom:34px;top:auto;min-width:260px" on:keydown=menu_keydown>
                 {move || state.permissions.get().into_iter().map(|row| {
                   let value = row.value.clone();
                   let select_value = row.value.clone();
                   view! { <button type="button" role="menuitem" data-selected=move || (state.current_permission.get() == value).then_some("true") on:click=move |_| {
-                    permission_open.set(false);
+                    state.active_menu.set(None);
                     if select_value == "danger-full-access" || select_value == "auto-review" {
                       permission_acknowledged.set(false);
                       permission_confirmation.set(Some(select_value.clone()));
@@ -601,8 +1157,8 @@ fn Composer(state: ShellState) -> impl IntoView {
                 }).collect_view()}
               </div></Show>
             </span></div></div>
-            <div class="ib-trailing"><div class="ib-standardControls"><div class="ms-root"><button type="button" class="ms-trigger" aria-haspopup="menu" aria-expanded=move || model_open.get().to_string() aria-label=move || copy_value(&locale.get(), "model:trigger.selectAria") on:click=move |_| model_open.update(|open| *open = !*open)><span class="ms-triggerIcon">{data_icon(16)}</span><span class="ms-triggerLabel">{move || state.selected_model.get().map(|(_, label)| label).unwrap_or_else(|| copy_value(&locale.get(), "model:trigger.fallback"))}</span><span class=move || if model_open.get() { "ms-chevron ms-chevronOpen" } else { "ms-chevron" }>{chevron_icon(14)}</span></button>
-              <Show when=move || model_open.get()><div class="dsh-workspace-menu" role="menu" style="position:absolute;right:0;bottom:34px;top:auto;width:320px;max-height:320px;overflow:auto">
+            <div class="ib-trailing"><div class="ib-standardControls"><div class="ms-root" data-menu-root><button type="button" class="ms-trigger" aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("model")).to_string() aria-label=move || copy_value(&locale.get(), "model:trigger.selectAria") on:click=move |_| open_menu(state, "model")><span class="ms-triggerIcon">{data_icon(16)}</span><span class="ms-triggerLabel">{move || state.selected_model.get().map(|(_, label)| label).unwrap_or_else(|| copy_value(&locale.get(), "model:trigger.fallback"))}</span><span class=move || if state.active_menu.get() == Some("model") { "ms-chevron ms-chevronOpen" } else { "ms-chevron" }>{chevron_icon(14)}</span></button>
+              <Show when=move || state.active_menu.get() == Some("model")><div class="dsh-workspace-menu" data-menu="model" role="menu" style="position:absolute;right:0;bottom:34px;top:auto;width:320px;max-height:320px;overflow:auto" on:keydown=menu_keydown>
                 <input class="hs-modalInput" style="height:32px;margin:4px;width:calc(100% - 8px)" placeholder=move || copy_value(&locale.get(), "model:search.placeholder") on:input=move |event| {
                   if let Some(target) = event.target() { model_query.set(target.unchecked_into::<web_sys::HtmlInputElement>().value()); }
                 }/>
@@ -612,7 +1168,7 @@ fn Composer(state: ShellState) -> impl IntoView {
                     let provider = row.provider.clone(); let model = row.model.clone(); let label = row.label.clone();
                     let selected = state.selected_model.get().map(|(_, selected)| selected == label).unwrap_or(false);
                     view! { <button type="button" role="menuitem" data-selected=selected.then_some("true") on:click=move |_| {
-                      model_open.set(false);
+                      state.active_menu.set(None);
                       state.selected_model.set(Some((model.clone(), label.clone())));
                       if let Some(session_id) = state.session_id.get_untracked() {
                         let provider = provider.clone(); let model = model.clone();
@@ -651,25 +1207,9 @@ fn Composer(state: ShellState) -> impl IntoView {
 
 #[component]
 fn Hero(state: ShellState) -> impl IntoView {
-    let menu_open = state.workspace_menu_open;
-    let preset_open = RwSignal::new(false);
     let browse = RwSignal::new(None::<DirectoryListing>);
     let browse_error = RwSignal::new(None::<String>);
     let locale = state.locale;
-    let load_directory = move |path: Option<String>| {
-        wasm_bindgen_futures::spawn_local(async move {
-            let args = path
-                .map(|path| json!({"path":path}))
-                .unwrap_or_else(|| json!({}));
-            match unary_call("directoryPicker/list", args).await {
-                Ok(value) => {
-                    browse.set(parse_directory_listing(&value));
-                    browse_error.set(None);
-                }
-                Err(error) => browse_error.set(Some(error)),
-            }
-        });
-    };
     view! {
       <div class="cr-composerStack cr-composerHero">
         <div class="hs-root"><div class="hs-stack">
@@ -677,59 +1217,41 @@ fn Hero(state: ShellState) -> impl IntoView {
           <div class="hs-body"></div>
         </div></div>
         <div class="cr-heroWorkspaceRow">
-          <span style="position:relative;display:inline-flex;min-width:0">
-          <button type="button" class="hs-workspace" aria-label=move || copy_value(&locale.get(), "conversation:hero.chooseWorkspace") aria-haspopup="menu" aria-expanded=move || menu_open.get().to_string() on:click=move |_| menu_open.update(|open| *open = !*open)>
+          <span data-menu-root style="position:relative;display:inline-flex;min-width:0">
+          <button type="button" class="hs-workspace" aria-label=move || copy_value(&locale.get(), "conversation:hero.chooseWorkspace") aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("workspace")).to_string() on:click=move |_| open_menu(state, "workspace")>
             <span class="hs-folder">{folder_icon(16)}</span><span class="hs-workspaceLabel">{move || {
               let selected = state.selected_workspace.get();
               let rows = state.workspaces.get();
               rows.iter().find(|row| Some(&row.id) == selected.as_ref()).or_else(|| rows.first()).map(|row| workspace_label_copy(row, &locale.get())).unwrap_or_else(|| copy_value(&locale.get(), "conversation:hero.chooseWorkspace"))
             }}</span><span class="hs-chevron">{chevron_icon(12)}</span>
           </button>
-          <Show when=move || menu_open.get()><div class="dsh-workspace-menu" role="menu" style="top:30px">
+          <Show when=move || state.active_menu.get() == Some("workspace")><div class="dsh-workspace-menu" data-menu="workspace" role="menu" style="top:30px" on:keydown=menu_keydown>
             {move || state.workspaces.get().into_iter().map(|row| {
               let id = row.id.clone();
               view! { <button type="button" role="menuitem" data-selected=move || (state.selected_workspace.get().as_deref() == Some(id.as_str())).then_some("true") on:click=move |_| {
                 state.selected_workspace.set(Some(row.id.clone()));
-                menu_open.set(false);
+                state.active_menu.set(None);
                 wasm_bindgen_futures::spawn_local(create_session(state, Some(row.id.clone())));
               }>{workspace_label_copy(&row, &locale.get())}</button> }
             }).collect_view()}
-            <button type="button" role="menuitem" on:click=move |_| load_directory(None)>{move || copy_value(&locale.get(), "workspace:menu.addWorkspace")}</button>
-            {move || browse_error.get().map(|error| view!{<div class="ms-error">{error}</div>})}
-            {move || browse.get().map(|listing| view!{
-              <div style="max-height:240px;overflow:auto;border-top:0.5px solid var(--dsw-alias-border-l3);margin-top:4px;padding-top:4px">
-                <div style="font-size:12px;color:var(--dsw-alias-label-caption);padding:4px 8px">{listing.path.clone()}</div>
-                {listing.crumbs.into_iter().map(|crumb| view!{<button type="button" role="menuitem" on:click=move |_| load_directory(Some(crumb.path.clone()))>{format!("⌂ {}", crumb.name)}</button>}).collect_view()}
-                {listing.entries.into_iter().filter(|entry| !entry.hidden).map(|entry| view!{<button type="button" role="menuitem" on:click=move |_| load_directory(Some(entry.path.clone()))>{entry.name}</button>}).collect_view()}
-                <button type="button" role="menuitem" on:click=move |_| {
-                  let path = listing.path.clone();
-                  wasm_bindgen_futures::spawn_local(async move {
-                    if let Ok(value) = unary_call("workspace/create", json!({"request":{"path":path}})).await {
-                      if let Some(row) = parse_workspace(&value) {
-                        state.selected_workspace.set(Some(row.id.clone()));
-                        state.workspaces.update(|rows| { if !rows.iter().any(|existing| existing.id == row.id) && rows.len() < MAX_WORKSPACES { rows.push(row.clone()); }});
-                        create_session(state, Some(row.id)).await;
-                      }
-                    }
-                  });
-                  menu_open.set(false);
-                }>"Use this folder"</button>
-              </div>
-            })}
+            <button type="button" role="menuitem" on:click=move |_| {
+              state.active_menu.set(None);
+              wasm_bindgen_futures::spawn_local(load_directory_signal(browse, browse_error, None));
+            }>{move || copy_value(&locale.get(), "workspace:menu.addWorkspace")}</button>
           </div></Show>
           </span>
-          <span class="ap-menuAnchor" style="position:relative"><button type="button" class="ap-seat" aria-haspopup="menu" aria-expanded=move || preset_open.get().to_string() title=move || state.selected_preset.get() on:click=move |_| preset_open.update(|open| *open = !*open)><span class="ap-seatIcon">{agent_preset_icon(16)}</span><span class="ap-seatLabel">{move || {
+          <span class="ap-menuAnchor" data-menu-root style="position:relative"><button type="button" class="ap-seat" aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("preset")).to_string() title=move || state.selected_preset.get() on:click=move |_| open_menu(state, "preset")><span class="ap-seatIcon">{agent_preset_icon(16)}</span><span class="ap-seatLabel">{move || {
             let id = state.selected_preset.get();
             state.presets.get().into_iter().find(|preset| preset.id == id).map(|preset| preset_name_copy(&preset.id, &preset.label, &locale.get())).unwrap_or_else(|| copy_value(&locale.get(), "settings.agentPreset:presetStandardName"))
           }}</span><span class="ap-chevron">{chevron_icon(14)}</span></button>
-          <Show when=move || preset_open.get()><div class="dsh-workspace-menu" role="menu" style="top:30px;right:0;left:auto;width:300px">
+          <Show when=move || state.active_menu.get() == Some("preset")><div class="dsh-workspace-menu" data-menu="preset" role="menu" style="top:30px;right:0;left:auto;width:300px" on:keydown=menu_keydown>
             {move || state.presets.get().into_iter().map(|preset| {
               let id = preset.id.clone();
               let unavailable = preset.broken.is_some();
               let broken = preset.broken.clone();
               view!{<button type="button" role="menuitem" disabled=unavailable data-selected=move || (state.selected_preset.get() == id).then_some("true") on:click=move |_| {
                 state.selected_preset.set(preset.id.clone());
-                preset_open.set(false);
+                state.active_menu.set(None);
                 if let Some(session_id) = state.session_id.get_untracked() {
                   let selected = preset.id.clone();
                   wasm_bindgen_futures::spawn_local(async move {
@@ -742,6 +1264,7 @@ fn Hero(state: ShellState) -> impl IntoView {
           </span>
         </div>
         <Composer state=state/>
+        <DirectoryBrowserDialog state=state browse=browse browse_error=browse_error/>
       </div>
     }
 }
@@ -782,8 +1305,10 @@ fn BrowserApp() -> impl IntoView {
         draft: RwSignal::new(String::new()),
         workspaces: RwSignal::new(Vec::new()),
         selected_workspace: RwSignal::new(None),
-        workspace_menu_open: RwSignal::new(false),
+        active_menu: RwSignal::new(None),
         session_id: RwSignal::new(None),
+        sessions: RwSignal::new(Vec::new()),
+        transcript: RwSignal::new(Vec::new()),
         connection_error: RwSignal::new(None),
         notice: RwSignal::new(None),
         models: RwSignal::new(Vec::new()),
@@ -795,6 +1320,7 @@ fn BrowserApp() -> impl IntoView {
         sending: RwSignal::new(false),
         locale,
     };
+    install_menu_lifecycle(state);
     wasm_bindgen_futures::spawn_local(async move {
         if let Some(window) = web_sys::window() {
             if let Ok(search) = window.location().search() {
@@ -898,9 +1424,27 @@ fn BrowserApp() -> impl IntoView {
           <div class="af-drawerMask" on:click=move |_| collapsed.set(true)></div>
           <Show when=move || collapsed.get()><div class="af-leadingSeat"><button type="button" class="sb-iconButton" aria-label=move || copy_value(&state.locale.get(), "sidebar:toggle.open") on:click=move |_| collapsed.set(false)>{panel_icon(16)}</button></div></Show>
           <div class="af-centerCol"><div class="af-mainPanel">
-            <div class="cr-root" data-phase="hero">
+            <div class="cr-root" data-phase=move || if state.sending.get() || !state.transcript.get().is_empty() { "active" } else { "hero" }>
               <div class="cr-header cr-headerBlank"><div class="cr-titleRow"><div class="cr-titleCluster"></div><div class="cr-headerUtilities"></div><div class="cr-headerCorner"></div></div></div>
-              <div class="cr-body" style=move || format!("--dsh-conversation-column-width: calc(100vw - {}px);", if viewport_width.get() < 768.0 { 0 } else if collapsed.get() { 56 } else { 280 })><div class="cr-scrollBody"><div class="cr-composerSeat"><Hero state=state/></div></div></div>
+              <div class="cr-body" style=move || format!("--dsh-conversation-column-width: calc(100vw - {}px);", if viewport_width.get() < 768.0 { 0 } else if collapsed.get() { 56 } else { 280 })><div class="cr-scrollBody">
+                {move || (!state.transcript.get().is_empty()).then(|| view! {
+                  <div class="cr-viewArea"><div class="tm-column">
+                    {state.transcript.get().into_iter().map(|message| {
+                      let role = message.role.clone();
+                      view! {
+                        <div class=move || if role == "user" { "tm-userRow" } else { "tm-assistantRow" }>
+                          {if role == "user" {
+                            view! { <div class="tm-userStack"><div class="tm-bubble" data-message-bubble="">{message.text.clone()}</div></div> }.into_any()
+                          } else {
+                            view! { <div class="tm-assistantText">{message.text.clone()}</div> }.into_any()
+                          }}
+                        </div>
+                      }
+                    }).collect_view()}
+                  </div></div>
+                })}
+                <div class="cr-composerSeat">{move || if state.sending.get() || !state.transcript.get().is_empty() { view! { <Composer state=state/> }.into_any() } else { view! { <Hero state=state/> }.into_any() }}</div>
+              </div></div>
             </div>
           </div></div>
           <div class="af-rightbarCol"></div>
