@@ -1,0 +1,126 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/subagent/subagent/src/index.ts",
+      "lines": 621,
+      "bytes": 28471
+    },
+    {
+      "path": "packages/subagent/subagent/src/lifecycle.ts",
+      "lines": 117,
+      "bytes": 4923
+    },
+    {
+      "path": "packages/subagent/subagent/src/list-children.ts",
+      "lines": 169,
+      "bytes": 7033
+    },
+    {
+      "path": "packages/subagent/subagent/src/manager.ts",
+      "lines": 1386,
+      "bytes": 60357
+    },
+    {
+      "path": "packages/subagent/subagent/src/names.ts",
+      "lines": 114,
+      "bytes": 4525
+    },
+    {
+      "path": "packages/subagent/subagent/src/out-of-process.ts",
+      "lines": 220,
+      "bytes": 9384
+    },
+    {
+      "path": "packages/subagent/subagent/src/projection-types.ts",
+      "lines": 110,
+      "bytes": 4031
+    },
+    {
+      "path": "packages/subagent/subagent/src/projection.ts",
+      "lines": 185,
+      "bytes": 7683
+    },
+    {
+      "path": "packages/subagent/subagent/src/structured.ts",
+      "lines": 159,
+      "bytes": 7363
+    },
+    {
+      "path": "packages/subagent/subagent/src/types.ts",
+      "lines": 374,
+      "bytes": 16472
+    }
+  ],
+  "interfaces": [
+    "BrowserPromptSource",
+    "Config",
+    "SubagentHost",
+    "MaterializeBase",
+    "Materialization",
+    "SiblingNameReservation",
+    "RunResultSettlement",
+    "SubprocessRunHandleParts",
+    "SubagentTimingProjection",
+    "TimingState",
+    "IdentityState",
+    "StructuredAttachment",
+    "SubagentCapacity",
+    "SubagentActivationSpec",
+    "SubagentActivation",
+    "SubagentMemberNames",
+    "SubagentSendMessageOptions",
+    "SubagentRunInfo",
+    "SubagentRunEndInfo",
+    "SubagentCapabilities",
+    "SubagentStartRequest",
+    "ResolvedSubagentStartRequest",
+    "ContinuableCreateRequest",
+    "ContinuableCreateSpec",
+    "SubagentStopReasonMap",
+    "SubagentResult",
+    "SubagentRun",
+    "SubagentProvider"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "LifecycleEmitter",
+    "SubagentDescendantListEntry",
+    "ChildDeliveryOptions",
+    "MaterializeInputs",
+    "SettlementState",
+    "SettlementAttempt",
+    "KnownSubagentCatalogFields",
+    "SubagentCatalogEntry",
+    "SubagentIdentityProjection",
+    "SubagentRunId",
+    "SubagentInterruptAuthority",
+    "SubagentStopReason"
+  ],
+  "functions": [
+    "createLifecycleEmitter",
+    "epochStopReason",
+    "renderThrown",
+    "listChildren",
+    "listDescendants",
+    "resolveAgentPath",
+    "assertListingNotCancelled",
+    "failureMessage",
+    "isAgentName",
+    "joinAgentPath",
+    "agentAddress",
+    "parentAgentPath",
+    "limitSubagentDiagnostic",
+    "normalizeSubagentDiagnostic",
+    "assertPositiveFinite",
+    "isEnterableDirectory",
+    "assertUsableCwd",
+    "toError",
+    "settleRunResult",
+    "subprocessRunHandle",
+    "descriptorIdentity",
+    "attachStructuredRuntime",
+    "SubagentRunId"
+  ],
+  "jsxRoots": 0
+}
