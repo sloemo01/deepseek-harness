@@ -1,0 +1,75 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/apply.ts",
+      "lines": 373,
+      "bytes": 18678,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "lines": 349,
+      "bytes": 13993,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/stat-dialog.ts",
+      "lines": 56,
+      "bytes": 2214,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/context-occupancy.ts",
+      "lines": 26,
+      "bytes": 905,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/skeleton/ContextMeter.tsx",
+      "lines": 174,
+      "bytes": 7305,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/skeleton/InputBar.tsx",
+      "lines": 607,
+      "bytes": 31808,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "WindowStats",
+    "StatPillProps",
+    "PillContent",
+    "StatDialogSeat",
+    "ContextOccupancy",
+    "ContextMeterProps"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Translate",
+    "StatId",
+    "InputBarProps"
+  ],
+  "classes": [],
+  "functions": [
+    "apply",
+    "deriveStats",
+    "formatDuration",
+    "cacheHitPercent",
+    "billedInputTokens",
+    "exactCount",
+    "reading",
+    "useSessionStats",
+    "decodeSpeed",
+    "PlainPill",
+    "DialogPill",
+    "useStatDialog",
+    "contextOccupancy",
+    "formatTokens",
+    "ContextMeter"
+  ],
+  "jsxRoots": 12,
+  "typeConversionNotes": 13
+}
