@@ -7,10 +7,12 @@
 //! GPUI adapter without embedding or invoking a browser runtime.
 
 pub mod audio;
+pub mod capture_session;
 pub mod controller;
 pub mod lifecycle;
 pub mod locale;
 pub mod microphone;
+pub mod mount;
 pub mod picker;
 pub mod preparation;
 pub mod readiness;
@@ -24,6 +26,9 @@ pub use audio::{
     VoiceFailure, WaveformBar, WaveformModel, audio_base64, canonical_pcm_frame, encode_wave,
     failure_text, input_level_active_bars, localized_failure_text, pcm16_to_f32, rms_amplitude,
     waveform_peaks,
+};
+pub use capture_session::{
+    DraftInsertion, VoiceCaptureFinish, VoiceCaptureSession, begin_voice_capture,
 };
 pub use controller::{
     ActiveVoiceCapture, ConversionOutcome, TranscriptionOutcome, VoiceInputController,
@@ -40,6 +45,10 @@ pub use microphone::{
     MicrophoneChoice, MicrophoneDevice, MicrophoneDeviceStore, MicrophoneEnumeration,
     MicrophonePreferenceStorage, PersistentMicrophoneDeviceStore, microphone_display_name,
     reconcile_microphones, valid_persisted_microphone, visible_microphone_choices,
+};
+pub use mount::{
+    VoiceMountError, VoiceMountState, VoiceMountTransaction, VoiceRemoteContribution,
+    VoiceUiRegistration,
 };
 pub use picker::{MicrophonePickerController, MicrophonePickerEffect, MicrophonePickerState};
 pub use preparation::{
