@@ -2591,6 +2591,10 @@ static MESSAGES: &[(&str, &str, &str, &str)] = &[
     ("sidebarPdf", "zh", "zoomValue", "{percent}%"),
 ];
 
+pub fn lookup(locale: Locale, key: &str) -> Option<&'static str> {
+    template(ROOT_NS, locale, key)
+}
+
 pub fn template(namespace: &str, locale: Locale, key: &str) -> Option<&'static str> {
     let active = lang(locale);
     MESSAGES

@@ -9,7 +9,7 @@ use dsh_prelude::{
     tokio::{self, sync::Mutex},
 };
 use dsh_util_atomic_write::units::u077b::{
-    FileLockOptions, WriteFileAtomicOptions, with_file_lock, write_file_atomic,
+    FileLockOptions, WithFileLockError, WriteFileAtomicOptions, with_file_lock, write_file_atomic,
 };
 use dsh_vendor_include::units::u102a::{ComposedEntries, compose, parse_patch};
 use std::{
@@ -205,10 +205,14 @@ impl Editor {
         let lock_target = directory.join("package.json");
         with_file_lock(
             lock_target,
-            self.apply_edit_locked(entry, change),
+            || self.apply_edit_locked(entry, change),
             FileLockOptions::default(),
         )
-        .await??;
+        .await
+        .map_err(|error| match error {
+            WithFileLockError::Operation(error) => error,
+            error => anyhow!(error.to_string()),
+        })?;
         Ok(())
     }
 

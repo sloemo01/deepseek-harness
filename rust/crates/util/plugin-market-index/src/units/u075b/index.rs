@@ -102,7 +102,7 @@ fn valid_language_id(text: &str) -> bool {
 
 fn localized_text(value: Option<&Value>, path: &str) -> MarketResult<LocalizedText> {
     if matches!(value, Some(Value::String(_))) {
-        return string_at(value, path).map(LocalizedText::Plain);
+        return string_at(value, path).map(LocalizedText::Literal);
     }
     let object = object_at(value, path)?;
     let mut text = HashMap::new();
@@ -119,7 +119,7 @@ fn localized_text(value: Option<&Value>, path: &str) -> MarketResult<LocalizedTe
     if !text.contains_key("en") {
         return fail(path, "must contain en");
     }
-    Ok(LocalizedText::Localized(text))
+    Ok(LocalizedText::Translations(text))
 }
 
 fn declarations<T>(

@@ -353,7 +353,7 @@ fn validated_records_serialize_in_format_one_json_shape() {
     );
     assert_eq!(
         dsh_prelude::serde_json::to_value(MarketSortKeyDeclaration {
-            title: dsh_util_package_manifest::LocalizedText::Plain("Downloads".into()),
+            title: dsh_util_package_manifest::LocalizedText::Literal("Downloads".into()),
             order: MarketSortOrder::Desc,
         })
         .unwrap(),
