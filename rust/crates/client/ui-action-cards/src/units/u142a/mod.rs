@@ -1,5 +1,11 @@
 //! Action-card placement and dismiss-only fallback lifecycle.
 
+mod copy;
+mod view;
+pub use view::{
+    Act, ActionCard, Bodies, Body, BodyRegistration, Decision, SettingsRow, folded_preview,
+};
+
 pub const FENCE: &str = "action-card";
 pub const TAIL_SLOT: &str = "conversation.chat.turnTail";
 pub const FENCE_SLOT: &str = "conversation.chat.markdown.fence";
