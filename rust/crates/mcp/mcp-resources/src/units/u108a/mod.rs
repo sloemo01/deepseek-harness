@@ -15,7 +15,13 @@ use std::{
     },
 };
 
-/// Merge-extensible model content needed by the resource renderer.
+/// System-prompt section metadata used when a composition mounts the resource prompt.
+pub const SYSTEM_PROMPT_SECTION_NAME: &str = "mcp-resource-servers";
+pub const SYSTEM_PROMPT_SECTION_INTERPOLATE: bool = false;
+pub const SYSTEM_PROMPT_SECTION_RETIREMENT: &str =
+    "The instructions for mcp-resource-servers no longer apply.";
+
+/// Model content block needed by the resource renderer.
 ///
 /// This migration unit only produces text blocks. The integration layer can replace this local
 /// structural type with the canonical LLM content union without changing the serialized form.
@@ -588,6 +594,14 @@ impl<R> ResourceToolsRegistration<R> {
     }
 }
 
+impl<R> Drop for ResourceToolsRegistration<R> {
+    fn drop(&mut self) {
+        while let Some(registration) = self.registrations.pop() {
+            drop(registration);
+        }
+    }
+}
+
 /// Register the three shared resource operations with caller-aware dispatch.
 ///
 /// Registration order is `list_mcp_resources`, `list_mcp_resource_templates`, then
@@ -605,7 +619,9 @@ where
         match registry.register_tool(tool) {
             Ok(registration) => registrations.push(registration),
             Err(error) => {
-                drop(registrations);
+                while let Some(registration) = registrations.pop() {
+                    drop(registration);
+                }
                 return Err(error);
             }
         }
@@ -763,7 +779,17 @@ mod tests {
             ]
         );
         registration.dispose();
-        assert!(state.lock().unwrap().tools.is_empty());
+        let state_after_disposal = state.lock().unwrap();
+        assert!(state_after_disposal.tools.is_empty());
+        assert_eq!(
+            state_after_disposal.removed,
+            vec![
+                "read_mcp_resource",
+                "list_mcp_resource_templates",
+                "list_mcp_resources"
+            ]
+        );
+        drop(state_after_disposal);
 
         let mut failing = TestRegistry {
             state: Arc::new(Mutex::new(RegistryState::default())),
@@ -946,7 +972,10 @@ mod tests {
 
         let context = context();
         let listed = tools[0]
-            .execute(json!({"server":"docs","cursor":"page-2"}), &context)
+            .execute(
+                json!({"server":"docs","cursor":"page-2","extra":{"accepted":true}}),
+                &context,
+            )
             .await
             .unwrap();
         assert_eq!(listed["method"], "resources/list");
