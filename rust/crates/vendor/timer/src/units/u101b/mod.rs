@@ -1,8 +1,8 @@
 //! Disposable timeout, interval, throttle, and debounce helpers.
 //!
-//! The TypeScript service binds every timer to the owning Cordis context. Rust
-//! exposes the same primitive as explicit `TimerHandle` values plus optional
-//! registration closures so host integration can attach handles to effects.
+//! Upstream binds timer lifetimes to Cordis effects. Rust cannot overload methods
+//! like JavaScript, so this port exposes explicit callback and stream forms while
+//! preserving cancellation, trailing-call, and async-iterator completion semantics.
 
 use dsh_prelude::tokio::{
     self,
@@ -12,11 +12,13 @@ use dsh_prelude::tokio::{
 };
 use std::{
     future::Future,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
 };
 
-/// Cancellation handle. Dropping it does not implicitly stop the timer because
-/// upstream timers are effect-owned; call `dispose` or register it as an effect.
+/// Cancellation handle. Disposal is idempotent and aborts pending timer work.
 pub struct TimerHandle {
     join: Mutex<Option<JoinHandle<()>>>,
 }
@@ -45,12 +47,52 @@ impl Drop for TimerHandle {
     }
 }
 
+/// Callable scheduled wrapper with upstream `.dispose()` behavior.
+pub struct ScheduledCallback {
+    invoke: Box<dyn Fn() + Send + Sync>,
+    dispose: Box<dyn Fn() + Send + Sync>,
+}
+
+impl ScheduledCallback {
+    pub fn call(&self) {
+        (self.invoke)()
+    }
+    pub fn dispose(&self) {
+        (self.dispose)()
+    }
+}
+
+impl std::fmt::Debug for ScheduledCallback {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ScheduledCallback").finish_non_exhaustive()
+    }
+}
+
 /// Timer service facade.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct TimerService;
 
 impl TimerService {
-    /// Invoke callback after `duration` unless disposed.
+    /// Deprecated upstream alias retained for compatibility.
+    pub fn set_timeout<F, Fut>(&self, callback: F, delay: Duration) -> TimerHandle
+    where
+        F: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
+        self.timeout(delay, callback)
+    }
+
+    /// Deprecated upstream alias retained for compatibility.
+    pub fn set_interval<F, Fut>(&self, callback: F, delay: Duration) -> TimerHandle
+    where
+        F: FnMut() -> Fut + Send + 'static,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
+        self.interval(delay, callback)
+    }
+
+    /// Invoke callback after `duration` unless disposed. The callback self-disposes
+    /// in upstream; Rust tasks naturally complete after this single invocation.
     pub fn timeout<F, Fut>(&self, duration: Duration, callback: F) -> TimerHandle
     where
         F: FnOnce() -> Fut + Send + 'static,
@@ -60,6 +102,12 @@ impl TimerService {
             sleep(duration).await;
             callback().await;
         }))
+    }
+
+    /// Promise-shaped timeout: completes after the duration or is cancelled by
+    /// dropping/abortion of the returned join handle.
+    pub fn timeout_future(&self, duration: Duration) -> JoinHandle<()> {
+        tokio::spawn(async move { sleep(duration).await })
     }
 
     /// Invoke callback repeatedly, waiting for each invocation before the next delay.
@@ -76,8 +124,8 @@ impl TimerService {
         }))
     }
 
-    /// Async-iterator-like interval stream. Each item is one elapsed interval;
-    /// disposing the handle closes the receiver when the task observes abortion.
+    /// Async-iterator-shaped interval stream. Dropping the receiver completes the
+    /// iterator; disposing the handle stops future ticks.
     pub fn interval_stream(
         &self,
         duration: Duration,
@@ -94,50 +142,105 @@ impl TimerService {
         (handle, receiver)
     }
 
-    /// Run at most once per duration while calls continue. The first call runs
-    /// immediately, matching upstream throttle semantics.
-    pub fn throttle<F, Fut>(&self, duration: Duration, callback: F) -> impl Fn() + Send + Sync
+    /// Return a throttled function. The first call executes immediately; calls in
+    /// the cooldown schedule one trailing execution unless `no_trailing` is true.
+    /// Re-invoking replaces the pending trailing timer, matching upstream `_schedule`.
+    pub fn throttle<F, Fut>(
+        &self,
+        duration: Duration,
+        callback: F,
+        no_trailing: bool,
+    ) -> ScheduledCallback
     where
         F: Fn() -> Fut + Send + Sync + 'static,
         Fut: Future<Output = ()> + Send + 'static,
     {
         let callback = Arc::new(callback);
-        let running = Arc::new(Mutex::new(false));
-        move || {
-            let mut guard = running.lock().expect("throttle poisoned");
-            if *guard {
-                return;
-            }
-            *guard = true;
-            drop(guard);
-            let running = running.clone();
+        let last_call = Arc::new(Mutex::new(None::<Instant>));
+        let pending = Arc::new(Mutex::new(None::<JoinHandle<()>>));
+        let disposed = Arc::new(AtomicBool::new(false));
+        let invoke = {
             let callback = callback.clone();
-            tokio::spawn(async move {
-                callback().await;
-                sleep(duration).await;
-                *running.lock().expect("throttle poisoned") = false;
-            });
+            let last_call = last_call.clone();
+            let pending = pending.clone();
+            let disposed = disposed.clone();
+            move || {
+                if disposed.load(Ordering::SeqCst) {
+                    return;
+                }
+                if let Some(task) = pending.lock().expect("throttle poisoned").take() {
+                    task.abort();
+                }
+                let now = Instant::now();
+                let remaining = last_call
+                    .lock()
+                    .expect("throttle poisoned")
+                    .map(|last| duration.saturating_sub(now.duration_since(last)))
+                    .unwrap_or(Duration::ZERO);
+                if remaining.is_zero() {
+                    *last_call.lock().expect("throttle poisoned") = Some(now);
+                    let callback = callback.clone();
+                    tokio::spawn(async move { callback().await });
+                } else if !no_trailing {
+                    let callback = callback.clone();
+                    let last_call = last_call.clone();
+                    let task = tokio::spawn(async move {
+                        sleep(remaining).await;
+                        *last_call.lock().expect("throttle poisoned") = Some(Instant::now());
+                        callback().await;
+                    });
+                    *pending.lock().expect("throttle poisoned") = Some(task);
+                }
+            }
+        };
+        let dispose = move || {
+            disposed.store(true, Ordering::SeqCst);
+            if let Some(task) = pending.lock().expect("throttle poisoned").take() {
+                task.abort();
+            }
+        };
+        ScheduledCallback {
+            invoke: Box::new(invoke),
+            dispose: Box::new(dispose),
         }
     }
 
-    /// Delay invocation until calls have stopped for `duration`.
-    pub fn debounce<F, Fut>(&self, duration: Duration, callback: F) -> impl Fn() + Send + Sync
+    /// Delay invocation until calls have stopped for `duration`. Only the latest
+    /// generation invokes the callback.
+    pub fn debounce<F, Fut>(&self, duration: Duration, callback: F) -> ScheduledCallback
     where
         F: Fn() -> Fut + Send + Sync + 'static,
         Fut: Future<Output = ()> + Send + 'static,
     {
         let callback = Arc::new(callback);
-        let generation = Arc::new(std::sync::atomic::AtomicU64::new(0));
-        move || {
-            let generation = generation.clone();
-            let current = generation.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        let generation = Arc::new(AtomicU64::new(0));
+        let disposed = Arc::new(AtomicBool::new(false));
+        let invoke = {
             let callback = callback.clone();
-            tokio::spawn(async move {
-                sleep(duration).await;
-                if generation.load(std::sync::atomic::Ordering::SeqCst) == current {
-                    callback().await;
+            let generation = generation.clone();
+            let disposed = disposed.clone();
+            move || {
+                if disposed.load(Ordering::SeqCst) {
+                    return;
                 }
-            });
+                let generation = generation.clone();
+                let current = generation.fetch_add(1, Ordering::SeqCst) + 1;
+                let callback = callback.clone();
+                tokio::spawn(async move {
+                    sleep(duration).await;
+                    if generation.load(Ordering::SeqCst) == current {
+                        callback().await;
+                    }
+                });
+            }
+        };
+        let dispose = move || {
+            disposed.store(true, Ordering::SeqCst);
+            generation.fetch_add(1, Ordering::SeqCst);
+        };
+        ScheduledCallback {
+            invoke: Box::new(invoke),
+            dispose: Box::new(dispose),
         }
     }
 }
@@ -145,7 +248,7 @@ impl TimerService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::AtomicUsize;
 
     #[tokio::test]
     async fn timeout_runs_once() {
@@ -171,9 +274,31 @@ mod tests {
                 count.fetch_add(1, Ordering::SeqCst);
             }
         });
-        debounced();
-        debounced();
+        debounced.call();
+        debounced.call();
         sleep(Duration::from_millis(30)).await;
         assert_eq!(count.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn throttle_executes_leading_and_one_trailing_call() {
+        let count = Arc::new(AtomicUsize::new(0));
+        let count2 = count.clone();
+        let throttled = TimerService.throttle(
+            Duration::from_millis(20),
+            move || {
+                let count = count2.clone();
+                async move {
+                    count.fetch_add(1, Ordering::SeqCst);
+                }
+            },
+            false,
+        );
+        throttled.call();
+        sleep(Duration::from_millis(2)).await;
+        throttled.call();
+        throttled.call();
+        sleep(Duration::from_millis(45)).await;
+        assert_eq!(count.load(Ordering::SeqCst), 2);
     }
 }

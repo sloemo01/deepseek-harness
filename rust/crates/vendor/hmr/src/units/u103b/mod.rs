@@ -9,7 +9,8 @@ use dsh_vendor_loader::units::u101b::{ModuleKey, ModuleLoadCache, ModuleRecord};
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
+    time::Duration,
 };
 
 pub fn is_excluded_url(url: &str) -> bool {
@@ -264,6 +265,239 @@ pub fn format_build_error(error: &dyn std::error::Error) -> String {
     }
 }
 
+/// Format esbuild-style diagnostics with a small Babel-code-frame equivalent.
+/// Locationless diagnostics are returned as plain text. Source read failures are
+/// represented explicitly instead of being silently discarded.
+pub fn format_build_diagnostics(errors: &[BuildDiagnostic]) -> Vec<String> {
+    errors
+        .iter()
+        .map(|error| {
+            let (Some(file), Some(line), Some(column)) = (&error.file, error.line, error.column)
+            else {
+                return error.text.clone();
+            };
+            let source = match std::fs::read_to_string(file) {
+                Ok(source) => source,
+                Err(read_error) => {
+                    return format!(
+                        "File: {}:{}:{}\n{}",
+                        file.display(),
+                        line,
+                        column,
+                        read_error
+                    );
+                }
+            };
+            let lines: Vec<_> = source.lines().collect();
+            let start = line.saturating_sub(2).max(1);
+            let end = (line + 1).min(lines.len());
+            let width = line_gutter_width(end);
+            let mut frame = format!("File: {}:{}:{}\n", file.display(), line, column);
+            for number in start..=end {
+                let text = lines.get(number - 1).copied().unwrap_or("");
+                if number == line {
+                    frame.push_str(&format!("> {:>width$} | {}\n", number, text, width = width));
+                    frame.push_str(&format!(
+                        "  {:>width$} | {}^ {}\n",
+                        "",
+                        " ".repeat(column.saturating_sub(1)),
+                        error.text,
+                        width = width
+                    ));
+                } else {
+                    frame.push_str(&format!("  {:>width$} | {}\n", number, text, width = width));
+                }
+            }
+            frame.trim_end().to_owned()
+        })
+        .collect()
+}
+
+/// Native watcher configuration mirroring upstream defaults.
+#[derive(Debug, Clone)]
+pub struct HmrConfig {
+    pub base: Option<PathBuf>,
+    pub root: Vec<PathBuf>,
+    pub ignored: Vec<String>,
+    pub debounce: Duration,
+}
+
+impl Default for HmrConfig {
+    fn default() -> Self {
+        Self {
+            base: None,
+            root: vec![PathBuf::from(".")],
+            ignored: vec![
+                "**/node_modules".into(),
+                "**/.*".into(),
+                "cache".into(),
+                "data".into(),
+            ],
+            debounce: Duration::from_millis(100),
+        }
+    }
+}
+
+/// Host integration callbacks for watch decisions. Implementations own the
+/// actual loader exit, include refresh, and partial reload transaction.
+pub trait HmrHost: Send + Sync + 'static {
+    fn full_reload(&self);
+    fn partial_reload(&self, files: BTreeSet<ModuleKey>);
+    fn refresh_include(&self, path: PathBuf);
+    fn error(&self, message: String);
+}
+
+fn glob_match(pattern: &str, path: &str) -> bool {
+    if pattern == path {
+        return true;
+    }
+    if pattern == "**" {
+        return true;
+    }
+    if let Some(suffix) = pattern.strip_prefix("**/") {
+        return path == suffix
+            || path.ends_with(&format!("/{suffix}"))
+            || path.split('/').any(|part| part == suffix);
+    }
+    if !pattern.contains('*') && !pattern.contains('?') {
+        return path == pattern || path.split('/').any(|part| part == pattern);
+    }
+    // Small glob matcher for `*` and `?`; path-segment crossing `**` is handled above.
+    fn inner(pattern: &[u8], text: &[u8]) -> bool {
+        if pattern.is_empty() {
+            return text.is_empty();
+        }
+        match pattern[0] {
+            b'*' => (0..=text.len()).any(|count| inner(&pattern[1..], &text[count..])),
+            b'?' => !text.is_empty() && inner(&pattern[1..], &text[1..]),
+            ch => !text.is_empty() && text[0] == ch && inner(&pattern[1..], &text[1..]),
+        }
+    }
+    inner(pattern.as_bytes(), path.as_bytes())
+}
+
+fn snapshot_files(
+    root: &Path,
+    ignored: &[String],
+    output: &mut BTreeMap<PathBuf, std::time::SystemTime>,
+) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let relative = path
+            .strip_prefix(root)
+            .unwrap_or(&path)
+            .to_string_lossy()
+            .replace('\\', "/");
+        if ignored.iter().any(|pattern| glob_match(pattern, &relative)) {
+            continue;
+        }
+        if path.is_dir() {
+            snapshot_files(&path, ignored, output);
+        } else if let Ok(metadata) = entry.metadata()
+            && let Ok(modified) = metadata.modified()
+        {
+            output.insert(path, modified);
+        }
+    }
+}
+
+/// Stop handle for the polling watcher.
+pub struct WatcherHandle {
+    stop: Arc<std::sync::atomic::AtomicBool>,
+    thread: Mutex<Option<std::thread::JoinHandle<()>>>,
+}
+
+impl WatcherHandle {
+    pub fn close(&self) {
+        self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        if let Some(thread) = self.thread.lock().expect("watcher poisoned").take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+impl Drop for WatcherHandle {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+/// Start a native recursive watcher. It ignores initial state, applies ignored
+/// patterns relative to each root, batches changes for `debounce`, and routes
+/// them through the same external/module/include decision function as upstream.
+pub fn watch<H: HmrHost>(
+    config: HmrConfig,
+    cache: Arc<std::sync::RwLock<ModuleLoadCache>>,
+    externals: BTreeSet<ModuleKey>,
+    include_files: Vec<PathBuf>,
+    host: Arc<H>,
+) -> WatcherHandle {
+    let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop2 = stop.clone();
+    let thread = std::thread::spawn(move || {
+        let mut previous = BTreeMap::new();
+        for root in &config.root {
+            snapshot_files(root, &config.ignored, &mut previous);
+        }
+        let interval = config
+            .debounce
+            .min(Duration::from_millis(200))
+            .max(Duration::from_millis(20));
+        while !stop2.load(std::sync::atomic::Ordering::SeqCst) {
+            std::thread::sleep(interval);
+            let mut current = BTreeMap::new();
+            for root in &config.root {
+                snapshot_files(root, &config.ignored, &mut current);
+            }
+            let changed: Vec<PathBuf> = current
+                .iter()
+                .filter_map(|(path, modified)| {
+                    (previous.get(path) != Some(modified)).then(|| path.clone())
+                })
+                .collect();
+            previous = current;
+            if changed.is_empty() {
+                continue;
+            }
+            std::thread::sleep(config.debounce);
+            let mut partial = BTreeSet::new();
+            for path in changed {
+                let url = ModuleKey(format!(
+                    "file://{}",
+                    path.canonicalize()
+                        .unwrap_or_else(|_| path.clone())
+                        .display()
+                ));
+                let decision = {
+                    let cache = cache.read().expect("hmr cache poisoned");
+                    decide_change(&cache, &path, url.clone(), &externals, &include_files)
+                };
+                match decision {
+                    ChangeDecision::FullReload => {
+                        host.full_reload();
+                        return;
+                    }
+                    ChangeDecision::PartialReload => {
+                        partial.insert(url);
+                    }
+                    ChangeDecision::RefreshInclude(path) => host.refresh_include(path),
+                    ChangeDecision::Ignore => {}
+                }
+            }
+            if !partial.is_empty() {
+                host.partial_reload(partial);
+            }
+        }
+    });
+    WatcherHandle {
+        stop,
+        thread: Mutex::new(Some(thread)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,4 +549,17 @@ mod tests {
         backup.rollback(&mut cache);
         assert!(cache.contains(&key("a")));
     }
+}
+
+/// One esbuild-like diagnostic used by HMR build error reporting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BuildDiagnostic {
+    pub text: String,
+    pub file: Option<PathBuf>,
+    pub line: Option<usize>,
+    pub column: Option<usize>,
+}
+
+fn line_gutter_width(line: usize) -> usize {
+    line.to_string().len()
 }

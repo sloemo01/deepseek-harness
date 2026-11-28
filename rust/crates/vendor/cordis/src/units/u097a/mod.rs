@@ -182,7 +182,9 @@ impl EffectBag {
     pub async fn dispose(&self) -> Result<(), Vec<anyhow::Error>> {
         let disposers = {
             let mut state = self.state.lock().expect("effects poisoned");
-            state.active = false;
+            // Emptying the list is not deactivation. Fibers can unload and
+            // later reload using the same list; disposed fibers are rejected
+            // by `Fiber::assert_active()` before they reach this collection.
             std::mem::take(&mut state.disposers)
         };
         let mut errors = Vec::new();
@@ -315,6 +317,40 @@ impl Fiber {
             .push(dispose, label)
     }
 
+    /// Execute a synchronous effect body and register every yielded disposer as
+    /// one individually removable effect. The returned disposer is single-shot:
+    /// calling it repeatedly joins the same logical cleanup rather than running
+    /// user teardown twice.
+    pub fn effect_output(
+        &self,
+        execute: impl FnOnce() -> EffectOutput,
+        label: impl Into<String>,
+    ) -> Result<Disposable, CordisError> {
+        self.assert_active()?;
+        let disposers = Arc::new(Mutex::new((execute().into_vec(), false)));
+        let cleanup = {
+            let disposers = disposers.clone();
+            disposable(move || {
+                let disposers = disposers.clone();
+                async move {
+                    let items = {
+                        let mut guard = disposers.lock().expect("effect poisoned");
+                        if guard.1 {
+                            return;
+                        }
+                        guard.1 = true;
+                        std::mem::take(&mut guard.0)
+                    };
+                    for dispose in items.into_iter().rev() {
+                        dispose().await;
+                    }
+                }
+            })
+        };
+        self.effect(cleanup.clone(), label)?;
+        Ok(cleanup)
+    }
+
     fn transition(&self, state: FiberState) -> Option<(FiberState, FiberState)> {
         let mut inner = self.inner.lock().expect("fiber poisoned");
         let old = inner.state;
@@ -334,10 +370,16 @@ impl Fiber {
             ctx.emit("internal/status", vec![json!({"fiber": self.uid(), "old": format!("{old:?}"), "state": format!("{new:?}")})]);
         }
         let raw = self.raw_config();
-        let validated = runtime
-            .validate_config(raw)
-            .await
-            .map_err(|error| anyhow::anyhow!(error.to_string()))?;
+        let validated = match runtime.validate_config(raw).await {
+            Ok(value) => value,
+            Err(error) => {
+                let error = anyhow::anyhow!(error.to_string());
+                let mut inner = self.inner.lock().expect("fiber poisoned");
+                inner.error = Some(anyhow::anyhow!(error.to_string()));
+                inner.state = FiberState::Failed;
+                return Err(error);
+            }
+        };
         match runtime.apply(ctx, validated.clone()).await {
             Ok(output) => {
                 let mut inner = self.inner.lock().expect("fiber poisoned");
@@ -693,7 +735,7 @@ pub type EventListener = Arc<dyn Fn(Invocation) -> BoxFuture<'static, Value> + S
 #[derive(Clone)]
 struct Hook {
     listener: EventListener,
-    global: bool,
+    _global: bool,
     id: u64,
 }
 
@@ -768,7 +810,7 @@ impl EventsService {
         let id = NEXT_HOOK.fetch_add(1, Ordering::Relaxed);
         let hook = Hook {
             listener,
-            global: options.global,
+            _global: options.global,
             id,
         };
         let mut hooks = self.hooks.write().expect("hooks poisoned");
@@ -1156,6 +1198,21 @@ pub struct LoggerFacade {
 
 impl LoggerFacade {
     fn log(&self, kind: LoggerType, args: Vec<Value>) {
+        // JavaScript AggregateError values are flattened into individual log
+        // entries. Native JSON carries their externally relevant `errors` list;
+        // empty aggregates are logged as ordinary values.
+        if let Some(errors) = args
+            .first()
+            .and_then(Value::as_object)
+            .and_then(|object| object.get("errors"))
+            .and_then(Value::as_array)
+            && !errors.is_empty()
+        {
+            for error in errors.clone() {
+                self.log(kind, vec![error]);
+            }
+            return;
+        }
         let inner = &self.inner;
         inner
             .service

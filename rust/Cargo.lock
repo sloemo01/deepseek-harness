@@ -4595,6 +4595,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-vendor-cordis",
+ "dsh-vendor-cosmokit",
 ]
 
 [[package]]

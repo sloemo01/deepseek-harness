@@ -138,25 +138,163 @@ impl fmt::Display for EntryOptionsError {
 }
 impl std::error::Error for EntryOptionsError {}
 
-pub fn validate_options(options: &EntryOptions) -> Result<(), EntryOptionsError> {
+/// One rejected entry option with a path relative to the entry object.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntryIssue {
+    pub message: String,
+    pub path: Vec<String>,
+}
+
+fn is_js_expr(value: &Value) -> bool {
+    value
+        .as_object()
+        .is_some_and(|object| object.get("__jsExpr").is_some_and(Value::is_string))
+}
+fn is_plain_entry_object(value: &Value) -> bool {
+    value.as_object().is_some() && !is_js_expr(value)
+}
+
+/// Format one validation issue as upstream `formatIssue`.
+pub fn format_issue(message: &str, location: Option<&str>, path: Option<&str>) -> String {
+    let mut parts = Vec::new();
+    if let Some(path) = path {
+        parts.push(path.to_owned())
+    }
+    if let Some(location) = location {
+        parts.push(location.to_owned())
+    }
+    if parts.is_empty() {
+        format!("  - {message}")
+    } else {
+        format!("  - {message} (at {})", parts.join(", "))
+    }
+}
+
+/// Validate serialized entry options using upstream messages and deep group checks.
+pub fn validate_options_json(options: &Value, deep: bool) -> Vec<EntryIssue> {
+    let Some(object) = options
+        .as_object()
+        .filter(|_| is_plain_entry_object(options))
+    else {
+        return vec![EntryIssue {
+            message: "entry must be an object".into(),
+            path: vec![],
+        }];
+    };
     let mut issues = Vec::new();
-    if let Some(id) = &options.id
-        && id.is_empty()
+    let check = |key: &str,
+                 expected: &str,
+                 valid: &dyn Fn(&Value) -> bool,
+                 required: bool,
+                 issues: &mut Vec<EntryIssue>| {
+        match object.get(key) {
+            None | Some(Value::Null) if required => issues.push(EntryIssue {
+                message: format!("{key} is required"),
+                path: vec![key.into()],
+            }),
+            None | Some(Value::Null) => {}
+            Some(value) if !valid(value) => issues.push(EntryIssue {
+                message: format!("{key} must be {expected}"),
+                path: vec![key.into()],
+            }),
+            _ => {}
+        }
+    };
+    check("id", "a string", &|v| v.is_string(), false, &mut issues);
+    check("name", "a string", &|v| v.is_string(), true, &mut issues);
+    check(
+        "group",
+        "a boolean",
+        &|v| v.is_boolean(),
+        false,
+        &mut issues,
+    );
+    check(
+        "disabled",
+        "a boolean",
+        &|v| v.is_boolean() || is_js_expr(v),
+        false,
+        &mut issues,
+    );
+    if object.get("group") == Some(&Value::Bool(true)) {
+        check("config", "an array", &|v| v.is_array(), true, &mut issues);
+    }
+    check(
+        "inject",
+        "an array or an object",
+        &|v| v.is_array() || is_plain_entry_object(v),
+        false,
+        &mut issues,
+    );
+    if let Some(values) = object.get("inject").and_then(Value::as_array) {
+        for (index, name) in values.iter().enumerate() {
+            if !name.is_string() {
+                issues.push(EntryIssue {
+                    message: format!("inject.{index} must be a string"),
+                    path: vec!["inject".into(), index.to_string()],
+                });
+            }
+        }
+    }
+    check(
+        "intercept",
+        "an object",
+        &|v| is_plain_entry_object(v),
+        false,
+        &mut issues,
+    );
+    check(
+        "isolate",
+        "an object",
+        &|v| is_plain_entry_object(v),
+        false,
+        &mut issues,
+    );
+    if let Some(isolate) = object.get("isolate").and_then(Value::as_object) {
+        for (name, label) in isolate {
+            if !(label == &Value::Bool(true) || label.is_string()) {
+                issues.push(EntryIssue {
+                    message: format!("isolate.{name} must be true or a string"),
+                    path: vec!["isolate".into(), name.clone()],
+                });
+            }
+        }
+    }
+    if deep
+        && object.get("group") == Some(&Value::Bool(true))
+        && let Some(children) = object.get("config").and_then(Value::as_array)
     {
-        issues.push("property \"id\" cannot be empty".into());
+        for (index, child) in children.iter().enumerate() {
+            for mut issue in validate_options_json(child, true) {
+                let mut path = vec!["config".to_string(), index.to_string()];
+                path.append(&mut issue.path);
+                issues.push(EntryIssue {
+                    message: issue.message,
+                    path,
+                });
+            }
+        }
     }
-    if let Some(name) = &options.name
-        && name.is_empty()
-    {
-        issues.push("property \"name\" cannot be empty".into());
-    }
-    if options.name.is_none() && options.group != Some(true) {
-        issues.push("missing property \"name\"".into());
-    }
+    issues
+}
+
+pub fn validate_options(options: &EntryOptions) -> Result<(), EntryOptionsError> {
+    let issues = validate_options_json(&options.to_json(), false);
     if issues.is_empty() {
         Ok(())
     } else {
-        Err(EntryOptionsError(issues))
+        Err(EntryOptionsError(
+            issues
+                .into_iter()
+                .map(|issue| {
+                    if issue.path.is_empty() {
+                        issue.message
+                    } else {
+                        format!("{} at {}", issue.message, issue.path.join("."))
+                    }
+                })
+                .collect(),
+        ))
     }
 }
 
@@ -409,28 +547,29 @@ impl ConfigTree {
     }
 }
 
-/// Options for an isolated service realm. `#entryid` is replaced with the entry
-/// identifier and `@label` uses the nearest explicit label or entry id.
+/// Symbol-like isolation realm used by loader service isolation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IsolateRealm {
     pub service: String,
-    pub label: String,
+    pub suffix: String,
 }
 
-pub fn resolve_isolate_realms(entry_id: &str, isolate: Option<&Value>) -> Vec<IsolateRealm> {
+/// Compute realm suffixes exactly as upstream isolate realms: `true` creates an
+/// entry-local `#id` realm, while a string label creates a shared `@label` realm.
+pub fn resolve_isolate_realms(entry_local_id: &str, isolate: Option<&Value>) -> Vec<IsolateRealm> {
     let Some(Value::Object(map)) = isolate else {
         return Vec::new();
     };
     map.iter()
         .filter_map(|(service, value)| {
-            let raw = value.as_str()?;
-            let label = raw.replace("#entryid", entry_id).replace(
-                "@label",
-                entry_id.rsplit(ENTRY_SEPARATOR).next().unwrap_or(entry_id),
-            );
+            let suffix = if value == &Value::Bool(true) {
+                format!("#{entry_local_id}")
+            } else {
+                format!("@{}", value.as_str()?)
+            };
             Some(IsolateRealm {
                 service: service.clone(),
-                label,
+                suffix,
             })
         })
         .collect()
