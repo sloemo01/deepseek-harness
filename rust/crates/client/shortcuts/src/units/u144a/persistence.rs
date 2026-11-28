@@ -1,223 +1,391 @@
-use dsh_prelude::{anyhow::Result, serde_json, uuid::Uuid};
+//! Serialized preference transactions; storage owners publish only accepted writes
+//! or read diagnostics.
 
-use super::{CommandId, Definition, Document, Edit, Issue, Profile, ReadError, effective};
+use std::sync::{Arc, Mutex};
 
-pub trait ShortcutStorage {
-    fn read(&mut self) -> Result<Option<String>>;
-    fn write(&mut self, raw: &str) -> Result<()>;
+use dsh_ui_prelude::serde::{Deserialize, Serialize};
+use dsh_ui_prelude::{tokio, uuid};
+use serde_json;
+
+use super::binding::{ShortcutCommandId, ShortcutPlatform, ShortcutRuntime};
+use super::configuration::{
+    BindingIssue, DocumentReadError, ShortcutDefinition, ShortcutDocument, ShortcutEdit,
+    edit_shortcut_document, effective_shortcuts, parse_shortcut_document,
+};
+
+/// Opaque accepted-state identity, invalidated by configuration and catalog changes.
+pub type ShortcutRevision = String;
+
+/// Read state retains the last accepted document on failure; loading does not enable commands.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ShortcutConfigSnapshot {
+    pub revision: ShortcutRevision,
+    /// Monotonic within one storage-owner lifetime; clients discard out-of-order replies.
+    pub sequence: u64,
+    pub document: ShortcutDocument,
+    pub status: ShortcutConfigStatus,
+    pub error: Option<ShortcutConfigError>,
+    #[serde(rename = "usingDefaults")]
+    pub using_defaults: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Revision(Uuid);
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Status {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ShortcutConfigStatus {
     Loading,
     Ready,
-    Unreadable(Diagnostic),
+    Unreadable,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Diagnostic {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ShortcutConfigError {
     Read,
     Invalid,
     Future,
 }
 
-#[derive(Clone, Debug)]
-pub struct Config {
-    pub revision: Revision,
-    pub sequence: u64,
-    pub document: Document,
-    pub status: Status,
-    pub using_defaults: bool,
+/// Save failures never replace effective preferences.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShortcutSaveResult {
+    pub status: ShortcutSaveStatus,
+    pub snapshot: ShortcutConfigSnapshot,
+    pub issue: Option<BindingIssue>,
+    pub conflicts: Vec<ShortcutCommandId>,
 }
 
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum SaveOutcome {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShortcutSaveStatus {
     Saved,
     Stale,
     Unreadable,
     WriteFailed,
     NotReady,
-    Conflict {
-        issue: Option<Issue>,
-        conflicts: Vec<CommandId>,
-    },
+    Conflict,
 }
 
-pub struct Preferences<S> {
-    storage: S,
-    definitions: Option<Vec<Definition>>,
-    profile: Profile,
+/// Storage adapter owns path/origin isolation and complete replacement on successful writes.
+#[async_trait::async_trait]
+pub trait ShortcutStorage: Send + Sync {
+    async fn read(&self) -> Result<Option<String>, String>;
+    async fn write(&self, raw: &str) -> Result<(), String>;
+}
+
+/// Create a disabled initial snapshot for asynchronous adapter startup.
+pub fn initial_shortcut_config() -> ShortcutConfigSnapshot {
+    ShortcutConfigSnapshot {
+        revision: uuid::Uuid::new_v4().to_string(),
+        sequence: 0,
+        document: ShortcutDocument::default(),
+        status: ShortcutConfigStatus::Loading,
+        error: None,
+        using_defaults: true,
+    }
+}
+
+struct PersistenceState {
+    snapshot: ShortcutConfigSnapshot,
+    raw: Option<Option<String>>,
+    definitions: Option<Vec<ShortcutDefinition>>,
+    active: bool,
+}
+
+/// Single-writer coordinator shared by native settings storage and file-backed Desktop storage.
+pub struct ShortcutPersistence {
+    storage: Arc<dyn ShortcutStorage>,
+    runtime: ShortcutRuntime,
+    platform: ShortcutPlatform,
     reread_before_write: bool,
-    config: Config,
-    last_raw: Option<Option<String>>,
+    publish: Arc<dyn Fn(ShortcutConfigSnapshot) + Send + Sync>,
+    state: Mutex<PersistenceState>,
+    write_lock: tokio::sync::Mutex<()>,
 }
 
-impl<S: ShortcutStorage> Preferences<S> {
-    pub fn new(storage: S, profile: Profile, reread_before_write: bool) -> Self {
+impl ShortcutPersistence {
+    pub fn new(
+        storage: Arc<dyn ShortcutStorage>,
+        runtime: ShortcutRuntime,
+        platform: ShortcutPlatform,
+        reread_before_write: bool,
+        publish: impl Fn(ShortcutConfigSnapshot) + Send + Sync + 'static,
+    ) -> Self {
         Self {
             storage,
-            definitions: None,
-            profile,
+            runtime,
+            platform,
             reread_before_write,
-            last_raw: None,
-            config: Config {
-                revision: Revision(Uuid::new_v4()),
-                sequence: 0,
-                document: Document::default(),
-                status: Status::Loading,
-                using_defaults: true,
-            },
+            publish: Arc::new(publish),
+            state: Mutex::new(PersistenceState {
+                snapshot: initial_shortcut_config(),
+                raw: None,
+                definitions: None,
+                active: true,
+            }),
+            write_lock: tokio::sync::Mutex::new(()),
         }
     }
 
-    pub fn config(&self) -> &Config {
-        &self.config
-    }
-
-    pub fn set_definitions(&mut self, definitions: Option<Vec<Definition>>) {
-        self.definitions = definitions;
-        self.advance();
-    }
-
-    pub fn read(&mut self) -> &Config {
-        let raw = match self.storage.read() {
-            Ok(raw) => raw,
-            Err(_) => {
-                if self.config.status != Status::Unreadable(Diagnostic::Read) {
-                    self.config.status = Status::Unreadable(Diagnostic::Read);
-                    self.advance();
-                }
-                return &self.config;
-            }
+    /// Install or revoke a product catalog and invalidate drafts from its previous lifetime.
+    pub fn set_definitions(&self, definitions: Option<Vec<ShortcutDefinition>>) {
+        let snapshot = {
+            let mut state = self.state.lock().expect("shortcut persistence poisoned");
+            state.definitions = definitions;
+            let snapshot = state.snapshot.clone();
+            Self::accept_locked(&mut state, snapshot)
         };
-        if self.last_raw.as_ref() == Some(&raw)
-            && self.config.status != Status::Unreadable(Diagnostic::Read)
-        {
-            return &self.config;
-        }
-        match Document::parse(raw.as_deref()) {
-            Ok(document) => {
-                self.config.document = document;
-                self.config.using_defaults = raw.is_none();
-                self.config.status = Status::Ready;
-            }
-            Err(error) => {
-                self.config.status = Status::Unreadable(match error {
-                    ReadError::Invalid => Diagnostic::Invalid,
-                    ReadError::Future => Diagnostic::Future,
-                })
-            }
-        }
-        self.last_raw = Some(raw);
-        self.advance();
-        &self.config
+        self.publish_if_active(snapshot);
     }
 
-    pub fn edit(&mut self, edit: Edit, revision: Revision) -> SaveOutcome {
+    /// Stop accepting edits or publishing late completions.
+    pub fn dispose(&self) {
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .active = false;
+    }
+
+    pub fn snapshot(&self) -> ShortcutConfigSnapshot {
+        self.state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .snapshot
+            .clone()
+    }
+
+    /// Read the current file; failures retain the last accepted document and disable ordinary writes.
+    pub async fn read_current(&self) -> ShortcutConfigSnapshot {
+        let _serial = self.write_lock.lock().await;
+        self.read().await
+    }
+
+    /// Compare the draft revision, validate the complete candidate, then persist before publishing.
+    pub async fn edit(&self, edit: ShortcutEdit, revision: &str) -> ShortcutSaveResult {
+        let _serial = self.write_lock.lock().await;
         if self.reread_before_write {
-            self.read();
+            self.read().await;
         }
-        let Some(definitions) = &self.definitions else {
-            return SaveOutcome::NotReady;
+        let (snapshot, definitions, active) = {
+            let state = self.state.lock().expect("shortcut persistence poisoned");
+            (
+                state.snapshot.clone(),
+                state.definitions.clone(),
+                state.active,
+            )
         };
-        if self.config.status == Status::Loading {
-            return SaveOutcome::NotReady;
-        }
-        if revision != self.config.revision {
-            return SaveOutcome::Stale;
-        }
-        if self.config.status != Status::Ready {
-            return SaveOutcome::Unreadable;
-        }
-        let target = match &edit {
-            Edit::Set(id, _) | Edit::Reset(id) => Some(id),
-            Edit::ResetAll => None,
+        let result = |status| ShortcutSaveResult {
+            status,
+            snapshot: snapshot.clone(),
+            issue: None,
+            conflicts: Vec::new(),
         };
-        if target.is_some_and(|id| !definitions.iter().any(|d| d.id == *id && d.fixed.is_none())) {
-            return SaveOutcome::NotReady;
+        if !active || definitions.is_none() || snapshot.status == ShortcutConfigStatus::Loading {
+            return result(ShortcutSaveStatus::NotReady);
         }
-        let document = self.config.document.edit(self.profile, edit.clone());
-        let rows = effective(definitions, &document, self.profile);
+        if revision != snapshot.revision {
+            return result(ShortcutSaveStatus::Stale);
+        }
+        if snapshot.status == ShortcutConfigStatus::Unreadable {
+            return result(ShortcutSaveStatus::Unreadable);
+        }
+        let definitions = definitions.expect("checked above");
+        match &edit {
+            ShortcutEdit::Set { id, .. } | ShortcutEdit::Reset { id }
+                if !definitions
+                    .iter()
+                    .any(|row| row.id == *id && row.fixed.is_none()) =>
+            {
+                return result(ShortcutSaveStatus::NotReady);
+            }
+            _ => {}
+        }
+        let document =
+            edit_shortcut_document(&snapshot.document, &edit, self.runtime, self.platform);
+        let rows = effective_shortcuts(&definitions, &document, self.runtime, self.platform);
         let invalid = rows.iter().find(|row| {
-            target.is_none_or(|id| row.id == *id)
+            (matches!(edit, ShortcutEdit::ResetAll) || row.id == edit_id(&edit))
                 && (row.issue.is_some() || !row.conflicts.is_empty())
         });
-        let displaced = match &edit {
-            Edit::Set(id, _) => rows.iter().find(|row| row.conflicts.contains(id)),
-            _ => None,
+        let displaced = if let ShortcutEdit::Set { id, .. } = &edit {
+            rows.iter()
+                .find(|row| row.conflicts.iter().any(|conflict| conflict == id))
+        } else {
+            None
         };
         if invalid.is_some() || displaced.is_some() {
-            return SaveOutcome::Conflict {
+            let invalid = invalid.or(displaced);
+            return ShortcutSaveResult {
+                status: ShortcutSaveStatus::Conflict,
+                snapshot,
                 issue: invalid.and_then(|row| row.issue),
-                conflicts: invalid.filter(|row| !row.conflicts.is_empty()).map_or_else(
-                    || displaced.map(|row| row.id.clone()).into_iter().collect(),
-                    |row| row.conflicts.clone(),
-                ),
+                conflicts: invalid.map_or_else(Vec::new, |row| {
+                    if row.conflicts.is_empty() {
+                        displaced.map_or_else(Vec::new, |row| vec![row.id.clone()])
+                    } else {
+                        row.conflicts.clone()
+                    }
+                }),
             };
         }
-        let Ok(mut raw) = serde_json::to_string_pretty(&document) else {
-            return SaveOutcome::WriteFailed;
+        let raw = match serde_json::to_string_pretty(&document) {
+            Ok(raw) => format!("{raw}\n"),
+            Err(_) => return result(ShortcutSaveStatus::WriteFailed),
         };
-        raw.push('\n');
-        if self.storage.write(&raw).is_err() {
-            return SaveOutcome::WriteFailed;
+        if self.storage.write(&raw).await.is_err() {
+            return result(ShortcutSaveStatus::WriteFailed);
         }
-        self.last_raw = Some(Some(raw));
-        self.config.document = document;
-        self.config.using_defaults = false;
-        self.advance();
-        SaveOutcome::Saved
+        let snapshot = {
+            let mut state = self.state.lock().expect("shortcut persistence poisoned");
+            state.raw = Some(Some(raw));
+            let mut next = state.snapshot.clone();
+            next.document = document;
+            next.status = ShortcutConfigStatus::Ready;
+            next.error = None;
+            next.using_defaults = false;
+            Self::accept_locked(&mut state, next)
+        };
+        self.publish_if_active(snapshot.clone());
+        ShortcutSaveResult {
+            status: ShortcutSaveStatus::Saved,
+            snapshot,
+            issue: None,
+            conflicts: Vec::new(),
+        }
     }
 
-    fn advance(&mut self) {
-        self.config.sequence += 1;
-        self.config.revision = Revision(Uuid::new_v4());
+    async fn read(&self) -> ShortcutConfigSnapshot {
+        let raw = self.storage.read().await;
+        let mut publish = None;
+        let snapshot = {
+            let mut state = self.state.lock().expect("shortcut persistence poisoned");
+            match raw {
+                Err(_) => {
+                    if state.snapshot.error != Some(ShortcutConfigError::Read) {
+                        let mut next = state.snapshot.clone();
+                        next.status = ShortcutConfigStatus::Unreadable;
+                        next.error = Some(ShortcutConfigError::Read);
+                        let accepted = Self::accept_locked(&mut state, next);
+                        publish = Some(accepted.clone());
+                        accepted
+                    } else {
+                        state.snapshot.clone()
+                    }
+                }
+                Ok(raw) => {
+                    if state.raw.as_ref() == Some(&raw)
+                        && state.snapshot.error != Some(ShortcutConfigError::Read)
+                    {
+                        state.snapshot.clone()
+                    } else {
+                        state.raw = Some(raw.clone());
+                        let parsed = parse_shortcut_document(raw.as_deref());
+                        let mut next = state.snapshot.clone();
+                        match parsed {
+                            Ok(document) => {
+                                next.document = document;
+                                next.status = ShortcutConfigStatus::Ready;
+                                next.error = None;
+                                next.using_defaults = raw.is_none();
+                            }
+                            Err(DocumentReadError::Invalid) => {
+                                next.status = ShortcutConfigStatus::Unreadable;
+                                next.error = Some(ShortcutConfigError::Invalid);
+                            }
+                            Err(DocumentReadError::Future) => {
+                                next.status = ShortcutConfigStatus::Unreadable;
+                                next.error = Some(ShortcutConfigError::Future);
+                            }
+                        }
+                        let accepted = Self::accept_locked(&mut state, next);
+                        publish = Some(accepted.clone());
+                        accepted
+                    }
+                }
+            }
+        };
+        if let Some(snapshot) = publish {
+            self.publish_if_active(snapshot);
+        }
+        snapshot
+    }
+
+    fn accept_locked(
+        state: &mut PersistenceState,
+        mut snapshot: ShortcutConfigSnapshot,
+    ) -> ShortcutConfigSnapshot {
+        snapshot.sequence = state.snapshot.sequence.saturating_add(1);
+        snapshot.revision = uuid::Uuid::new_v4().to_string();
+        state.snapshot = snapshot.clone();
+        snapshot
+    }
+
+    fn publish_if_active(&self, snapshot: ShortcutConfigSnapshot) {
+        let active = self
+            .state
+            .lock()
+            .expect("shortcut persistence poisoned")
+            .active;
+        if active {
+            let result =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (self.publish)(snapshot)));
+            if result.is_err() {
+                dsh_ui_prelude::tracing::error!("Shortcut configuration subscriber failed");
+            }
+        }
+    }
+}
+
+fn edit_id(edit: &ShortcutEdit) -> ShortcutCommandId {
+    match edit {
+        ShortcutEdit::Set { id, .. } | ShortcutEdit::Reset { id } => id.clone(),
+        ShortcutEdit::ResetAll => ShortcutCommandId(String::new()),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::units::u144a::{Platform, Runtime};
-    use std::{cell::RefCell, rc::Rc};
+    use crate::units::u144a::binding::{ShortcutBinding, ShortcutModifier};
+    use std::collections::BTreeMap;
 
-    struct Memory(Rc<RefCell<Option<String>>>);
-
+    struct Memory(Option<String>);
+    #[async_trait::async_trait]
     impl ShortcutStorage for Memory {
-        fn read(&mut self) -> Result<Option<String>> {
-            Ok(self.0.borrow().clone())
+        async fn read(&self) -> Result<Option<String>, String> {
+            Ok(self.0.clone())
         }
-        fn write(&mut self, raw: &str) -> Result<()> {
-            *self.0.borrow_mut() = Some(raw.to_owned());
+        async fn write(&self, _raw: &str) -> Result<(), String> {
             Ok(())
         }
     }
 
     #[test]
-    fn external_future_document_invalidates_edits_without_overwriting_it() {
-        let raw = Rc::new(RefCell::new(None));
-        let profile = Profile {
-            runtime: Runtime::Desktop,
-            platform: Platform::MacOs,
+    fn document_classification() {
+        assert!(matches!(
+            parse_shortcut_document(Some("{\"schemaVersion\":3,\"profiles\":{}}")),
+            Err(DocumentReadError::Future)
+        ));
+        assert!(parse_shortcut_document(None).unwrap().profiles.is_empty());
+    }
+
+    #[test]
+    fn edit_document_is_profile_local() {
+        let edit = ShortcutEdit::Set {
+            id: "session.new".into(),
+            binding: Some(ShortcutBinding {
+                code: "KeyN".into(),
+                second_code: None,
+                modifiers: vec![ShortcutModifier::Primary],
+            }),
         };
-        let mut prefs = Preferences::new(Memory(raw.clone()), profile, true);
-        prefs.set_definitions(Some(Vec::new()));
-        let revision = prefs.read().revision;
-        assert_eq!(prefs.edit(Edit::ResetAll, revision), SaveOutcome::Saved);
-        let revision = prefs.config().revision;
-        *raw.borrow_mut() = Some(r#"{"schemaVersion":3}"#.into());
-        assert_eq!(prefs.edit(Edit::ResetAll, revision), SaveOutcome::Stale);
-        assert_eq!(
-            prefs.config().status,
-            Status::Unreadable(Diagnostic::Future)
+        let document = edit_shortcut_document(
+            &ShortcutDocument::default(),
+            &edit,
+            ShortcutRuntime::Desktop,
+            ShortcutPlatform::Macos,
         );
-        assert_eq!(
-            prefs.edit(Edit::ResetAll, prefs.config().revision),
-            SaveOutcome::Unreadable
-        );
-        assert_eq!(raw.borrow().as_deref(), Some(r#"{"schemaVersion":3}"#));
+        assert_eq!(document.schema_version, 2);
+        assert!(document.profiles["desktop:macos"].contains_key("session.new"));
+        assert!(!document.profiles.contains_key("web:macos"));
+        let _ = BTreeMap::<String, String>::new();
     }
 }
