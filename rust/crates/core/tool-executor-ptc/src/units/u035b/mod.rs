@@ -41,14 +41,42 @@ impl Default for PtcExecutorConfig {
     }
 }
 
-/// Durable `tool/ptc-dispatch` event payload logged for each PTC subcall.
+/// Payload recorded when one nested PTC tool dispatch starts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct PtcDispatchStartEvent {
+    pub root_call_id: String,
+    pub parent_call_id: String,
+    pub sub_call_id: String,
+    pub name: String,
+    pub arguments: Value,
+}
+
+/// Structured error identity carried outside model-facing content.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct PtcDispatchError {
+    pub name: String,
+    pub code: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// Durable `tool/ptc-dispatch` payload logged when each started PTC subcall settles.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct PtcDispatchEvent {
+    pub root_call_id: String,
     pub parent_call_id: String,
-    pub subcall_id: String,
-    pub tool_name: String,
+    pub sub_call_id: String,
+    pub name: String,
     pub arguments: Value,
+    pub is_error: bool,
+    pub content: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<PtcDispatchError>,
 }
 
 /// Minimal tool descriptor used to render the PTC TypeScript SDK declarations.
@@ -100,9 +128,13 @@ pub fn run_code_tool_schema() -> Value {
                 "code": {
                     "type": "string",
                     "description": "Program source to execute in the PTC runtime."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "Clear, concise description of what this program does in active voice, 5-10 words (shown in the UI). Examples: \"Count TODO markers across packages\"; \"Read failing test and its fixture\"; \"Rename config key in every cordis.yml\"."
                 }
             },
-            "required": ["code"],
+            "required": ["code", "description"],
             "additionalProperties": false
         }
     })
@@ -219,6 +251,16 @@ impl PtcToolExecutor {
                 "run_code requires a string `code` field".to_owned(),
             ));
         };
+        if args
+            .get("description")
+            .and_then(Value::as_str)
+            .is_none_or(|description| description.trim().is_empty())
+        {
+            return Err((
+                "INVALID_ARGUMENTS".to_owned(),
+                "invalid description: expected a non-empty string".to_owned(),
+            ));
+        }
         self.runtime
             .run_program(call_id, code, self.config.timeout_ms)
             .await
@@ -278,7 +320,11 @@ mod tests {
             assert_eq!(err.0, UNKNOWN_TOOL_CODE);
 
             let ok = exec
-                .execute_call("c2", RUN_CODE_TOOL_NAME, &json!({ "code": "return 1" }))
+                .execute_call(
+                    "c2",
+                    RUN_CODE_TOOL_NAME,
+                    &json!({ "code": "return 1", "description": "Return one" }),
+                )
                 .await
                 .unwrap();
             assert_eq!(ok["executed"], 8);
