@@ -6,6 +6,14 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-cordis = { path = "../../cordis" }
+dsh-core-session = { path = "../../core/session" }
 dsh-prelude = { path = "../../prelude" }
+dsh-session-session-persistence = { path = "../../session/session-persistence" }
+dsh-storage-storage-domain = { path = "../../storage/storage-domain" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+dsh-storage-storage = { path = "../../storage/storage" }
+dsh-storage-storage-json = { path = "../../storage/storage-json" }

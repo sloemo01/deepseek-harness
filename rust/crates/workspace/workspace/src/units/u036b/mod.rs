@@ -3,9 +3,10 @@
 //! and pending-mutation recovery.
 //!
 //! Ported from `packages/workspace/workspace/src/{entity,index,paths,spec,types}.ts`.
-//! The crate is deliberately independent of the unfinished Cordis/storage migration
-//! units: persistence and session-catalog integration enter through the traits in
-//! this module while the state machine and durable data format remain here.
+//! The state machine remains implementation-owned here; production composition
+//! opens the real storage domain, reads session persistence, and dispatches the
+//! oracle waterfall/parallel archive events through native Cordis activation
+//! effects.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
@@ -13,18 +14,45 @@ use std::future::Future;
 use std::io;
 use std::ops::Deref;
 use std::path::Path;
-use std::sync::{Arc, RwLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, RwLock, Weak};
 
+use dsh_cordis::{
+    BoxFuture as CordisBoxFuture, Context as CordisContext, ContextError, EVENT_PLANE_SERVICE_KEY,
+    EventPlane, Plugin, SharedWaterfall,
+};
+use dsh_core_session::{
+    SessionHeader as CoreSessionHeader, SessionId as CoreSessionId, SessionOrigin,
+};
 use dsh_prelude::async_trait;
 use dsh_prelude::chrono::{DateTime, SecondsFormat, Utc};
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::tokio::sync::Mutex as AsyncMutex;
 use dsh_prelude::tracing;
 use dsh_prelude::uuid::Uuid;
+use dsh_session_session_persistence::{SessionPersistence, SessionPersistenceService};
+use dsh_storage_storage_domain::units::u032c::{
+    Domain, DomainFacility, DomainGlobal, DomainGlobalSpec, DomainSpec, DomainTableSpec, KvTable,
+};
 
 pub const WORKSPACE_DOMAIN_NAME: &str = "workspace";
 pub const WORKSPACE_DOMAIN_VERSION: u32 = 2;
 pub const WORKSPACE_TABLE_NAME: &str = "workspaces";
+/// Cordis service key of the composed registry, exactly as the oracle Context type.
+pub const WORKSPACE_REGISTRY_SERVICE_KEY: &str = "workspaceRegistry";
+/// Native service key carrying the typed parallel-event endpoints. Waterfall
+/// composition itself uses the canonical event-plane name below.
+pub const WORKSPACE_EVENTS_SERVICE_KEY: &str = "workspaceEvents";
+pub const STORAGE_DOMAIN_SERVICE_KEY: &str = "storageDomain";
+pub const SESSION_PERSISTENCE_SERVICE_KEY: &str = "sessionPersistence";
+pub const SESSIONS_SERVICE_KEY: &str = "sessions";
+pub const WORKSPACE_SESSION_ACTIVITY_EVENT: &str = "workspace/session-activity";
+pub const WORKSPACE_SESSION_STOP_EVENT: &str = "workspace/session-stop";
+pub const WORKSPACE_SESSION_ARCHIVED_EVENT: &str = "workspace/session-archived";
+pub const WORKSPACE_SESSION_UNARCHIVING_EVENT: &str = "workspace/session-unarchiving";
+/// Oracle injection declaration of the workspace service.
+pub const WORKSPACE_REGISTRY_INJECT: [&str; 2] =
+    [STORAGE_DOMAIN_SERVICE_KEY, SESSION_PERSISTENCE_SERVICE_KEY];
 
 /// Rust projection of `defineDomain({ name: "workspace", version: 2, ... })`.
 /// Schemas are represented by the serde/validator functions below because the
@@ -232,6 +260,49 @@ pub fn parse_workspace_domain_state(
     })
 }
 
+fn validate_workspace_record_schema(
+    value: &dsh_prelude::serde_json::Value,
+) -> Result<dsh_prelude::serde_json::Value, String> {
+    let parsed = parse_workspace_record(value.clone()).map_err(|error| error.to_string())?;
+    dsh_prelude::serde_json::to_value(parsed).map_err(|error| error.to_string())
+}
+
+fn validate_workspace_domain_state_schema(
+    value: &dsh_prelude::serde_json::Value,
+) -> Result<dsh_prelude::serde_json::Value, String> {
+    let parsed = parse_workspace_domain_state(value.clone()).map_err(|error| error.to_string())?;
+    dsh_prelude::serde_json::to_value(parsed).map_err(|error| error.to_string())
+}
+
+/// The workspace declaration in the storage-domain crate's native spec plane.
+///
+/// This is the composition-facing counterpart of [`workspace_domain_spec`]:
+/// identity, version, table set, initial global value, and schema validation
+/// all derive from the same serde contracts used at the durable boundary.
+pub fn workspace_storage_domain_spec() -> DomainSpec {
+    let initial = dsh_prelude::serde_json::to_value(WorkspaceDomainState::default())
+        .expect("default workspace domain state serializes");
+    let spec = DomainSpec {
+        name: WORKSPACE_DOMAIN_NAME.into(),
+        version: WORKSPACE_DOMAIN_VERSION,
+        layout: None,
+        compatible_versions: Vec::new(),
+        invalid_records: None,
+        global: Some(DomainGlobalSpec {
+            schema: Arc::new(validate_workspace_domain_state_schema),
+            initial,
+        }),
+        tables: HashMap::from([(
+            WORKSPACE_TABLE_NAME.into(),
+            DomainTableSpec {
+                value_schema: Arc::new(validate_workspace_record_schema),
+            },
+        )]),
+    };
+    dsh_storage_storage_domain::units::u032c::define_domain(spec)
+        .expect("workspace domain declaration is statically valid")
+}
+
 /// The immutable session metadata needed by workspace membership validation.
 /// Field names and scalar representations mirror `SessionHeader` on the wire.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -248,7 +319,7 @@ pub struct SessionHeader {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub origin: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub delegation_depth: Option<u32>,
+    pub delegation_depth: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_preset: Option<String>,
 }
@@ -752,6 +823,138 @@ impl SessionCatalog for MemorySessionCatalog {
     }
 }
 
+fn workspace_session_id(id: &CoreSessionId) -> SessionId {
+    SessionId::new(id.as_str())
+}
+
+fn core_session_id(id: &SessionId) -> CoreSessionId {
+    CoreSessionId::from(id.as_str())
+}
+
+/// Convert the canonical core Session header into this crate's wire projection.
+/// The conversion is field-for-field; `createdAt` is already validated as a
+/// JavaScript safe integer by session persistence, so it always fits `i64`.
+pub fn workspace_header_from_core(header: &CoreSessionHeader) -> SessionHeader {
+    SessionHeader {
+        version: header.version,
+        id: workspace_session_id(&header.id),
+        created_at: header.created_at as i64,
+        cwd: header.cwd.clone(),
+        parent_session: header.parent_session.as_ref().map(workspace_session_id),
+        is_seeded: header.is_seeded,
+        origin: header.origin.map(|origin| match origin {
+            SessionOrigin::Subagent => "subagent".to_owned(),
+        }),
+        delegation_depth: header.delegation_depth,
+        agent_preset: header.agent_preset.clone(),
+    }
+}
+
+/// Live-session header index consumed through the optional `sessions` peer.
+/// This is the narrow part of the oracle Session store the workspace service
+/// uses; it deliberately exposes immutable headers rather than live-session
+/// mutation or event history.
+pub trait WorkspaceLiveSessionIndex: Send + Sync {
+    fn header(&self, id: &SessionId) -> Option<SessionHeader>;
+    fn headers(&self) -> Vec<SessionHeader>;
+}
+
+/// Adapter for the canonical core `SessionStore` when composition publishes it
+/// directly as `sessions`.
+pub struct SessionStoreLiveIndex {
+    store: dsh_core_session::units::u023a::SessionStore,
+}
+
+impl SessionStoreLiveIndex {
+    pub fn new(store: dsh_core_session::units::u023a::SessionStore) -> Self {
+        Self { store }
+    }
+}
+
+impl WorkspaceLiveSessionIndex for SessionStoreLiveIndex {
+    fn header(&self, id: &SessionId) -> Option<SessionHeader> {
+        self.store
+            .get(&core_session_id(id))
+            .map(|session| workspace_header_from_core(&session.header()))
+    }
+
+    fn headers(&self) -> Vec<SessionHeader> {
+        self.store
+            .list_ids()
+            .into_iter()
+            .filter_map(|id| self.store.get(&id))
+            .map(|session| workspace_header_from_core(&session.header()))
+            .collect()
+    }
+}
+
+/// Service wrapper a composition can publish under `sessions` when its concrete
+/// session store has a different ownership type.
+pub struct WorkspaceLiveSessionsService(pub Arc<dyn WorkspaceLiveSessionIndex>);
+
+impl WorkspaceLiveSessionsService {
+    pub fn new(index: Arc<dyn WorkspaceLiveSessionIndex>) -> Self {
+        Self(index)
+    }
+
+    pub fn inner(&self) -> Arc<dyn WorkspaceLiveSessionIndex> {
+        self.0.clone()
+    }
+}
+
+/// Session catalog backed by the mandatory `sessionPersistence` service and
+/// the optional live `sessions` peer. Persistence list failures propagate as
+/// storage failures; they are never collapsed into an unknown-session answer.
+pub struct SessionPersistenceCatalog {
+    persistence: Arc<dyn SessionPersistence>,
+    live: Option<Arc<dyn WorkspaceLiveSessionIndex>>,
+}
+
+impl SessionPersistenceCatalog {
+    pub fn new(
+        persistence: Arc<dyn SessionPersistence>,
+        live: Option<Arc<dyn WorkspaceLiveSessionIndex>>,
+    ) -> Self {
+        Self { persistence, live }
+    }
+
+    pub fn from_service(
+        service: &SessionPersistenceService,
+        live: Option<Arc<dyn WorkspaceLiveSessionIndex>>,
+    ) -> Self {
+        Self::new(service.backend(), live)
+    }
+}
+
+#[async_trait]
+impl SessionCatalog for SessionPersistenceCatalog {
+    async fn list_stored_headers(&self) -> Result<Vec<SessionHeader>, WorkspaceError> {
+        let snapshots = self
+            .persistence
+            .list()
+            .await
+            .map_err(|error| WorkspaceError::storage(error.to_string()))?;
+        Ok(snapshots
+            .iter()
+            .map(|snapshot| workspace_header_from_core(&snapshot.header))
+            .collect())
+    }
+
+    fn live_header(&self, id: &SessionId) -> Option<SessionHeader> {
+        self.live.as_ref()?.header(id)
+    }
+
+    fn live_headers(&self) -> Vec<SessionHeader> {
+        self.live
+            .as_ref()
+            .map_or_else(Vec::new, |live| live.headers())
+    }
+
+    fn live_session_store_available(&self) -> bool {
+        self.live.is_some()
+    }
+}
+
 /// Provider seam for the Cordis waterfall/parallel events. Registration order
 /// is listener order; activity entries concatenate in that order because each
 /// TypeScript waterfall listener prepends its entries to `next()`.
@@ -774,6 +977,218 @@ pub trait WorkspaceActivityProvider: Send + Sync {
 
     async fn unarchiving(&self, _session_id: &SessionId) -> Result<(), WorkspaceError> {
         Ok(())
+    }
+}
+
+/// Result type of the canonical `workspace/session-activity` shared waterfall.
+/// The explicit `Result` preserves the oracle's listener-rejection behavior;
+/// the innermost registry fallback is always `Ok(vec![])`.
+pub type WorkspaceActivityResult = Result<Vec<SessionActivity>, WorkspaceError>;
+pub type WorkspaceActivityWaterfall =
+    SharedWaterfall<SessionActivityRequest, WorkspaceActivityResult>;
+
+/// Async parallel-listener callback for the workspace archive lifecycle events.
+pub type WorkspaceParallelCallback = Arc<
+    dyn Fn(SessionActivityRequest) -> CordisBoxFuture<'static, Result<(), WorkspaceError>>
+        + Send
+        + Sync,
+>;
+
+type ParallelEntry = (u64, WorkspaceParallelCallback);
+static NEXT_PARALLEL_LISTENER_ID: AtomicU64 = AtomicU64::new(1);
+
+/// Idempotent removal of one parallel-event registration.
+pub struct WorkspaceParallelDisposer {
+    listeners: Weak<Mutex<Vec<ParallelEntry>>>,
+    token: u64,
+    active: Arc<AtomicBool>,
+}
+
+impl Clone for WorkspaceParallelDisposer {
+    fn clone(&self) -> Self {
+        Self {
+            listeners: self.listeners.clone(),
+            token: self.token,
+            active: self.active.clone(),
+        }
+    }
+}
+
+impl WorkspaceParallelDisposer {
+    /// Remove this exact registration. The first live removal reports `true`.
+    pub fn dispose(&self) -> bool {
+        if !self.active.swap(false, Ordering::SeqCst) {
+            return false;
+        }
+        if let Some(listeners) = self.listeners.upgrade() {
+            listeners
+                .lock()
+                .expect("workspace parallel listeners poisoned")
+                .retain(|(token, _)| *token != self.token);
+        }
+        true
+    }
+}
+
+/// Async parallel event used by the archive lifecycle.
+///
+/// Dispatch snapshots the active registrations, settles every listener even
+/// when some fail, and returns all failures in registration order. There is no
+/// queue: listener memory is bounded by live effect-scoped registrations, and
+/// each dispatch releases its snapshot as soon as settlement completes.
+pub struct WorkspaceParallelEvent {
+    name: &'static str,
+    listeners: Arc<Mutex<Vec<ParallelEntry>>>,
+}
+
+impl WorkspaceParallelEvent {
+    pub fn new(name: &'static str) -> Self {
+        Self {
+            name,
+            listeners: Arc::new(Mutex::new(Vec::new())),
+        }
+    }
+
+    pub fn name(&self) -> &'static str {
+        self.name
+    }
+
+    /// Register one effect-scoped listener. Native Cordis activations own
+    /// removal exactly as they do for notification and waterfall listeners.
+    pub fn on(
+        &self,
+        ctx: &CordisContext,
+        prepend: bool,
+        listener: WorkspaceParallelCallback,
+    ) -> Result<WorkspaceParallelDisposer, ContextError> {
+        let token = NEXT_PARALLEL_LISTENER_ID.fetch_add(1, Ordering::Relaxed);
+        {
+            let mut listeners = self
+                .listeners
+                .lock()
+                .expect("workspace parallel listeners poisoned");
+            if prepend {
+                listeners.insert(0, (token, listener));
+            } else {
+                listeners.push((token, listener));
+            }
+        }
+        let disposer = WorkspaceParallelDisposer {
+            listeners: Arc::downgrade(&self.listeners),
+            token,
+            active: Arc::new(AtomicBool::new(true)),
+        };
+        let cleanup = disposer.clone();
+        let registration = ctx.effect(move || async move {
+            cleanup.dispose();
+        });
+        if let Err(error) = registration {
+            disposer.dispose();
+            return Err(error);
+        }
+        Ok(disposer)
+    }
+
+    /// Settle all listeners concurrently and collect every failure.
+    pub async fn dispatch(&self, request: SessionActivityRequest) -> Vec<WorkspaceError> {
+        let listeners = self
+            .listeners
+            .lock()
+            .expect("workspace parallel listeners poisoned")
+            .iter()
+            .map(|(_, listener)| listener.clone())
+            .collect::<Vec<_>>();
+        dsh_prelude::futures::future::join_all(
+            listeners
+                .into_iter()
+                .map(|listener| listener(request.clone())),
+        )
+        .await
+        .into_iter()
+        .filter_map(Result::err)
+        .collect()
+    }
+
+    pub fn listener_count(&self) -> usize {
+        self.listeners
+            .lock()
+            .expect("workspace parallel listeners poisoned")
+            .len()
+    }
+}
+
+/// Typed workspace event endpoints used by the composed service.
+///
+/// `session-activity` lives on the shared Cordis event plane under the exact
+/// oracle event name. The three parallel events are instance-owned typed
+/// endpoints because the native event plane currently models synchronous
+/// notifications and shared waterfalls, while the oracle contract requires
+/// asynchronous all-settled parallel dispatch.
+#[derive(Clone)]
+pub struct WorkspaceEvents {
+    activity: Arc<WorkspaceActivityWaterfall>,
+    stop: Arc<WorkspaceParallelEvent>,
+    archived: Arc<WorkspaceParallelEvent>,
+    unarchiving: Arc<WorkspaceParallelEvent>,
+}
+
+impl WorkspaceEvents {
+    pub fn new(plane: &EventPlane) -> Self {
+        Self {
+            activity: plane.shared_waterfall::<SessionActivityRequest, WorkspaceActivityResult>(
+                WORKSPACE_SESSION_ACTIVITY_EVENT,
+            ),
+            stop: Arc::new(WorkspaceParallelEvent::new(WORKSPACE_SESSION_STOP_EVENT)),
+            archived: Arc::new(WorkspaceParallelEvent::new(
+                WORKSPACE_SESSION_ARCHIVED_EVENT,
+            )),
+            unarchiving: Arc::new(WorkspaceParallelEvent::new(
+                WORKSPACE_SESSION_UNARCHIVING_EVENT,
+            )),
+        }
+    }
+
+    /// Event set for isolated state-machine use. Composed production instances
+    /// must use [`WorkspaceEvents::new`] over the runtime plane instead.
+    pub fn isolated() -> Self {
+        Self::new(&EventPlane::new())
+    }
+
+    pub fn activity_waterfall(&self) -> Arc<WorkspaceActivityWaterfall> {
+        self.activity.clone()
+    }
+
+    pub fn stop_event(&self) -> Arc<WorkspaceParallelEvent> {
+        self.stop.clone()
+    }
+
+    pub fn archived_event(&self) -> Arc<WorkspaceParallelEvent> {
+        self.archived.clone()
+    }
+
+    pub fn unarchiving_event(&self) -> Arc<WorkspaceParallelEvent> {
+        self.unarchiving.clone()
+    }
+
+    async fn activity(
+        &self,
+        request: SessionActivityRequest,
+    ) -> Result<Vec<SessionActivity>, WorkspaceError> {
+        self.activity
+            .dispatch(request, |_input| Box::pin(async { Ok(Vec::new()) }))
+            .await
+    }
+
+    async fn stop_errors(&self, request: SessionActivityRequest) -> Vec<WorkspaceError> {
+        self.stop.dispatch(request).await
+    }
+
+    async fn archived_errors(&self, request: SessionActivityRequest) -> Vec<WorkspaceError> {
+        self.archived.dispatch(request).await
+    }
+
+    async fn unarchiving_errors(&self, request: SessionActivityRequest) -> Vec<WorkspaceError> {
+        self.unarchiving.dispatch(request).await
     }
 }
 
@@ -808,6 +1223,74 @@ pub struct NoopWorkspacePersistence;
 #[async_trait]
 impl WorkspacePersistence for NoopWorkspacePersistence {}
 
+fn domain_error(error: impl fmt::Display) -> WorkspaceError {
+    WorkspaceError::storage(error.to_string())
+}
+
+/// Persistence barrier backed by the real open storage-domain handles.
+///
+/// Every method serializes the typed workspace value at the domain boundary
+/// and awaits the domain write before the registry publishes its hot-cache
+/// transition. Backend/domain failures pass through as storage failures rather
+/// than being converted into logical unknown or validation results.
+pub struct DomainWorkspacePersistence {
+    global: DomainGlobal,
+    table: KvTable,
+}
+
+impl DomainWorkspacePersistence {
+    pub fn new(domain: &Domain) -> Result<Self, WorkspaceError> {
+        Ok(Self {
+            global: domain.global().map_err(domain_error)?,
+            table: domain.table(WORKSPACE_TABLE_NAME).map_err(domain_error)?,
+        })
+    }
+}
+
+#[async_trait]
+impl WorkspacePersistence for DomainWorkspacePersistence {
+    async fn write_global(&self, state: &WorkspaceDomainState) -> Result<(), WorkspaceError> {
+        let value = dsh_prelude::serde_json::to_value(state)
+            .map_err(|error| WorkspaceError::internal(error.to_string()))?;
+        self.global.set(value).await.map_err(domain_error)
+    }
+
+    async fn put_record(
+        &self,
+        id: &WorkspaceId,
+        record: &WorkspaceRecord,
+    ) -> Result<(), WorkspaceError> {
+        let value = dsh_prelude::serde_json::to_value(record)
+            .map_err(|error| WorkspaceError::internal(error.to_string()))?;
+        self.table
+            .put(id.as_str(), value)
+            .await
+            .map_err(domain_error)
+    }
+
+    async fn delete_record(&self, id: &WorkspaceId) -> Result<(), WorkspaceError> {
+        self.table
+            .delete(id.as_str())
+            .await
+            .map(|_| ())
+            .map_err(domain_error)
+    }
+}
+
+/// Read the complete authoritative image of an open workspace domain.
+pub fn workspace_snapshot_from_domain(
+    domain: &Domain,
+) -> Result<WorkspaceRegistrySnapshot, WorkspaceError> {
+    let global = domain.global().map_err(domain_error)?;
+    let state = parse_workspace_domain_state(global.get().map_err(domain_error)?)?;
+    let table = domain.table(WORKSPACE_TABLE_NAME).map_err(domain_error)?;
+    let mut records = BTreeMap::new();
+    for (key, value) in table.entries().map_err(domain_error)? {
+        records.insert(WorkspaceId::new(key), parse_workspace_record(value)?);
+    }
+    Ok(WorkspaceRegistrySnapshot { state, records })
+}
+
 #[derive(Debug, Default)]
 struct SessionPathIndex {
     headers: HashMap<SessionId, SessionHeader>,
@@ -826,6 +1309,7 @@ struct RegistryInner {
     catalog: Arc<dyn SessionCatalog>,
     persistence: Arc<dyn WorkspacePersistence>,
     activity_providers: RwLock<Vec<Arc<dyn WorkspaceActivityProvider>>>,
+    events: WorkspaceEvents,
 }
 
 impl RegistryInner {
@@ -1423,6 +1907,14 @@ impl WorkspaceRegistry {
         catalog: Arc<dyn SessionCatalog>,
         persistence: Arc<dyn WorkspacePersistence>,
     ) -> Self {
+        Self::with_persistence_and_events(catalog, persistence, WorkspaceEvents::isolated())
+    }
+
+    pub fn with_persistence_and_events(
+        catalog: Arc<dyn SessionCatalog>,
+        persistence: Arc<dyn WorkspacePersistence>,
+        events: WorkspaceEvents,
+    ) -> Self {
         Self {
             inner: Arc::new(RegistryInner {
                 state: RwLock::new(WorkspaceDomainState::default()),
@@ -1434,6 +1926,7 @@ impl WorkspaceRegistry {
                 catalog,
                 persistence,
                 activity_providers: RwLock::new(Vec::new()),
+                events,
             }),
         }
     }
@@ -1450,7 +1943,21 @@ impl WorkspaceRegistry {
         snapshot: WorkspaceRegistrySnapshot,
         persistence: Arc<dyn WorkspacePersistence>,
     ) -> Self {
-        let registry = Self::with_persistence(catalog, persistence);
+        Self::from_snapshot_with_persistence_and_events(
+            catalog,
+            snapshot,
+            persistence,
+            WorkspaceEvents::isolated(),
+        )
+    }
+
+    pub fn from_snapshot_with_persistence_and_events(
+        catalog: Arc<dyn SessionCatalog>,
+        snapshot: WorkspaceRegistrySnapshot,
+        persistence: Arc<dyn WorkspacePersistence>,
+        events: WorkspaceEvents,
+    ) -> Self {
+        let registry = Self::with_persistence_and_events(catalog, persistence, events);
         registry.inner.set_state(snapshot.state);
         *registry
             .inner
@@ -1468,9 +1975,25 @@ impl WorkspaceRegistry {
         catalog: Arc<dyn SessionCatalog>,
         persistence: Arc<dyn WorkspacePersistence>,
     ) -> Result<Self, WorkspaceError> {
-        let registry = Self::with_persistence(catalog, persistence);
+        Self::open_with_persistence_and_events(catalog, persistence, WorkspaceEvents::isolated())
+            .await
+    }
+
+    pub async fn open_with_persistence_and_events(
+        catalog: Arc<dyn SessionCatalog>,
+        persistence: Arc<dyn WorkspacePersistence>,
+        events: WorkspaceEvents,
+    ) -> Result<Self, WorkspaceError> {
+        let registry = Self::with_persistence_and_events(catalog, persistence, events);
         registry.start().await?;
         Ok(registry)
+    }
+
+    /// Typed event endpoints used by this registry. In composed service use
+    /// the waterfall is the runtime-wide Cordis waterfall; parallel endpoints
+    /// are the same effect-scoped objects published as `workspaceEvents`.
+    pub fn events(&self) -> WorkspaceEvents {
+        self.inner.events.clone()
     }
 
     pub fn register_activity_provider(&self, provider: Arc<dyn WorkspaceActivityProvider>) {
@@ -1895,7 +2418,10 @@ impl WorkspaceRegistry {
             return Err(WorkspaceUnknownSessionError::new(session_id, "archive").into());
         }
         if !options.stop_activity {
-            let mut activity = Vec::new();
+            let request = SessionActivityRequest {
+                session_id: session_id.clone(),
+            };
+            let mut activity = self.inner.events.activity(request).await?;
             let providers = self.activity_providers();
             for provider in providers {
                 activity.extend(provider.activity(&session_id).await?);
@@ -1912,7 +2438,17 @@ impl WorkspaceRegistry {
         state.archived_session_ids.push(session_id.clone());
         state.pinned_session_ids.retain(|id| id != &session_id);
         durable_set_state(&self.inner, state).await?;
+        let request = SessionActivityRequest {
+            session_id: session_id.clone(),
+        };
         if options.stop_activity {
+            for error in self.inner.events.stop_errors(request.clone()).await {
+                tracing::warn!(
+                    "workspace: stopping session '{}' for archive failed: {}",
+                    session_id,
+                    error
+                );
+            }
             let providers = self.activity_providers();
             let results = dsh_prelude::futures::future::join_all(
                 providers.iter().map(|provider| provider.stop(&session_id)),
@@ -1925,6 +2461,12 @@ impl WorkspaceRegistry {
                     error
                 );
             }
+        }
+        for error in self.inner.events.archived_errors(request).await {
+            tracing::warn!(
+                "Session archived, but archive follow-up admission failed: {}",
+                error
+            );
         }
         let providers = self.activity_providers();
         let results = dsh_prelude::futures::future::join_all(
@@ -1958,6 +2500,16 @@ impl WorkspaceRegistry {
         {
             return Ok(());
         }
+        let mut failures = self
+            .inner
+            .events
+            .unarchiving_errors(SessionActivityRequest {
+                session_id: session_id.clone(),
+            })
+            .await
+            .into_iter()
+            .map(|error| error.to_string())
+            .collect::<Vec<_>>();
         let providers = self.activity_providers();
         let results = dsh_prelude::futures::future::join_all(
             providers
@@ -1965,11 +2517,12 @@ impl WorkspaceRegistry {
                 .map(|provider| provider.unarchiving(&session_id)),
         )
         .await;
-        let failures = results
-            .into_iter()
-            .filter_map(Result::err)
-            .map(|error| error.to_string())
-            .collect::<Vec<_>>();
+        failures.extend(
+            results
+                .into_iter()
+                .filter_map(Result::err)
+                .map(|error| error.to_string()),
+        );
         if !failures.is_empty() {
             return Err(WorkspaceError::internal(failures.join("; ")));
         }
@@ -2321,6 +2874,153 @@ impl WorkspaceRegistry {
                 );
             }
         }
+    }
+}
+
+fn missing_injected_service(service: &str) -> WorkspaceError {
+    WorkspaceError::internal(format!(
+        "workspace registry requires injected service {service}"
+    ))
+}
+
+fn context_error(error: ContextError) -> WorkspaceError {
+    WorkspaceError::internal(error.to_string())
+}
+
+fn live_session_index_from_context(
+    ctx: &CordisContext,
+) -> Option<Arc<dyn WorkspaceLiveSessionIndex>> {
+    if let Some(service) = ctx.get::<WorkspaceLiveSessionsService>(SESSIONS_SERVICE_KEY) {
+        return Some(service.inner());
+    }
+    ctx.get::<dsh_core_session::units::u023a::SessionStore>(SESSIONS_SERVICE_KEY)
+        .map(|store| {
+            Arc::new(SessionStoreLiveIndex::new((*store).clone()))
+                as Arc<dyn WorkspaceLiveSessionIndex>
+        })
+}
+
+/// Construct and start the registry over an already open workspace domain.
+/// The domain image is the authoritative input; startup recovery and bootstrap
+/// write through the same domain handles rather than a separate state-machine
+/// copy.
+pub async fn open_workspace_registry_domain(
+    domain: &Domain,
+    catalog: Arc<dyn SessionCatalog>,
+    events: WorkspaceEvents,
+) -> Result<WorkspaceRegistry, WorkspaceError> {
+    let persistence = Arc::new(DomainWorkspacePersistence::new(domain)?);
+    let snapshot = workspace_snapshot_from_domain(domain)?;
+    let registry = WorkspaceRegistry::from_snapshot_with_persistence_and_events(
+        catalog,
+        snapshot,
+        persistence,
+        events,
+    );
+    registry.start().await?;
+    Ok(registry)
+}
+
+/// Install the oracle service composition in one native Cordis activation.
+///
+/// The mandatory injected peers are `storageDomain` and `sessionPersistence`;
+/// the ambient native event plane is additionally required because the oracle's
+/// archive behavior is event-composed rather than self-contained. The optional
+/// `sessions` service is consumed when present, matching the oracle's optional
+/// live-store lookup. The opened domain is closed by activation teardown.
+pub async fn install_workspace_registry(
+    ctx: &CordisContext,
+) -> Result<Arc<WorkspaceRegistry>, WorkspaceError> {
+    if ctx.has(WORKSPACE_REGISTRY_SERVICE_KEY) {
+        return Err(WorkspaceError::internal(format!(
+            "service {WORKSPACE_REGISTRY_SERVICE_KEY} already has a provider"
+        )));
+    }
+    let storage_domain = ctx
+        .get::<DomainFacility>(STORAGE_DOMAIN_SERVICE_KEY)
+        .ok_or_else(|| missing_injected_service(STORAGE_DOMAIN_SERVICE_KEY))?;
+    let session_persistence = ctx
+        .get::<SessionPersistenceService>(SESSION_PERSISTENCE_SERVICE_KEY)
+        .ok_or_else(|| missing_injected_service(SESSION_PERSISTENCE_SERVICE_KEY))?;
+    let plane = ctx
+        .get::<EventPlane>(EVENT_PLANE_SERVICE_KEY)
+        .ok_or_else(|| missing_injected_service(EVENT_PLANE_SERVICE_KEY))?;
+
+    let existing_events = ctx.get::<WorkspaceEvents>(WORKSPACE_EVENTS_SERVICE_KEY);
+    let events = existing_events
+        .clone()
+        .unwrap_or_else(|| Arc::new(WorkspaceEvents::new(&plane)));
+    let live = live_session_index_from_context(ctx);
+    let catalog = Arc::new(SessionPersistenceCatalog::from_service(
+        &session_persistence,
+        live,
+    ));
+
+    let domain = storage_domain
+        .open(workspace_storage_domain_spec())
+        .await
+        .map_err(domain_error)?;
+    let closing_domain = domain.clone();
+    if let Err(error) = ctx.effect(move || async move {
+        if let Err(error) = closing_domain.close().await {
+            tracing::warn!("workspace domain close failed during teardown: {error}");
+        }
+    }) {
+        let _ = domain.close().await;
+        return Err(context_error(error));
+    }
+
+    let registry =
+        match open_workspace_registry_domain(&domain, catalog, events.as_ref().clone()).await {
+            Ok(registry) => registry,
+            Err(error) => {
+                let _ = domain.close().await;
+                return Err(error);
+            }
+        };
+
+    if existing_events.is_none() {
+        if let Err(error) = ctx.provide(WORKSPACE_EVENTS_SERVICE_KEY, events) {
+            let _ = domain.close().await;
+            return Err(context_error(error));
+        }
+    }
+    let registry = Arc::new(registry);
+    if let Err(error) = ctx.provide(WORKSPACE_REGISTRY_SERVICE_KEY, registry.clone()) {
+        let _ = domain.close().await;
+        return Err(context_error(error));
+    }
+    Ok(registry)
+}
+
+/// Native Cordis plugin equivalent of the oracle's default-exported
+/// `WorkspaceRegistry` service class. Mount providers for `storageDomain`,
+/// `sessionPersistence`, and the native event plane before this plugin.
+pub struct WorkspaceRegistryPlugin;
+
+impl WorkspaceRegistryPlugin {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+impl Default for WorkspaceRegistryPlugin {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[async_trait]
+impl Plugin for WorkspaceRegistryPlugin {
+    fn name(&self) -> &'static str {
+        "workspace"
+    }
+
+    async fn apply(&self, ctx: &CordisContext) -> dsh_prelude::anyhow::Result<()> {
+        install_workspace_registry(ctx)
+            .await
+            .map_err(dsh_prelude::anyhow::Error::msg)?;
+        Ok(())
     }
 }
 

@@ -6587,7 +6587,13 @@ dependencies = [
 name = "dsh-workspace-workspace"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core-session",
  "dsh-prelude",
+ "dsh-session-session-persistence",
+ "dsh-storage-storage",
+ "dsh-storage-storage-domain",
+ "dsh-storage-storage-json",
  "serde",
  "serde_json",
 ]
