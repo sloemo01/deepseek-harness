@@ -2545,6 +2545,7 @@ dependencies = [
 name = "dsh-client-ui-session"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
  "thiserror 2.0.21",
