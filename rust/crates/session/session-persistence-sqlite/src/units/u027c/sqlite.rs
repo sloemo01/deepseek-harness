@@ -2515,7 +2515,9 @@ mod tests {
     #[tokio::test]
     async fn creates_appends_reads_stats_scans_and_reopens() {
         let root = temp_root("basic");
-        let store = SqliteStore::new(options(&root));
+        let mut options = options(&root);
+        options.frame_events = 1;
+        let store = SqliteStore::new(options);
         let header = SessionHeader::new(SessionId::from("s1"), 100);
         let handle = store
             .create(header.clone(), SessionPersistenceCreateOptions::default())
@@ -2533,7 +2535,7 @@ mod tests {
             true
         );
         handle
-            .append(&[event(0), event(1), event(2)])
+            .append(&(0..11).map(event).collect::<Vec<_>>())
             .await
             .unwrap();
         let slice = handle.read(1, Some(2)).await.unwrap();
@@ -2543,13 +2545,35 @@ mod tests {
         handle.close().await.unwrap();
 
         let reopened = store.open(&header.id, SessionAccess::Read).await.unwrap();
-        assert_eq!(reopened.read(0, None).await.unwrap().events.len(), 3);
+        assert_eq!(reopened.read(0, None).await.unwrap().events.len(), 11);
         let snapshot = store.stat(&header.id).await.unwrap().unwrap();
-        assert_eq!(snapshot.event_count, Some(3));
+        assert_eq!(snapshot.event_count, Some(11));
         assert!(!snapshot.revision.as_str().starts_with("pending:"));
         let scan = store.scan().await.unwrap();
         assert_eq!(scan.entries.len(), 1);
         assert!(scan.omitted.is_empty());
+        store.close().await.unwrap();
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn complete_read_refuses_unknown_required_event_types() {
+        let root = temp_root("unknown-event");
+        let store = SqliteStore::new(options(&root));
+        let header = SessionHeader::new(SessionId::from("unknown"), 100);
+        let handle = store
+            .create(header.clone(), SessionPersistenceCreateOptions::default())
+            .await
+            .unwrap();
+        let mut unknown = event(0);
+        unknown.kind = "future/event".into();
+        handle.append(&[unknown]).await.unwrap();
+        let error = handle.read(0, None).await.unwrap_err();
+        assert!(matches!(
+            error,
+            SessionPersistenceError::FormatUnsupported { .. }
+        ));
+        handle.close().await.unwrap();
         store.close().await.unwrap();
         let _ = std::fs::remove_dir_all(root);
     }
