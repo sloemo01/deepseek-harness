@@ -152,6 +152,7 @@ pub async fn run(
     for warning in &runtime.warnings {
         tracing::warn!("{warning}");
     }
+    runtime.log_composition_diff();
 
     let admission = DesktopAdmission::new(secret, DESKTOP_PEER.into());
     let state = Arc::new(HostState::new(RpcRouter::new(Arc::new(admission))));

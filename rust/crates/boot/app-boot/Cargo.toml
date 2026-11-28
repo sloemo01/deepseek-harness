@@ -27,6 +27,14 @@ dsh-preset-agent-preset-registry = { path = "../../preset/agent-preset-registry"
 dsh-preset-persona = { path = "../../preset/persona" }
 dsh-session-session-persistence-jsonl = { path = "../../session/session-persistence-jsonl" }
 dsh-session-session-persistence-sqlite = { path = "../../session/session-persistence-sqlite" }
+dsh-extensions-tool-cordis = { path = "../../extensions/tool-cordis" }
+dsh-interaction-user-approval = { path = "../../interaction/user-approval" }
+dsh-llm-llm = { path = "../../llm/llm" }
+dsh-session-session-checkpoint-policy = { path = "../../session/session-checkpoint-policy" }
+dsh-session-session-telemetry-otel = { path = "../../session/session-telemetry-otel" }
+dsh-session-session-turn-outline = { path = "../../session/session-turn-outline" }
+dsh-spill-spill = { path = "../../spill/spill" }
+dsh-spill-spill-local = { path = "../../spill/spill-local" }
 
 [dev-dependencies]
 tempfile = "3"
