@@ -334,6 +334,44 @@ mod tests {
     }
 
     #[test]
+    fn oracle_fixture_ids_round_trip() {
+        let target = SubagentChatAddress {
+            parent_session_id: "parent/a".into(),
+            child_session_id: "child#1".into(),
+            mode: SubagentChatMode::Continuable,
+        };
+        let encoded = subagent_chat_address(&target);
+        assert_eq!(
+            encoded,
+            "dsh-resource://subagentchat/session/child%231?parent=parent%2Fa&mode=continuable"
+        );
+        assert_eq!(
+            parse_subagent_chat_address(&encoded),
+            Some(SessionTarget::Subagent(target))
+        );
+        assert_eq!(
+            parse_subagent_chat_address(&session_chat_address("child#1")),
+            Some(SessionTarget::Session("child#1".into()))
+        );
+    }
+
+    #[test]
+    fn search_params_decode_malformed_percent_like_url_search_params() {
+        assert_eq!(decode_search_param("%zz"), "%zz");
+        assert_eq!(decode_search_param("%E0%A4%A"), "�%A");
+        assert_eq!(
+            parse_subagent_chat_address(
+                "dsh-resource://subagentchat/session/c?parent=%zz&mode=continuable"
+            ),
+            Some(SessionTarget::Subagent(SubagentChatAddress {
+                parent_session_id: "%zz".into(),
+                child_session_id: "c".into(),
+                mode: SubagentChatMode::Continuable,
+            }))
+        );
+    }
+
+    #[test]
     fn parser_accepts_canonical_case_and_fragment_like_url() {
         assert_eq!(
             parse_subagent_chat_address("DSH-RESOURCE://SUBAGENTCHAT/session/root#fragment"),

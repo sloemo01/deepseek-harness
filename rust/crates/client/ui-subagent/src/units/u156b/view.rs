@@ -25,7 +25,7 @@ pub type OpenAside = Rc<dyn Fn(SessionId, Option<PaneId>, &mut Window, &mut App)
 /// The composition layer republishes tracked drag state with [`SessionDropZoneView::set_drag`].
 pub struct SessionDropZoneView {
     drag: Option<SessionDrag>,
-    over: Option<usize>,
+    over: Option<String>,
     drag_generation: u64,
     open_aside: OpenAside,
     reduced_motion: bool,
@@ -42,17 +42,31 @@ impl SessionDropZoneView {
         }
     }
 
-    /// Publish the tracked drag. Target-local hover state disappears whenever
-    /// the drag occurrence or its target list changes, matching React remounts.
+    /// Publish the tracked drag. Target-local hover state follows React's key
+    /// semantics: it survives target-list republishing while the same key remains
+    /// mounted, and disappears when the whole drag unmounts or that key leaves.
     pub fn set_drag(&mut self, drag: Option<SessionDrag>, cx: &mut Context<Self>) {
-        if self.drag != drag {
-            self.over = None;
-            if drag.is_some() {
-                self.drag_generation = self.drag_generation.wrapping_add(1);
-            }
-            self.drag = drag;
-            cx.notify();
+        if self.drag == drag {
+            return;
         }
+        let was_unmounted = self.drag.is_none();
+        if drag.is_none() {
+            self.over = None;
+        }
+        if was_unmounted && drag.is_some() {
+            self.drag_generation = self.drag_generation.wrapping_add(1);
+        }
+        if let (Some(next), Some(over)) = (&drag, self.over.clone()) {
+            let still_mounted = next
+                .targets
+                .iter()
+                .any(|target| Self::key(next, target) == over);
+            if !still_mounted {
+                self.over = None;
+            }
+        }
+        self.drag = drag;
+        cx.notify();
     }
 
     pub fn drag(&self) -> Option<&SessionDrag> {
@@ -74,16 +88,15 @@ impl SessionDropZoneView {
 
     fn target_element(
         &self,
-        index: usize,
         drag: &SessionDrag,
         target: &SessionDropTarget,
         copy: SubagentCopy,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let palette = cx.theme().palette;
-        let active = self.over == Some(index);
         let quiet = drag.targets.len() > 1;
         let key = Self::key(drag, target);
+        let active = self.over.as_deref() == Some(key.as_str());
 
         let mut zone = div()
             .id(SharedString::from(format!("session-drop-zone-{key}")))
@@ -95,15 +108,16 @@ impl SessionDropZoneView {
             .flex()
             .p(px(8.0));
 
+        let over_key = key.clone();
         zone = zone.on_drag_move(cx.listener(
             move |view, event: &gpui::DragMoveEvent<SessionDragPayload>, _, cx| {
                 if event.bounds.contains(&event.event.position) {
                     cx.stop_propagation();
-                    if view.over != Some(index) {
-                        view.over = Some(index);
+                    if view.over.as_deref() != Some(over_key.as_str()) {
+                        view.over = Some(over_key.clone());
                         cx.notify();
                     }
-                } else if view.over == Some(index) {
+                } else if view.over.as_deref() == Some(over_key.as_str()) {
                     view.over = None;
                     cx.notify();
                 }
@@ -207,8 +221,8 @@ impl Render for SessionDropZoneView {
         let copy = SubagentCopy::new(locale);
         let mut root = div().relative().size_full();
         if let Some(drag) = self.drag.clone() {
-            for (index, target) in drag.targets.iter().enumerate() {
-                let element = self.target_element(index, &drag, target, copy, cx);
+            for target in &drag.targets {
+                let element = self.target_element(&drag, target, copy, cx);
                 // CSS z-index 72: above the narrow-window drawer (71) and mask (70), below menus/toasts.
                 root = root.child(gpui::deferred(element).with_priority(72));
             }

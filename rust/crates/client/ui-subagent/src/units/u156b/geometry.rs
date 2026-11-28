@@ -416,6 +416,44 @@ mod tests {
         );
     }
 
+    #[derive(Clone)]
+    struct Node {
+        id: usize,
+        parent: Option<std::rc::Rc<Node>>,
+        overlay: bool,
+    }
+
+    impl ShellElement for Node {
+        fn parent(&self) -> Option<Self> {
+            self.parent.as_deref().cloned()
+        }
+
+        fn has_direct_shell_overlay(&self) -> bool {
+            self.overlay
+        }
+    }
+
+    #[test]
+    fn frame_column_is_child_sibling_of_overlay_layer() {
+        let frame = std::rc::Rc::new(Node {
+            id: 2,
+            parent: None,
+            overlay: true,
+        });
+        let column = std::rc::Rc::new(Node {
+            id: 1,
+            parent: Some(frame.clone()),
+            overlay: false,
+        });
+        let row = Node {
+            id: 0,
+            parent: Some(column),
+            overlay: false,
+        };
+        assert_eq!(frame_column_of(row).map(|node| node.id), Some(1));
+        assert_eq!(frame_column_of((*frame).clone()).map(|node| node.id), None);
+    }
+
     #[test]
     fn tracker_publishes_drag_and_clears_once() {
         let tracker = SessionDragTracker::new(|| Some("screen".to_owned()));

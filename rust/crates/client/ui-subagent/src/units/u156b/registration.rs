@@ -87,10 +87,30 @@ pub fn sidebar_chat_open_request(
     )
 }
 
+/// Narrow right-Sidebar service face consumed by the drop overlay injection.
+pub trait SidebarRightOpener {
+    fn mounted_session(&self) -> Option<SessionId>;
+    fn open_resource(&self, address: String, destination: SidebarOpenDestination);
+}
+
 /// Whether `openAside` proceeds: the on-screen Session can leave between
 /// dragstart and drop, so a missing mounted Session suppresses the open.
 pub fn should_open_aside(mounted_session: Option<&SessionId>) -> bool {
     mounted_session.is_some()
+}
+
+/// Complete `openAside` operation from the oracle registration. Returns false
+/// when the on-screen Session disappeared before the drop and no open occurred.
+pub fn open_aside<S>(sidebar: &S, session_id: &SessionId, pane_id: Option<PaneId>) -> bool
+where
+    S: SidebarRightOpener + ?Sized,
+{
+    if !should_open_aside(sidebar.mounted_session().as_ref()) {
+        return false;
+    }
+    let (address, destination) = sidebar_chat_open_request(session_id, pane_id);
+    sidebar.open_resource(address, destination);
+    true
 }
 
 /// The oracle registers `SUBAGENT_CHAT_ADDRESS + '**'`. This constant is
@@ -98,6 +118,69 @@ pub fn should_open_aside(mounted_session: Option<&SessionId>) -> bool {
 const _: () = {
     assert!(SUBAGENT_CHAT_PATTERN.len() == SUBAGENT_CHAT_ADDRESS.len() + 2);
 };
+
+/// One effect performed by `registerSidebarChat`, in oracle execution order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SidebarChatRegistrationEffect {
+    RegisterResourceProvider,
+    RegisterSidebarTabType,
+    RegisterSidebarTabBody,
+    RegisterSidebarConversation,
+    RegisterSessionDropTarget,
+}
+
+/// Static registration step metadata. The effect labels are the exact Cordis
+/// effect labels from the TypeScript oracle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SidebarChatRegistrationStep {
+    pub effect: SidebarChatRegistrationEffect,
+    pub label: &'static str,
+    pub slot: Option<&'static str>,
+}
+
+pub const RESOURCE_REGISTRATION_STEP: SidebarChatRegistrationStep = SidebarChatRegistrationStep {
+    effect: SidebarChatRegistrationEffect::RegisterResourceProvider,
+    label: "ui-subagent: Sidebar chat resources",
+    slot: None,
+};
+pub const TAB_TYPE_REGISTRATION_STEP: SidebarChatRegistrationStep = SidebarChatRegistrationStep {
+    effect: SidebarChatRegistrationEffect::RegisterSidebarTabType,
+    label: "ui-subagent: Sidebar chat type",
+    slot: None,
+};
+pub const TAB_BODY_REGISTRATION_STEP: SidebarChatRegistrationStep = SidebarChatRegistrationStep {
+    effect: SidebarChatRegistrationEffect::RegisterSidebarTabBody,
+    label: "ui-subagent: Sidebar chat body",
+    slot: Some(SIDEBAR_RIGHT_PANE_TAB_SLOT),
+};
+pub const CONVERSATION_REGISTRATION_STEP: SidebarChatRegistrationStep =
+    SidebarChatRegistrationStep {
+        effect: SidebarChatRegistrationEffect::RegisterSidebarConversation,
+        label: "ui-subagent: Sidebar Conversation",
+        slot: Some("sidebar.chat.conversation"),
+    };
+pub const DROP_TARGET_REGISTRATION_STEP: SidebarChatRegistrationStep =
+    SidebarChatRegistrationStep {
+        effect: SidebarChatRegistrationEffect::RegisterSessionDropTarget,
+        label: "ui-subagent: Session drop target",
+        slot: Some(SHELL_OVERLAY_SLOT),
+    };
+
+/// Registration effects in execution order. Headless profiles instantiate the
+/// client registrations without a document/native window and omit only the
+/// document-backed Session drop target effect.
+pub fn sidebar_chat_registration_steps(windowed: bool) -> Vec<SidebarChatRegistrationStep> {
+    let mut steps = vec![
+        RESOURCE_REGISTRATION_STEP,
+        TAB_TYPE_REGISTRATION_STEP,
+        TAB_BODY_REGISTRATION_STEP,
+        CONVERSATION_REGISTRATION_STEP,
+    ];
+    if windowed {
+        steps.push(DROP_TARGET_REGISTRATION_STEP);
+    }
+    steps
+}
 
 #[cfg(test)]
 mod tests {
@@ -141,6 +224,67 @@ mod tests {
         let none = |_: &str| None;
         assert_eq!(sidebar_chat_title(&address, none, "Chat"), "child");
         assert_eq!(sidebar_chat_title("bad", none, "Chat"), "Chat");
+    }
+
+    struct Opener {
+        mounted: Option<SessionId>,
+        opened: std::cell::RefCell<Vec<(String, SidebarOpenDestination)>>,
+    }
+
+    impl SidebarRightOpener for Opener {
+        fn mounted_session(&self) -> Option<SessionId> {
+            self.mounted.clone()
+        }
+
+        fn open_resource(&self, address: String, destination: SidebarOpenDestination) {
+            self.opened.borrow_mut().push((address, destination));
+        }
+    }
+
+    #[test]
+    fn open_aside_checks_mounted_session_and_uses_exact_destination() {
+        let mut opener = Opener {
+            mounted: Some("screen".into()),
+            opened: std::cell::RefCell::new(vec![]),
+        };
+        assert!(open_aside(&opener, &"child".into(), Some("pane-2".into())));
+        assert_eq!(
+            opener.opened.borrow().as_slice(),
+            [(
+                "dsh-resource://subagentchat/session/child".to_owned(),
+                SidebarOpenDestination::Pane("pane-2".into())
+            )]
+        );
+        opener.mounted = None;
+        assert!(!open_aside(&opener, &"child".into(), None));
+        assert_eq!(opener.opened.borrow().len(), 1);
+    }
+
+    #[test]
+    fn registration_steps_follow_oracle_order_and_headless_exception() {
+        let windowed = sidebar_chat_registration_steps(true);
+        assert_eq!(
+            windowed.iter().map(|step| step.label).collect::<Vec<_>>(),
+            [
+                "ui-subagent: Sidebar chat resources",
+                "ui-subagent: Sidebar chat type",
+                "ui-subagent: Sidebar chat body",
+                "ui-subagent: Sidebar Conversation",
+                "ui-subagent: Session drop target",
+            ]
+        );
+        assert_eq!(
+            windowed
+                .iter()
+                .filter_map(|step| step.slot)
+                .collect::<Vec<_>>(),
+            [
+                "sidebar.right.pane.tab",
+                "sidebar.chat.conversation",
+                "shell.overlay",
+            ]
+        );
+        assert_eq!(sidebar_chat_registration_steps(false).len(), 4);
     }
 
     #[test]
