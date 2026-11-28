@@ -81,7 +81,7 @@ impl JsonTreeLabels {
     }
 }
 
-use super::menu::MenuEntry;
+use super::menu::{Menu, MenuAlign, MenuEntry};
 
 /// Menu entries for primitive rows.
 pub fn value_copy_menu_items(labels: &JsonTreeLabels) -> Vec<MenuEntry> {
@@ -819,53 +819,39 @@ impl JsonTreeView {
             .w(px(geometry::COPY_SLOT_WIDTH))
             .h(px(geometry::COPY_SLOT_HEIGHT))
             .opacity(if visible || menu_open { 1.0 } else { 0.0 })
-            .group_hover(group, |slot| slot.opacity(1.0))
-            .child(button);
+            .group_hover(group, |slot| slot.opacity(1.0));
         if menu_open {
             let entries = if object {
                 object_copy_menu_items(&self.options.labels)
             } else {
                 value_copy_menu_items(&self.options.labels)
             };
-            let mut menu = div()
-                .absolute()
-                .top(px(geometry::COPY_SLOT_HEIGHT + 2.0))
-                .right_0()
-                .flex()
-                .flex_col()
-                .p(px(4.))
-                .rounded(px(6.))
-                .border(px(0.5))
-                .border_color(p.alias_border_l2)
-                .bg(p.alias_bg_layer_1)
-                .shadow(crate::units::u129a::styles::shadow_lv3());
-            for entry in entries {
-                if let MenuEntry::Item(item) = entry {
-                    let target_select = target.clone();
-                    let item_id = item.id.clone();
-                    menu = menu.child(
-                        div()
-                            .id(ElementId::Name(
-                                format!("json-copy-menu-{id}-{}", item.id).into(),
-                            ))
-                            .px(px(8.))
-                            .py(px(4.))
-                            .rounded(px(4.))
-                            .whitespace_nowrap()
-                            .cursor_pointer()
-                            .hover(move |style| style.bg(p.alias_interactive_bg_hover))
-                            .child(item.label)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                cx.stop_propagation();
-                                if let Some(mode) = CopyMode::parse(&item_id) {
-                                    this.copy_target(target_select.clone(), mode, cx);
-                                }
-                                cx.notify();
-                            })),
-                    );
+            let entity = cx.entity();
+            let close_entity = entity.clone();
+            let select_entity = entity.clone();
+            let target_select = target.clone();
+            let menu = Menu::new(true, button.into_any_element(), move |_, cx| {
+                let _ = close_entity.update(cx, |this, cx| {
+                    this.clear_copy_target();
+                    cx.notify();
+                });
+            })
+            .items(entries)
+            .compact(true)
+            .portal(true)
+            .align(MenuAlign::End)
+            .on_select(move |item_id, _, cx| {
+                if let Some(mode) = CopyMode::parse(item_id) {
+                    let target = target_select.clone();
+                    let _ = select_entity.update(cx, |this, cx| {
+                        this.copy_target(target, mode, cx);
+                        cx.notify();
+                    });
                 }
-            }
+            });
             slot = slot.child(menu);
+        } else {
+            slot = slot.child(button);
         }
         slot.into_any_element()
     }

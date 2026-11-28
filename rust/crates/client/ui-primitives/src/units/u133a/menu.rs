@@ -14,8 +14,8 @@ use std::{collections::HashSet, rc::Rc};
 use dsh_ui_prelude::{
     ActiveTheme, div,
     gpui::{
-        AnyElement, App, ClickEvent, ElementId, IntoElement, MouseButton, RenderOnce, Window,
-        prelude::*,
+        AnyElement, App, ClickEvent, Component, ElementId, IntoElement, MouseButton, RenderOnce,
+        Window, prelude::*,
     },
     metrics::radius,
     px,
@@ -579,6 +579,14 @@ impl RenderOnce for MenuItemButton {
     }
 }
 
+impl IntoElement for MenuItemButton {
+    type Element = Component<MenuItemButton>;
+
+    fn into_element(self) -> Self::Element {
+        Component::new(self)
+    }
+}
+
 type SelectCallback = Rc<dyn Fn(&str, &mut Window, &mut App) + 'static>;
 type CloseCallback = Rc<dyn Fn(&mut Window, &mut App) + 'static>;
 
@@ -873,6 +881,14 @@ impl RenderOnce for Menu {
             })
             .child(anchor)
             .child(popup)
+    }
+}
+
+impl IntoElement for Menu {
+    type Element = Component<Menu>;
+
+    fn into_element(self) -> Self::Element {
+        Component::new(self)
     }
 }
 
