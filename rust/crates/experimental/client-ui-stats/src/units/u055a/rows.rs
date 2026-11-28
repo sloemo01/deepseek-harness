@@ -615,9 +615,9 @@ pub fn image_prompt_pill(
         )
         .stop_propagation()
         .text(image_count_label(count, t));
-    let _ = turn;
-    let _ = IMAGE_PREVIEW_DELAY_MS;
     UiElement::new(UiTag::HoverCard)
+        .key(format!("image-hover:{turn}"))
+        .data("open-delay-ms", IMAGE_PREVIEW_DELAY_MS.to_string())
         .children([anchor.into(), preview.into()])
         .into()
 }

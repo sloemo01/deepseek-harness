@@ -7,8 +7,8 @@
 
 use super::interactions::{reduce_view_action, semantic_rows};
 use super::logic::{
-    COPY_FEEDBACK_MS, CopyStatus, LOAD_OLDER_THRESHOLD, StatsTranslate, default_turn_open,
-    is_time_running, tr, translate_params,
+    COPY_FEEDBACK_MS, CopyStatus, IMAGE_PREVIEW_DELAY_MS, LOAD_OLDER_THRESHOLD, StatsTranslate,
+    default_turn_open, is_time_running, tr, translate_params,
 };
 use super::model::{
     COLUMNS, ContextMode, ImageAttachmentRef, LightboxImage, LoadOlderResult, NumericColumn,
@@ -22,9 +22,9 @@ use dsh_ui_prelude::FluentBuilder;
 use dsh_ui_prelude::futures::StreamExt;
 use dsh_ui_prelude::futures::channel::mpsc;
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, ClipboardItem, Context, Div, InteractiveElement, IntoElement, KeyDownEvent,
-    MouseButton, ParentElement, Render, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, StyledImage, Task, Timer, Window, div, img, px, relative,
+    AnyElement, App, AppContext, ClipboardItem, Context, Div, InteractiveElement, IntoElement,
+    KeyDownEvent, MouseButton, ParentElement, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement, Styled, StyledImage, Task, Timer, Window, div, img, px, relative,
 };
 use dsh_ui_prelude::scroll::{ScrollFollow, ScrollPosition};
 use dsh_ui_prelude::theme::ActiveTheme;
@@ -45,13 +45,7 @@ pub type LoadImage = Arc<
 pub type LoadOlder = Arc<
     dyn Fn() -> Pin<Box<dyn Future<Output = Result<LoadOlderResult, ()>> + Send>> + Send + Sync,
 >;
-/// Snapshot source shape shared with the client store. It is declared here so
-/// the injected face has the exact subscribe/getSnapshot separation without a
-/// dependency on the still independently owned store migration unit.
-pub trait ObservableSnapshot<T>: Send + Sync {
-    fn get_snapshot(&self) -> T;
-    fn subscribe(&self, listener: Box<dyn Fn() + Send + Sync>) -> Box<dyn Fn() + Send + Sync>;
-}
+pub use dsh_client_store::units::u139b::ObservableSnapshot;
 
 /// Keeps one injected snapshot-store subscription alive for as long as the
 /// native entity exists.
@@ -113,6 +107,8 @@ pub struct StatsRowsView {
     stats_observation: Option<SnapshotObservation>,
     projection_observation: Option<SnapshotObservation>,
     visible_turns: BTreeSet<u64>,
+    open_hover_cards: BTreeSet<String>,
+    hover_generations: BTreeMap<String, u64>,
     pending_prepend: Option<PendingPrepend>,
     scroll: ScrollHandle,
     initialized_scroll: bool,
@@ -201,6 +197,8 @@ impl StatsRowsView {
             stats_observation: None,
             projection_observation: None,
             visible_turns: BTreeSet::new(),
+            open_hover_cards: BTreeSet::new(),
+            hover_generations: BTreeMap::new(),
             pending_prepend: None,
             scroll: ScrollHandle::new(),
             initialized_scroll: false,
@@ -329,6 +327,68 @@ impl StatsRowsView {
             .unwrap_or_else(|| default_turn_open(self.state.mode, turn, self.latest_turn()))
     }
 
+    /// Start or restart one preview-image load without opening the lightbox.
+    fn ensure_image_loaded(&mut self, attachment_id: &str, force: bool, cx: &mut Context<Self>) {
+        if !force
+            && matches!(
+                self.image_states.get(attachment_id),
+                Some(super::model::ImageLoad::Loading | super::model::ImageLoad::Ready { .. })
+            )
+        {
+            return;
+        }
+        let Some(attachment) = self.find_attachment(attachment_id) else {
+            return;
+        };
+        let Some(loader) = self.image_loader.clone() else {
+            self.image_states
+                .insert(attachment_id.to_owned(), super::model::ImageLoad::Failed);
+            cx.notify();
+            return;
+        };
+        self.image_states
+            .insert(attachment_id.to_owned(), super::model::ImageLoad::Loading);
+        let attachment_id = attachment_id.to_owned();
+        cx.spawn(async move |view, cx| {
+            let result = loader(attachment).await;
+            let _ = view.update(cx, |this, cx| {
+                this.image_states.insert(
+                    attachment_id.clone(),
+                    match result {
+                        Ok(src) => super::model::ImageLoad::Ready { src },
+                        Err(()) => super::model::ImageLoad::Failed,
+                    },
+                );
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn open_hover_card(&mut self, key: &str, delay_ms: u64, cx: &mut Context<Self>) {
+        let epoch = self.hover_generations.get(key).copied().unwrap_or(0) + 1;
+        self.hover_generations.insert(key.to_owned(), epoch);
+        let key = key.to_owned();
+        cx.spawn(async move |view, cx| {
+            Timer::after(Duration::from_millis(delay_ms)).await;
+            let _ = view.update(cx, |this, cx| {
+                if this.hover_generations.get(&key).copied() == Some(epoch) {
+                    this.open_hover_cards.insert(key.clone());
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn close_hover_card(&mut self, key: &str, cx: &mut Context<Self>) {
+        let epoch = self.hover_generations.get(key).copied().unwrap_or(0) + 1;
+        self.hover_generations.insert(key.to_owned(), epoch);
+        if self.open_hover_cards.remove(key) {
+            cx.notify();
+        }
+    }
+
     fn find_attachment(&self, attachment_id: &str) -> Option<ImageAttachmentRef> {
         self.turns
             .iter()
@@ -389,6 +449,18 @@ impl StatsRowsView {
                 let Some(attachment) = self.find_attachment(attachment_id) else {
                     return;
                 };
+                if let Some(super::model::ImageLoad::Ready { src }) =
+                    self.image_states.get(attachment_id)
+                {
+                    let alt =
+                        super::logic::image_name(&attachment, *index, *count, &self.translator);
+                    self.lightbox = Some(LightboxImage {
+                        src: src.clone(),
+                        alt,
+                    });
+                    cx.notify();
+                    return;
+                }
                 let Some(loader) = self.image_loader.clone() else {
                     self.image_states
                         .insert(attachment_id.clone(), super::model::ImageLoad::Failed);
@@ -421,8 +493,7 @@ impl StatsRowsView {
                 .detach();
             }
             UiAction::RetryImage { attachment_id } => {
-                self.image_states
-                    .insert(attachment_id.clone(), super::model::ImageLoad::Loading);
+                self.ensure_image_loaded(attachment_id, true, cx);
             }
             UiAction::CloseLightbox => self.lightbox = None,
             UiAction::LoadOlder => self.request_older(cx),
@@ -447,6 +518,30 @@ impl Drop for StatsRowsView {
             cancel();
         }
     }
+}
+
+struct StatsTooltip(SharedString);
+
+impl Render for StatsTooltip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let palette = cx.theme().palette;
+        div()
+            .rounded(px(8.0))
+            .max_w(px(360.0))
+            .px(px(8.0))
+            .py(px(4.0))
+            .text_size(px(12.0))
+            .bg(palette.alias_tooltip_bg)
+            .text_color(palette.alias_tooltip_label)
+            .child(self.0.clone())
+    }
+}
+
+fn stats_tooltip(
+    text: &str,
+) -> impl Fn(&mut Window, &mut App) -> dsh_ui_prelude::gpui::AnyView + use<> {
+    let text = SharedString::from(text.to_owned());
+    move |_, cx| cx.new(|_| StatsTooltip(text.clone())).into()
 }
 
 fn column_key(column: NumericColumn) -> &'static str {
@@ -585,7 +680,7 @@ fn segmented_button(
     action_control(body, id.to_owned(), action, cx)
 }
 
-fn header_cell(caption: String, column: usize, left: bool, cx: &App) -> AnyElement {
+fn header_cell(caption: String, title: String, column: usize, left: bool, cx: &App) -> AnyElement {
     let palette = cx.theme().palette;
     let mut cell = div()
         .flex_none()
@@ -601,7 +696,9 @@ fn header_cell(caption: String, column: usize, left: bool, cx: &App) -> AnyEleme
     if !left {
         cell = cell.text_right();
     }
-    cell.into_any_element()
+    cell.id(SharedString::from(format!("stats-header-{column}")))
+        .tooltip(stats_tooltip(&title))
+        .into_any_element()
 }
 
 fn system_time_ms() -> f64 {
@@ -630,6 +727,111 @@ fn flattened(children: &[UiNode]) -> Vec<&UiNode> {
 
 fn node_text(node: &UiNode) -> String {
     node.plain_text()
+}
+
+fn image_attachment_id(element: &UiElement) -> Option<String> {
+    if element.tag == UiTag::Img
+        && let Some((_, id)) = element
+            .data
+            .iter()
+            .find(|(name, _)| name == "attachment-id")
+    {
+        return Some(id.clone());
+    }
+    element.children.iter().find_map(|child| match child {
+        UiNode::Element(child) => image_attachment_id(child),
+        UiNode::Fragment(children) => children.iter().find_map(|child| match child {
+            UiNode::Element(child) => image_attachment_id(child),
+            _ => None,
+        }),
+        UiNode::Text(_) => None,
+    })
+}
+
+fn collect_image_ids(node: &UiNode, out: &mut Vec<String>) {
+    match node {
+        UiNode::Text(_) => {}
+        UiNode::Element(element) => {
+            if element.tag == UiTag::Img
+                && let Some((_, id)) = element
+                    .data
+                    .iter()
+                    .find(|(name, _)| name == "attachment-id")
+            {
+                out.push(id.clone());
+            }
+            for child in &element.children {
+                collect_image_ids(child, out);
+            }
+        }
+        UiNode::Fragment(children) => {
+            for child in children {
+                collect_image_ids(child, out);
+            }
+        }
+    }
+}
+
+fn image_thumb_status(
+    attachment_id: &str,
+    failed: bool,
+    translator: &StatsTranslate,
+    cx: &mut Context<StatsRowsView>,
+) -> AnyElement {
+    let palette = cx.theme().palette;
+    let no_params = BTreeMap::new();
+    let mut status = div()
+        .flex()
+        .flex_none()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap(px(4.0))
+        .w(px(76.0))
+        .min_h(px(76.0))
+        .p(px(4.0))
+        .border(px(0.5))
+        .border_color(palette.alias_border_l2)
+        .rounded(px(4.0))
+        .text_size(px(11.0))
+        .text_align(dsh_ui_prelude::gpui::TextAlign::Center)
+        .text_color(if failed {
+            palette.alias_state_error_primary
+        } else {
+            palette.alias_label_secondary
+        })
+        .child(SharedString::from(tr(
+            translator,
+            if failed {
+                "imagePreview.failed"
+            } else {
+                "imagePreview.loading"
+            },
+            &no_params,
+        )));
+    if failed {
+        let retry = div()
+            .flex_none()
+            .px(px(6.0))
+            .py(px(2.0))
+            .border(px(0.5))
+            .border_color(palette.alias_border_l1)
+            .rounded(px(4.0))
+            .child(SharedString::from(tr(
+                translator,
+                "imagePreview.retry",
+                &no_params,
+            )));
+        status = status.child(action_control(
+            retry,
+            format!("stats-image-retry-{attachment_id}"),
+            UiAction::RetryImage {
+                attachment_id: attachment_id.to_owned(),
+            },
+            cx,
+        ));
+    }
+    status.into_any_element()
 }
 
 fn tone_color(element: &UiElement, cx: &App) -> Option<dsh_ui_prelude::gpui::Rgba> {
@@ -980,6 +1182,70 @@ fn apply_class_style(
 }
 
 impl StatsRowsView {
+    fn render_hover_card(
+        &mut self,
+        element: &UiElement,
+        cx: &mut Context<Self>,
+        counter: &mut usize,
+    ) -> AnyElement {
+        let key = element
+            .key
+            .clone()
+            .unwrap_or_else(|| format!("image-hover-{}", *counter));
+        let delay = element
+            .data
+            .iter()
+            .find(|(name, _)| name == "open-delay-ms")
+            .and_then(|(_, value)| value.parse::<u64>().ok())
+            .unwrap_or(IMAGE_PREVIEW_DELAY_MS);
+        let open = self.open_hover_cards.contains(&key);
+        let anchor_node = element.children.first();
+        let preview_node = element.children.get(1);
+        if open && let Some(preview_node) = preview_node {
+            let mut ids = Vec::new();
+            collect_image_ids(preview_node, &mut ids);
+            for id in ids {
+                self.ensure_image_loaded(&id, false, cx);
+            }
+        }
+        let anchor = anchor_node
+            .map(|node| self.render_node(node, cx, counter, None, None))
+            .unwrap_or_else(|| div().into_any_element());
+        let mut root = div()
+            .id(SharedString::from(format!("{}:host", key)))
+            .relative()
+            .flex_none()
+            .child(anchor);
+        if open && let Some(preview_node) = preview_node {
+            let preview = self.render_node(preview_node, cx, counter, None, None);
+            let palette = cx.theme().palette;
+            root = root.child(
+                div()
+                    .absolute()
+                    .left(px(0.0))
+                    .top(px(28.0))
+                    .occlude()
+                    .rounded(px(6.0))
+                    .border(px(0.5))
+                    .border_color(palette.alias_border_l1)
+                    .bg(palette.alias_bg_layer_1)
+                    .p(px(6.0))
+                    .shadow(cx.theme().elevation_panel(palette.alias_border_l1))
+                    .child(preview),
+            );
+        }
+        let enter_key = key.clone();
+        let leave_key = key;
+        root.on_hover(cx.listener(move |view, hovered, _window, cx| {
+            if *hovered {
+                view.open_hover_card(&enter_key, delay, cx);
+            } else {
+                view.close_hover_card(&leave_key, cx);
+            }
+        }))
+        .into_any_element()
+    }
+
     fn render_node(
         &mut self,
         node: &UiNode,
@@ -1018,6 +1284,25 @@ impl StatsRowsView {
         column: Option<usize>,
         grow_share: Option<f32>,
     ) -> AnyElement {
+        if element.tag == UiTag::HoverCard {
+            return self.render_hover_card(element, cx, counter);
+        }
+        if element.tag == UiTag::Button
+            && element.classes.iter().any(|class| class == "imageThumb")
+            && let Some(attachment_id) = image_attachment_id(element)
+        {
+            let ready = matches!(
+                self.image_states.get(&attachment_id),
+                Some(super::model::ImageLoad::Ready { .. })
+            );
+            if !ready {
+                let failed = matches!(
+                    self.image_states.get(&attachment_id),
+                    Some(super::model::ImageLoad::Failed)
+                );
+                return image_thumb_status(&attachment_id, failed, &self.translator, cx);
+            }
+        }
         if element.tag == UiTag::Img {
             let loaded_src = element
                 .data
@@ -1085,6 +1370,20 @@ impl StatsRowsView {
                     .map_or(CopyStatus::Idle, |(status, _)| *status)
                     .label(&self.translator),
             ),
+            UiAction::OpenImage { attachment_id, .. }
+                if element.classes.iter().any(|class| class == "imagePill") =>
+            {
+                let no_params = BTreeMap::new();
+                match self.image_states.get(attachment_id) {
+                    Some(super::model::ImageLoad::Loading) => {
+                        Some(tr(&self.translator, "imagePreview.loading", &no_params))
+                    }
+                    Some(super::model::ImageLoad::Failed) => {
+                        Some(tr(&self.translator, "imagePreview.failed", &no_params))
+                    }
+                    _ => None,
+                }
+            }
             _ => None,
         });
         if element.tag == UiTag::Markdown {
@@ -1129,6 +1428,9 @@ impl StatsRowsView {
                         }
                     }));
             }
+        }
+        if let Some(title) = element.title.as_ref().filter(|title| !title.is_empty()) {
+            interactive = interactive.tooltip(stats_tooltip(title));
         }
         interactive.into_any_element()
     }
@@ -1228,22 +1530,31 @@ impl Render for StatsRowsView {
         let mut header_cells = vec![
             header_cell(
                 tr(&self.translator, "column.scope", &no_params),
+                tr(&self.translator, "column.scope.title", &no_params),
                 1,
                 true,
                 cx,
             ),
             header_cell(
                 tr(&self.translator, "column.prompt", &no_params),
+                tr(&self.translator, "column.prompt.title", &no_params),
                 2,
                 true,
                 cx,
             ),
-            header_cell(tr(&self.translator, "column.did", &no_params), 3, true, cx),
+            header_cell(
+                tr(&self.translator, "column.did", &no_params),
+                tr(&self.translator, "column.did.title", &no_params),
+                3,
+                true,
+                cx,
+            ),
         ];
         for (offset, column) in COLUMNS.iter().enumerate() {
             let key = column_key(*column);
             header_cells.push(header_cell(
                 tr(&self.translator, &format!("column.{key}"), &no_params),
+                tr(&self.translator, &format!("column.{key}.title"), &no_params),
                 offset + 4,
                 false,
                 cx,
@@ -1251,6 +1562,7 @@ impl Render for StatsRowsView {
         }
         header_cells.push(header_cell(
             tr(&self.translator, "column.time", &no_params),
+            tr(&self.translator, "column.time.title", &no_params),
             11,
             false,
             cx,
