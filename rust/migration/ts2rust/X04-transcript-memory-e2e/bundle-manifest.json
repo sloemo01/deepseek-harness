@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "X04-transcript-memory-e2e",
+  "file_count": 6,
+  "files": [
+    "packages/client/ui-chat/src/client/apply.ts",
+    "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+    "packages/client/ui-chat/src/client/chat/stat-dialog.ts",
+    "packages/client/ui-conversation/src/client/context-occupancy.ts",
+    "packages/client/ui-conversation/src/client/skeleton/ContextMeter.tsx",
+    "packages/client/ui-conversation/src/client/skeleton/InputBar.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

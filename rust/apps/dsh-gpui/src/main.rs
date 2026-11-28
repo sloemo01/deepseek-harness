@@ -41,11 +41,25 @@ use dsh_client_ui_agent_preset::units::u154b::{
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
+use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
+use dsh_client_ui_chat::units::u115a::stats_pills::{
+    ComposerStatsOpen, SESSION_STATS_KEY, SessionStatsWireProjection, StatsPillDispatch,
+    TOKEN_USAGE_KEY, TokenUsageWireProjection, WindowStats, activity_pill_model,
+    apply_stats_pill_gesture, decode_session_stats, decode_token_usage,
+    derive_stats_from_browser_rows, render_stats_pills, usage_pill_model,
+};
 use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_within, render_row};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
+use dsh_client_ui_conversation::units::u117c::{
+    ContextBreakdown, ContextMeterDispatch, ContextMeterGesture, ContextMeterState,
+    ContextPressureProjection, render_context_meter,
+};
+use dsh_client_ui_conversation::units::u121c::{
+    CONTEXT_BREAKDOWN_KEY, CONTEXT_PRESSURE_KEY, decode_context_breakdown, decode_context_pressure,
+};
 use dsh_client_ui_directory_picker_native::units::u134c::LocalDirectoryPicker;
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
@@ -165,10 +179,40 @@ actions!(
     ]
 );
 
+/// Composer projections retained in typed scalar form. Copying only these
+/// fixed-size wire views keeps projection residency independent of the rest of
+/// the Session projection store (inbox, catalogs, and other variable-size keys).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct ComposerProjectionValues {
+    session_stats: Option<SessionStatsWireProjection>,
+    token_usage: Option<TokenUsageWireProjection>,
+    context_pressure: Option<ContextPressureProjection>,
+    context_breakdown: Option<ContextBreakdown>,
+}
+
+fn composer_projection_values(session: &api::Session) -> ComposerProjectionValues {
+    let projections = &session.projections;
+    ComposerProjectionValues {
+        session_stats: projections
+            .get(SESSION_STATS_KEY)
+            .and_then(|value| decode_session_stats(&value)),
+        token_usage: projections
+            .get(TOKEN_USAGE_KEY)
+            .and_then(|value| decode_token_usage(&value)),
+        context_pressure: projections
+            .get(CONTEXT_PRESSURE_KEY)
+            .and_then(|value| decode_context_pressure(&value)),
+        context_breakdown: projections
+            .get(CONTEXT_BREAKDOWN_KEY)
+            .and_then(|value| decode_context_breakdown(&value)),
+    }
+}
+
 #[derive(Default)]
 struct ChatRuntime {
     assembler: BrowserTranscriptAssembler,
-    entries: Vec<api::SessionEventLikeEntry>,
+    pending_central_events: Option<Vec<CentralEvent>>,
+    composer_projections: ComposerProjectionValues,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
     workspaces: Option<Arc<ClientWorkspaceModel>>,
@@ -177,7 +221,6 @@ struct ChatRuntime {
     reference: Option<SessionReference>,
     terminals: Option<Arc<ClientTerminals>>,
     error: Option<String>,
-    revision: u64,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
@@ -230,19 +273,22 @@ impl ChatRuntime {
         self.assembler.snapshot()
     }
 
-    fn rebuild(&mut self) {
-        self.assembler
-            .replace(self.entries.iter().map(runtime_event));
+    /// Replace the contiguous window while retaining no duplicate raw event
+    /// vector. Browser rows own transcript state; central workflow events are
+    /// held only until the shell consumes them once.
+    fn replace_window(
+        &mut self,
+        entries: Vec<api::SessionEventLikeEntry>,
+        composer_projections: ComposerProjectionValues,
+    ) {
+        let central_events = entries.iter().map(runtime_central_event).collect();
+        self.assembler.replace(entries.iter().map(runtime_event));
+        self.pending_central_events = Some(central_events);
+        self.composer_projections = composer_projections;
     }
 
-    fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
-        self.entries = entries;
-        self.rebuild();
-        self.revision = self.revision.saturating_add(1);
-    }
-
-    fn central_events(&self) -> Vec<CentralEvent> {
-        self.entries.iter().map(runtime_central_event).collect()
+    fn take_central_events(&mut self) -> Option<Vec<CentralEvent>> {
+        self.pending_central_events.take()
     }
 
     fn send_text(&mut self, text: String) {
@@ -289,32 +335,44 @@ fn install_session_runtime(
         Ok(binding) => {
             let source = binding.event_source.clone();
             let initial = source.snapshot().entries.clone();
+            let initial_projections = composer_projection_values(&binding.session);
             let _ = entity.update(cx, |runtime, cx| {
                 runtime.reference = Some(reference);
                 runtime.session = Some(binding.session.clone());
                 runtime.sessions = Some(sessions.clone());
                 runtime.terminals = Some(terminals.clone());
-                runtime.replace_entries(initial);
+                runtime.replace_window(initial, initial_projections);
                 cx.notify();
             });
             let source = binding.event_source.clone();
+            let session = binding.session.clone();
+            let watched_session_id = session_id.clone();
             cx.spawn(async move |cx| {
                 let mut revision = 0;
+                let mut last_projections = None;
                 loop {
                     gpui::Timer::after(std::time::Duration::from_millis(100)).await;
                     let window = source.snapshot();
-                    if window.revision == revision {
+                    let projections = composer_projection_values(&session);
+                    let events_changed = window.revision != revision;
+                    let projections_changed = last_projections != Some(projections);
+                    if !events_changed && !projections_changed {
                         continue;
                     }
                     revision = window.revision;
+                    last_projections = Some(projections);
                     let entries = window.entries.clone();
-                    if entity
+                    let keep_watching = entity
                         .update(cx, |runtime, cx| {
-                            runtime.replace_entries(entries);
+                            if runtime.active_session_id.as_ref() != Some(&watched_session_id) {
+                                return false;
+                            }
+                            runtime.replace_window(entries, projections);
                             cx.notify();
+                            true
                         })
-                        .is_err()
-                    {
+                        .unwrap_or(false);
+                    if !keep_watching {
                         break;
                     }
                 }
@@ -841,6 +899,10 @@ struct HarnessShell {
     sidebar_width: f32,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
+    composer_stats_open: ComposerStatsOpen,
+    composer_stats_dispatch: StatsPillDispatch,
+    context_meter: ContextMeterState,
+    context_meter_dispatch: ContextMeterDispatch,
     workspace_browser: Entity<WorkspaceBrowser>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: WorkspaceBrowserSnapshot,
@@ -867,7 +929,6 @@ struct HarnessShell {
     terminal_scroll: ScrollHandle,
     terminal_pump_started: bool,
     runtime: Entity<ChatRuntime>,
-    runtime_revision: u64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
     sidebar_scroll: ScrollHandle,
@@ -950,7 +1011,19 @@ impl HarnessShell {
         let mut right_controller = SidebarRightController::new("local-session");
         right_controller.hide();
         let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
-        let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
+        let runtime_subscription = cx.observe(&runtime, |this, runtime, cx| {
+            let (projections, central_events) = runtime.update(cx, |runtime, _| {
+                (runtime.composer_projections, runtime.take_central_events())
+            });
+            if let Some(events) = central_events
+                && let Err(error) = this.central_engine.replace_window(events)
+            {
+                eprintln!("dsh-gpui: conversation engine rejected window: {error}");
+            }
+            this.context_meter
+                .update(projections.context_pressure, projections.context_breakdown);
+            cx.notify();
+        });
         let terminal_shutdown = cx.on_app_quit(|this, _| {
             for presentation in this.terminal_presentations.values_mut() {
                 presentation.unmount();
@@ -984,6 +1057,23 @@ impl HarnessShell {
         let sidebar_entity = entity.clone();
         let sidebar_dispatch: sidebar_shell::Dispatch = Rc::new(move |action, _window, cx| {
             let _ = sidebar_entity.update(cx, |this, cx| this.handle_sidebar_action(action, cx));
+        });
+        let stats_entity = entity.clone();
+        let composer_stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = stats_entity.update(cx, |this, cx| {
+                apply_stats_pill_gesture(&mut this.composer_stats_open, gesture);
+                cx.notify();
+            });
+        });
+        let meter_entity = entity.clone();
+        let context_meter_dispatch: ContextMeterDispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = meter_entity.update(cx, |this, cx| {
+                match gesture {
+                    ContextMeterGesture::Toggle => this.context_meter.toggle(),
+                    ContextMeterGesture::Close => this.context_meter.close(),
+                }
+                cx.notify();
+            });
         });
         let settings_entity = entity;
         let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, window, cx| {
@@ -1201,6 +1291,10 @@ impl HarnessShell {
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
+            composer_stats_open: ComposerStatsOpen::default(),
+            composer_stats_dispatch,
+            context_meter: ContextMeterState::default(),
+            context_meter_dispatch,
             workspace_browser,
             right_sidebar,
             workspace_snapshot,
@@ -1227,7 +1321,6 @@ impl HarnessShell {
             terminal_scroll: ScrollHandle::new(),
             terminal_pump_started: false,
             runtime,
-            runtime_revision: 0,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
             sidebar_scroll: ScrollHandle::new(),
@@ -1369,12 +1462,19 @@ impl HarnessShell {
             "settings/mutate" => match event.result {
                 Ok(value) => {
                     self.settings_error = None;
+                    let previous_performance_mode = self.performance_usage_mode();
                     if let Some(ns) = value.get("ns").and_then(Value::as_str)
                         && Self::wire_json_allowed(&value)
                         && (self.settings_values.contains_key(ns)
                             || self.settings_values.len() < 128)
                     {
                         self.settings_values.insert(ns.to_owned(), value);
+                    }
+                    if previous_performance_mode != self.performance_usage_mode() {
+                        apply_stats_pill_gesture(
+                            &mut self.composer_stats_open,
+                            dsh_client_ui_chat::units::u115a::stats_pills::StatsPillGesture::CloseAll,
+                        );
                     }
                 }
                 Err(error) => {
@@ -1443,6 +1543,7 @@ impl HarnessShell {
     }
 
     fn apply_settings_describe(&mut self, value: &Value, cx: &mut Context<Self>) {
+        let previous_performance_mode = self.performance_usage_mode();
         self.settings_error = None;
         self.settings_writable = value
             .get("writable")
@@ -1503,10 +1604,26 @@ impl HarnessShell {
             writable: self.settings_writable,
             revision,
         });
+        if previous_performance_mode != self.performance_usage_mode() {
+            apply_stats_pill_gesture(
+                &mut self.composer_stats_open,
+                dsh_client_ui_chat::units::u115a::stats_pills::StatsPillGesture::CloseAll,
+            );
+        }
     }
 
     fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
         self.settings_values.get(ns)?.get("value")?.get(key)
+    }
+
+    fn performance_usage_mode(&self) -> PerformanceUsageMode {
+        match self
+            .setting("ui-chat", "performanceUsage")
+            .and_then(Value::as_str)
+        {
+            Some("compact") => PerformanceUsageMode::Compact,
+            _ => PerformanceUsageMode::Detailed,
+        }
     }
 
     fn persist_setting(&mut self, ns: &'static str, key: &'static str, value: Value) {
@@ -5379,6 +5496,7 @@ impl HarnessShell {
         &self,
         hero: bool,
         column: f32,
+        transcript: &BrowserTranscriptSnapshot,
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
@@ -5463,7 +5581,64 @@ impl HarnessShell {
                     ))
                     .child(send),
             );
-        div().flex().justify_center().w_full().child(card)
+
+        let (projections, session_connected) = {
+            let runtime = self.runtime.read(cx);
+            (runtime.composer_projections, runtime.session.is_some())
+        };
+        let locale = cx.global::<Catalog>().locale();
+        let stats: WindowStats = projections
+            .session_stats
+            .map(Into::into)
+            .unwrap_or_else(|| derive_stats_from_browser_rows(&transcript.rows));
+        let mode = self.performance_usage_mode();
+        let activity = activity_pill_model(stats, mode, locale);
+        let usage = usage_pill_model(projections.token_usage.as_ref(), mode, locale);
+        let stat_entries = if !hero && session_connected {
+            render_stats_pills(
+                activity.as_ref(),
+                usage.as_ref(),
+                self.composer_stats_open,
+                &self.composer_stats_dispatch,
+                cx,
+            )
+        } else {
+            Vec::new()
+        };
+        let meter = render_context_meter(
+            &self.context_meter,
+            locale.code(),
+            &self.context_meter_dispatch,
+            cx,
+        );
+        let mut dock = div()
+            .id("composer-dock")
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(12.0))
+            .max_w_full()
+            .pt(px(4.0));
+        if !hero {
+            dock = dock.min_h(px(22.0));
+        }
+        for entry in stat_entries {
+            dock = dock.child(entry);
+        }
+        if let Some(meter) = meter {
+            dock = dock.child(meter);
+        }
+        let mut root = div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .w_full()
+            .child(div().flex().justify_center().w_full().child(card))
+            .child(dock);
+        if !hero {
+            root = root.pb(px(4.0));
+        }
+        root
     }
 
     fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -5625,7 +5800,7 @@ impl HarnessShell {
                                         ),
                                 ),
                         )
-                        .child(self.composer(true, column, window, cx)),
+                        .child(self.composer(true, column, &snapshot, window, cx)),
                 )
                 .into_any_element()
         } else {
@@ -5709,7 +5884,7 @@ impl HarnessShell {
                     div()
                         .px(px(cm::SIDE_CLEARANCE))
                         .pb(px(cm::DOCK_BOTTOM))
-                        .child(self.composer(false, column, window, cx)),
+                        .child(self.composer(false, column, &snapshot, window, cx)),
                 )
                 .into_any_element()
         };
@@ -5735,16 +5910,12 @@ impl Render for HarnessShell {
                 browser.replace_snapshot(snapshot, window, cx);
             });
         }
-        let (runtime_revision, central_events, remote_session_id) = {
+        let remote_session_id = {
             let runtime = self.runtime.read(cx);
-            (
-                runtime.revision,
-                runtime.central_events(),
-                runtime
-                    .reference
-                    .as_ref()
-                    .map(|reference| reference.session_id().clone()),
-            )
+            runtime
+                .reference
+                .as_ref()
+                .map(|reference| reference.session_id().clone())
         };
         if let Some(session_id) = remote_session_id {
             if self.session_id.0 != session_id.as_str() {
@@ -5762,12 +5933,6 @@ impl Render for HarnessShell {
         let _ = self.ensure_terminal_service(cx);
         self.ensure_terminal_watch();
         self.sync_workspace_sessions(cx);
-        if runtime_revision != self.runtime_revision {
-            if let Err(error) = self.central_engine.replace_window(central_events) {
-                eprintln!("dsh-gpui: conversation engine rejected window: {error}");
-            }
-            self.runtime_revision = runtime_revision;
-        }
         self.sync_workflow_panels(window, cx);
         self.start_terminal_pump(cx);
         let viewport = f32::from(window.viewport_size().width);
