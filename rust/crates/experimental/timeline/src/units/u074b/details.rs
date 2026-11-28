@@ -2,8 +2,11 @@
 
 use std::rc::Rc;
 
-use dsh_ui_prelude::gpui::{self, AnyElement, App, Window, div, px};
-use dsh_ui_prelude::{ActiveTheme, InteractiveElement, IntoElement, ParentElement, Styled, icon};
+use dsh_ui_prelude::gpui::{self, AnyElement, App, ElementId, Window, div, px};
+use dsh_ui_prelude::{
+    ActiveTheme, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement,
+    Styled, icon,
+};
 
 use super::detail_header::{DetailBackAction, render_detail_header};
 use super::locales::TimelineCopy;
@@ -134,6 +137,7 @@ pub fn render_task_details(
         .flex_col()
         .flex_1()
         .min_h_0()
+        .id(ElementId::Name("timeline-detail-scroll".into()))
         .overflow_y_scroll()
         .pb(px(12.0))
         .child(

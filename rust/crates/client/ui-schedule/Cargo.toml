@@ -6,6 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-util-text-search = { path = "../../util/text-search" }
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 jiff = { version = "1", features = ["tzdb-bundle-always"] }

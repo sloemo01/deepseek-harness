@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use dsh_ui_prelude::gpui::{self, AnyElement, App, Window, div, px};
+use dsh_ui_prelude::gpui::{self, AnyElement, App, ElementId, Window, div, px};
 use dsh_ui_prelude::{
     ActiveTheme, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
 };
@@ -144,6 +144,7 @@ pub fn render_report_details(
         .flex_col()
         .flex_1()
         .min_h_0()
+        .id(ElementId::Name("report-detail-scroll".into()))
         .overflow_y_scroll()
         .pb(px(12.0))
         .child(div().text_color(p.alias_label_secondary).child(format!(

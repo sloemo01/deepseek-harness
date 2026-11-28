@@ -1799,17 +1799,30 @@ name = "dsh-app-desktop"
 version = "0.0.0"
 dependencies = [
  "base64 0.22.1",
+ "dsh-account-deepseek-account",
+ "dsh-api-gateway",
  "dsh-host",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-atomic-write",
+ "dsh-util-file-drag",
+ "futures",
  "hex",
+ "image",
  "libc",
+ "md5",
  "rand 0.8.8",
  "regex",
+ "resvg",
+ "rustix 1.1.6",
  "semver",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "sysinfo",
+ "tiny-skia",
+ "tokio",
+ "tokio-util",
  "url",
  "usvg",
 ]
@@ -2280,6 +2293,9 @@ name = "dsh-client-ui-conversation"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-attachment-attachment",
+ "dsh-client-store",
+ "dsh-client-ui-primitives",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -2476,8 +2492,10 @@ dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
  "dsh-util-code-language",
+ "katex-native",
  "percent-encoding",
  "pulldown-cmark",
+ "serde_json",
  "url",
 ]
 
@@ -2505,6 +2523,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-text-search",
  "icu_calendar",
  "icu_datetime",
  "icu_locale_core",
@@ -3525,6 +3544,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "url",
 ]
 
 [[package]]
@@ -3673,6 +3693,7 @@ name = "dsh-experimental-timeline"
 version = "0.0.0"
 dependencies = [
  "chrono",
+ "dsh-client-store",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -4384,6 +4405,7 @@ dependencies = [
  "async-trait",
  "dsh-attachment-attachment",
  "dsh-prelude",
+ "dsh-vendor-schemastery",
  "eventsource-stream",
  "futures",
  "httpdate",
@@ -7706,6 +7728,31 @@ dependencies = [
  "zerotrie",
  "zerovec",
 ]
+
+[[package]]
+name = "icu_time"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17d45ee651f21433b1c6352311f2ad9b5253c26be0e25d9a0869cb8247b8cfde"
+dependencies = [
+ "calendrical_calculations",
+ "displaydoc",
+ "icu_calendar",
+ "icu_locale_core",
+ "icu_provider",
+ "icu_time_data",
+ "ixdtf",
+ "serde",
+ "writeable",
+ "zerotrie",
+ "zerovec",
+]
+
+[[package]]
+name = "icu_time_data"
+version = "2.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6d7d711f44237fa9300406ab6e521148594056862343370b5df265a0d15c088"
 
 [[package]]
 name = "ident_case"
