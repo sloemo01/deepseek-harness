@@ -3670,7 +3670,15 @@ dependencies = [
 name = "dsh-interaction-permission-presets"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
  "dsh-prelude",
+ "dsh-typert-protocol",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
