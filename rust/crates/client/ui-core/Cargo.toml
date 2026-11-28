@@ -1,0 +1,9 @@
+[package]
+name = "dsh-client-ui-core"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+pulldown-cmark = { workspace = true }
