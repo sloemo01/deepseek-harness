@@ -173,6 +173,34 @@ pub fn rerun_of(displayed: &ChangeRequestSnapshot, surface_offers: bool) -> bool
         && surface_offers
 }
 
+/// One action at a time per control: it stays disabled until the previous
+/// action settles, as `useBusy` enforces.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Busy {
+    busy: bool,
+}
+
+impl Busy {
+    pub fn new() -> Self {
+        Self { busy: false }
+    }
+
+    /// Whether an action runs.
+    pub fn is_busy(self) -> bool {
+        self.busy
+    }
+
+    /// Begin an action; the control disables until `settle`.
+    pub fn begin(&mut self) {
+        self.busy = true;
+    }
+
+    /// Settle the running action, whatever its outcome.
+    pub fn settle(&mut self) {
+        self.busy = false;
+    }
+}
+
 /// The state of a complete-checks read that has not finished.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CheckRead {

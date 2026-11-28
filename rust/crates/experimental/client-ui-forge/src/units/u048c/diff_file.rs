@@ -318,6 +318,124 @@ pub fn line_in_any_hunk(file: &ForgeDiffFile, side: DiffSide, line: u32) -> bool
     })
 }
 
+/// Which pointer the drag that chooses a review range began on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dragging {
+    /// A gutter drag on a line number.
+    Gutter,
+    /// A drag that began on a row's hover plus, which opens the editor on release.
+    Add,
+    /// A native text-range drag inside the code.
+    Text,
+}
+
+/// The line-selection machine of a file's rows, exactly the `choose` /
+/// `extendAdd` / `compose` logic of `Lines`: a range across hunks or outside
+/// them is refused and keeps the previous selection.
+#[derive(Clone, Debug, Default)]
+pub struct LineSelection {
+    /// The chosen range, if any.
+    pub selection: Option<CommentRange>,
+    /// Where the current drag began.
+    pub origin: Option<(DiffSide, u32)>,
+    /// Which drag runs.
+    pub dragging: Option<Dragging>,
+}
+
+impl LineSelection {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Choose a range. Returns whether the range was accepted; a range across
+    /// hunks or outside them keeps the previous selection.
+    pub fn choose(
+        &mut self,
+        file: &ForgeDiffFile,
+        side: DiffSide,
+        line: u32,
+        extend: bool,
+    ) -> bool {
+        let from = if extend && self.origin.is_some_and(|(s, _)| s == side) {
+            self.origin.map(|(_, line)| line).unwrap_or(line)
+        } else {
+            line
+        };
+        let Some(comment) =
+            crate::units::u048a::review::select_review_lines(file, side, from, line)
+        else {
+            return false;
+        };
+        if !extend || self.origin.is_none_or(|(s, _)| s != side) {
+            self.origin = Some((side, line));
+        }
+        self.selection = Some(CommentRange {
+            side: comment.side,
+            start_line: comment.start_line,
+            end_line: comment.end_line,
+        });
+        true
+    }
+
+    /// A drag that began on a hover plus extends through every row with a line
+    /// on its starting side, wherever the pointer crosses that row.
+    pub fn extend_add(
+        &mut self,
+        file: &ForgeDiffFile,
+        buttons: u8,
+        old: Option<u32>,
+        next: Option<u32>,
+    ) -> bool {
+        let Some((side, _)) = self.origin else {
+            return false;
+        };
+        if self.dragging != Some(Dragging::Add) || buttons != 1 {
+            return false;
+        }
+        let line = if side == DiffSide::L { old } else { next };
+        match line {
+            Some(line) => self.choose(file, side, line, true),
+            None => false,
+        }
+    }
+
+    /// Whether a line of one side is inside the chosen range.
+    pub fn selected(&self, side: DiffSide, line: Option<u32>) -> bool {
+        match (line, &self.selection) {
+            (Some(line), Some(selection)) => covers(selection, side, line),
+            _ => false,
+        }
+    }
+
+    /// The end-of-selection plus the hover affordance opens: the selection
+    /// whose comment ends on this side's line.
+    pub fn plus_at(&self, selecting: bool, side: DiffSide, line: u32) -> bool {
+        !selecting
+            && self
+                .selection
+                .as_ref()
+                .is_some_and(|selection| selection.side == side && selection.end_line == line)
+    }
+
+    /// Clear the selection for the next range, as composing a comment does.
+    pub fn compose(&mut self) {
+        self.selection = None;
+        self.origin = None;
+    }
+
+    /// Finish a drag on release or cancel; an `add` release returns the range
+    /// the editor opens for.
+    pub fn finish(&mut self, pointer_up: bool) -> Option<CommentRange> {
+        let release = if self.dragging == Some(Dragging::Add) && pointer_up {
+            self.selection
+        } else {
+            None
+        };
+        self.dragging = None;
+        release
+    }
+}
+
 /// Where a line annotation places: the side and last line of its range, or
 /// the file row for whole-file annotations.
 pub fn annotation_last_line(item: &SourcedAnnotation) -> (DiffSide, u32) {
@@ -459,6 +577,50 @@ mod tests {
         assert_eq!(path_tooltip(&f), "src/main.rs");
         f.previous_path = Some("src/old.rs".into());
         assert_eq!(path_tooltip(&f), "src/old.rs → src/main.rs");
+    }
+
+    #[test]
+    fn line_selection_refuses_ranges_outside_hunks() {
+        let f = file();
+        let mut selection = LineSelection::new();
+        // Line 1 is outside the hunk (10..=14 on the left): refused.
+        assert!(!selection.choose(&f, DiffSide::L, 1, false));
+        assert!(selection.selection.is_none());
+        assert!(selection.choose(&f, DiffSide::L, 10, false));
+        // Extending within the same hunk widens the range.
+        assert!(selection.choose(&f, DiffSide::L, 13, true));
+        assert_eq!(
+            selection.selection,
+            Some(CommentRange {
+                side: DiffSide::L,
+                start_line: 10,
+                end_line: 13,
+            })
+        );
+        // Extending beyond the hunk keeps the previous range.
+        assert!(!selection.choose(&f, DiffSide::L, 15, true));
+        assert_eq!(selection.selection.unwrap().end_line, 13);
+        // Compose clears for the next range.
+        selection.compose();
+        assert!(selection.selection.is_none());
+        assert!(selection.origin.is_none());
+    }
+
+    #[test]
+    fn extend_add_follows_the_starting_side() {
+        let f = file();
+        let mut selection = LineSelection::new();
+        assert!(selection.choose(&f, DiffSide::L, 10, false));
+        selection.dragging = Some(Dragging::Add);
+        // The right-side line must not extend a left-side drag.
+        assert!(!selection.extend_add(&f, 1, None, Some(12)));
+        assert!(selection.extend_add(&f, 1, Some(12), None));
+        assert_eq!(selection.selection.unwrap().end_line, 12);
+        // Releasing finishes the drag and yields the range once.
+        let released = selection.finish(true);
+        assert!(released.is_some());
+        assert!(selection.dragging.is_none());
+        assert!(selection.finish(true).is_none());
     }
 
     #[test]
