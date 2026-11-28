@@ -1,0 +1,42 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/skill/tool-workspace-dependencies/src/error.ts",
+      "lines": 34,
+      "bytes": 1492
+    },
+    {
+      "path": "packages/skill/tool-workspace-dependencies/src/index.ts",
+      "lines": 356,
+      "bytes": 17269
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "PrimaryRuntimeManifest",
+    "WorkspaceDependencies"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WorkspaceDependencyErrorCode"
+  ],
+  "functions": [
+    "invalidPayload",
+    "isVersion",
+    "isRecord",
+    "isDistributionMap",
+    "parsePrimaryRuntime",
+    "readPrimaryRuntime",
+    "primaryRuntimePythonAliases",
+    "copyPrimaryRuntime",
+    "workspaceDependencyPaths",
+    "validatePayloadEntries",
+    "exists",
+    "compatibleManifest",
+    "resolvePrimaryRuntime",
+    "installPrimaryRuntime",
+    "apply"
+  ],
+  "jsxRoots": 0
+}
