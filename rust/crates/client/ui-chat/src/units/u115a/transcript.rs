@@ -5,21 +5,19 @@
 //! assistant prose), retry/max-token notices, and turn errors.
 
 use dsh_client_ui_conversation::units::u117a::assembler::ConversationSnapshot;
+
+use crate::browser::{
+    BrowserAssistantBlock, BrowserSurfaceRow, BrowserToolCall, BrowserTranscriptRow,
+    BrowserTranscriptSnapshot,
+};
 use dsh_client_ui_conversation::units::u117a::records::{
     AssistantBlock, ConversationNode, ToolCallBlock, content_text,
 };
-use std::rc::Rc;
-
+use dsh_ui_prelude::gpui::App;
 use dsh_ui_prelude::gpui::prelude::*;
-use dsh_ui_prelude::gpui::{App, Window};
 use dsh_ui_prelude::{ActiveTheme, div, gpui, px};
 
-use super::compaction::{
-    AutomaticCompactionProgress, CompactionEventInput, automatic_compaction_text,
-    project_automatic_compactions,
-};
 use super::l10n::t;
-use super::model::TurnTailChatData;
 use super::process::{process_title, running_title, summarize};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -27,11 +25,13 @@ pub enum Row {
     User {
         seq: u64,
         text: String,
+        attachments: Vec<String>,
     },
     Assistant {
         seq: u64,
         text: String,
         streaming: bool,
+        metadata: Option<String>,
     },
     Reasoning {
         seq: u64,
@@ -43,28 +43,24 @@ pub enum Row {
         running: Option<String>,
         calls: usize,
     },
+    Tool {
+        seq: u64,
+        call_id: String,
+        name: String,
+        phase: String,
+        depth: usize,
+        args_raw: String,
+        result_text: String,
+        is_error: bool,
+        metadata: Option<String>,
+    },
     Notice {
         seq: u64,
         text: String,
     },
-    Compaction {
-        key: String,
-        seq: u64,
-        text: String,
-        summary_event_seq: Option<u64>,
-        progress: Option<AutomaticCompactionProgress>,
-        opening: bool,
-        failure: Option<String>,
-    },
     Error {
         seq: u64,
         text: String,
-    },
-    /// Completed-turn footer projected by the turn-tail accounting bridge.
-    TurnTail {
-        seq: u64,
-        data: Box<TurnTailChatData>,
-        has_later_chat_node: bool,
     },
 }
 
@@ -90,26 +86,6 @@ impl<'a> Group<'a> {
     }
 }
 
-pub fn row_seq(row: &Row) -> u64 {
-    match row {
-        Row::User { seq, .. }
-        | Row::Assistant { seq, .. }
-        | Row::Reasoning { seq, .. }
-        | Row::Process { seq, .. }
-        | Row::Notice { seq, .. }
-        | Row::Compaction { seq, .. }
-        | Row::Error { seq, .. }
-        | Row::TurnTail { seq, .. } => *seq,
-    }
-}
-
-fn compaction_checkpoint_source(source: &dsh_ui_prelude::serde_json::Value) -> bool {
-    source
-        .get("kind")
-        .and_then(dsh_ui_prelude::serde_json::Value::as_str)
-        == Some("compact-checkpoint")
-}
-
 fn push_blocks(rows: &mut Vec<Row>, seq: u64, blocks: &[AssistantBlock], streaming: bool) {
     for b in blocks {
         match b {
@@ -121,6 +97,7 @@ fn push_blocks(rows: &mut Vec<Row>, seq: u64, blocks: &[AssistantBlock], streami
                 seq,
                 text: s.clone(),
                 streaming,
+                metadata: None,
             }),
             _ => {}
         }
@@ -154,19 +131,12 @@ pub fn rows(snapshot: &ConversationSnapshot, lang: &str) -> Vec<Row> {
             other => {
                 group.flush(&mut out, lang);
                 match other {
-                    ConversationNode::User {
-                        content, source, ..
-                    }
-                    | ConversationNode::Steering {
-                        content, source, ..
-                    } => {
-                        if !compaction_checkpoint_source(source) {
-                            out.push(Row::User {
-                                seq,
-                                text: content_text(content),
-                            })
-                        }
-                    }
+                    ConversationNode::User { content, .. }
+                    | ConversationNode::Steering { content, .. } => out.push(Row::User {
+                        seq,
+                        text: content_text(content),
+                        attachments: Vec::new(),
+                    }),
                     ConversationNode::TurnMaxTokens { .. } => out.push(Row::Notice {
                         seq,
                         text: t(lang, "message.maxTokens", &[]),
@@ -191,47 +161,273 @@ pub fn rows(snapshot: &ConversationSnapshot, lang: &str) -> Vec<Row> {
     out
 }
 
-/// Project display rows and merge checkpoint-correlated automatic compactions.
-///
-/// The legacy assembler predates the compaction business Definition and drops
-/// lifecycle-only events, so Chat owns this narrow projection at its boundary.
-/// Rows remain stable-sorted by durable sequence; streaming rows stay at the
-/// tail through their `u64::MAX` sequence sentinel.
-pub fn rows_with_compactions(
-    snapshot: &ConversationSnapshot,
-    events: &[CompactionEventInput],
-    lang: &str,
-) -> Vec<Row> {
-    let mut out = rows(snapshot, lang);
-    let locale = dsh_ui_prelude::Locale::detect();
-    for compaction in project_automatic_compactions(events) {
-        out.push(Row::Compaction {
-            key: compaction.compaction_id.clone(),
-            seq: compaction.seq,
-            text: automatic_compaction_text(&compaction, locale),
-            summary_event_seq: compaction.summary_event_seq,
-            progress: compaction.progress,
-            opening: false,
-            failure: None,
-        });
+fn browser_seq(seq: f64) -> u64 {
+    (seq.max(0.0) * 1024.0).round() as u64
+}
+
+fn compact_json(value: &serde_json::Value) -> String {
+    serde_json::to_string(value).unwrap_or_else(|_| "{}".into())
+}
+
+fn assistant_metadata(row: &crate::browser::BrowserAssistantRow) -> Option<String> {
+    let mut metadata = serde_json::Map::new();
+    metadata.insert("status".into(), row.status.clone().into());
+    if let Some(usage) = &row.usage {
+        metadata.insert("usage".into(), usage.clone());
     }
-    out.sort_by_key(row_seq);
+    if let Some(provider) = &row.provider_metadata {
+        metadata.insert(
+            "provider".into(),
+            serde_json::json!({"provider": provider.provider, "model": provider.model}),
+        );
+    }
+    if let Some(config) = &row.request_config {
+        metadata.insert("requestConfig".into(), config.clone());
+    }
+    if let Some(timing) = &row.timing {
+        metadata.insert(
+            "timing".into(),
+            serde_json::json!({
+                "stepStartTime": timing.step_start_time,
+                "firstTokenTime": timing.first_token_time,
+                "completedTime": timing.completed_time,
+            }),
+        );
+    }
+    if row.interrupted {
+        metadata.insert("interrupted".into(), true.into());
+    }
+    let value = serde_json::Value::Object(metadata);
+    (value != serde_json::json!({"status": row.status})).then(|| compact_json(&value))
+}
+
+fn push_browser_tool(rows: &mut Vec<Row>, call: &BrowserToolCall, depth: usize) {
+    let result_text = call
+        .result_content
+        .iter()
+        .map(|part| {
+            part.get("text")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+                .unwrap_or_else(|| compact_json(part))
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut metadata = serde_json::Map::new();
+    if let Some(seq) = call.result_seq {
+        metadata.insert("resultSeq".into(), seq.into());
+    }
+    if let Some(time) = call.result_time {
+        metadata.insert("resultTime".into(), time.into());
+    }
+    if let Some(error) = &call.error {
+        metadata.insert(
+            "error".into(),
+            serde_json::json!({"name": error.name, "code": error.code, "reason": error.reason}),
+        );
+    }
+    if let Some(meta) = &call.meta {
+        metadata.insert("meta".into(), meta.clone());
+    }
+    let metadata = if metadata.is_empty() {
+        None
+    } else {
+        Some(compact_json(&serde_json::Value::Object(metadata)))
+    };
+    rows.push(Row::Tool {
+        seq: browser_seq(call.result_seq.unwrap_or(call.time)),
+        call_id: call.call_id.clone(),
+        name: call.name.clone(),
+        phase: call.phase.clone(),
+        depth,
+        args_raw: call.args_raw.clone(),
+        result_text,
+        is_error: call.is_error,
+        metadata,
+    });
+    for child in &call.sub_calls {
+        push_browser_tool(rows, child, depth + 1);
+    }
+}
+
+fn surface_display_text(row: &BrowserSurfaceRow) -> String {
+    let content = row
+        .content
+        .iter()
+        .filter_map(|part| part.get("text").and_then(serde_json::Value::as_str))
+        .collect::<Vec<_>>()
+        .join("\n");
+    if !content.is_empty() {
+        content
+    } else if let Some(data) = &row.data {
+        compact_json(data)
+    } else {
+        row.content
+            .iter()
+            .map(compact_json)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// Project the lossless browser transcript into native display rows. Unlike
+/// [`rows`], this path does not collapse tool calls into process summaries and
+/// carries attachment/request/provider/tool metadata through to the renderer.
+fn browser_rows_uncapped(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
+    let mut out = Vec::new();
+    for row in &snapshot.rows {
+        match row {
+            BrowserTranscriptRow::Assistant(row) => {
+                let metadata = assistant_metadata(row);
+                let mut visible_text = false;
+                for block in &row.blocks {
+                    match block {
+                        BrowserAssistantBlock::Text { text } if !text.trim().is_empty() => {
+                            visible_text = true;
+                            out.push(Row::Assistant {
+                                seq: browser_seq(row.anchor_seq),
+                                text: text.clone(),
+                                streaming: row.status == "running",
+                                metadata: metadata.clone(),
+                            });
+                        }
+                        BrowserAssistantBlock::Reasoning { text } if !text.trim().is_empty() => {
+                            out.push(Row::Reasoning {
+                                seq: browser_seq(row.anchor_seq),
+                                text: text.clone(),
+                            });
+                        }
+                        _ => {}
+                    }
+                }
+                if !visible_text && metadata.is_some() {
+                    out.push(Row::Assistant {
+                        seq: browser_seq(row.anchor_seq),
+                        text: String::new(),
+                        streaming: row.status == "running",
+                        metadata,
+                    });
+                }
+            }
+            BrowserTranscriptRow::Tool(row) => push_browser_tool(&mut out, &row.call, 0),
+            BrowserTranscriptRow::Surface(row) => {
+                let seq = browser_seq(row.seq);
+                match row.kind.as_str() {
+                    "user" | "steering" => out.push(Row::User {
+                        seq,
+                        text: surface_display_text(row),
+                        attachments: row
+                            .attachments
+                            .iter()
+                            .take(4)
+                            .map(|attachment| {
+                                let label = attachment
+                                    .name
+                                    .clone()
+                                    .or_else(|| attachment.path.clone())
+                                    .or_else(|| attachment.url.clone())
+                                    .unwrap_or_else(|| attachment.kind.clone());
+                                format!("{} {}", label, compact_json(&attachment.raw))
+                            })
+                            .collect(),
+                    }),
+                    "turn-error" => out.push(Row::Error {
+                        seq,
+                        text: surface_display_text(row),
+                    }),
+                    "turn-max-tokens" => out.push(Row::Notice {
+                        seq,
+                        text: t(lang, "message.maxTokens", &[]),
+                    }),
+                    "model-retry" => out.push(Row::Notice {
+                        seq,
+                        text: t(lang, "message.retry.started", &[]),
+                    }),
+                    _ => out.push(Row::Notice {
+                        seq,
+                        text: surface_display_text(row),
+                    }),
+                }
+            }
+        }
+    }
     out
 }
 
-/// Open one landed compaction summary. Arguments are the visible checkpoint
-/// row seq followed by its summary event seq.
-pub type CompactionOpenAction = Rc<dyn Fn(String, u64, &mut Window, &mut App)>;
+fn clip_budget(text: &mut String, max_bytes: usize) {
+    if text.len() <= max_bytes {
+        return;
+    }
+    let mut end = max_bytes.saturating_sub(1);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+    text.push('…');
+}
+
+fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
+    let field_budget = (max_item_bytes / 8).max(256);
+    match row {
+        Row::User {
+            text, attachments, ..
+        } => {
+            clip_budget(text, field_budget);
+            for attachment in attachments {
+                clip_budget(attachment, field_budget);
+            }
+        }
+        Row::Assistant { text, metadata, .. } => {
+            clip_budget(text, field_budget);
+            if let Some(metadata) = metadata {
+                clip_budget(metadata, field_budget);
+            }
+        }
+        Row::Tool {
+            args_raw,
+            result_text,
+            metadata,
+            ..
+        } => {
+            clip_budget(args_raw, field_budget);
+            clip_budget(result_text, field_budget);
+            if let Some(metadata) = metadata {
+                clip_budget(metadata, field_budget);
+            }
+        }
+        Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
+            clip_budget(text, field_budget);
+        }
+        Row::Process { .. } => {}
+    }
+}
+
+/// Project rows with a hard per-item byte ceiling. The shell combines this
+/// with count and total-byte residency limits so transcript memory cannot grow
+/// with unbounded result or metadata payloads.
+pub fn browser_rows(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
+    browser_rows_within(snapshot, lang, 64 * 1024)
+}
+
+pub fn browser_rows_within(
+    snapshot: &BrowserTranscriptSnapshot,
+    lang: &str,
+    max_item_bytes: usize,
+) -> Vec<Row> {
+    let mut rows = browser_rows_uncapped(snapshot, lang);
+    for row in &mut rows {
+        enforce_row_budget(row, max_item_bytes);
+    }
+    rows
+}
 
 /// Render one row with the chat column geometry (16px gaps, 12px bubble padding).
-pub fn render_row_with_action(
-    row: &Row,
-    open_compaction: Option<CompactionOpenAction>,
-    cx: &App,
-) -> gpui::AnyElement {
+pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
     let c = cx.theme().palette;
     match row {
-        Row::User { text, .. } => div()
+        Row::User {
+            text, attachments, ..
+        } => div()
             .flex()
             .justify_end()
             .child(
@@ -242,12 +438,27 @@ pub fn render_row_with_action(
                     .rounded(px(dsh_ui_prelude::metrics::radius::XL))
                     .bg(c.alias_card_fill)
                     .text_color(c.alias_label_primary)
-                    .child(text.clone()),
+                    .child(text.clone())
+                    .children(attachments.iter().map(|attachment| {
+                        div()
+                            .text_size(px(12.))
+                            .text_color(c.alias_label_secondary)
+                            .child(attachment.clone())
+                    })),
             )
             .into_any_element(),
-        Row::Assistant { text, .. } => div()
+        Row::Assistant { text, metadata, .. } => div()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
             .text_color(c.alias_label_primary)
             .child(text.clone())
+            .children(metadata.iter().map(|metadata| {
+                div()
+                    .text_size(px(11.))
+                    .text_color(c.alias_label_secondary)
+                    .child(metadata.clone())
+            }))
             .into_any_element(),
         Row::Reasoning { text, .. } => div()
             .text_size(px(13.))
@@ -259,96 +470,41 @@ pub fn render_row_with_action(
             .text_color(c.alias_label_secondary)
             .child(running.clone().unwrap_or_else(|| title.clone()))
             .into_any_element(),
+        Row::Tool {
+            name,
+            phase,
+            depth,
+            args_raw,
+            result_text,
+            is_error,
+            metadata,
+            ..
+        } => {
+            let mut lines = vec![format!("{} · {}", phase, name)];
+            if !args_raw.is_empty() {
+                lines.push(format!("args: {args_raw}"));
+            }
+            if !result_text.is_empty() {
+                lines.push(result_text.clone());
+            }
+            if let Some(metadata) = metadata {
+                lines.push(metadata.clone());
+            }
+            div()
+                .pl(px((*depth as f32) * 16.))
+                .text_size(px(13.))
+                .text_color(if *is_error {
+                    c.alias_state_warn_primary
+                } else {
+                    c.alias_label_secondary
+                })
+                .child(lines.join("\n"))
+                .into_any_element()
+        }
         Row::Notice { text, .. } => div()
             .text_size(px(13.))
             .text_color(c.alias_label_secondary)
             .child(text.clone())
-            .into_any_element(),
-        Row::Compaction {
-            key,
-            seq: _,
-            text,
-            summary_event_seq,
-            progress,
-            opening,
-            failure,
-        } => {
-            let failed = matches!(
-                progress,
-                Some(AutomaticCompactionProgress::Interrupted)
-                    | Some(AutomaticCompactionProgress::Ended { error: Some(_) })
-            );
-            let lang = cx
-                .try_global::<dsh_ui_prelude::locale::Catalog>()
-                .map_or("en", |catalog| catalog.locale().code());
-            let body = div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(6.0))
-                .h(px(24.0))
-                .rounded(px(8.0))
-                .text_size(px(13.))
-                .line_height(px(20.0))
-                .text_color(if failed {
-                    c.alias_state_warn_primary
-                } else {
-                    c.alias_label_tertiary
-                })
-                .child(dsh_ui_prelude::icon("api-outline").size(14.0))
-                .child(t(
-                    lang,
-                    if progress.is_some() {
-                        "message.compaction.commandTitle"
-                    } else {
-                        "message.compaction"
-                    },
-                    &[],
-                ))
-                .child(
-                    div()
-                        .min_w_0()
-                        .overflow_hidden()
-                        .whitespace_nowrap()
-                        .text_ellipsis()
-                        .child(text.clone()),
-                );
-            let control = if let (Some(open), Some(summary_seq)) =
-                (open_compaction, *summary_event_seq)
-                && !*opening
-            {
-                let row_key = key.clone();
-                body.id(dsh_ui_prelude::gpui::ElementId::Name(
-                    format!("transcript-compaction-{row_key}").into(),
-                ))
-                .cursor_pointer()
-                .on_click(move |_, window, cx| open(row_key.clone(), summary_seq, window, cx))
-                .into_any_element()
-            } else {
-                body.into_any_element()
-            };
-            if let Some(failure) = failure {
-                div()
-                    .flex()
-                    .flex_col()
-                    .child(control)
-                    .child(
-                        div()
-                            .pt(px(4.0))
-                            .text_size(px(12.0))
-                            .line_height(px(18.0))
-                            .text_color(c.alias_state_warn_primary)
-                            .child(failure.clone()),
-                    )
-                    .into_any_element()
-            } else {
-                control
-            }
-        }
-        Row::TurnTail { data, .. } => div()
-            .text_size(px(13.))
-            .text_color(c.alias_label_secondary)
-            .child(format!("Turn {}", data.turn))
             .into_any_element(),
         Row::Error { text, .. } => div()
             .text_size(px(13.))
@@ -356,11 +512,6 @@ pub fn render_row_with_action(
             .child(text.clone())
             .into_any_element(),
     }
-}
-
-/// Compatibility renderer for rows without compaction-open integration.
-pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
-    render_row_with_action(row, None, cx)
 }
 
 /// The transcript column: rows stacked with 16px spacing inside the chat width.
