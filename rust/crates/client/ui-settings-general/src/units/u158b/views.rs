@@ -829,9 +829,7 @@ pub fn render_settings_panel(
         .when(compact, |d| {
             d.flex_row().px(px(16.0)).pt(px(12.0)).pb(px(14.0))
         })
-        .when(!compact, |d| {
-            d.flex_col().px(px(12.0)).pt(px(10.0)).pb(px(10.0))
-        });
+        .when(!compact, |d| d.flex_col());
     for (idx, row) in rows.iter().enumerate() {
         let is_active = active == Some(row.id.as_str());
         if is_active {
@@ -881,14 +879,20 @@ pub fn render_settings_panel(
             item
         });
     }
+    let nav_list = nav_list.id("settings-nav-scroll");
     let nav_list = nav_scroller(
-        nav_list.id("settings-nav-scroll").size_full(),
+        if compact {
+            nav_list.w_full()
+        } else {
+            nav_list.size_full()
+        },
         nav_scroll,
         compact,
     );
 
     let mut header_actions = div()
         .flex()
+        .min_w_0()
         .items_center()
         .justify_end()
         .gap(px(8.0))
@@ -953,6 +957,7 @@ pub fn render_settings_panel(
                     .absolute()
                     .size(px(1.0))
                     .overflow_hidden()
+                    .whitespace_nowrap()
                     .opacity(0.0)
                     .child(copy(locale, "close")),
             ),
@@ -980,7 +985,7 @@ pub fn render_settings_panel(
     let header = div()
         .flex()
         .flex_none()
-        .items_center()
+        .items_start()
         .justify_end()
         .gap(px(8.0))
         .when(compact, |d| {
@@ -1033,7 +1038,14 @@ pub fn render_settings_panel(
             .w(px(NAV_RAIL_WIDTH))
             .h_full()
             .child(title)
-            .child(div().flex_1().min_h_0().child(nav_list));
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .px(px(12.0))
+                    .pt(px(10.0))
+                    .child(nav_list),
+            );
         let right_column = div()
             .flex()
             .flex_col()
