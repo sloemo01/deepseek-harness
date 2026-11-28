@@ -9,10 +9,10 @@ use std::fmt;
 
 use dsh_prelude::serde_json::{Map, Value, json};
 
+use super::ToolSchema;
 use super::json_schema::{
     JsonSchemaError, assert_supported_json_schema, validate_json_schema_value,
 };
-use super::{ToolSchema};
 
 const ANNOTATION_KEYS: &[&str] = &["description", "title", "default", "examples"];
 
@@ -100,9 +100,7 @@ fn compile_value_schema_inner(
         Some("object") => {
             allowed.extend(["type", "properties", "additionalProperties"]);
             assert_author_keys(source, path, &allowed)?;
-            let Some(additional) = source
-                .get("additionalProperties")
-                .and_then(Value::as_bool)
+            let Some(additional) = source.get("additionalProperties").and_then(Value::as_bool)
             else {
                 return Err(author_error(format!(
                     "{path}.additionalProperties must be explicitly true or false"
@@ -112,13 +110,14 @@ fn compile_value_schema_inner(
             copy_annotations(source, &mut node);
             node.insert("additionalProperties".into(), json!(additional));
             if let Some(properties) = source.get("properties") {
-                let compiled = compile_property_map_inner(
-                    properties,
-                    &format!("{path}.properties"),
-                )?;
+                let compiled =
+                    compile_property_map_inner(properties, &format!("{path}.properties"))?;
                 node.insert("properties".into(), compiled.properties);
                 if let Some(required) = compiled.required {
-                    node.insert("required".into(), Value::Array(required.into_iter().map(Value::String).collect()));
+                    node.insert(
+                        "required".into(),
+                        Value::Array(required.into_iter().map(Value::String).collect()),
+                    );
                 }
             }
         }
@@ -284,7 +283,12 @@ mod tests {
         assert_eq!(schema["type"], "object");
         assert_eq!(schema["required"], json!(["path"]));
         assert_eq!(schema["properties"]["path"]["type"], "string");
-        assert!(!schema.as_object().unwrap().contains_key("additionalProperties"));
+        assert!(
+            !schema
+                .as_object()
+                .unwrap()
+                .contains_key("additionalProperties")
+        );
 
         assert!(
             validate_args(

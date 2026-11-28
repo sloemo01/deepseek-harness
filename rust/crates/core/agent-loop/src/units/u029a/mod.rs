@@ -243,10 +243,15 @@ pub fn render_runtime_context_reminder(
         .map(|(_, text)| text.clone())
         .collect();
     let joined = sections.join("\n\n");
-    if previous_rendered == Some(joined.as_str()) || (previous_rendered.is_none() && sections.is_empty()) {
+    if previous_rendered == Some(joined.as_str())
+        || (previous_rendered.is_none() && sections.is_empty())
+    {
         return None;
     }
-    Some(runtime_context_snapshot_text(&sections, previous_rendered.is_some()))
+    Some(runtime_context_snapshot_text(
+        &sections,
+        previous_rendered.is_some(),
+    ))
 }
 
 /// Outcome of a live assistant-stream attempt (`agent/assistant-stream end`).
@@ -277,7 +282,10 @@ impl AssistantStreamTracker {
         Some((self.revision, idx))
     }
 
-    pub fn end_attempt(&mut self, outcome: AssistantStreamOutcome) -> Option<(u64, AssistantStreamOutcome)> {
+    pub fn end_attempt(
+        &mut self,
+        outcome: AssistantStreamOutcome,
+    ) -> Option<(u64, AssistantStreamOutcome)> {
         self.active_index.take()?;
         Some((self.revision, outcome))
     }

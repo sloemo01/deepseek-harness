@@ -39,10 +39,10 @@ pub fn is_append_surface_event(event: &EventEnvelope) -> bool {
 
 pub fn is_replacement_surface_event(event: &EventEnvelope) -> bool {
     is_surface_event(event)
-        && event
-            .surface_op
-            .as_ref()
-            .is_some_and(|op| op.as_object().is_some_and(|o| o.get("op") == Some(&json!("replace"))))
+        && event.surface_op.as_ref().is_some_and(|op| {
+            op.as_object()
+                .is_some_and(|o| o.get("op") == Some(&json!("replace")))
+        })
 }
 
 /// Project one event into the raw LLM message value it derives to, or `None`
@@ -82,7 +82,8 @@ pub fn validate_session_event_data(kind: &str, data: &Value, subject: &str) -> R
             data.get("message").unwrap_or(&Value::Null)
         };
         if is_record(message) {
-            let is_developer_role = message.get("role").and_then(Value::as_str) == Some("developer");
+            let is_developer_role =
+                message.get("role").and_then(Value::as_str) == Some("developer");
             if (kind == "developer/message") != is_developer_role {
                 return Err(format!(
                     "{subject} developer/message and developer role must occur together"
@@ -101,7 +102,9 @@ pub fn validate_session_event_data(kind: &str, data: &Value, subject: &str) -> R
                         })
                     })
             {
-                return Err(format!("{subject} tool-change blocks require developer role"));
+                return Err(format!(
+                    "{subject} tool-change blocks require developer role"
+                ));
             }
             if kind == "developer/message"
                 && let Some(blocks) = message.get("content").and_then(Value::as_array)
@@ -131,7 +134,10 @@ pub fn validate_session_event_data(kind: &str, data: &Value, subject: &str) -> R
                     }
                 }
                 let header_seq_valid = data.get("headerSeq").is_some_and(is_event_seq);
-                if has_additions != data.as_object().is_some_and(|o| o.contains_key("headerSeq"))
+                if has_additions
+                    != data
+                        .as_object()
+                        .is_some_and(|o| o.contains_key("headerSeq"))
                     || (has_additions && !header_seq_valid)
                 {
                     return Err(format!(
@@ -148,7 +154,9 @@ pub fn validate_session_event_data(kind: &str, data: &Value, subject: &str) -> R
             return Err(format!("{subject} header must be an object"));
         };
         if header.contains_key("system") {
-            return Err(format!("{subject} must omit header.system; use system/message"));
+            return Err(format!(
+                "{subject} must omit header.system; use system/message"
+            ));
         }
         if header
             .get("tools")
@@ -164,9 +172,7 @@ pub fn validate_session_event_data(kind: &str, data: &Value, subject: &str) -> R
         {
             return Err(format!("{subject} must omit empty adapterDefaults"));
         }
-    } else if kind == "tool/result"
-        && data.as_object().is_some_and(|o| o.contains_key("error"))
-    {
+    } else if kind == "tool/result" && data.as_object().is_some_and(|o| o.contains_key("error")) {
         let valid = data
             .get("message")
             .and_then(|m| m.get("isError"))
@@ -273,12 +279,21 @@ pub fn validate_surface_metadata(event: &EventEnvelope) -> Result<Option<Value>,
                 event.kind
             )
         } else {
-            format!("session event \"{}\" carries an invalid surfaceOp", event.kind)
+            format!(
+                "session event \"{}\" carries an invalid surfaceOp",
+                event.kind
+            )
         });
     }
     let object = op.as_object().expect("replace op");
-    let start = object.get("startSeq").and_then(Value::as_u64).expect("replace op");
-    let end = object.get("endSeq").and_then(Value::as_u64).expect("replace op");
+    let start = object
+        .get("startSeq")
+        .and_then(Value::as_u64)
+        .expect("replace op");
+    let end = object
+        .get("endSeq")
+        .and_then(Value::as_u64)
+        .expect("replace op");
     if start >= event.seq.get() || end >= event.seq.get() {
         return Err(format!(
             "surface replace at seq {}: startSeq and endSeq must reference earlier events",
@@ -315,19 +330,17 @@ fn assert_tool_result_rewrite(
         return Ok(());
     }
     if shadowed.len() != 1 {
-        return Err(
-            "tool/result surface replacement must rewrite exactly one current node".into(),
-        );
+        return Err("tool/result surface replacement must rewrite exactly one current node".into());
     }
     for seq in shadowed {
         let original = events
             .get(*seq as usize)
             .filter(|candidate| candidate.seq.get() == *seq)
-            .ok_or_else(|| "tool/result surface replacement must target a current tool/result".to_owned())?;
+            .ok_or_else(|| {
+                "tool/result surface replacement must target a current tool/result".to_owned()
+            })?;
         if original.kind != "tool/result" {
-            return Err(
-                "tool/result surface replacement must target a current tool/result".into(),
-            );
+            return Err("tool/result surface replacement must target a current tool/result".into());
         }
         let mut a = original.data.clone();
         let mut b = event.data.clone();
@@ -376,8 +389,14 @@ pub fn fold_surface(events: &[EventEnvelope]) -> Result<SurfaceFoldResult, Strin
             continue;
         }
         let object = op.as_object().expect("validated replace");
-        let start = object.get("startSeq").and_then(Value::as_u64).expect("validated");
-        let end = object.get("endSeq").and_then(Value::as_u64).expect("validated");
+        let start = object
+            .get("startSeq")
+            .and_then(Value::as_u64)
+            .expect("validated");
+        let end = object
+            .get("endSeq")
+            .and_then(Value::as_u64)
+            .expect("validated");
         let start_idx = nodes
             .iter()
             .position(|seq| *seq == start)
@@ -395,9 +414,10 @@ pub fn fold_surface(events: &[EventEnvelope]) -> Result<SurfaceFoldResult, Strin
         validate_source_event_references(event, &shadowed)?;
         assert_tool_result_rewrite(event, &shadowed, events)?;
         if start_idx == 0
-            && nodes.first().and_then(|seq| events.get(*seq as usize)).is_some_and(|head| {
-                head.kind == "system/message"
-            })
+            && nodes
+                .first()
+                .and_then(|seq| events.get(*seq as usize))
+                .is_some_and(|head| head.kind == "system/message")
             && (event.kind != "system/message" || shadowed.len() != 1)
         {
             return Err(
@@ -439,7 +459,13 @@ mod tests {
     use super::*;
     use dsh_core::ids::SessionSeq;
 
-    fn ev(kind: &str, seq: u64, data: Value, op: Option<Value>, sources: Option<Value>) -> EventEnvelope {
+    fn ev(
+        kind: &str,
+        seq: u64,
+        data: Value,
+        op: Option<Value>,
+        sources: Option<Value>,
+    ) -> EventEnvelope {
         EventEnvelope {
             kind: kind.into(),
             seq: SessionSeq::try_from(seq).unwrap(),

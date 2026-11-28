@@ -11,10 +11,7 @@ pub struct ImageAttachmentRef {
     pub value: Value,
 }
 
-fn map_image_entries(
-    value: &Value,
-    replace: &mut dyn FnMut(&str) -> Option<Value>,
-) -> Value {
+fn map_image_entries(value: &Value, replace: &mut dyn FnMut(&str) -> Option<Value>) -> Value {
     match value {
         Value::Array(items) => Value::Array(
             items
@@ -83,7 +80,8 @@ mod tests {
 
     #[test]
     fn substitutes_only_when_every_final_image_is_used_and_readable() {
-        let input = json!({ "items": [{ "type": "image", "attachment": { "attachmentId": "a1" } }] });
+        let input =
+            json!({ "items": [{ "type": "image", "attachment": { "attachmentId": "a1" } }] });
         let refs = vec![ImageAttachmentRef {
             attachment_id: "a1".into(),
             value: json!({ "path": "/tmp/a.png" }),

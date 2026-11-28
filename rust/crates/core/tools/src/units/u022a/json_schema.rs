@@ -50,11 +50,7 @@ impl JsonSchemaError {
 
 impl fmt::Display for JsonSchemaError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "unsupported JSON schema: {}",
-            self.violations.join("; ")
-        )
+        write!(f, "unsupported JSON schema: {}", self.violations.join("; "))
     }
 }
 
@@ -237,9 +233,9 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
                             );
                         }
                     }
-                    None => violations.push(format!(
-                        "{path}.properties must be an object of schemas"
-                    )),
+                    None => {
+                        violations.push(format!("{path}.properties must be an object of schemas"))
+                    }
                 }
             }
         }
@@ -253,7 +249,9 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
                 Some(value) => match value.as_array() {
                     Some(entries) => {
                         !entries.is_empty()
-                            && entries.iter().all(|entry| scalar_matches(schema_type, entry))
+                            && entries
+                                .iter()
+                                .all(|entry| scalar_matches(schema_type, entry))
                     }
                     None => false,
                 },
@@ -300,12 +298,9 @@ pub fn assert_supported_json_schema(schema: &Value) -> Result<(), JsonSchemaErro
 pub fn assert_object_json_schema(schema: &Value) -> Result<(), JsonSchemaError> {
     let mut violations = Vec::new();
     check_schema_node(schema, "schema", &mut violations);
-    if violations.is_empty()
-        && schema.get("type").and_then(Value::as_str) != Some("object")
-    {
-        violations.push(
-            "schema.type must be \"object\" (structured output is object-rooted)".to_owned(),
-        );
+    if violations.is_empty() && schema.get("type").and_then(Value::as_str) != Some("object") {
+        violations
+            .push("schema.type must be \"object\" (structured output is object-rooted)".to_owned());
     }
     if violations.is_empty() {
         Ok(())
@@ -342,8 +337,7 @@ fn check_scalar_value(node: &Value, value: &Value, path: &str) -> Vec<String> {
         return vec![format!(
             "\"{}\" must be {}",
             diagnostic_path(path),
-            dsh_prelude::serde_json::to_string(constant)
-                .unwrap_or_else(|_| "null".into())
+            dsh_prelude::serde_json::to_string(constant).unwrap_or_else(|_| "null".into())
         )];
     }
     Vec::new()
@@ -444,10 +438,7 @@ fn validate_value(schema: &Value, value: &Value, path: &str) -> Vec<String> {
             }
         }
         "integer" => {
-            if !is_json_number(value)
-                || !value
-                    .as_f64()
-                    .is_some_and(|number| number.fract() == 0.0)
+            if !is_json_number(value) || !value.as_f64().is_some_and(|number| number.fract() == 0.0)
             {
                 vec![format!("\"{}\" must be an integer", diagnostic_path(path))]
             } else {
@@ -468,7 +459,10 @@ fn validate_value(schema: &Value, value: &Value, path: &str) -> Vec<String> {
                 vec![format!("\"{}\" must be null", diagnostic_path(path))]
             }
         }
-        _ => vec![format!("\"{}\" must be a lossless JSON value", diagnostic_path(path))],
+        _ => vec![format!(
+            "\"{}\" must be a lossless JSON value",
+            diagnostic_path(path)
+        )],
     }
 }
 
@@ -519,9 +513,21 @@ mod tests {
             &json!({ "kind": "c", "items": [1, 2.5], "extra": true }),
             "value",
         );
-        assert!(violations.iter().any(|v| v == "\"value.kind\" must be one of [\"a\",\"b\"]"));
-        assert!(violations.iter().any(|v| v == "\"value.items[1]\" must be an integer"));
-        assert!(violations.iter().any(|v| v.contains("additionalProperties: false")));
+        assert!(
+            violations
+                .iter()
+                .any(|v| v == "\"value.kind\" must be one of [\"a\",\"b\"]")
+        );
+        assert!(
+            violations
+                .iter()
+                .any(|v| v == "\"value.items[1]\" must be an integer")
+        );
+        assert!(
+            violations
+                .iter()
+                .any(|v| v.contains("additionalProperties: false"))
+        );
 
         let union = json!({ "oneOf": [{ "type": "string" }, { "type": "string" }] });
         assert_eq!(

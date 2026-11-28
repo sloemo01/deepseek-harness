@@ -155,7 +155,11 @@ pub fn interpolate_prompt_text(
             let known = variables.keys().cloned().collect::<Vec<_>>().join(", ");
             return Err(format!(
                 "unknown prompt variable \"{{{{{name}}}}}\" in {kind} \"{owner}\"; registered variables: {}",
-                if known.is_empty() { "(none)".into() } else { known }
+                if known.is_empty() {
+                    "(none)".into()
+                } else {
+                    known
+                }
             ));
         };
         let Some(value) = value else {
@@ -182,12 +186,7 @@ pub fn render_prompt(assembly: &PromptAssembly) -> Result<String, String> {
         let text = if section.interpolate == Some(false) {
             section.text.clone()
         } else {
-            interpolate_prompt_text(
-                &section.text,
-                &section.name,
-                &assembly.variables,
-                "section",
-            )?
+            interpolate_prompt_text(&section.text, &section.name, &assembly.variables, "section")?
         };
         let trimmed = text.trim();
         if !trimmed.is_empty() {
@@ -222,12 +221,7 @@ pub fn render_context_sections(
         let text = if context.interpolate == Some(false) {
             context.text.clone()
         } else {
-            interpolate_prompt_text(
-                &context.text,
-                &context.name,
-                &assembly.variables,
-                "context",
-            )?
+            interpolate_prompt_text(&context.text, &context.name, &assembly.variables, "context")?
         };
         if !text.is_empty() {
             out.push(ContextSnapshotSection {

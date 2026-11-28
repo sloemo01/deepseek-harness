@@ -25,7 +25,9 @@ pub enum PtcProgramFormat {
 
 fn valid_identifier(name: &str) -> bool {
     let mut chars = name.chars();
-    let Some(first) = chars.next() else { return false };
+    let Some(first) = chars.next() else {
+        return false;
+    };
     (first.is_ascii_alphabetic() || first == '_' || first == '$')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
 }
@@ -43,7 +45,10 @@ fn pad(indent: usize) -> String {
 }
 
 fn doc_lines(description: Option<&Value>, indent: usize) -> Vec<String> {
-    let Some(description) = description.and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+    let Some(description) = description
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    else {
         return Vec::new();
     };
     let collapsed = description.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -59,12 +64,20 @@ fn render_scalar(value: &Value) -> String {
 }
 
 fn render_constrained_scalar(node: &Value, schema_type: &str) -> String {
-    let broad = if schema_type == "integer" { "number" } else { schema_type };
+    let broad = if schema_type == "integer" {
+        "number"
+    } else {
+        schema_type
+    };
     if let Some(value) = node.get("const") {
         return render_scalar(value);
     }
     if let Some(values) = node.get("enum").and_then(Value::as_array) {
-        return values.iter().map(render_scalar).collect::<Vec<_>>().join(" | ");
+        return values
+            .iter()
+            .map(render_scalar)
+            .collect::<Vec<_>>()
+            .join(" | ");
     }
     broad.to_owned()
 }
@@ -174,7 +187,9 @@ fn render_sdk_program_instructions() -> &'static str {
 fn accepts_example_string(schema: Option<&Value>, value: &str) -> bool {
     let Some(schema) = schema else { return false };
     schema.get("type").and_then(Value::as_str) == Some("string")
-        && schema.get("const").is_none_or(|v| v.as_str() == Some(value))
+        && schema
+            .get("const")
+            .is_none_or(|v| v.as_str() == Some(value))
         && schema
             .get("enum")
             .and_then(Value::as_array)
@@ -197,7 +212,10 @@ fn render_bash_example(schemas: &[ToolSdkSchema]) -> String {
         .iter()
         .filter_map(Value::as_str)
         .collect();
-    if required.iter().any(|name| *name != "command" && *name != "description") {
+    if required
+        .iter()
+        .any(|name| *name != "command" && *name != "description")
+    {
         return String::new();
     }
     let properties = bash.parameters.get("properties");
@@ -206,7 +224,9 @@ fn render_bash_example(schemas: &[ToolSdkSchema]) -> String {
         return String::new();
     }
     let needs_description = required.contains(&"description");
-    if needs_description && !accepts_example_string(property("description"), "Show current directory") {
+    if needs_description
+        && !accepts_example_string(property("description"), "Show current directory")
+    {
         return String::new();
     }
     let description = if needs_description {
@@ -215,7 +235,9 @@ fn render_bash_example(schemas: &[ToolSdkSchema]) -> String {
         ""
     };
     let program = format!("inspect(await tools.bash({{ {description}command: 'pwd' }}))");
-    format!(" When no separate `bash` schema is supplied, invoke a declared `bash` binding inside `run_code`:\n\n`run_code({{ code: \"{program}\", description: \"Show current directory\" }})`")
+    format!(
+        " When no separate `bash` schema is supplied, invoke a declared `bash` binding inside `run_code`:\n\n`run_code({{ code: \"{program}\", description: \"Show current directory\" }})`"
+    )
 }
 
 /// Render the full `tools:sdk` prompt section. Tools emit in lexicographic
@@ -226,7 +248,10 @@ pub fn render_tools_sdk(schemas: &[ToolSdkSchema], program_format: PtcProgramFor
     let mut args_members = Vec::new();
     let mut output_members = Vec::new();
     for schema in &sorted {
-        args_members.extend(doc_lines(Some(&Value::String(schema.description.clone())), 1));
+        args_members.extend(doc_lines(
+            Some(&Value::String(schema.description.clone())),
+            1,
+        ));
         args_members.push(format!(
             "{}{}: {};",
             pad(1),
@@ -257,7 +282,10 @@ pub fn render_tools_sdk(schemas: &[ToolSdkSchema], program_format: PtcProgramFor
     let output_map = if output_members.is_empty() {
         "interface ToolOutputMap {}".to_owned()
     } else {
-        format!("interface ToolOutputMap {{\n{}\n}}", output_members.join("\n"))
+        format!(
+            "interface ToolOutputMap {{\n{}\n}}",
+            output_members.join("\n")
+        )
     };
     let declaration = [
         "declare class Image { private constructor(); readonly attachmentId: string; readonly path: string; readonly width: number; readonly height: number; }".to_owned(),
@@ -299,16 +327,19 @@ mod tests {
         assert!(ts.contains("\"plain-name\"?: (string | null)[];"));
         assert!(ts.contains("count: number;"));
 
-        let sdk = render_tools_sdk(&[ToolSdkSchema {
-            name: "bash".into(),
-            description: "Run shell".into(),
-            parameters: json!({
-                "type": "object",
-                "properties": { "command": { "type": "string" }, "description": { "type": "string" } },
-                "required": ["command", "description"]
-            }),
-            output: json!({ "type": "string" }),
-        }], PtcProgramFormat::FunctionBody);
+        let sdk = render_tools_sdk(
+            &[ToolSdkSchema {
+                name: "bash".into(),
+                description: "Run shell".into(),
+                parameters: json!({
+                    "type": "object",
+                    "properties": { "command": { "type": "string" }, "description": { "type": "string" } },
+                    "required": ["command", "description"]
+                }),
+                output: json!({ "type": "string" }),
+            }],
+            PtcProgramFormat::FunctionBody,
+        );
         assert!(sdk.contains("## Writing code for run_code"));
         assert!(sdk.contains("interface ToolArgsMap"));
         assert!(sdk.contains("bash: string;"));

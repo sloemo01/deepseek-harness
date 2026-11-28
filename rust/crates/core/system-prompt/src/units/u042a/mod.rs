@@ -34,7 +34,10 @@ impl std::fmt::Display for SystemPromptError {
                 write!(f, "duplicate assembled prompt section \"{name}\"")
             }
             Self::MultipleCompleteSections(names) => {
-                write!(f, "more than one complete system prompt section is active: {names:?}")
+                write!(
+                    f,
+                    "more than one complete system prompt section is active: {names:?}"
+                )
             }
             Self::DuplicateContext(name) => {
                 write!(f, "duplicate dynamic prompt context \"{name}\"")
@@ -72,7 +75,11 @@ pub enum SystemPromptSectionState {
         order: i64,
         #[serde(rename = "contentIndex")]
         content_index: usize,
-        #[serde(default, rename = "noticeIndex", skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            rename = "noticeIndex",
+            skip_serializing_if = "Option::is_none"
+        )]
         notice_index: Option<Vec<usize>>,
     },
     Retired {
@@ -197,7 +204,11 @@ pub fn interpolate_variables(template: &str, vars: &HashMap<String, String>) -> 
 
 /// Sort sections in ascending `order`, breaking ties by code-unit (lexicographic) `name` order.
 pub fn sort_sections(sections: &mut [RenderedSection]) {
-    sections.sort_by(|a, b| a.order().cmp(&b.order()).then_with(|| a.name().cmp(b.name())));
+    sections.sort_by(|a, b| {
+        a.order()
+            .cmp(&b.order())
+            .then_with(|| a.name().cmp(b.name()))
+    });
 }
 
 fn push_text(content: &mut Vec<String>, text: &str) -> usize {
@@ -273,7 +284,9 @@ pub fn assemble_system_admission(
         .collect();
     let eligible: Vec<RenderedSection> = sections
         .iter()
-        .filter(|s| !matches!(s, RenderedSection::Retired { .. }) || previous.contains_key(s.name()))
+        .filter(|s| {
+            !matches!(s, RenderedSection::Retired { .. }) || previous.contains_key(s.name())
+        })
         .cloned()
         .collect();
 
@@ -281,7 +294,9 @@ pub fn assemble_system_admission(
     if state.needs_rebuild {
         let active: Vec<RenderedSection> = eligible
             .into_iter()
-            .filter(|s| matches!(s, RenderedSection::Active { text, .. } if !text.trim().is_empty()))
+            .filter(
+                |s| matches!(s, RenderedSection::Active { text, .. } if !text.trim().is_empty()),
+            )
             .collect();
         return Ok(SystemAdmission::Rebuild(build_draft(
             &active, complete, true, None,
@@ -289,9 +304,9 @@ pub fn assemble_system_admission(
     }
 
     if complete != state.complete {
-        let has_instructions = eligible.iter().any(|s| {
-            matches!(s, RenderedSection::Active { text, .. } if !text.trim().is_empty())
-        });
+        let has_instructions = eligible
+            .iter()
+            .any(|s| matches!(s, RenderedSection::Active { text, .. } if !text.trim().is_empty()));
         let notice = supersession_notice(complete, has_instructions);
         return Ok(SystemAdmission::Append(vec![build_draft(
             &eligible,
@@ -330,9 +345,9 @@ pub fn assemble_system_admission(
     }
 
     if complete {
-        let has_instructions = updates.iter().any(|s| {
-            matches!(s, RenderedSection::Active { text, .. } if !text.trim().is_empty())
-        });
+        let has_instructions = updates
+            .iter()
+            .any(|s| matches!(s, RenderedSection::Active { text, .. } if !text.trim().is_empty()));
         let notice = supersession_notice(true, has_instructions);
         return Ok(SystemAdmission::Append(vec![build_draft(
             &updates,
@@ -412,7 +427,11 @@ pub fn fold_section_admissions(
     SectionAdmissions {
         sections: map.into_values().collect(),
         complete: msg.complete,
-        needs_rebuild: if msg.reset { false } else { state.needs_rebuild },
+        needs_rebuild: if msg.reset {
+            false
+        } else {
+            state.needs_rebuild
+        },
     }
 }
 

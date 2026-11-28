@@ -30,15 +30,23 @@ impl OpenTurnCloseCause {
 
     fn started_text(self) -> &'static str {
         match self {
-            Self::Interrupted => "The tool call was interrupted after it was recorded, but no result was durably recorded. Its outcome is unknown. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.",
-            Self::Forked => "The history inherited by this branch records this tool call starting but does not include its result. The parent session may have completed it after the fork point. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.",
+            Self::Interrupted => {
+                "The tool call was interrupted after it was recorded, but no result was durably recorded. Its outcome is unknown. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly."
+            }
+            Self::Forked => {
+                "The history inherited by this branch records this tool call starting but does not include its result. The parent session may have completed it after the fork point. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly."
+            }
         }
     }
 
     fn not_started_text(self) -> &'static str {
         match self {
-            Self::Interrupted => "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.",
-            Self::Forked => "The history inherited by this branch has no record of this tool call starting. The parent session may have executed it after the fork point. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.",
+            Self::Interrupted => {
+                "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
+            }
+            Self::Forked => {
+                "The history inherited by this branch has no record of this tool call starting. The parent session may have executed it after the fork point. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly."
+            }
         }
     }
 }
@@ -136,9 +144,10 @@ impl ToolCallRecovery {
                 if append && let Some(call_id) = call_id {
                     let turn = event.data.get("turn").and_then(Value::as_u64);
                     let step = event.data.get("step").and_then(Value::as_u64);
-                    let matched = self.pending_calls.get(call_id).is_some_and(|entry| {
-                        Some(entry.turn) == turn && Some(entry.step) == step
-                    });
+                    let matched = self
+                        .pending_calls
+                        .get(call_id)
+                        .is_some_and(|entry| Some(entry.turn) == turn && Some(entry.step) == step);
                     if matched {
                         self.pending_calls.remove(call_id);
                         self.pending_order.retain(|id| id != call_id);
@@ -208,7 +217,10 @@ impl ToolCallRecovery {
 /// Unmatched calls receive error results first, followed by an open `step/end`
 /// and a cause-specific `turn/end`; sequences continue the log and timestamps
 /// reuse the last real event. A balanced or empty log returns no events.
-pub fn open_turn_closers(events: &[EventEnvelope], cause: OpenTurnCloseCause) -> Vec<EventEnvelope> {
+pub fn open_turn_closers(
+    events: &[EventEnvelope],
+    cause: OpenTurnCloseCause,
+) -> Vec<EventEnvelope> {
     let mut open_turn: Option<u64> = None;
     let mut open_step: Option<u64> = None;
     let mut recovery = ToolCallRecovery::new(cause);
@@ -270,7 +282,13 @@ pub fn interrupted_turn_closers(events: &[EventEnvelope]) -> Vec<EventEnvelope> 
 mod tests {
     use super::*;
 
-    fn ev(kind: &str, seq: u64, time: i64, data: Value, surface_op: Option<Value>) -> EventEnvelope {
+    fn ev(
+        kind: &str,
+        seq: u64,
+        time: i64,
+        data: Value,
+        surface_op: Option<Value>,
+    ) -> EventEnvelope {
         EventEnvelope {
             kind: kind.into(),
             seq: SessionSeq::try_from(seq).unwrap(),
@@ -301,7 +319,13 @@ mod tests {
                 }),
                 Some(json!("append")),
             ),
-            ev("tool/call", 3, 10, json!({ "callId": "a", "turn": 1, "step": 1 }), None),
+            ev(
+                "tool/call",
+                3,
+                10,
+                json!({ "callId": "a", "turn": 1, "step": 1 }),
+                None,
+            ),
         ];
         let closers = interrupted_turn_closers(&events);
         assert_eq!(closers.len(), 4);

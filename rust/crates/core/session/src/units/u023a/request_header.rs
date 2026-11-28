@@ -8,7 +8,13 @@ use dsh_core::events::EventEnvelope;
 use dsh_prelude::serde_json::{Map, Value};
 
 fn call_config_equals(a: &Value, b: &Value) -> bool {
-    for key in ["provider", "model", "reasoningEffort", "temperature", "maxTokens"] {
+    for key in [
+        "provider",
+        "model",
+        "reasoningEffort",
+        "temperature",
+        "maxTokens",
+    ] {
         if a.get(key) != b.get(key) {
             return false;
         }
@@ -44,7 +50,10 @@ pub fn canonical_header(header: &Value) -> Value {
 
 /// Field-wise equality over canonical headers. Tool schemas compare in order.
 pub fn header_equals(a: &Value, b: &Value) -> bool {
-    if !call_config_equals(a.get("config").unwrap_or(&Value::Null), b.get("config").unwrap_or(&Value::Null)) {
+    if !call_config_equals(
+        a.get("config").unwrap_or(&Value::Null),
+        b.get("config").unwrap_or(&Value::Null),
+    ) {
         return false;
     }
     for key in ["reasoningEffort", "maxTokens"] {
@@ -89,7 +98,10 @@ mod tests {
             canonical_header(&header),
             dsh_prelude::serde_json::json!({ "config": { "provider": "deepseek", "model": "chat", "stop": ["END"] } })
         );
-        assert!(header_equals(&canonical_header(&header), &canonical_header(&header)));
+        assert!(header_equals(
+            &canonical_header(&header),
+            &canonical_header(&header)
+        ));
 
         let events = vec![EventEnvelope {
             kind: "request/header".into(),

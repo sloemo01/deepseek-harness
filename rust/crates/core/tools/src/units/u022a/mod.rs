@@ -469,7 +469,11 @@ impl ToolRegistry {
         outcome
     }
 
-    fn execution_mode_for(&self, tool_set: &ResolvedToolSet, call: &ToolCallRequest) -> ToolExecutionMode {
+    fn execution_mode_for(
+        &self,
+        tool_set: &ResolvedToolSet,
+        call: &ToolCallRequest,
+    ) -> ToolExecutionMode {
         let Ok(args) = serde_json::from_str::<Value>(&call.raw_arguments) else {
             return ToolExecutionMode::Exclusive;
         };
@@ -519,8 +523,15 @@ impl ToolRegistry {
         while index < calls.len() {
             let mode = self.execution_mode_for(tool_set, &calls[index]);
             if mode == ToolExecutionMode::Exclusive {
-                let outcome = self.execute_one(tool_set, &calls[index], is_aborted()).await;
-                record(outcome, &mut results, &mut additional_contexts, &mut concluded);
+                let outcome = self
+                    .execute_one(tool_set, &calls[index], is_aborted())
+                    .await;
+                record(
+                    outcome,
+                    &mut results,
+                    &mut additional_contexts,
+                    &mut concluded,
+                );
                 index += 1;
                 continue;
             }
@@ -534,13 +545,20 @@ impl ToolRegistry {
             }
             let group = &calls[start..index];
             let outcomes: Vec<ToolExecutionOutcome> = dsh_prelude::futures::stream::iter(
-                group.iter().map(|call| self.execute_one(tool_set, call, is_aborted())),
+                group
+                    .iter()
+                    .map(|call| self.execute_one(tool_set, call, is_aborted())),
             )
             .buffered(max_parallel)
             .collect()
             .await;
             for outcome in outcomes {
-                record(outcome, &mut results, &mut additional_contexts, &mut concluded);
+                record(
+                    outcome,
+                    &mut results,
+                    &mut additional_contexts,
+                    &mut concluded,
+                );
             }
         }
 

@@ -122,7 +122,10 @@ impl<'de> Deserialize<'de> for ToolCallView {
         D: dsh_prelude::serde::Deserializer<'de>,
     {
         let value = Value::deserialize(deserializer)?;
-        let card = value.get("card").and_then(Value::as_str).unwrap_or("generic");
+        let card = value
+            .get("card")
+            .and_then(Value::as_str)
+            .unwrap_or("generic");
         match card {
             "generic" => parse_payload(value).map(Self::Generic),
             "terminal" => parse_payload(value).map(Self::Terminal),
@@ -333,7 +336,10 @@ impl<'de> Deserialize<'de> for ToolResultView {
         D: dsh_prelude::serde::Deserializer<'de>,
     {
         let value = Value::deserialize(deserializer)?;
-        let card = value.get("card").and_then(Value::as_str).unwrap_or("generic");
+        let card = value
+            .get("card")
+            .and_then(Value::as_str)
+            .unwrap_or("generic");
         match card {
             "generic" => parse_payload(value).map(Self::Generic),
             "terminal" => parse_payload(value).map(Self::Terminal),
@@ -349,8 +355,12 @@ impl<'de> Deserialize<'de> for ToolResultView {
                 other => Err(format!("unknown search result shape {other:?}")),
             },
             "web" => match value.get("kind").and_then(Value::as_str) {
-                Some("search") => parse_payload(value).map(WebResultView::Search).map(Self::Web),
-                Some("fetch") => parse_payload(value).map(WebResultView::Fetch).map(Self::Web),
+                Some("search") => parse_payload(value)
+                    .map(WebResultView::Search)
+                    .map(Self::Web),
+                Some("fetch") => parse_payload(value)
+                    .map(WebResultView::Fetch)
+                    .map(Self::Web),
                 other => Err(format!("unknown web result kind {other:?}")),
             },
             _ => Err(format!("unknown tool result card \"{card}\"")),

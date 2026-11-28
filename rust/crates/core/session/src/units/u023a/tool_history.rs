@@ -52,9 +52,7 @@ impl ToolHistoryProjection {
                 let Some(name) = tool.get("name").and_then(Value::as_str) else {
                     return false;
                 };
-                self.declared
-                    .get(name)
-                    .is_some_and(|before| before != tool)
+                self.declared.get(name).is_some_and(|before| before != tool)
             });
             let starts_series = event.data.get("reason").and_then(Value::as_str) == Some("series")
                 || event.data.get("startsSeries").and_then(Value::as_bool) == Some(true);
@@ -187,7 +185,11 @@ mod tests {
         let tool = json!({ "name": "read", "description": "Read", "parameters": {} });
         let mut projection = ToolHistoryProjection::new();
         projection
-            .apply(&ev("request/header", 0, json!({ "header": { "tools": [tool.clone()] }, "reason": "initial" })))
+            .apply(&ev(
+                "request/header",
+                0,
+                json!({ "header": { "tools": [tool.clone()] }, "reason": "initial" }),
+            ))
             .unwrap();
         projection
             .apply(&ev(
