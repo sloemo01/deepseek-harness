@@ -1152,6 +1152,7 @@ impl HarnessShell {
             }
         }
         self.project_permission_picker(cx);
+        self.refresh_permission_catalog();
         self.sync_session_log_form(cx);
         if let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) {
             if let Some(locale) = Locale::ALL
@@ -1352,6 +1353,20 @@ impl HarnessShell {
 
     fn request_permission_catalog(&mut self) {
         if let Some(read) = self.permission_directory.connect(Some(1)) {
+            self.permission_read = Some(read);
+            self.host_bridge.spawn_rpc(
+                "permissionPresets/catalog",
+                Vec::new(),
+                self.host_events.clone(),
+            );
+        }
+    }
+
+    fn refresh_permission_catalog(&mut self) {
+        if self.permission_directory.pending() {
+            return;
+        }
+        if let Some(read) = self.permission_directory.changed() {
             self.permission_read = Some(read);
             self.host_bridge.spawn_rpc(
                 "permissionPresets/catalog",
@@ -3889,6 +3904,15 @@ impl HarnessShell {
         // order -20: permission preset, only while its settings namespace is served.
         if self.namespace_served("permission") {
             col = col.child(self.permission_picker.clone());
+            if self.permission_directory.failure().is_some() {
+                col = col.child(
+                    div()
+                        .py(px(4.0))
+                        .text_size(px(12.0))
+                        .text_color(p.alias_state_error_primary)
+                        .child(cx.t(ns::COMMON, "load.failed")),
+                );
+            }
         }
 
         // order 10/11: native appearance cubes plus the disclosure-driven font group.
