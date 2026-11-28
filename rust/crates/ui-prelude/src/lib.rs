@@ -22,8 +22,11 @@ pub mod locale;
 pub mod markdown;
 pub mod metrics;
 pub mod scroll;
+pub mod navigation;
+pub mod panel;
 pub mod theme;
 pub mod window;
+pub mod workspace_layout;
 
 pub use dsh_prelude::*;
 pub use gpui;
