@@ -3052,7 +3052,12 @@ dependencies = [
 name = "dsh-experimental-timeline"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]
