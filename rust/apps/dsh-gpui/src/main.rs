@@ -46,6 +46,13 @@ use dsh_client_ui_chat::units::u115a::stats_pills::{
     self as stats_pills, ComposerStatsOpen, SESSION_STATS_KEY, StatsPillDispatch, TOKEN_USAGE_KEY,
 };
 use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_within, render_row};
+use dsh_client_ui_chat::units::u116c::framework::{
+    SessionEventLike as ChatSessionEventLike, SurfaceOp as ChatSurfaceOp,
+};
+use dsh_client_ui_chat::units::u120a::{
+    builtin_composer_dock_entries, resolve_composer_dock_entries,
+};
+use dsh_client_ui_chat::units::u126a::turn_process_view::transcript_turn_status_rows;
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -178,6 +185,7 @@ struct ChatRuntime {
     workspaces: Option<Arc<ClientWorkspaceModel>>,
     workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
     active_session_id: Option<api::SessionId>,
+    running_turn_start_ms: Option<i64>,
     reference: Option<SessionReference>,
     terminals: Option<Arc<ClientTerminals>>,
     error: Option<String>,
@@ -212,6 +220,22 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
     }
 }
 
+fn runtime_chat_event(entry: &api::SessionEventLikeEntry) -> Option<ChatSessionEventLike> {
+    let api::SessionEventLikeEntry::Event(event) = entry else {
+        return None;
+    };
+    Some(ChatSessionEventLike {
+        event_type: event.event_type.clone(),
+        seq: event.seq.max(0) as u64,
+        time: event.time.max(0) as u64,
+        data: event.data.clone(),
+        surface_op: event
+            .surface_op
+            .as_ref()
+            .and_then(|op| serde_json::from_value::<ChatSurfaceOp>(op.clone()).ok()),
+    })
+}
+
 fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
     let event = runtime_event(entry);
     CentralEvent {
@@ -231,6 +255,28 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
     }
 }
 
+fn running_turn_start_ms(entries: &[api::SessionEventLikeEntry]) -> Option<i64> {
+    let mut open: Vec<(u64, i64)> = Vec::new();
+    for entry in entries {
+        let api::SessionEventLikeEntry::Event(event) = entry else {
+            continue;
+        };
+        let Some(turn) = event.data.get("turn").and_then(Value::as_u64) else {
+            continue;
+        };
+        match event.event_type.as_str() {
+            "turn/start" => {
+                if !open.iter().any(|(candidate, _)| *candidate == turn) {
+                    open.push((turn, event.time));
+                }
+            }
+            "turn/end" => open.retain(|(candidate, _)| *candidate != turn),
+            _ => {}
+        }
+    }
+    open.last().map(|(_, time)| *time)
+}
+
 impl ChatRuntime {
     fn snapshot(&self) -> BrowserTranscriptSnapshot {
         self.assembler.snapshot()
@@ -243,6 +289,7 @@ impl ChatRuntime {
 
     fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
         self.entries = entries;
+        self.running_turn_start_ms = running_turn_start_ms(&self.entries);
         self.rebuild();
         self.revision = self.revision.saturating_add(1);
     }
@@ -1362,9 +1409,27 @@ impl HarnessShell {
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
+        this.start_running_clock(cx);
         this.refresh_account_data(cx);
         this.request_settings_describe();
         this
+    }
+
+    fn start_running_clock(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |entity, cx| {
+            loop {
+                Timer::after(Duration::from_millis(
+                    dsh_client_ui_chat::units::u126a::running::LIVE_RUN_CLOCK_INTERVAL_MS,
+                ))
+                .await;
+                let _ = entity.update(cx, |this, cx| {
+                    if this.runtime.read(cx).running_turn_start_ms.is_some() {
+                        cx.notify();
+                    }
+                });
+            }
+        })
+        .detach();
     }
 
     fn start_host_listener(&mut self, rx: mpsc::Receiver<HostEvent>, cx: &mut Context<Self>) {
@@ -5546,13 +5611,28 @@ impl HarnessShell {
         let stat_entries = if hero {
             Vec::new()
         } else {
-            stats_pills::render_stats_pills(
-                activity_stat.as_ref(),
-                usage_stat.as_ref(),
-                self.composer_stats_open,
-                &self.composer_stats_dispatch,
-                cx,
-            )
+            resolve_composer_dock_entries(builtin_composer_dock_entries())
+                .into_iter()
+                .filter_map(|entry| match entry.component {
+                    "ActivityPill" => activity_stat.as_ref().map(|stat| {
+                        stats_pills::render_stat_pill(
+                            stat,
+                            self.composer_stats_open,
+                            &self.composer_stats_dispatch,
+                            cx,
+                        )
+                    }),
+                    "UsagePill" => usage_stat.as_ref().map(|stat| {
+                        stats_pills::render_stat_pill(
+                            stat,
+                            self.composer_stats_open,
+                            &self.composer_stats_dispatch,
+                            cx,
+                        )
+                    }),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
         };
         let card = div()
             .id("composer-card")
@@ -5784,14 +5864,48 @@ impl HarnessShell {
             let width = conv::chat_content_width(column);
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in browser_rows_within(
+            let chat_events: Vec<_> = runtime_state
+                .entries
+                .iter()
+                .filter_map(runtime_chat_event)
+                .collect();
+            let mut terminal_rows = transcript_turn_status_rows(&chat_events, chat_language);
+            for row in &mut terminal_rows {
+                if let Row::TurnStatus { seq, .. } = row {
+                    *seq *= 1024;
+                }
+            }
+            let mut visible_rows = browser_rows_within(
                 &snapshot,
                 chat_language,
                 self.transcript_limits.max_item_bytes,
-            )
-            .into_iter()
-            .rev()
-            {
+            );
+            visible_rows.extend(terminal_rows);
+            visible_rows.sort_by_key(|row| match row {
+                Row::User { seq, .. }
+                | Row::Assistant { seq, .. }
+                | Row::Reasoning { seq, .. }
+                | Row::Process { seq, .. }
+                | Row::Tool { seq, .. }
+                | Row::Notice { seq, .. }
+                | Row::Error { seq, .. }
+                | Row::TurnStatus { seq, .. }
+                | Row::TurnTail { seq, .. } => *seq,
+                Row::RunningStatus { .. } => 0,
+            });
+            let session_running = runtime_state
+                .session
+                .as_ref()
+                .map(|session| session.snapshot().running)
+                .unwrap_or(false);
+            if session_running || runtime_state.running_turn_start_ms.is_some() {
+                visible_rows.push(Row::RunningStatus {
+                    start_time_ms: runtime_state.running_turn_start_ms,
+                    now_ms: chrono::Utc::now().timestamp_millis(),
+                    holding: !session_running && runtime_state.running_turn_start_ms.is_some(),
+                });
+            }
+            for row in visible_rows.into_iter().rev() {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes

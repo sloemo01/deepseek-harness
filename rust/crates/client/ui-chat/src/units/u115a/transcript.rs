@@ -15,11 +15,13 @@ use dsh_client_ui_conversation::units::u117a::records::{
 };
 use dsh_ui_prelude::gpui::App;
 use dsh_ui_prelude::gpui::prelude::*;
-use dsh_ui_prelude::{ActiveTheme, div, gpui, px};
+use dsh_ui_prelude::{ActiveTheme, Locale, div, gpui, px};
 
+use super::format::RunDurationPart;
 use super::l10n::t;
 use super::model::TurnTailChatData;
 use super::process::{process_title, running_title, summarize};
+use crate::units::u126a::running::render_running_status;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Row {
@@ -62,6 +64,18 @@ pub enum Row {
     Error {
         seq: u64,
         text: String,
+    },
+    /// Live or held running-turn tail indicator.
+    RunningStatus {
+        start_time_ms: Option<i64>,
+        now_ms: i64,
+        holding: bool,
+    },
+    /// Terminal fixed-duration/status control replacing the running Turn row.
+    TurnStatus {
+        seq: u64,
+        label: String,
+        duration: Vec<RunDurationPart>,
     },
     /// Completed-turn footer projected by the turn-tail accounting bridge.
     TurnTail {
@@ -405,7 +419,10 @@ fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
         Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
             clip_budget(text, field_budget);
         }
-        Row::Process { .. } | Row::TurnTail { .. } => {}
+        Row::Process { .. }
+        | Row::RunningStatus { .. }
+        | Row::TurnStatus { .. }
+        | Row::TurnTail { .. } => {}
     }
 }
 
@@ -513,6 +530,43 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
             .text_color(c.alias_label_secondary)
             .child(text.clone())
             .into_any_element(),
+        Row::RunningStatus {
+            start_time_ms,
+            now_ms,
+            holding,
+        } => render_running_status(*start_time_ms, *now_ms, *holding, Locale::detect(), cx),
+        Row::TurnStatus {
+            label, duration, ..
+        } => {
+            let mut content = div()
+                .flex()
+                .flex_row()
+                .min_w_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_ellipsis()
+                .child(label.clone());
+            for part in duration {
+                let fragment = div().child(part.text.clone());
+                content = content.child(if part.numeric {
+                    fragment
+                        .font_family("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
+                        .into_any_element()
+                } else {
+                    fragment.into_any_element()
+                });
+            }
+            div()
+                .h(px(33.))
+                .pb(px(8.))
+                .border_b(px(0.5))
+                .border_color(c.alias_border_l2)
+                .text_size(px(13.))
+                .line_height(px(24.))
+                .text_color(c.alias_label_tertiary)
+                .child(content)
+                .into_any_element()
+        }
         Row::TurnTail { data, .. } => div()
             .text_size(px(13.))
             .text_color(c.alias_label_secondary)
