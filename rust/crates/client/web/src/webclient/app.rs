@@ -293,6 +293,12 @@ impl Drop for RemoteMux {
     }
 }
 
+struct UploadTransaction {
+    xhr: XmlHttpRequest,
+    _progress: Closure<dyn FnMut(web_sys::ProgressEvent)>,
+    _load: Closure<dyn FnMut(web_sys::Event)>,
+}
+
 #[derive(Clone)]
 struct AppStore {
     workspaces: RwSignal<Vec<WorkspaceView>>,
@@ -316,7 +322,7 @@ struct AppStore {
     workspace_generation: Rc<Cell<u64>>,
     session_generation: Rc<Cell<u64>>,
     reconnect_nonce: RwSignal<u64>,
-    uploads: Rc<RefCell<HashMap<String, XmlHttpRequest>>>,
+    uploads: Rc<RefCell<HashMap<String, UploadTransaction>>>,
     upload_files: Rc<RefCell<HashMap<String, web_sys::File>>>,
     command_abort: Rc<RefCell<Option<AbortController>>>,
 }
@@ -595,10 +601,6 @@ fn upload_file(store: AppStore, session_id: String, file: web_sys::File) {
     if let Ok(upload) = xhr.upload() {
         upload.set_onprogress(Some(onprogress.as_ref().unchecked_ref()));
     }
-    // The progress closure is intentionally owned by the XHR callback graph and
-    // forgotten with it; cancelling aborts the XHR and drops the callback edge.
-    onprogress.forget();
-
     let load_store = store.clone();
     let load_id = id.clone();
     let load_xhr = xhr.clone();
@@ -641,9 +643,14 @@ fn upload_file(store: AppStore, session_id: String, file: web_sys::File) {
         });
     }) as Box<dyn FnMut(web_sys::Event)>);
     xhr.set_onload(Some(onload.as_ref().unchecked_ref()));
-    onload.forget();
-
-    store.uploads.borrow_mut().insert(id.clone(), xhr.clone());
+    store.uploads.borrow_mut().insert(
+        id.clone(),
+        UploadTransaction {
+            xhr: xhr.clone(),
+            _progress: onprogress,
+            _load: onload,
+        },
+    );
     if xhr.send_with_opt_blob(Some(&file)).is_err() {
         store.uploads.borrow_mut().remove(&id);
         attachment.state = AttachmentUploadState::Failed {
@@ -1104,8 +1111,8 @@ pub fn BrowserApp() -> impl IntoView {
 
     let remove_store = store.clone();
     let on_remove_attachment = UnsyncCallback::new(move |id: String| {
-        if let Some(xhr) = remove_store.uploads.borrow_mut().remove(&id) {
-            let _ = xhr.abort();
+        if let Some(transaction) = remove_store.uploads.borrow_mut().remove(&id) {
+            let _ = transaction.xhr.abort();
         }
         remove_store.upload_files.borrow_mut().remove(&id);
         remove_store.attachments.update(|attachments| {
@@ -1133,8 +1140,8 @@ pub fn BrowserApp() -> impl IntoView {
             retry_store.set_error("The original browser file is no longer available");
             return;
         };
-        if let Some(xhr) = retry_store.uploads.borrow_mut().remove(&id) {
-            let _ = xhr.abort();
+        if let Some(transaction) = retry_store.uploads.borrow_mut().remove(&id) {
+            let _ = transaction.xhr.abort();
         }
         retry_store
             .attachments
