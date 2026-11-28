@@ -330,7 +330,7 @@ impl WorkerImages {
 /// control-channel failure.
 pub fn worker_exit_message(
     exit_code: Option<i32>,
-    signal: Option<i32>,
+    signal: Option<&str>,
     stderr: &str,
     control_failure: Option<&str>,
 ) -> String {
@@ -339,9 +339,7 @@ pub fn worker_exit_message(
         exit_code
             .map(|code| code.to_string())
             .unwrap_or_else(|| "null".into()),
-        signal
-            .map(|signal| signal.to_string())
-            .unwrap_or_else(|| "null".into()),
+        signal.unwrap_or("null"),
         if stderr.is_empty() {
             String::new()
         } else {
@@ -517,7 +515,7 @@ impl ProgramWorker {
         if spec.aborted {
             finish_running(self);
             let message = if self.retains_state {
-                "execution canceled".into()
+                interrupted_retention_message("execution canceled", false)
             } else {
                 spec.abort_reason
                     .unwrap_or_else(|| "execution canceled".into())
@@ -544,6 +542,7 @@ impl ProgramWorker {
         );
         let run = channel.run(&spec.cwd, &data);
         tokio::pin!(run);
+        let mut timeout_preserved = false;
         let outcome = match spec.timeout_ms {
             Some(timeout_ms) => {
                 match tokio::time::timeout(std::time::Duration::from_millis(timeout_ms), &mut run)
@@ -551,16 +550,20 @@ impl ProgramWorker {
                 {
                     Ok(outcome) => Ok(outcome),
                     Err(_) => {
-                        let _ = channel.revoke().await;
-                        match tokio::time::timeout(
-                            std::time::Duration::from_millis(stop_grace_ms),
-                            &mut run,
-                        )
-                        .await
-                        {
-                            Ok(outcome) => Ok(outcome),
-                            Err(_) => Err(timeout_message(timeout_ms, true)),
+                        // Only a retained process attempts an interruption grace period;
+                        // temporary workers are terminated by process integration at once.
+                        if self.retains_state {
+                            let _ = channel.revoke().await;
+                            timeout_preserved = matches!(
+                                tokio::time::timeout(
+                                    std::time::Duration::from_millis(stop_grace_ms),
+                                    &mut run,
+                                )
+                                .await,
+                                Ok(Ok(_))
+                            );
                         }
+                        Err(timeout_message(timeout_ms, true))
                     }
                 }
             }
@@ -615,7 +618,7 @@ impl ProgramWorker {
                 PtcRunFailure {
                     kind: PtcRunFailureKind::Timeout,
                     message: if self.retains_state {
-                        interrupted_retention_message(&message, false)
+                        interrupted_retention_message(&message, timeout_preserved)
                     } else {
                         message
                     },

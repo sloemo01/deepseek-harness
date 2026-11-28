@@ -20,9 +20,12 @@ pub fn create_process_rpc<T>(
     stream: T,
     max_message_bytes: usize,
     handler: BirpcHandler,
-) -> BirpcControl
+) -> Result<BirpcControl, String>
 where
     T: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    BirpcControl::connect(stream, max_message_bytes, handler)
+    if max_message_bytes == 0 || max_message_bytes > 9_007_199_254_740_991 {
+        return Err("invalid control message limit".into());
+    }
+    Ok(BirpcControl::connect(stream, max_message_bytes, handler))
 }
