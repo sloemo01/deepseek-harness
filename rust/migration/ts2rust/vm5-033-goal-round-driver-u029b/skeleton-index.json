@@ -1,0 +1,37 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/goal/goal-round-driver/src/index.ts",
+      "lines": 485,
+      "bytes": 18738
+    },
+    {
+      "path": "packages/goal/goal-round-driver/src/prompt.ts",
+      "lines": 27,
+      "bytes": 1304
+    },
+    {
+      "path": "packages/goal/goal-round-driver/tsdown.config.ts",
+      "lines": 16,
+      "bytes": 319
+    }
+  ],
+  "interfaces": [
+    "RoundIdentity",
+    "RoundAttempt",
+    "DriverState"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "isGoalRoundSource",
+    "sameRound",
+    "sameQueued",
+    "goalRef",
+    "renderThrown",
+    "apply",
+    "renderGoalRoundPrompt"
+  ],
+  "jsxRoots": 0
+}

@@ -1,0 +1,630 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:50:10.789Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/goal/goal-round-driver/src/index.ts",
+      "bytes": 18738,
+      "lines": 485,
+      "imports": [
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isDeepStrictEqual",
+                "local": "isDeepStrictEqual"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FiberState",
+                "local": "FiberState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              },
+              {
+                "imported": "PreStepDecision",
+                "local": "PreStepDecision"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalMessageSource",
+                "local": "GoalMessageSource"
+              },
+              {
+                "imported": "GoalRef",
+                "local": "GoalRef"
+              },
+              {
+                "imported": "GoalView",
+                "local": "GoalView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createUserMessage",
+                "local": "createUserMessage"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              },
+              {
+                "imported": "MessageId",
+                "local": "MessageId"
+              },
+              {
+                "imported": "MessageSource",
+                "local": "MessageSource"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              },
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              },
+              {
+                "imported": "UserMessage",
+                "local": "UserMessage"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subagent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./prompt.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "renderGoalRoundPrompt",
+                "local": "renderGoalRoundPrompt"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { renderGoalRoundPrompt } from './prompt.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'goal-round-driver'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'goal-round-driver'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['agents', 'goals', 'sessions']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['agents', 'goals', 'sessions']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RoundIdentity",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface RoundIdentity {\n  readonly goalId: GoalRef['id']\n  readonly revision: number\n  readonly round: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "goalId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "GoalRef['id']",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "revision",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "round",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RoundAttempt",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface RoundAttempt extends RoundIdentity {\n  readonly messageId: MessageId\n  readonly content: ContentBlock[]\n  phase: 'queued' | 'claimed' | 'admitted'\n  cancelled: boolean\n  stale: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends RoundIdentity"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "messageId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MessageId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "content",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ContentBlock[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "phase",
+              "modifiers": [],
+              "type": "'queued' | 'claimed' | 'admitted'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cancelled",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stale",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DriverState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface DriverState {\n  readonly agent: Agent\n  attempt: RoundAttempt | undefined\n  competingQueued: boolean\n  needsCheckpoint: boolean\n  requested: boolean\n  run: Promise<void> | undefined\n  stopping: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "agent",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Agent",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "attempt",
+              "modifiers": [],
+              "type": "RoundAttempt | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "competingQueued",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "needsCheckpoint",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "requested",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "run",
+              "modifiers": [],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stopping",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isGoalRoundSource",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isGoalRoundSource(source: MessageSource): source is GoalMessageSource {\n  return source.kind === 'goal' && source.round > 0\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "MessageSource",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "source is GoalMessageSource",
+          "body": "{\n  return source.kind === 'goal' && source.round > 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sameRound",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sameRound(source: GoalMessageSource, round: RoundIdentity): boolean {\n  return source.goalId === round.goalId\n    && source.revision === round.revision\n    && source.round === round.round\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "GoalMessageSource",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "round",
+              "type": "RoundIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return source.goalId === round.goalId\n    && source.revision === round.revision\n    && source.round === round.round\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sameQueued",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sameQueued(content: readonly ContentBlock[], source: MessageSource, attempt: RoundAttempt): boolean {\n  return isGoalRoundSource(source) && sameRound(source, attempt) && isDeepStrictEqual(content, attempt.content)\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "readonly ContentBlock[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "source",
+              "type": "MessageSource",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "attempt",
+              "type": "RoundAttempt",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return isGoalRoundSource(source) && sameRound(source, attempt) && isDeepStrictEqual(content, attempt.content)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "goalRef",
+          "exported": false,
+          "modifiers": [],
+          "text": "function goalRef(goal: GoalView): GoalRef {\n  return { id: goal.id, revision: goal.revision }\n}",
+          "params": [
+            {
+              "name": "goal",
+              "type": "GoalView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GoalRef",
+          "body": "{\n  return { id: goal.id, revision: goal.revision }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderThrown",
+          "exported": false,
+          "modifiers": [],
+          "text": "function renderThrown(value: unknown): string {\n  return value instanceof Error ? value.message : String(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return value instanceof Error ? value.message : String(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context): void {\n  const states = new Map<Agent, DriverState>()\n  // Releases drivers still joining subagents when the plugin unloads.\n  const unloading = Promise.withResolvers<void>()\n\n  /** Create state for an exact currently live agent. */\n  function stateFor(agent: Agent): DriverState {\n    const existing = states.get(agent)\n    if (existing !== undefined) return existing\n    const state: DriverState = {\n      agent,\n      attempt: undefined,\n      competingQueued: false,\n      needsCheckpoint: false,\n      requested: false,\n      run: undefined,\n      stopping: false,\n    }\n    states.set(agent, state)\n    return state\n  }\n\n  /** Read only when the exact Agent remains live. */\n  function currentGoal(state: DriverState): GoalView | undefined {\n    if (ctx.agents.get(state.agent.id) !== state.agent) return undefined\n    return ctx.goals.get(state.agent)\n  }\n\n  /** Whether a goal may receive automatic rounds. */\n  function drivable(goal: GoalView | undefined): goal is GoalView {\n    return goal !== undefined && goal.phase === 'active' && goal.activation === 'armed'\n  }\n\n  /** Whether this exact lifecycle is quiescent with no competing prompt. */\n  function readyToDrive(state: DriverState): boolean {\n    return ctx.fiber.state === FiberState.ACTIVE\n      && !state.stopping\n      && ctx.agents.get(state.agent.id) === state.agent\n      && state.agent.status === 'idle'\n      && !state.competingQueued\n  }\n\n  /** Recheck every condition that an awaited checkpoint may have changed. */\n  function readyAfterCheckpoint(state: DriverState): boolean {\n    return readyToDrive(state) && !state.needsCheckpoint\n  }\n\n  /** Remove automatic authority while preserving the durable phase. */\n  function disarm(state: DriverState): void {\n    try {\n      const goal = currentGoal(state)\n      if (goal?.activation === 'armed') ctx.goals.disarm(state.agent)\n    } catch (error: unknown) {\n      ctx.logger.warn(`goal-round-driver: could not disarm agent \"${state.agent.id}\": ${renderThrown(error)}`)\n    }\n  }\n\n  /** Preserve claimed step context when this driver drops only its own round. */\n  function restoreOtherClaimed(agent: Agent, messages: UserMessage[], messageId: MessageId): void {\n    const retained = messages.filter(message => message.id !== messageId\n      && !(message.source.kind === 'goal' && message.source.round === 0))\n    for (const message of retained.toReversed()) {\n      if (agent.inbox.nextStep.some(candidate => candidate.id === message.id)\n        || agent.inbox.nextTurn.some(candidate => candidate.id === message.id)) continue\n      agent.inbox.prepend('next-step', message)\n    }\n  }\n\n  /** Process admitted work at quiescence, then reserve at most one next round. */\n  async function drive(state: DriverState): Promise<void> {\n    const { agent } = state\n    if (!readyToDrive(state)) return\n\n    if (state.needsCheckpoint) {\n      state.needsCheckpoint = false\n      try {\n        await ctx.sessions.flush(agent.session)\n      } catch (error: unknown) {\n        ctx.logger.warn(`goal-round-driver: durability checkpoint failed for agent \"${agent.id}\": ${renderThrown(error)}`)\n        disarm(state)\n        return\n      }\n      // A mutation or ordinary prompt may have arrived while the checkpoint\n      // was settling. Give it its own checkpoint / turn before reserving.\n      if (!readyAfterCheckpoint(state)) return\n    }\n\n    const attempt = state.attempt\n    if (attempt !== undefined) {\n      state.attempt = undefined\n      state.needsCheckpoint = true\n      state.requested = true\n      return\n    }\n\n    const goal = currentGoal(state)\n    if (!drivable(goal)) return\n    // A round started while descendants progress would only wait for them.\n    // Every goal mutation requests a checkpoint, so passing the recheck\n    // proves this goal view is still current.\n    const subagents = ctx.get('subagents')\n    if (subagents !== undefined) {\n      await Promise.race([subagents.waitForTreeWork(agent), unloading.promise])\n      if (!readyAfterCheckpoint(state)) return\n    }\n    if (goal.roundsStarted >= goal.maxGoalRounds) {\n      ctx.goals.block(agent, goalRef(goal), {\n        code: 'round-limit',\n        message: `Goal reached its configured limit of ${goal.maxGoalRounds} rounds.`,\n      })\n      return\n    }\n\n    const round = goal.roundsStarted + 1\n    const content = renderGoalRoundPrompt(goal, round)\n    const message = createUserMessage({\n      content,\n      source: { kind: 'goal', goalId: goal.id, revision: goal.revision, round },\n    })\n    const reservation: RoundAttempt = {\n      goalId: goal.id,\n      revision: goal.revision,\n      round,\n      messageId: message.id,\n      content,\n      phase: 'queued',\n      cancelled: false,\n      stale: false,\n    }\n    state.attempt = reservation\n    try {\n      agent.followup(message)\n    } catch (error: unknown) {\n      state.attempt = undefined\n      ctx.logger.warn(`goal-round-driver: could not queue round ${round} for agent \"${agent.id}\": ${renderThrown(error)}`)\n      const latest = currentGoal(state)\n      if (latest !== undefined && latest.id === goal.id && latest.revision === goal.revision\n        && latest.phase === 'active' && latest.activation === 'armed') {\n        ctx.goals.block(agent, goalRef(latest), {\n          code: 'queue-failed',\n          message: `Could not queue goal round ${round}: ${renderThrown(error)}`,\n        })\n      }\n    }\n  }\n\n  /** Coalesce triggers onto one agent-local serialized driver. */\n  function requestDrive(state: DriverState): void {\n    /* v8 ignore next -- teardown may race a final trigger after synchronously closing the step fence */\n    if (state.stopping) return\n    state.requested = true\n    if (state.run !== undefined) return\n    let run: Promise<void>\n    try {\n      run = ctx.agents.withoutInitiator(async () => {\n        while (state.requested && !state.stopping) {\n          state.requested = false\n          try {\n            await drive(state)\n          } catch (error: unknown) {\n            ctx.logger.warn(`goal-round-driver: driver failed for agent \"${state.agent.id}\": ${renderThrown(error)}`)\n            disarm(state)\n          }\n        }\n      })\n    } catch (error: unknown) {\n      ctx.logger.warn(`goal-round-driver: could not start driver for agent \"${state.agent.id}\": ${renderThrown(error)}`)\n      disarm(state)\n      return\n    }\n    state.run = run\n    const retire = (): void => {\n      state.run = undefined\n      if (state.requested && !state.stopping) requestDrive(state)\n    }\n    void run.then(retire, (error: unknown) => {\n      ctx.logger.warn(`goal-round-driver: driver task rejected for agent \"${state.agent.id}\": ${renderThrown(error)}`)\n      disarm(state)\n      retire()\n    })\n  }\n\n  // One composite effect keeps the step fence installed until this\n  // plugin's own scheduling tasks settle.\n  ctx.effect(function* () {\n    ctx.on('agent/error', ({ agent }) => {\n      const state = stateFor(agent)\n      disarm(state)\n    })\n\n    ctx.on('agent/disposed', ({ agent }) => { states.delete(agent) })\n    ctx.on('agent/created', ({ agent }) => {\n      const state = stateFor(agent)\n      state.attempt = undefined\n      state.competingQueued = false\n      state.needsCheckpoint = false\n    })\n    ctx.on('agent/status', ({ agent, status }) => {\n      const state = stateFor(agent)\n      if (status === 'idle') {\n        state.competingQueued = false\n        const attempt = state.attempt\n        const goal = currentGoal(state)\n        // Fence the pause to the exact dropped attempt's ref. A resume bumps\n        // the revision, so a host pause followed by an immediate resume (before\n        // the aborted turn converges to idle) must not re-pause the resumed goal.\n        const pause = attempt !== undefined\n          && (attempt.phase === 'queued' || attempt.phase === 'claimed' || attempt.cancelled)\n          && goal !== undefined && goal.phase === 'active' && goal.activation === 'armed'\n          && attempt.goalId === goal.id && attempt.revision === goal.revision\n        // A reservation still queued when the agent reaches idle cannot run:\n        // withdraw it so human input queued behind it is not stranded.\n        if (pause || attempt?.phase === 'queued') {\n          state.attempt = undefined\n          try {\n            if (attempt.phase === 'queued') agent.inbox.remove(attempt.messageId)\n            if (pause) ctx.goals.pause(agent, goalRef(goal))\n          } catch (error: unknown) {\n            ctx.logger.warn(`goal-round-driver: could not settle cancelled goal round for agent \"${agent.id}\": ${renderThrown(error)}`)\n            disarm(state)\n          }\n        }\n        requestDrive(state)\n      }\n    })\n    ctx.on('goal/changed', ({ agent, change }) => {\n      const state = stateFor(agent)\n      state.needsCheckpoint = true\n      // A host-initiated pause stops goal execution: abort the live turn so the\n      // model cannot keep acting or resume in the same turn. A model-initiated\n      // pause (update_goal inside its own turn) finishes normally.\n      if (change.operation === 'pause' && agent.status === 'running'\n        && ctx.agents.currentInitiator() !== agent) {\n        agent.cancel({ kind: 'user' }, { keepInbox: true })\n      }\n      requestDrive(state)\n    })\n\n    ctx.on('agent/inbox/inserted', ({ agent, message }) => {\n      if (!agent.inbox.nextTurn.some(candidate => candidate.id === message.id)) return\n      const state = stateFor(agent)\n      const attempt = state.attempt\n      if (attempt !== undefined && sameQueued(message.content, message.source, attempt)) return\n      state.competingQueued = true\n      if (attempt?.phase === 'queued') attempt.stale = true\n    })\n    ctx.on('agent/inbox/claimed', ({ agent, message }) => {\n      const state = stateFor(agent)\n      const attempt = state.attempt\n      if (attempt !== undefined && sameQueued(message.content, message.source, attempt)) {\n        attempt.phase = 'claimed'\n      }\n    })\n    ctx.on('agent/inbox/discarded', ({ agent, message }) => {\n      const state = stateFor(agent)\n      const attempt = state.attempt\n      if (attempt !== undefined && sameQueued(message.content, message.source, attempt)) {\n        attempt.cancelled = true\n      }\n    })\n\n    ctx.on('session/event', (session: Session, event: SessionEvent) => {\n      const agent = ctx.agents.get(session.id)\n      if (agent === undefined || agent.session !== session) return\n      const state = stateFor(agent)\n      switch (event.type) {\n        case 'user/message':\n          if (state.attempt !== undefined && event.data.id === state.attempt.messageId) {\n            state.attempt.phase = 'admitted'\n          }\n          return\n        case 'turn/end':\n          if (event.data.reason.kind === 'max-tokens') {\n            disarm(state)\n            return\n          }\n          if (event.data.reason.kind !== 'aborted') return\n          const abortReason = event.data.reason.reason\n          // Agent disposal aborts the round without a pause decision, so continuation\n          // is only disarmed and the durable phase stays active, as on driver unload.\n          if (abortReason.kind === 'disposed') {\n            disarm(state)\n            return\n          }\n          if (state.attempt?.phase === 'claimed' || state.attempt?.phase === 'admitted') {\n            state.attempt.cancelled = true\n          }\n          else disarm(state)\n          return\n        default:\n          return\n      }\n    })\n\n    /** Fail closed unless the queued prompt still owns the exact live revision. */\n    function validReservation(\n      state: DriverState,\n      content: readonly ContentBlock[],\n      source: GoalMessageSource,\n    ): boolean {\n      const attempt = state.attempt\n      const goal = currentGoal(state)\n      return ctx.fiber.state === FiberState.ACTIVE\n        && !state.stopping && attempt !== undefined && attempt.phase === 'claimed'\n      && !attempt.stale && sameQueued(content, source, attempt)\n      && goal !== undefined && goal.id === source.goalId && goal.revision === source.revision\n      && goal.phase === 'active' && goal.activation === 'armed'\n      && source.round === goal.roundsStarted + 1\n    }\n\n    ctx.on('agent/pre-step', async ({ agent, messages, signal }, next): Promise<PreStepDecision> => {\n      const submitted = messages.find((message): message is UserMessage & { source: GoalMessageSource } =>\n        isGoalRoundSource(message.source))\n      if (submitted === undefined) return next()\n      const { content, source } = submitted\n      const state = stateFor(agent)\n      let valid = false\n      try {\n        valid = validReservation(state, content, source)\n      } catch (error: unknown) {\n        ctx.logger.warn(`goal-round-driver: pre-step check failed for agent \"${agent.id}\": ${renderThrown(error)}`)\n        disarm(state)\n      }\n      if (!valid) {\n        const attempt = state.attempt\n        if (attempt !== undefined && sameRound(source, attempt)) {\n          attempt.stale = true\n          state.attempt = undefined\n        }\n        restoreOtherClaimed(agent, messages, submitted.id)\n        requestDrive(state)\n        return { kind: 'reject' }\n      }\n      let decision: PreStepDecision\n      try {\n        decision = await next()\n      } catch (error: unknown) {\n        if (signal.aborted) throw error\n        // A throwing downstream hook drops the whole step proposal. Clear the\n        // reservation before the balanced no-step turn returns to idle so the\n        // next drive pass can reschedule the round.\n        state.attempt = undefined\n        requestDrive(state)\n        throw error\n      }\n      if (signal.aborted) {\n        if (decision.kind === 'enter') restoreOtherClaimed(agent, decision.messages, submitted.id)\n        return decision\n      }\n      if (decision.kind === 'reject') {\n        state.attempt = undefined\n        const goal = currentGoal(state)\n        if (goal !== undefined && goal.id === source.goalId && goal.revision === source.revision\n          && goal.phase === 'active' && goal.activation === 'armed') {\n          ctx.goals.block(agent, goalRef(goal), {\n            code: 'prompt-rejected',\n            message: 'Goal round was rejected before entering its step.',\n          })\n        }\n        return decision\n      }\n      try {\n        valid = validReservation(state, content, source)\n      } catch (error: unknown) {\n        ctx.logger.warn(`goal-round-driver: post-decision check failed for agent \"${agent.id}\": ${renderThrown(error)}`)\n        disarm(state)\n        valid = false\n      }\n      if (!valid) {\n        state.attempt = undefined\n        restoreOtherClaimed(agent, decision.messages, submitted.id)\n        requestDrive(state)\n        return { kind: 'reject' }\n      }\n      return { ...decision, startsRequestSeries: true }\n    })\n\n    // Loading a lifecycle driver over existing agents never inherits hidden\n    // automatic authority from an earlier producer instance.\n    for (const agent of ctx.agents.list()) {\n      const state = stateFor(agent)\n      disarm(state)\n    }\n\n    // Yielded after listener registration, so this close runs first and the\n    // composite effect removes listeners only after its promise settles.\n    yield async () => {\n      unloading.resolve()\n      const waits: Promise<void>[] = []\n      for (const state of states.values()) {\n        state.stopping = true\n        disarm(state)\n        const attempt = state.attempt\n        if (attempt !== undefined) {\n          attempt.stale = true\n          /* v8 ignore next -- followup reserves the live agent before publishing a queued attempt */\n          if (state.agent.status === 'running') {\n            state.agent.cancel({ kind: 'parent' })\n            waits.push(state.agent.whenIdle())\n          }\n        }\n        if (state.run !== undefined) waits.push(state.run)\n      }\n      await Promise.allSettled(waits)\n      states.clear()\n    }\n  }, 'goal-round-driver lifecycle')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const states = new Map<Agent, DriverState>()\n  // Releases drivers still joining subagents when the plugin unloads.\n  const unloading = Promise.withResolvers<void>()\n\n  /** Create state for an exact currently live agent. */\n  function stateFor(agent: Agent): DriverState {\n    const existing = states.get(agent)\n    if (existing !== undefined) return existing\n    const state: DriverState = {\n      agent,\n      attempt: undefined,\n      competingQueued: false,\n      needsCheckpoint: false,\n      requested: false,\n      run: undefined,\n      stopping: false,\n    }\n    states.set(agent, state)\n    return state\n  }\n\n  /** Read only when the exact Agent remains live. */\n  function currentGoal(state: DriverState): GoalView | undefined {\n    if (ctx.agents.get(state.agent.id) !== state.agent) return undefined\n    return ctx.goals.get(state.agent)\n  }\n\n  /** Whether a goal may receive automatic rounds. */\n  function drivable(goal: GoalView | undefined): goal is GoalView {\n    return goal !== undefined && goal.phase === 'active' && goal.activation === 'armed'\n  }\n\n  /** Whether this exact lifecycle is quiescent with no competing prompt. */\n  function readyToDrive(state: DriverState): boolean {\n    return ctx.fiber.state === FiberState.ACTIVE\n      && !state.stopping\n      && ctx.agents.get(state.agent.id) === state.agent\n      && state.agent.status === 'idle'\n      && !state.competingQueued\n  }\n\n  /** Recheck every condition that an awaited checkpoint may have changed. */\n  function readyAfterCheckpoint(state: DriverState): boolean {\n    return readyToDrive(state) && !state.needsCheckpoint\n  }\n\n  /** Remove automatic authority while preserving the durable phase. */\n  function disarm(state: DriverState): void {\n    try {\n      const goal = currentGoal(state)\n      if (goal?.activation === 'armed') ctx.goals.disarm(state.agent)\n    } catch (error: unknown) {\n      ctx.logger.warn(`goal-round-driver: could not disarm agent \"${state.agent.id}\": ${renderThrown(error)}`)\n    }\n  }\n\n  /** Preserve claimed step context when this driver drops only its own round. */\n  function restoreOtherClaimed(agent: Agent, messages: UserMessage[], messageId: MessageId): void {\n    const retained = messages.filter(message => message.id !== messageId\n      && !(message.source.kind === 'goal' && message.source.round === 0))\n    for (const message of retained.toReversed()) {\n      if (agent.inbox.nextStep.some(candidate => candidate.id === message.id)\n        || agent.inbox.nextTurn.some(candidate => candidate.id === message.id)) continue\n      agent.inbox.prepend('next-step', message)\n    }\n  }\n\n  /** Process admitted work at quiescence, then reserve at most one next round. */\n  async function drive(state: DriverState): Promise<void> {\n    const { agent } = state\n    if (!readyToDrive(state)) return\n\n    if (state.needsCheckpoint) {\n      state.needsCheckpoint = false\n      try {\n        await ctx.sessions.flush(agent.session)\n      } catch (error: unknown) {\n        ctx.logger.warn(`goal-round-driver: durability checkpoint failed for agent \"${agent.id}\": ${renderThrown(error)}`)\n        disarm(state)\n        return\n      }\n      // A mutation or ordinary prompt may have arrived while the checkpoint\n      // was settling. Give it its own checkpoint / turn before reserving.\n      if (!readyAfterCheckpoint(state)) return\n    }\n\n    const attempt = state.attempt\n    if (attempt !== undefined) {\n      state.attempt = undefined\n      state.needsCheckpoint = true\n      state.requested = true\n      return\n    }\n\n    const goal = currentGoal(state)\n    if (!drivable(goal)) return\n    // A round started while descendants progress would only wait for them.\n    // Every goal mutation requests a checkpoint, so passing the recheck\n    // proves this goal view is still current.\n    const subagents = ctx.get('subagents')\n    if (subagents !== undefined) {\n      await Promise.race([subagents.waitForTreeWork(agent), unloading.promise])\n      if (!readyAfterCheckpoint(state)) return\n    }\n    if (goal.roundsStarted >= goal.maxGoalRounds) {\n      ctx.goals.block(agent, goalRef(goal), {\n        code: 'round-limit',\n        message: `Goal reached its configured limit of ${goal.maxGoalRounds} rounds.`,\n      })\n      return\n    }\n\n    const round = goal.roundsStarted + 1\n    const content = renderGoalRoundPrompt(goal, round)\n    const message = createUserMessage({\n      content,\n      source: { kind: 'goal', goalId: goal.id, revision: goal.revision, round },\n    })\n    const reservation: RoundAttempt = {\n      goalId: goal.id,\n      revision: goal.revision,\n      round,\n      messageId: message.id,\n      content,\n      phase: 'queued',\n      cancelled: false,\n      stale: false,\n    }\n    state.attempt = reservation\n    try {\n      agent.followup(message)\n    } catch (error: unknown) {\n      state.attempt = undefined\n      ctx.logger.warn(`goal-round-driver: could not queue round ${round} for agent \"${agent.id}\": ${renderThrown(error)}`)\n      const latest = currentGoal(state)\n      if (latest !== undefined && latest.id === goal.id && latest.revision === goal.revision\n        && latest.phase === 'active' && latest.activation === 'armed') {\n        ctx.goals.block(agent, goalRef(latest), {\n          code: 'queue-failed',\n          message: `Could not queue goal round ${round}: ${renderThrown(error)}`,\n        })\n      }\n    }\n  }\n\n  /** Coalesce triggers onto one agent-local serialized driver. */\n  function requestDrive(state: DriverState): void {\n    /* v8 ignore next -- teardown may race a final trigger after synchronously closing the step fence */\n    if (state.stopping) return\n    state.requested = true\n    if (state.run !== undefined) return\n    let run: Promise<void>\n    try {\n      run = ctx.agents.withoutInitiator(async () => {\n        while (state.requested && !state.stopping) {\n          state.requested = false\n          try {\n            await drive(state)\n          } catch (error: unknown) {\n            ctx.logger.warn(`goal-round-driver: driver failed for agent \"${state.agent.id}\": ${renderThrown(error)}`)\n            disarm(state)\n          }\n        }\n      })\n    } catch (error: unknown) {\n      ctx.logger.warn(`goal-round-driver: could not start driver for agent \"${state.agent.id}\": ${renderThrown(error)}`)\n      disarm(state)\n      return\n    }\n    state.run = run\n    const retire = (): void => {\n      state.run = undefined\n      if (state.requested && !state.stopping) requestDrive(state)\n    }\n    void run.then(retire, (error: unknown) => {\n      ctx.logger.warn(`goal-round-driver: driver task rejected for agent \"${state.agent.id}\": ${renderThrown(error)}`)\n      disarm(state)\n      retire()\n    })\n  }\n\n  // One composite effect keeps the step fence installed until this\n  // plugin's own scheduling tasks settle.\n  ctx.effect(function* () {\n    ctx.on('agent/error', ({ agent }) => {\n      const state = stateFor(agent)\n      disarm(state)\n    })\n\n    ctx.on('agent/disposed', ({ agent }) => { states.delete(agent) })\n    ctx.on('agent/created', ({ agent }) => {\n      const state = stateFor(agent)\n      state.attempt = undefined\n      state.competingQueued = false\n      state.needsCheckpoint = false\n    })\n    ctx.on('agent/status', ({ agent, status }) => {\n      const state = stateFor(agent)\n      if (status === 'idle') {\n        state.competingQueued = false\n        const attempt = state.attempt\n        const goal = currentGoal(state)\n        // Fence the pause to the exact dropped attempt's ref. A resume bumps\n        // the revision, so a host pause followed by an immediate resume (before\n        // the aborted turn converges to idle) must not re-pause the resumed goal.\n        const pause = attempt !== undefined\n          && (attempt.phase === 'queued' || attempt.phase === 'claimed' || attempt.cancelled)\n          && goal !== undefined && goal.phase === 'active' && goal.activation === 'armed'\n          && attempt.goalId === goal.id && attempt.revision === goal.revision\n        // A reservation still queued when the agent reaches idle cannot run:\n        // withdraw it so human input queued behind it is not stranded.\n        if (pause || attempt?.phase === 'queued') {\n          state.attempt = undefined\n          try {\n            if (attempt.phase === 'queued') agent.inbox.remove(attempt.messageId)\n            if (pause) ctx.goals.pause(agent, goalRef(goal))\n          } catch (error: unknown) {\n            ctx.logger.warn(`goal-round-driver: could not settle cancelled goal round for agent \"${agent.id}\": ${renderThrown(error)}`)\n            disarm(state)\n          }\n        }\n        requestDrive(state)\n      }\n    })\n    ctx.on('goal/changed', ({ agent, change }) => {\n      const state = stateFor(agent)\n      state.needsCheckpoint = true\n      // A host-initiated pause stops goal execution: abort the live turn so the\n      // model cannot keep acting or resume in the same turn. A model-initiated\n      // pause (update_goal inside its own turn) finishes normally.\n      if (change.operation === 'pause' && agent.status === 'running'\n        && ctx.agents.currentInitiator() !== agent) {\n        agent.cancel({ kind: 'user' }, { keepInbox: true })\n      }\n      requestDrive(state)\n    })\n\n    ctx.on('agent/inbox/inserted', ({ agent, message }) => {\n      if (!agent.inbox.nextTurn.some(candidate => candidate.id === message.id)) return\n      const state = stateFor(agent)\n      const attempt = state.attempt\n      if (attempt !== undefined && sameQueued(message.content, message.source, attempt)) return\n      state.competingQueued = true\n      if (attempt?.phase === 'queued') attempt.stale = true\n    })\n    ctx.on('agent/inbox/claimed', ({ agent, message }) => {\n      const state = stateFor(agent)\n      const attempt = state.attempt\n      if (attempt !== undefined && sameQueued(message.content, message.source, attempt)) {\n        attempt.phase = 'claimed'\n      }\n    })\n    ctx.on('agent/inbox/discarded', ({ agent, message }) => {\n      const state = stateFor(agent)\n      const attempt = state.attempt\n      if (attempt !== undefined && sameQueued(message.content, message.source, attempt)) {\n        attempt.cancelled = true\n      }\n    })\n\n    ctx.on('session/event', (session: Session, event: SessionEvent) => {\n      const agent = ctx.agents.get(session.id)\n      if (agent === undefined || agent.session !== session) return\n      const state = stateFor(agent)\n      switch (event.type) {\n        case 'user/message':\n          if (state.attempt !== undefined && event.data.id === state.attempt.messageId) {\n            state.attempt.phase = 'admitted'\n          }\n          return\n        case 'turn/end':\n          if (event.data.reason.kind === 'max-tokens') {\n            disarm(state)\n            return\n          }\n          if (event.data.reason.kind !== 'aborted') return\n          const abortReason = event.data.reason.reason\n          // Agent disposal aborts the round without a pause decision, so continuation\n          // is only disarmed and the durable phase stays active, as on driver unload.\n          if (abortReason.kind === 'disposed') {\n            disarm(state)\n            return\n          }\n          if (state.attempt?.phase === 'claimed' || state.attempt?.phase === 'admitted') {\n            state.attempt.cancelled = true\n          }\n          else disarm(state)\n          return\n        default:\n          return\n      }\n    })\n\n    /** Fail closed unless the queued prompt still owns the exact live revision. */\n    function validReservation(\n      state: DriverState,\n      content: readonly ContentBlock[],\n      source: GoalMessageSource,\n    ): boolean {\n      const attempt = state.attempt\n      const goal = currentGoal(state)\n      return ctx.fiber.state === FiberState.ACTIVE\n        && !state.stopping && attempt !== undefined && attempt.phase === 'claimed'\n      && !attempt.stale && sameQueued(content, source, attempt)\n      && goal !== undefined && goal.id === source.goalId && goal.revision === source.revision\n      && goal.phase === 'active' && goal.activation === 'armed'\n      && source.round === goal.roundsStarted + 1\n    }\n\n    ctx.on('agent/pre-step', async ({ agent, messages, signal }, next): Promise<PreStepDecision> => {\n      const submitted = messages.find((message): message is UserMessage & { source: GoalMessageSource } =>\n        isGoalRoundSource(message.source))\n      if (submitted === undefined) return next()\n      const { content, source } = submitted\n      const state = stateFor(agent)\n      let valid = false\n      try {\n        valid = validReservation(state, content, source)\n      } catch (error: unknown) {\n        ctx.logger.warn(`goal-round-driver: pre-step check failed for agent \"${agent.id}\": ${renderThrown(error)}`)\n        disarm(state)\n      }\n      if (!valid) {\n        const attempt = state.attempt\n        if (attempt !== undefined && sameRound(source, attempt)) {\n          attempt.stale = true\n          state.attempt = undefined\n        }\n        restoreOtherClaimed(agent, messages, submitted.id)\n        requestDrive(state)\n        return { kind: 'reject' }\n      }\n      let decision: PreStepDecision\n      try {\n        decision = await next()\n      } catch (error: unknown) {\n        if (signal.aborted) throw error\n        // A throwing downstream hook drops the whole step proposal. Clear the\n        // reservation before the balanced no-step turn returns to idle so the\n        // next drive pass can reschedule the round.\n        state.attempt = undefined\n        requestDrive(state)\n        throw error\n      }\n      if (signal.aborted) {\n        if (decision.kind === 'enter') restoreOtherClaimed(agent, decision.messages, submitted.id)\n        return decision\n      }\n      if (decision.kind === 'reject') {\n        state.attempt = undefined\n        const goal = currentGoal(state)\n        if (goal !== undefined && goal.id === source.goalId && goal.revision === source.revision\n          && goal.phase === 'active' && goal.activation === 'armed') {\n          ctx.goals.block(agent, goalRef(goal), {\n            code: 'prompt-rejected',\n            message: 'Goal round was rejected before entering its step.',\n          })\n        }\n        return decision\n      }\n      try {\n        valid = validReservation(state, content, source)\n      } catch (error: unknown) {\n        ctx.logger.warn(`goal-round-driver: post-decision check failed for agent \"${agent.id}\": ${renderThrown(error)}`)\n        disarm(state)\n        valid = false\n      }\n      if (!valid) {\n        state.attempt = undefined\n        restoreOtherClaimed(agent, decision.messages, submitted.id)\n        requestDrive(state)\n        return { kind: 'reject' }\n      }\n      return { ...decision, startsRequestSeries: true }\n    })\n\n    // Loading a lifecycle driver over existing agents never inherits hidden\n    // automatic authority from an earlier producer instance.\n    for (const agent of ctx.agents.list()) {\n      const state = stateFor(agent)\n      disarm(state)\n    }\n\n    // Yielded after listener registration, so this close runs first and the\n    // composite effect removes listeners only after its promise settles.\n    yield async () => {\n      unloading.resolve()\n      const waits: Promise<void>[] = []\n      for (const state of states.values()) {\n        state.stopping = true\n        disarm(state)\n        const attempt = state.attempt\n        if (attempt !== undefined) {\n          attempt.stale = true\n          /* v8 ignore next -- followup reserves the live agent before publishing a queued attempt */\n          if (state.agent.status === 'running') {\n            state.agent.cancel({ kind: 'parent' })\n            waits.push(state.agent.whenIdle())\n          }\n        }\n        if (state.run !== undefined) waits.push(state.run)\n      }\n      await Promise.allSettled(waits)\n      states.clear()\n    }\n  }, 'goal-round-driver lifecycle')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/goal/goal-round-driver/src/prompt.ts",
+      "bytes": 1304,
+      "lines": 27,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalView",
+                "local": "GoalView"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "renderGoalRoundPrompt"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderGoalRoundPrompt",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function renderGoalRoundPrompt(goal: GoalView, round: number): ContentBlock[] {\n  return [{\n    type: 'text',\n    text: '<goal_round>\\n'\n      + `Objective: ${JSON.stringify(goal.objective)}\\n`\n      + `Round: ${round}/${goal.maxGoalRounds}\\n\\n`\n      + 'Continue working toward the objective in this same session. Treat the current workspace, '\n      + 'tool results, and durable session state as authoritative; inspect them instead of assuming '\n      + 'earlier narration is still current. Make concrete progress and verify the result. Before '\n      + 'claiming completion, gather evidence that the whole objective is achieved, read the current '\n      + 'goal, and mark it complete. If work remains, leave the goal active for the next round. Follow '\n      + 'the configured goal-tool policy before reporting a blocker.\\n'\n      + '</goal_round>',\n  }]\n}",
+          "params": [
+            {
+              "name": "goal",
+              "type": "GoalView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "round",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ContentBlock[]",
+          "body": "{\n  return [{\n    type: 'text',\n    text: '<goal_round>\\n'\n      + `Objective: ${JSON.stringify(goal.objective)}\\n`\n      + `Round: ${round}/${goal.maxGoalRounds}\\n\\n`\n      + 'Continue working toward the objective in this same session. Treat the current workspace, '\n      + 'tool results, and durable session state as authoritative; inspect them instead of assuming '\n      + 'earlier narration is still current. Make concrete progress and verify the result. Before '\n      + 'claiming completion, gather evidence that the whole objective is achieved, read the current '\n      + 'goal, and mark it complete. If work remains, leave the goal active for the next round. Follow '\n      + 'the configured goal-tool policy before reporting a blocker.\\n'\n      + '</goal_round>',\n  }]\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/goal/goal-round-driver/tsdown.config.ts",
+      "bytes": 319,
+      "lines": 16,
+      "imports": [
+        {
+          "module": "tsdown",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineConfig",
+                "local": "defineConfig"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default defineConfig([\n  {\n    entry: ['lib/types/index.js'],\n    outDir: 'lib',\n    format: ['esm'],\n    platform: 'node',\n    target: 'es2024',\n    fixedExtension: false,\n    dts: false,\n    clean: false,\n  },\n])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
