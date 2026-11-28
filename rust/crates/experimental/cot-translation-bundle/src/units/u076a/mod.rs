@@ -1,3 +1,4 @@
-//! Migration unit `u076a`.
+//! Optional reasoning translation composition.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Runtime rows live in `cordis.patch.yml`; the package intentionally exports no
+//! Rust runtime surface.

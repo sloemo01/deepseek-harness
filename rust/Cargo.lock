@@ -3053,6 +3053,8 @@ name = "dsh-experimental-timeline"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3130,6 +3132,9 @@ name = "dsh-experimental-webworker-runtime"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "flate2",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

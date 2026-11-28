@@ -1,3 +1,3 @@
-//! Migration unit `u070a`.
+//! Experimental custom plugin index composition.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Runtime rows live in `cordis.patch.yml`; no Rust runtime surface is exported.
