@@ -199,12 +199,13 @@ function makeContext(key, activation) {
   }
   const theme = {
     overrideTokens(_source, tokens) {
-      operations.push({ type: 'overrideThemeTokens', tokens })
+      const themeToken = `component-${nextComponent++}`
+      operations.push({ type: 'overrideThemeTokens', tokens, themeToken, sourceIsObject: typeof _source === 'object' && _source !== null, tokensPresent: tokens !== undefined })
       let disposed = false
       return () => {
         if (disposed) return
         disposed = true
-        operations.push({ type: 'removeThemeTokens' })
+        operations.push({ type: 'removeThemeTokens', themeToken })
       }
     },
   }
@@ -240,8 +241,14 @@ function makeContext(key, activation) {
         }
         if (prop === 'provide') {
           return (name, value) => {
-            operations.push({ type: 'provideService', name: String(name), value })
-            return () => operations.push({ type: 'unprovideService', name: String(name) })
+            const serviceToken = `component-${nextComponent++}`
+            operations.push({ type: 'provideService', name: String(name), value, serviceToken })
+            let disposed = false
+            return () => {
+              if (disposed) return
+              disposed = true
+              operations.push({ type: 'unprovideService', serviceToken })
+            }
           }
         }
         if (['timeout', 'setTimeout'].includes(prop)) {

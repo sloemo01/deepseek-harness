@@ -245,6 +245,8 @@ impl NodeDynamicRuntimeBackend {
             registration.hooks.clone(),
         );
         let mut by_component = HashMap::<String, ContributionDisposer>::new();
+        let mut theme_disposers = HashMap::<String, ContributionDisposer>::new();
+        let mut service_disposers = HashMap::<String, ContributionDisposer>::new();
         let operations = report.operations.as_array().cloned().unwrap_or_default();
         for operation in operations {
             let operation_type = operation.get("type").and_then(Value::as_str).unwrap_or("");
@@ -287,39 +289,54 @@ impl NodeDynamicRuntimeBackend {
                 }
                 "overrideThemeTokens" => {
                     let source = guard
-                        .prepare_theme_override(false, true)
+                        .prepare_theme_override(
+                            operation
+                                .get("sourceIsObject")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(false),
+                            operation
+                                .get("tokensPresent")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(false),
+                        )
                         .map_err(|rejection| CordisErrorDetails::new(rejection.message))?;
                     let tokens = operation.get("tokens").cloned().unwrap_or(Value::Null);
+                    let token = operation
+                        .get("themeToken")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_owned();
                     let disposer = contributions
                         .override_theme_tokens(&source, tokens)
                         .map_err(CordisErrorDetails::new)?;
-                    fiber
-                        .disposers
-                        .lock()
-                        .expect("node fiber disposers poisoned")
-                        .push(disposer);
+                    theme_disposers.insert(token, disposer);
                 }
                 "removeThemeTokens" => {
-                    // Theme layers are fiber-owned in the Rust facade. Explicit
-                    // removal is represented by the worker's own disposer and is
-                    // a no-op here if the layer already remained fiber-owned.
+                    if let Some(token) = operation.get("themeToken").and_then(Value::as_str) {
+                        if let Some(disposer) = theme_disposers.remove(token) {
+                            disposer();
+                        }
+                    }
                 }
                 "provideService" => {
                     let name = operation.get("name").and_then(Value::as_str).unwrap_or("");
                     let value = operation.get("value").cloned().unwrap_or(Value::Null);
+                    let token = operation
+                        .get("serviceToken")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_owned();
                     let disposer = contributions
                         .provide_service(name, value)
                         .map_err(CordisErrorDetails::new)?;
-                    fiber
-                        .disposers
-                        .lock()
-                        .expect("node fiber disposers poisoned")
-                        .push(disposer);
+                    service_disposers.insert(token, disposer);
                 }
                 "unprovideService" => {
-                    // Service layers are fiber-owned; the worker's local disposer
-                    // records intent. Removing one early is handled by the native
-                    // service facade in full integration.
+                    if let Some(token) = operation.get("serviceToken").and_then(Value::as_str) {
+                        if let Some(disposer) = service_disposers.remove(token) {
+                            disposer();
+                        }
+                    }
                 }
                 _ => {}
             }
@@ -328,7 +345,12 @@ impl NodeDynamicRuntimeBackend {
             .disposers
             .lock()
             .expect("node fiber disposers poisoned")
-            .extend(by_component.into_values());
+            .extend(
+                by_component
+                    .into_values()
+                    .chain(theme_disposers.into_values())
+                    .chain(service_disposers.into_values()),
+            );
         Ok(())
     }
 }
@@ -416,5 +438,85 @@ impl DynamicRuntimeBackend for NodeDynamicRuntimeBackend {
             .lock()
             .expect("node runtime entries poisoned")
             .remove(entry_id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u092::{
+        evaluator::{ClientHalfEvaluator, DynamicCordisClosureEnv},
+        node_evaluator::{NodeClientHalfEvaluator, NodeDynamicEvaluatorConfig},
+        runtime::DynamicGuardHooks,
+        wire::{
+            CordisDynamicPackageId, CordisDynamicPluginId, CordisDynamicPluginRunId,
+            DynamicCordisPackage, SessionId,
+        },
+    };
+
+    #[tokio::test]
+    async fn node_backend_activates_buffered_legacy_contributions() {
+        if std::process::Command::new("node")
+            .arg("--version")
+            .output()
+            .is_err()
+        {
+            return;
+        }
+        let evaluator = NodeClientHalfEvaluator::new(NodeDynamicEvaluatorConfig::default());
+        let prepared = evaluator
+            .evaluate(
+                CordisDynamicPluginId::new("p"),
+                r#"return {
+                    name: 'legacy',
+                    inject: ['slots', 'theme'],
+                    apply(ctx) {
+                        const removeSlot = ctx.slots.register({ name: 'chat.header', key: 'self' }, {})
+                        const removeTheme = ctx.theme.overrideTokens('mine', { '--x': { light: 'a', dark: 'b' } })
+                        ctx.provide('legacyService', { answer: 42 })
+                        removeSlot()
+                        removeTheme()
+                    }
+                }"#
+                .to_owned(),
+                DynamicCordisClosureEnv {
+                    invoke: Arc::new(|_method, _args| Box::pin(async { Ok(Value::Null) })),
+                    note_error: Arc::new(|_| {}),
+                    styles: crate::units::u092::evaluator::DynamicCordisStyles::new(
+                        CordisDynamicPluginId::new("p"),
+                    ),
+                },
+            )
+            .await
+            .expect("legacy plugin must evaluate");
+        let contributions = Arc::new(InMemoryDynamicContributionBackend::default());
+        let backend = NodeDynamicRuntimeBackend::new(contributions.clone());
+        let registration = DynamicModuleRegistration {
+            plugin: prepared,
+            pkg: DynamicCordisPackage {
+                plugin_id: CordisDynamicPluginId::new("p"),
+                package_id: CordisDynamicPackageId::new("pkg"),
+                plugin_run_id: CordisDynamicPluginRunId::new("run"),
+                name: "legacy".to_owned(),
+            },
+            agent_id: SessionId::new("agent"),
+            ledger: Arc::new(Mutex::new(Vec::new())),
+            hooks: DynamicGuardHooks::new(Arc::new(|_| {}), Arc::new(|| 0), Arc::new(|_| {})),
+        };
+        backend
+            .register_module("dyn/p", registration)
+            .expect("module registration");
+        let entry = backend.create_entry("dyn/p").await.expect("entry");
+        let fiber = backend.resolve_fiber(&entry).expect("fiber");
+        fiber.await_activation().await.expect("activation");
+        assert_eq!(
+            contributions.operations(),
+            vec![
+                "slot:chat.header".to_owned(),
+                "theme:p.pkg".to_owned(),
+                "provide:legacyService".to_owned()
+            ]
+        );
+        fiber.dispose().await;
     }
 }
