@@ -1,0 +1,90 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/fs.ts",
+      "lines": 908,
+      "bytes": 31811
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/storage/memory.ts",
+      "lines": 1190,
+      "bytes": 49226
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/transport/tunnel.ts",
+      "lines": 580,
+      "bytes": 22456
+    }
+  ],
+  "interfaces": [
+    "OpenFile",
+    "FileHandle",
+    "ReadStreamOptions",
+    "WriteStreamOptions",
+    "FileStreamState",
+    "ClosableFileStream",
+    "ReadDescriptorTarget",
+    "Dir",
+    "FileNode",
+    "DeferredArchiveState",
+    "DeferredFile",
+    "OpenMode",
+    "MemoryVfsOptions",
+    "TunnelPort",
+    "TunnelSeams",
+    "TunnelServerOptions",
+    "InFlight"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PathArg",
+    "EncodingOption",
+    "OwnSignature",
+    "NodeFace",
+    "QueuedFrame"
+  ],
+  "functions": [
+    "readFileSync",
+    "writeFileSync",
+    "appendFileSync",
+    "existsSync",
+    "statSync",
+    "stat",
+    "chmodSync",
+    "lstatSync",
+    "lstat",
+    "realpathSync",
+    "realpath",
+    "readdirSync",
+    "mkdirSync",
+    "mkdtempSync",
+    "rmSync",
+    "unlinkSync",
+    "renameSync",
+    "accessSync",
+    "openSync",
+    "readSync",
+    "writeSync",
+    "closeSync",
+    "linkSync",
+    "openHandleSync",
+    "destroyFileStream",
+    "closeFileStream",
+    "openReadDescriptor",
+    "createReadStream",
+    "createWriteStream",
+    "opendirSync",
+    "fail",
+    "encodingOf",
+    "statsOf",
+    "bigIntStatsOf",
+    "openMode",
+    "resize",
+    "loadVfsImage",
+    "loadVfsOverlay",
+    "describeFailure",
+    "toTransferable"
+  ],
+  "jsxRoots": 0
+}
