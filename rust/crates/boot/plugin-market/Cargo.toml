@@ -13,3 +13,4 @@ semver = "1"
 url = "2"
 unicode-normalization = "0.1"
 dsh-prelude = { path = "../../prelude" }
+dsh-boot-app-boot = { path = "../app-boot" }

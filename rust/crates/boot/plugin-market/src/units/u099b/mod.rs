@@ -758,6 +758,223 @@ impl MarketRepositoryCache {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketInstallTarget {
+    pub spec: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registry: Option<String>,
+}
+
+/// Build the arguments that install one exact version.
+pub fn market_install_target(name: &str, version: &MarketVersion) -> MarketInstallTarget {
+    match &version.source {
+        MarketSource::Npm { registry } => MarketInstallTarget {
+            spec: format!("{name}@{}", version.version),
+            registry: registry.clone(),
+        },
+        MarketSource::Git { url, commit, path } => {
+            let repository = if url.ends_with(".git") {
+                url.clone()
+            } else {
+                format!("{url}.git")
+            };
+            let path = path
+                .as_deref()
+                .map(|path| format!("&path:/{path}"))
+                .unwrap_or_default();
+            MarketInstallTarget {
+                spec: format!("git+{repository}#{commit}{path}"),
+                registry: None,
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MarketInstallationStatus {
+    NotInstalled,
+    Installed,
+    UpdateAvailable,
+    DifferentVersion,
+    Provided,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketInstallation {
+    pub status: MarketInstallationStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub installed_version: Option<String>,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "compatible", rename_all = "camelCase")]
+pub enum MarketCompatibility {
+    #[serde(rename = "true")]
+    Compatible,
+    #[serde(rename = "false")]
+    Incompatible {
+        runtime_version: String,
+        requirements: BTreeMap<String, String>,
+        exempted: bool,
+    },
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketListingVersion {
+    #[serde(flatten)]
+    pub version: MarketVersion,
+    pub install: MarketInstallTarget,
+    pub compatibility: MarketCompatibility,
+    pub update: bool,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketListingEntry {
+    #[serde(flatten)]
+    pub plugin: MarketPlugin,
+    pub versions: Vec<MarketListingVersion>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_version: Option<String>,
+    pub installation: MarketInstallation,
+}
+
+/// The profile's installation facts about one bundle row, projected narrowly so
+/// plugin-manager remains the owner of bundle state.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MarketBundleProjection {
+    pub name: String,
+    pub installed: bool,
+    pub availability_installation: bool,
+    pub version: Option<String>,
+}
+
+/// The compatibility of one version, evaluated exactly as installation evaluates it.
+pub fn market_compatibility(
+    name: &str,
+    version: &MarketVersion,
+    exemptions: &BTreeMap<String, Vec<String>>,
+    runtime_version: &str,
+) -> MarketCompatibility {
+    let mut manifest = serde_json::json!({"name": name, "version": version.version});
+    if let Some(dsh) = &version.engines.dsh {
+        manifest["engines"] = serde_json::json!({"dsh": dsh});
+    }
+    match dsh_boot_app_boot::units::u093a::evaluate_plugin_compatibility(
+        &manifest,
+        exemptions,
+        runtime_version,
+    ) {
+        Ok(None) => MarketCompatibility::Compatible,
+        Ok(Some(issue)) => MarketCompatibility::Incompatible {
+            runtime_version: issue.runtime_version,
+            requirements: issue.requirements.into_iter().collect(),
+            exempted: issue.exempted,
+        },
+        Err(_) => MarketCompatibility::Incompatible {
+            runtime_version: runtime_version.into(),
+            requirements: BTreeMap::new(),
+            exempted: false,
+        },
+    }
+}
+
+/// Installation status measured against the default version, or highest version when none exists.
+pub fn market_installation(
+    bundle: Option<&MarketBundleProjection>,
+    measured_version: &str,
+) -> MarketInstallation {
+    let Some(bundle) = bundle else {
+        return MarketInstallation {
+            status: MarketInstallationStatus::NotInstalled,
+            installed_version: None,
+        };
+    };
+    if !bundle.installed && !bundle.availability_installation {
+        return MarketInstallation {
+            status: MarketInstallationStatus::NotInstalled,
+            installed_version: None,
+        };
+    }
+    if !bundle.installed {
+        return MarketInstallation {
+            status: MarketInstallationStatus::Provided,
+            installed_version: bundle.version.clone(),
+        };
+    }
+    let Some(installed) = bundle.version.clone() else {
+        return MarketInstallation {
+            status: MarketInstallationStatus::DifferentVersion,
+            installed_version: None,
+        };
+    };
+    if installed == measured_version {
+        return MarketInstallation {
+            status: MarketInstallationStatus::Installed,
+            installed_version: Some(installed),
+        };
+    }
+    let newer = match (Version::parse(&installed), Version::parse(measured_version)) {
+        (Ok(installed), Ok(measured)) => measured > installed,
+        _ => false,
+    };
+    MarketInstallation {
+        status: if newer {
+            MarketInstallationStatus::UpdateAvailable
+        } else {
+            MarketInstallationStatus::DifferentVersion
+        },
+        installed_version: Some(installed),
+    }
+}
+
+/// Annotate one index plugin with per-version compatibility, install targets,
+/// default-version selection, and profile installation state. Versions are
+/// already sorted descending by validation; compatible is the first compatible
+/// stable version when the plugin has any stable version, otherwise the first
+/// compatible prerelease.
+pub fn market_listing_of(
+    plugin: &MarketPlugin,
+    bundle: Option<&MarketBundleProjection>,
+    exemptions: &BTreeMap<String, Vec<String>>,
+    runtime_version: &str,
+) -> MarketListingEntry {
+    let versions: Vec<_> = plugin
+        .versions
+        .iter()
+        .map(|version| MarketListingVersion {
+            version: version.clone(),
+            install: market_install_target(&plugin.name, version),
+            compatibility: market_compatibility(&plugin.name, version, exemptions, runtime_version),
+            update: false,
+        })
+        .collect();
+    let has_stable = plugin
+        .versions
+        .iter()
+        .any(|version| Version::parse(&version.version).is_ok_and(|v| v.pre.is_empty()));
+    let default_version = versions
+        .iter()
+        .find(|row| {
+            if row.compatibility != MarketCompatibility::Compatible {
+                return false;
+            }
+            let prerelease = Version::parse(&row.version.version).is_ok_and(|v| !v.pre.is_empty());
+            !has_stable || !prerelease
+        })
+        .map(|row| row.version.version.clone());
+    let measured = default_version
+        .clone()
+        .or_else(|| versions.first().map(|row| row.version.version.clone()))
+        .unwrap_or_default();
+    MarketListingEntry {
+        plugin: plugin.clone(),
+        versions,
+        default_version,
+        installation: market_installation(bundle, &measured),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -816,6 +1033,37 @@ mod tests {
             Some(PluginDetailOrigin::Locale)
         );
     }
+    #[test]
+    fn listing_selects_compatible_default_and_install_targets() {
+        let mut plugin = index().plugins[0].clone();
+        plugin.versions.push(MarketVersion {
+            version: "1.1.0-beta.1".into(),
+            publish_timestamp: 3,
+            source: MarketSource::Npm {
+                registry: Some("https://registry.example/".into()),
+            },
+            engines: MarketEngines::default(),
+        });
+        let listing = market_listing_of(&plugin, None, &BTreeMap::new(), "1.0.0");
+        assert_eq!(listing.default_version.as_deref(), Some("1.0.0"));
+        assert_eq!(listing.versions[1].install.spec, "a@1.1.0-beta.1");
+        assert_eq!(
+            listing.installation.status,
+            MarketInstallationStatus::NotInstalled
+        );
+        let installed = MarketBundleProjection {
+            name: "a".into(),
+            installed: true,
+            availability_installation: false,
+            version: Some("0.9.0".into()),
+        };
+        let listing = market_listing_of(&plugin, Some(&installed), &BTreeMap::new(), "1.0.0");
+        assert_eq!(
+            listing.installation.status,
+            MarketInstallationStatus::UpdateAvailable
+        );
+    }
+
     #[test]
     fn cjk_terms_use_pairs_and_final_character() {
         assert_eq!(

@@ -1735,6 +1735,7 @@ dependencies = [
 name = "dsh-boot-plugin-market"
 version = "0.0.0"
 dependencies = [
+ "dsh-boot-app-boot",
  "dsh-prelude",
  "semver",
  "serde",
