@@ -1,3 +1,7 @@
-//! Migration unit `u018b`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Native SDK client process with JSON-RPC 2.0 over newline-delimited stdio.
+
+mod process;
+mod transport;
+
+pub use process::{SdkConfig, SdkProcess};
+pub use transport::{Client, IncomingRequest, Notification, RequestId, SdkError};

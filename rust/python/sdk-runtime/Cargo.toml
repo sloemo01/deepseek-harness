@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../crates/prelude" }
+
+[dev-dependencies]
+tempfile = "3"

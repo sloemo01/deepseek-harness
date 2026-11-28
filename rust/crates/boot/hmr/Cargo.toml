@@ -6,4 +6,12 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-boot-cmdline = { path = "../cmdline" }
+dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+globset = "0.4"
+thiserror = { workspace = true }
+walkdir = "2"
+
+[dev-dependencies]
+tempfile = "3"

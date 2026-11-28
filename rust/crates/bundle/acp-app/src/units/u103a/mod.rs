@@ -1,3 +1,10 @@
-//! Migration unit `u103a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Embedded composition data for the shipped acp-app bundle.
+
+pub const NAME: &str = "@deepseek-ai/dsh-acp-app";
+pub const PATCHES: &[(&str, &str)] = &[(
+    "cordis.patch.yml",
+    include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../../packages/bundle/acp-app/cordis.patch.yml"
+    )),
+)];

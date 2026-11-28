@@ -8,3 +8,14 @@ publish = false
 [dependencies]
 dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+dsh-vendor-include = { path = "../../vendor/include" }
+dsh-vendor-loader = { path = "../../vendor/loader" }
+dsh-bundle-acp-app = { path = "../../bundle/acp-app" }
+dsh-bundle-base = { path = "../../bundle/base" }
+dsh-bundle-headless = { path = "../../bundle/headless" }
+dsh-bundle-sdk-app = { path = "../../bundle/sdk-app" }
+dsh-bundle-sdk-minimal = { path = "../../bundle/sdk-minimal" }
+dsh-bundle-web-app = { path = "../../bundle/web-app" }
+dsh-preset-agent-preset = { path = "../../preset/agent-preset" }
+dsh-preset-agent-preset-registry = { path = "../../preset/agent-preset-registry" }
+dsh-preset-persona = { path = "../../preset/persona" }

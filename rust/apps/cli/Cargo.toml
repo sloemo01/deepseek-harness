@@ -6,4 +6,8 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-boot-app-boot = { path = "../../crates/boot/app-boot" }
+dsh-boot-cmdline = { path = "../../crates/boot/cmdline" }
+dsh-cordis = { path = "../../crates/cordis" }
 dsh-prelude = { path = "../../crates/prelude" }
+tempfile = "3"
