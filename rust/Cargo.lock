@@ -2011,6 +2011,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "indexmap",
 ]
 
 [[package]]
@@ -2374,6 +2375,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "indexmap",
+ "pulldown-cmark",
 ]
 
 [[package]]
