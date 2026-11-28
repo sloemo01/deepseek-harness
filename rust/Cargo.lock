@@ -4206,6 +4206,8 @@ name = "dsh-subagent-subagent-acp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4213,6 +4215,8 @@ name = "dsh-subagent-subagent-claude-code"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4220,6 +4224,8 @@ name = "dsh-subagent-subagent-codex"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4227,6 +4233,8 @@ name = "dsh-subagent-subagent-dsh-sdk"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4234,6 +4242,8 @@ name = "dsh-subagent-subagent-fork-in-process"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4241,6 +4251,8 @@ name = "dsh-subagent-subagent-spawn-in-process"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4248,6 +4260,8 @@ name = "dsh-subagent-tool-subagent"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4255,6 +4269,8 @@ name = "dsh-subagent-tool-subagent-control"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
