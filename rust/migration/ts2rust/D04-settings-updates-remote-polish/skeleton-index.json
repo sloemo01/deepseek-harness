@@ -1,0 +1,75 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/remote-connection/src/client/index.ts",
+      "lines": 101,
+      "bytes": 5421,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx",
+      "lines": 15,
+      "bytes": 728,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/DesktopChannelRow.tsx",
+      "lines": 70,
+      "bytes": 3818,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/DesktopUpdateIndicator.tsx",
+      "lines": 108,
+      "bytes": 5904,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/HostReleasePrompt.tsx",
+      "lines": 90,
+      "bytes": 4246,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "lines": 290,
+      "bytes": 14617,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/locales.ts",
+      "lines": 237,
+      "bytes": 15301,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "DesktopChannelRowInjected",
+    "DesktopChannelToastInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SettingsTranslate",
+    "BadgeProps",
+    "HostReleasePromptInjected",
+    "HostReleasePromptProps",
+    "ThemeKey"
+  ],
+  "classes": [],
+  "functions": [
+    "apply",
+    "CurrentVersionRow",
+    "DesktopChannelRow",
+    "DesktopChannelToast",
+    "updateCopy",
+    "DesktopUpdateIndicator",
+    "DesktopUpdateBadge",
+    "transitionText",
+    "Transition",
+    "HostReleasePrompt",
+    "apply"
+  ],
+  "jsxRoots": 7,
+  "typeConversionNotes": 20
+}

@@ -44,6 +44,10 @@ use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
 };
+use dsh_client_ui_settings_general::units::u158b::{
+    self as desktop_shell, DesktopChannelFileBridge, DesktopChannelSource, DesktopUpdateSource,
+    HostReleaseTracker, client_build_version, host_release_from_injections,
+};
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
@@ -318,6 +322,36 @@ impl HostBridge {
             let _ = events.send(HostEvent { method, result });
         });
     }
+
+    /// Read the Host boot injection once readiness settles. The release gate
+    /// compares this Host release with the native client build metadata.
+    fn spawn_release_probe(&self, events: mpsc::Sender<HostEvent>) {
+        let Some(backend) = self.backend.clone() else {
+            return;
+        };
+        self.runtime.spawn(async move {
+            let result = async {
+                let (_, process_backend) = backend.host().ok_or("desktop backend is not ready")?;
+                let process = process_backend
+                    .process()
+                    .ok_or("desktop host process is not ready")?;
+                let mut receiver = process.ready_receiver();
+                let ready = receiver
+                    .wait_for(Option::is_some)
+                    .await
+                    .map_err(|_| "desktop host readiness channel closed")?
+                    .clone()
+                    .expect("ready receiver settled")
+                    .map_err(|error| error.to_string())?;
+                Ok::<_, String>(json!(ready.injections.unwrap_or_default()))
+            }
+            .await;
+            let _ = events.send(HostEvent {
+                method: "desktop/releaseProbe",
+                result,
+            });
+        });
+    }
 }
 
 async fn host_rpc(
@@ -397,6 +431,13 @@ struct HarnessShell {
     settings_state: SettingsShellState,
     settings_document: SettingsDocumentState,
     settings_desktop_update: DesktopUpdateView,
+    settings_desktop_channel: DesktopChannelSource,
+    desktop_channel_bridge: Rc<DesktopChannelFileBridge>,
+    desktop_channel_menu_open: bool,
+    desktop_update_source: DesktopUpdateSource,
+    host_release_tracker: HostReleaseTracker,
+    remote_connection: Option<Value>,
+    remote_connection_error: Option<String>,
     settings_nav_scroll: ScrollHandle,
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
@@ -628,6 +669,14 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
+        let desktop_channel_bridge = Rc::new(DesktopChannelFileBridge::new(
+            launch::instance_directory().join("desktop/settings.json"),
+            settings_shell::DesktopUpdateChannel::Nightly,
+        ));
+        let mut settings_desktop_channel = DesktopChannelSource::new();
+        settings_desktop_channel.finish_initial_read(desktop_channel_bridge.state());
+        let mut desktop_update_source = DesktopUpdateSource::new();
+        desktop_update_source.finish_status_read(settings_shell::DesktopUpdatePresentation::idle());
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -635,7 +684,14 @@ impl HarnessShell {
             sidebar_dispatch,
             settings_state: SettingsShellState::default(),
             settings_document: SettingsDocumentState::default(),
-            settings_desktop_update: DesktopUpdateView::default(),
+            settings_desktop_update: desktop_update_source.view().clone(),
+            settings_desktop_channel,
+            desktop_channel_bridge,
+            desktop_channel_menu_open: false,
+            desktop_update_source,
+            host_release_tracker: HostReleaseTracker::new(),
+            remote_connection: None,
+            remote_connection_error: None,
             settings_nav_scroll: ScrollHandle::new(),
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
@@ -719,6 +775,8 @@ impl HarnessShell {
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
+        this.host_bridge
+            .spawn_release_probe(this.host_events.clone());
         this.request_settings_describe();
         this
     }
@@ -795,6 +853,21 @@ impl HarnessShell {
                     self.plugin_bundles = Some(value);
                 }
             }
+            "desktop/releaseProbe" => {
+                if let Ok(value) = event.result
+                    && let Some(injections) = value.as_array()
+                {
+                    self.host_release_tracker
+                        .observe(host_release_from_injections(injections));
+                }
+            }
+            "remoteConnection/status" => match event.result {
+                Ok(value) => {
+                    self.remote_connection = Some(value);
+                    self.remote_connection_error = None;
+                }
+                Err(error) => self.remote_connection_error = Some(error),
+            },
             _ => {}
         }
     }
@@ -873,6 +946,11 @@ impl HarnessShell {
 
     fn request_section_data(&mut self, section: &str) {
         match section {
+            "remote-connection" if self.remote_connection.is_none() => self.host_bridge.spawn_rpc(
+                "remoteConnection/status",
+                Vec::new(),
+                self.host_events.clone(),
+            ),
             "agent-presets" if self.agent_presets.is_none() => self.host_bridge.spawn_rpc(
                 "agentPresets/list",
                 Vec::new(),
@@ -907,6 +985,11 @@ impl HarnessShell {
                 self.sidebar_state.more_open = false;
             }
             SidebarAction::CopyBuildVersion(_) => {}
+            SidebarAction::BrowsePlugins | SidebarAction::CreatePlugin => {
+                self.settings_state.open();
+                self.settings_state.select("plugins");
+                self.request_section_data("plugins");
+            }
         }
         cx.notify();
     }
@@ -945,11 +1028,35 @@ impl HarnessShell {
                     );
                 }
             }
-            G::SelectDesktopChannel(_)
-            | G::DismissChannelNotice(_)
-            | G::OpenDesktopUpdate
-            | G::DismissReleasePrompt
-            | G::ReloadPage => {}
+            G::SelectDesktopChannel(channel) => {
+                self.desktop_channel_menu_open = false;
+                if let Some(revision) = self.settings_desktop_channel.begin_select(channel) {
+                    let result = self.desktop_channel_bridge.set_now(channel);
+                    self.settings_desktop_channel
+                        .finish_select(revision, Some(result));
+                }
+            }
+            G::ToggleDesktopChannelMenu => {
+                self.desktop_channel_menu_open = !self.desktop_channel_menu_open;
+            }
+            G::DismissChannelNotice(sequence) => {
+                self.settings_desktop_channel.dismiss_notice(sequence);
+            }
+            G::OpenDesktopUpdate => {
+                if let Some(operation) = self.desktop_update_source.begin_open() {
+                    // The native updater coordinator seam is not yet connected;
+                    // complete the shell operation visibly instead of leaving a
+                    // perpetual busy control.
+                    self.desktop_update_source.finish_open(operation, true);
+                    self.settings_desktop_update = self.desktop_update_source.view().clone();
+                }
+            }
+            G::DismissReleasePrompt => self.host_release_tracker.dismiss(),
+            G::ReloadPage => {
+                self.host_release_tracker.dismiss();
+                self.reset_session(cx);
+                self.request_settings_describe();
+            }
             G::Reconnect => {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
                 self.request_settings_describe();
@@ -3017,6 +3124,11 @@ impl HarnessShell {
                 label: AgentPresetCopy::new(locale).t("nav").to_string(),
             },
             SettingsSectionRow {
+                id: "remote-connection".into(),
+                order: 25,
+                label: "Remote connection".into(),
+            },
+            SettingsSectionRow {
                 id: "plugins".into(),
                 order: 30,
                 label: plugin_copy(language, "settingsEntry", &[]),
@@ -3178,6 +3290,14 @@ impl HarnessShell {
             cx,
         ));
 
+        col = col.child(desktop_shell::views::render_desktop_channel_row(
+            self.settings_desktop_channel.snapshot(),
+            self.desktop_channel_menu_open,
+            locale,
+            &self.settings_dispatch,
+            cx,
+        ));
+
         let dev_title = settings_shell::copy(locale, "developerTools.title");
         let dev_description = settings_shell::copy(locale, "developerTools.description");
         let toggle_label = if self.developer_tools {
@@ -3276,20 +3396,12 @@ impl HarnessShell {
             ),
         );
 
-        col.child(
-            self.settings_row(
-                settings_shell::copy(locale, "version.label"),
-                None,
-                Some(
-                    div()
-                        .text_size(px(13.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(env!("CARGO_PKG_VERSION"))
-                        .into_any_element(),
-                ),
-                cx,
-            ),
-        )
+        if let Some(version) = client_build_version() {
+            col = col.child(desktop_shell::views::render_current_version_row(
+                version, locale, cx,
+            ));
+        }
+        col
     }
 
     fn simple_settings_body(&self, active: &str, cx: &mut Context<Self>) -> Div {
@@ -3438,6 +3550,90 @@ impl HarnessShell {
         body
     }
 
+    fn remote_connection_body(&mut self, cx: &mut Context<Self>) -> Div {
+        let locale = cx.global::<Catalog>().locale();
+        let p = cx.theme().palette;
+        let title = match locale {
+            Locale::Zh => "远程连接",
+            Locale::Ja => "リモート接続",
+            Locale::Es => "Conexión remota",
+            Locale::Fr => "Connexion à distance",
+            Locale::De => "Remote-Verbindung",
+            Locale::Ru => "Удалённое подключение",
+            Locale::Pt => "Conexão remota",
+            Locale::En => "Remote connection",
+        };
+        let mut col = div().flex().flex_col().w_full().child(
+            div()
+                .py(px(14.0))
+                .text_size(px(15.0))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(p.alias_label_primary)
+                .child(title),
+        );
+        if let Some(error) = &self.remote_connection_error {
+            col = col.child(
+                div()
+                    .py(px(10.0))
+                    .text_size(px(13.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(error.clone()),
+            );
+        }
+        if let Some(status) = self.remote_connection.clone() {
+            let url = status.get("url").and_then(Value::as_str).unwrap_or("");
+            let availability = status
+                .get("availability")
+                .and_then(Value::as_str)
+                .unwrap_or("available");
+            let ticket = status
+                .get("ticket")
+                .and_then(Value::as_str)
+                .unwrap_or("none");
+            for (label, value) in [
+                ("Access address", url.to_owned()),
+                ("Availability", availability.to_owned()),
+                ("Login code", ticket.to_owned()),
+            ] {
+                col = col.child(
+                    self.settings_row(
+                        label,
+                        None,
+                        Some(
+                            div()
+                                .text_size(px(13.0))
+                                .text_color(p.alias_label_secondary)
+                                .child(value)
+                                .into_any_element(),
+                        ),
+                        cx,
+                    ),
+                );
+            }
+        } else {
+            col = col.child(
+                div()
+                    .py(px(10.0))
+                    .text_size(px(13.0))
+                    .text_color(p.alias_label_secondary)
+                    .child("Loading remote connection"),
+            );
+        }
+        col.child(self.settings_button(
+            "remote-connection-reload",
+            "Try again".into(),
+            |this, _, _cx| {
+                this.remote_connection = None;
+                this.host_bridge.spawn_rpc(
+                    "remoteConnection/status",
+                    Vec::new(),
+                    this.host_events.clone(),
+                );
+            },
+            cx,
+        ))
+    }
+
     fn settings_section_body(
         &mut self,
         active: Option<&str>,
@@ -3445,6 +3641,7 @@ impl HarnessShell {
     ) -> gpui::AnyElement {
         match active.unwrap_or("general") {
             "general" => self.general_settings_body(cx).into_any_element(),
+            "remote-connection" => self.remote_connection_body(cx).into_any_element(),
             other => self.simple_settings_body(other, cx).into_any_element(),
         }
     }
@@ -4149,6 +4346,22 @@ impl Render for HarnessShell {
                 &self.settings_nav_scroll,
                 &self.settings_options_scroll,
                 body,
+                cx.global::<Catalog>().locale(),
+                &self.settings_dispatch,
+                cx,
+            ));
+        }
+        if let Some(toast) = desktop_shell::views::render_desktop_channel_toast(
+            self.settings_desktop_channel.snapshot(),
+            cx.global::<Catalog>().locale(),
+            &self.settings_dispatch,
+            cx,
+        ) {
+            root = root.child(toast);
+        }
+        if let Some(change) = self.host_release_tracker.change() {
+            root = root.child(desktop_shell::views::render_host_release_prompt(
+                &change,
                 cx.global::<Catalog>().locale(),
                 &self.settings_dispatch,
                 cx,

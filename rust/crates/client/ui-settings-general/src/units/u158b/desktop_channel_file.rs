@@ -212,6 +212,34 @@ impl DesktopChannelFileBridge {
             error: None,
         })
     }
+
+    /// Synchronous UI-thread selection used by the native shell. It performs
+    /// the same validation and publication as the bridge future; asynchrony is
+    /// only the preload compatibility shape.
+    pub fn set_now(&self, channel: DesktopUpdateChannel) -> DesktopChannelChangeResult {
+        let before = self.state();
+        if before.channel == Some(channel) && before.error.is_none() {
+            return DesktopChannelChangeResult::Unchanged { state: before };
+        }
+        self.publish(DesktopChannelState {
+            changing: true,
+            ..before.clone()
+        });
+        match self.save(channel) {
+            Ok(state) => {
+                let state = self.publish(state);
+                if before.channel == Some(channel) {
+                    DesktopChannelChangeResult::Unchanged { state }
+                } else {
+                    DesktopChannelChangeResult::Applied { state }
+                }
+            }
+            Err(reason) => DesktopChannelChangeResult::Failed {
+                state: self.publish(before),
+                reason,
+            },
+        }
+    }
 }
 
 impl DesktopChannelBridge for DesktopChannelFileBridge {
@@ -221,36 +249,7 @@ impl DesktopChannelBridge for DesktopChannelFileBridge {
     }
 
     fn set(&self, channel: DesktopUpdateChannel) -> BridgeReply<DesktopChannelChangeResult> {
-        let before = self.state();
-        let result = if before.channel == Some(channel) && before.error.is_none() {
-            DesktopChannelChangeResult::Unchanged {
-                state: before.clone(),
-            }
-        } else {
-            let changing = DesktopChannelState {
-                changing: true,
-                ..before.clone()
-            };
-            self.publish(changing);
-            match self.save(channel) {
-                Ok(state) => {
-                    let kind = if before.channel == Some(channel) {
-                        DesktopChannelChangeResult::Unchanged {
-                            state: self.publish(state),
-                        }
-                    } else {
-                        DesktopChannelChangeResult::Applied {
-                            state: self.publish(state),
-                        }
-                    };
-                    kind
-                }
-                Err(reason) => DesktopChannelChangeResult::Failed {
-                    state: self.publish(before),
-                    reason,
-                },
-            }
-        };
+        let result = self.set_now(channel);
         Box::pin(async move { result })
     }
 
@@ -258,18 +257,9 @@ impl DesktopChannelBridge for DesktopChannelFileBridge {
         let id = self.next_listener.get().saturating_add(1);
         self.next_listener.set(id);
         self.listeners.borrow_mut().push((id, listener));
-        let listeners = unsafe {
-            // The bridge is an Rc-owned UI-thread object. This raw pointer is
-            // captured only in its own disposer and is never dereferenced after
-            // the bridge itself is dropped because the disposer is dropped with
-            // or before the source's bridge in the shell.
-            &self.listeners as *const RefCell<Vec<(u64, Listener)>>
-        };
+        let listeners = self.listeners.clone();
         Box::new(move || {
-            // SAFETY: see the capture contract above; GPUI shell objects are
-            // confined to the UI thread and the disposer cannot outlive the Rc
-            // bridge that owns this RefCell.
-            unsafe { &*listeners }
+            listeners
                 .borrow_mut()
                 .retain(|(candidate, _)| *candidate != id);
         })
