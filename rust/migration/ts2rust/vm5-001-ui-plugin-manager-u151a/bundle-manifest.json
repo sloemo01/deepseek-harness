@@ -1,0 +1,35 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-001-ui-plugin-manager-u151a",
+  "file_count": 21,
+  "files": [
+    "packages/client/ui-plugin-manager/src/client/BundleDetailSection.tsx",
+    "packages/client/ui-plugin-manager/src/client/ClientSyncNotice.tsx",
+    "packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx",
+    "packages/client/ui-plugin-manager/src/client/PluginRefreshToast.tsx",
+    "packages/client/ui-plugin-manager/src/client/PluginsPanelIcon.tsx",
+    "packages/client/ui-plugin-manager/src/client/PluginsSettingsLink.tsx",
+    "packages/client/ui-plugin-manager/src/client/config-ledger.ts",
+    "packages/client/ui-plugin-manager/src/client/detail-store.ts",
+    "packages/client/ui-plugin-manager/src/client/header-scroll.ts",
+    "packages/client/ui-plugin-manager/src/client/index.ts",
+    "packages/client/ui-plugin-manager/src/client/locales.ts",
+    "packages/client/ui-plugin-manager/src/client/manager-store.ts",
+    "packages/client/ui-plugin-manager/src/client/navigation-store.ts",
+    "packages/client/ui-plugin-manager/src/client/presentation.ts",
+    "packages/client/ui-plugin-manager/src/client/sanitize-install-input.ts",
+    "packages/client/ui-plugin-manager/src/client/slot-contract.ts",
+    "packages/client/ui-plugin-manager/src/client/tab-ledger.ts",
+    "packages/client/ui-plugin-manager/src/client/versions.tsx",
+    "packages/client/ui-plugin-manager/src/css-modules.d.ts",
+    "packages/client/ui-plugin-manager/src/index.ts",
+    "packages/client/ui-plugin-manager/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
