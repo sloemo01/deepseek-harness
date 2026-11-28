@@ -1,0 +1,51 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/terminal/terminal/src/error.ts",
+      "lines": 75,
+      "bytes": 2641
+    },
+    {
+      "path": "packages/terminal/terminal/src/index.ts",
+      "lines": 459,
+      "bytes": 17136
+    },
+    {
+      "path": "packages/terminal/terminal/src/types.ts",
+      "lines": 163,
+      "bytes": 6252
+    }
+  ],
+  "interfaces": [
+    "SessionRecord",
+    "PendingSpawn",
+    "SpawnReservation",
+    "TerminalSpawnRequest",
+    "TerminalBackendSpawnSpec",
+    "TerminalSendRequest",
+    "TerminalSendRead",
+    "TerminalSendResult",
+    "TerminalSendOperation",
+    "TerminalReadRequest",
+    "TerminalReadResult",
+    "TerminalSignalResult",
+    "TerminalSessionSnapshot",
+    "TerminalBackendSession",
+    "TerminalBackend",
+    "TerminalSpawnResult"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "TerminalErrorCode",
+    "TerminalSessionId",
+    "TerminalSessionIdValue",
+    "TerminalWaitReason",
+    "TerminalSignal",
+    "TerminalSessionStatus"
+  ],
+  "functions": [
+    "TerminalSessionId"
+  ],
+  "jsxRoots": 0
+}
