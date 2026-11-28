@@ -649,7 +649,7 @@ fn install_session_runtime(
 
     let weak = entity.downgrade();
     let ready_reference = Arc::clone(&reference);
-    let task = cx.spawn(async move |cx| match ready_reference.ready().await {
+    let task = cx.spawn(async move |_, cx| match ready_reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
             let initial_window = source.snapshot();
@@ -679,7 +679,7 @@ fn install_session_runtime(
 
             let session = binding.session.clone();
             let watched_session_id = session_id.clone();
-            cx.spawn(async move |cx| {
+            cx.spawn(async move |_, cx| {
                 // Coalesce synchronous event/projection publication into one
                 // bounded notification. The latest window is reread once per
                 // generation instead of cloning it on a fixed polling timer.
@@ -2395,7 +2395,6 @@ struct HarnessShell {
     _agent_preset_roster_observation:
         dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
     models_section: Entity<NativeModelsSection>,
-    browser_settings_report: BrowserActivationReport,
     account_ui: Entity<AccountUi>,
     agent_presets: Option<Value>,
     plugin_manager_surface: Entity<plugin_manager::PluginManagerSurface>,
@@ -2422,7 +2421,6 @@ struct HarnessShell {
     context_meter_dispatch: ContextMeterDispatch,
     running_clock_active: Cell<bool>,
     workspace_browser: Entity<WorkspaceBrowser>,
-    session_rename: Entity<SessionRenameView>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: BrowserSnapshot,
     workspace_view_store: WorkspaceViewStore,
@@ -2735,8 +2733,6 @@ impl HarnessShell {
             ..BrowserSnapshot::default()
         };
         let workspace_browser = cx.new(|cx| WorkspaceBrowser::new(workspace_snapshot.clone(), cx));
-        let session_rename = cx
-            .new(|cx| SessionRenameView::new(workspace_copy(cx.global::<Catalog>().locale()), cx));
         let mut right_controller = SidebarRightController::new("local-session");
         right_controller.hide();
         let runtime_subscription = cx.observe(&runtime, |this, runtime, cx| {
@@ -2824,17 +2820,6 @@ impl HarnessShell {
                             }
                         }
                     }
-                }
-            }
-            cx.notify();
-        });
-        let rename_events = cx.subscribe(&session_rename, |this, dialog, event, cx| {
-            match event {
-                SessionRenameEvent::RenameRequested { session_id, title } => {
-                    this.perform_session_rename(dialog.clone(), session_id, title, cx);
-                }
-                SessionRenameEvent::Settled => {
-                    dialog.update(cx, |dialog, cx| dialog.settle(cx));
                 }
             }
             cx.notify();
@@ -3548,7 +3533,6 @@ impl HarnessShell {
             context_meter_dispatch,
             running_clock_active: Cell::new(false),
             workspace_browser,
-            session_rename,
             right_sidebar,
             workspace_snapshot,
             workspace_view_store,
@@ -7986,44 +7970,8 @@ impl HarnessShell {
         });
     }
 
-    fn perform_session_rename(
-        &mut self,
-        dialog: Entity<SessionRenameView>,
-        session_id: &str,
-        title: &str,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(sessions) = self.runtime.read(cx).sessions.clone() else {
-            return;
-        };
-        let session_id = api::SessionId::new(session_id);
-        let title = title.to_owned();
-        let (tx, rx) = tokio::sync::oneshot::channel();
-        self.runtime_handle.spawn(async move {
-            let result = match sessions.binding(&session_id) {
-                Some(binding) => binding
-                    .session
-                    .rename(title)
-                    .await
-                    .map(|_| ())
-                    .map_err(|error| error.to_string()),
-                None => Err("session is not open".to_owned()),
-            };
-            let _ = tx.send(result);
-        });
-        cx.spawn(async move |_, cx| {
-            let Ok(result) = rx.await else { return };
-            let _ = dialog.update(cx, |dialog, cx| match result {
-                Ok(()) => dialog.hop_resolved(cx),
-                Err(error) => dialog.hop_rejected(error, cx),
-            });
-        })
-        .detach();
-    }
-
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
         self.composer_stats_open = ComposerStatsOpen::default();
-        self.workspace_snapshot.selected_session = Some(session.to_owned());
         self.publish_workspace_snapshot(cx);
         let runtime_state = self.runtime.read(cx);
         let Some((sessions, terminals)) = runtime_state
@@ -12188,7 +12136,6 @@ impl Render for HarnessShell {
         root = root.child(self.workspace_toast.clone());
         root = root.child(self.session_rename_dialog.clone());
         root = root.child(self.archive_confirm_dialog.clone());
-        root = root.child(self.session_rename.clone());
         if self.settings_state.open {
             let rows = self.settings_rows(cx);
             self.settings_panel_focus.sync_rows(&rows, cx);
@@ -12548,7 +12495,7 @@ fn main() {
             let launch = launch.clone();
             cx.on_action(move |_: &Quit, cx| {
                 let stopped = launch.quit();
-                cx.spawn(async move |cx| {
+                cx.spawn(async move |_, cx| {
                     stopped.await;
                     let _ = cx.update(|cx| cx.quit());
                 })
@@ -12559,7 +12506,7 @@ fn main() {
             let launch = launch.clone();
             let runtime = runtime.clone();
             let host_bridge = host_bridge.clone();
-            cx.spawn(async move |cx| {
+            cx.spawn(async move |_, cx| {
                 while activations.recv().await.is_some() {
                     let launch = launch.clone();
                     let runtime = runtime.clone();
@@ -12581,7 +12528,7 @@ fn main() {
             let (created_tx, mut created_rx) = tokio::sync::mpsc::unbounded_channel();
             let (workspace_changed_tx, mut workspace_changed_rx) =
                 tokio::sync::mpsc::unbounded_channel::<()>();
-            cx.spawn(async move |cx| {
+            cx.spawn(async move |_, cx| {
                 let mut connecting = false;
                 loop {
                     tokio::select! {
@@ -12726,7 +12673,7 @@ fn main() {
                                         cx.notify();
                                     });
                                     let runtime_for_invalidations = runtime.clone();
-                                    cx.spawn(async move |cx| {
+                                    cx.spawn(async move |_, cx| {
                                         loop {
                                             let workspace_changed = workspace_invalidations.changed();
                                             let sessions_changed = session_list_invalidations.changed();
