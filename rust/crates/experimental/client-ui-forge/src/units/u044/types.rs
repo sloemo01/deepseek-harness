@@ -461,28 +461,47 @@ pub enum ReviewWriteFailureCode {
     Unknown,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ForgeReviewWriteResult {
-    Ok {
-        ok: BoolTrue,
-    },
+    Ok,
     Failure {
-        ok: BoolFalse,
         code: ReviewWriteFailureCode,
         message: String,
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum BoolTrue {
-    True,
+impl Serialize for ForgeReviewWriteResult {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Ok => serde_json::json!({ "ok": true }).serialize(serializer),
+            Self::Failure { code, message } => {
+                serde_json::json!({ "ok": false, "code": code, "message": message })
+                    .serialize(serializer)
+            }
+        }
+    }
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum BoolFalse {
-    False,
+
+impl<'de> Deserialize<'de> for ForgeReviewWriteResult {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        if value.get("ok").and_then(serde_json::Value::as_bool) == Some(true) {
+            return Ok(Self::Ok);
+        }
+        let code = serde_json::from_value(
+            value
+                .get("code")
+                .cloned()
+                .unwrap_or(serde_json::Value::Null),
+        )
+        .map_err(serde::de::Error::custom)?;
+        let message = value
+            .get("message")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        Ok(Self::Failure { code, message })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -502,18 +521,55 @@ pub enum ForgeReviewChange {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ForgeReviewResult {
     Ok {
-        ok: BoolTrue,
         url: String,
     },
     Failure {
-        ok: BoolFalse,
         code: ReviewWriteFailureCode,
         message: String,
     },
+}
+
+impl Serialize for ForgeReviewResult {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Ok { url } => serde_json::json!({ "ok": true, "url": url }).serialize(serializer),
+            Self::Failure { code, message } => {
+                serde_json::json!({ "ok": false, "code": code, "message": message })
+                    .serialize(serializer)
+            }
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ForgeReviewResult {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        if value.get("ok").and_then(serde_json::Value::as_bool) == Some(true) {
+            return Ok(Self::Ok {
+                url: value
+                    .get("url")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
+            });
+        }
+        let code = serde_json::from_value(
+            value
+                .get("code")
+                .cloned()
+                .unwrap_or(serde_json::Value::Null),
+        )
+        .map_err(serde::de::Error::custom)?;
+        let message = value
+            .get("message")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        Ok(Self::Failure { code, message })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

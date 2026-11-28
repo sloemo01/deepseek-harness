@@ -1,7 +1,12 @@
 //! Rust implementation of the forge panel host/model surface (`u044`).
 
 pub mod branch_name;
+pub mod commit_range;
 pub mod diff;
+pub mod git;
+pub mod layers;
+pub mod lens_version;
+pub mod local_diff;
 pub mod parse;
 pub mod types;
 pub mod wildmatch;
