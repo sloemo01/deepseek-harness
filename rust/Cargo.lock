@@ -2792,11 +2792,19 @@ dependencies = [
 name = "dsh-connector-upstream-skills"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "dsh-skill-skill",
+ "dsh-util-home-paths",
+ "flate2",
  "hex",
+ "regex",
+ "reqwest",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tokio",
+ "url",
 ]
 
 [[package]]
