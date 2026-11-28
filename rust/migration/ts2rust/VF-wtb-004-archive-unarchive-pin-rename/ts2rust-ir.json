@@ -1,0 +1,1464 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/api/workspace-controller/src/client/index.ts",
+      "bytes": 4779,
+      "lines": 130,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-gateway/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteSnapshotStream",
+                "local": "RemoteSnapshotStream"
+              },
+              {
+                "imported": "RemoteStreamCarrierError",
+                "local": "RemoteStreamCarrierError"
+              },
+              {
+                "imported": "ClientRemote",
+                "local": "ClientRemote"
+              },
+              {
+                "imported": "RemoteStreamCarrierFailure",
+                "local": "RemoteStreamCarrierFailure"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceFollowFrame",
+                "local": "WorkspaceFollowFrame"
+              },
+              {
+                "imported": "WorkspaceFollowIncrement",
+                "local": "WorkspaceFollowIncrement"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./model.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceFollowSink",
+                "local": "WorkspaceFollowSink"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./model.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientWorkspaceModel",
+                "local": "ClientWorkspaceModel"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./service.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceController",
+                "local": "WorkspaceController"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "WorkspaceStateStream",
+        "inject",
+        "apply",
+        "WorkspaceStateStreamOptions",
+        "createWorkspaceStateStream"
+      ],
+      "exportDetails": [
+        {
+          "name": "WorkspaceStateStream",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "WorkspaceStateStreamOptions",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "createWorkspaceStateStream",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { ClientWorkspaceModel } from './model.ts'",
+          "module": "./model.ts",
+          "typeOnly": false,
+          "exportClause": "{ ClientWorkspaceModel }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  WorkspaceFollowSink, WorkspaceListPhase, WorkspaceRemote, WorkspaceSnapshot,\n} from './model.ts'",
+          "module": "./model.ts",
+          "typeOnly": true,
+          "exportClause": "{\n  WorkspaceFollowSink, WorkspaceListPhase, WorkspaceRemote, WorkspaceSnapshot,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { WorkspaceArchiveError, WorkspaceController, WorkspaceCreateError } from './service.ts'",
+          "module": "./service.ts",
+          "typeOnly": false,
+          "exportClause": "{ WorkspaceArchiveError, WorkspaceController, WorkspaceCreateError }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { IWorkspaces, WorkspaceSource } from './service.ts'",
+          "module": "./service.ts",
+          "typeOnly": true,
+          "exportClause": "{ IWorkspaces, WorkspaceSource }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, WorkspaceId,\n  WorkspaceView,\n} from '../types.ts'",
+          "module": "../types.ts",
+          "typeOnly": true,
+          "exportClause": "{\n  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, WorkspaceId,\n  WorkspaceView,\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceBaselineFrame",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type WorkspaceBaselineFrame = Extract<WorkspaceFollowFrame, { type: 'baseline' }>",
+          "aliasType": "Extract<WorkspaceFollowFrame, { type: 'baseline' }>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceStateStream",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type WorkspaceStateStream = RemoteSnapshotStream<\n  WorkspaceBaselineFrame,\n  WorkspaceFollowIncrement\n>",
+          "aliasType": "RemoteSnapshotStream<\n  WorkspaceBaselineFrame,\n  WorkspaceFollowIncrement\n>"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** React-free Client Workspace state and commands. */\n    workspaces: import('./service.ts').IWorkspaces\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** React-free Client Workspace state and commands. */\n    workspaces: import('./service.ts').IWorkspaces\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['remote', 'remote.workspace']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['remote', 'remote.workspace']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  const model = new ClientWorkspaceModel(ctx.remote.workspace)\n  new WorkspaceController(ctx, model)\n  const control = createWorkspaceStateStream(ctx.remote, {\n    accept: model,\n    carrierFailed: () => { model.handleCarrierFailure() },\n    failed: (error) => { model.handleStreamFailure(error) },\n  })\n  control.start()\n  ctx.effect(\n    () => async () => { await control.dispose() },\n    'workspace-controller.client.control',\n  )\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const model = new ClientWorkspaceModel(ctx.remote.workspace)\n  new WorkspaceController(ctx, model)\n  const control = createWorkspaceStateStream(ctx.remote, {\n    accept: model,\n    carrierFailed: () => { model.handleCarrierFailure() },\n    failed: (error) => { model.handleStreamFailure(error) },\n  })\n  control.start()\n  ctx.effect(\n    () => async () => { await control.dispose() },\n    'workspace-controller.client.control',\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceStateStreamOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WorkspaceStateStreamOptions {\n  /** Destinations for decoded Workspace state operations. */\n  readonly accept: WorkspaceFollowSink\n  /** Observe a retryable carrier loss before reconnection. */\n  readonly carrierFailed?: (error: RemoteStreamCarrierFailure) => void\n  /** Publish a terminal business or protocol failure. */\n  readonly failed: (error: unknown) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "accept",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "WorkspaceFollowSink",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "carrierFailed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(error: RemoteStreamCarrierFailure) => void",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "failed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(error: unknown) => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createWorkspaceStateStream",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function createWorkspaceStateStream(\n  remote: ClientRemote,\n  options: WorkspaceStateStreamOptions,\n): WorkspaceStateStream {\n  const stream = remote.$stream<WorkspaceFollowFrame>({\n    name: 'Workspace state stream',\n    open: signal => remote.workspace.follow(signal),\n    ended: accepted => accepted\n      ? new RemoteStreamCarrierError('Workspace state stream ended without a terminal result')\n      : new Error('Workspace state stream ended before its opening snapshot'),\n    ...(options.carrierFailed === undefined ? {} : { carrierFailed: options.carrierFailed }),\n  })\n  return new RemoteSnapshotStream<WorkspaceBaselineFrame, WorkspaceFollowIncrement>(stream, {\n    name: 'Workspace state stream',\n    isSnapshot: (frame): frame is WorkspaceBaselineFrame => frame.type === 'baseline',\n    replace: (frame) => { options.accept.replaceBaseline(frame.value) },\n    update: (frame) => { acceptIncrement(options.accept, frame) },\n    failed: options.failed,\n  })\n}",
+          "params": [
+            {
+              "name": "remote",
+              "type": "ClientRemote",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "WorkspaceStateStreamOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WorkspaceStateStream",
+          "body": "{\n  const stream = remote.$stream<WorkspaceFollowFrame>({\n    name: 'Workspace state stream',\n    open: signal => remote.workspace.follow(signal),\n    ended: accepted => accepted\n      ? new RemoteStreamCarrierError('Workspace state stream ended without a terminal result')\n      : new Error('Workspace state stream ended before its opening snapshot'),\n    ...(options.carrierFailed === undefined ? {} : { carrierFailed: options.carrierFailed }),\n  })\n  return new RemoteSnapshotStream<WorkspaceBaselineFrame, WorkspaceFollowIncrement>(stream, {\n    name: 'Workspace state stream',\n    isSnapshot: (frame): frame is WorkspaceBaselineFrame => frame.type === 'baseline',\n    replace: (frame) => { options.accept.replaceBaseline(frame.value) },\n    update: (frame) => { acceptIncrement(options.accept, frame) },\n    failed: options.failed,\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "acceptIncrement",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function acceptIncrement(accept: WorkspaceFollowSink, frame: WorkspaceFollowIncrement): void {\n  switch (frame.type) {\n    case 'replace':\n      accept.replaceBaseline(frame.value)\n      return\n    case 'upsert':\n      accept.upsertView(frame.workspace)\n      return\n    case 'remove':\n      accept.removeView(frame.workspaceId)\n      return\n    case 'order':\n      accept.replaceOrder(frame.workspaceIds)\n      return\n    case 'archived':\n      accept.replaceArchived(frame.archivedSessionIds)\n      return\n    case 'pinned':\n      accept.replacePinned(frame.pinnedSessionIds)\n      return\n    /* v8 ignore next -- the generated Remote codec validates this closed union */\n    default:\n      return assertNever(frame)\n  }\n}",
+          "params": [
+            {
+              "name": "accept",
+              "type": "WorkspaceFollowSink",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "frame",
+              "type": "WorkspaceFollowIncrement",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  switch (frame.type) {\n    case 'replace':\n      accept.replaceBaseline(frame.value)\n      return\n    case 'upsert':\n      accept.upsertView(frame.workspace)\n      return\n    case 'remove':\n      accept.removeView(frame.workspaceId)\n      return\n    case 'order':\n      accept.replaceOrder(frame.workspaceIds)\n      return\n    case 'archived':\n      accept.replaceArchived(frame.archivedSessionIds)\n      return\n    case 'pinned':\n      accept.replacePinned(frame.pinnedSessionIds)\n      return\n    /* v8 ignore next -- the generated Remote codec validates this closed union */\n    default:\n      return assertNever(frame)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertNever",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function assertNever(value: never): never {\n  throw new Error(`unreachable Workspace increment: ${JSON.stringify(value)}`)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "never",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new Error(`unreachable Workspace increment: ${JSON.stringify(value)}`)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/index.ts",
+      "bytes": 24453,
+      "lines": 454,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconEditOutlineRegular",
+                "local": "IconEditOutlineRegular"
+              },
+              {
+                "imported": "IconTrashOutlineRegular",
+                "local": "IconTrashOutlineRegular"
+              },
+              {
+                "imported": "IconPinFillRegular",
+                "local": "IconPinFillRegular"
+              },
+              {
+                "imported": "IconPinOutlineRegular",
+                "local": "IconPinOutlineRegular"
+              },
+              {
+                "imported": "IconUnarchiveOutlineRegular",
+                "local": "IconUnarchiveOutlineRegular"
+              },
+              {
+                "imported": "IconArchiveOutlineRegular",
+                "local": "IconArchiveOutlineRegular"
+              },
+              {
+                "imported": "IconBranchOutlineRegular",
+                "local": "IconBranchOutlineRegular"
+              },
+              {
+                "imported": "IconCopyOutlineRegular",
+                "local": "IconCopyOutlineRegular"
+              },
+              {
+                "imported": "IconMailReadOutlineRegular",
+                "local": "IconMailReadOutlineRegular"
+              },
+              {
+                "imported": "IconMailUnreadOutlineRegular",
+                "local": "IconMailUnreadOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-actions/SessionMenu.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionMenu",
+                "local": "SessionMenu"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-context-menu/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-product-analytics/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-config/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SyncedConfig",
+                "local": "SyncedConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceNavigationConfig",
+                "local": "WorkspaceNavigationConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteHostFacts",
+                "local": "RemoteHostFacts"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ISessions",
+                "local": "ISessions"
+              },
+              {
+                "imported": "SessionForkError",
+                "local": "SessionForkError"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-workspace-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IWorkspaces",
+                "local": "IWorkspaces"
+              },
+              {
+                "imported": "SessionActivity",
+                "local": "SessionActivity"
+              },
+              {
+                "imported": "WorkspaceArchiveError",
+                "local": "WorkspaceArchiveError"
+              },
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceId"
+              },
+              {
+                "imported": "WorkspaceSnapshot",
+                "local": "WorkspaceSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteEndpoint",
+                "local": "RemoteEndpoint"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "writeClipboard",
+                "local": "writeClipboard"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "SnapshotSelectorHook",
+                "local": "SnapshotSelectorHook"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-workspace-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session-status/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchiveSessionInjected",
+                "local": "ArchiveSessionInjected"
+              },
+              {
+                "imported": "DirectoryFlowSlotName",
+                "local": "DirectoryFlowSlotName"
+              },
+              {
+                "imported": "ForkSessionInjected",
+                "local": "ForkSessionInjected"
+              },
+              {
+                "imported": "menuOpenStateFactory",
+                "local": "menuOpenStateFactory"
+              },
+              {
+                "imported": "PinSessionInjected",
+                "local": "PinSessionInjected"
+              },
+              {
+                "imported": "SessionArchiveConfirmInjected",
+                "local": "SessionArchiveConfirmInjected"
+              },
+              {
+                "imported": "SessionArchiveConfirmRequest",
+                "local": "SessionArchiveConfirmRequest"
+              },
+              {
+                "imported": "RenameSessionInjected",
+                "local": "RenameSessionInjected"
+              },
+              {
+                "imported": "RowToast",
+                "local": "RowToast"
+              },
+              {
+                "imported": "RowToastInjected",
+                "local": "RowToastInjected"
+              },
+              {
+                "imported": "RowToastState",
+                "local": "RowToastState"
+              },
+              {
+                "imported": "SessionRenameDialogInjected",
+                "local": "SessionRenameDialogInjected"
+              },
+              {
+                "imported": "WorkspaceActionRequest",
+                "local": "WorkspaceActionRequest"
+              },
+              {
+                "imported": "SessionIdInjected",
+                "local": "SessionIdInjected"
+              },
+              {
+                "imported": "WorkspaceBrowserInjected",
+                "local": "WorkspaceBrowserInjected"
+              },
+              {
+                "imported": "WorkspacePickerInjected",
+                "local": "WorkspacePickerInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./shortcuts.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createWorkspaceShortcutControls",
+                "local": "createWorkspaceShortcutControls"
+              },
+              {
+                "imported": "installWorkspaceShortcuts",
+                "local": "installWorkspaceShortcuts"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./navigation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UiWorkspaceService",
+                "local": "UiWorkspaceService"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stores.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createWorkspaceViewStore",
+                "local": "createWorkspaceViewStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./rows/WorkspaceBrowser.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceBrowser",
+                "local": "WorkspaceBrowser"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-actions/ArchiveSession.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchiveSessionRowButton",
+                "local": "ArchiveSessionRowButton"
+              },
+              {
+                "imported": "SessionArchiveConfirmDialog",
+                "local": "SessionArchiveConfirmDialog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-actions/derived.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "derive",
+                "local": "derive"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-actions/context-menus.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "registerSessionMenus",
+                "local": "registerSessionMenus"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-actions/PinSession.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PinSessionRowButton",
+                "local": "PinSessionRowButton"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-actions/RenameSession.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionRenameDialog",
+                "local": "SessionRenameDialog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-actions/RowActionToast.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RowActionToast",
+                "local": "RowActionToast"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./toast/register.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "registerToasts",
+                "local": "registerToasts"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./WorkspacePicker.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspacePicker",
+                "local": "WorkspacePicker"
+              },
+              {
+                "imported": "WorkspacePickerFactory",
+                "local": "WorkspacePickerFactory"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "WorkspaceKey",
+                "local": "WorkspaceKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ArchiveNotice",
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "ArchiveNotice",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { StartSessionOptions, UiWorkspace } from './navigation.ts'",
+          "module": "./navigation.ts",
+          "typeOnly": true,
+          "exportClause": "{ StartSessionOptions, UiWorkspace }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected,\n  MenuOpenState, RowToast, SessionDragType, SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected,\n  SessionRowScheduleOwnerProps,\n  WorkspaceBrowserProps,\n  WorkspacePickerInjected, WorkspacePickerInput, WorkspacePickerProps,\n} from './contract/slots.ts'",
+          "module": "./contract/slots.ts",
+          "typeOnly": true,
+          "exportClause": "{\n  DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected,\n  MenuOpenState, RowToast, SessionDragType, SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected,\n  SessionRowScheduleOwnerProps,\n  WorkspaceBrowserProps,\n  WorkspacePickerInjected, WorkspacePickerInput, WorkspacePickerProps,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { WorkspaceKey } from './locales.ts'",
+          "module": "./locales.ts",
+          "typeOnly": true,
+          "exportClause": "{ WorkspaceKey }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ArchiveNotice",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface ArchiveNotice {\n  readonly text: string\n  readonly tone: 'success' | 'warning'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tone",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "'success' | 'warning'",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Events {\n    /**\n     * Replace the archive notice with a localized follow-up description.\n     * @param sessionId - Session whose archive has succeeded.\n     * @param next - fallback to the remaining notice providers.\n     * @mode waterfall\n     */\n    'workspace/archive-notice'(sessionId: SessionId, next: () => Promise<ArchiveNotice | undefined>): Promise<ArchiveNotice | undefined>\n    /**\n     * Replace the archive notice when an admitted background operation fails.\n     * @param sessionId - Session whose successful archive remains in effect.\n     * @param text - localized failure and recovery guidance.\n     * @mode emit\n     */\n    'workspace/archive-followup-failed'(sessionId: SessionId, text: string): void\n    /**\n     * Restore the plain archive notice when an announced follow-up ended without acting.\n     * @param sessionId - Session whose successful archive remains in effect.\n     * @mode emit\n     */\n    'workspace/archive-followup-settled'(sessionId: SessionId): void\n  }\n}",
+          "moduleBody": "{\n  interface Events {\n    /**\n     * Replace the archive notice with a localized follow-up description.\n     * @param sessionId - Session whose archive has succeeded.\n     * @param next - fallback to the remaining notice providers.\n     * @mode waterfall\n     */\n    'workspace/archive-notice'(sessionId: SessionId, next: () => Promise<ArchiveNotice | undefined>): Promise<ArchiveNotice | undefined>\n    /**\n     * Replace the archive notice when an admitted background operation fails.\n     * @param sessionId - Session whose successful archive remains in effect.\n     * @param text - localized failure and recovery guidance.\n     * @mode emit\n     */\n    'workspace/archive-followup-failed'(sessionId: SessionId, text: string): void\n    /**\n     * Restore the plain archive notice when an announced follow-up ended without acting.\n     * @param sessionId - Session whose successful archive remains in effect.\n     * @mode emit\n     */\n    'workspace/archive-followup-settled'(sessionId: SessionId): void\n  }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface GlobalStandardProps {\n    /** Selector hook over the pure Workspace Controller snapshot. */\n    useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>\n    /** Whether the current Peer may call `action` on one Workspace resource. */\n    useWorkspaceAccess: (workspaceId: WorkspaceId, action: RemoteEndpoint) => boolean\n  }\n\n  interface LocaleNamespaceMap {\n    /** The workspace browsing region and pick/create flow copy. */\n    workspace: WorkspaceKey\n  }\n}",
+          "moduleBody": "{\n  interface GlobalStandardProps {\n    /** Selector hook over the pure Workspace Controller snapshot. */\n    useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>\n    /** Whether the current Peer may call `action` on one Workspace resource. */\n    useWorkspaceAccess: (workspaceId: WorkspaceId, action: RemoteEndpoint) => boolean\n  }\n\n  interface LocaleNamespaceMap {\n    /** The workspace browsing region and pick/create flow copy. */\n    workspace: WorkspaceKey\n  }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-api-session-controller/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-api-session-controller/client' {\n  interface SessionReferenceSourceMap {\n    workspaceOperation: unknown\n    /** Recently viewed Sessions kept receiving history after leaving the main view. */\n    recentViews: unknown\n  }\n}",
+          "moduleBody": "{\n  interface SessionReferenceSourceMap {\n    workspaceOperation: unknown\n    /** Recently viewed Sessions kept receiving history after leaving the main view. */\n    recentViews: unknown\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const NS = 'workspace'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'workspace'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['contextMenus',\n  'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts', 'remoteAccess',\n  'uiSession', 'uiSession.sessionStatus',\n]",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['contextMenus',\n  'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts', 'remoteAccess',\n  'uiSession', 'uiSession.sessionStatus',\n]",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConfig>): void {\n  const sessions = ctx.get('sessions') as ISessions\n  const workspaces = ctx.get('workspaces') as IWorkspaces\n  // One viewing-store instance, created here as ui-layout does for its layout\n  // store: the browser declares the handle, and the UiWorkspace service writes\n  // view order through the same instance the renderer hands the browser.\n  const viewHandle = createWorkspaceViewStore()\n  const viewInstance = viewHandle.create()\n  const viewStore: typeof viewHandle = { ...viewHandle, create: () => viewInstance }\n  const rowToast = createSnapshotStore<RowToastState | null>(null)\n  let toastSeq = 0\n  const notify = (toast: RowToast): void => { rowToast.set({ ...toast, seq: ++toastSeq }) }\n  const uiWorkspace = new UiWorkspaceService(\n    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, config.recentViewLimit,\n  )\n  ctx.slots.provideRoot({\n    hooks: { workspaces: workspaces.list },\n    keyedHooks: {\n      workspaceAccess: (workspaceId, action) => action === undefined\n        ? undefined\n        : ctx.remoteAccess.source('workspace', workspaceId, action),\n    },\n  })\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-workspace: dictionaries')\n  const shortcutControls = createWorkspaceShortcutControls()\n\n  const searchSessions: WorkspaceBrowserInjected['searchSessions'] = async (query, signal) => {\n    const result = await sessions.search(query, signal)\n    if (!result.ok) throw new Error(result.error.message)\n    return result.value\n  }\n\n  // Stable per-surface occupancy sources (the renderer's hook cache keys by\n  // source identity): true while the surface's directory-flow hole is filled.\n  const flowSource = (hole: DirectoryFlowSlotName): HostObservable<boolean> => ({\n    getSnapshot: () => ctx.slots.entries(hole).length > 0,\n    subscribe: listener => ctx.slots.subscribe(hole, listener),\n  })\n  const browserFlowSource = flowSource('sidebar.workspaces.directoryFlow')\n  const hostInfo: HostObservable<RemoteHostFacts> = {\n    getSnapshot: () => ctx.remote.$host,\n    subscribe: listener => ctx.on('connection/reset', listener),\n  }\n  const pickerFlowSource = flowSource('conversation.hero.workspace.directoryFlow')\n  const factoryFlowSource = flowSource('workspace.picker.directoryFlow')\n  const openSession: WorkspaceBrowserInjected['open'] = (sessionId) => {\n    uiWorkspace.openSession(sessionId)\n  }\n  // Registry-global sets as Sets, rebuilt only when the Workspace snapshot changes.\n  const pinnedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.pinnedSessionIds))\n  const archivedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.archivedSessionIds))\n  const markSession = (sessionId: SessionId, unread: boolean): void => {\n    ctx.uiSession.sessionStatus.mark(sessionId, unread).catch(() => { notify({ kind: 'readingFailed' }) })\n  }\n  // Plugin-private facts the row actions and their overlay surfaces share:\n  // the pending rename request and the notice on display. Each business\n  // writes through its own injected callback and the surface reads through\n  // its bound hook.\n  const renameRequest = derive(shortcutControls.state, state => state.renameTarget)\n  const archiveRequest = createSnapshotStore<SessionArchiveConfirmRequest | null>(null)\n  const requestSessionRename = shortcutControls.rename\n  const unarchiveSession = (sessionId: SessionId): void => {\n    uiWorkspace.unarchiveSession(sessionId).catch((reason: unknown) => {\n      console.warn('session unarchive rejected:', reason)\n    })\n  }\n  const renameSession: SessionRenameDialogInjected['renameSession'] = async (sessionId, title) => {\n    const result = await sessions.using(\n      sessionId,\n      { source: 'workspaceOperation' },\n      reference => reference.binding.session.rename(title),\n    )\n    if (!result.ok) throw new Error(result.error.message)\n  }\n  const pinInjected = (): PinSessionInjected => ({\n    hooks: { pinned: pinnedSet, archived: archivedSet },\n    // Pin failures surface as a notice: nothing else on the surface moves, so\n    // a silent failure would read as a dead action.\n    pinSession: (sessionId) => {\n      uiWorkspace.pinSession(sessionId).catch(() => { notify({ kind: 'pinFailed' }) })\n    },\n    unpinSession: (sessionId) => {\n      uiWorkspace.unpinSession(sessionId).catch(() => { notify({ kind: 'unpinFailed' }) })\n    },\n  })\n  ctx.on('workspace/archive-followup-failed', (sessionId, text) => {\n    if (archivedSet.getSnapshot().has(sessionId)) notify({ kind: 'archived', sessionId, message: text, tone: 'warning' })\n  })\n  ctx.on('workspace/archive-followup-settled', (sessionId) => {\n    if (archivedSet.getSnapshot().has(sessionId)) notify({ kind: 'archived', sessionId })\n  })\n  const archiveNotice = async (sessionId: SessionId, kind: 'archived' | 'stoppedAndArchived'): Promise<void> => {\n    let message: ArchiveNotice | undefined\n    try {\n      message = await ctx.waterfall('workspace/archive-notice', sessionId, () => Promise.resolve(undefined))\n    } catch (error) {\n      console.warn('session archive notice unavailable:', error)\n    }\n    notify({ kind, sessionId, ...message === undefined ? {} : { message: message.text, tone: message.tone } })\n  }\n  const archiveInjected = (): ArchiveSessionInjected => ({\n    hooks: { archived: archivedSet },\n    // Archive preserves the log and the account position, so a quiet Session\n    // needs no confirmation; the notice offers undo and the archived filter.\n    // The Host's refusal for running work is the one case that asks first:\n    // the confirmation names that work and offers to stop it.\n    archiveSession: (sessionId) => {\n      uiWorkspace.archiveSession(sessionId).then(() => archiveNotice(sessionId, 'archived')).catch((reason: unknown) => {\n        const activity = activeSessionRefusal(reason)\n        if (activity === undefined) {\n          console.warn('session archive rejected:', reason)\n          return\n        }\n        const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId\n        archiveRequest.set({ sessionId, displayTitle, activity })\n      })\n    },\n    unarchiveSession,\n  })\n  installWorkspaceShortcuts(ctx, uiWorkspace, shortcutControls, archiveInjected().archiveSession,\n    (reason) => { notify({ kind: 'shortcutForkFailed', reason }) }, markSession)\n  const archiveConfirmInjected = (): SessionArchiveConfirmInjected => ({\n    hooks: { archiveRequest },\n    settleSessionArchive: () => { archiveRequest.set(null) },\n    stopAndArchiveSession: async (sessionId) => {\n      await uiWorkspace.archiveSession(sessionId, { stopActivity: true })\n      await archiveNotice(sessionId, 'stoppedAndArchived')\n    },\n  })\n  const forkInjected = (): ForkSessionInjected => ({\n    forkSession: (sessionId) => {\n      uiWorkspace.forkSession(sessionId, (childId) => {\n        ctx.get('productAnalytics')?.track('branch_session_click', { session_id: childId, parent_session_id: sessionId, click_position: 'sidebar' })\n      }, { allowMigration: false }).catch((error: unknown) => {\n        if (error instanceof Error && error.name === 'SessionForkError'\n          && (error as SessionForkError).rpcError.code === 'session/migration-required') {\n          notify({ kind: 'forkRequiresOpen', sessionId })\n        }\n      })\n    },\n  })\n  const sessionIdInjected = (): SessionIdInjected => ({\n    copySessionId: async (sessionId) => {\n      const copied = await writeClipboard(sessionId)\n      notify({ kind: copied ? 'sessionIdCopied' : 'sessionIdCopyFailed' })\n    },\n  })\n  const renameInjected = (): RenameSessionInjected => ({ requestSessionRename })\n  const renameDialogInjected = (): SessionRenameDialogInjected => ({\n    hooks: { renameRequest },\n    settleSessionRename: shortcutControls.closeRename,\n    renameSession,\n  })\n  const toastActions = {\n    undoArchive: unarchiveSession,\n    showArchived: () => { viewInstance.actions.setArchivedFilter('show') },\n    openForkSource: (sessionId: SessionId) => {\n      if (workspaces.list.getSnapshot().archivedSessionIds.includes(sessionId)) {\n        notify({ kind: 'archivedNotOpenable' })\n        return\n      }\n      openSession(sessionId)\n    },\n  }\n  registerToasts(ctx, viewStore, toastActions)\n  const rowToastInjected = (): Pick<RowToastInjected, 'hooks' | 'dismissToast'> => ({\n    hooks: { toast: rowToast },\n    dismissToast: () => { rowToast.set(null) },\n  })\n  const workspaceActionRequest = createSnapshotStore<WorkspaceActionRequest | null>(null)\n  const requestWorkspaceAction = (workspaceId: WorkspaceId, displayTitle: string, action: 'rename' | 'delete'): void => {\n    const workspace = workspaces.list.getSnapshot().items.find(row => row.workspaceId === workspaceId)\n    if (workspace === undefined || !ctx.remoteAccess.source('workspace', workspaceId, `workspace/${action}`).getSnapshot()) return\n    workspaceActionRequest.set({ action, workspaceId, displayTitle, storedTitle: workspace.title })\n  }\n  ctx.slots.inject('contextMenu.icon', function* () {\n    for (const [key, Icon] of Object.entries({\n      'workspace.rename': IconEditOutlineRegular, 'workspace.delete': IconTrashOutlineRegular,\n      'workspace.pin': IconPinOutlineRegular, 'workspace.unpin': IconPinFillRegular,\n      'workspace.archive': IconArchiveOutlineRegular, 'workspace.unarchive': IconUnarchiveOutlineRegular,\n      'workspace.fork': IconBranchOutlineRegular, 'workspace.copy': IconCopyOutlineRegular,\n      'workspace.markRead': IconMailReadOutlineRegular, 'workspace.markUnread': IconMailUnreadOutlineRegular,\n    })) yield ctx.slots.register({ name: 'contextMenu.icon', key }, Icon)\n  })\n  ctx.effect(() => ctx.contextMenus.register({\n    id: 'workspace.rename', target: 'workspace', order: 100,\n    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()\n      ? [{ id: 'rename', label: ctx.locale.bind(NS)('rename'), icon: { key: 'workspace.rename' }, run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'rename') } }] : [],\n  }), 'workspace: rename menu action')\n  ctx.effect(() => ctx.contextMenus.register({\n    id: 'workspace.delete', target: 'workspace', order: 300,\n    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/delete').getSnapshot()\n      ? [{ id: 'delete', label: ctx.locale.bind(NS)('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,\n        run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'delete') } }] : [],\n  }), 'workspace: delete menu action')\n  const browserInjected = (): WorkspaceBrowserInjected => ({\n    settleWorkspaceAction: () => { workspaceActionRequest.set(null) },\n    // Explicit group actions keep their target; unscoped New Session inherits\n    // the current Session Workspace before the recent-Workspace fallback.\n    startSession: (workspaceId, options) => { uiWorkspace.startSession(workspaceId, options) },\n    open: openSession,\n    searchSessions,\n    searchResultLimit: sessions.searchResultLimit,\n    requestSessionRename,\n    notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },\n    renameWorkspace: async (workspaceId, title) => { await workspaces.rename(workspaceId, title) },\n    deleteWorkspace: async (workspaceId) => { await workspaces.delete(workspaceId) },\n    insertWorkspaceBefore: async (workspaceId, beforeWorkspaceId) => {\n      await workspaces.insertBefore(workspaceId, beforeWorkspaceId)\n    },\n    unarchiveSession: async (sessionId) => { await uiWorkspace.unarchiveSession(sessionId) },\n    createWorkspace: input => workspaces.create(input),\n    requestSearch: shortcutControls.search,\n    requestAddWorkspace: shortcutControls.add,\n    closeAddWorkspace: shortcutControls.closeAdd,\n    setDirectoryBusy: shortcutControls.directoryBusy,\n    hooks: { workspaceActionRequest, contextMenuTarget: ctx.contextMenus.active, directoryFlow: browserFlowSource, hostInfo,\n      workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },\n  })\n  const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({\n    createWorkspace: input => workspaces.create(input),\n    hooks: { directoryFlow },\n  })\n  // Each registration declares its owned children in the same call; slot\n  // injection follows both the owner and declaration HMR lifetimes.\n  ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register(\n    {\n      name: 'sidebar.workspaces',\n      children: {\n        'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },\n        'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },\n        'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },\n        'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },\n        'sidebar.session.row.hover': { kind: 'list', scope: 'root' },\n      },\n      store: viewStore,\n      inject: browserInjected,\n      locale: NS,\n    },\n    WorkspaceBrowser,\n  ))\n  ctx.slots.inject('contextMenu.content', () => ctx.slots.register({\n    name: 'contextMenu.content', key: 'session',\n    children: { 'sidebar.workspaces.session.menu.item': {\n      kind: 'list', scope: 'root', inject: { hooks: { menuOpenState: menuOpenStateFactory, shortcuts: ctx.shortcuts.catalog } },\n    } },\n  }, SessionMenu))\n  registerSessionMenus(ctx, {\n    ...pinInjected(), ...archiveInjected(), ...renameInjected(), ...forkInjected(), ...sessionIdInjected(),\n    markSession,\n  })\n  ctx.slots.inject('sidebar.workspaces.session.row.action', function* () {\n    yield ctx.slots.register({ name: 'sidebar.workspaces.session.row.action', id: 'archive', order: 100, locale: NS, inject: archiveInjected }, ArchiveSessionRowButton)\n    yield ctx.slots.register({ name: 'sidebar.workspaces.session.row.action', id: 'pin', order: 200, locale: NS, inject: pinInjected }, PinSessionRowButton)\n  })\n  // The surfaces the actions raise live in the frame-wide layer: they must\n  // outlive the row menu the action sat in.\n  ctx.slots.inject('shell.overlay', function* () {\n    yield ctx.slots.register({\n      name: 'shell.overlay', id: 'workspace.session-rename', locale: NS, inject: renameDialogInjected,\n    }, SessionRenameDialog)\n    yield ctx.slots.register({\n      name: 'shell.overlay', id: 'workspace.session-archive', locale: NS, inject: archiveConfirmInjected,\n    }, SessionArchiveConfirmDialog)\n    yield ctx.slots.register({\n      name: 'shell.overlay', id: 'workspace.row-toast', inject: rowToastInjected,\n      children: { 'workspace.toast': { kind: 'keyed', scope: 'root' } },\n    }, RowActionToast)\n  })\n  ctx.slots.inject('conversation.hero.workspace', () => ctx.slots.register(\n    {\n      name: 'conversation.hero.workspace',\n      children: { 'conversation.hero.workspace.directoryFlow': { kind: 'single', scope: 'root' } },\n      inject: pickerInjected(pickerFlowSource),\n      locale: NS,\n    },\n    WorkspacePicker,\n  ))\n  // The reusable picker depends on no other declaration, so the definition\n  // and its directory-flow hole live for this plugin's lifetime.\n  ctx.slots.registerFactory({\n    name: 'workspace.picker',\n    scope: 'root',\n    children: { 'workspace.picker.directoryFlow': { kind: 'single', scope: 'root' } },\n    inject: pickerInjected(factoryFlowSource),\n    locale: NS,\n  }, WorkspacePickerFactory)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "SyncedConfig<WorkspaceNavigationConfig>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const sessions = ctx.get('sessions') as ISessions\n  const workspaces = ctx.get('workspaces') as IWorkspaces\n  // One viewing-store instance, created here as ui-layout does for its layout\n  // store: the browser declares the handle, and the UiWorkspace service writes\n  // view order through the same instance the renderer hands the browser.\n  const viewHandle = createWorkspaceViewStore()\n  const viewInstance = viewHandle.create()\n  const viewStore: typeof viewHandle = { ...viewHandle, create: () => viewInstance }\n  const rowToast = createSnapshotStore<RowToastState | null>(null)\n  let toastSeq = 0\n  const notify = (toast: RowToast): void => { rowToast.set({ ...toast, seq: ++toastSeq }) }\n  const uiWorkspace = new UiWorkspaceService(\n    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, config.recentViewLimit,\n  )\n  ctx.slots.provideRoot({\n    hooks: { workspaces: workspaces.list },\n    keyedHooks: {\n      workspaceAccess: (workspaceId, action) => action === undefined\n        ? undefined\n        : ctx.remoteAccess.source('workspace', workspaceId, action),\n    },\n  })\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-workspace: dictionaries')\n  const shortcutControls = createWorkspaceShortcutControls()\n\n  const searchSessions: WorkspaceBrowserInjected['searchSessions'] = async (query, signal) => {\n    const result = await sessions.search(query, signal)\n    if (!result.ok) throw new Error(result.error.message)\n    return result.value\n  }\n\n  // Stable per-surface occupancy sources (the renderer's hook cache keys by\n  // source identity): true while the surface's directory-flow hole is filled.\n  const flowSource = (hole: DirectoryFlowSlotName): HostObservable<boolean> => ({\n    getSnapshot: () => ctx.slots.entries(hole).length > 0,\n    subscribe: listener => ctx.slots.subscribe(hole, listener),\n  })\n  const browserFlowSource = flowSource('sidebar.workspaces.directoryFlow')\n  const hostInfo: HostObservable<RemoteHostFacts> = {\n    getSnapshot: () => ctx.remote.$host,\n    subscribe: listener => ctx.on('connection/reset', listener),\n  }\n  const pickerFlowSource = flowSource('conversation.hero.workspace.directoryFlow')\n  const factoryFlowSource = flowSource('workspace.picker.directoryFlow')\n  const openSession: WorkspaceBrowserInjected['open'] = (sessionId) => {\n    uiWorkspace.openSession(sessionId)\n  }\n  // Registry-global sets as Sets, rebuilt only when the Workspace snapshot changes.\n  const pinnedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.pinnedSessionIds))\n  const archivedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.archivedSessionIds))\n  const markSession = (sessionId: SessionId, unread: boolean): void => {\n    ctx.uiSession.sessionStatus.mark(sessionId, unread).catch(() => { notify({ kind: 'readingFailed' }) })\n  }\n  // Plugin-private facts the row actions and their overlay surfaces share:\n  // the pending rename request and the notice on display. Each business\n  // writes through its own injected callback and the surface reads through\n  // its bound hook.\n  const renameRequest = derive(shortcutControls.state, state => state.renameTarget)\n  const archiveRequest = createSnapshotStore<SessionArchiveConfirmRequest | null>(null)\n  const requestSessionRename = shortcutControls.rename\n  const unarchiveSession = (sessionId: SessionId): void => {\n    uiWorkspace.unarchiveSession(sessionId).catch((reason: unknown) => {\n      console.warn('session unarchive rejected:', reason)\n    })\n  }\n  const renameSession: SessionRenameDialogInjected['renameSession'] = async (sessionId, title) => {\n    const result = await sessions.using(\n      sessionId,\n      { source: 'workspaceOperation' },\n      reference => reference.binding.session.rename(title),\n    )\n    if (!result.ok) throw new Error(result.error.message)\n  }\n  const pinInjected = (): PinSessionInjected => ({\n    hooks: { pinned: pinnedSet, archived: archivedSet },\n    // Pin failures surface as a notice: nothing else on the surface moves, so\n    // a silent failure would read as a dead action.\n    pinSession: (sessionId) => {\n      uiWorkspace.pinSession(sessionId).catch(() => { notify({ kind: 'pinFailed' }) })\n    },\n    unpinSession: (sessionId) => {\n      uiWorkspace.unpinSession(sessionId).catch(() => { notify({ kind: 'unpinFailed' }) })\n    },\n  })\n  ctx.on('workspace/archive-followup-failed', (sessionId, text) => {\n    if (archivedSet.getSnapshot().has(sessionId)) notify({ kind: 'archived', sessionId, message: text, tone: 'warning' })\n  })\n  ctx.on('workspace/archive-followup-settled', (sessionId) => {\n    if (archivedSet.getSnapshot().has(sessionId)) notify({ kind: 'archived', sessionId })\n  })\n  const archiveNotice = async (sessionId: SessionId, kind: 'archived' | 'stoppedAndArchived'): Promise<void> => {\n    let message: ArchiveNotice | undefined\n    try {\n      message = await ctx.waterfall('workspace/archive-notice', sessionId, () => Promise.resolve(undefined))\n    } catch (error) {\n      console.warn('session archive notice unavailable:', error)\n    }\n    notify({ kind, sessionId, ...message === undefined ? {} : { message: message.text, tone: message.tone } })\n  }\n  const archiveInjected = (): ArchiveSessionInjected => ({\n    hooks: { archived: archivedSet },\n    // Archive preserves the log and the account position, so a quiet Session\n    // needs no confirmation; the notice offers undo and the archived filter.\n    // The Host's refusal for running work is the one case that asks first:\n    // the confirmation names that work and offers to stop it.\n    archiveSession: (sessionId) => {\n      uiWorkspace.archiveSession(sessionId).then(() => archiveNotice(sessionId, 'archived')).catch((reason: unknown) => {\n        const activity = activeSessionRefusal(reason)\n        if (activity === undefined) {\n          console.warn('session archive rejected:', reason)\n          return\n        }\n        const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId\n        archiveRequest.set({ sessionId, displayTitle, activity })\n      })\n    },\n    unarchiveSession,\n  })\n  installWorkspaceShortcuts(ctx, uiWorkspace, shortcutControls, archiveInjected().archiveSession,\n    (reason) => { notify({ kind: 'shortcutForkFailed', reason }) }, markSession)\n  const archiveConfirmInjected = (): SessionArchiveConfirmInjected => ({\n    hooks: { archiveRequest },\n    settleSessionArchive: () => { archiveRequest.set(null) },\n    stopAndArchiveSession: async (sessionId) => {\n      await uiWorkspace.archiveSession(sessionId, { stopActivity: true })\n      await archiveNotice(sessionId, 'stoppedAndArchived')\n    },\n  })\n  const forkInjected = (): ForkSessionInjected => ({\n    forkSession: (sessionId) => {\n      uiWorkspace.forkSession(sessionId, (childId) => {\n        ctx.get('productAnalytics')?.track('branch_session_click', { session_id: childId, parent_session_id: sessionId, click_position: 'sidebar' })\n      }, { allowMigration: false }).catch((error: unknown) => {\n        if (error instanceof Error && error.name === 'SessionForkError'\n          && (error as SessionForkError).rpcError.code === 'session/migration-required') {\n          notify({ kind: 'forkRequiresOpen', sessionId })\n        }\n      })\n    },\n  })\n  const sessionIdInjected = (): SessionIdInjected => ({\n    copySessionId: async (sessionId) => {\n      const copied = await writeClipboard(sessionId)\n      notify({ kind: copied ? 'sessionIdCopied' : 'sessionIdCopyFailed' })\n    },\n  })\n  const renameInjected = (): RenameSessionInjected => ({ requestSessionRename })\n  const renameDialogInjected = (): SessionRenameDialogInjected => ({\n    hooks: { renameRequest },\n    settleSessionRename: shortcutControls.closeRename,\n    renameSession,\n  })\n  const toastActions = {\n    undoArchive: unarchiveSession,\n    showArchived: () => { viewInstance.actions.setArchivedFilter('show') },\n    openForkSource: (sessionId: SessionId) => {\n      if (workspaces.list.getSnapshot().archivedSessionIds.includes(sessionId)) {\n        notify({ kind: 'archivedNotOpenable' })\n        return\n      }\n      openSession(sessionId)\n    },\n  }\n  registerToasts(ctx, viewStore, toastActions)\n  const rowToastInjected = (): Pick<RowToastInjected, 'hooks' | 'dismissToast'> => ({\n    hooks: { toast: rowToast },\n    dismissToast: () => { rowToast.set(null) },\n  })\n  const workspaceActionRequest = createSnapshotStore<WorkspaceActionRequest | null>(null)\n  const requestWorkspaceAction = (workspaceId: WorkspaceId, displayTitle: string, action: 'rename' | 'delete'): void => {\n    const workspace = workspaces.list.getSnapshot().items.find(row => row.workspaceId === workspaceId)\n    if (workspace === undefined || !ctx.remoteAccess.source('workspace', workspaceId, `workspace/${action}`).getSnapshot()) return\n    workspaceActionRequest.set({ action, workspaceId, displayTitle, storedTitle: workspace.title })\n  }\n  ctx.slots.inject('contextMenu.icon', function* () {\n    for (const [key, Icon] of Object.entries({\n      'workspace.rename': IconEditOutlineRegular, 'workspace.delete': IconTrashOutlineRegular,\n      'workspace.pin': IconPinOutlineRegular, 'workspace.unpin': IconPinFillRegular,\n      'workspace.archive': IconArchiveOutlineRegular, 'workspace.unarchive': IconUnarchiveOutlineRegular,\n      'workspace.fork': IconBranchOutlineRegular, 'workspace.copy': IconCopyOutlineRegular,\n      'workspace.markRead': IconMailReadOutlineRegular, 'workspace.markUnread': IconMailUnreadOutlineRegular,\n    })) yield ctx.slots.register({ name: 'contextMenu.icon', key }, Icon)\n  })\n  ctx.effect(() => ctx.contextMenus.register({\n    id: 'workspace.rename', target: 'workspace', order: 100,\n    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()\n      ? [{ id: 'rename', label: ctx.locale.bind(NS)('rename'), icon: { key: 'workspace.rename' }, run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'rename') } }] : [],\n  }), 'workspace: rename menu action')\n  ctx.effect(() => ctx.contextMenus.register({\n    id: 'workspace.delete', target: 'workspace', order: 300,\n    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/delete').getSnapshot()\n      ? [{ id: 'delete', label: ctx.locale.bind(NS)('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,\n        run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'delete') } }] : [],\n  }), 'workspace: delete menu action')\n  const browserInjected = (): WorkspaceBrowserInjected => ({\n    settleWorkspaceAction: () => { workspaceActionRequest.set(null) },\n    // Explicit group actions keep their target; unscoped New Session inherits\n    // the current Session Workspace before the recent-Workspace fallback.\n    startSession: (workspaceId, options) => { uiWorkspace.startSession(workspaceId, options) },\n    open: openSession,\n    searchSessions,\n    searchResultLimit: sessions.searchResultLimit,\n    requestSessionRename,\n    notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },\n    renameWorkspace: async (workspaceId, title) => { await workspaces.rename(workspaceId, title) },\n    deleteWorkspace: async (workspaceId) => { await workspaces.delete(workspaceId) },\n    insertWorkspaceBefore: async (workspaceId, beforeWorkspaceId) => {\n      await workspaces.insertBefore(workspaceId, beforeWorkspaceId)\n    },\n    unarchiveSession: async (sessionId) => { await uiWorkspace.unarchiveSession(sessionId) },\n    createWorkspace: input => workspaces.create(input),\n    requestSearch: shortcutControls.search,\n    requestAddWorkspace: shortcutControls.add,\n    closeAddWorkspace: shortcutControls.closeAdd,\n    setDirectoryBusy: shortcutControls.directoryBusy,\n    hooks: { workspaceActionRequest, contextMenuTarget: ctx.contextMenus.active, directoryFlow: browserFlowSource, hostInfo,\n      workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },\n  })\n  const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({\n    createWorkspace: input => workspaces.create(input),\n    hooks: { directoryFlow },\n  })\n  // Each registration declares its owned children in the same call; slot\n  // injection follows both the owner and declaration HMR lifetimes.\n  ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register(\n    {\n      name: 'sidebar.workspaces',\n      children: {\n        'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },\n        'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },\n        'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },\n        'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },\n        'sidebar.session.row.hover': { kind: 'list', scope: 'root' },\n      },\n      store: viewStore,\n      inject: browserInjected,\n      locale: NS,\n    },\n    WorkspaceBrowser,\n  ))\n  ctx.slots.inject('contextMenu.content', () => ctx.slots.register({\n    name: 'contextMenu.content', key: 'session',\n    children: { 'sidebar.workspaces.session.menu.item': {\n      kind: 'list', scope: 'root', inject: { hooks: { menuOpenState: menuOpenStateFactory, shortcuts: ctx.shortcuts.catalog } },\n    } },\n  }, SessionMenu))\n  registerSessionMenus(ctx, {\n    ...pinInjected(), ...archiveInjected(), ...renameInjected(), ...forkInjected(), ...sessionIdInjected(),\n    markSession,\n  })\n  ctx.slots.inject('sidebar.workspaces.session.row.action', function* () {\n    yield ctx.slots.register({ name: 'sidebar.workspaces.session.row.action', id: 'archive', order: 100, locale: NS, inject: archiveInjected }, ArchiveSessionRowButton)\n    yield ctx.slots.register({ name: 'sidebar.workspaces.session.row.action', id: 'pin', order: 200, locale: NS, inject: pinInjected }, PinSessionRowButton)\n  })\n  // The surfaces the actions raise live in the frame-wide layer: they must\n  // outlive the row menu the action sat in.\n  ctx.slots.inject('shell.overlay', function* () {\n    yield ctx.slots.register({\n      name: 'shell.overlay', id: 'workspace.session-rename', locale: NS, inject: renameDialogInjected,\n    }, SessionRenameDialog)\n    yield ctx.slots.register({\n      name: 'shell.overlay', id: 'workspace.session-archive', locale: NS, inject: archiveConfirmInjected,\n    }, SessionArchiveConfirmDialog)\n    yield ctx.slots.register({\n      name: 'shell.overlay', id: 'workspace.row-toast', inject: rowToastInjected,\n      children: { 'workspace.toast': { kind: 'keyed', scope: 'root' } },\n    }, RowActionToast)\n  })\n  ctx.slots.inject('conversation.hero.workspace', () => ctx.slots.register(\n    {\n      name: 'conversation.hero.workspace',\n      children: { 'conversation.hero.workspace.directoryFlow': { kind: 'single', scope: 'root' } },\n      inject: pickerInjected(pickerFlowSource),\n      locale: NS,\n    },\n    WorkspacePicker,\n  ))\n  // The reusable picker depends on no other declaration, so the definition\n  // and its directory-flow hole live for this plugin's lifetime.\n  ctx.slots.registerFactory({\n    name: 'workspace.picker',\n    scope: 'root',\n    children: { 'workspace.picker.directoryFlow': { kind: 'single', scope: 'root' } },\n    inject: pickerInjected(factoryFlowSource),\n    locale: NS,\n  }, WorkspacePickerFactory)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "activeSessionRefusal",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function activeSessionRefusal(reason: unknown): readonly SessionActivity[] | undefined {\n  if (!(reason instanceof Error) || reason.name !== 'WorkspaceArchiveError') return undefined\n  const { rpcError } = reason as WorkspaceArchiveError\n  return rpcError.code === 'workspace/session-active' ? rpcError.details.activity : undefined\n}",
+          "params": [
+            {
+              "name": "reason",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly SessionActivity[] | undefined",
+          "body": "{\n  if (!(reason instanceof Error) || reason.name !== 'WorkspaceArchiveError') return undefined\n  const { rpcError } = reason as WorkspaceArchiveError\n  return rpcError.code === 'workspace/session-active' ? rpcError.details.activity : undefined\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/context-menus.tsx",
+      "bytes": 5103,
+      "lines": 87,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteEndpoint",
+                "local": "RemoteEndpoint"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCommandId",
+                "local": "ShortcutCommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-context-menu/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MenuContribution",
+                "local": "MenuContribution"
+              },
+              {
+                "imported": "ContextMenuTargetMap",
+                "local": "ContextMenuTargetMap"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session-status/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchiveSessionInjected",
+                "local": "ArchiveSessionInjected"
+              },
+              {
+                "imported": "ForkSessionInjected",
+                "local": "ForkSessionInjected"
+              },
+              {
+                "imported": "PinSessionInjected",
+                "local": "PinSessionInjected"
+              },
+              {
+                "imported": "RenameSessionInjected",
+                "local": "RenameSessionInjected"
+              },
+              {
+                "imported": "SessionIdInjected",
+                "local": "SessionIdInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "registerSessionMenus"
+      ],
+      "exportDetails": [
+        {
+          "name": "registerSessionMenus",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Actions",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type Actions = Omit<PinSessionInjected & ArchiveSessionInjected, 'hooks'>\n  & ForkSessionInjected & RenameSessionInjected & SessionIdInjected\n  & { readonly markSession: (sessionId: SessionId, unread: boolean) => void }",
+          "aliasType": "Omit<PinSessionInjected & ArchiveSessionInjected, 'hooks'>\n  & ForkSessionInjected & RenameSessionInjected & SessionIdInjected\n  & { readonly markSession: (sessionId: SessionId, unread: boolean) => void }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerSessionMenus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function registerSessionMenus(ctx: Context, actions: Actions): void {\n  const t = ctx.locale.bind('workspace')\n  const register = (\n    id: string,\n    order: number,\n    endpoints: readonly RemoteEndpoint[],\n    resolve: MenuContribution<'session'>['resolve'],\n    sources: readonly ObservableSnapshot<unknown>[] = [],\n  ): void => {\n    ctx.effect(() => ctx.contextMenus.register({\n      id: `session.${id}`, target: 'session', order,\n      observe: ({ sessionId }) => [\n        ctx.workspaces.list, ctx.locale, ...sources,\n        ...endpoints.map(action => ctx.remoteAccess.source('session', sessionId, action)),\n      ],\n      resolve,\n    }), `ui-workspace: ${id} menu`)\n  }\n  const allowed = (target: ContextMenuTargetMap['session'], action: RemoteEndpoint): boolean =>\n    ctx.remoteAccess.source('session', target.sessionId, action).getSnapshot()\n  const archived = (target: ContextMenuTargetMap['session']): boolean =>\n    ctx.workspaces.list.getSnapshot().archivedSessionIds.includes(target.sessionId)\n  register('pin', 100, ['workspace/pinSession', 'workspace/unpinSession'], (target) => {\n    const pinned = ctx.workspaces.list.getSnapshot().pinnedSessionIds.includes(target.sessionId)\n    if (archived(target) || !allowed(target, pinned ? 'workspace/unpinSession' : 'workspace/pinSession')) return []\n    return [{\n      id: 'pin', label: t(pinned ? 'menu.unpinSession' : 'menu.pinSession'), icon: { key: pinned ? 'workspace.unpin' : 'workspace.pin' },\n      run: () => { (pinned ? actions.unpinSession : actions.pinSession)(target.sessionId) },\n    }]\n  })\n  register('rename', 200, ['session/rename'], target => allowed(target, 'session/rename') ? [{\n    id: 'rename', label: t('rename'), icon: { key: 'workspace.rename' }, commandId: 'session.rename' as ShortcutCommandId,\n    run: () => { actions.requestSessionRename(target.sessionId, target.displayTitle) },\n  }] : [])\n  register('read-state', 250, ['sessionStatus/mark'], (target) => {\n    // Archived rows hide reminders and read as read, so they offer no reading mark.\n    if (archived(target) || !allowed(target, 'sessionStatus/mark')) return []\n    const status = ctx.uiSession.sessionStatus\n    const unread = status.getSnapshot().get(target.sessionId)?.completionUnread === true\n    return [{\n      id: 'mark', label: t(unread ? 'menu.markRead' : 'menu.markUnread'),\n      icon: { key: unread ? 'workspace.markRead' : 'workspace.markUnread' },\n      commandId: 'session.toggleRead' as ShortcutCommandId, disabled: !status.readingReady.getSnapshot(),\n      run: () => { actions.markSession(target.sessionId, !unread) },\n    }]\n  }, [ctx.uiSession.sessionStatus, ctx.uiSession.sessionStatus.readingReady])\n  register('fork', 300, ['session/fork'], target => allowed(target, 'session/fork') ? [{\n    id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,\n    run: () => { actions.forkSession(target.sessionId) },\n  }] : [])\n  register('id', 450, [], target => [{\n    id: 'copy', label: t('menu.sessionId'), icon: { key: 'workspace.copy' }, separatorBefore: true,\n    run: () => actions.copySessionId(target.sessionId),\n  }])\n  register('archive', 600, ['workspace/archiveSession', 'workspace/unarchiveSession'], (target) => {\n    const restoring = archived(target)\n    if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []\n    return [{\n      id: 'archive', label: t(restoring ? 'menu.unarchiveSession' : 'menu.archiveSession'),\n      icon: { key: restoring ? 'workspace.unarchive' : 'workspace.archive' }, separatorBefore: true, afterContent: true,\n      ...restoring ? {} : { commandId: 'session.archive' as ShortcutCommandId },\n      run: () => { (restoring ? actions.unarchiveSession : actions.archiveSession)(target.sessionId) },\n    }]\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "actions",
+              "type": "Actions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const t = ctx.locale.bind('workspace')\n  const register = (\n    id: string,\n    order: number,\n    endpoints: readonly RemoteEndpoint[],\n    resolve: MenuContribution<'session'>['resolve'],\n    sources: readonly ObservableSnapshot<unknown>[] = [],\n  ): void => {\n    ctx.effect(() => ctx.contextMenus.register({\n      id: `session.${id}`, target: 'session', order,\n      observe: ({ sessionId }) => [\n        ctx.workspaces.list, ctx.locale, ...sources,\n        ...endpoints.map(action => ctx.remoteAccess.source('session', sessionId, action)),\n      ],\n      resolve,\n    }), `ui-workspace: ${id} menu`)\n  }\n  const allowed = (target: ContextMenuTargetMap['session'], action: RemoteEndpoint): boolean =>\n    ctx.remoteAccess.source('session', target.sessionId, action).getSnapshot()\n  const archived = (target: ContextMenuTargetMap['session']): boolean =>\n    ctx.workspaces.list.getSnapshot().archivedSessionIds.includes(target.sessionId)\n  register('pin', 100, ['workspace/pinSession', 'workspace/unpinSession'], (target) => {\n    const pinned = ctx.workspaces.list.getSnapshot().pinnedSessionIds.includes(target.sessionId)\n    if (archived(target) || !allowed(target, pinned ? 'workspace/unpinSession' : 'workspace/pinSession')) return []\n    return [{\n      id: 'pin', label: t(pinned ? 'menu.unpinSession' : 'menu.pinSession'), icon: { key: pinned ? 'workspace.unpin' : 'workspace.pin' },\n      run: () => { (pinned ? actions.unpinSession : actions.pinSession)(target.sessionId) },\n    }]\n  })\n  register('rename', 200, ['session/rename'], target => allowed(target, 'session/rename') ? [{\n    id: 'rename', label: t('rename'), icon: { key: 'workspace.rename' }, commandId: 'session.rename' as ShortcutCommandId,\n    run: () => { actions.requestSessionRename(target.sessionId, target.displayTitle) },\n  }] : [])\n  register('read-state', 250, ['sessionStatus/mark'], (target) => {\n    // Archived rows hide reminders and read as read, so they offer no reading mark.\n    if (archived(target) || !allowed(target, 'sessionStatus/mark')) return []\n    const status = ctx.uiSession.sessionStatus\n    const unread = status.getSnapshot().get(target.sessionId)?.completionUnread === true\n    return [{\n      id: 'mark', label: t(unread ? 'menu.markRead' : 'menu.markUnread'),\n      icon: { key: unread ? 'workspace.markRead' : 'workspace.markUnread' },\n      commandId: 'session.toggleRead' as ShortcutCommandId, disabled: !status.readingReady.getSnapshot(),\n      run: () => { actions.markSession(target.sessionId, !unread) },\n    }]\n  }, [ctx.uiSession.sessionStatus, ctx.uiSession.sessionStatus.readingReady])\n  register('fork', 300, ['session/fork'], target => allowed(target, 'session/fork') ? [{\n    id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,\n    run: () => { actions.forkSession(target.sessionId) },\n  }] : [])\n  register('id', 450, [], target => [{\n    id: 'copy', label: t('menu.sessionId'), icon: { key: 'workspace.copy' }, separatorBefore: true,\n    run: () => actions.copySessionId(target.sessionId),\n  }])\n  register('archive', 600, ['workspace/archiveSession', 'workspace/unarchiveSession'], (target) => {\n    const restoring = archived(target)\n    if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []\n    return [{\n      id: 'archive', label: t(restoring ? 'menu.unarchiveSession' : 'menu.archiveSession'),\n      icon: { key: restoring ? 'workspace.unarchive' : 'workspace.archive' }, separatorBefore: true, afterContent: true,\n      ...restoring ? {} : { commandId: 'session.archive' as ShortcutCommandId },\n      run: () => { (restoring ? actions.unarchiveSession : actions.archiveSession)(target.sessionId) },\n    }]\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

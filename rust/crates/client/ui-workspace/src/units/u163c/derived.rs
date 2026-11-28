@@ -83,15 +83,19 @@ mod tests {
 
     #[test]
     fn projects_only_when_generation_moves() {
-        let generation = Cell::new(0u64);
-        let calls = Cell::new(0u32);
-        let derived = Derived::new(
-            || (generation.get(), generation.get() * 10),
-            |snapshot: &u64| {
-                calls.set(calls.get() + 1);
-                snapshot + 1
-            },
-        );
+        let generation = std::rc::Rc::new(Cell::new(0u64));
+        let calls = std::rc::Rc::new(Cell::new(0u32));
+        let derived = {
+            let generation = std::rc::Rc::clone(&generation);
+            let calls = std::rc::Rc::clone(&calls);
+            Derived::new(
+                move || (generation.get(), generation.get() * 10),
+                move |snapshot: &u64| {
+                    calls.set(calls.get() + 1);
+                    snapshot + 1
+                },
+            )
+        };
         assert_eq!(derived.get(), 1);
         assert_eq!(derived.get(), 1);
         assert_eq!(calls.get(), 1);
