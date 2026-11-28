@@ -972,7 +972,9 @@ impl BrowserTranscriptAssembler {
                         "compaction": compaction.as_ref().map(|compaction| serde_json::json!({
                             "seq": compaction.seq,
                             "time": compaction.time,
-                            "summaryEventSeq": compaction.summary_event_seq,
+                            "summaryEventSeq": compaction
+                                .summary_event_seq
+                                .map(|seq| (seq as f64 / SEQ_SCALE).round() as u64),
                             "shadowedItemCount": compaction.shadowed_item_count,
                             "shadowedTokenCount": compaction.shadowed_token_count,
                         })),
@@ -998,7 +1000,8 @@ impl BrowserTranscriptAssembler {
                         // The reusable assembler scales fractional browser positions;
                         // summaryEventSeq is a durable Session sequence and is
                         // published at the unscaled boundary for preview reads.
-                        "summaryEventSeq": summary_event_seq,
+                        "summaryEventSeq": summary_event_seq
+                            .map(|seq| (seq as f64 / SEQ_SCALE).round() as u64),
                         "shadowedItemCount": shadowed_item_count,
                         "shadowedTokenCount": shadowed_token_count,
                         "progress": progress.as_ref().map(|progress| match progress {
