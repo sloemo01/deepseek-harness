@@ -91,3 +91,24 @@ pub const TOOL_CARD_REGISTRATIONS: [ToolCardRegistration; 4] = [
         declares_business_slot: false,
     },
 ];
+
+impl InventoryInvalidation {
+    /// Forward one composition event into the runtime with the source plugin's
+    /// exact conditional/unconditional invalidation behavior.
+    pub fn apply_to(
+        self,
+        runtime: &super::composition::CordisClientRuntime,
+        request: Option<&super::events::DynamicCordisRunRequest>,
+    ) {
+        match self {
+            Self::PackageAnnounced | Self::PackageRetracted => runtime.on_package_changed(),
+            Self::ModelRunRequested => {
+                if let Some(request) = request {
+                    runtime.on_request_run(request);
+                }
+            }
+            Self::ModelRunResolved => runtime.on_request_run_resolved(),
+            Self::ConnectionReset => runtime.on_connection_reset(),
+        }
+    }
+}
