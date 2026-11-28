@@ -1,6 +1,9 @@
 //! Window ownership, directory-dialog coalescing, and microphone permission policy.
 
-use std::collections::HashSet;
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{Arc, Mutex},
+};
 
 use url::Url;
 
@@ -183,6 +186,149 @@ pub fn directory_picker_result(
     }
 }
 
+/// Native result of the platform open-directory panel.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NativeOpenDirectoryResult {
+    pub canceled: bool,
+    pub file_paths: Vec<String>,
+}
+
+/// Platform dialog seam. Implementations must open a directory chooser with exactly the
+/// oracle options `openDirectory` and `createDirectory` parented to the supplied window.
+#[dsh_prelude::async_trait]
+pub trait NativeOpenDirectoryDialog: Send + Sync {
+    async fn show_open_directory(
+        &self,
+        window_id: u64,
+    ) -> std::result::Result<NativeOpenDirectoryResult, String>;
+}
+
+/// Native main-window operations needed by the picker.
+pub trait DirectoryPickerWindow: Send + Sync {
+    fn window_id(&self) -> u64;
+    fn is_destroyed(&self) -> bool;
+    fn is_minimized(&self) -> bool;
+    fn restore(&self);
+    fn show(&self);
+    fn focus(&self);
+}
+
+/// IPC caller identity supplied by the native windowing bridge.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DirectoryPickerEvent {
+    pub sender_window_id: u64,
+    pub sender_main_frame_window_id: u64,
+    pub sender_frame_url: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct DirectoryPickerFailure(String);
+
+type DirectoryPickerOutcome = std::result::Result<Option<String>, DirectoryPickerFailure>;
+type DirectoryPickerReceiver =
+    dsh_prelude::tokio::sync::watch::Receiver<Option<DirectoryPickerOutcome>>;
+
+/// Application-lifetime directory picker handler. It validates the owned main-frame
+/// sender, foregrounds the current window in oracle order, shares one unanswered dialog
+/// per window, and always releases the pending entry after success, cancellation, or failure.
+pub struct DesktopDirectoryPicker {
+    get_window: Box<dyn Fn() -> Option<Arc<dyn DirectoryPickerWindow>> + Send + Sync>,
+    dialog: Arc<dyn NativeOpenDirectoryDialog>,
+    pending: Arc<Mutex<HashMap<u64, DirectoryPickerReceiver>>>,
+}
+
+impl DesktopDirectoryPicker {
+    pub fn new(
+        get_window: impl Fn() -> Option<Arc<dyn DirectoryPickerWindow>> + Send + Sync + 'static,
+        dialog: Arc<dyn NativeOpenDirectoryDialog>,
+    ) -> Self {
+        Self {
+            get_window: Box::new(get_window),
+            dialog,
+            pending: Arc::new(Mutex::new(HashMap::new())),
+        }
+    }
+
+    async fn join(
+        mut receiver: DirectoryPickerReceiver,
+    ) -> std::result::Result<Option<String>, DirectoryPickerFailure> {
+        loop {
+            if let Some(outcome) = receiver.borrow().clone() {
+                return outcome;
+            }
+            if receiver.changed().await.is_err() {
+                return Err(DirectoryPickerFailure(
+                    "dsh desktop: directory picker operation ended without a result".into(),
+                ));
+            }
+        }
+    }
+
+    /// Handle one directory-pick request.
+    pub async fn pick(
+        &self,
+        event: &DirectoryPickerEvent,
+    ) -> dsh_prelude::anyhow::Result<Option<String>> {
+        use dsh_prelude::anyhow::{anyhow, bail};
+        let Some(window) = (self.get_window)() else {
+            bail!("dsh desktop: rejected directory picker from an unowned renderer")
+        };
+        if window.is_destroyed()
+            || event.sender_window_id != window.window_id()
+            || event.sender_main_frame_window_id != window.window_id()
+        {
+            bail!("dsh desktop: rejected directory picker from an unowned renderer")
+        }
+        match Url::parse(&event.sender_frame_url) {
+            Ok(url) if url.scheme() == "dsh-app" && url.host_str() == Some("app") => {}
+            _ => bail!("dsh desktop: rejected IPC from an unowned renderer"),
+        }
+        let window_id = window.window_id();
+        let existing = {
+            self.pending
+                .lock()
+                .expect("directory picker poisoned")
+                .get(&window_id)
+                .cloned()
+        };
+        if let Some(existing) = existing {
+            return Self::join(existing).await.map_err(|error| anyhow!(error.0));
+        }
+        if window.is_minimized() {
+            window.restore();
+        }
+        window.show();
+        window.focus();
+
+        let (complete, receiver) = dsh_prelude::tokio::sync::watch::channel(None);
+        self.pending
+            .lock()
+            .expect("directory picker poisoned")
+            .insert(window_id, receiver.clone());
+        let dialog = Arc::clone(&self.dialog);
+        let operation_window = Arc::clone(&window);
+        let pending = Arc::clone(&self.pending);
+        // Browser promises settle independently of whether their first caller remains
+        // awaited. The spawned operation owns completion and cleanup for every joined caller.
+        dsh_prelude::tokio::spawn(async move {
+            let outcome = match dialog.show_open_directory(window_id).await {
+                Ok(result) => Ok(directory_picker_result(
+                    operation_window.is_destroyed(),
+                    result.canceled,
+                    result.file_paths.first().cloned(),
+                )),
+                Err(error) => Err(DirectoryPickerFailure(error)),
+            };
+            let _ = complete.send(Some(outcome));
+            pending
+                .lock()
+                .expect("directory picker poisoned")
+                .remove(&window_id);
+        });
+        Self::join(receiver).await.map_err(|error| anyhow!(error.0))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -203,5 +349,89 @@ mod tests {
         assert_eq!(coordinator.begin(2), DirectoryPickerBegin::Start);
         coordinator.finish(1);
         assert_eq!(coordinator.begin(1), DirectoryPickerBegin::Start);
+    }
+    struct TestWindow {
+        minimized: Mutex<bool>,
+        actions: Mutex<Vec<&'static str>>,
+    }
+
+    impl DirectoryPickerWindow for TestWindow {
+        fn window_id(&self) -> u64 {
+            7
+        }
+
+        fn is_destroyed(&self) -> bool {
+            false
+        }
+
+        fn is_minimized(&self) -> bool {
+            *self.minimized.lock().unwrap()
+        }
+
+        fn restore(&self) {
+            self.actions.lock().unwrap().push("restore");
+            *self.minimized.lock().unwrap() = false;
+        }
+
+        fn show(&self) {
+            self.actions.lock().unwrap().push("show");
+        }
+
+        fn focus(&self) {
+            self.actions.lock().unwrap().push("focus");
+        }
+    }
+
+    struct TestDialog {
+        calls: Mutex<u64>,
+    }
+
+    #[dsh_prelude::async_trait]
+    impl NativeOpenDirectoryDialog for TestDialog {
+        async fn show_open_directory(
+            &self,
+            _window_id: u64,
+        ) -> std::result::Result<NativeOpenDirectoryResult, String> {
+            *self.calls.lock().unwrap() += 1;
+            Ok(NativeOpenDirectoryResult {
+                canceled: false,
+                file_paths: vec!["/workspace".into()],
+            })
+        }
+    }
+
+    #[test]
+    fn picker_foregrounds_once_and_shares_one_unanswered_dialog() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let window = Arc::new(TestWindow {
+                minimized: Mutex::new(true),
+                actions: Mutex::new(Vec::new()),
+            });
+            let dialog = Arc::new(TestDialog {
+                calls: Mutex::new(0),
+            });
+            let picker_window = Arc::clone(&window);
+            let picker =
+                DesktopDirectoryPicker::new(move || Some(picker_window.clone()), dialog.clone());
+            let event = DirectoryPickerEvent {
+                sender_window_id: 7,
+                sender_main_frame_window_id: 7,
+                sender_frame_url: "dsh-app://app/".into(),
+            };
+            let first = picker.pick(&event);
+            let second = picker.pick(&event);
+            let (first, second) = dsh_prelude::futures::join!(first, second);
+            assert_eq!(first.unwrap().as_deref(), Some("/workspace"));
+            assert_eq!(second.unwrap().as_deref(), Some("/workspace"));
+            assert_eq!(*dialog.calls.lock().unwrap(), 1);
+            assert_eq!(
+                window.actions.lock().unwrap().as_slice(),
+                ["restore", "show", "focus"]
+            );
+        });
     }
 }
