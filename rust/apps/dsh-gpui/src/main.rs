@@ -41,7 +41,7 @@ use dsh_client_ui_agent_preset::units::u154b::{
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
-use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_within, render_row};
+use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_tail_within, render_row};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -600,31 +600,6 @@ fn workspace_location_for_session(
         .iter()
         .find(|workspace| workspace.path == cwd)
         .map(|workspace| (workspace.workspace_id.clone(), workspace.path.clone()))
-}
-
-fn row_resident_bytes(row: &Row) -> usize {
-    let text_bytes = match row {
-        Row::User {
-            text, attachments, ..
-        } => text.len() + attachments.iter().map(String::len).sum::<usize>(),
-        Row::Assistant { text, metadata, .. } => {
-            text.len() + metadata.as_ref().map_or(0, String::len)
-        }
-        Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
-            text.len()
-        }
-        Row::Process { title, running, .. } => {
-            title.len() + running.as_ref().map_or(0, String::len)
-        }
-        Row::Tool {
-            args_raw,
-            result_text,
-            metadata,
-            ..
-        } => args_raw.len() + result_text.len() + metadata.as_ref().map_or(0, String::len),
-        _ => 0,
-    };
-    std::mem::size_of::<Row>() + text_bytes
 }
 
 #[derive(Clone)]
@@ -5623,26 +5598,13 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let mut transcript_rows = Vec::new();
-            let mut resident_bytes = 0usize;
-            for row in browser_rows_within(
+            let mut transcript_rows = browser_rows_tail_within(
                 &snapshot,
                 chat_language,
                 self.transcript_limits.max_item_bytes,
-            )
-            .into_iter()
-            .rev()
-            {
-                let row_bytes = row_resident_bytes(&row);
-                if transcript_rows.len() >= self.transcript_limits.max_items
-                    || resident_bytes + row_bytes > self.transcript_limits.max_bytes
-                {
-                    break;
-                }
-                resident_bytes += row_bytes;
-                transcript_rows.push(row);
-            }
-            transcript_rows.reverse();
+                self.transcript_limits.max_items,
+                self.transcript_limits.max_bytes,
+            );
             if let Some(error) = runtime_error {
                 transcript_rows.push(Row::Error {
                     seq: 0,

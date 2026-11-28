@@ -4,6 +4,8 @@
 //! markdown, step-process groups (consecutive tool/context work between
 //! assistant prose), retry/max-token notices, and turn errors.
 
+use std::collections::VecDeque;
+
 use dsh_client_ui_conversation::units::u117a::assembler::ConversationSnapshot;
 
 use crate::browser::{
@@ -208,7 +210,7 @@ fn assistant_metadata(row: &crate::browser::BrowserAssistantRow) -> Option<Strin
     (value != serde_json::json!({"status": row.status})).then(|| compact_json(&value))
 }
 
-fn push_browser_tool(rows: &mut Vec<Row>, call: &BrowserToolCall, depth: usize) {
+fn push_browser_tool(rows: &mut impl FnMut(Row), call: &BrowserToolCall, depth: usize) {
     let result_text = call
         .result_content
         .iter()
@@ -241,7 +243,7 @@ fn push_browser_tool(rows: &mut Vec<Row>, call: &BrowserToolCall, depth: usize) 
     } else {
         Some(compact_json(&serde_json::Value::Object(metadata)))
     };
-    rows.push(Row::Tool {
+    rows(Row::Tool {
         seq: browser_seq(call.result_seq.unwrap_or(call.time)),
         call_id: call.call_id.clone(),
         name: call.name.clone(),
@@ -280,83 +282,87 @@ fn surface_display_text(row: &BrowserSurfaceRow) -> String {
 /// Project the lossless browser transcript into native display rows. Unlike
 /// [`rows`], this path does not collapse tool calls into process summaries and
 /// carries attachment/request/provider/tool metadata through to the renderer.
+fn push_browser_row(out: &mut impl FnMut(Row), row: &BrowserTranscriptRow, lang: &str) {
+    match row {
+        BrowserTranscriptRow::Assistant(row) => {
+            let metadata = assistant_metadata(row);
+            let mut visible_text = false;
+            for block in &row.blocks {
+                match block {
+                    BrowserAssistantBlock::Text { text } if !text.trim().is_empty() => {
+                        visible_text = true;
+                        out(Row::Assistant {
+                            seq: browser_seq(row.anchor_seq),
+                            text: text.clone(),
+                            streaming: row.status == "running",
+                            metadata: metadata.clone(),
+                        });
+                    }
+                    BrowserAssistantBlock::Reasoning { text } if !text.trim().is_empty() => {
+                        out(Row::Reasoning {
+                            seq: browser_seq(row.anchor_seq),
+                            text: text.clone(),
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            if !visible_text && metadata.is_some() {
+                out(Row::Assistant {
+                    seq: browser_seq(row.anchor_seq),
+                    text: String::new(),
+                    streaming: row.status == "running",
+                    metadata,
+                });
+            }
+        }
+        BrowserTranscriptRow::Tool(row) => push_browser_tool(out, &row.call, 0),
+        BrowserTranscriptRow::Surface(row) => {
+            let seq = browser_seq(row.seq);
+            match row.kind.as_str() {
+                "user" | "steering" => out(Row::User {
+                    seq,
+                    text: surface_display_text(row),
+                    attachments: row
+                        .attachments
+                        .iter()
+                        .take(4)
+                        .map(|attachment| {
+                            let label = attachment
+                                .name
+                                .clone()
+                                .or_else(|| attachment.path.clone())
+                                .or_else(|| attachment.url.clone())
+                                .unwrap_or_else(|| attachment.kind.clone());
+                            format!("{} {}", label, compact_json(&attachment.raw))
+                        })
+                        .collect(),
+                }),
+                "turn-error" => out(Row::Error {
+                    seq,
+                    text: surface_display_text(row),
+                }),
+                "turn-max-tokens" => out(Row::Notice {
+                    seq,
+                    text: t(lang, "message.maxTokens", &[]),
+                }),
+                "model-retry" => out(Row::Notice {
+                    seq,
+                    text: t(lang, "message.retry.started", &[]),
+                }),
+                _ => out(Row::Notice {
+                    seq,
+                    text: surface_display_text(row),
+                }),
+            }
+        }
+    }
+}
+
 fn browser_rows_uncapped(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
     let mut out = Vec::new();
     for row in &snapshot.rows {
-        match row {
-            BrowserTranscriptRow::Assistant(row) => {
-                let metadata = assistant_metadata(row);
-                let mut visible_text = false;
-                for block in &row.blocks {
-                    match block {
-                        BrowserAssistantBlock::Text { text } if !text.trim().is_empty() => {
-                            visible_text = true;
-                            out.push(Row::Assistant {
-                                seq: browser_seq(row.anchor_seq),
-                                text: text.clone(),
-                                streaming: row.status == "running",
-                                metadata: metadata.clone(),
-                            });
-                        }
-                        BrowserAssistantBlock::Reasoning { text } if !text.trim().is_empty() => {
-                            out.push(Row::Reasoning {
-                                seq: browser_seq(row.anchor_seq),
-                                text: text.clone(),
-                            });
-                        }
-                        _ => {}
-                    }
-                }
-                if !visible_text && metadata.is_some() {
-                    out.push(Row::Assistant {
-                        seq: browser_seq(row.anchor_seq),
-                        text: String::new(),
-                        streaming: row.status == "running",
-                        metadata,
-                    });
-                }
-            }
-            BrowserTranscriptRow::Tool(row) => push_browser_tool(&mut out, &row.call, 0),
-            BrowserTranscriptRow::Surface(row) => {
-                let seq = browser_seq(row.seq);
-                match row.kind.as_str() {
-                    "user" | "steering" => out.push(Row::User {
-                        seq,
-                        text: surface_display_text(row),
-                        attachments: row
-                            .attachments
-                            .iter()
-                            .take(4)
-                            .map(|attachment| {
-                                let label = attachment
-                                    .name
-                                    .clone()
-                                    .or_else(|| attachment.path.clone())
-                                    .or_else(|| attachment.url.clone())
-                                    .unwrap_or_else(|| attachment.kind.clone());
-                                format!("{} {}", label, compact_json(&attachment.raw))
-                            })
-                            .collect(),
-                    }),
-                    "turn-error" => out.push(Row::Error {
-                        seq,
-                        text: surface_display_text(row),
-                    }),
-                    "turn-max-tokens" => out.push(Row::Notice {
-                        seq,
-                        text: t(lang, "message.maxTokens", &[]),
-                    }),
-                    "model-retry" => out.push(Row::Notice {
-                        seq,
-                        text: t(lang, "message.retry.started", &[]),
-                    }),
-                    _ => out.push(Row::Notice {
-                        seq,
-                        text: surface_display_text(row),
-                    }),
-                }
-            }
-        }
+        push_browser_row(&mut |row| out.push(row), row, lang);
     }
     out
 }
@@ -409,6 +415,33 @@ fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
     }
 }
 
+/// Approximate resident cost of one projected row, including payload strings
+/// retained by the row but excluding renderer-owned element state.
+pub fn row_resident_bytes(row: &Row) -> usize {
+    let text_bytes = match row {
+        Row::User {
+            text, attachments, ..
+        } => text.len() + attachments.iter().map(String::len).sum::<usize>(),
+        Row::Assistant { text, metadata, .. } => {
+            text.len() + metadata.as_ref().map_or(0, String::len)
+        }
+        Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
+            text.len()
+        }
+        Row::Process { title, running, .. } => {
+            title.len() + running.as_ref().map_or(0, String::len)
+        }
+        Row::Tool {
+            args_raw,
+            result_text,
+            metadata,
+            ..
+        } => args_raw.len() + result_text.len() + metadata.as_ref().map_or(0, String::len),
+        Row::TurnTail { .. } => 0,
+    };
+    std::mem::size_of::<Row>() + text_bytes
+}
+
 /// Project rows with a hard per-item byte ceiling. The shell combines this
 /// with count and total-byte residency limits so transcript memory cannot grow
 /// with unbounded result or metadata payloads.
@@ -426,6 +459,49 @@ pub fn browser_rows_within(
         enforce_row_budget(row, max_item_bytes);
     }
     rows
+}
+
+/// Project only the tail that fits the shell residency budget.
+///
+/// Rows are emitted through a bounded sink as the transcript is folded. Unlike
+/// [`browser_rows_within`], this never materializes one display row for every
+/// transcript row only to discard the older majority in the caller; peak row
+/// projection memory is bounded by the budget plus the single row currently
+/// being produced.
+pub fn browser_rows_tail_within(
+    snapshot: &BrowserTranscriptSnapshot,
+    lang: &str,
+    max_item_bytes: usize,
+    max_items: usize,
+    max_bytes: usize,
+) -> Vec<Row> {
+    if max_items == 0 || max_bytes <= std::mem::size_of::<Row>() {
+        return Vec::new();
+    }
+    let mut out = VecDeque::new();
+    let mut resident_bytes = 0usize;
+    for transcript_row in &snapshot.rows {
+        let mut emit = |mut row: Row| {
+            enforce_row_budget(&mut row, max_item_bytes);
+            let row_bytes = row_resident_bytes(&row);
+            while !out.is_empty()
+                && (out.len() >= max_items || resident_bytes + row_bytes > max_bytes)
+            {
+                if let Some(evicted) = out.pop_front() {
+                    resident_bytes = resident_bytes.saturating_sub(row_resident_bytes(&evicted));
+                }
+            }
+            if row_bytes <= max_bytes
+                && out.len() < max_items
+                && resident_bytes + row_bytes <= max_bytes
+            {
+                resident_bytes += row_bytes;
+                out.push_back(row);
+            }
+        };
+        push_browser_row(&mut emit, transcript_row, lang);
+    }
+    out.into_iter().collect()
 }
 
 /// Render one row with the chat column geometry (16px gaps, 12px bubble padding).
@@ -582,5 +658,56 @@ mod tests {
         assert!(matches!(&r[0], Row::User { text, .. } if text == "hi"));
         assert!(matches!(&r[1], Row::Process { calls: 1, .. }));
         assert!(matches!(&r[2], Row::Assistant { text, .. } if text == "done"));
+    }
+
+    fn browser_user_row(seq: f64, text: &str) -> BrowserTranscriptRow {
+        BrowserTranscriptRow::Surface(BrowserSurfaceRow {
+            key: format!("user:{seq}"),
+            kind: "user".into(),
+            seq,
+            time: seq,
+            message_id: None,
+            content: vec![json!({"type":"text","text":text})],
+            attachments: Vec::new(),
+            source: None,
+            data: None,
+        })
+    }
+
+    #[test]
+    fn tail_projection_preserves_order_within_count_and_byte_budgets() {
+        let snapshot = BrowserTranscriptSnapshot {
+            rows: (1..=32)
+                .map(|seq| browser_user_row(seq as f64, &format!("row-{seq}")))
+                .collect(),
+            running: false,
+            revision: 32,
+            diagnostics: Vec::new(),
+        };
+        let rows = browser_rows_tail_within(&snapshot, "en", 64 * 1024, 5, usize::MAX);
+        let texts: Vec<&str> = rows
+            .iter()
+            .map(|row| match row {
+                Row::User { text, .. } => text.as_str(),
+                other => panic!("unexpected row: {other:?}"),
+            })
+            .collect();
+        assert_eq!(texts, ["row-28", "row-29", "row-30", "row-31", "row-32"]);
+
+        let uncounted = browser_rows_tail_within(&snapshot, "en", 64 * 1024, 32, usize::MAX);
+        let tail_two_bytes = uncounted[30..]
+            .iter()
+            .map(row_resident_bytes)
+            .sum::<usize>();
+        let byte_bounded = browser_rows_tail_within(&snapshot, "en", 64 * 1024, 32, tail_two_bytes);
+        let byte_texts: Vec<&str> = byte_bounded
+            .iter()
+            .map(|row| match row {
+                Row::User { text, .. } => text.as_str(),
+                other => panic!("unexpected row: {other:?}"),
+            })
+            .collect();
+        assert_eq!(byte_texts, ["row-31", "row-32"]);
+        assert!(byte_bounded.iter().map(row_resident_bytes).sum::<usize>() <= tail_two_bytes);
     }
 }
