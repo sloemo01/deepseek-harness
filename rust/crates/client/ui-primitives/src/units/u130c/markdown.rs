@@ -6,13 +6,14 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, FontStyle, FontWeight, HighlightStyle, InteractiveText, SharedString,
-    StrikethroughStyle, StyledText, UnderlineStyle, Window, div, img, px,
+    AnyElement, App, ElementId, FontStyle, FontWeight, HighlightStyle, InteractiveText,
+    SharedString, StrikethroughStyle, StyledText, UnderlineStyle, Window, div, img, px,
 };
 use dsh_ui_prelude::markdown::{MarkdownKind, MarkdownNode, StreamingMarkdown, Tag, parse};
-use dsh_ui_prelude::{ActiveTheme, IntoElement, ParentElement, Styled};
+use dsh_ui_prelude::{ActiveTheme, FluentBuilder, IntoElement, ParentElement, Styled, StyledImage};
 
-use super::diff::{DiffRowKind, is_diff_fence_language, parse_diff_fence};
+use super::diff::{DiffRowKind, HighlightSpan, is_diff_fence_language, parse_diff_fence};
+use super::plain_text::{decode_raw_html_mode, encode_raw_html};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MarkdownCodeLabels {
@@ -46,6 +47,11 @@ pub struct MarkdownFileMention {
 }
 
 pub type MarkdownFileMentions = Rc<dyn Fn(&str) -> Option<MarkdownFileMention>>;
+
+/// Owner-provided Shiki-equivalent token projection. Outer rows are source lines;
+/// `color` accepts `#rgb`/`#rrggbb`/`#rrggbbaa` and invalid colors fall back to theme text.
+pub type MarkdownSyntaxHighlighter =
+    Rc<dyn Fn(&str, Option<&str>) -> Option<Vec<Vec<HighlightSpan>>>>;
 
 #[derive(Clone)]
 pub struct LinkSpan {
@@ -460,6 +466,30 @@ fn next_image_load() -> u64 {
     IMAGE_LOADS.fetch_add(1, Ordering::Relaxed) + 1
 }
 
+/// Restore protected raw HTML as literal text after the shared parser has
+/// consumed the sentinel-encoded document. Code always decodes back to its
+/// authored bytes; prose honors `omit_html`.
+fn rewrite_raw_html(
+    nodes: &mut [MarkdownNode],
+    blocks: &[String],
+    tags: &[String],
+    omit_html: bool,
+) {
+    for node in nodes {
+        match &mut node.kind {
+            MarkdownKind::Text(text) => {
+                *text = decode_raw_html_mode(text.clone(), blocks, tags, !omit_html);
+            }
+            MarkdownKind::InlineCode(text) | MarkdownKind::CodeBlock { text, .. } => {
+                *text = decode_raw_html_mode(text.clone(), blocks, tags, true);
+            }
+            MarkdownKind::Container(_) => {}
+            _ => {}
+        }
+        rewrite_raw_html(&mut node.children, blocks, tags, omit_html);
+    }
+}
+
 fn markdown_image(
     destination: &str,
     alt: String,
@@ -538,7 +568,7 @@ fn styled_inline(
     let handler = handler.cloned();
     InteractiveText::new(id, text)
         .on_click(ranges, move |index, window, cx| {
-            if let Some(Some(action)) = actions.get(index) {
+            if let Some(action) = actions.get(index).and_then(|action| action.as_ref()) {
                 action(window, cx);
             } else if let (Some(handler), Some(destination)) = (&handler, destinations.get(index)) {
                 handler(destination.clone(), window, cx);
@@ -610,6 +640,74 @@ fn diff_code_block(text: &str, compact: bool, cx: &App) -> AnyElement {
     rows.into_any_element()
 }
 
+fn highlight_color(value: &str) -> Option<dsh_ui_prelude::gpui::Rgba> {
+    let hex = value.strip_prefix('#')?;
+    if !hex.is_ascii() {
+        return None;
+    }
+    let byte = |part: &str| u32::from_str_radix(part, 16).ok();
+    let (r, g, b, a) = match hex.len() {
+        3 => {
+            let digits: Vec<u32> = hex
+                .chars()
+                .map(|ch| u32::from_str_radix(&ch.to_string(), 16).ok())
+                .collect::<Option<Vec<_>>>()?;
+            (digits[0] * 17, digits[1] * 17, digits[2] * 17, 255)
+        }
+        6 | 8 => (
+            byte(&hex[0..2])?,
+            byte(&hex[2..4])?,
+            byte(&hex[4..6])?,
+            if hex.len() == 8 {
+                byte(&hex[6..8])?
+            } else {
+                255
+            },
+        ),
+        _ => return None,
+    };
+    Some(dsh_ui_prelude::gpui::rgba(
+        (r << 24) | (g << 16) | (b << 8) | a,
+    ))
+}
+
+fn highlighted_code_body(
+    text: &str,
+    language: Option<&str>,
+    highlighter: &MarkdownSyntaxHighlighter,
+    compact: bool,
+    cx: &App,
+) -> Option<AnyElement> {
+    let lines = highlighter(text, language)?;
+    let p = cx.theme().palette;
+    let mut body = div()
+        .px(px(16.0))
+        .py(px(if compact { 8.0 } else { 16.0 }))
+        .font_family("monospace")
+        .text_size(px(if compact { 12.0 } else { 13.0 }))
+        .line_height(px(if compact { 18.0 } else { 20.0 }))
+        .text_color(p.alias_label_primary);
+    for line in lines {
+        let mut row = div()
+            .flex()
+            .flex_row()
+            .min_h(px(if compact { 18.0 } else { 20.0 }))
+            .whitespace_nowrap();
+        if line.is_empty() {
+            row = row.child(" ");
+        }
+        for span in line {
+            let mut part = div().child(span.text);
+            if let Some(color) = span.color.as_deref().and_then(highlight_color) {
+                part = part.text_color(color);
+            }
+            row = row.child(part);
+        }
+        body = body.child(row);
+    }
+    Some(body.into_any_element())
+}
+
 pub fn code_block(
     info: Option<&str>,
     text: &str,
@@ -617,10 +715,25 @@ pub fn code_block(
     compact: bool,
     cx: &App,
 ) -> AnyElement {
+    code_block_with_highlighter(info, text, labels, compact, None, cx)
+}
+
+pub fn code_block_with_highlighter(
+    info: Option<&str>,
+    text: &str,
+    labels: Option<&MarkdownLabels>,
+    compact: bool,
+    highlighter: Option<&MarkdownSyntaxHighlighter>,
+    cx: &App,
+) -> AnyElement {
     let p = cx.theme().palette;
     let language = info.and_then(|info| info.split_whitespace().next());
     let body = if is_diff_fence_language(language) {
         diff_code_block(text, compact, cx)
+    } else if let Some(highlighter) = highlighter
+        && let Some(body) = highlighted_code_body(text, language, highlighter, compact, cx)
+    {
+        body
     } else {
         div()
             .px(px(16.0))
@@ -629,6 +742,7 @@ pub fn code_block(
             .text_size(px(if compact { 12.0 } else { 13.0 }))
             .line_height(px(if compact { 18.0 } else { 20.0 }))
             .text_color(p.alias_label_primary)
+            .whitespace_nowrap()
             .child(text.trim_end_matches('\n').to_owned())
             .into_any_element()
     };
@@ -676,6 +790,7 @@ fn markdown_list_item(
     variant: MarkdownVariant,
     file_mentions: Option<&MarkdownFileMentions>,
     path_images: Option<&MarkdownPathImages>,
+    syntax_highlighter: Option<&MarkdownSyntaxHighlighter>,
     cx: &App,
 ) -> AnyElement {
     let compact = variant == MarkdownVariant::Compact;
@@ -708,6 +823,7 @@ fn markdown_list_item(
                         variant,
                         file_mentions,
                         path_images,
+                        syntax_highlighter,
                         cx,
                     )
                 })),
@@ -722,14 +838,20 @@ pub fn markdown_block(
     variant: MarkdownVariant,
     file_mentions: Option<&MarkdownFileMentions>,
     path_images: Option<&MarkdownPathImages>,
+    syntax_highlighter: Option<&MarkdownSyntaxHighlighter>,
     cx: &App,
 ) -> AnyElement {
     let p = cx.theme().palette;
     let compact = variant == MarkdownVariant::Compact;
     match &node.kind {
-        MarkdownKind::CodeBlock { info, text } => {
-            code_block(info.as_deref(), text, labels, compact, cx)
-        }
+        MarkdownKind::CodeBlock { info, text } => code_block_with_highlighter(
+            info.as_deref(),
+            text,
+            labels,
+            compact,
+            syntax_highlighter,
+            cx,
+        ),
         MarkdownKind::Container(tag) => {
             let inline = inline_markdown_with_file_mentions(&node.children, &p, file_mentions);
             match tag {
@@ -741,7 +863,11 @@ pub fn markdown_block(
                         .my(px(if compact { 4.0 } else { 16.0 }))
                         .text_size(px(if compact { 13.0 } else { 14.0 }))
                         .line_height(px(if compact { 20.0 } else { 24.0 }))
-                        .child(styled_inline(inline, "markdown-paragraph", handler))
+                        .child(styled_inline(
+                            inline,
+                            ElementId::named_usize("markdown-paragraph", node.source.start),
+                            handler,
+                        ))
                         .into_any_element()
                 }
                 Tag::Heading { level, .. } => {
@@ -757,7 +883,11 @@ pub fn markdown_block(
                         } else {
                             p.alias_label_primary
                         })
-                        .child(styled_inline(inline, "markdown-heading", handler))
+                        .child(styled_inline(
+                            inline,
+                            ElementId::named_usize("markdown-heading", node.source.start),
+                            handler,
+                        ))
                         .into_any_element()
                 }
                 Tag::List(first) => {
@@ -769,7 +899,7 @@ pub fn markdown_block(
                         .my(px(if compact { 4.0 } else { 16.0 }))
                         .gap(px(if compact { 2.0 } else { 6.0 }))
                         .children(node.children.iter().enumerate().map(|(index, child)| {
-                            if matches!(child.kind, MarkdownKind::Container(Tag::Item)) {
+                            if matches!(&child.kind, MarkdownKind::Container(Tag::Item)) {
                                 let marker = if ordered {
                                     format!("{}.", start + index as u64)
                                 } else {
@@ -783,6 +913,7 @@ pub fn markdown_block(
                                     variant,
                                     file_mentions,
                                     path_images,
+                                    syntax_highlighter,
                                     cx,
                                 )
                             } else {
@@ -793,6 +924,7 @@ pub fn markdown_block(
                                     variant,
                                     file_mentions,
                                     path_images,
+                                    syntax_highlighter,
                                     cx,
                                 )
                             }
@@ -819,6 +951,7 @@ pub fn markdown_block(
                                     variant,
                                     file_mentions,
                                     path_images,
+                                    syntax_highlighter,
                                     cx,
                                 )
                             },
@@ -834,6 +967,7 @@ pub fn markdown_block(
                             variant,
                             file_mentions,
                             path_images,
+                            syntax_highlighter,
                             cx,
                         )
                     }))
@@ -850,6 +984,7 @@ pub fn markdown_block(
                             variant,
                             file_mentions,
                             path_images,
+                            syntax_highlighter,
                             cx,
                         )
                     }))
@@ -871,6 +1006,7 @@ pub fn markdown_block(
                             variant,
                             file_mentions,
                             path_images,
+                            syntax_highlighter,
                             cx,
                         )
                     }))
@@ -882,13 +1018,21 @@ pub fn markdown_block(
                     .py(px(if compact { 4.0 } else { 10.0 }))
                     .text_size(px(if compact { 13.0 } else { 14.0 }))
                     .line_height(px(if compact { 20.0 } else { 24.0 }))
-                    .child(styled_inline(inline, "markdown-table-cell", handler))
+                    .child(styled_inline(
+                        inline,
+                        ElementId::named_usize("markdown-table-cell", node.source.start),
+                        handler,
+                    ))
                     .into_any_element(),
                 Tag::FootnoteDefinition(_) => div().into_any_element(),
                 _ => div()
                     .text_size(px(if compact { 13.0 } else { 14.0 }))
                     .line_height(px(if compact { 20.0 } else { 24.0 }))
-                    .child(styled_inline(inline, "markdown-inline", handler))
+                    .child(styled_inline(
+                        inline,
+                        ElementId::named_usize("markdown-inline", node.source.start),
+                        handler,
+                    ))
                     .into_any_element(),
             }
         }
@@ -946,6 +1090,7 @@ fn footnote_section(
     variant: MarkdownVariant,
     file_mentions: Option<&MarkdownFileMentions>,
     path_images: Option<&MarkdownPathImages>,
+    syntax_highlighter: Option<&MarkdownSyntaxHighlighter>,
     cx: &App,
 ) -> Option<AnyElement> {
     let mut definitions = BTreeMap::new();
@@ -989,6 +1134,7 @@ fn footnote_section(
                         variant,
                         file_mentions,
                         path_images,
+                        syntax_highlighter,
                         cx,
                     )
                 }),
@@ -1007,6 +1153,7 @@ pub struct MarkdownRenderOptions {
     pub omit_html: bool,
     pub text_interaction_source: bool,
     pub link_handler: Option<MarkdownLinkHandler>,
+    pub syntax_highlighter: Option<MarkdownSyntaxHighlighter>,
 }
 
 impl Default for MarkdownRenderOptions {
@@ -1019,6 +1166,7 @@ impl Default for MarkdownRenderOptions {
             omit_html: false,
             text_interaction_source: false,
             link_handler: None,
+            syntax_highlighter: None,
         }
     }
 }
@@ -1027,7 +1175,9 @@ impl Default for MarkdownRenderOptions {
 /// `omit_html` is retained in options because settled/streaming callers key the
 /// render pipeline by this behavioral switch.
 pub fn markdown_document(text: &str, options: &MarkdownRenderOptions, cx: &App) -> AnyElement {
-    let nodes = parse(text);
+    let (encoded, html_blocks, html_tags) = encode_raw_html(text);
+    let mut nodes = parse(&encoded);
+    rewrite_raw_html(&mut nodes, &html_blocks, &html_tags, options.omit_html);
     let mut root = div().flex().flex_col().min_w_0().text_color(
         if options.variant == MarkdownVariant::Compact {
             cx.theme().palette.alias_label_tertiary
@@ -1037,7 +1187,7 @@ pub fn markdown_document(text: &str, options: &MarkdownRenderOptions, cx: &App) 
     );
     for node in &nodes {
         if matches!(
-            node.kind,
+            &node.kind,
             MarkdownKind::Container(Tag::FootnoteDefinition(_))
         ) {
             continue;
@@ -1049,6 +1199,7 @@ pub fn markdown_document(text: &str, options: &MarkdownRenderOptions, cx: &App) 
             options.variant,
             options.file_mentions.as_ref(),
             options.path_images.as_ref(),
+            options.syntax_highlighter.as_ref(),
             cx,
         ));
     }
@@ -1059,6 +1210,7 @@ pub fn markdown_document(text: &str, options: &MarkdownRenderOptions, cx: &App) 
         options.variant,
         options.file_mentions.as_ref(),
         options.path_images.as_ref(),
+        options.syntax_highlighter.as_ref(),
         cx,
     ) {
         root = root.child(section);
@@ -1071,6 +1223,8 @@ pub fn markdown_document(text: &str, options: &MarkdownRenderOptions, cx: &App) 
 pub struct StreamingMarkdownRenderer {
     parser: StreamingMarkdown,
     last_text: String,
+    html_blocks: Vec<String>,
+    html_tags: Vec<String>,
     pub labels: MarkdownLabels,
     pub omit_html: bool,
 }
@@ -1080,6 +1234,8 @@ impl StreamingMarkdownRenderer {
         Self {
             parser: StreamingMarkdown::default(),
             last_text: String::new(),
+            html_blocks: Vec::new(),
+            html_tags: Vec::new(),
             labels,
             omit_html,
         }
@@ -1090,7 +1246,10 @@ impl StreamingMarkdownRenderer {
         if text == self.last_text {
             return false;
         }
-        self.parser.update(text);
+        let (encoded, html_blocks, html_tags) = encode_raw_html(text);
+        self.parser.update(&encoded);
+        self.html_blocks = html_blocks;
+        self.html_tags = html_tags;
         self.last_text = text.to_owned();
         true
     }
@@ -1109,10 +1268,16 @@ impl StreamingMarkdownRenderer {
 
     pub fn render(&self, options: &MarkdownRenderOptions, cx: &App) -> AnyElement {
         let mut root = div().flex().flex_col().min_w_0();
-        let nodes: Vec<MarkdownNode> = self.parser.blocks().cloned().collect();
+        let mut nodes: Vec<MarkdownNode> = self.parser.blocks().cloned().collect();
+        rewrite_raw_html(
+            &mut nodes,
+            &self.html_blocks,
+            &self.html_tags,
+            self.omit_html,
+        );
         for node in &nodes {
             if matches!(
-                node.kind,
+                &node.kind,
                 MarkdownKind::Container(Tag::FootnoteDefinition(_))
             ) {
                 continue;
@@ -1124,6 +1289,7 @@ impl StreamingMarkdownRenderer {
                 options.variant,
                 None,
                 None,
+                None,
                 cx,
             ));
         }
@@ -1132,6 +1298,7 @@ impl StreamingMarkdownRenderer {
             options.link_handler.as_ref(),
             Some(&self.labels),
             options.variant,
+            None,
             None,
             None,
             cx,

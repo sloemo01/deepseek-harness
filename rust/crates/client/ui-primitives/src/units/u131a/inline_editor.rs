@@ -21,6 +21,7 @@ pub struct InlineEditor {
     on_change: InlineEditorChange,
     on_save: InlineEditorAction,
     on_cancel: InlineEditorAction,
+    suppress_next_change: bool,
     _subscription: Subscription,
 }
 
@@ -44,8 +45,12 @@ impl InlineEditor {
                 window,
                 |this, input, event, window, cx| match event {
                     ComposerInputEvent::DraftChanged => {
-                        let text = input.read(cx).draft().text().to_owned();
-                        (this.on_change.clone())(text, window, cx);
+                        if this.suppress_next_change {
+                            this.suppress_next_change = false;
+                        } else {
+                            let text = input.read(cx).draft().text().to_owned();
+                            (this.on_change.clone())(text, window, cx);
+                        }
                     }
                     ComposerInputEvent::Submit { .. } => {
                         (this.on_save.clone())(window, cx);
@@ -58,6 +63,7 @@ impl InlineEditor {
             on_change,
             on_save,
             on_cancel,
+            suppress_next_change: false,
             _subscription: subscription,
         }
     }
@@ -72,6 +78,7 @@ impl InlineEditor {
 
     /// Replace the controlled draft without emitting a user edit.
     pub fn set_value(&mut self, value: &str, cx: &mut Context<Self>) {
+        self.suppress_next_change = true;
         self.input.update(cx, |input, cx| {
             input.set_draft(Draft::new(value), cx);
         });

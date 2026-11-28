@@ -326,14 +326,21 @@ pub fn config_field(
     cx: &App,
 ) -> Stateful<Div> {
     let p = cx.theme().palette;
-    let mut head = div().flex().flex_row().items_center().gap(px(8.0)).child(
-        div()
-            .flex_1()
-            .text_size(px(13.0))
-            .line_height(px(20.0))
-            .text_color(p.alias_label_primary)
-            .child(props.label.clone()),
-    );
+    let mut head = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(px(8.0))
+        .child(
+            div()
+                .flex_1()
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .font_weight(dsh_ui_prelude::gpui::FontWeight::MEDIUM)
+                .text_color(p.alias_label_primary)
+                .child(props.label.clone()),
+        );
     if props.overridden {
         let reset = div()
             .id("config-field-reset")
@@ -362,6 +369,7 @@ pub fn config_field(
         .flex()
         .flex_col()
         .gap(px(6.0))
+        .py(px(12.0))
         .child(head)
         .child(control);
     if props.invalid {
@@ -932,7 +940,6 @@ pub fn risk_confirmation(
     cx: &App,
 ) -> Stateful<Div> {
     let p = cx.theme().palette;
-    let checked = props.acknowledged;
     let acknowledge = div()
         .flex()
         .flex_row()
@@ -946,8 +953,7 @@ pub fn risk_confirmation(
             "risk-acknowledge",
             props.acknowledged,
             props.acknowledge_label.clone(),
-            (!props.disabled).then_some(move |next, window, cx| {
-                let _ = checked;
+            (!props.disabled).then_some(move |next: bool, window: &mut Window, cx: &mut App| {
                 on_acknowledged_change(next, window, cx);
             }),
             cx,

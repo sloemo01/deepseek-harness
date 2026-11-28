@@ -178,7 +178,7 @@ pub fn settings_value_field(
                 .gap(px(8.0))
                 .child(tag(&props.overridden_label, false, cx))
                 .child(reset_button(
-                    format!("{}-reset", props.id),
+                    named_id(format!("{}-reset", props.id)),
                     &props.reset_label,
                     props.disabled,
                     on_reset,
