@@ -13,6 +13,9 @@ use crate::units::u117a::input_machine::{InputSubmitMode, MessageSubmission};
 pub const BUSY_ENTER_FIELD: &str = "busyEnter";
 pub const CONVERSATION_SETTINGS_NAMESPACE: &str = "ui-conversation";
 pub const DEFAULT_BUSY_ENTER_BEHAVIOR: InputSubmitMode = InputSubmitMode::Queue;
+/// Closed settings union accepted at the wire boundary.
+pub const BUSY_ENTER_BEHAVIORS: [InputSubmitMode; 2] =
+    [InputSubmitMode::Queue, InputSubmitMode::Steer];
 
 /// Keyboard gesture whose delivery mode the submission policy resolves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -197,6 +200,43 @@ impl ComposerSubmissionPolicy {
     }
 }
 
+/// Validate Host plugin config at its wire/config boundary.
+pub fn decode_conversation_host_config(value: &Value) -> Result<ConversationHostConfig, String> {
+    let config: ConversationHostConfig = dsh_prelude::serde_json::from_value(value.clone())
+        .map_err(|error| format!("invalid ui-conversation config: {error}"))?;
+    if config.max_concurrent_file_uploads < 1 {
+        return Err(
+            "invalid ui-conversation config: maxConcurrentFileUploads must be at least 1".into(),
+        );
+    }
+    Ok(config)
+}
+
+/// Settings presentation registrar owned by the settings lane.
+pub trait ConversationSettingsConfigurator: Send + Sync {
+    /// Register this plugin's settings form. `auto` is always false in the oracle.
+    fn configure(&self, auto: bool);
+}
+
+/// Register browser conversation preferences for the injected settings child.
+///
+/// Cordis injection is owned by the assembly lane; this function is the exact
+/// effect body (`settings.configure({ auto: false }, fiber)`) adapted to the
+/// narrow effect facade used by the registries.
+pub fn apply_conversation_settings(
+    ctx: &std::sync::Arc<dyn super::registries::EffectScope>,
+    settings: std::sync::Arc<dyn ConversationSettingsConfigurator>,
+) -> super::registries::RegistrationDisposer {
+    let cleanup = ctx.effect(
+        Box::new(move || {
+            settings.configure(false);
+            Box::new(|| {})
+        }),
+        "uiConversation.settings.configure",
+    );
+    super::registries::RegistrationDisposer::new(cleanup)
+}
+
 /// Analytics preset category; custom ids never leave the client.
 fn analytics_preset(id: &str) -> &'static str {
     match id {
@@ -348,5 +388,43 @@ mod tests {
                 InputSubmitMode::Steer
             )]
         );
+    }
+
+    struct SettingsRecorder {
+        calls: Mutex<Vec<bool>>,
+    }
+    impl ConversationSettingsConfigurator for SettingsRecorder {
+        fn configure(&self, auto: bool) {
+            self.calls.lock().unwrap().push(auto);
+        }
+    }
+
+    #[test]
+    fn host_config_defaults_and_rejects_zero_upload_concurrency() {
+        let config = decode_conversation_host_config(&json!({})).unwrap();
+        assert_eq!(config.max_concurrent_file_uploads, 2);
+        assert_eq!(config.busy_enter, None);
+        let config = decode_conversation_host_config(&json!({
+            "busyEnter":"steer",
+            "maxConcurrentFileUploads":3
+        }))
+        .unwrap();
+        assert_eq!(config.busy_enter, Some(InputSubmitMode::Steer));
+        assert_eq!(config.max_concurrent_file_uploads, 3);
+        assert!(decode_conversation_host_config(&json!({"maxConcurrentFileUploads":0})).is_err());
+    }
+
+    #[test]
+    fn settings_registration_is_an_effect_and_never_auto_registers() {
+        let scope: std::sync::Arc<dyn super::super::registries::EffectScope> =
+            std::sync::Arc::new(super::super::registries::LocalEffectScope);
+        let settings = std::sync::Arc::new(SettingsRecorder {
+            calls: Mutex::new(Vec::new()),
+        });
+        let registration = apply_conversation_settings(&scope, settings.clone());
+        assert_eq!(settings.calls.lock().unwrap().as_slice(), [false]);
+        registration.dispose();
+        registration.dispose();
+        assert_eq!(settings.calls.lock().unwrap().as_slice(), [false]);
     }
 }

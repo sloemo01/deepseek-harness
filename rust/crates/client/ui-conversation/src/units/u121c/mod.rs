@@ -24,9 +24,10 @@ pub use image_labels::{
     attachment_error_text, attachment_error_text_for_language, image_size_text,
 };
 pub use input::{
-    BUSY_ENTER_FIELD, CONVERSATION_SETTINGS_NAMESPACE, ComposerBlockRegistry,
+    BUSY_ENTER_BEHAVIORS, BUSY_ENTER_FIELD, CONVERSATION_SETTINGS_NAMESPACE, ComposerBlockRegistry,
     ComposerSubmissionPolicy, ComposerSubmitGesture, ConversationHostConfig, ConversationSettings,
-    ConversationSettingsForm, DEFAULT_BUSY_ENTER_BEHAVIOR, ProductAnalyticsSink,
+    ConversationSettingsConfigurator, ConversationSettingsForm, DEFAULT_BUSY_ENTER_BEHAVIOR,
+    ProductAnalyticsSink, apply_conversation_settings, decode_conversation_host_config,
     decode_conversation_settings, report_message_submission, resolve_submit_mode,
 };
 pub use prompt::{
