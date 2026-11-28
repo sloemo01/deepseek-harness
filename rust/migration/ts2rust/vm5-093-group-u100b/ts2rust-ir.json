@@ -1,0 +1,40 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:11:33.294Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "vendor/group/src/index.ts",
+      "bytes": 80,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Group",
+                "local": "Group"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default Group"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
