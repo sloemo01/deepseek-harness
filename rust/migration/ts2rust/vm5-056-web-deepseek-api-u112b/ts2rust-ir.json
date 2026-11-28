@@ -1,0 +1,2015 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:53:24.959Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/web/web-deepseek-api/src/fetch.ts",
+      "bytes": 3506,
+      "lines": 61,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-web",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebFetchProvider",
+                "local": "WebFetchProvider"
+              },
+              {
+                "imported": "WebFetchRequest",
+                "local": "WebFetchRequest"
+              },
+              {
+                "imported": "WebFetchResult",
+                "local": "WebFetchResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./transport.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dispatchDeepSeekWeb",
+                "local": "dispatchDeepSeekWeb"
+              },
+              {
+                "imported": "hasDeepSeekWebCredential",
+                "local": "hasDeepSeekWebCredential"
+              },
+              {
+                "imported": "invalidResponse",
+                "local": "invalidResponse"
+              },
+              {
+                "imported": "isRecord",
+                "local": "isRecord"
+              },
+              {
+                "imported": "DeepSeekWebAuth",
+                "local": "DeepSeekWebAuth"
+              },
+              {
+                "imported": "DeepSeekWebGuidance",
+                "local": "DeepSeekWebGuidance"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "DeepSeekFetchApiOptions",
+        "DeepSeekFetchApiProvider"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEEPSEEK_FETCH_API_PROVIDER_ID = 'deepseek-fetch-api'",
+          "variables": [
+            {
+              "name": "DEEPSEEK_FETCH_API_PROVIDER_ID",
+              "type": null,
+              "initializer": "'deepseek-fetch-api'"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DeepSeekFetchApiOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DeepSeekFetchApiOptions {\n  /** Ordered authentication sources of the fetch, each bound to the Fetch endpoint its credential is sent to. */\n  auth: DeepSeekWebAuth\n  /** Settings that endpoint failures of the fetch name. */\n  guidance: DeepSeekWebGuidance\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "auth",
+              "modifiers": [],
+              "type": "DeepSeekWebAuth",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "guidance",
+              "modifiers": [],
+              "type": "DeepSeekWebGuidance",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "DeepSeekFetchApiProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class DeepSeekFetchApiProvider implements WebFetchProvider {\n  readonly id = DEEPSEEK_FETCH_API_PROVIDER_ID\n  /** Picker description: what this provider suits and what it costs or cannot do. */\n  readonly description: NonNullable<WebFetchProvider['description']> = {\n    en: \"Can't reach intranet or local addresses. Incurs charges, paid by the account or API key chosen under Billing.\",\n    zh: '无法访问内网和本机。会产生费用，由「计费方式」选定的账号或 API Key 支付。',\n    ja: 'イントラネットやローカルのアドレスにはアクセスできません。料金が発生し、「課金方法」で選んだアカウントまたは API キーに請求されます。',\n    es: 'No puede acceder a direcciones de la intranet ni locales. Genera cargos, que paga la cuenta o la clave de API elegida en Facturación.',\n    fr: \"N'accède pas aux adresses intranet ou locales. Entraîne des frais, payés par le compte ou la clé API choisi dans Facturation.\",\n    de: 'Erreicht keine Intranet- oder lokalen Adressen. Verursacht Kosten, die das unter Abrechnung gewählte Konto oder der API-Schlüssel trägt.',\n    ru: 'Адреса интрасети и локальные адреса недоступны. Услуга платная: оплата идёт с аккаунта или ключа API, выбранного в разделе «Оплата».',\n    pt: 'Não acessa endereços da intranet nem locais. Gera cobranças, pagas pela conta ou chave de API escolhida em Cobrança.',\n  }\n\n  /** @param resolveOptions - the options for the NEXT fetch, read once at each fetch's entry. */\n  constructor(private readonly resolveOptions: () => DeepSeekFetchApiOptions) {}\n\n  available(): boolean {\n    return hasDeepSeekWebCredential(this.resolveOptions().auth)\n  }\n\n  fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult> {\n    const options = this.resolveOptions()\n    return dispatchDeepSeekWeb(options.auth, {\n      body: { url: request.url },\n      decode: (payload): WebFetchResult => {\n        if (!isRecord(payload) || typeof payload.content !== 'string') throw invalidResponse()\n        return { url: request.url, statusCode: 200, body: { kind: 'text', content: payload.content }, truncated: false }\n      },\n      guidance: options.guidance,\n    }, signal)\n  }\n}",
+          "heritage": [
+            "implements WebFetchProvider"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "DEEPSEEK_FETCH_API_PROVIDER_ID"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "description",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NonNullable<WebFetchProvider['description']>",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{\n    en: \"Can't reach intranet or local addresses. Incurs charges, paid by the account or API key chosen under Billing.\",\n    zh: '无法访问内网和本机。会产生费用，由「计费方式」选定的账号或 API Key 支付。',\n    ja: 'イントラネットやローカルのアドレスにはアクセスできません。料金が発生し、「課金方法」で選んだアカウントまたは API キーに請求されます。',\n    es: 'No puede acceder a direcciones de la intranet ni locales. Genera cargos, que paga la cuenta o la clave de API elegida en Facturación.',\n    fr: \"N'accède pas aux adresses intranet ou locales. Entraîne des frais, payés par le compte ou la clé API choisi dans Facturation.\",\n    de: 'Erreicht keine Intranet- oder lokalen Adressen. Verursacht Kosten, die das unter Abrechnung gewählte Konto oder der API-Schlüssel trägt.',\n    ru: 'Адреса интрасети и локальные адреса недоступны. Услуга платная: оплата идёт с аккаунта или ключа API, выбранного в разделе «Оплата».',\n    pt: 'Não acessa endereços da intranet nem locais. Gera cobranças, pagas pela conta ou chave de API escolhida em Cobrança.',\n  }"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "resolveOptions",
+                  "type": "() => DeepSeekFetchApiOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "available",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    return hasDeepSeekWebCredential(this.resolveOptions().auth)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fetch",
+              "modifiers": [],
+              "type": "Promise<WebFetchResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "WebFetchRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WebFetchResult>",
+              "body": "{\n    const options = this.resolveOptions()\n    return dispatchDeepSeekWeb(options.auth, {\n      body: { url: request.url },\n      decode: (payload): WebFetchResult => {\n        if (!isRecord(payload) || typeof payload.content !== 'string') throw invalidResponse()\n        return { url: request.url, statusCode: 200, body: { kind: 'text', content: payload.content }, truncated: false }\n      },\n      guidance: options.guidance,\n    }, signal)\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/web/web-deepseek-api/src/index.ts",
+      "bytes": 19688,
+      "lines": 345,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-credentials",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "credentialRef",
+                "local": "credentialRef"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-deepseek-auth",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeepSeekAuthCandidate",
+                "local": "DeepSeekAuthCandidate"
+              },
+              {
+                "imported": "DeepSeekAuthKind",
+                "local": "DeepSeekAuthKind"
+              },
+              {
+                "imported": "DeepSeekAuthUnresolved",
+                "local": "DeepSeekAuthUnresolved"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm/message",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "extractTextContent",
+                "local": "extractTextContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-web",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./fetch.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeepSeekFetchApiProvider",
+                "local": "DeepSeekFetchApiProvider"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./search.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DEEPSEEK_DEFAULT_COUNT",
+                "local": "DEEPSEEK_DEFAULT_COUNT"
+              },
+              {
+                "imported": "DEEPSEEK_SEARCH_REQUESTS_PER_SECOND",
+                "local": "DEEPSEEK_SEARCH_REQUESTS_PER_SECOND"
+              },
+              {
+                "imported": "DEEPSEEK_WEB_API_BASE_URL",
+                "local": "DEEPSEEK_WEB_API_BASE_URL"
+              },
+              {
+                "imported": "DeepSeekSearchApiProvider",
+                "local": "DeepSeekSearchApiProvider"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./transport.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isDeepSeekWebAuthReady",
+                "local": "isDeepSeekWebAuthReady"
+              },
+              {
+                "imported": "DeepSeekWebAuth",
+                "local": "DeepSeekWebAuth"
+              },
+              {
+                "imported": "DeepSeekWebAuthSource",
+                "local": "DeepSeekWebAuthSource"
+              },
+              {
+                "imported": "DeepSeekWebGuidance",
+                "local": "DeepSeekWebGuidance"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { DEEPSEEK_FETCH_API_PROVIDER_ID, DeepSeekFetchApiProvider } from './fetch.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { DeepSeekFetchApiOptions } from './fetch.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {\n  DEEPSEEK_DEFAULT_COUNT, DEEPSEEK_SEARCH_API_PROVIDER_ID, DEEPSEEK_SEARCH_REQUESTS_PER_SECOND, DEEPSEEK_WEB_API_BASE_URL,\n  DeepSeekSearchApiProvider, mapSearchResponse,\n} from './search.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { DeepSeekSearchApiOptions } from './search.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'web-deepseek-api'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'web-deepseek-api'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['web', 'deepseekAuth']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['web', 'deepseekAuth']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Search API results per search, from 1 through 50; a smaller request bound wins. Defaults to 10. */\n  count: Volatile<number>\n  /**\n   * Most Search requests this plugin instance sends in any one-second window; later searches wait,\n   * and the wait counts against the caller's timeout. Other processes and clients on the same account\n   * share the account limit without coordination. Defaults to 5.\n   */\n  searchRequestsPerSecond: Volatile<number>\n  /** Send the triggering user question, bounded to 128 characters, as `ori_question`. Defaults to true. */\n  sendOriginalQuestion: Volatile<boolean>\n  /**\n   * Credential Search sends without {@link searchBaseURL} and {@link searchApiKeyEnv}. `auto` uses the conversation's\n   * DeepSeek account or API key while it chats on a DeepSeek model route, and otherwise the API key, then the signed-in\n   * account; `account` uses only the signed-in account; `api-key` uses only the API key. Defaults to `auto`.\n   */\n  searchBilling: Volatile<'auto' | 'account' | 'api-key'>\n  /** Credential Fetch sends without {@link fetchBaseURL} and {@link fetchApiKeyEnv}, chosen as {@link searchBilling} is. */\n  fetchBilling: Volatile<'auto' | 'account' | 'api-key'>\n  /**\n   * Own Search API base including its path prefix; `/search` is appended. With only {@link searchApiKeyEnv} set, the\n   * official base applies.\n   */\n  searchBaseURL: Volatile<string | undefined>\n  /** Own Search API credential reference. With only {@link searchBaseURL} set, `DEEPSEEK_API_KEY` applies. */\n  searchApiKeyEnv: Volatile<string | undefined>\n  /**\n   * Own Fetch API base including its path prefix; `/fetch` is appended. With only {@link fetchApiKeyEnv} set, the\n   * official base applies.\n   */\n  fetchBaseURL: Volatile<string | undefined>\n  /** Own Fetch API credential reference. With only {@link fetchBaseURL} set, `DEEPSEEK_API_KEY` applies. */\n  fetchApiKeyEnv: Volatile<string | undefined>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "count",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "searchRequestsPerSecond",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sendOriginalQuestion",
+              "modifiers": [],
+              "type": "Volatile<boolean>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "searchBilling",
+              "modifiers": [],
+              "type": "Volatile<'auto' | 'account' | 'api-key'>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fetchBilling",
+              "modifiers": [],
+              "type": "Volatile<'auto' | 'account' | 'api-key'>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "searchBaseURL",
+              "modifiers": [],
+              "type": "Volatile<string | undefined>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "searchApiKeyEnv",
+              "modifiers": [],
+              "type": "Volatile<string | undefined>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fetchBaseURL",
+              "modifiers": [],
+              "type": "Volatile<string | undefined>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fetchApiKeyEnv",
+              "modifiers": [],
+              "type": "Volatile<string | undefined>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config = z.object({\n  count: z.number().step(1).min(1).max(50).default(DEEPSEEK_DEFAULT_COUNT).volatile(),\n  searchRequestsPerSecond: z.number().step(1).min(1).default(DEEPSEEK_SEARCH_REQUESTS_PER_SECOND).volatile(),\n  sendOriginalQuestion: z.boolean().default(true).volatile(),\n  searchBilling: z.union(['auto', 'account', 'api-key'] as const).default('auto').volatile(),\n  fetchBilling: z.union(['auto', 'account', 'api-key'] as const).default('auto').volatile(),\n  searchBaseURL: z.string().volatile(),\n  searchApiKeyEnv: z.string().role('credential-ref').volatile(),\n  fetchBaseURL: z.string().volatile(),\n  fetchApiKeyEnv: z.string().role('credential-ref').volatile(),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": null,
+              "initializer": "z.object({\n  count: z.number().step(1).min(1).max(50).default(DEEPSEEK_DEFAULT_COUNT).volatile(),\n  searchRequestsPerSecond: z.number().step(1).min(1).default(DEEPSEEK_SEARCH_REQUESTS_PER_SECOND).volatile(),\n  sendOriginalQuestion: z.boolean().default(true).volatile(),\n  searchBilling: z.union(['auto', 'account', 'api-key'] as const).default('auto').volatile(),\n  fetchBilling: z.union(['auto', 'account', 'api-key'] as const).default('auto').volatile(),\n  searchBaseURL: z.string().volatile(),\n  searchApiKeyEnv: z.string().role('credential-ref').volatile(),\n  fetchBaseURL: z.string().volatile(),\n  fetchApiKeyEnv: z.string().role('credential-ref').volatile(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Capability",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Capability = 'search' | 'fetch'",
+          "aliasType": "'search' | 'fetch'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Billing",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Billing = Config['searchBilling'] extends Volatile<infer B> ? B : never",
+          "aliasType": "Config['searchBilling'] extends Volatile<infer B> ? B : never"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Rule",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Rule = 'account-conversation' | 'official-conversation' | 'other-conversation' | 'account' | 'api-key'",
+          "aliasType": "'account-conversation' | 'official-conversation' | 'other-conversation' | 'account' | 'api-key'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TOOLS_PATH = '/v1/tools'",
+          "variables": [
+            {
+              "name": "TOOLS_PATH",
+              "type": null,
+              "initializer": "'/v1/tools'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEEPSEEK_API_KEY = credentialRef('DEEPSEEK_API_KEY')",
+          "variables": [
+            {
+              "name": "DEEPSEEK_API_KEY",
+              "type": null,
+              "initializer": "credentialRef('DEEPSEEK_API_KEY')"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CONVERSATION_RULE = {\n  'account': 'account-conversation',\n  'api-key': 'official-conversation',\n  'other': 'other-conversation',\n} as const satisfies Record<DeepSeekAuthKind | 'other', Rule>",
+          "variables": [
+            {
+              "name": "CONVERSATION_RULE",
+              "type": null,
+              "initializer": "{\n  'account': 'account-conversation',\n  'api-key': 'official-conversation',\n  'other': 'other-conversation',\n} as const satisfies Record<DeepSeekAuthKind | 'other', Rule>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEEPSEEK_BASE_URL_ENV = 'DEEPSEEK_BASE_URL'",
+          "variables": [
+            {
+              "name": "DEEPSEEK_BASE_URL_ENV",
+              "type": null,
+              "initializer": "'DEEPSEEK_BASE_URL'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CAPABILITY = {\n  search: { subject: 'Search', prefix: 'search', path: '/search' },\n  fetch: { subject: 'Fetch', prefix: 'fetch', path: '/fetch' },\n} as const satisfies Record<Capability, { subject: DeepSeekWebGuidance['subject']; prefix: string; path: '/search' | '/fetch' }>",
+          "variables": [
+            {
+              "name": "CAPABILITY",
+              "type": null,
+              "initializer": "{\n  search: { subject: 'Search', prefix: 'search', path: '/search' },\n  fetch: { subject: 'Fetch', prefix: 'fetch', path: '/fetch' },\n} as const satisfies Record<Capability, { subject: DeepSeekWebGuidance['subject']; prefix: string; path: '/search' | '/fetch' }>"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "latestUserQuestion",
+          "exported": false,
+          "modifiers": [],
+          "text": "function latestUserQuestion(session: Session | undefined): string | undefined {\n  const prompt = session?.deriveMessages().findLast(message => message.role === 'user' && message.source.kind === 'user')\n  if (prompt === undefined) return undefined\n  return extractTextContent(prompt.content, { separator: '\\n' })\n}",
+          "params": [
+            {
+              "name": "session",
+              "type": "Session | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const prompt = session?.deriveMessages().findLast(message => message.role === 'user' && message.source.kind === 'user')\n  if (prompt === undefined) return undefined\n  return extractTextContent(prompt.content, { separator: '\\n' })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  const own = (capability: Capability) => capability === 'search'\n    ? { baseURL: config.searchBaseURL.get(), ref: config.searchApiKeyEnv.get(), billing: config.searchBilling.get() }\n    : { baseURL: config.fetchBaseURL.get(), ref: config.fetchApiKeyEnv.get(), billing: config.fetchBilling.get() }\n  const target = (capability: Capability, llmProvider: string | undefined) =>\n    resolveTarget(ctx, capability, own(capability), llmProvider)\n  const current = (capability: Capability) =>\n    target(capability, ctx.get('agents')?.currentInitiator()?.session.requestContext()?.provider)\n  const ready = (capability: Capability) => (llmProvider: string | undefined): Promise<boolean> =>\n    isDeepSeekWebAuthReady(target(capability, llmProvider).auth)\n  const searchApi = new DeepSeekSearchApiProvider(() => ({\n    ...current('search'),\n    count: config.count.get(),\n    requestsPerSecond: config.searchRequestsPerSecond.get(),\n    ...config.sendOriginalQuestion.get() ? {\n      originalQuestion: () => latestUserQuestion(ctx.get('agents')?.currentInitiator()?.session),\n    } : {},\n  }))\n  const fetchApi = new DeepSeekFetchApiProvider(() => current('fetch'))\n  ctx.web.registerSearchProvider({\n    id: searchApi.id,\n    description: searchApi.description,\n    available: () => searchApi.available(),\n    ready: ready('search'),\n    search: (request, signal) => searchApi.search(request, signal),\n  })\n  ctx.web.registerFetchProvider({\n    id: fetchApi.id,\n    description: fetchApi.description,\n    available: () => fetchApi.available(),\n    ready: ready('fetch'),\n    fetch: (request, signal) => fetchApi.fetch(request, signal),\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const own = (capability: Capability) => capability === 'search'\n    ? { baseURL: config.searchBaseURL.get(), ref: config.searchApiKeyEnv.get(), billing: config.searchBilling.get() }\n    : { baseURL: config.fetchBaseURL.get(), ref: config.fetchApiKeyEnv.get(), billing: config.fetchBilling.get() }\n  const target = (capability: Capability, llmProvider: string | undefined) =>\n    resolveTarget(ctx, capability, own(capability), llmProvider)\n  const current = (capability: Capability) =>\n    target(capability, ctx.get('agents')?.currentInitiator()?.session.requestContext()?.provider)\n  const ready = (capability: Capability) => (llmProvider: string | undefined): Promise<boolean> =>\n    isDeepSeekWebAuthReady(target(capability, llmProvider).auth)\n  const searchApi = new DeepSeekSearchApiProvider(() => ({\n    ...current('search'),\n    count: config.count.get(),\n    requestsPerSecond: config.searchRequestsPerSecond.get(),\n    ...config.sendOriginalQuestion.get() ? {\n      originalQuestion: () => latestUserQuestion(ctx.get('agents')?.currentInitiator()?.session),\n    } : {},\n  }))\n  const fetchApi = new DeepSeekFetchApiProvider(() => current('fetch'))\n  ctx.web.registerSearchProvider({\n    id: searchApi.id,\n    description: searchApi.description,\n    available: () => searchApi.available(),\n    ready: ready('search'),\n    search: (request, signal) => searchApi.search(request, signal),\n  })\n  ctx.web.registerFetchProvider({\n    id: fetchApi.id,\n    description: fetchApi.description,\n    available: () => fetchApi.available(),\n    ready: ready('fetch'),\n    fetch: (request, signal) => fetchApi.fetch(request, signal),\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveTarget",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resolveTarget(\n  ctx: Context, capability: Capability,\n  own: { baseURL: string | undefined; ref: string | undefined; billing: Billing }, llmProvider: string | undefined,\n): { auth: DeepSeekWebAuth; guidance: DeepSeekWebGuidance } {\n  const { subject, prefix, path } = CAPABILITY[capability]\n  const guidance = (custom: boolean): DeepSeekWebGuidance =>\n    ({ subject, plugin: name, custom, baseURLField: `${prefix}BaseURL`, apiKeyEnvField: `${prefix}ApiKeyEnv` })\n  const ownBaseURL = nonEmpty(own.baseURL), ownRef = nonEmpty(own.ref)\n  if (ownBaseURL !== undefined || ownRef !== undefined) {\n    const reference = ownRef === undefined ? DEEPSEEK_API_KEY : credentialRef(ownRef)\n    const baseURL = ownBaseURL ?? DEEPSEEK_WEB_API_BASE_URL\n    const json = JSON.stringify(reference)\n    // A base URL that does not parse, or that embeds credentials, leaves no source, so the provider is unavailable.\n    const sources = ctx.deepseekAuth.candidates({\n      consumer: name, accepts: ['api-key'], billing: 'api-key',\n      destination: { url: `${baseURL.replace(/\\/+$/u, '')}${path}` }, connections: { 'api-key': { baseURL, reference } },\n    }).filter(isCandidate)\n    return { guidance: guidance(true), auth: {\n      sources,\n      missingCredentialMessage: `DeepSeek ${subject} API sends the API key under ${json} to its own endpoint, and no key is`\n        + ` configured for ${json}. Guide the user to export ${json} in the launching environment, or to correct`\n        + ` ${name}.${prefix}ApiKeyEnv.`,\n    } }\n  }\n  const candidates = ctx.deepseekAuth.candidates({\n    consumer: name, accepts: ['account', 'api-key'], billing: own.billing, route: llmProvider,\n    destination: { path: `${TOOLS_PATH}${path}` },\n  })\n  const rule: Rule = own.billing !== 'auto' ? own.billing : CONVERSATION_RULE[ctx.deepseekAuth.routeKind(llmProvider) ?? 'other']\n  const ref: string = candidates.filter(isCandidate).find(candidate => candidate.reference !== undefined)?.reference ?? DEEPSEEK_API_KEY\n  return { guidance: guidance(false), auth: {\n    sources: candidates.map(candidate => isCandidate(candidate) ? candidate : unresolved(capability, candidate)),\n    missingCredentialMessage: missingMessage(capability, rule, ref),\n  } }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "capability",
+              "type": "Capability",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "own",
+              "type": "{ baseURL: string | undefined; ref: string | undefined; billing: Billing }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "llmProvider",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ auth: DeepSeekWebAuth; guidance: DeepSeekWebGuidance }",
+          "body": "{\n  const { subject, prefix, path } = CAPABILITY[capability]\n  const guidance = (custom: boolean): DeepSeekWebGuidance =>\n    ({ subject, plugin: name, custom, baseURLField: `${prefix}BaseURL`, apiKeyEnvField: `${prefix}ApiKeyEnv` })\n  const ownBaseURL = nonEmpty(own.baseURL), ownRef = nonEmpty(own.ref)\n  if (ownBaseURL !== undefined || ownRef !== undefined) {\n    const reference = ownRef === undefined ? DEEPSEEK_API_KEY : credentialRef(ownRef)\n    const baseURL = ownBaseURL ?? DEEPSEEK_WEB_API_BASE_URL\n    const json = JSON.stringify(reference)\n    // A base URL that does not parse, or that embeds credentials, leaves no source, so the provider is unavailable.\n    const sources = ctx.deepseekAuth.candidates({\n      consumer: name, accepts: ['api-key'], billing: 'api-key',\n      destination: { url: `${baseURL.replace(/\\/+$/u, '')}${path}` }, connections: { 'api-key': { baseURL, reference } },\n    }).filter(isCandidate)\n    return { guidance: guidance(true), auth: {\n      sources,\n      missingCredentialMessage: `DeepSeek ${subject} API sends the API key under ${json} to its own endpoint, and no key is`\n        + ` configured for ${json}. Guide the user to export ${json} in the launching environment, or to correct`\n        + ` ${name}.${prefix}ApiKeyEnv.`,\n    } }\n  }\n  const candidates = ctx.deepseekAuth.candidates({\n    consumer: name, accepts: ['account', 'api-key'], billing: own.billing, route: llmProvider,\n    destination: { path: `${TOOLS_PATH}${path}` },\n  })\n  const rule: Rule = own.billing !== 'auto' ? own.billing : CONVERSATION_RULE[ctx.deepseekAuth.routeKind(llmProvider) ?? 'other']\n  const ref: string = candidates.filter(isCandidate).find(candidate => candidate.reference !== undefined)?.reference ?? DEEPSEEK_API_KEY\n  return { guidance: guidance(false), auth: {\n    sources: candidates.map(candidate => isCandidate(candidate) ? candidate : unresolved(capability, candidate)),\n    missingCredentialMessage: missingMessage(capability, rule, ref),\n  } }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isCandidate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isCandidate(candidate: DeepSeekAuthCandidate | DeepSeekAuthUnresolved): candidate is DeepSeekAuthCandidate {\n  return !('unresolved' in candidate)\n}",
+          "params": [
+            {
+              "name": "candidate",
+              "type": "DeepSeekAuthCandidate | DeepSeekAuthUnresolved",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "candidate is DeepSeekAuthCandidate",
+          "body": "{\n  return !('unresolved' in candidate)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "unresolved",
+          "exported": false,
+          "modifiers": [],
+          "text": "function unresolved(capability: Capability, candidate: DeepSeekAuthUnresolved): DeepSeekWebAuthSource {\n  return candidate.unresolved === 'deployment'\n    ? misconfiguredDeployment(capability, candidate.error)\n    : misconfigured(capability, candidate.kind, candidate.error)\n}",
+          "params": [
+            {
+              "name": "capability",
+              "type": "Capability",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "candidate",
+              "type": "DeepSeekAuthUnresolved",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DeepSeekWebAuthSource",
+          "body": "{\n  return candidate.unresolved === 'deployment'\n    ? misconfiguredDeployment(capability, candidate.error)\n    : misconfigured(capability, candidate.kind, candidate.error)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "misconfigured",
+          "exported": false,
+          "modifiers": [],
+          "text": "function misconfigured(capability: Capability, kind: DeepSeekAuthKind, error: unknown): DeepSeekWebAuthSource {\n  const provider = kind === 'account' ? 'DeepSeek account model provider' : 'DeepSeek API-key model provider'\n  const credential = kind === 'account' ? 'the DeepSeek account sign-in' : 'that provider\\'s API key'\n  return unresolvedSource(capability, `${credential} to the origin of the ${provider}, and that provider's settings do not resolve`,\n    error, 'correct that provider\\'s settings on the Models page or in the deployment configuration')\n}",
+          "params": [
+            {
+              "name": "capability",
+              "type": "Capability",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "kind",
+              "type": "DeepSeekAuthKind",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DeepSeekWebAuthSource",
+          "body": "{\n  const provider = kind === 'account' ? 'DeepSeek account model provider' : 'DeepSeek API-key model provider'\n  const credential = kind === 'account' ? 'the DeepSeek account sign-in' : 'that provider\\'s API key'\n  return unresolvedSource(capability, `${credential} to the origin of the ${provider}, and that provider's settings do not resolve`,\n    error, 'correct that provider\\'s settings on the Models page or in the deployment configuration')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "misconfiguredDeployment",
+          "exported": false,
+          "modifiers": [],
+          "text": "function misconfiguredDeployment(capability: Capability, error: unknown): DeepSeekWebAuthSource {\n  return unresolvedSource(capability, `the DeepSeek account sign-in to the origin of ${DEEPSEEK_BASE_URL_ENV}, and that value does not resolve`,\n    error, `correct ${DEEPSEEK_BASE_URL_ENV} in the launching environment`)\n}",
+          "params": [
+            {
+              "name": "capability",
+              "type": "Capability",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DeepSeekWebAuthSource",
+          "body": "{\n  return unresolvedSource(capability, `the DeepSeek account sign-in to the origin of ${DEEPSEEK_BASE_URL_ENV}, and that value does not resolve`,\n    error, `correct ${DEEPSEEK_BASE_URL_ENV} in the launching environment`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "unresolvedSource",
+          "exported": false,
+          "modifiers": [],
+          "text": "function unresolvedSource(capability: Capability, destination: string, error: unknown, recovery: string): DeepSeekWebAuthSource {\n  const { subject, prefix } = CAPABILITY[capability]\n  return { kind: 'misconfigured', message: `DeepSeek ${subject} API sends ${destination}: ${errorMessage(error)}. ${subject} did not`\n    + ` send the request. Guide the user to ${recovery}, or to set ${name}.${prefix}BaseURL and ${name}.${prefix}ApiKeyEnv so`\n    + ` ${subject} uses its own endpoint.` }\n}",
+          "params": [
+            {
+              "name": "capability",
+              "type": "Capability",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "destination",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "recovery",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DeepSeekWebAuthSource",
+          "body": "{\n  const { subject, prefix } = CAPABILITY[capability]\n  return { kind: 'misconfigured', message: `DeepSeek ${subject} API sends ${destination}: ${errorMessage(error)}. ${subject} did not`\n    + ` send the request. Guide the user to ${recovery}, or to set ${name}.${prefix}BaseURL and ${name}.${prefix}ApiKeyEnv so`\n    + ` ${subject} uses its own endpoint.` }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "missingMessage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function missingMessage(capability: Capability, rule: Rule, keyRef: string): string {\n  const { subject, prefix } = CAPABILITY[capability]\n  const ref = JSON.stringify(keyRef)\n  const addKey = `add the DeepSeek API key on the Models page or export ${ref} in the launching environment`\n  const billing = `${name}.${prefix}Billing`\n  const settings = 'on the Web search and fetch settings page'\n  switch (rule) {\n    case 'account-conversation':\n      return `DeepSeek ${subject} API uses the DeepSeek account sign-in of this conversation, then the DeepSeek API key, and`\n        + ` neither is available: no signed-in DeepSeek account is available, and no key is configured for ${ref}. Guide the`\n        + ` user to sign in to DeepSeek, or to ${addKey}.`\n    case 'official-conversation':\n      return `DeepSeek ${subject} API uses the DeepSeek API key, as this conversation's model provider does, and no key is`\n        + ` configured for ${ref}. Guide the user to ${addKey}, or to sign in to DeepSeek and set ${billing} to \"account\"`\n        + ` ${settings}.`\n    case 'other-conversation':\n      return `DeepSeek ${subject} API uses the DeepSeek API key, then the DeepSeek account sign-in, and neither is available:`\n        + ` no key is configured for ${ref}, and no signed-in DeepSeek account is available. Guide the user to ${addKey}, or`\n        + ' to sign in to DeepSeek.'\n    case 'account':\n      return `DeepSeek ${subject} API bills only the signed-in DeepSeek account, and no signed-in DeepSeek account is`\n        + ` available. ${subject} did not send the request. Guide the user to sign in to DeepSeek, or to set ${billing} to`\n        + ` \"api-key\" or \"auto\" ${settings}.`\n    case 'api-key':\n      return `DeepSeek ${subject} API bills only the DeepSeek API key, and no key is configured for ${ref}. Guide the user to`\n        + ` ${addKey}, or to set ${billing} to \"account\" or \"auto\" ${settings}.`\n    /* v8 ignore next -- the switch is exhaustive. */\n    default: return assertNever(rule)\n  }\n}",
+          "params": [
+            {
+              "name": "capability",
+              "type": "Capability",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rule",
+              "type": "Rule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "keyRef",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const { subject, prefix } = CAPABILITY[capability]\n  const ref = JSON.stringify(keyRef)\n  const addKey = `add the DeepSeek API key on the Models page or export ${ref} in the launching environment`\n  const billing = `${name}.${prefix}Billing`\n  const settings = 'on the Web search and fetch settings page'\n  switch (rule) {\n    case 'account-conversation':\n      return `DeepSeek ${subject} API uses the DeepSeek account sign-in of this conversation, then the DeepSeek API key, and`\n        + ` neither is available: no signed-in DeepSeek account is available, and no key is configured for ${ref}. Guide the`\n        + ` user to sign in to DeepSeek, or to ${addKey}.`\n    case 'official-conversation':\n      return `DeepSeek ${subject} API uses the DeepSeek API key, as this conversation's model provider does, and no key is`\n        + ` configured for ${ref}. Guide the user to ${addKey}, or to sign in to DeepSeek and set ${billing} to \"account\"`\n        + ` ${settings}.`\n    case 'other-conversation':\n      return `DeepSeek ${subject} API uses the DeepSeek API key, then the DeepSeek account sign-in, and neither is available:`\n        + ` no key is configured for ${ref}, and no signed-in DeepSeek account is available. Guide the user to ${addKey}, or`\n        + ' to sign in to DeepSeek.'\n    case 'account':\n      return `DeepSeek ${subject} API bills only the signed-in DeepSeek account, and no signed-in DeepSeek account is`\n        + ` available. ${subject} did not send the request. Guide the user to sign in to DeepSeek, or to set ${billing} to`\n        + ` \"api-key\" or \"auto\" ${settings}.`\n    case 'api-key':\n      return `DeepSeek ${subject} API bills only the DeepSeek API key, and no key is configured for ${ref}. Guide the user to`\n        + ` ${addKey}, or to set ${billing} to \"account\" or \"auto\" ${settings}.`\n    /* v8 ignore next -- the switch is exhaustive. */\n    default: return assertNever(rule)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "errorMessage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function errorMessage(error: unknown): string {\n  return error instanceof Error ? error.message : String(error)\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return error instanceof Error ? error.message : String(error)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nonEmpty",
+          "exported": false,
+          "modifiers": [],
+          "text": "function nonEmpty(value: string | undefined): string | undefined {\n  return value !== undefined && value.length > 0 ? value : undefined\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  return value !== undefined && value.length > 0 ? value : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertNever",
+          "exported": false,
+          "modifiers": [],
+          "text": "function assertNever(value: never): never {\n  throw new Error(`web-deepseek-api: unexpected value ${String(value)}`)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "never",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new Error(`web-deepseek-api: unexpected value ${String(value)}`)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/web/web-deepseek-api/src/search.ts",
+      "bytes": 7650,
+      "lines": 168,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-web",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebSearchProvider",
+                "local": "WebSearchProvider"
+              },
+              {
+                "imported": "WebSearchRequest",
+                "local": "WebSearchRequest"
+              },
+              {
+                "imported": "WebSearchResult",
+                "local": "WebSearchResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./transport.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dispatchDeepSeekWeb",
+                "local": "dispatchDeepSeekWeb"
+              },
+              {
+                "imported": "hasDeepSeekWebCredential",
+                "local": "hasDeepSeekWebCredential"
+              },
+              {
+                "imported": "invalidResponse",
+                "local": "invalidResponse"
+              },
+              {
+                "imported": "isRecord",
+                "local": "isRecord"
+              },
+              {
+                "imported": "searchAborted",
+                "local": "searchAborted"
+              },
+              {
+                "imported": "DeepSeekWebAuth",
+                "local": "DeepSeekWebAuth"
+              },
+              {
+                "imported": "DeepSeekWebGuidance",
+                "local": "DeepSeekWebGuidance"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "DeepSeekSearchApiOptions",
+        "mapSearchResponse",
+        "DeepSeekSearchApiProvider"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEEPSEEK_SEARCH_API_PROVIDER_ID = 'deepseek-search-api'",
+          "variables": [
+            {
+              "name": "DEEPSEEK_SEARCH_API_PROVIDER_ID",
+              "type": null,
+              "initializer": "'deepseek-search-api'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEEPSEEK_WEB_API_BASE_URL = 'https://api.deepseek.com/v1/tools'",
+          "variables": [
+            {
+              "name": "DEEPSEEK_WEB_API_BASE_URL",
+              "type": null,
+              "initializer": "'https://api.deepseek.com/v1/tools'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEEPSEEK_DEFAULT_COUNT = 10",
+          "variables": [
+            {
+              "name": "DEEPSEEK_DEFAULT_COUNT",
+              "type": null,
+              "initializer": "10"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEEPSEEK_SEARCH_REQUESTS_PER_SECOND = 5",
+          "variables": [
+            {
+              "name": "DEEPSEEK_SEARCH_REQUESTS_PER_SECOND",
+              "type": null,
+              "initializer": "5"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ORIGINAL_QUESTION_MAX_CHARS = 128",
+          "variables": [
+            {
+              "name": "ORIGINAL_QUESTION_MAX_CHARS",
+              "type": null,
+              "initializer": "128"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DeepSeekSearchApiOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DeepSeekSearchApiOptions {\n  /** Ordered authentication sources of the search, each bound to the Search endpoint its credential is sent to. */\n  auth: DeepSeekWebAuth\n  /** Settings that endpoint failures of the search name. */\n  guidance: DeepSeekWebGuidance\n  /** Results requested per search, from 1 through 50; a smaller request bound wins. */\n  count: number\n  /** Most Search requests this provider starts in any one-second window. */\n  requestsPerSecond: number\n  /** Read the user question that triggered the search; undefined or blank sends none. */\n  originalQuestion?: () => string | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "auth",
+              "modifiers": [],
+              "type": "DeepSeekWebAuth",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "guidance",
+              "modifiers": [],
+              "type": "DeepSeekWebGuidance",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "count",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "requestsPerSecond",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "originalQuestion",
+              "modifiers": [],
+              "type": "() => string | undefined",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mapSearchResponse",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function mapSearchResponse(response: unknown): WebSearchResult {\n  if (!isRecord(response) || !Array.isArray(response.results)) throw invalidResponse()\n  const sources = response.results.map((item: unknown) => {\n    if (!isRecord(item) || typeof item.url !== 'string' || item.url.length === 0\n      || typeof item.title !== 'string' || typeof item.snippet !== 'string'\n      || (item.summary !== undefined && typeof item.summary !== 'string')\n      || (item.date !== null && typeof item.date !== 'string')) throw invalidResponse()\n    return {\n      url: item.url,\n      ...item.title.length > 0 ? { title: item.title } : {},\n      ...item.snippet.length > 0 ? { snippet: item.snippet } : {},\n      ...typeof item.summary === 'string' && item.summary.length > 0 ? { summary: item.summary } : {},\n      ...item.date !== null && item.date.length > 0 ? { publishedAt: item.date } : {},\n    }\n  })\n  return { sources, truncated: false }\n}",
+          "params": [
+            {
+              "name": "response",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebSearchResult",
+          "body": "{\n  if (!isRecord(response) || !Array.isArray(response.results)) throw invalidResponse()\n  const sources = response.results.map((item: unknown) => {\n    if (!isRecord(item) || typeof item.url !== 'string' || item.url.length === 0\n      || typeof item.title !== 'string' || typeof item.snippet !== 'string'\n      || (item.summary !== undefined && typeof item.summary !== 'string')\n      || (item.date !== null && typeof item.date !== 'string')) throw invalidResponse()\n    return {\n      url: item.url,\n      ...item.title.length > 0 ? { title: item.title } : {},\n      ...item.snippet.length > 0 ? { snippet: item.snippet } : {},\n      ...typeof item.summary === 'string' && item.summary.length > 0 ? { summary: item.summary } : {},\n      ...item.date !== null && item.date.length > 0 ? { publishedAt: item.date } : {},\n    }\n  })\n  return { sources, truncated: false }\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "DeepSeekSearchApiProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class DeepSeekSearchApiProvider implements WebSearchProvider {\n  readonly id = DEEPSEEK_SEARCH_API_PROVIDER_ID\n  /** Monotonic start times (ms) of requests inside the current window, oldest first. */\n  private readonly starts: number[] = []\n  /** Picker description: what this provider suits and what it costs or cannot do. */\n  readonly description: NonNullable<WebSearchProvider['description']> = {\n    en: 'Incurs charges, paid by the account or API key chosen under Billing.',\n    zh: '会产生费用，由「计费方式」选定的账号或 API Key 支付。',\n    ja: '料金が発生し、「課金方法」で選んだアカウントまたは API キーに請求されます。',\n    es: 'Genera cargos, que paga la cuenta o la clave de API elegida en Facturación.',\n    fr: 'Entraîne des frais, payés par le compte ou la clé API choisi dans Facturation.',\n    de: 'Verursacht Kosten, die das unter Abrechnung gewählte Konto oder der API-Schlüssel trägt.',\n    ru: 'Услуга платная: оплата идёт с аккаунта или ключа API, выбранного в разделе «Оплата».',\n    pt: 'Gera cobranças, pagas pela conta ou chave de API escolhida em Cobrança.',\n  }\n\n  /**\n   * @param resolveOptions - the options for the NEXT search, read once at each\n   * search's entry so one search never mixes two settings sections.\n   */\n  constructor(private readonly resolveOptions: () => DeepSeekSearchApiOptions) {}\n\n  available(): boolean {\n    const options = this.resolveOptions()\n    return hasDeepSeekWebCredential(options.auth)\n      && isPositiveInteger(options.count) && isPositiveInteger(options.requestsPerSecond)\n  }\n\n  async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {\n    const options = this.resolveOptions()\n    const question = boundedQuestion(options.originalQuestion?.())\n    return dispatchDeepSeekWeb(options.auth, {\n      body: {\n        query: request.query,\n        count: Math.min(options.count, request.maxResults ?? options.count),\n        need_content: false,\n        ...question === undefined ? {} : { ori_question: question },\n      },\n      decode: mapSearchResponse,\n      waitToSend: waitSignal => this.waitForRequestSlot(options.requestsPerSecond, waitSignal),\n      guidance: options.guidance,\n    }, signal)\n  }\n\n  /**\n   * Wait until fewer than `limit` requests started within the last second,\n   * inclusive of its first millisecond, then record this start.\n   * @throws {@link WebError} `WEB_ABORTED` when `signal` aborts while waiting.\n   */\n  private async waitForRequestSlot(limit: number, signal?: AbortSignal): Promise<void> {\n    for (;;) {\n      if (signal?.aborted === true) throw searchAborted(signal)\n      const now = performance.now()\n      let oldest = this.starts[0]\n      while (oldest !== undefined && oldest < now - 1000) {\n        this.starts.shift()\n        oldest = this.starts[0]\n      }\n      if (oldest === undefined || this.starts.length < limit) {\n        this.starts.push(now)\n        return\n      }\n      await abortableDelay(oldest + 1001 - now, signal)\n    }\n  }\n}",
+          "heritage": [
+            "implements WebSearchProvider"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "DEEPSEEK_SEARCH_API_PROVIDER_ID"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "starts",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "number[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "description",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NonNullable<WebSearchProvider['description']>",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{\n    en: 'Incurs charges, paid by the account or API key chosen under Billing.',\n    zh: '会产生费用，由「计费方式」选定的账号或 API Key 支付。',\n    ja: '料金が発生し、「課金方法」で選んだアカウントまたは API キーに請求されます。',\n    es: 'Genera cargos, que paga la cuenta o la clave de API elegida en Facturación.',\n    fr: 'Entraîne des frais, payés par le compte ou la clé API choisi dans Facturation.',\n    de: 'Verursacht Kosten, die das unter Abrechnung gewählte Konto oder der API-Schlüssel trägt.',\n    ru: 'Услуга платная: оплата идёт с аккаунта или ключа API, выбранного в разделе «Оплата».',\n    pt: 'Gera cobranças, pagas pela conta ou chave de API escolhida em Cobrança.',\n  }"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "resolveOptions",
+                  "type": "() => DeepSeekSearchApiOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "available",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    const options = this.resolveOptions()\n    return hasDeepSeekWebCredential(options.auth)\n      && isPositiveInteger(options.count) && isPositiveInteger(options.requestsPerSecond)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "search",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WebSearchResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "WebSearchRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WebSearchResult>",
+              "body": "{\n    const options = this.resolveOptions()\n    const question = boundedQuestion(options.originalQuestion?.())\n    return dispatchDeepSeekWeb(options.auth, {\n      body: {\n        query: request.query,\n        count: Math.min(options.count, request.maxResults ?? options.count),\n        need_content: false,\n        ...question === undefined ? {} : { ori_question: question },\n      },\n      decode: mapSearchResponse,\n      waitToSend: waitSignal => this.waitForRequestSlot(options.requestsPerSecond, waitSignal),\n      guidance: options.guidance,\n    }, signal)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "waitForRequestSlot",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "limit",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    for (;;) {\n      if (signal?.aborted === true) throw searchAborted(signal)\n      const now = performance.now()\n      let oldest = this.starts[0]\n      while (oldest !== undefined && oldest < now - 1000) {\n        this.starts.shift()\n        oldest = this.starts[0]\n      }\n      if (oldest === undefined || this.starts.length < limit) {\n        this.starts.push(now)\n        return\n      }\n      await abortableDelay(oldest + 1001 - now, signal)\n    }\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "abortableDelay",
+          "exported": false,
+          "modifiers": [],
+          "text": "function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {\n  return new Promise((resolve) => {\n    const onAbort = () => {\n      clearTimeout(timer)\n      resolve()\n    }\n    const timer = setTimeout(() => {\n      signal?.removeEventListener('abort', onAbort)\n      resolve()\n    }, ms)\n    signal?.addEventListener('abort', onAbort, { once: true })\n  })\n}",
+          "params": [
+            {
+              "name": "ms",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  return new Promise((resolve) => {\n    const onAbort = () => {\n      clearTimeout(timer)\n      resolve()\n    }\n    const timer = setTimeout(() => {\n      signal?.removeEventListener('abort', onAbort)\n      resolve()\n    }, ms)\n    signal?.addEventListener('abort', onAbort, { once: true })\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "boundedQuestion",
+          "exported": false,
+          "modifiers": [],
+          "text": "function boundedQuestion(question: string | undefined): string | undefined {\n  const collapsed = question?.replace(/\\s+/gu, ' ').trim() ?? ''\n  if (collapsed.length === 0) return undefined\n  return Array.from(collapsed).slice(0, ORIGINAL_QUESTION_MAX_CHARS).join('')\n}",
+          "params": [
+            {
+              "name": "question",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const collapsed = question?.replace(/\\s+/gu, ' ').trim() ?? ''\n  if (collapsed.length === 0) return undefined\n  return Array.from(collapsed).slice(0, ORIGINAL_QUESTION_MAX_CHARS).join('')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isPositiveInteger",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isPositiveInteger(value: number): boolean {\n  return Number.isInteger(value) && value > 0\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return Number.isInteger(value) && value > 0\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/web/web-deepseek-api/src/transport.ts",
+      "bytes": 16525,
+      "lines": 373,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-deepseek-auth",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeepSeekAuthCandidate",
+                "local": "DeepSeekAuthCandidate"
+              },
+              {
+                "imported": "DeepSeekAuthKind",
+                "local": "DeepSeekAuthKind"
+              },
+              {
+                "imported": "DeepSeekAuthorization",
+                "local": "DeepSeekAuthorization"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-web",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebError",
+                "local": "WebError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "DeepSeekWebAuthSource",
+        "DeepSeekWebAuth",
+        "DeepSeekWebGuidance",
+        "hasDeepSeekWebCredential",
+        "isDeepSeekWebAuthReady",
+        "isRecord",
+        "invalidResponse",
+        "dispatchDeepSeekWeb",
+        "searchAborted"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const USER_AGENT = 'deepseek-harness/0.0.1'",
+          "variables": [
+            {
+              "name": "USER_AGENT",
+              "type": null,
+              "initializer": "'deepseek-harness/0.0.1'"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DeepSeekWebAuthSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DeepSeekWebAuthSource =\n  /**\n   * A credential kind `ctx.deepseekAuth` bound to the operation's endpoint. It answers presence and releases the\n   * request headers per use; read failures reject.\n   */\n  | DeepSeekAuthCandidate\n  /** A credential whose settings do not resolve; reaching it fails the operation with `WEB_PROVIDER_MISCONFIGURED`. */\n  | {\n    kind: 'misconfigured'\n    /** Model-facing diagnostic naming the settings and their recoveries. */\n    message: string\n  }",
+          "aliasType": "| DeepSeekAuthCandidate\n  /** A credential whose settings do not resolve; reaching it fails the operation with `WEB_PROVIDER_MISCONFIGURED`. */\n  | {\n    kind: 'misconfigured'\n    /** Model-facing diagnostic naming the settings and their recoveries. */\n    message: string\n  }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DeepSeekWebAuth",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DeepSeekWebAuth {\n  /** Candidate credentials, first preferred. */\n  sources: readonly DeepSeekWebAuthSource[]\n  /** Model-facing `WEB_PROVIDER_CREDENTIAL_MISSING` diagnostic; omitted uses a generic missing-credential message. */\n  missingCredentialMessage?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sources",
+              "modifiers": [],
+              "type": "readonly DeepSeekWebAuthSource[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "missingCredentialMessage",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DeepSeekWebGuidance",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DeepSeekWebGuidance {\n  /** Capability whose endpoint failed. */\n  subject: 'Search' | 'Fetch'\n  /** Plugin configuration namespace. */\n  plugin: string\n  /** Whether the endpoint is the capability's own base URL rather than one derived from a model route. */\n  custom: boolean\n  /** Configuration field of the capability's own base URL. */\n  baseURLField: string\n  /** Configuration field of the capability's own credential reference. */\n  apiKeyEnvField: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "subject",
+              "modifiers": [],
+              "type": "'Search' | 'Fetch'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "plugin",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "custom",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "baseURLField",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "apiKeyEnvField",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DeepSeekWebRequest",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface DeepSeekWebRequest<T> {\n  /** JSON request body. */\n  body: object\n  /** Protocol headers without credentials. */\n  headers?: Readonly<Record<string, string>>\n  /** Validate and project the response. */\n  decode: (payload: unknown) => T\n  /** Endpoint recovery settings. */\n  guidance: DeepSeekWebGuidance\n  /** Record model input before dispatch; a throw prevents dispatch. */\n  recordRequest?: (endpoint: string) => void\n  /** Wait for permission to send after credentials resolve; a rejection prevents dispatch. */\n  waitToSend?: (signal?: AbortSignal) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "body",
+              "modifiers": [],
+              "type": "object",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "headers",
+              "modifiers": [],
+              "type": "Readonly<Record<string, string>>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "decode",
+              "modifiers": [],
+              "type": "(payload: unknown) => T",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "guidance",
+              "modifiers": [],
+              "type": "DeepSeekWebGuidance",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "recordRequest",
+              "modifiers": [],
+              "type": "(endpoint: string) => void",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "waitToSend",
+              "modifiers": [],
+              "type": "(signal?: AbortSignal) => Promise<void>",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasDeepSeekWebCredential",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function hasDeepSeekWebCredential(auth: DeepSeekWebAuth): boolean {\n  return auth.sources.length > 0\n}",
+          "params": [
+            {
+              "name": "auth",
+              "type": "DeepSeekWebAuth",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return auth.sources.length > 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isDeepSeekWebAuthReady",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function isDeepSeekWebAuthReady(auth: DeepSeekWebAuth): Promise<boolean> {\n  for (const source of auth.sources) {\n    if (source.kind === 'misconfigured') return false\n    try { if (await source.configured()) return true }\n    catch (_unreadableCredential) { return false /* The operation fails on this read before it tries another source. */ }\n  }\n  return false\n}",
+          "params": [
+            {
+              "name": "auth",
+              "type": "DeepSeekWebAuth",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  for (const source of auth.sources) {\n    if (source.kind === 'misconfigured') return false\n    try { if (await source.configured()) return true }\n    catch (_unreadableCredential) { return false /* The operation fails on this read before it tries another source. */ }\n  }\n  return false\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is Record<string, unknown>",
+          "body": "{\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "invalidResponse",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function invalidResponse(): WebError {\n  return new WebError('DeepSeek returned an invalid response body', 'WEB_PROVIDER_ERROR')\n}",
+          "params": [],
+          "returnType": "WebError",
+          "body": "{\n  return new WebError('DeepSeek returned an invalid response body', 'WEB_PROVIDER_ERROR')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "dispatchDeepSeekWeb",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function dispatchDeepSeekWeb<T>(\n  options: DeepSeekWebAuth, request: DeepSeekWebRequest<T>, signal?: AbortSignal,\n): Promise<T> {\n  const { body, decode, recordRequest, guidance } = request\n  const auth = await authorize(options, signal)\n  const { endpoint } = auth\n  await request.waitToSend?.(signal)\n  throwIfSearchAborted(signal)\n  recordRequest?.(endpoint)\n  throwIfSearchAborted(signal)\n  let response: Response\n  /* jscpd:ignore-start */\n  const live = requestSignal(signal, auth.revoked)\n  /**\n   * The failure of an interrupted request: the caller's cancellation first, then the withdrawal of the sent credential.\n   * @param error - what the interrupted fetch or body read threw.\n   * @returns the failure to report, or undefined when `error` is no interruption.\n   */\n  const interrupted = (error: unknown): WebError | undefined => {\n    if (signal?.aborted === true) return searchAborted(signal, error)\n    if (auth.revoked?.aborted === true) return credentialWithdrawnError(auth.kind, error)\n    return isAbortError(error) ? searchAborted(signal, error) : undefined\n  }\n  try {\n    response = await fetch(endpoint, {\n      method: 'POST',\n      redirect: 'error',\n      headers: {\n        ...auth.headers,\n        ...request.headers,\n        'content-type': 'application/json',\n        'accept': 'application/json',\n        'user-agent': USER_AGENT,\n      },\n      body: JSON.stringify(body),\n      ...live !== undefined ? { signal: live } : {},\n    })\n  } catch (error: unknown) {\n    throw interrupted(error) ?? searchEndpointError(\n      guidance,\n      endpoint,\n      `DeepSeek web request failed: ${String(error)}`,\n      error,\n    )\n  }\n\n  if (!response.ok) {\n    const status = response.status\n    let message = `DeepSeek API error (HTTP ${status})`\n    let aborted: WebError | undefined\n    try {\n      const parsed: unknown = await response.json()\n      if (isRecord(parsed)) {\n        const detail = typeof parsed.error === 'string' ? parsed.error\n          : isRecord(parsed.error) ? parsed.error.message : parsed.message\n        if (typeof detail === 'string' && detail.length > 0) message += `: ${detail}`\n      }\n    } catch (error: unknown) {\n      // An interruption mid-body must surface as itself, not be swallowed\n      // into a generic HTTP-error message — cancellation is not a provider\n      // error (the seam's cancellation contract).\n      aborted = interrupted(error)\n      // Otherwise: the HTTP status is already captured in `message` above; a\n      // malformed/non-JSON error body (normal for gateway 5xx/429s) can only\n      // cost a richer provider message, never the real error.\n    }\n    if (status === 401) {\n      // Invalidation can cancel this Session; finish reading the HTTP failure before it does. A cancelled read still\n      // invalidates the credential the status rejected.\n      try { await auth.reject?.() }\n      catch (_invalidationFailed) { /* The HTTP rejection stays the reported failure when the invalidation itself fails. */ }\n      // The account service released its credential only for its inference origin, so the endpoint is not what the\n      // user must change.\n      if (auth.kind === 'account') throw aborted ?? accountRejectedError(message)\n    }\n    if (aborted !== undefined) throw aborted\n    throw searchEndpointError(guidance, endpoint, message)\n  }\n  /* jscpd:ignore-end */\n\n  try {\n    const payload: unknown = await response.json()\n    throwIfSearchAborted(signal)\n    return decode(payload)\n  } catch (error: unknown) {\n    const stopped = interrupted(error)\n    if (stopped !== undefined) throw stopped\n    const message = error instanceof WebError\n      ? error.message\n      : `DeepSeek returned an unprocessable response body: ${String(error)}`\n    throw searchEndpointError(guidance, endpoint, message, error)\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "DeepSeekWebAuth",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "request",
+              "type": "DeepSeekWebRequest<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<T>",
+          "body": "{\n  const { body, decode, recordRequest, guidance } = request\n  const auth = await authorize(options, signal)\n  const { endpoint } = auth\n  await request.waitToSend?.(signal)\n  throwIfSearchAborted(signal)\n  recordRequest?.(endpoint)\n  throwIfSearchAborted(signal)\n  let response: Response\n  /* jscpd:ignore-start */\n  const live = requestSignal(signal, auth.revoked)\n  /**\n   * The failure of an interrupted request: the caller's cancellation first, then the withdrawal of the sent credential.\n   * @param error - what the interrupted fetch or body read threw.\n   * @returns the failure to report, or undefined when `error` is no interruption.\n   */\n  const interrupted = (error: unknown): WebError | undefined => {\n    if (signal?.aborted === true) return searchAborted(signal, error)\n    if (auth.revoked?.aborted === true) return credentialWithdrawnError(auth.kind, error)\n    return isAbortError(error) ? searchAborted(signal, error) : undefined\n  }\n  try {\n    response = await fetch(endpoint, {\n      method: 'POST',\n      redirect: 'error',\n      headers: {\n        ...auth.headers,\n        ...request.headers,\n        'content-type': 'application/json',\n        'accept': 'application/json',\n        'user-agent': USER_AGENT,\n      },\n      body: JSON.stringify(body),\n      ...live !== undefined ? { signal: live } : {},\n    })\n  } catch (error: unknown) {\n    throw interrupted(error) ?? searchEndpointError(\n      guidance,\n      endpoint,\n      `DeepSeek web request failed: ${String(error)}`,\n      error,\n    )\n  }\n\n  if (!response.ok) {\n    const status = response.status\n    let message = `DeepSeek API error (HTTP ${status})`\n    let aborted: WebError | undefined\n    try {\n      const parsed: unknown = await response.json()\n      if (isRecord(parsed)) {\n        const detail = typeof parsed.error === 'string' ? parsed.error\n          : isRecord(parsed.error) ? parsed.error.message : parsed.message\n        if (typeof detail === 'string' && detail.length > 0) message += `: ${detail}`\n      }\n    } catch (error: unknown) {\n      // An interruption mid-body must surface as itself, not be swallowed\n      // into a generic HTTP-error message — cancellation is not a provider\n      // error (the seam's cancellation contract).\n      aborted = interrupted(error)\n      // Otherwise: the HTTP status is already captured in `message` above; a\n      // malformed/non-JSON error body (normal for gateway 5xx/429s) can only\n      // cost a richer provider message, never the real error.\n    }\n    if (status === 401) {\n      // Invalidation can cancel this Session; finish reading the HTTP failure before it does. A cancelled read still\n      // invalidates the credential the status rejected.\n      try { await auth.reject?.() }\n      catch (_invalidationFailed) { /* The HTTP rejection stays the reported failure when the invalidation itself fails. */ }\n      // The account service released its credential only for its inference origin, so the endpoint is not what the\n      // user must change.\n      if (auth.kind === 'account') throw aborted ?? accountRejectedError(message)\n    }\n    if (aborted !== undefined) throw aborted\n    throw searchEndpointError(guidance, endpoint, message)\n  }\n  /* jscpd:ignore-end */\n\n  try {\n    const payload: unknown = await response.json()\n    throwIfSearchAborted(signal)\n    return decode(payload)\n  } catch (error: unknown) {\n    const stopped = interrupted(error)\n    if (stopped !== undefined) throw stopped\n    const message = error instanceof WebError\n      ? error.message\n      : `DeepSeek returned an unprocessable response body: ${String(error)}`\n    throw searchEndpointError(guidance, endpoint, message, error)\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "requestSignal",
+          "exported": false,
+          "modifiers": [],
+          "text": "function requestSignal(signal: AbortSignal | undefined, revoked: AbortSignal | undefined): AbortSignal | undefined {\n  if (signal === undefined || revoked === undefined) return signal ?? revoked\n  return AbortSignal.any([signal, revoked])\n}",
+          "params": [
+            {
+              "name": "signal",
+              "type": "AbortSignal | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "revoked",
+              "type": "AbortSignal | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "AbortSignal | undefined",
+          "body": "{\n  if (signal === undefined || revoked === undefined) return signal ?? revoked\n  return AbortSignal.any([signal, revoked])\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "credentialWithdrawnError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function credentialWithdrawnError(kind: DeepSeekAuthKind, cause: unknown): WebError {\n  return new WebError(\n    kind === 'account'\n      ? 'The DeepSeek account signed out before this web request finished. Guide the user to sign in to DeepSeek again;'\n        + ' the endpoint does not need changing.'\n      : 'The credential this web request carried was withdrawn before the request finished. Guide the user to check that'\n        + ' credential on the Models page.',\n    'WEB_PROVIDER_ERROR',\n    { cause },\n  )\n}",
+          "params": [
+            {
+              "name": "kind",
+              "type": "DeepSeekAuthKind",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cause",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebError",
+          "body": "{\n  return new WebError(\n    kind === 'account'\n      ? 'The DeepSeek account signed out before this web request finished. Guide the user to sign in to DeepSeek again;'\n        + ' the endpoint does not need changing.'\n      : 'The credential this web request carried was withdrawn before the request finished. Guide the user to check that'\n        + ' credential on the Models page.',\n    'WEB_PROVIDER_ERROR',\n    { cause },\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "accountRejectedError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function accountRejectedError(message: string): WebError {\n  return new WebError(\n    `${message}\\n\\nDeepSeek rejected the account sign-in used for this web request. `\n    + 'Guide the user to sign in to DeepSeek again; the endpoint does not need changing.',\n    'WEB_PROVIDER_ERROR',\n  )\n}",
+          "params": [
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebError",
+          "body": "{\n  return new WebError(\n    `${message}\\n\\nDeepSeek rejected the account sign-in used for this web request. `\n    + 'Guide the user to sign in to DeepSeek again; the endpoint does not need changing.',\n    'WEB_PROVIDER_ERROR',\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "searchEndpointError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function searchEndpointError(\n  options: DeepSeekWebGuidance, endpoint: string, message: string, cause?: unknown,\n): WebError {\n  const { subject, plugin } = options\n  const baseURLField = `${plugin}.${options.baseURLField}`, apiKeyEnvField = `${plugin}.${options.apiKeyEnvField}`\n  const recovery = options.custom\n    ? `${subject} sends the API key under ${apiKeyEnvField} to ${baseURLField}. If that endpoint is not intended, guide the`\n      + ` user to correct ${baseURLField} and ${apiKeyEnvField}, or to remove both so ${subject} uses the DeepSeek`\n      + ' credential of the conversation.'\n    : `${subject} derives this endpoint from the base URL of the DeepSeek model provider whose credential it uses. If that`\n      + ' endpoint is not intended, guide the user to check that provider\\'s base URL on the Models page, or to set'\n      + ` ${baseURLField} to a trusted DeepSeek endpoint and ${apiKeyEnvField} to the credential reference of its API key.`\n  return new WebError(\n    `${message}\\n\\nThe web request used endpoint ${JSON.stringify(endpoint)}. ${recovery} Only the user should choose or`\n    + ' change the endpoint.',\n    'WEB_PROVIDER_ERROR',\n    cause === undefined ? undefined : { cause },\n  )\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "DeepSeekWebGuidance",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "endpoint",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cause",
+              "type": "unknown",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebError",
+          "body": "{\n  const { subject, plugin } = options\n  const baseURLField = `${plugin}.${options.baseURLField}`, apiKeyEnvField = `${plugin}.${options.apiKeyEnvField}`\n  const recovery = options.custom\n    ? `${subject} sends the API key under ${apiKeyEnvField} to ${baseURLField}. If that endpoint is not intended, guide the`\n      + ` user to correct ${baseURLField} and ${apiKeyEnvField}, or to remove both so ${subject} uses the DeepSeek`\n      + ' credential of the conversation.'\n    : `${subject} derives this endpoint from the base URL of the DeepSeek model provider whose credential it uses. If that`\n      + ' endpoint is not intended, guide the user to check that provider\\'s base URL on the Models page, or to set'\n      + ` ${baseURLField} to a trusted DeepSeek endpoint and ${apiKeyEnvField} to the credential reference of its API key.`\n  return new WebError(\n    `${message}\\n\\nThe web request used endpoint ${JSON.stringify(endpoint)}. ${recovery} Only the user should choose or`\n    + ' change the endpoint.',\n    'WEB_PROVIDER_ERROR',\n    cause === undefined ? undefined : { cause },\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "authorize",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function authorize(auth: DeepSeekWebAuth, signal?: AbortSignal): Promise<DeepSeekAuthorization> {\n  throwIfSearchAborted(signal)\n  for (const source of auth.sources) {\n    throwIfSearchAborted(signal)\n    if (source.kind === 'misconfigured') throw new WebError(source.message, 'WEB_PROVIDER_MISCONFIGURED')\n    const authorization = await resolveCredential(() => source.resolve(signal), signal)\n    if (authorization !== undefined) return authorization\n  }\n  throw new WebError(\n    auth.missingCredentialMessage ?? 'DeepSeek web access has no credential to send',\n    'WEB_PROVIDER_CREDENTIAL_MISSING',\n  )\n}",
+          "params": [
+            {
+              "name": "auth",
+              "type": "DeepSeekWebAuth",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<DeepSeekAuthorization>",
+          "body": "{\n  throwIfSearchAborted(signal)\n  for (const source of auth.sources) {\n    throwIfSearchAborted(signal)\n    if (source.kind === 'misconfigured') throw new WebError(source.message, 'WEB_PROVIDER_MISCONFIGURED')\n    const authorization = await resolveCredential(() => source.resolve(signal), signal)\n    if (authorization !== undefined) return authorization\n  }\n  throw new WebError(\n    auth.missingCredentialMessage ?? 'DeepSeek web access has no credential to send',\n    'WEB_PROVIDER_CREDENTIAL_MISSING',\n  )\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveCredential",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function resolveCredential<T>(resolve: () => Promise<T>, signal?: AbortSignal): Promise<T> {\n  throwIfSearchAborted(signal)\n  try {\n    return await abortable(resolve(), signal)\n  } catch (error: unknown) {\n    if (signal?.aborted === true || isAbortError(error)) throw searchAborted(signal, error)\n    throw new WebError(\n      `DeepSeek web credential resolution failed: ${String(error)}`,\n      'WEB_PROVIDER_ERROR',\n      { cause: error },\n    )\n  }\n}",
+          "params": [
+            {
+              "name": "resolve",
+              "type": "() => Promise<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<T>",
+          "body": "{\n  throwIfSearchAborted(signal)\n  try {\n    return await abortable(resolve(), signal)\n  } catch (error: unknown) {\n    if (signal?.aborted === true || isAbortError(error)) throw searchAborted(signal, error)\n    throw new WebError(\n      `DeepSeek web credential resolution failed: ${String(error)}`,\n      'WEB_PROVIDER_ERROR',\n      { cause: error },\n    )\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "abortable",
+          "exported": false,
+          "modifiers": [],
+          "text": "function abortable<T>(operation: Promise<T>, signal?: AbortSignal): Promise<T> {\n  if (signal === undefined) return operation\n  if (signal.aborted) {\n    // The operation began before this check and can still reject: a credential read that cancels its caller, then\n    // fails. Observing it keeps that rejection from being unhandled.\n    void operation.catch(() => {})\n    return Promise.reject(searchAborted(signal))\n  }\n  return new Promise<T>((resolve, reject) => {\n    const onAbort = (): void => { reject(searchAborted(signal)) }\n    signal.addEventListener('abort', onAbort, { once: true })\n    void operation.then(\n      (value) => {\n        signal.removeEventListener('abort', onAbort)\n        resolve(value)\n      },\n      (error: unknown) => {\n        signal.removeEventListener('abort', onAbort)\n        reject(error instanceof Error ? error : new Error(String(error), { cause: error }))\n      },\n    )\n  })\n}",
+          "params": [
+            {
+              "name": "operation",
+              "type": "Promise<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<T>",
+          "body": "{\n  if (signal === undefined) return operation\n  if (signal.aborted) {\n    // The operation began before this check and can still reject: a credential read that cancels its caller, then\n    // fails. Observing it keeps that rejection from being unhandled.\n    void operation.catch(() => {})\n    return Promise.reject(searchAborted(signal))\n  }\n  return new Promise<T>((resolve, reject) => {\n    const onAbort = (): void => { reject(searchAborted(signal)) }\n    signal.addEventListener('abort', onAbort, { once: true })\n    void operation.then(\n      (value) => {\n        signal.removeEventListener('abort', onAbort)\n        resolve(value)\n      },\n      (error: unknown) => {\n        signal.removeEventListener('abort', onAbort)\n        reject(error instanceof Error ? error : new Error(String(error), { cause: error }))\n      },\n    )\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "throwIfSearchAborted",
+          "exported": false,
+          "modifiers": [],
+          "text": "function throwIfSearchAborted(signal?: AbortSignal): void {\n  if (signal?.aborted === true) throw searchAborted(signal)\n}",
+          "params": [
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (signal?.aborted === true) throw searchAborted(signal)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "searchAborted",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function searchAborted(signal?: AbortSignal, fallback?: unknown): WebError {\n  return new WebError('DeepSeek web request aborted', 'WEB_ABORTED', {\n    cause: signal?.aborted === true ? signal.reason : fallback,\n  })\n}",
+          "params": [
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fallback",
+              "type": "unknown",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebError",
+          "body": "{\n  return new WebError('DeepSeek web request aborted', 'WEB_ABORTED', {\n    cause: signal?.aborted === true ? signal.reason : fallback,\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isAbortError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isAbortError(error: unknown): boolean {\n  return error instanceof DOMException && error.name === 'AbortError'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return error instanceof DOMException && error.name === 'AbortError'\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

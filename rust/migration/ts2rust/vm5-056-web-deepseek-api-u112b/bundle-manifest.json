@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-056-web-deepseek-api-u112b",
+  "file_count": 4,
+  "files": [
+    "packages/web/web-deepseek-api/src/fetch.ts",
+    "packages/web/web-deepseek-api/src/index.ts",
+    "packages/web/web-deepseek-api/src/search.ts",
+    "packages/web/web-deepseek-api/src/transport.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
