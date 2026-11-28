@@ -12,6 +12,8 @@ use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
+use dsh_ui_prelude::futures::StreamExt as _;
+
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
 };
@@ -19,7 +21,12 @@ use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
-use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
+use dsh_client_ui_agent_preset::units::u154a::{AgentPresetCopy, AgentPresetSectionView, SectionActions};
+use dsh_client_ui_agent_preset::units::u154b::{
+    AgentPresetSectionController, ConfigFormStatus, PresetFormSnapshot, SnapshotStore,
+    remote::{AgentPresetsRemote, SettingsRemote},
+    types::{AgentPresetDocument, AgentPresetRoster, RemoteResult, SessionId as AgentPresetSessionId},
+};
 use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
@@ -320,25 +327,42 @@ impl HostBridge {
     }
 }
 
-async fn host_rpc(
+#[derive(Debug, Clone)]
+struct HostRpcError {
+    code: String,
+    message: String,
+    details: Value,
+}
+
+impl HostRpcError {
+    fn transport(message: String) -> Self {
+        Self {
+            code: "transport/unavailable".to_owned(),
+            message,
+            details: Value::Object(Default::default()),
+        }
+    }
+}
+
+async fn host_rpc_full(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Vec<Value>,
-) -> Result<Value, String> {
+) -> Result<Value, HostRpcError> {
     let (_, process_backend) = backend
         .host()
-        .ok_or_else(|| "desktop backend is not ready".to_owned())?;
+        .ok_or_else(|| HostRpcError::transport("desktop backend is not ready".to_owned()))?;
     let process = process_backend
         .process()
-        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+        .ok_or_else(|| HostRpcError::transport("desktop host process is not ready".to_owned()))?;
     let mut ready_receiver = process.ready_receiver();
     let ready = ready_receiver
         .wait_for(Option::is_some)
         .await
-        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+        .map_err(|_| HostRpcError::transport("desktop host readiness channel closed".to_owned()))?
         .clone()
         .expect("ready receiver settled")
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| HostRpcError::transport(error.to_string()))?;
     let url = format!(
         "{}/api/{method}",
         ready.url.trim_end_matches('/'),
@@ -357,29 +381,130 @@ async fn host_rpc(
         .json(&body)
         .send()
         .await
-        .map_err(|error| format!("transport failure for {method}: {error}"))?;
+        .map_err(|error| HostRpcError::transport(format!("transport failure for {method}: {error}")))?;
     if !response.status().is_success() {
-        return Err(format!(
+        return Err(HostRpcError::transport(format!(
             "transport failure for {method}: HTTP {}",
             response.status()
-        ));
+        )));
     }
     let envelope: Value = response
         .json()
         .await
-        .map_err(|error| format!("invalid response for {method}: {error}"))?;
+        .map_err(|error| HostRpcError::transport(format!("invalid response for {method}: {error}")))?;
     let result = envelope
         .get("result")
-        .ok_or_else(|| format!("invalid response for {method}: missing result"))?;
+        .ok_or_else(|| HostRpcError::transport(format!("invalid response for {method}: missing result")))?;
     if result.get("ok").and_then(Value::as_bool) == Some(true) {
         Ok(result.get("value").cloned().unwrap_or(Value::Null))
     } else {
-        Err(result
-            .get("error")
-            .and_then(|error| error.get("message"))
-            .and_then(Value::as_str)
-            .unwrap_or("remote settings call failed")
-            .to_owned())
+        let error = result.get("error").cloned().unwrap_or(Value::Null);
+        Err(HostRpcError {
+            code: error
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or("remote/internal")
+                .to_owned(),
+            message: error
+                .get("message")
+                .and_then(Value::as_str)
+                .unwrap_or("remote call failed")
+                .to_owned(),
+            details: error.get("details").cloned().unwrap_or(Value::Object(Default::default())),
+        })
+    }
+}
+
+async fn host_rpc(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, String> {
+    host_rpc_full(backend, method, args)
+        .await
+        .map_err(|error| error.message)
+}
+
+#[derive(Clone)]
+struct NativeAgentPresetsRemote {
+    bridge: HostBridge,
+}
+
+impl NativeAgentPresetsRemote {
+    async fn call(&self, method: &'static str, args: Vec<Value>) -> Result<Value, HostRpcError> {
+        let Some(backend) = self.bridge.backend.clone() else {
+            return Err(HostRpcError::transport("desktop backend is unavailable".to_owned()));
+        };
+        host_rpc_full(&backend, method, args).await
+    }
+}
+
+fn preset_remote_error(error: HostRpcError) -> dsh_client_ui_agent_preset::units::u154b::types::RemoteError {
+    dsh_client_ui_agent_preset::units::u154b::types::RemoteError {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+    }
+}
+
+#[dsh_ui_prelude::async_trait(?Send)]
+impl AgentPresetsRemote for NativeAgentPresetsRemote {
+    async fn list(&self) -> RemoteResult<AgentPresetRoster> {
+        let value = self.call("agentPresets/list", Vec::new()).await.map_err(preset_remote_error)?;
+        serde_json::from_value(value).map_err(|error| preset_remote_error(HostRpcError::transport(error.to_string())))
+    }
+
+    async fn read(&self, id: &str) -> RemoteResult<AgentPresetDocument> {
+        let value = self
+            .call("agentPresets/read", vec![json!(id)])
+            .await
+            .map_err(preset_remote_error)?;
+        serde_json::from_value(value).map_err(|error| preset_remote_error(HostRpcError::transport(error.to_string())))
+    }
+
+    async fn select(&self, session_id: &AgentPresetSessionId, agent_preset: &str) -> RemoteResult<String> {
+        let value = self
+            .call(
+                "agentPresets/select",
+                vec![json!(session_id.as_str()), json!(agent_preset)],
+            )
+            .await
+            .map_err(preset_remote_error)?;
+        value.as_str().map(str::to_owned).ok_or_else(|| {
+            preset_remote_error(HostRpcError::transport("agentPresets/select returned a non-string".to_owned()))
+        })
+    }
+}
+
+#[derive(Clone)]
+struct NativeSettingsRemote {
+    bridge: HostBridge,
+}
+
+#[dsh_ui_prelude::async_trait(?Send)]
+impl SettingsRemote for NativeSettingsRemote {
+    async fn update(
+        &self,
+        namespace: &str,
+        patch: Value,
+        expected_revision: Option<u64>,
+    ) -> RemoteResult<Value> {
+        let Some(backend) = self.bridge.backend.clone() else {
+            return Err(preset_remote_error(HostRpcError::transport("desktop backend is unavailable".to_owned())));
+        };
+        let mut ops = Vec::new();
+        if let Some(object) = patch.as_object() {
+            for (key, value) in object {
+                ops.push(json!({"op":"set","path":[key],"value":value}));
+            }
+        }
+        let mut args = vec![json!(namespace), Value::Array(ops)];
+        if let Some(revision) = expected_revision {
+            args.push(json!(revision));
+        }
+        host_rpc_full(&backend, "settings/mutate", args)
+            .await
+            .map_err(preset_remote_error)
     }
 }
 
@@ -407,6 +532,10 @@ struct HarnessShell {
     settings_writable: bool,
     settings_error: Option<String>,
     agent_presets: Option<Value>,
+    agent_preset_section: Entity<AgentPresetSectionView>,
+    agent_preset_form_store: SnapshotStore<PresetFormSnapshot>,
+    developer_tools_store: SnapshotStore<bool>,
+    agent_preset_section_controller: AgentPresetSectionController,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
@@ -467,6 +596,138 @@ struct HarnessShell {
     open_report: Report,
     runtime_handle: tokio::runtime::Handle,
     _subscriptions: Vec<Subscription>,
+}
+
+
+
+fn agent_preset_view_state(
+    state: dsh_client_ui_agent_preset::units::u154b::AgentPresetSectionState,
+) -> dsh_client_ui_agent_preset::units::u154a::model::AgentPresetSectionState {
+    use dsh_client_ui_agent_preset::units::u154a::model as view;
+    use dsh_client_ui_agent_preset::units::u154b::section_store::SectionStatus;
+    view::AgentPresetSectionState {
+        status: match state.status {
+            SectionStatus::Idle => view::RosterStatus::Idle,
+            SectionStatus::Loading => view::RosterStatus::Loading,
+            SectionStatus::Ready => view::RosterStatus::Ready,
+            SectionStatus::Error => view::RosterStatus::Error,
+        },
+        error: state.error,
+        saving: state.saving,
+        rows: state
+            .rows
+            .into_iter()
+            .map(|row| view::AgentPresetRow {
+                id: row.id,
+                is_default: row.is_default,
+                name: row.name,
+                description: row.description,
+                broken: row.broken,
+            })
+            .collect(),
+        view: state.view.map(|document| view::PresetView {
+            id: document.id,
+            title: document.title,
+            content: document.content,
+        }),
+    }
+}
+
+fn build_agent_preset_section(
+    host_bridge: &HostBridge,
+    locale: dsh_ui_prelude::Locale,
+    window: &mut Window,
+    cx: &mut Context<HarnessShell>,
+) -> (
+    Entity<AgentPresetSectionView>,
+    AgentPresetSectionController,
+    SnapshotStore<PresetFormSnapshot>,
+    SnapshotStore<bool>,
+) {
+    let presets = Rc::new(NativeAgentPresetsRemote {
+        bridge: host_bridge.clone(),
+    });
+    let settings = Rc::new(NativeSettingsRemote {
+        bridge: host_bridge.clone(),
+    });
+    let form_store = SnapshotStore::new(PresetFormSnapshot {
+        status: ConfigFormStatus::Loading,
+        writable: false,
+        revision: None,
+    });
+    let developer_tools_store = SnapshotStore::new(false);
+    let controller = AgentPresetSectionController::new(
+        presets,
+        settings,
+        Rc::new(form_store.clone()),
+        Rc::new(
+            dsh_client_ui_agent_preset::units::u154b::locale::AgentPresetCopy { locale },
+        ),
+    );
+
+    let load_controller = controller.clone();
+    let view_controller = controller.clone();
+    let close_controller = controller.clone();
+    let default_controller = controller.clone();
+    let actions = SectionActions {
+        load: Rc::new(move |_, cx| {
+            let future = load_controller.load();
+            cx.spawn(async move |_| {
+                future.await;
+            })
+            .detach();
+        }),
+        view: Rc::new(move |id, _, cx| {
+            let controller = view_controller.clone();
+            let id = id.to_owned();
+            cx.spawn(async move |_| {
+                controller.view(&id).await;
+            })
+            .detach();
+        }),
+        close_view: Rc::new(move |_, _| {
+            close_controller.close_view();
+        }),
+        make_default: Rc::new(move |id, _, cx| {
+            let controller = default_controller.clone();
+            let id = id.to_owned();
+            cx.spawn(async move |_| {
+                controller.make_default(&id, None).await;
+            })
+            .detach();
+        }),
+        start_creator_draft: None,
+        close_settings: Rc::new(|_, _| {}),
+    };
+
+    let section = cx.new(|cx| {
+        let mut view = AgentPresetSectionView::new(AgentPresetCopy::new(locale), actions, window, cx);
+        let store = controller.store().clone();
+        let developer_tools = developer_tools_store.clone();
+        let (tx, mut rx) = dsh_ui_prelude::futures::channel::mpsc::unbounded::<()>();
+        let stop = store.subscribe(Rc::new(move || {
+            let _ = tx.unbounded_send(());
+        }));
+        let snapshots = store.clone();
+        let task = cx.spawn_in(window, async move |this, cx| {
+            while rx.next().await.is_some() {
+                while rx.try_recv().is_ok() {}
+                let snapshot = agent_preset_view_state((*snapshots.snapshot()).clone());
+                let developer = *developer_tools.snapshot();
+                if this
+                    .update_in(cx, move |view, window, cx| {
+                        view.update(snapshot, developer, window, cx);
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+        view.hold(Box::new((stop, task)));
+        view
+    });
+    (section, controller, form_store, developer_tools_store)
 }
 
 impl HarnessShell {
@@ -628,6 +889,12 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
+        let (
+            agent_preset_section,
+            agent_preset_section_controller,
+            agent_preset_form_store,
+            developer_tools_store,
+        ) = build_agent_preset_section(&host_bridge, locale, window, cx);
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -646,6 +913,10 @@ impl HarnessShell {
             settings_writable: false,
             settings_error: None,
             agent_presets: None,
+            agent_preset_section,
+            agent_preset_form_store,
+            developer_tools_store,
+            agent_preset_section_controller,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
@@ -761,6 +1032,11 @@ impl HarnessShell {
                     Ok(value) => {
                         self.connection_indicator = None;
                         self.apply_settings_describe(&value, cx);
+                        let load = self.agent_preset_section_controller.load();
+                        cx.spawn(async move |_, _| {
+                            load.await;
+                        })
+                        .detach();
                     }
                     Err(error) => {
                         self.connection_indicator = Some(ConnectionIndicatorState::Disconnected);
@@ -843,7 +1119,20 @@ impl HarnessShell {
             .and_then(Value::as_bool)
         {
             self.developer_tools = enabled;
+            self.developer_tools_store.set(enabled);
         }
+        let preset_form = self.settings_values.get("agent-preset-registry");
+        self.agent_preset_form_store.set(PresetFormSnapshot {
+            status: if preset_form.is_some() {
+                ConfigFormStatus::Ready
+            } else {
+                ConfigFormStatus::Unavailable
+            },
+            writable: self.settings_writable,
+            revision: preset_form
+                .and_then(|namespace| namespace.get("revision"))
+                .and_then(Value::as_u64),
+        });
         if let Some(enabled) = self
             .setting("session-log-deepseek", "enabled")
             .and_then(Value::as_bool)
@@ -3293,6 +3582,9 @@ impl HarnessShell {
     }
 
     fn simple_settings_body(&self, active: &str, cx: &mut Context<Self>) -> Div {
+        if active == "agent-presets" {
+            return div().w_full().child(self.agent_preset_section.clone());
+        }
         let locale = cx.global::<Catalog>().locale();
         let p = cx.theme().palette;
         let title: SharedString = match active {

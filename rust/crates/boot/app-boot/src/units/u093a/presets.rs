@@ -1,7 +1,8 @@
 use super::{NativeFactory, Registry};
-use dsh_cordis::Plugin;
+use dsh_cordis::{Context, Plugin, Runtime, js_bridge::{EvalScope, JsBridge}};
 use dsh_prelude::{
     anyhow::{Result, anyhow},
+    async_trait,
     serde_json::Value,
 };
 use dsh_preset_agent_preset::units::u102a as declaration;
@@ -64,6 +65,201 @@ pub fn register_presets(registry: &mut Registry, mounter: Arc<dyn PresetMounter>
     Ok(())
 }
 
+
+/// Seeds a scoped preset runtime with the service implementations visible to
+/// the registry activation. Values are shared `Arc`s, not payload copies; the
+/// child runtime's service map itself is private, so services mounted by the
+/// preset cannot leak into the host realm.
+struct ServiceSnapshotProvider(
+    Vec<(std::borrow::Cow<'static, str>, Arc<dyn std::any::Any + Send + Sync>)>,
+);
+
+#[async_trait]
+impl Plugin for ServiceSnapshotProvider {
+    fn name(&self) -> &'static str {
+        "agent-preset/service-snapshot"
+    }
+
+    async fn apply(&self, ctx: &Context) -> Result<()> {
+        for (key, value) in &self.0 {
+            // The Loader's own bridge provider is mounted before this provider;
+            // preserving it avoids a false ServiceOccupied error while all host
+            // services become visible to preset consumers.
+            if ctx.has(key.as_ref()) {
+                continue;
+            }
+            ctx.provide_erased(key.clone(), value.clone())?;
+        }
+        Ok(())
+    }
+}
+
+fn assign_entry_ids(rows: &mut [Value], preset: &str, path: &mut Vec<usize>) {
+    for (index, row) in rows.iter_mut().enumerate() {
+        path.push(index + 1);
+        let generated = format!(
+            "{preset}:{}",
+            path.iter().map(usize::to_string).collect::<Vec<_>>().join(".")
+        );
+        if let Some(object) = row.as_object_mut() {
+            let needs_generated_id = match object.get("id") {
+                None => true,
+                Some(Value::String(id)) => id.is_empty(),
+                _ => false,
+            };
+            if needs_generated_id {
+                object.insert("id".to_owned(), Value::String(generated));
+            }
+            if object.get("group").and_then(Value::as_bool) == Some(true) {
+                if let Some(children) = object
+                    .get_mut("config")
+                    .and_then(Value::as_array_mut)
+                {
+                    assign_entry_ids(children, preset, path);
+                }
+            }
+        }
+        path.pop();
+    }
+}
+
+/// Prepare declarative preset rows for the Rust flat activation engine.
+///
+/// The TypeScript EntryTree accepts omitted ids and generates stable tree
+/// keys. The Rust activation engine requires an id for diagnostics, so the
+/// production mounter derives deterministic path ids inside the preset
+/// namespace. Existing explicit ids are authoritative and duplicates remain
+/// loader errors.
+pub fn prepare_preset_entries(preset: &str, plugins: &Value) -> Result<Vec<Value>> {
+    let mut rows = plugins
+        .as_array()
+        .cloned()
+        .ok_or_else(|| anyhow!("the composition must be a top-level list of plugin rows"))?;
+    assign_entry_ids(&mut rows, preset, &mut Vec::new());
+    Ok(rows)
+}
+
+/// Native scoped Loader mounter used by production boot.
+pub struct LoaderPresetMounter {
+    registry: super::Registry,
+    bridge: Arc<dyn JsBridge>,
+    base_scope: EvalScope,
+}
+
+impl LoaderPresetMounter {
+    pub fn new(
+        registry: super::Registry,
+        bridge: Arc<dyn JsBridge>,
+        base_scope: EvalScope,
+    ) -> Self {
+        Self {
+            registry,
+            bridge,
+            base_scope,
+        }
+    }
+}
+
+struct LoaderMountedPreset {
+    runtime: std::sync::Mutex<Option<Runtime>>,
+    diagnostics: Vec<String>,
+}
+
+impl LoaderMountedPreset {
+    fn new(booted: dsh_vendor_loader::units::u101b::Booted) -> Self {
+        let diagnostics = booted
+            .warnings
+            .iter()
+            .map(|warning| {
+                let detail = warning
+                    .message
+                    .strip_prefix("missing required services: ")
+                    .map_or_else(
+                        || warning.message.clone(),
+                        |missing| format!("waiting for {missing}"),
+                    );
+                format!("{} ({}): {detail}", warning.id, warning.name)
+            })
+            .collect();
+        Self {
+            runtime: std::sync::Mutex::new(Some(booted.runtime)),
+            diagnostics,
+        }
+    }
+}
+
+#[async_trait]
+impl presets::MountedPreset for LoaderMountedPreset {
+    async fn diagnostic(&self) -> Option<String> {
+        (!self.diagnostics.is_empty()).then(|| self.diagnostics.join("\n"))
+    }
+
+    fn bind(&self, _agent: &Context) -> Result<()> {
+        // Scope parentage is owned by the registry so that replacement and
+        // inheritance share one exact-revision ledger. The mounted runtime is
+        // already independent; no per-agent activation is copied.
+        Ok(())
+    }
+
+    async fn dispose(&self) {
+        let runtime = self.runtime.lock().unwrap().take();
+        if let Some(runtime) = runtime {
+            runtime.shutdown().await;
+        }
+    }
+
+    fn service(&self, key: &str) -> Option<Arc<dyn std::any::Any + Send + Sync>> {
+        self.runtime
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|runtime| runtime.get_erased(key))
+    }
+
+    fn leaked_services(&self) -> Vec<String> {
+        // Child runtimes have a private service map. Host services are copied
+        // into the map as immutable Arc references; preset-owned services never
+        // write back into the host map, so a root-realm leak is impossible in
+        // this runtime model.
+        Vec::new()
+    }
+}
+
+#[async_trait]
+impl PresetMounter for LoaderPresetMounter {
+    async fn mount(
+        &self,
+        ctx: &Context,
+        definition: &presets::Definition,
+    ) -> Result<Arc<dyn presets::MountedPreset>> {
+        let snapshot = ServiceSnapshotProvider(ctx.erased_service_snapshot());
+        let rows = prepare_preset_entries(&definition.id, &definition.plugins)?;
+        let booted = dsh_vendor_loader::units::u101b::activate_with(
+            rows,
+            &self.registry,
+            self.bridge.clone(),
+            self.base_scope.clone(),
+            &[],
+            &[&snapshot],
+        )
+        .await?;
+        let failed = booted
+            .warnings
+            .iter()
+            .filter(|warning| !warning.message.starts_with("missing required services: "))
+            .map(|warning| format!("{} ({}): {}", warning.id, warning.name, warning.message))
+            .collect::<Vec<_>>();
+        if !failed.is_empty() {
+            let mut runtime = Some(booted.runtime);
+            if let Some(runtime) = runtime.take() {
+                runtime.shutdown().await;
+            }
+            return Err(anyhow!(failed.join("\n")));
+        }
+        Ok(Arc::new(LoaderMountedPreset::new(booted)))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,7 +279,7 @@ mod tests {
         async fn diagnostic(&self) -> Option<String> {
             None
         }
-        async fn bind(&self, _: &Context) -> Result<()> {
+        fn bind(&self, _: &Context) -> Result<()> {
             Ok(())
         }
         async fn dispose(&self) {

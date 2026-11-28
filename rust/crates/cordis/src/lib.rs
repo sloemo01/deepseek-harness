@@ -315,6 +315,28 @@ impl Runtime {
             .contains_key(key)
     }
 
+    /// Type-erased lookup in this runtime's service realm.
+    pub fn get_erased(&self, key: &str) -> Option<Arc<dyn Any + Send + Sync>> {
+        self.services
+            .lock()
+            .expect("services poisoned")
+            .get(key)
+            .cloned()
+    }
+
+    /// Service names visible in this runtime's realm.
+    pub fn service_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .services
+            .lock()
+            .expect("services poisoned")
+            .keys()
+            .map(|key| key.as_ref().to_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
     /// Roll back effects registered by a failed activation before returning.
     /// If the caller drops the mount future, the activation remains owned by
     /// the runtime and must be shut down before using the runtime further.

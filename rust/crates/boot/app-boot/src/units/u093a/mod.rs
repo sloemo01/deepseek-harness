@@ -21,7 +21,7 @@ pub use composition::{
 };
 pub use environment::{EnvironmentLayer, LaunchEnvironment, environment};
 pub use persistence::register_persistence_backends;
-pub use presets::{register_preset_declarations, register_presets};
+pub use presets::{LoaderPresetMounter, prepare_preset_entries, register_preset_declarations, register_presets};
 
 pub mod env;
 pub mod patch;
@@ -107,10 +107,6 @@ pub async fn boot_with(
     required: &[String],
     providers: &[&dyn Plugin],
 ) -> Result<Booted> {
-    let mut registry = registry.clone();
-    register_preset_declarations(&mut registry);
-    register_persistence_backends(&mut registry);
-    dsh_bundle_web_app::units::u099c::register_web_startup(&mut registry);
     let scope = EvalScope {
         env: environment.values(),
         cwd: Some(cwd.to_owned()),
@@ -124,6 +120,17 @@ pub async fn boot_with(
             "dir": profile.directory,
         }),
     );
+    let mut preset_registry = registry.clone();
+    register_preset_declarations(&mut preset_registry);
+    let preset_mounter = Arc::new(LoaderPresetMounter::new(
+        preset_registry,
+        bridge.clone(),
+        scope.clone(),
+    ));
+    let mut registry = registry.clone();
+    register_presets(&mut registry, preset_mounter)?;
+    register_persistence_backends(&mut registry);
+    dsh_bundle_web_app::units::u099c::register_web_startup(&mut registry);
     let event_plane = EventPlaneProvider::new(Arc::new(EventPlane::new()));
     let mut activation_providers: Vec<&dyn Plugin> = Vec::with_capacity(providers.len() + 1);
     activation_providers.push(&event_plane);

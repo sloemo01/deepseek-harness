@@ -238,6 +238,10 @@ impl Entry {
     }
 }
 
+struct ScopeBinding {
+    _lease: Arc<Lease>,
+}
+
 pub struct Registry {
     mounter: Arc<dyn PresetMounter>,
     entries: Mutex<BTreeMap<String, Arc<Entry>>>,
@@ -246,6 +250,7 @@ pub struct Registry {
     next_generation: AtomicU64,
     /// semantic parent generation keyed by the bound scope's Cordis key.
     scope_parents: Mutex<HashMap<u64, u64>>,
+    scope_bindings: Mutex<HashMap<u64, ScopeBinding>>,
     revisions_by_key: Mutex<HashMap<u64, Arc<Revision>>>,
     event_plane: Mutex<Option<Arc<EventPlane>>>,
     selection_locks: Mutex<HashMap<String, Arc<dsh_prelude::tokio::sync::Mutex<()>>>>,
@@ -264,6 +269,7 @@ impl Registry {
             selected_default: Mutex::new(selected),
             next_generation: AtomicU64::new(1),
             scope_parents: Mutex::new(HashMap::new()),
+            scope_bindings: Mutex::new(HashMap::new()),
             revisions_by_key: Mutex::new(HashMap::new()),
             event_plane: Mutex::new(None),
             selection_locks: Mutex::new(HashMap::new()),
@@ -407,7 +413,7 @@ impl Registry {
     }
 
     /// Bind the requested revision to an agent context for its full lifetime.
-    pub async fn bind(&self, requested: Option<&str>, agent: &Context) -> Result<String> {
+    pub async fn bind(self: &Arc<Self>, requested: Option<&str>, agent: &Context) -> Result<String> {
         let id = requested
             .map(str::to_owned)
             .unwrap_or_else(|| self.default_id());
@@ -424,14 +430,9 @@ impl Registry {
             if let Some(error) = lease.revision.mount.diagnostic().await {
                 return Err(anyhow!("Agent preset {id} is unavailable: {error}"));
             }
-            agent.effect(move || async move {
-                held.close().await;
-            })?;
+            let _ = held; // the permanent binding ledger owns this lease
             lease.revision.mount.bind(agent)?;
-            self.scope_parents
-                .lock()
-                .unwrap()
-                .insert(agent.scope_key(), lease.revision.key);
+            self.install_scope_binding(agent, lease.clone())?;
             Ok(())
         }
         .await;
@@ -439,6 +440,39 @@ impl Registry {
             lease.close().await;
         }
         result.map(|()| id)
+    }
+
+    /// Install or replace the permanent exact-revision binding of one scope.
+    /// Rebinding drops the old lease immediately; scope disposal drops only
+    /// the binding current at that time.
+    fn install_scope_binding(self: &Arc<Self>, scope: &Context, lease: Arc<Lease>) -> Result<()> {
+        let scope_key = scope.scope_key();
+        let generation_key = lease.revision.key;
+        let had_binding = self.scope_bindings.lock().unwrap().contains_key(&scope_key);
+        if !had_binding {
+            let owner = Arc::downgrade(self);
+            scope.effect(move || async move {
+                let Some(registry) = owner.upgrade() else {
+                    return;
+                };
+                let binding = registry.scope_bindings.lock().unwrap().remove(&scope_key);
+                registry.scope_parents.lock().unwrap().remove(&scope_key);
+                drop(binding);
+            })?;
+        }
+        let replaced = self.scope_bindings.lock().unwrap().insert(
+            scope_key,
+            ScopeBinding { _lease: lease },
+        );
+        self.scope_parents
+            .lock()
+            .unwrap()
+            .insert(scope_key, generation_key);
+        // Dropping the replaced lease releases its user count. If it was the
+        // final consumer of a retired generation, Lease::drop spawns bounded
+        // disposal work rather than copying or blocking the rebind path.
+        drop(replaced);
+        Ok(())
     }
 
     /// Exact generation key currently inherited by a scope.
@@ -470,16 +504,13 @@ impl Registry {
             .ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))
     }
 
-    fn join_revision(&self, child: &Context, revision: Arc<Revision>) -> Result<()> {
+    fn join_revision(self: &Arc<Self>, child: &Context, revision: Arc<Revision>) -> Result<()> {
         let lease = Lease::new(revision).ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))?;
         let held = lease.clone();
         let result = (|| {
-            child.effect(move || async move { held.close().await })?;
+            let _ = held;
             lease.revision.mount.bind(child)?;
-            self.scope_parents
-                .lock()
-                .unwrap()
-                .insert(child.scope_key(), lease.revision.key);
+            self.install_scope_binding(child, lease.clone())?;
             Ok(())
         })();
         if result.is_err() {
@@ -490,7 +521,7 @@ impl Registry {
 
     /// Inherit the exact revision of a parent scope. Returns `None` when the
     /// parent itself is uncomposed, matching the oracle's quiet fallback.
-    pub fn compose_from(&self, child: &Context, parent: &Context) -> Result<Option<String>> {
+    pub fn compose_from(self: &Arc<Self>, child: &Context, parent: &Context) -> Result<Option<String>> {
         if child.scope_key() == parent.scope_key() {
             return Err(anyhow!("A scope cannot inherit its own agent preset"));
         }
@@ -515,7 +546,7 @@ impl Registry {
     }
 
     /// Async production form of exact-revision inheritance.
-    pub async fn compose_from_async(&self, child: &Context, parent: &Context) -> Result<Option<String>> {
+    pub async fn compose_from_async(self: &Arc<Self>, child: &Context, parent: &Context) -> Result<Option<String>> {
         if child.scope_key() == parent.scope_key() {
             return Err(anyhow!("A scope cannot inherit its own agent preset"));
         }
@@ -537,7 +568,7 @@ impl Registry {
     }
 
     /// Replace the exact mounted revision for an already composed scope.
-    pub async fn recompose(&self, scope: &Context, requested: &str) -> Result<String> {
+    pub async fn recompose(self: &Arc<Self>, scope: &Context, requested: &str) -> Result<String> {
         let id = self.bind(Some(requested), scope).await?;
         if let Some(plane) = self.event_plane.lock().unwrap().clone() {
             let event = plane.event::<ToolsChangeNotice>("tools/change");
@@ -601,16 +632,33 @@ impl Registry {
         }
     }
 
-    /// Remote `agentPresets/read` payload.
-    pub fn remote_read(&self, id: &str) -> Result<crate::units::u103b::types::AgentPresetDocument> {
-        use crate::units::u103b::types::AgentPresetDocument;
-        let document = self.document(id)?;
+    pub fn available_ids(&self) -> Vec<String> {
+        self.entries.lock().unwrap().keys().cloned().collect()
+    }
+
+    /// Remote `agentPresets/read` payload with the exact structured failure.
+    pub fn remote_read_result(
+        &self,
+        id: &str,
+    ) -> std::result::Result<crate::units::u103b::types::AgentPresetDocument, crate::units::u103b::types::AgentPresetRemoteError> {
+        use crate::units::u103b::types::{AgentPresetDocument, AgentPresetRemoteError};
+        if !self.entries.lock().unwrap().contains_key(id) {
+            return Err(AgentPresetRemoteError::not_found(id, &self.available_ids()));
+        }
+        let document = self
+            .document(id)
+            .map_err(|error| AgentPresetRemoteError::invalid(id, &error.to_string()))?;
         Ok(AgentPresetDocument {
             agent_preset: document.agent_preset,
             content: document.content,
             name: document.name,
             description: document.description,
         })
+    }
+
+    /// Remote `agentPresets/read` payload.
+    pub fn remote_read(&self, id: &str) -> Result<crate::units::u103b::types::AgentPresetDocument> {
+        self.remote_read_result(id).map_err(|error| anyhow!(error.message))
     }
 
     /// Resolve the effective id and report declaration health, as the remote
@@ -634,7 +682,7 @@ impl Registry {
     /// Serialized blank-session selection with exact generation comparison,
     /// durable append, and tool-schema invalidation on recomposition.
     pub async fn select(
-        &self,
+        self: &Arc<Self>,
         agent: &dyn AgentPresetAgent,
         requested: &str,
     ) -> std::result::Result<String, crate::units::u103b::types::AgentPresetRemoteError> {
@@ -648,6 +696,11 @@ impl Registry {
             .or_insert_with(|| Arc::new(dsh_prelude::tokio::sync::Mutex::new(())))
             .clone();
         let _selection = lock.lock().await;
+        let _lock_cleanup = SelectionLockCleanup {
+            registry: Arc::downgrade(self),
+            session_id: session_id.clone(),
+            lock: lock.clone(),
+        };
         if agent.open_turn_start_seq().is_some() || agent.last_turn() > 0 {
             return Err(AgentPresetRemoteError::locked(&session_id, requested));
         }
@@ -694,6 +747,34 @@ impl Registry {
 
     pub fn attach_event_plane(&self, plane: Arc<EventPlane>) {
         *self.event_plane.lock().unwrap() = Some(plane);
+    }
+}
+
+struct SelectionLockCleanup {
+    registry: std::sync::Weak<Registry>,
+    session_id: String,
+    lock: Arc<dsh_prelude::tokio::sync::Mutex<()>>,
+}
+
+impl Drop for SelectionLockCleanup {
+    fn drop(&mut self) {
+        // While the lock is uncontended its only owners are the ledger, the
+        // selection in progress, and this guard. Removing that idle entry keeps
+        // the lock ledger bounded in live blank sessions; a contended entry is
+        // retained because replacing it would split the serialization chain.
+        if Arc::strong_count(&self.lock) != 3 {
+            return;
+        }
+        let Some(registry) = self.registry.upgrade() else {
+            return;
+        };
+        let mut locks = registry.selection_locks.lock().unwrap();
+        if locks
+            .get(&self.session_id)
+            .is_some_and(|current| Arc::ptr_eq(current, &self.lock))
+        {
+            locks.remove(&self.session_id);
+        }
     }
 }
 
@@ -847,6 +928,7 @@ pub mod composition;
 pub mod definition;
 pub mod display;
 pub mod registry;
+pub mod remote;
 pub mod types;
 
 pub use composition::{
@@ -865,8 +947,9 @@ pub use registry::{
     PresetMountDriver, RegistrationHandle, duplicate_definition_ids, selection_event_data,
     stringify_entry_yaml,
 };
+pub use remote::{AgentPresetAgentLookup, AgentPresetAgentResolver, register_remote_methods, registered_remote_methods};
 pub use types::{
-    AgentPresetDocument, AgentPresetErrorCode, AgentPresetProjectionState, AgentPresetRemoteError,
+    AgentPresetDocument, AgentPresetErrorCode, AgentPresetProjection, AgentPresetProjectionState, AgentPresetRemoteError,
     AgentPresetRoster, AgentPresetRow, PROJECTION_KEY, PROJECTION_STATE_VERSION, projection_apply,
     projection_init,
 };
