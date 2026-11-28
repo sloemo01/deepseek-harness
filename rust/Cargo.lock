@@ -3552,6 +3552,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-core",
  "dsh-core-agent",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -4461,6 +4463,8 @@ name = "dsh-guard-timeout-policy"
 version = "0.0.0"
 dependencies = [
  "dsh-cordis",
+ "dsh-core-agent",
+ "dsh-core-tools",
  "dsh-llm-llm",
  "dsh-prelude",
  "serde",
@@ -4677,6 +4681,10 @@ name = "dsh-interaction-tool-ask-user"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -6113,10 +6121,15 @@ dependencies = [
 name = "dsh-todo-tool-todo"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-prelude",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]

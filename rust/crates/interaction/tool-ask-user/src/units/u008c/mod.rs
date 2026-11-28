@@ -15,6 +15,7 @@
 //! are narrow local facades in [`facade`], documented there; integration
 //! replaces them with the owning lanes' types without changing behavior here.
 
+pub mod canonical;
 pub mod facade;
 pub mod legacy;
 pub mod questions;
@@ -154,6 +155,7 @@ impl std::error::Error for ApplyError {}
 
 /// Re-export of the oracle's validation entry point for the timed tool's
 /// constructor-time timeout check (`validateTimeout` in `timed.ts`).
+pub use canonical::{apply_canonical, canonical_definition};
 pub use questions::validate_timeout as validate_timed_timeout;
 
 #[cfg(test)]

@@ -6,10 +6,12 @@
 //! over a narrow tool-runtime facade while the canonical Rust tools crate is
 //! still being migrated.
 
+mod canonical;
 mod policy;
 mod signal;
 mod types;
 
+pub use canonical::{TimeoutExecuteListener, apply_canonical, canonical_timeout_result};
 pub use policy::{
     INJECT, PLUGIN_NAME, TOOL_TIMEOUT, TimeoutPolicyPlugin, ToolDispatchExecution,
     ToolExecutionOutcome, ToolTimeoutLookup, ToolTimeoutRuntime, enforce_timeout,
