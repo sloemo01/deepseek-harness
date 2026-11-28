@@ -1,0 +1,214 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/apply.ts",
+      "lines": 373,
+      "bytes": 18678
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/token-format.ts",
+      "lines": 99,
+      "bytes": 3854
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/turn-rail-items.ts",
+      "lines": 90,
+      "bytes": 3914
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/turn-trigger.ts",
+      "lines": 89,
+      "bytes": 3173
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/use-process-scroll.ts",
+      "lines": 89,
+      "bytes": 4331
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/contract/chat-nodes.ts",
+      "lines": 136,
+      "bytes": 5069
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/common.ts",
+      "lines": 84,
+      "bytes": 2926
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/compaction.ts",
+      "lines": 90,
+      "bytes": 3821
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/group-tree-segments.ts",
+      "lines": 92,
+      "bytes": 3710
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/inbox.ts",
+      "lines": 149,
+      "bytes": 4895
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/process-activity.ts",
+      "lines": 171,
+      "bytes": 7278
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/request-prompt.ts",
+      "lines": 170,
+      "bytes": 7522
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/retry.ts",
+      "lines": 98,
+      "bytes": 3791
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/turn-error.ts",
+      "lines": 121,
+      "bytes": 4500
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/turn-max-tokens.ts",
+      "lines": 83,
+      "bytes": 3151
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/turn-navigation.ts",
+      "lines": 98,
+      "bytes": 3835
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/turn-process-presentation.ts",
+      "lines": 150,
+      "bytes": 5540
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/turn-tail.ts",
+      "lines": 165,
+      "bytes": 6303
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/model/steering-history.ts",
+      "lines": 65,
+      "bytes": 2307
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/settings/TranscriptViewRow.tsx",
+      "lines": 94,
+      "bytes": 3903
+    }
+  ],
+  "interfaces": [
+    "TurnRailItem",
+    "ScrollEdges",
+    "ChatConversationViewNode",
+    "ChatNodeDataMap",
+    "AssistantChatData",
+    "ToolChatData",
+    "ManualCompactionChatData",
+    "RetryChatData",
+    "TurnTokenUsageRoute",
+    "TurnTokenUsage",
+    "TurnTailChatData",
+    "TurnProcessChatData",
+    "CompactionState",
+    "InboxIdentity",
+    "InboxSplice",
+    "PendingSnapshot",
+    "PendingSplice",
+    "InboxState",
+    "NormalizedDetail",
+    "RequestPromptState",
+    "RetryState",
+    "TurnErrorState",
+    "TurnMaxTokensState",
+    "TurnTailState",
+    "PendingIdentity",
+    "InboxSplice",
+    "TranscriptViewRowInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "TurnTriggerIcon",
+    "ChatNodeKind",
+    "ChatNode",
+    "FinalAssistantChatData",
+    "CompactionProgress",
+    "PendingState",
+    "TranscriptViewRowProps"
+  ],
+  "functions": [
+    "apply",
+    "formatTokens",
+    "formatExactTokens",
+    "roundedPercentUnits",
+    "displayPercentUnits",
+    "formatCacheHitPercent",
+    "outlineEntry",
+    "outlineEntries",
+    "mergeTurnRailItems",
+    "record",
+    "field",
+    "subagentTitle",
+    "turnTriggerDetails",
+    "useProcessScroll",
+    "isSettledTool",
+    "isRunningTool",
+    "contextLocation",
+    "locationCoordinates",
+    "chatNode",
+    "coordinate",
+    "fallbackState",
+    "registerCompactionConversationNode",
+    "materializePending",
+    "withoutInserted",
+    "applySplice",
+    "inboxDefinition",
+    "registerInboxConversationNodes",
+    "activity",
+    "normalizeLiveToolText",
+    "normalizeLiveToolDetail",
+    "argumentTextDetail",
+    "questionDetail",
+    "liveReasoningDetail",
+    "liveToolDetail",
+    "processActivity",
+    "requestPromptAnchor",
+    "stableRequestPromptAnchor",
+    "systemMessageDefinition",
+    "requestPromptDefinition",
+    "registerRequestPromptConversationNode",
+    "scheduledNode",
+    "isClosed",
+    "registerRetryConversationNode",
+    "lastStep",
+    "endFailure",
+    "failureFrom",
+    "fallbackState",
+    "registerTurnErrorConversationNode",
+    "lastStep",
+    "noticeAnchor",
+    "stateFrom",
+    "registerTurnMaxTokensConversationNode",
+    "preview",
+    "promptText",
+    "responseText",
+    "sameTurnNavigationItem",
+    "turnNavigationItem",
+    "nodeTurn",
+    "samePresentation",
+    "derivePresentation",
+    "isSessionEvent",
+    "turnCoordinates",
+    "turnLocation",
+    "hasText",
+    "tailData",
+    "registerTurnTailConversationNode",
+    "TranscriptViewRow"
+  ],
+  "jsxRoots": 1
+}

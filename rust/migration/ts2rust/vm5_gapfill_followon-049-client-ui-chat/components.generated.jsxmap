@@ -1,0 +1,38 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-chat/src/client/settings/TranscriptViewRow.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "PreferenceRow",
+      "props": {
+        "title": "{t('settings.transcript.title')}",
+        "description": "{t('settings.transcript.description')}",
+        "value": "{mode}",
+        "selectedLabel": "{t(LABELS[mode])}",
+        "options": "{TRANSCRIPT_VIEW_MODES.map(id => ({ id, label: t(LABELS[id]) }))}",
+        "onSelect": "{(value) => { setTranscriptView(value as TranscriptViewMode) }}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "PreferenceRow",
+      "props": {
+        "title": "{t('settings.collapse.title')}",
+        "description": "{t('settings.collapse.description')}",
+        "value": "{timing}",
+        "selectedLabel": "{t(COLLAPSE_LABELS[timing])}",
+        "options": "{COLLAPSE_TIMINGS.map(id => ({ id, label: t(COLLAPSE_LABELS[id]) }))}",
+        "onSelect": "{(value) => { setCollapseTiming(value as CollapseTiming) }}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "mode !== 'verbose' && (\n        <PreferenceRow\n          title={t('settings.foldedReplies.title')}\n          description={t('settings.foldedReplies.description')}\n          value={replies}\n          selectedLabel={t(FOLDED_REPLY_LABELS[replies])}\n          options={FOLDED_REPLIES.map(id => ({ id, label: t(FOLDED_REPLY_LABELS[id]) }))}\n          onSelect={(value) => { setFoldedReplies(value as FoldedReplies) }}\n        />\n      )"
+    }
+  ]
+}
