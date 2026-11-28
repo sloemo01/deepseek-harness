@@ -1,5 +1,9 @@
 //! More-menu row projection and region-specific commands.
 
+mod copy;
+mod view;
+pub use view::{EntryIcon, MenuAction, creator_prompt, menu_content};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Region {
     Sidebar,
