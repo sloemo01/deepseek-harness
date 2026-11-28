@@ -2563,6 +2563,7 @@ dependencies = [
 name = "dsh-client-ui-session-status"
 version = "0.0.0"
 dependencies = [
+ "dsh-core-session",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
