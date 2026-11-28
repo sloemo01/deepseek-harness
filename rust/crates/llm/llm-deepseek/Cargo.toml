@@ -6,6 +6,8 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-cordis = { path = "../../cordis" }
+anyhow.workspace = true
 dsh-prelude = { path = "../../prelude" }
 dsh-llm-llm = { path = "../llm" }
 async-trait.workspace = true

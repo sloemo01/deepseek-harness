@@ -331,18 +331,19 @@ impl RequestFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dsh_llm_llm::units::u085a::ImageAttachmentRef;
+    use dsh_llm_llm::units::u085a::{AttachmentId, ImageAttachmentRef, ImageMediaType};
 
     fn version(variant: &str) -> RequestImageVersion {
         RequestImageVersion {
             variant_id: variant.into(),
             attachment: ImageAttachmentRef {
-                attachment_id: "sha256:abc".into(),
+                attachment_id: AttachmentId::new("sha256:abc").unwrap(),
                 width: 10,
                 height: 20,
                 bytes: 30,
-                media_type: "image/png".into(),
+                media_type: ImageMediaType::Png,
                 name: Some("cat.png".into()),
+                original_dimensions: None,
             },
             data_base64: String::new(),
             media_type: "image/png".into(),

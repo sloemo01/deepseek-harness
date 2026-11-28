@@ -1450,6 +1450,41 @@ pub fn adapter_failure_chunk(error: &LlmError, signal: &Option<CancellationToken
     }
 }
 
+/// Canonical service key for the production LLM runtime. This is the native
+/// counterpart of the oracle's `@deepseek-ai/dsh-llm` service contribution.
+pub const LLM_RUNTIME_SERVICE_KEY: &str = "llm";
+
+/// Cordis plugin that publishes the canonical `LlmRuntime` ownership plane.
+/// Provider plugins consume this service and register adapters against it; the
+/// runtime itself remains the sole owner of adapter routes, model resolution,
+/// stream projection, and terminal stream-error normalization.
+#[derive(Clone)]
+pub struct LlmServicePlugin {
+    runtime: LlmRuntime,
+}
+
+impl LlmServicePlugin {
+    pub fn new(runtime: LlmRuntime) -> Self {
+        Self { runtime }
+    }
+
+    pub fn runtime(&self) -> LlmRuntime {
+        self.runtime.clone()
+    }
+}
+
+#[async_trait]
+impl dsh_cordis::Plugin for LlmServicePlugin {
+    fn name(&self) -> &'static str {
+        "llm"
+    }
+
+    async fn apply(&self, ctx: &dsh_cordis::Context) -> anyhow::Result<()> {
+        ctx.provide(LLM_RUNTIME_SERVICE_KEY, Arc::new(self.runtime.clone()))?;
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -49,7 +49,8 @@ impl LlmFailure {
 /// a parallel LLM copy; request versions and projection targets have the same
 /// single owner. LLM code re-exports them only for provider ergonomics.
 pub use dsh_attachment_attachment::units::u009a::types::{
-    FileAttachmentRef, ImageAttachmentRef, ImageRequestTarget, RequestImageAttachment,
+    AttachmentId, FileAttachmentRef, ImageAttachmentRef, ImageMediaType, ImageRequestTarget,
+    ImageVariantId, RequestImageAttachment,
 };
 
 /// Merge-extensible model content. Unknown future blocks are retained losslessly.

@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use dsh_llm_llm::units::u085a::*;
+use dsh_llm_llm::units::u085b::types as canonical_types;
+use dsh_llm_llm::units::u085c as canonical_runtime;
 
 pub const PUBLIC_BASE_URL: &str = "https://api.deepseek.com";
 pub const PROVIDER_ID: &str = "deepseek-official";
@@ -1131,6 +1133,7 @@ impl DeepSeekSseDecoder {
 }
 
 /// Native DeepSeek adapter. Credential acquisition is a narrow facade supplied by account/API-key planes.
+#[derive(Clone)]
 pub struct DeepSeekAdapter {
     pub provider: String,
     pub display_name: String,
@@ -1418,4 +1421,317 @@ pub fn validate_image_version(image: &RequestImageAttachment) -> Result<(), LlmE
 /// Parse invalid historical tool-call JSON into `{}` rather than rejecting the request.
 pub fn parse_tool_arguments_or_empty(arguments: &str) -> Value {
     serde_json::from_str(arguments).unwrap_or_else(|_| invalid_tool_arguments())
+}
+
+
+fn canonical_conversion_error(message: impl Into<String>) -> canonical_runtime::LlmError {
+    canonical_runtime::LlmError::new(message, "INVALID_ADAPTER_STATE")
+}
+
+fn canonical_error(error: LlmError) -> canonical_runtime::LlmError {
+    let failure = serde_json::to_value(&error.failure)
+        .ok()
+        .and_then(|value| serde_json::from_value::<canonical_types::LlmFailure>(value).ok());
+    match failure {
+        Some(failure) => {
+            let mut converted = canonical_runtime::LlmError::with_failure(failure);
+            converted.cause = error.cause;
+            converted
+        }
+        None => canonical_runtime::LlmError::new(error.failure.message, error.failure.code),
+    }
+}
+
+fn canonical_model_info(
+    model: LlmResolvedModelInfo,
+) -> Result<canonical_types::LlmResolvedModelInfo, canonical_runtime::LlmError> {
+    serde_json::to_value(model)
+        .ok()
+        .and_then(|value| serde_json::from_value(value).ok())
+        .ok_or_else(|| canonical_conversion_error("DeepSeek model metadata could not enter the canonical LLM plane"))
+}
+
+fn canonical_catalog_info(
+    provider: &str,
+    spec: &DeepSeekModelSpec,
+) -> canonical_types::LlmModelInfo {
+    canonical_types::LlmModelInfo {
+        provider: provider.into(),
+        id: spec.id.clone(),
+        name: spec.display_name.clone(),
+        description: spec.description.clone(),
+        input_modalities: Some(if spec.image {
+            vec![canonical_types::ModelModality::Text, canonical_types::ModelModality::Image]
+        } else {
+            vec![canonical_types::ModelModality::Text]
+        }),
+        badge: None,
+    }
+}
+
+fn legacy_generate_options(
+    options: &canonical_types::GenerateOptions,
+) -> Result<GenerateOptions, canonical_runtime::LlmError> {
+    let max_tokens = match options.max_tokens {
+        None => None,
+        Some(value) if value.is_finite() && value.fract() == 0.0 && value >= 0.0 && value <= u64::MAX as f64 => {
+            Some(value as u64)
+        }
+        Some(_) => {
+            return Err(canonical_runtime::LlmError::new(
+                "maxTokens must be a nonnegative integer for DeepSeek request serialization",
+                "INVALID_REQUEST",
+            ))
+        }
+    };
+    let mut value = serde_json::to_value(options).map_err(|error| {
+        canonical_conversion_error(format!("canonical generate options are not serializable: {error}"))
+    })?;
+    if let Some(object) = value.as_object_mut() {
+        object.remove("maxTokens");
+    }
+    let mut legacy: GenerateOptions = serde_json::from_value(value).map_err(|error| {
+        canonical_conversion_error(format!(
+            "canonical generate options cannot enter DeepSeek serialization: {error}"
+        ))
+    })?;
+    legacy.max_tokens = max_tokens;
+    legacy.signal = options.signal.clone();
+    Ok(legacy)
+}
+
+fn canonical_chunk(
+    chunk: StreamChunk,
+) -> Result<canonical_types::StreamChunk, canonical_runtime::LlmError> {
+    serde_json::to_value(chunk)
+        .ok()
+        .and_then(|value| serde_json::from_value(value).ok())
+        .ok_or_else(|| canonical_conversion_error("DeepSeek emitted a stream chunk outside the canonical LLM plane"))
+}
+
+/// Canonical runtime-plane implementation. The existing DeepSeek serializer,
+/// SSE decoder, and translator remain the production wire implementation; this
+/// boundary converts the canonical oracle vocabulary into the legacy serializer
+/// input and converts every emitted chunk/error back before it reaches
+/// `LlmRuntime`. Runtime consumers therefore observe one stream-error and
+/// stream-chunk ownership plane.
+#[async_trait]
+impl canonical_runtime::LlmAdapter for DeepSeekAdapter {
+    fn provider_info(&self, provider: &str) -> canonical_types::LlmProviderInfo {
+        canonical_types::LlmProviderInfo {
+            id: provider.into(),
+            name: if provider == self.provider {
+                self.display_name.clone()
+            } else {
+                provider.into()
+            },
+        }
+    }
+
+    async fn list_models(
+        &self,
+        provider: &str,
+    ) -> Result<Vec<canonical_types::LlmModelInfo>, canonical_runtime::LlmError> {
+        if provider != self.provider {
+            return Err(canonical_runtime::LlmError::new(
+                format!("DeepSeek adapter does not own provider \"{provider}\""),
+                "NO_ADAPTER",
+            ));
+        }
+        Ok(self
+            .catalog
+            .iter()
+            .map(|spec| canonical_catalog_info(provider, spec))
+            .collect())
+    }
+
+    async fn resolve_model(
+        &self,
+        provider: &str,
+        model: &str,
+        _signal: Option<tokio_util::sync::CancellationToken>,
+    ) -> Result<canonical_types::LlmResolvedModelInfo, canonical_runtime::LlmError> {
+        let resolved = <Self as LlmAdapter>::resolve_model_info(self, provider, model)
+            .await
+            .map_err(canonical_error)?;
+        canonical_model_info(resolved)
+    }
+
+    fn stream(&self, options: canonical_types::GenerateOptions) -> canonical_runtime::LlmStream {
+        let adapter = self.clone();
+        Box::pin(stream! {
+            let legacy = match legacy_generate_options(&options) {
+                Ok(options) => options,
+                Err(error) => {
+                    yield Err(error);
+                    return;
+                }
+            };
+            let mut legacy_stream = match <DeepSeekAdapter as LlmAdapter>::stream(&adapter, legacy).await {
+                Ok(stream) => stream,
+                Err(error) => {
+                    yield Err(canonical_error(error));
+                    return;
+                }
+            };
+            while let Some(chunk) = legacy_stream.next().await {
+                yield canonical_chunk(chunk);
+            }
+        })
+    }
+}
+
+fn canonical_configurable_provider(
+    entry: &LlmConfigurableProvider,
+) -> Result<canonical_types::LlmConfigurableProvider, canonical_runtime::LlmError> {
+    serde_json::to_value(entry)
+        .ok()
+        .and_then(|value| serde_json::from_value(value).ok())
+        .ok_or_else(|| canonical_conversion_error("DeepSeek configurable-provider metadata is invalid"))
+}
+
+/// Production provider registration seam. Mounting this plugin consumes the
+/// canonical LLM runtime service, registers the native DeepSeek adapter and its
+/// configurable-provider directory entry, and disposes both registrations with
+/// the Cordis plugin activation.
+pub struct DeepSeekProviderPlugin {
+    adapter: Arc<DeepSeekAdapter>,
+}
+
+impl DeepSeekProviderPlugin {
+    pub fn new(api_key: Arc<dyn Fn() -> Option<String> + Send + Sync>) -> Self {
+        Self {
+            adapter: Arc::new(DeepSeekAdapter::new(api_key)),
+        }
+    }
+
+    pub fn from_adapter(adapter: Arc<DeepSeekAdapter>) -> Self {
+        Self { adapter }
+    }
+
+    pub fn adapter(&self) -> Arc<DeepSeekAdapter> {
+        self.adapter.clone()
+    }
+}
+
+#[async_trait]
+impl dsh_cordis::Plugin for DeepSeekProviderPlugin {
+    fn name(&self) -> &'static str {
+        "llm-deepseek"
+    }
+
+    async fn apply(&self, ctx: &dsh_cordis::Context) -> anyhow::Result<()> {
+        let runtime = ctx
+            .get::<canonical_runtime::LlmRuntime>(canonical_runtime::LLM_RUNTIME_SERVICE_KEY)
+            .ok_or_else(|| anyhow::anyhow!(
+                "llm-deepseek requires the canonical llm runtime service"
+            ))?;
+        let adapter_registration = runtime.register_adapter(
+            &[self.adapter.provider.clone()],
+            self.adapter.clone(),
+        )?;
+        let entries = self
+            .adapter
+            .routes
+            .iter()
+            .map(canonical_configurable_provider)
+            .collect::<Result<Vec<_>, _>>()?;
+        let directory_registration = runtime.register_configurable_providers(&entries)?;
+        ctx.effect(move || async move {
+            directory_registration.dispose();
+            adapter_registration.dispose();
+        })?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn canonical_catalog_fixture_lists_official_models() {
+        let adapter = DeepSeekAdapter::new(Arc::new(|| Some("test-key".into())));
+        let models = canonical_runtime::LlmAdapter::list_models(&adapter, PROVIDER_ID)
+            .await
+            .unwrap();
+        assert_eq!(models.len(), 2);
+        assert_eq!(models[0].id, "deepseek-flash");
+        assert_eq!(models[1].id, "deepseek-v4-pro");
+        assert!(models.iter().all(|model| model
+            .input_modalities
+            .as_ref()
+            .is_some_and(|modalities| modalities.contains(&canonical_types::ModelModality::Image))));
+    }
+
+    #[test]
+    fn canonical_stream_fixture_preserves_usage_order_and_error_facts() {
+        let usage = canonical_chunk(StreamChunk::Usage {
+            usage: TokenUsage {
+                input_tokens: 11,
+                output_tokens: 7,
+                total_tokens: Some(18),
+                cache_read_tokens: None,
+                cache_write_tokens: None,
+                reasoning_tokens: None,
+            },
+        })
+        .unwrap();
+        match usage {
+            canonical_types::StreamChunk::Usage { usage } => {
+                assert_eq!(usage.input_tokens, 11.0);
+                assert_eq!(usage.output_tokens, 7.0);
+                assert_eq!(usage.total_tokens, Some(18.0));
+            }
+            other => panic!("unexpected chunk {}", other.chunk_type()),
+        }
+
+        let finish = canonical_chunk(StreamChunk::Finish {
+            reason: FinishReason::Stop,
+            replay_state: None,
+        })
+        .unwrap();
+        assert!(matches!(
+            finish,
+            canonical_types::StreamChunk::Finish {
+                reason: canonical_types::FinishReason::Stop,
+                replay_state: None
+            }
+        ));
+
+        let mut legacy_failure = LlmFailure::new("rate limited", "RATE_LIMIT");
+        legacy_failure.status = Some(429);
+        let converted = canonical_error(LlmError::with_failure(legacy_failure));
+        assert_eq!(converted.failure.code, "RATE_LIMIT");
+        assert_eq!(converted.failure.status, Some(429.0));
+    }
+
+    #[tokio::test]
+    async fn cordis_registration_mounts_runtime_adapter_and_catalog_directory() {
+        let llm_runtime = canonical_runtime::LlmRuntime::new();
+        let service_plugin = canonical_runtime::LlmServicePlugin::new(llm_runtime.clone());
+        let provider_plugin = DeepSeekProviderPlugin::new(Arc::new(|| Some("test-key".into())));
+        let mut cordis = dsh_cordis::Runtime::new();
+        cordis.mount(&service_plugin).await.unwrap();
+        cordis.mount(&provider_plugin).await.unwrap();
+
+        let provided = cordis
+            .get::<canonical_runtime::LlmRuntime>(canonical_runtime::LLM_RUNTIME_SERVICE_KEY)
+            .unwrap();
+        assert_eq!(provided.list_providers()[0].id, PROVIDER_ID);
+        assert_eq!(
+            provided.list_configurable_providers()[0].provider,
+            PROVIDER_ID
+        );
+        let resolved = provided
+            .resolve_model_info(PROVIDER_ID, "deepseek-flash", None)
+            .await
+            .unwrap();
+        assert_eq!(resolved.name, "DeepSeek-V4.1-Flash");
+        assert_eq!(resolved.default_max_tokens, Some(256000.0));
+
+        cordis.shutdown().await;
+        assert!(llm_runtime.list_providers().is_empty());
+        assert!(llm_runtime.list_configurable_providers().is_empty());
+    }
 }
