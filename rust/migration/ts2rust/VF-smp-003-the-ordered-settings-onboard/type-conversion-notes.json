@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ rows: readonly SettingsSectionRow[] renderSlot: SettingsRootComponentProps['renderSlot'] renderFactorySlot: SettingsRootComponentProps['renderFactorySlot'] activeId: string | undefined onSelect: (id: string) => void onClose: () => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PanelProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "SettingsPanel"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-settings-account/src/client/index.ts",
+      "lines": 340,
+      "bytes": 18097,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/SettingsRoot.tsx",
+      "lines": 285,
+      "bytes": 13164,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-models/src/client/index.ts",
+      "lines": 168,
+      "bytes": 7652,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "PanelProps"
+  ],
+  "classes": [],
+  "functions": [
+    "apply",
+    "navIcon",
+    "SettingsPanel",
+    "SettingsRoot",
+    "refreshIfLoaded",
+    "apply"
+  ],
+  "jsxRoots": 9,
+  "typeConversionNotes": 2
+}
