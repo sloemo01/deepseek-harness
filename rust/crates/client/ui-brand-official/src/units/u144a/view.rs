@@ -202,11 +202,12 @@ impl PixelWhaleHandle {
             .unwrap_or(false)
     }
 
-    /// Stop visible playback without releasing the attachment; used when the hero canvas is
-    /// conditionally absent while the wrapping frame remains mounted.
+    /// Stop visible playback without releasing the attachment. Browser unmount/remount creates a
+    /// fresh attachment, so conditional hero absence also restores the initial fill alternation.
     pub fn stop(&self) {
         if let Ok(mut runtime) = self.inner.lock() {
             runtime.clear();
+            runtime.fill = Fill::Code;
         }
     }
 
