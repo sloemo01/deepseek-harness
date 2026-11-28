@@ -6,4 +6,12 @@ license = "MIT"
 publish = false
 
 [dependencies]
+async-stream = "0.3"
+dsh-core = { path = "../../core" }
 dsh-prelude = { path = "../../prelude" }
+futures = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+uuid = { workspace = true }

@@ -3712,7 +3712,15 @@ dependencies = [
 name = "dsh-interaction-user-questions"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
+ "dsh-core",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
