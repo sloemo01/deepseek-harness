@@ -99,10 +99,13 @@ pub fn ShellDragHandle(
                 let pointer = Rc::clone(&pointer);
                 let frame = Rc::clone(&frame);
                 move |event: leptos::ev::PointerEvent| {
-                    if pointer.get() != Some(event.pointer_id()) || frame.get().is_some() {
+                    if pointer.get() != Some(event.pointer_id()) {
                         return;
                     }
                     latest.set(event.client_x() as f32);
+                    if frame.get().is_some() {
+                        return;
+                    }
                     let origin = Rc::clone(&origin);
                     let latest = Rc::clone(&latest);
                     let frame = Rc::clone(&frame);

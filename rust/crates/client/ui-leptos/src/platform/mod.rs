@@ -88,6 +88,14 @@ fn set_body_property(name: &str, value: &str) {
     }
 }
 
+fn set_root_property(name: &str, value: &str) {
+    if let Some(root) = document().document_element() {
+        if let Ok(element) = root.dyn_into::<web_sys::HtmlElement>() {
+            let _ = element.style().set_property(name, value);
+        }
+    }
+}
+
 /// Install one resolved theme on document and body attributes/properties.
 pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
     if let Some(root) = document().document_element() {
@@ -98,8 +106,8 @@ pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings)
         };
         let _ = root.set_attribute("data-ds-theme-source", mode);
         let _ = root.set_attribute("data-ds-color-scheme", scheme.as_str());
-        let _ = root.set_attribute("color-scheme", scheme.as_str());
     }
+    set_root_property("color-scheme", scheme.as_str());
     if let Some(body) = document().body() {
         if scheme == ColorScheme::Dark {
             let _ = body.set_attribute("data-ds-dark-theme", "");
