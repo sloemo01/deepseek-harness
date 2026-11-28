@@ -1785,8 +1785,13 @@ dependencies = [
 name = "dsh-client-connection"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
