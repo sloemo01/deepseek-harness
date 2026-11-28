@@ -9,8 +9,6 @@
 //! (`dsh-core-system-prompt` unit `u042a`) with the owner-resolved
 //! `SECTION_ORDERS.DELIVERABLE_FILE_REFERENCES` placement.
 
-use std::sync::Arc;
-
 use dsh_cordis::{Context, Plugin};
 use dsh_core_scope::units::u041a::ScopeKey;
 use dsh_core_system_prompt::units::u042a::{PromptSection, SystemPrompt};
@@ -105,6 +103,8 @@ impl Plugin for DeliverableFileReferences {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+
     use dsh_cordis::Runtime;
     use dsh_core_system_prompt::units::u042a::render_prompt;
     use dsh_prelude::futures::executor::block_on;
