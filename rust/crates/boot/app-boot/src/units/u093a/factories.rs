@@ -437,10 +437,6 @@ struct SystemPromptConfig {
     persona_suffix: String,
 }
 
-fn default_true() -> bool {
-    true
-}
-
 impl Default for SystemPromptConfig {
     fn default() -> Self {
         Self {
