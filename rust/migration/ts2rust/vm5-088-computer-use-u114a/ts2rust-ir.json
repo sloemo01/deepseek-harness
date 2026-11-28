@@ -1,0 +1,222 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:11:04.830Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/computer-use/computer-use/src/brand.ts",
+      "bytes": 613,
+      "lines": 16,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ComputerUseProviderName",
+        "ComputerUseProviderName"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ComputerUseProviderName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ComputerUseProviderName = Branded<'ComputerUseProviderName'>",
+          "aliasType": "Branded<'ComputerUseProviderName'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ComputerUseProviderName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ComputerUseProviderName(name: string): ComputerUseProviderName {\n  return name as ComputerUseProviderName\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ComputerUseProviderName",
+          "body": "{\n  return name as ComputerUseProviderName\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/computer-use/computer-use/src/index.ts",
+      "bytes": 1573,
+      "lines": 49,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ComputerUseProviderName",
+                "local": "ComputerUseProviderName"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ComputerUseRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    computerUse: ComputerUseRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    computerUse: ComputerUseRegistry\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ComputerUseRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ComputerUseRegistry extends Service {\n  private registration: ComputerUseProviderName | undefined\n\n  constructor(ctx: Context) {\n    super(ctx, 'computerUse')\n  }\n\n  /** Name of the registered provider, including while its resources are closing. */\n  get providerName(): ComputerUseProviderName | undefined {\n    return this.registration\n  }\n\n  /**\n   * Reserve the sole provider slot until the contribution is disposed.\n   * A second registration fails even when it repeats the current name. Providers\n   * must stop their tools and await owned work before releasing this registration.\n   * @param name - provider-owned name used in registration diagnostics.\n   * @returns the effect disposer for this exact registration.\n   */\n  register(name: ComputerUseProviderName): () => Promise<void> {\n    if (this.registration !== undefined) {\n      throw new Error(`computer use provider \"${this.registration}\" is already registered`)\n    }\n    return this.ctx.effect(() => {\n      this.registration = name\n      return () => {\n        this.registration = undefined\n      }\n    }, 'computerUse.register()')\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "registration",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ComputerUseProviderName | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'computerUse')\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "providerName",
+              "modifiers": [],
+              "type": "ComputerUseProviderName | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "ComputerUseProviderName | undefined",
+              "body": "{\n    return this.registration\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "ComputerUseProviderName",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => Promise<void>",
+              "body": "{\n    if (this.registration !== undefined) {\n      throw new Error(`computer use provider \"${this.registration}\" is already registered`)\n    }\n    return this.ctx.effect(() => {\n      this.registration = name\n      return () => {\n        this.registration = undefined\n      }\n    }, 'computerUse.register()')\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default ComputerUseRegistry"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/computer-use/computer-use/src/types.ts",
+      "bytes": 117,
+      "lines": 3,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ComputerUseProviderName } from './brand.ts'"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
