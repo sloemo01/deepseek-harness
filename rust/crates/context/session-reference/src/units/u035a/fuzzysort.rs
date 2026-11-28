@@ -66,8 +66,9 @@ fn beginning_positions(codes: &[u16]) -> Vec<usize> {
 
 fn prepare_target(text: &str) -> PreparedTarget {
     let remapped = remap_chars(text);
+    let original_codes = utf16_codes(&remapped);
     let lower_codes = utf16_codes(&remapped.to_lowercase());
-    let positions = beginning_positions(&lower_codes);
+    let positions = beginning_positions(&original_codes);
     let beginnings_len = positions.len();
     let target_len = lower_codes.len();
     let mut next = vec![target_len; target_len];

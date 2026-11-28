@@ -731,6 +731,26 @@ impl SessionReferenceResolver {
         })
     }
 
+    /// Runtime-boundary form of [`Self::prepare`]. JavaScript consumers could
+    /// pass malformed objects despite the TypeScript interface and received the
+    /// service's stable validation errors; JSON/RPC adapters use this method to
+    /// preserve that behavior before typed Rust values exist.
+    pub async fn prepare_reference_values(
+        &self,
+        agent: &ReferenceTargetAgent,
+        content: Vec<ContentBlock>,
+        references: &[Value],
+        provider: &str,
+        model: &str,
+        signal: Option<&CancellationToken>,
+    ) -> Result<PreparedReferencedMessage, SessionReferenceFailure> {
+        let references =
+            normalize_reference_values(&agent.id, references, self.config.max_references)
+                .map_err(SessionReferenceFailure::Reference)?;
+        self.prepare(agent, content, references, provider, model, signal)
+            .await
+    }
+
     /// Replace canonical mentions in direct user messages and place each
     /// prepared snapshot immediately after the message that cited it.
     pub async fn prepare_direct_messages(

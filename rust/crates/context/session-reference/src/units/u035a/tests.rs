@@ -980,7 +980,32 @@ fn pre_step_decision_passes_rejections_and_preserves_series_boundary() {
     .unwrap();
     assert_eq!(rejected, PreStepDecision::Reject);
 
+    let mention =
+        format_session_reference_mention(&SessionReferenceInput::unlabelled(id("source")));
+    let direct = UserMessage::new(vec![ContentBlock::text(mention)], json!({"kind":"user"}));
     let enter = block_on(resolver.prepare_pre_step_decision(
+        &target,
+        PreStepDecision::Enter {
+            messages: vec![direct],
+            starts_request_series: true,
+        },
+        "seed",
+        "seed",
+        None,
+    ))
+    .unwrap();
+    let PreStepDecision::Enter {
+        messages,
+        starts_request_series,
+    } = enter
+    else {
+        panic!("expected enter decision");
+    };
+    assert!(starts_request_series);
+    assert_eq!(messages.len(), 2);
+    assert_eq!(messages[1].source["kind"], json!("session-reference"));
+
+    let malformed_enter = block_on(resolver.prepare_pre_step_decision(
         &target,
         PreStepDecision::Enter {
             messages: vec![malformed],
@@ -990,7 +1015,7 @@ fn pre_step_decision_passes_rejections_and_preserves_series_boundary() {
         "seed",
         None,
     ));
-    assert!(enter.is_err());
+    assert!(malformed_enter.is_err());
 }
 
 #[test]
