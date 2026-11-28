@@ -1,7 +1,12 @@
-//! Rust migration crate for `packages/core/agent-loop`.
-//!
-//! Implementation ownership during the migration is split by generated unit
-//! directories. Integration passes are expected to replace this compatibility
-//! layout with idiomatic crate modules after the behavior is available.
+//! Turn driver and effect interfaces for `packages/core/agent-loop`.
 
 pub mod units;
+
+mod assistant_stream;
+mod contracts;
+mod driver;
+mod lifecycle;
+
+pub use contracts::*;
+pub use dsh_core_agent::{CancelCause, Cancellation};
+pub use lifecycle::AgentLoop;

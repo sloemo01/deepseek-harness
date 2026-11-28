@@ -5,3 +5,7 @@
 //! layout with idiomatic crate modules after the behavior is available.
 
 pub mod units;
+
+mod cancellation;
+
+pub use cancellation::{CancelCause, CancelSource, Cancellation};
