@@ -25,8 +25,8 @@ pub use card_model::{
 };
 pub use composition::CordisClientRuntime;
 pub use dynamic_port::{
-    CordisRemoteAnswer, CordisRemoteError, fold_inventory_answer, fold_remove_answer,
-    fold_remove_response, fold_stop_answer, fold_stop_response,
+    CordisRemoteAnswer, CordisRemoteError, FoldingCordisPort, fold_inventory_answer,
+    fold_remove_answer, fold_remove_response, fold_stop_answer, fold_stop_response,
 };
 pub use events::*;
 pub use inventory::{

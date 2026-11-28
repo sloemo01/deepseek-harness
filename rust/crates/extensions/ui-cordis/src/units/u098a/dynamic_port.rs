@@ -1,9 +1,12 @@
 //! Transport folding for the Host operations used directly by the Cordis panel.
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 
 use super::events::{
-    DynamicCordisStopReason, DynamicCordisStopResponse, DynamicCordisUndefineReceipt,
+    CordisDynamicPluginId, DynamicCordisStopReason, DynamicCordisStopResponse,
+    DynamicCordisUndefineReceipt, SessionId,
 };
 use super::inventory::CordisActionResult;
 
@@ -154,5 +157,66 @@ mod tests {
                 message: "missing".to_owned(),
             }
         );
+    }
+}
+
+type StopAnswerFuture =
+    dsh_prelude::futures::future::BoxFuture<'static, CordisRemoteAnswer<DynamicCordisStopResponse>>;
+type RemoveAnswerFuture = dsh_prelude::futures::future::BoxFuture<
+    'static,
+    CordisRemoteAnswer<DynamicCordisUndefineReceipt>,
+>;
+type InventoryAnswerFuture = dsh_prelude::futures::future::BoxFuture<
+    'static,
+    CordisRemoteAnswer<Vec<super::inventory::CordisInventoryRow>>,
+>;
+
+/// Panel port assembled by folding the three Remote calls at the composition
+/// boundary. Keeping this adapter inside the unit preserves the exact folding
+/// rules while the typed Remote facade remains owned by the client-remote lane.
+pub struct FoldingCordisPort {
+    stop: Arc<dyn Fn(SessionId, CordisDynamicPluginId) -> StopAnswerFuture + Send + Sync>,
+    remove: Arc<dyn Fn(SessionId, CordisDynamicPluginId) -> RemoveAnswerFuture + Send + Sync>,
+    inventory: Arc<dyn Fn() -> InventoryAnswerFuture + Send + Sync>,
+}
+
+impl FoldingCordisPort {
+    pub fn new(
+        stop: Arc<dyn Fn(SessionId, CordisDynamicPluginId) -> StopAnswerFuture + Send + Sync>,
+        remove: Arc<dyn Fn(SessionId, CordisDynamicPluginId) -> RemoveAnswerFuture + Send + Sync>,
+        inventory: Arc<dyn Fn() -> InventoryAnswerFuture + Send + Sync>,
+    ) -> Self {
+        Self {
+            stop,
+            remove,
+            inventory,
+        }
+    }
+}
+
+#[dsh_prelude::async_trait]
+impl super::inventory::CordisDynamicPort for FoldingCordisPort {
+    async fn stop(
+        &self,
+        session_id: SessionId,
+        plugin_id: CordisDynamicPluginId,
+    ) -> super::inventory::CordisActionResult {
+        fold_stop_answer((self.stop)(session_id, plugin_id).await)
+    }
+
+    async fn remove(
+        &self,
+        session_id: SessionId,
+        plugin_id: CordisDynamicPluginId,
+    ) -> super::inventory::CordisActionResult {
+        fold_remove_answer((self.remove)(session_id, plugin_id).await)
+    }
+
+    async fn inventory(
+        &self,
+    ) -> Result<Vec<super::inventory::CordisInventoryRow>, super::inventory::InventoryReadFailure>
+    {
+        fold_inventory_answer((self.inventory)().await)
+            .map_err(super::inventory::InventoryReadFailure::message)
     }
 }
