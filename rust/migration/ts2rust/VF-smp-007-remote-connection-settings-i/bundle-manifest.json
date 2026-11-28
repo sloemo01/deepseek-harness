@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-smp-007-remote-connection-settings-i",
+  "file_count": 1,
+  "files": [
+    "packages/client/remote-connection/src/client/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

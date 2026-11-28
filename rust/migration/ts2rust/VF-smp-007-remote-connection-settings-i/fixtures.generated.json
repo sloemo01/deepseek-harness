@@ -1,0 +1,352 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/remote-connection",
+      "testFileCount": 17,
+      "testFiles": [
+        {
+          "path": "packages/client/remote-connection/tests/anonymous-element.client.spec.ts",
+          "lines": 145,
+          "bytes": 6579,
+          "sha256": "2aadc7b24c075ae4624b370acb7121f5a544383d30a3a2ff8f1e33ba97aacaad",
+          "testNames": [
+            "aborts an unfinished creation on removal and reconnects without accepting its late ticket",
+            "defines and mounts independently of authenticated Client modules, with instance-owned styles",
+            "navigates to the clean application URL after collecting approval and stops polling",
+            "retains the private ticket across BFCache suspension and resumes its status read",
+            "waits for a browsing context before mounting an adopted element"
+          ],
+          "expectCount": 35
+        },
+        {
+          "path": "packages/client/remote-connection/tests/anonymous-script.client.spec.ts",
+          "lines": 67,
+          "bytes": 3635,
+          "sha256": "a527333a648e9316db482fec088d7478aec1e0815a80af95817fcd5e73213282",
+          "testNames": [
+            "escapes public data that could otherwise close an embedded script",
+            "mounts, requests, and cancels pairing from the source-launched classic script"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "packages/client/remote-connection/tests/anonymous.host.spec.ts",
+          "lines": 642,
+          "bytes": 29534,
+          "sha256": "10307ae6977d3e162d5216a932684877c3b46ecf971e212c792ad3ae56687d43",
+          "testNames": [
+            "can replace while the old status request is in flight without accepting its late result",
+            "cancels a Host request that outlives the local countdown because creation arrived later",
+            "caps retry delays and restarts the budget after a successful pending response",
+            "checks a delivered Cookie when a completed response body crosses the local deadline",
+            "checks authorization after Host-reported expiry rather than creating a request immediately",
+            "collects a completed old request instead of creating another when cancellation races delivery",
+            "does not create a replacement when cancellation remains unknown after retries",
+            "does not duplicate a pending action when queued clicks arrive after controls become disabled",
+            "ignores a disposed authorization check and does not restart it on pageshow",
+            "keeps credentials out of the DOM, polls the mounted application, and signs in automatically",
+            "recovers a creation identity before cancelling it and starting a different request",
+            "recovers and cancels an unknown creation after its local deadline before enabling another applicant",
+            "resumes an interrupted creation with its original identity after BFCache suspension",
+            "resumes without issuing requests when no applicant exists and ignores duplicate pageshow",
+            "retries a hung authorization check automatically and preserves the ticket when the retry budget is exhausted",
+            "retries a lost creation response with the same credentials without duplicating the Host request",
+            "waits for an attached browsing context before mounting"
+          ],
+          "expectCount": 169
+        },
+        {
+          "path": "packages/client/remote-connection/tests/apply.client.spec.ts",
+          "lines": 770,
+          "bytes": 47911,
+          "sha256": "85f0593e9bf6137c4f74f30404c46d443b77b498938ef66b418e3ab5c3196bca",
+          "testNames": [
+            "aborts a pending pairing read and decision when the shared plugin unloads",
+            "activates early replacement registrations with the owner and delegates creation and cancellation",
+            "appends ordered options without replacing the cards and keeps other entries and login state when one unloads",
+            "connection/reset",
+            "keeps a late clipboard outcome in the shell without warning a reopened settings panel",
+            "keeps copy feedback in the shell after the settings panel closes and localizes failures",
+            "keeps one navigation entry and replaces QR, link login, and pairing approvals together",
+            "keeps plugin disposal pending until a clipboard write settles",
+            "keeps the Remote mounted without registering settings or polling in Desktop",
+            "keeps the clipboard unchanged when a registered copy action runs before the deployment is read",
+            "preserves QR navigation while refusing pairing controls and reads without owner access",
+            "registers localized content and removes the section and generated namespace when unloaded",
+            "remote connection settings registration",
+            "requests a new link when the advertised address changes between eligible addresses",
+            "shares an existing invitation with replacement content and restores its remaining lifetime on unload",
+            "shares owner approval with appended options across panel replacement",
+            "shows and copies a loopback login link, then drops it when the Host stops permitting it",
+            "submits approval through the shared namespace and keeps its notice outside Settings"
+          ],
+          "expectCount": 195
+        },
+        {
+          "path": "packages/client/remote-connection/tests/controller.client.spec.ts",
+          "lines": 303,
+          "bytes": 15124,
+          "sha256": "5b7d3ff46bdcc4afafc2eba4f2df1a741deb8b3c7bfcee33edeee10f5469d0b3",
+          "testNames": [
+            "Remote connection invitation state",
+            "awaits disposal without publishing late credentials or starting further calls",
+            "cancels its exact code and ignores an older in-flight status reply",
+            "does not publish a cancellation response after disposal",
+            "does not publish a rejected request after disposal",
+            "expires the code even while a status request is stalled, and ignores its late answer",
+            "hides the previous code as soon as replacement starts, and never restores it after an unknown outcome",
+            "keeps the countdown during replacement and resets it when the new code arrives",
+            "loads the clean address and only creates a code when the deployment is available",
+            "only issues one code per pending gesture, then forgets the secret after redemption",
+            "polls a live code and drops it if another owner replaces it",
+            "rechecks the login address after reconnecting during an outstanding QR creation",
+            "reports thrown creation failures and uses a monotonic clock for the code lifetime",
+            "runs the section actions against the same invitation owner"
+          ],
+          "expectCount": 57
+        },
+        {
+          "path": "packages/client/remote-connection/tests/login-link.client.spec.ts",
+          "lines": 303,
+          "bytes": 13946,
+          "sha256": "e36b5f555e0f6466c62f4fe2f5ee70e63ee818540aab12a53e63b8b3ceaf950f",
+          "testNames": [
+            "copies the clean address directly before any credential has loaded",
+            "does not attribute a plain-address copy to a credential that loads afterward",
+            "keeps failed link reads retryable and shares an outstanding read",
+            "prefetches the tokenized link and writes it during the copy gesture without a second request",
+            "prevents overlapping clipboard writes and ignores completion after disposal",
+            "refreshes the cached token after an outstanding clipboard write completes",
+            "reports clipboard refusal and rejection without claiming that a link was copied",
+            "resets copy success for a changed URL and preserves it for the same URL",
+            "resets the copy warning without losing the credential or clipboard outcomes",
+            "shares a copy reentered while its busy state is published",
+            "uses the current clean address instead of a cached credential once deployment disallows it",
+            "withdraws the old link before a pending clipboard write finishes on another deployment"
+          ],
+          "expectCount": 64
+        },
+        {
+          "path": "packages/client/remote-connection/tests/login-page.client.spec.ts",
+          "lines": 441,
+          "bytes": 23797,
+          "sha256": "48570beaed1bc8134b7565688898408fe1fea222c042a5bdcdad89e9ed5a6765",
+          "testNames": [
+            "aborts each in-flight Token request when the page leaves, including after a previous failure",
+            "aborts the owned exchange when the browser leaves the page",
+            "automatically exchanges a fragment at the ordinary root without a QR query parameter",
+            "clears a Token from the address and clears submission feedback on edit",
+            "clears the credential before POST and keeps the mount prefix when opening the authenticated app",
+            "does not navigate when a completed QR request settles after the page leaves",
+            "does not navigate when a completed Token request settles after the page leaves",
+            "escapes embedded localized text before serializing the anonymous script",
+            "exchanges QR credentials while retaining the ordinary page when Token sign-in is unavailable",
+            "hides the Token form when its provider is unavailable",
+            "keeps QR errors visible while Token sign-in remains available and handles its own failure",
+            "renders the Token form and pairing as separate sign-in actions in the same document",
+            "reports a failed Token request without automatically replaying it",
+            "reports a lost response as an unknown outcome and keeps the app recovery link"
+          ],
+          "expectCount": 143
+        },
+        {
+          "path": "packages/client/remote-connection/tests/login.host.spec.ts",
+          "lines": 429,
+          "bytes": 21783,
+          "sha256": "4e8d101a67d6faed11cc43e2355d57aecb1934160b24ec07202ac6da94e0844c",
+          "testNames": [
+            ";",
+            "allows exactly one of two overlapping exchanges",
+            "allows login through a trusted DNS hostname that starts with 127",
+            "bounds declared and streamed credential bodies without consuming a ticket",
+            "close",
+            "delegates requests outside an unambiguous root QR POST without consuming an invitation",
+            "does not expose a session when the Remote credential signer refuses issuance",
+            "finish",
+            "issues a prefix-preserving one-use invitation and a Remote-owned browser cookie",
+            "keeps a slashless advertised application directory when creating the QR root URL",
+            "marks QR cookies Secure behind an HTTPS proxy while preserving the upstream cookie audience",
+            "never consumes a ticket on malformed or cross-origin exchanges",
+            "refuses anonymous exchanges while the advertised deployment is unreachable",
+            "refuses exchange when no source-admission provider answers",
+            "rejects QR URLs above the byte-mode capacity without replacing an outstanding invitation",
+            "rejects expired, cancelled and replaced invitations and preserves the replacement on stale cancellation",
+            "removes the root resource and exchange listener and invalidates pending requests when the plugin unloads",
+            "reports a missing Token provider for an admitted loopback address",
+            "requires an owner even when a caller bypasses the generated Remote gateway",
+            "requires source admission before returning a loopback Token link",
+            "returns the process-token login URL without consuming or replacing the QR invitation",
+            "signs in over HTTP with a non-Secure Remote cookie and rejects replay"
+          ],
+          "expectCount": 118
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-approval.client.spec.ts",
+          "lines": 110,
+          "bytes": 5401,
+          "sha256": "8b5e9e63724699ab196b98c0cda7f00833353408a75b1c4373f9af944dd845f2",
+          "testNames": [
+            "does not announce a decision after access ends during list publication",
+            "submits one decision at a time and ignores a result after access is revoked"
+          ],
+          "expectCount": 18
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-requests.host.spec.ts",
+          "lines": 197,
+          "bytes": 10005,
+          "sha256": "df27f209a7e2512dc41b2bf9216c9b68f2ae68b7916a000c026769e24079f9f3",
+          "testNames": [
+            "bounds global creation, per-ticket polling, and retention of terminal requests",
+            "does not revive a cancelled creation when its older HTTP request arrives after a replacement from the same IP",
+            "expires an approval exactly at its deadline and reclaims capacity",
+            "forgets tickets and retained Cookies on unload",
+            "keeps approval retryable when Cookie signing is refused or fails",
+            "replays creation before rate and capacity checks without extending expiry or replacing the source IP",
+            "requires the private ticket and owner approval, then retries the same Cookie",
+            "retains each applicant connection IP independently of the shared application origin",
+            "withdraws an uncollected approval and preserves denial on cancellation"
+          ],
+          "expectCount": 78
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-resource.client.spec.ts",
+          "lines": 291,
+          "bytes": 14573,
+          "sha256": "43517b713f8e6aa2c511ed723d549fe05486545501c08594de7240735e33d799",
+          "testNames": [
+            "acknowledges confirmation on a failed list and aborts the fresh read when closed",
+            "acknowledges immediately while the initial list is unresolved and replaces the old read",
+            "keeps a failed list idle until a manual retry opens a fresh resource",
+            "polls with the server interval and releases the timer on abort",
+            "publishes confirmed removals from a live list and waits for a successful read after failure",
+            "releases a waiting confirmation and abandons an unresolved fresh read when the last subscriber leaves"
+          ],
+          "expectCount": 51
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-section.client.spec.tsx",
+          "lines": 168,
+          "bytes": 9713,
+          "sha256": "b2b52a29c2c1ec837d99f9fa6b3e57e317557a9dbe8fe77c14fde041c16eaad0",
+          "testNames": [
+            "hides stalled requests during a read failure and shows the latest requests after retry",
+            "keeps a failed operation row visible and serializes decisions",
+            "removes the permission warning when the last pending request leaves the list",
+            "shows only pairing instructions once an empty list loads",
+            "shows the code and source IP, then announces the decision after Settings closes during submission"
+          ],
+          "expectCount": 48
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-service.host.spec.ts",
+          "lines": 736,
+          "bytes": 39519,
+          "sha256": "53fd17d425394c8a17d70ed13ad79e4e43d75722c5191f21f6b808c2bf3745a4",
+          "testNames": [
+            ";",
+            "=",
+            "bounds requests and expires cancelled tickets without granting a session",
+            "captures the connection IP before awaiting the request body",
+            "checks request trust and method before anonymous allocation",
+            "contains an applicant disconnect while its body is incomplete",
+            "embeds pairing directly in the anonymous Remote page and removes its contributions on unload",
+            "enforces owner approval even when called outside Gateway dispatch",
+            "error",
+            "expires approval at the exact deadline while a collection body is still incomplete",
+            "joins an unfinished request body on unload without allocating a ticket",
+            "keeps an approval retryable when Remote refuses or fails to sign",
+            "keeps an issued Cookie valid after cancellation, a later denial, and the ticket deadline",
+            "keeps anonymous polls pending until approval and validates their authority",
+            "keeps paired Remote credentials independent from Token through provider unload and reload",
+            "records the HTTP peer instead of the destination Host or forwarded addresses",
+            "refuses a body that fails while being read",
+            "refuses a retained HTTP callback after its plugin has unloaded",
+            "refuses malformed, oversized, and extra credential fields without changing requests",
+            "rejects a lifetime too short to allow its first poll",
+            "rejects a retry delay cap below the applicant polling interval",
+            "serves its public browser asset without a cookie and removes the route on unload",
+            "shares Remote authentication with QR behind an advertised HTTPS proxy while retaining the listener authority",
+            "withdraws approval while the applicant collection body is still incomplete"
+          ],
+          "expectCount": 178
+        },
+        {
+          "path": "packages/client/remote-connection/tests/remote-auth.host.spec.ts",
+          "lines": 277,
+          "bytes": 14647,
+          "sha256": "bcfcad5340e097d77bf90a49af9dbee47ef672049599b235a8be44ec52b71ca4",
+          "testNames": [
+            ".",
+            ";",
+            "Remote browser credentials",
+            "binds both cookie name and signed audience to the listener scheme and normalized Host",
+            "refuses missing, malformed, and non-authority Host fields",
+            "rejects ambiguous Cookie entries while ignoring unrelated cookies",
+            "rejects tampering, malformed encodings, and unsupported cookie versions",
+            "reports unavailable storage and preserves structured provider failures",
+            "retains the absolute expiry after verification and process restart",
+            "reuses the durable Remote key across instances without storing a runtime Peer",
+            "uses the atomically committed key when two initializations overlap",
+            "validates signed JSON fields and time bounds before accepting credentials"
+          ],
+          "expectCount": 46
+        },
+        {
+          "path": "packages/client/remote-connection/tests/remote-fixture.ts",
+          "lines": 54,
+          "bytes": 2674,
+          "sha256": "48aa3b10f9b6f42cfe5fecbf5bbc0c2413b551b6b8db14cb80acf1727a3370c2",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/remote-connection/tests/root-page.host.spec.ts",
+          "lines": 443,
+          "bytes": 22214,
+          "sha256": "4cbad1dd89348ab5b3511386a0d59c723bf659ba32294592c8bd1621ecc15d6e",
+          "testNames": [
+            ";",
+            "=",
+            "does not publish routes or a Peer after disposal interrupts credential initialization",
+            "does not write a second response when an applicant disconnects during its credential body",
+            "keeps Token entries and source refusals within their WebServer isolation",
+            "keeps Token sign-in and pairing available after a QR invitation is rejected",
+            "keeps copied Token links and Remote credentials independent across provider unloads",
+            "keeps source refusals outside the root page and invitation exchange",
+            "offers an anonymous root page without Token and renders the admitted Remote Peer after QR login",
+            "reports provider faults as unavailable without rendering a login page or private data",
+            "serves QR mode from the root even to a browser already authenticated through Token",
+            "trusts an explicitly admitted in-process Peer without authenticating it again",
+            "waits for its admitted root read before completing Remote disposal"
+          ],
+          "expectCount": 137
+        },
+        {
+          "path": "packages/client/remote-connection/tests/section.client.spec.tsx",
+          "lines": 330,
+          "bytes": 19733,
+          "sha256": "a55f4dde2533a08eb9459b96649088d3a3b822736d9de5b53c9f88f74c83a1c8",
+          "testNames": [
+            "Remote connection section",
+            "\\n",
+            "keeps an uncertain code hidden and offers status recovery and cancellation",
+            "keeps the link card and its focus while the QR is generated or refreshed",
+            "renders a scannable SVG and countdown without printing or linking the secret URL",
+            "retains the countdown and warning while only the QR is replaced",
+            "separates QR and link login and shows no credential warnings before either action"
+          ],
+          "expectCount": 127
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 1,
+    "packagesWithTests": 1,
+    "testFiles": 17,
+    "testNames": 182
+  }
+}
