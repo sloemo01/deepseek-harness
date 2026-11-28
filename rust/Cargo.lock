@@ -3296,7 +3296,7 @@ name = "dsh-host"
 version = "0.0.0"
 dependencies = [
  "axum",
- "base64",
+ "base64 0.22.1",
  "dsh-core",
  "dsh-prelude",
  "getrandom 0.4.3",
