@@ -5,6 +5,14 @@
 //! settings, scrolling decisions, Markdown rows, and localized chat chrome.
 //! It deliberately exposes narrow value contracts so neighboring lanes can
 //! supply persistence, session events, scroll handles, and action dispatch.
+//!
+//! Ownership contract for the ChatView/AssistantMarkdown oracle surface:
+//! assistant Markdown, transcript view composition, statistics pills, turn
+//! navigation, Markdown rendering, and compaction previews are implemented in
+//! this unit. The toolkit-independent model/format/projection/settings/scroll/
+//! store implementation lives in `dsh_client_ui_core::chat` and is re-exported
+//! here as the stable Chat API; neighboring units must consume or compatibly
+//! re-export those symbols rather than declare a second implementation.
 
 pub mod assistant;
 pub mod compaction;

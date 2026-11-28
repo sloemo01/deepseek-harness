@@ -1,10 +1,12 @@
 //! `u116b` — Chat row chrome, context disclosures, reasoning, usage details,
-//! compaction previews, assistant/turn-tail derivation, and flow ordering.
+//! turn-tail derivation, and flow ordering.
 //!
 //! The unit keeps behavior logic platform-neutral and isolates GPUI composition
-//! in render functions. Slot-runtime registration and document-preview host
-//! wiring are represented by explicit narrow seams because those shared runtime
-//! services belong to other migration units.
+//! in render functions. Assistant Markdown and compaction preview behavior are
+//! compatibility re-exports from `u115a`, not independent implementations.
+//! Slot-runtime registration and document-preview host wiring are represented
+//! by explicit narrow seams because those shared runtime services belong to
+//! other migration units.
 
 pub mod assistant;
 pub mod chrome;

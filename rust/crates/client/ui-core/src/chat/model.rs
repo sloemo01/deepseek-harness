@@ -721,6 +721,12 @@ pub struct TurnContext {
     pub turn: u32,
     pub status: TurnStatus,
     pub start_seq: Option<u64>,
+    /// Unix epoch milliseconds carried by the `turn/start` event, when loaded.
+    #[serde(default)]
+    pub start_time_ms: Option<u64>,
+    /// Unix epoch milliseconds carried by the `turn/end` event, when loaded.
+    #[serde(default)]
+    pub end_time_ms: Option<u64>,
     pub end_reason: Option<TurnEndReason>,
 }
 
