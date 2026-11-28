@@ -367,17 +367,17 @@ async def safe_agent(prompt, phase, schema, label, fallback):
 async def main():
     manifest = json.loads(MANIFEST_PATH.read_text())
     units = manifest["units"]
-    assert len(units) == 169, len(units)
+    assert len(units) >= 169, len(units)
 
     implementation_labels = [unit["id"] for unit in units]
     await register_workflow({
         "name": "deepseek-harness-rust-gpui-200",
-        "description": "Exactly 200 shared-VM agents rewriting DeepSeek Harness backend and UI in Rust/GPUI",
+        "description": "Fine-grained shared-VM agents rewriting DeepSeek Harness backend and UI in Rust/GPUI",
         "product": "DeepSeek Harness Rust/GPUI migration",
         "soft_time_limit_minutes": 60,
         "phases": [
             {"title": "architecture", "detail": "Map exact domain contracts", "count": 11},
-            {"title": "implementation", "detail": "Rewrite assigned production source in Rust/GPUI", "count": 169, "labels": implementation_labels},
+            {"title": "implementation", "detail": "Rewrite assigned production source in Rust/GPUI", "count": len(units), "labels": implementation_labels},
             {"title": "domain-integration", "detail": "Merge and wire implementation branches by domain", "count": 5},
             {"title": "compile-fix", "detail": "Fix domain compile and type integration failures", "count": 10},
             {"title": "final-assembly", "detail": "Assemble all migration domains", "count": 1},
@@ -406,7 +406,7 @@ async def main():
             "integration_risks": "Cross-unit contracts require narrow facades and precise documentation.",
         })
 
-    log("stage implementation: 169 agents")
+    log(f"stage implementation: {len(units)} agents")
 
     async def run_implementation(unit):
         domain = unit["domains"][0]
