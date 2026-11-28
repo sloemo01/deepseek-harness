@@ -15,14 +15,12 @@ use dsh_core::{SessionSeq, events::Message as LoopMessage};
 use dsh_core_agent::{Agent, CancelCause, InboxTarget, UserMessage};
 use dsh_core_agent_loop::{
     AgentLoop, AssistantFrame, Failure, ModelAdapter, ModelRequest, ModelRoute, ModelStream,
-    PreparedModel, RequestHeader, StepPosition, StepTools, StreamChunk, ToolDefinition,
-    ToolOutcome, ToolRequest, ToolResolver, ToolResult, TurnEndReason, TurnError, TurnEvent,
-    TurnInput, TurnSession,
+    PreparedModel, RequestHeader, RequestRetryPolicy, StepPosition, StepTools, StreamChunk,
+    ToolDefinition, ToolError, ToolOutcome, ToolRequest, ToolResolver, ToolResult, TurnEndReason,
+    TurnError, TurnEvent, TurnInput, TurnSession,
 };
 use dsh_core_tools::units::u022a::ToolRegistry;
-use dsh_core_tools::units::u022b::{
-    ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolExecutionInput, ToolSignal,
-};
+use dsh_core_tools::units::u022b::{ResolvedToolSet, ToolExecutionInput, ToolSignal};
 use dsh_llm_llm::chat_completions::{
     ChatCompletions, ChatConfig, ChatEvent, FinishReason as ChatFinishReason, ProviderError,
     ProviderErrorKind, RetryPolicy,
@@ -173,6 +171,7 @@ fn tool_result_payload(
     position_value: StepPosition,
     call_id: &str,
     result: &ToolResult,
+    next_seq: u64,
 ) -> Result<Value, Failure> {
     let (turn, step) = position(position_value);
     let (content, is_error, error, meta) = match result {
@@ -181,25 +180,49 @@ fn tool_result_payload(
             (content, false, None, meta)
         }
         ToolResult::Error(tool_failure) => {
-            let info = json!({
-                "name": tool_failure.name.clone().unwrap_or_else(|| "Error".into()),
-                "code": tool_failure.code,
+            let info = tool_failure.code.as_ref().map(|code| {
+                let mut info = Map::new();
+                info.insert(
+                    "name".into(),
+                    tool_failure
+                        .name
+                        .clone()
+                        .unwrap_or_else(|| "HarnessError".into())
+                        .into(),
+                );
+                info.insert("code".into(), code.clone().into());
+                if let Some(reason) = &tool_failure.reason {
+                    info.insert("reason".into(), reason.clone().into());
+                }
+                Value::Object(info)
             });
             (
-                vec![json!({ "type": "text", "text": format!("Error: {}", tool_failure.message) })],
+                tool_failure.content.clone(),
                 true,
-                Some(info),
-                None,
+                info,
+                tool_failure.meta.clone(),
             )
         }
     };
     let mut data = Map::new();
     data.insert("turn".into(), turn.into());
     data.insert("step".into(), step.into());
+    let recovery = matches!(
+        error
+            .as_ref()
+            .and_then(|info| info.get("code"))
+            .and_then(Value::as_str),
+        Some("TOOL_OUTCOME_UNKNOWN" | "TOOL_NOT_STARTED")
+    );
+    let message_id = if recovery {
+        format!("interrupted-tool-result-{call_id}-{next_seq}")
+    } else {
+        Uuid::new_v4().to_string()
+    };
     data.insert(
         "message".into(),
         json!({
-            "id": Uuid::new_v4().to_string(),
+            "id": message_id,
             "role": "tool",
             "content": content,
             "source": { "kind": "tool", "callId": call_id },
@@ -218,6 +241,7 @@ fn tool_result_payload(
 
 fn event_payload(
     event: &TurnEvent,
+    next_seq: u64,
 ) -> Result<(String, Value, Option<Value>, Option<Value>), Failure> {
     let append = Some(json!("append"));
     Ok(match event {
@@ -354,6 +378,20 @@ fn event_payload(
                 None,
             )
         }
+        TurnEvent::LlmRetry(data) => (
+            "llm/retry".into(),
+            dsh_prelude::serde_json::to_value(data)
+                .map_err(|error| failure("RETRY_SERIALIZATION_FAILED", error.to_string()))?,
+            None,
+            None,
+        ),
+        TurnEvent::LlmRetryStarted(data) => (
+            "llm/retry-started".into(),
+            dsh_prelude::serde_json::to_value(data)
+                .map_err(|error| failure("RETRY_SERIALIZATION_FAILED", error.to_string()))?,
+            None,
+            None,
+        ),
         TurnEvent::ToolResult {
             position: position_value,
             call_id,
@@ -361,7 +399,7 @@ fn event_payload(
             result,
         } => (
             "tool/result".into(),
-            tool_result_payload(*position_value, call_id.as_str(), result)?,
+            tool_result_payload(*position_value, call_id.as_str(), result, next_seq)?,
             append,
             call_seq.map(|seq| json!([seq.get()])),
         ),
@@ -444,7 +482,12 @@ impl LiveAgentTurnSession {
 #[async_trait]
 impl TurnSession for LiveAgentTurnSession {
     async fn commit(&self, event: TurnEvent) -> Result<SessionSeq, Failure> {
-        let (kind, data, surface_op, source_event_seqs) = event_payload(&event)?;
+        let next_seq = self
+            .agent
+            .events()
+            .last()
+            .map_or(0, |event| event.seq.get() + 1);
+        let (kind, data, surface_op, source_event_seqs) = event_payload(&event, next_seq)?;
         let committed = if surface_op.is_some() {
             self.agent.append_surface_event(
                 &kind,
@@ -591,7 +634,10 @@ impl OpenAiCompletionsModelAdapter {
             provider: provider.into(),
             base_url: base_url.into(),
             api_key_env: api_key_env.into(),
-            retry: RetryPolicy::default(),
+            retry: RetryPolicy {
+                max_retries: 0,
+                ..RetryPolicy::default()
+            },
             read_timeout: std::time::Duration::from_secs(300),
         }
     }
@@ -607,10 +653,21 @@ impl OpenAiCompletionsModelAdapter {
 }
 
 fn provider_failure(error: &ProviderError) -> Failure {
-    let mut failure = failure(
-        format!("PROVIDER_{:?}", error.kind).to_uppercase(),
-        error.to_string(),
-    );
+    let code = match error.kind {
+        ProviderErrorKind::Configuration => "INVALID_CONFIG".to_owned(),
+        ProviderErrorKind::Auth => "AUTH".to_owned(),
+        ProviderErrorKind::Quota => "QUOTA".to_owned(),
+        ProviderErrorKind::RateLimit => "RATE_LIMIT".to_owned(),
+        ProviderErrorKind::ContextLength => "CONTEXT_WINDOW_EXCEEDED".to_owned(),
+        ProviderErrorKind::InvalidRequest => "INVALID_REQUEST".to_owned(),
+        ProviderErrorKind::Server => "SERVER".to_owned(),
+        ProviderErrorKind::Network => "TRANSPORT".to_owned(),
+        ProviderErrorKind::Timeout => "TIMEOUT".to_owned(),
+        ProviderErrorKind::Parse => "MALFORMED_RESPONSE".to_owned(),
+        ProviderErrorKind::EmptyResponse => "EMPTY_RESPONSE".to_owned(),
+        ProviderErrorKind::Cancelled => "ABORTED".to_owned(),
+    };
+    let mut failure = failure(code, error.to_string());
     failure.provider.status = error.status;
     failure.provider.provider_retry_after_ms =
         error.retry_after.map(|delay| delay.as_millis() as u64);
@@ -648,6 +705,10 @@ impl ModelAdapter for OpenAiCompletionsModelAdapter {
             route: route.clone(),
             client: Arc::new(client),
         }))
+    }
+
+    fn retry_policy(&self, provider: &str) -> Option<RequestRetryPolicy> {
+        (provider == self.provider).then(RequestRetryPolicy::default_normal)
     }
 }
 
@@ -733,10 +794,12 @@ fn tool_wire(tool: &ToolDefinition) -> Value {
 }
 
 fn provider_failure_chunk(kind: ProviderErrorKind) -> dsh_core_agent_loop::FinishReason {
-    let failure = failure(
-        format!("PROVIDER_{kind:?}").to_uppercase(),
-        kind.to_string(),
-    );
+    let code = match kind {
+        ProviderErrorKind::InvalidRequest => "INVALID_REQUEST",
+        ProviderErrorKind::Cancelled => "ABORTED",
+        _ => "SERVER",
+    };
+    let failure = failure(code, kind.to_string());
     if kind == ProviderErrorKind::Cancelled {
         dsh_core_agent_loop::FinishReason::Aborted { failure }
     } else {
@@ -999,24 +1062,28 @@ impl StepTools for CanonicalStepTools {
                 .error
                 .as_ref()
                 .and_then(|failure| failure.info.as_ref());
-            if signal.cause().is_some()
-                && matches!(
-                    info.map(|info| info.code.as_str()),
-                    Some(TOOL_ABORTED | TOOL_ABORTED_BEFORE_DISPATCH)
-                )
-            {
-                return Ok(ToolOutcome::Interrupted);
-            }
+            let content = result
+                .content
+                .iter()
+                .map(dsh_prelude::serde_json::to_value)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| failure("TOOL_RESULT_SERIALIZATION_FAILED", error.to_string()))?;
             let tool_failure = result.error.clone().ok_or_else(|| {
                 failure("TOOL_RESULT_INVALID", "tool failure had no failure detail")
             })?;
-            let mut failure = failure(
-                info.map(|info| info.code.clone())
-                    .unwrap_or_else(|| "TOOL_FAILED".into()),
-                tool_failure.message,
-            );
-            failure.name = info.map(|info| info.name.clone());
-            return Ok(ToolOutcome::Failed(failure));
+            let mut error = if let Some(info) = info {
+                ToolError::with_info(
+                    tool_failure.message,
+                    info.name.clone(),
+                    info.code.clone(),
+                    info.reason.clone(),
+                    content,
+                )
+            } else {
+                ToolError::new(tool_failure.message, content)
+            };
+            error.meta = result.meta;
+            return Ok(ToolOutcome::Failed(error));
         }
         let mut output = Map::new();
         output.insert(
@@ -1219,3 +1286,100 @@ impl Drop for AgentTurnComposer {
 
 /// Weak owner retained in Agent wake observers without creating a reference cycle.
 pub type WeakAgentTurnComposer = Weak<AgentTurnComposer>;
+
+#[cfg(test)]
+mod tests {
+    use super::tool_result_payload;
+    use dsh_core_agent_loop::{StepPosition, ToolError, ToolResult};
+    use dsh_prelude::serde_json::json;
+
+    #[test]
+    fn tool_error_payload_preserves_pipeline_content_identity_and_meta() {
+        let content = vec![
+            json!({ "type": "text", "text": "redacted failure" }),
+            json!({ "type": "image", "data": "image-bytes" }),
+        ];
+        let mut failure = ToolError::with_info(
+            "internal detail",
+            "FixtureFailureError",
+            "FIXTURE_FAILURE",
+            Some("safe detail".into()),
+            content.clone(),
+        );
+        failure.meta = Some(json!({ "presentation": "redacted" }));
+
+        let payload = tool_result_payload(
+            StepPosition { turn: 2, step: 3 },
+            "fixture-call",
+            &ToolResult::Error(failure),
+            11,
+        )
+        .unwrap();
+
+        assert_eq!(payload["turn"], json!(2));
+        assert_eq!(payload["step"], json!(3));
+        assert_eq!(payload["message"]["content"], json!(content));
+        assert_eq!(payload["message"]["isError"], json!(true));
+        assert_eq!(
+            payload["error"],
+            json!({
+                "name": "FixtureFailureError",
+                "code": "FIXTURE_FAILURE",
+                "reason": "safe detail"
+            })
+        );
+        assert_eq!(payload["meta"], json!({ "presentation": "redacted" }));
+    }
+
+    #[test]
+    fn recovery_error_payload_uses_deterministic_interrupted_id() {
+        let text = "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.";
+        let failure = ToolError::with_info(
+            text,
+            "ToolNotStartedError",
+            "TOOL_NOT_STARTED",
+            None,
+            vec![json!({ "type": "text", "text": text })],
+        );
+
+        let payload = tool_result_payload(
+            StepPosition { turn: 1, step: 1 },
+            "missing-call",
+            &ToolResult::Error(failure),
+            17,
+        )
+        .unwrap();
+
+        assert_eq!(
+            payload["message"]["id"],
+            json!("interrupted-tool-result-missing-call-17")
+        );
+        assert_eq!(
+            payload["error"],
+            json!({ "name": "ToolNotStartedError", "code": "TOOL_NOT_STARTED" })
+        );
+        assert!(payload.get("meta").is_none());
+    }
+
+    #[test]
+    fn unstructured_tool_error_payload_omits_error_info() {
+        let failure = ToolError::new(
+            "plain failure",
+            vec![json!({ "type": "text", "text": "Error: plain failure" })],
+        );
+
+        let payload = tool_result_payload(
+            StepPosition { turn: 1, step: 1 },
+            "plain-call",
+            &ToolResult::Error(failure),
+            5,
+        )
+        .unwrap();
+
+        assert!(payload.get("error").is_none());
+        assert_eq!(
+            payload["message"]["content"],
+            json!([{ "type": "text", "text": "Error: plain failure" }])
+        );
+    }
+}

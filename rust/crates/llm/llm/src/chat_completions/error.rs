@@ -32,11 +32,12 @@ pub enum ProviderErrorKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("{kind} (HTTP status: {status:?})")]
+#[error("{message}")]
 pub struct ProviderError {
     pub kind: ProviderErrorKind,
     pub status: Option<u16>,
     pub retry_after: Option<Duration>,
+    pub message: String,
 }
 
 impl ProviderError {
@@ -45,6 +46,7 @@ impl ProviderError {
             kind,
             status: None,
             retry_after: None,
+            message: kind.to_string(),
         }
     }
 
@@ -84,15 +86,30 @@ impl ProviderError {
             body.extend_from_slice(&chunk);
         }
         let envelope: Value = serde_json::from_slice(&body).unwrap_or_default();
+        let kind = classify(Some(status), &envelope["error"]);
         Self {
-            kind: classify(Some(status), &envelope["error"]),
+            kind,
             status: Some(status),
             retry_after,
+            message: envelope["error"]["message"]
+                .as_str()
+                .unwrap_or(&kind.to_string())
+                .to_owned(),
         }
     }
 
     pub(super) fn in_band(error: &Value) -> Self {
-        Self::new(classify(None, error))
+        let kind = classify(None, error);
+        let message = error["message"]
+            .as_str()
+            .unwrap_or(&kind.to_string())
+            .to_owned();
+        Self {
+            kind,
+            status: None,
+            retry_after: None,
+            message,
+        }
     }
 }
 

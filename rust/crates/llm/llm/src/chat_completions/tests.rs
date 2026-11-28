@@ -115,7 +115,7 @@ async fn length_limit_preserves_finish_without_completing_partial_tool() {
 }
 
 #[test]
-fn classifies_status_and_provider_codes_without_exposing_provider_message() {
+fn classifies_status_and_provider_codes_and_surfaces_provider_message() {
     use ProviderErrorKind::*;
     for (status, payload, kind) in [
         (401, json!({}), Auth),
@@ -142,7 +142,7 @@ fn classifies_status_and_provider_codes_without_exposing_provider_message() {
         assert_eq!(error::classify(Some(status), &payload), kind);
     }
     let error = ProviderError::in_band(&json!({"message":"provider echoed unexpected text"}));
-    assert!(!error.to_string().contains("unexpected text"));
+    assert!(error.to_string().contains("unexpected text"));
     assert_eq!(
         error::retry_after_at("1.5", SystemTime::UNIX_EPOCH),
         Some(Duration::from_millis(1500))
