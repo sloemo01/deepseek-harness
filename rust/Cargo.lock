@@ -4749,6 +4749,7 @@ dependencies = [
  "dsh-prelude",
  "dsh-session-session-format",
  "dsh-session-session-format-v1-to-v2",
+ "serde_json",
 ]
 
 [[package]]
