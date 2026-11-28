@@ -4914,6 +4914,10 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-attachment-attachment",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-scope",
+ "dsh-core-session",
  "dsh-core-tools",
  "dsh-credentials-authorization",
  "dsh-credentials-credentials",
