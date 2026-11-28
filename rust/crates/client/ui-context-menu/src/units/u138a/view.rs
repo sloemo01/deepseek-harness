@@ -233,7 +233,26 @@ impl<T: 'static, A: 'static> Menu<T, A> {
 
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event.keystroke.key.as_str() {
-            "escape" | "tab" => self.close(window, cx),
+            "escape" => {
+                if self.submenu.is_some() {
+                    self.back(cx);
+                } else {
+                    self.close(window, cx);
+                }
+            }
+            "tab" if event.keystroke.modifiers.shift => self.close(window, cx),
+            "tab" => {
+                if let Some(path) = self.highlight.clone() {
+                    self.invoke(path, false, window, cx);
+                } else {
+                    self.highlight = self
+                        .rows()
+                        .into_iter()
+                        .find(|(_, action)| !action.view.disabled)
+                        .map(|(path, _)| path);
+                    cx.notify();
+                }
+            }
             "left" if self.submenu.is_some() => self.back(cx),
             "up" | "down" | "home" | "end" => {
                 let rows: Vec<_> = self
@@ -300,7 +319,7 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                 .id(("context-action", index))
                 .flex()
                 .items_center()
-                .gap(px(8.))
+                .gap(px(6.))
                 .h(px(34.))
                 .px(px(8.))
                 .rounded(px(8.))
@@ -338,7 +357,13 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                     .when(Some(path) == self.highlight.as_ref(), |row| {
                         row.bg(p.alias_interactive_bg_hover)
                     })
-                    .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                    .hover(move |style| {
+                        style.bg(if view.danger {
+                            p.alias_interactive_bg_hover_danger
+                        } else {
+                            p.alias_interactive_bg_hover
+                        })
+                    })
                     .active(move |style| style.bg(p.alias_interactive_bg_active))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.invoke(click.clone(), false, window, cx)
@@ -346,7 +371,7 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
             };
             div()
                 .when(view.separator_before, |row| {
-                    row.child(div().mx(px(6.)).my(px(3.)).h(px(1.)).bg(p.alias_border_l3))
+                    row.child(div().mx(px(8.)).my(px(3.)).h(px(0.5)).bg(p.alias_border_l2))
                 })
                 .child(row)
         };
@@ -368,7 +393,7 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                     div()
                         .id("context-menu-back")
                         .flex()
-                        .gap(px(8.))
+                        .gap(px(6.))
                         .items_center()
                         .h(px(34.))
                         .px(px(8.))
