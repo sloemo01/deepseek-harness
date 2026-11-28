@@ -234,6 +234,34 @@ fn canonical_json(value: &Value) -> Value {
     }
 }
 
+/// Validated plugin configuration shared by the Host and Client faces.
+/// The browser consumes the volatile preparation budget through a live getter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct ContextMenuConfig {
+    /// Maximum time in milliseconds to prepare each contribution before omitting it.
+    pub resolution_timeout_ms: u64,
+}
+
+impl Default for ContextMenuConfig {
+    fn default() -> Self {
+        Self {
+            resolution_timeout_ms: 1000,
+        }
+    }
+}
+
+impl ContextMenuConfig {
+    /// The schema is a positive natural number; zero and non-integral Host input is invalid.
+    pub fn validate(self) -> Result<Self, &'static str> {
+        if self.resolution_timeout_ms == 0 {
+            Err("resolutionTimeoutMs must be a positive natural number")
+        } else {
+            Ok(self)
+        }
+    }
+}
+
 /// Canonical JSON identity for repeated pointer and keyboard gestures. Object
 /// keys are recursively sorted; array order remains significant.
 pub fn menu_target_key(target: &ContextMenuTarget) -> String {

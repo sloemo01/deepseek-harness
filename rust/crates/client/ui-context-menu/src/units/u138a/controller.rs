@@ -8,6 +8,7 @@ use std::{
 };
 
 use dsh_prelude::futures::{FutureExt, select_biased};
+use dsh_ui_prelude::gpui::{BackgroundExecutor, ForegroundExecutor};
 
 use super::{
     registry::{
@@ -447,6 +448,42 @@ fn notify(
         success,
         action,
     }));
+}
+
+/// [`LocalSpawner`] backed by GPUI's main-thread executor. Menu callbacks may
+/// capture `Rc` state exactly like browser closures, so they intentionally do
+/// not use the background thread pool.
+pub struct GpuiForegroundSpawner {
+    executor: ForegroundExecutor,
+}
+
+impl GpuiForegroundSpawner {
+    pub fn new(executor: ForegroundExecutor) -> Self {
+        Self { executor }
+    }
+}
+
+impl LocalSpawner for GpuiForegroundSpawner {
+    fn spawn(&self, task: dsh_prelude::futures::future::LocalBoxFuture<'static, ()>) {
+        self.executor.spawn(task).detach();
+    }
+}
+
+/// Construct the production controller runtime from GPUI executors. The
+/// foreground executor owns ordering-sensitive menu work; GPUI's testable timer
+/// supplies transition and preparation deadlines.
+pub fn gpui_controller_config(
+    foreground: ForegroundExecutor,
+    background: BackgroundExecutor,
+    timeout_ms: TimeoutMs,
+    failure_text: Rc<dyn Fn() -> String>,
+) -> ContextMenuControllerConfig {
+    ContextMenuControllerConfig {
+        spawner: Rc::new(GpuiForegroundSpawner::new(foreground)),
+        sleep: Rc::new(move |duration| background.timer(duration).boxed_local()),
+        timeout_ms,
+        failure_text,
+    }
 }
 
 #[cfg(test)]

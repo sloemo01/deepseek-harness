@@ -88,15 +88,20 @@ impl ContextMenuBindings {
         if default_prevented || !(self.active)() {
             return None;
         }
-        let activation = TriggerActivation {
+        Some(TriggerActivation {
             target: target.capture(),
             point,
             prevent_default: true,
             stop_propagation: true,
             focus_prevent_scroll: true,
-        };
+        })
+    }
+
+    /// Open an activation after the native adapter has applied its three event
+    /// effects. Keeping this separate preserves the browser ordering: prevent
+    /// default, stop propagation, focus without scrolling, then open.
+    pub fn activate(&self, activation: &TriggerActivation) {
         (self.open)(activation.target.clone(), activation.point);
-        Some(activation)
     }
 
     /// Pointer contextmenu activation. Exactly-zero client coordinates mean a
@@ -160,6 +165,42 @@ pub fn create_context_menu_bindings(
     ContextMenuBindings::new(open, active)
 }
 
+/// Minimal event-target chain needed by the shared external-trigger rule.
+/// Native hit targets do not expose DOM nodes, so adapters describe whether
+/// each target/ancestor carries the explicit trigger marker.
+#[derive(Clone, Debug, Default)]
+pub struct ExternalEventNode {
+    pub explicit_trigger: bool,
+    pub parent: Option<Rc<ExternalEventNode>>,
+}
+
+impl ExternalEventNode {
+    pub fn explicit() -> Self {
+        Self {
+            explicit_trigger: true,
+            parent: None,
+        }
+    }
+
+    pub fn child_of(parent: Rc<ExternalEventNode>) -> Self {
+        Self {
+            explicit_trigger: false,
+            parent: Some(parent),
+        }
+    }
+}
+
+/// Port of `Element.closest('[data-context-menu-trigger]')` over an event target chain.
+pub fn is_context_menu_trigger(mut node: Option<&ExternalEventNode>) -> bool {
+    while let Some(current) = node {
+        if current.explicit_trigger {
+            return true;
+        }
+        node = current.parent.as_deref();
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,6 +241,8 @@ mod tests {
             .unwrap();
         assert_eq!(activation.target, target("changed"));
         assert_eq!(activation.point, MenuPoint { x: 30.0, y: 60.0 });
+        assert!(opened.borrow().is_empty());
+        bindings.activate(&activation);
         assert_eq!(opened.borrow().len(), 1);
     }
 

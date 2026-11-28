@@ -312,6 +312,20 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                 .position(|(_, action)| action.view.after_content)
                 .unwrap_or(rows.len())
         };
+        let mut reserve_icon = vec![false; rows.len()];
+        let mut group_start = 0usize;
+        for index in 0..=rows.len() {
+            let boundary = index == rows.len() || rows[index].1.view.separator_before;
+            if boundary {
+                if rows[group_start..index]
+                    .iter()
+                    .any(|(_, action)| action.view.icon.is_some())
+                {
+                    reserve_icon[group_start..index].fill(true);
+                }
+                group_start = index;
+            }
+        }
         let render_row = |(index, (path, action)): (usize, &(Path, &Action<A>))| {
             let view = &action.view;
             let click = path.clone();
@@ -330,11 +344,27 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                 } else {
                     p.alias_label_primary
                 })
-                .children(
-                    view.icon
-                        .as_ref()
-                        .and_then(|icon| (self.renderers.icon)(icon, cx)),
-                )
+                .when(view.icon.is_some() || reserve_icon[index], |row| {
+                    row.child(
+                        div()
+                            .w(px(14.))
+                            .h(px(14.))
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_color(if view.danger {
+                                p.alias_state_error_primary
+                            } else {
+                                p.alias_menu_icon
+                            })
+                            .children(
+                                view.icon
+                                    .as_ref()
+                                    .and_then(|icon| (self.renderers.icon)(icon, cx)),
+                            ),
+                    )
+                })
                 .child(truncated(view.label.clone()).flex_1())
                 .children(
                     view.command_id
@@ -370,7 +400,7 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                     }))
             };
             div()
-                .when(view.separator_before, |row| {
+                .when(view.separator_before && index != 0, |row| {
                     row.child(div().mx(px(8.)).my(px(3.)).h(px(0.5)).bg(p.alias_border_l2))
                 })
                 .child(row)
@@ -408,7 +438,24 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
             })
             .children(rows.iter().enumerate().take(footer).map(&render_row))
             .children(content)
-            .children(rows.iter().enumerate().skip(footer).map(render_row));
+            .when(footer < rows.len(), |panel| {
+                let first_footer_is_separator = rows
+                    .get(footer)
+                    .is_some_and(|(_, action)| action.view.separator_before);
+                panel.child(
+                    div()
+                        .flex_none()
+                        .flex_col()
+                        .when(!first_footer_is_separator, |footer_rows| {
+                            footer_rows
+                                .mt(px(3.))
+                                .pt(px(3.))
+                                .border_t(px(0.5))
+                                .border_color(p.alias_border_l2)
+                        })
+                        .children(rows.iter().enumerate().skip(footer).map(render_row)),
+                )
+            });
         div().child(deferred(
             anchored()
                 .position(self.anchor)

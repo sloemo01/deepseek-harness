@@ -984,4 +984,115 @@ mod tests {
         assert!(menu.source().snapshot().is_empty());
         pool.run_until(future::ready(()));
     }
+    #[test]
+    fn disposal_cancels_pending_metadata_without_reporting_failure() {
+        let (mut pool, registry, failures) = fixture();
+        let signals = Rc::new(RefCell::new(Vec::new()));
+        let captured = signals.clone();
+        let _registration = registry
+            .register(MenuContribution {
+                id: "slow".into(),
+                target: "extension".into(),
+                order: 0,
+                observe: None,
+                resolve: Rc::new(move |_, signal| {
+                    captured.borrow_mut().push(signal);
+                    MenuResolve::Future(future::pending().boxed_local())
+                }),
+            })
+            .unwrap();
+        let menu = registry.resolve(target()).unwrap();
+        menu.dispose();
+        assert!(signals.borrow()[0].is_cancelled());
+        pool.run();
+        assert!(failures.borrow().is_empty());
+    }
+
+    #[test]
+    fn deadline_omits_pending_provider_and_settles_ready() {
+        let pool = LocalPool::new();
+        let failures = Rc::new(RefCell::new(Vec::new()));
+        let sink = failures.clone();
+        let runtime = MenuRuntime {
+            spawner: Rc::new(PoolSpawner(pool.spawner())),
+            sleep: Rc::new(|_| future::ready(()).boxed_local()),
+            timeout_ms: Rc::new(|| Some(50)),
+            failed: Rc::new(move |message| sink.borrow_mut().push(message)),
+        };
+        let registry = MenuRegistry::new(runtime);
+        let signals = Rc::new(RefCell::new(Vec::new()));
+        let captured = signals.clone();
+        let _slow = registry
+            .register(MenuContribution {
+                id: "slow".into(),
+                target: "extension".into(),
+                order: 0,
+                observe: None,
+                resolve: Rc::new(move |_, signal| {
+                    captured.borrow_mut().push(signal);
+                    MenuResolve::Future(future::pending().boxed_local())
+                }),
+            })
+            .unwrap();
+        let _ready = registry.register(MenuContribution::synchronous(
+            "ready",
+            "extension",
+            1,
+            |_| vec![MenuAction::new("copy", "Copy")],
+        ));
+        let menu = registry.resolve(target()).unwrap();
+        let mut pool = pool;
+        pool.run_until(menu.ready());
+        assert!(signals.borrow()[0].is_cancelled());
+        let snapshot = menu.source().snapshot();
+        let labels: Vec<_> = snapshot
+            .iter()
+            .map(|action| action.label.as_str())
+            .collect();
+        assert_eq!(labels, ["Copy"]);
+        assert_eq!(failures.borrow().len(), 1);
+    }
+
+    #[test]
+    fn async_resolution_publishes_nested_ids_and_rejection_reports_failure() {
+        let (mut pool, registry, failures) = fixture();
+        let _good = registry
+            .register(MenuContribution {
+                id: "async".into(),
+                target: "extension".into(),
+                order: 0,
+                observe: None,
+                resolve: Rc::new(|_, _| {
+                    MenuResolve::Future(
+                        async {
+                            let mut parent = MenuAction::new("parent", "Parent");
+                            parent.children = Some(vec![MenuAction::new("child", "Child")]);
+                            Ok(vec![parent])
+                        }
+                        .boxed_local(),
+                    )
+                }),
+            })
+            .unwrap();
+        let _bad = registry
+            .register(MenuContribution {
+                id: "rejected".into(),
+                target: "extension".into(),
+                order: 1,
+                observe: None,
+                resolve: Rc::new(|_, _| MenuResolve::Future(async { Err(()) }.boxed_local())),
+            })
+            .unwrap();
+        let menu = registry.resolve(target()).unwrap();
+        pool.run_until(menu.ready());
+        let snapshot = menu.source().snapshot();
+        assert_eq!(snapshot[0].id, "async/parent");
+        assert_eq!(
+            snapshot[0].children.as_ref().unwrap()[0].id,
+            "async/parent/child"
+        );
+        assert_eq!(failures.borrow().len(), 1);
+        menu.select("async/parent");
+        menu.select("async/parent/child");
+    }
 }
