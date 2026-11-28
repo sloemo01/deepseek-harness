@@ -4752,7 +4752,6 @@ impl HarnessShell {
 
     fn general_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
         let locale = cx.global::<Catalog>().locale();
-        let language = locale.code();
         let p = cx.theme().palette;
         let mut col = div().flex().flex_col().w_full();
 
@@ -6088,15 +6087,18 @@ impl Render for HarnessShell {
                 this.theme_rows_changed(cx);
                 cx.stop_propagation();
             }))
-            .capture_any_mouse_down(cx.listener(|this, _, _, cx| {
-                if InputModality::set(cx, InputModality::Pointer) {
-                    cx.notify();
-                }
-                if this.language_menu_open {
-                    this.language_menu_open = false;
-                    cx.notify();
-                }
-            }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| {
+                    if InputModality::set(cx, InputModality::Pointer) {
+                        cx.notify();
+                    }
+                    if this.language_menu_open {
+                        this.language_menu_open = false;
+                        cx.notify();
+                    }
+                }),
+            )
             .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()));
         if columns.sidebar > 0.0 {
             root = root.child(self.sidebar(columns.sidebar, false, cx));
