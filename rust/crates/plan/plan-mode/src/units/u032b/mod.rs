@@ -1,76 +1,42 @@
-//! Logged plan mode: phase state machine (`Inactive -> Planning -> AwaitingApproval -> Approved`),
-//! plan markdown storage, and durable session event projection.
+//! Migration unit `u032b` for `packages/plan/plan-mode`.
 //!
-//! Ported from `packages/plan/plan-mode/src/index.ts`.
+//! Implements the plan projection's durable fold and wire view, exact plan-mode
+//! configuration validation, the `ctx.planMode` pending-selection state
+//! machine, `/plan` command behavior, prompt-section text, and the
+//! `exit_plan_mode` review flow. Cross-lane runtime seams are intentionally
+//! narrow traits in `controller.rs`; see `README.md` in this directory.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::serde_json::Value;
+mod controller;
+mod error;
+mod projection;
+mod types;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
-pub enum PlanModePhase {
-    #[default]
-    Inactive,
-    Planning,
-    AwaitingApproval,
-    Approved,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct PlanModeState {
-    pub phase: PlanModePhase,
-    pub plan_markdown: Option<String>,
-    pub revision: u32,
-}
-
-impl PlanModeState {
-    pub fn apply_event(&mut self, kind: &str, data: &Value) {
-        match kind {
-            "plan/enter" => {
-                self.phase = PlanModePhase::Planning;
-            }
-            "plan/submit" => {
-                if let Some(md) = data.get("markdown").and_then(Value::as_str) {
-                    self.plan_markdown = Some(md.to_owned());
-                    self.revision += 1;
-                    self.phase = PlanModePhase::AwaitingApproval;
-                }
-            }
-            "plan/approve" => {
-                self.phase = PlanModePhase::Approved;
-            }
-            "plan/exit" => {
-                self.phase = PlanModePhase::Inactive;
-            }
-            _ => {}
-        }
-    }
-
-    /// True while mutating tools should be gated behind plan approval.
-    pub fn is_read_only_phase(&self) -> bool {
-        matches!(
-            self.phase,
-            PlanModePhase::Planning | PlanModePhase::AwaitingApproval
-        )
-    }
-}
+pub use controller::{
+    APPROVE_LABEL, EXIT_DESCRIPTION, EXIT_PLAN_MODE, ExitPlanModeArgs,
+    ExitPlanModeCallPresentation, ExitPlanModeFailure, ExitPlanModeResult, ExitPlanModeToolSpec,
+    KEEP_PLANNING_LABEL, PLAN_COMMAND_DEFINITION_ID, PLAN_COMMAND_DESCRIPTION,
+    PLAN_COMMAND_INPUT_HINT, PLAN_COMMAND_NAME, PLAN_COMMAND_SPEC, PlanCommandInputSpec,
+    PlanCommandResult, PlanCommandSpec, PlanModeConfig, PlanModeController, PlanModeGet,
+    PlanModeSetOutcome, PlanPromptSectionSpec, PlanReviewChannel, PlanReviewOption,
+    PlanReviewQuestion, PlanReviewRequest, PlanSessionFacade, REVIEW_ID, TurnConcluder,
+    UserQuestionFailure, exit_plan_mode_output_schema, exit_plan_mode_output_value,
+    exit_plan_mode_parameters_schema, exit_plan_mode_rendered_output, exit_plan_mode_tool_spec,
+    first_heading, present_exit_plan_mode_call, present_exit_plan_mode_result,
+    prompt_section_specs, resolve_config, resolve_config_value, valid_exit_plan_markdown,
+    validate_exit_plan_args,
+};
+pub use error::{PlanModeError, PlanModeErrorCode};
+pub use projection::{
+    CommandSettlement, PLAN_MODE_EVENT_TYPE, PLAN_PROJECTION_DEFINITION, PLAN_PROJECTION_KEY,
+    PLAN_PROJECTION_STATE_VERSION, PlanProjectionDefinition, PlanProjectionEvent,
+    apply_plan_projection, decode_projection_event, fold_plan_events, fold_plan_mode,
+    parse_plan_projection, parse_plan_unit_state, plan_mode_event_data, plan_projection_view,
+};
+pub use types::{
+    CommandId, MessageId, PlanContentBlock, PlanMessageSource, PlanProjection,
+    PlanReviewAnswerEntry, PlanReviewAnswers, PlanSessionKey, PlanUnitState, PlanUserMessage,
+    RunningPlanCommand, plan_unit_initial_state,
+};
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use dsh_prelude::serde_json::json;
-
-    #[test]
-    fn transitions_through_plan_mode_phases() {
-        let mut st = PlanModeState::default();
-        assert!(!st.is_read_only_phase());
-        st.apply_event("plan/enter", &json!({}));
-        assert!(st.is_read_only_phase());
-        st.apply_event("plan/submit", &json!({ "markdown": "1. Edit\n2. Test" }));
-        assert_eq!(st.phase, PlanModePhase::AwaitingApproval);
-        assert_eq!(st.revision, 1);
-        st.apply_event("plan/approve", &json!({}));
-        assert!(!st.is_read_only_phase());
-    }
-}
+mod tests;
