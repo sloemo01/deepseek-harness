@@ -482,7 +482,10 @@ mod tests {
                 "turnOutline",
                 "sessionStats",
                 "timeline",
+                "tokenMeasurement",
                 "tokenUsage",
+                "contextPressure",
+                "contextBreakdown",
                 "sessionListMetadata"
             ]
         );
@@ -513,7 +516,7 @@ mod tests {
             assert!(values.contains_key(key), "missing baseline key {key}");
         }
 
-        session
+        let appended = session
             .append(input(
                 "user/message",
                 json!({
@@ -547,7 +550,7 @@ mod tests {
         assert_eq!(hints.as_of_seq, 0);
         assert_eq!(
             hints.values["sessionListMetadata"]["lastPromptAt"],
-            json!(2_000)
+            json!(appended.time)
         );
     }
 
