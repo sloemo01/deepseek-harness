@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/tool-testkit/src/index.ts",
+      "lines": 93,
+      "bytes": 4134
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "JsonFields",
+    "ContentValue",
+    "ContentToolFixtureOptions"
+  ],
+  "functions": [
+    "defineContentToolFixture",
+    "executeToolFixture",
+    "executeModelToolFixture"
+  ],
+  "jsxRoots": 0
+}
