@@ -1008,6 +1008,60 @@ pub fn native_message_feedback_component() -> ComponentHandle {
     })
 }
 
+/// Owner data for a host-created queue dock entity. The queue projection is
+/// already byte/count bounded inside `QueueDockEntity`; composition only adapts
+/// the host-created entity into the slot renderer.
+pub struct NativeQueueDockOwner {
+    pub entity: dsh_ui_prelude::gpui::Entity<dsh_client_ui_chat::units::u125d::QueueDockEntity>,
+}
+
+/// Concrete GPUI binding of the queue edit/remove/steer dock. Hosts create the
+/// entity with their session mutation callback; this component never fabricates
+/// queue state or a transport inside the render path.
+pub fn native_queue_dock_component() -> ComponentHandle {
+    NativeComponent::new(|input| {
+        let owner = input
+            .owner
+            .as_ref()
+            .downcast_ref::<NativeQueueDockOwner>()
+            .ok_or_else(|| "queue dock owner has unexpected type".to_owned())?;
+        Ok(owner.entity.clone().into_any_element())
+    })
+}
+
+/// Owner data for the feedback dialog overlay. State and callbacks are complete
+/// host/session values; the pure feature renderer owns presentation structure.
+pub struct NativeFeedbackDialogOwner {
+    pub state: dsh_client_ui_message_feedback::units::u125c::FeedbackDialogState,
+    pub locale: dsh_ui_prelude::Locale,
+    pub edit_category: dsh_client_ui_message_feedback::units::u125c::view::CategoryAction,
+    pub submit: dsh_client_ui_message_feedback::units::u125c::view::UiAction,
+    pub dismiss: dsh_client_ui_message_feedback::units::u125c::view::UiAction,
+    pub failure: Option<String>,
+}
+
+/// Concrete GPUI binding of the session/message feedback dialog overlay.
+pub fn native_feedback_dialog_component() -> ComponentHandle {
+    NativeComponent::new(|input| {
+        let owner = input
+            .owner
+            .as_ref()
+            .downcast_ref::<NativeFeedbackDialogOwner>()
+            .ok_or_else(|| "feedback dialog owner has unexpected type".to_owned())?;
+        Ok(
+            dsh_client_ui_message_feedback::units::u125c::view::feedback_dialog(
+                &owner.state,
+                dsh_client_ui_message_feedback::units::u125c::copy_for_locale(owner.locale),
+                owner.edit_category.clone(),
+                owner.submit.clone(),
+                owner.dismiss.clone(),
+                owner.failure.clone(),
+                input.cx,
+            ),
+        )
+    })
+}
+
 /// Owner data for a host-created question composer entity. Entity creation
 /// remains outside the pure render callback because GPUI entity construction
 /// requires a mutable context; composition then renders the exact feature entity.
@@ -1070,6 +1124,84 @@ pub fn native_plan_cards_component() -> ComponentHandle {
         )
         .map(|cards| cards.into_any_element())
         .unwrap_or_else(empty_slot_fragment))
+    })
+}
+
+/// Fully host-owned approval composer carrier. The pending interaction retains
+/// the exact remote waterfall settlement semantics while locale is supplied by
+/// the composing host rather than inferred inside presentation code.
+#[derive(Clone)]
+pub struct NativeApprovalPanelOwner {
+    pub pending: Rc<dsh_client_ui_approval::units::u124a::PendingApproval>,
+    pub locale: dsh_ui_prelude::Locale,
+}
+
+/// GPUI binding of the approval composer seat. Decision gestures settle the
+/// original `PendingApproval`; a host controller can layer optimistic disabled
+/// state above this synchronous settlement without weakening single-settlement
+/// semantics.
+pub fn native_approval_panel_component() -> ComponentHandle {
+    use dsh_client_ui_approval::units::u124a::{
+        ApprovalCardInput, ApprovalDecision, ApprovalDecisionRequest, ApprovalWarningCopy,
+        approval_card, copy_for_locale,
+    };
+
+    NativeComponent::new(|input| {
+        let owner = input
+            .owner
+            .as_ref()
+            .downcast_ref::<NativeApprovalPanelOwner>()
+            .ok_or_else(|| "approval panel owner has unexpected type".to_owned())?;
+        let pending = owner.pending.clone();
+        let copy = copy_for_locale(owner.locale);
+        let reason = pending
+            .display_reason
+            .as_ref()
+            .map(|reason| {
+                reason
+                    .localized
+                    .get(owner.locale.code())
+                    .cloned()
+                    .unwrap_or_else(|| reason.fallback.clone())
+            })
+            .or_else(|| pending.reason.clone());
+        let card_input = ApprovalCardInput {
+            request_key: pending.key.clone(),
+            title: pending.tool_name.clone(),
+            description: reason,
+            warning: Some(ApprovalWarningCopy {
+                label: copy.waiting.to_owned(),
+                title: copy.escalation(&pending.tool_name),
+                detail: pending
+                    .call_id
+                    .as_ref()
+                    .map(|call_id| format!("call {call_id}"))
+                    .unwrap_or_default(),
+            }),
+            subject: None,
+            detail: None,
+            allow_label: None,
+            can_answer: pending.answerable(),
+            answered: !pending.answerable(),
+            has_always: false,
+            copy,
+        };
+        let dispatch: Rc<
+            dyn Fn(
+                ApprovalDecisionRequest,
+                &mut dsh_ui_prelude::gpui::Window,
+                &mut dsh_ui_prelude::gpui::App,
+            ),
+        > = Rc::new(move |decision, _window, _app| {
+            let outcome = match decision {
+                ApprovalDecisionRequest::Allow | ApprovalDecisionRequest::Always => {
+                    ApprovalDecision::AllowedOnce
+                }
+                ApprovalDecisionRequest::Reject => ApprovalDecision::Rejected,
+            };
+            let _ = pending.answer(outcome);
+        });
+        Ok(approval_card(card_input, dispatch, input.cx))
     })
 }
 
@@ -1136,9 +1268,9 @@ pub fn install_interaction_feature_declarations(
     approval_panel.locale = Some("approval".into());
     approval_panel.registrant = Some("@deepseek-ai/dsh-client-ui-approval".into());
     approval_panel.select = Some(Rc::new(|owner| {
-        selected_pending::<dsh_client_ui_approval::units::u124a::PendingApproval>(owner)
+        selected_pending::<NativeApprovalPanelOwner>(owner)
     }));
-    match context.register_slot(approval_panel, Rc::new("ApprovalPanel")) {
+    match context.register_slot(approval_panel, native_approval_panel_component()) {
         Ok(_) => report.registered += 1,
         Err(error) => report.failures.push(error.to_string()),
     }
@@ -1149,7 +1281,7 @@ pub fn install_interaction_feature_declarations(
     question_composer.locale = Some("question".into());
     question_composer.registrant = Some("@deepseek-ai/dsh-client-ui-user-questions".into());
     question_composer.select = Some(Rc::new(|owner| {
-        selected_pending::<dsh_client_ui_user_questions::units::u123c::PendingQuestion>(owner)
+        selected_pending::<NativeQuestionComposerOwner>(owner)
     }));
     question_composer = question_composer.child(
         "conversation.plan-review.actions",
@@ -1215,7 +1347,7 @@ pub fn install_interaction_feature_declarations(
     queue_dock.entry = entry_options(Some("queue"), None, Some(20), None);
     queue_dock.locale = Some("conversation".into());
     queue_dock.registrant = Some("@deepseek-ai/dsh-client-ui-conversation".into());
-    match context.register_slot(queue_dock, Rc::new("QueueDock")) {
+    match context.register_slot(queue_dock, native_queue_dock_component()) {
         Ok(_) => report.registered += 1,
         Err(error) => report.failures.push(error.to_string()),
     }
@@ -1233,7 +1365,7 @@ pub fn install_interaction_feature_declarations(
     feedback_dialog.entry = entry_options(Some("feedback-dialog"), None, Some(2), None);
     feedback_dialog.locale = Some("feedback".into());
     feedback_dialog.registrant = Some("@deepseek-ai/dsh-client-ui-message-feedback".into());
-    match context.register_slot(feedback_dialog, Rc::new("FeedbackDialog")) {
+    match context.register_slot(feedback_dialog, native_feedback_dialog_component()) {
         Ok(_) => report.registered += 1,
         Err(error) => report.failures.push(error.to_string()),
     }
@@ -1325,6 +1457,37 @@ mod tests {
             interactions.failures.is_empty(),
             "{:?}",
             interactions.failures
+        );
+    }
+
+    #[test]
+    fn queue_and_feedback_overlay_use_native_render_bindings() {
+        let mut context = BrowserCompositionContext::new();
+        declare_shell_root_slots(&mut context).unwrap();
+        let report = install_interaction_feature_declarations(&mut context);
+        assert!(report.failures.is_empty(), "{:?}", report.failures);
+        let slots = context.slots();
+        let slots = slots.borrow();
+        for (slot, id) in [
+            ("conversation.input.dock", "queue"),
+            ("conversation.input.overlay", "feedback-dialog"),
+        ] {
+            let entries = slots.entries_of_slot(slot);
+            let entry = entries
+                .iter()
+                .find(|entry| entry.options.id.as_deref() == Some(id))
+                .unwrap_or_else(|| panic!("missing {id} in {slot}"));
+            assert!(
+                entry.component.downcast_ref::<NativeComponent>().is_some(),
+                "{slot}/{id} must be renderable by NativeSlotRenderer"
+            );
+        }
+        let composer_entries = slots.entries_of_slot("conversation.composer");
+        assert!(
+            composer_entries
+                .iter()
+                .any(|entry| entry.component.downcast_ref::<NativeComponent>().is_some()),
+            "composer seats must be renderable by NativeSlotRenderer"
         );
     }
 

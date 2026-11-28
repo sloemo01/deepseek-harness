@@ -20,6 +20,37 @@ pub enum InputSubmitMode {
     Steer,
 }
 
+/// Submission gesture selected by the composer chrome or keyboard chord.
+/// Plain Enter and the primary Send button share `Enter`; the accelerated
+/// chord intentionally selects the opposite of the configured busy-Enter behavior.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ComposerSubmitGesture {
+    Enter,
+    Accelerated,
+}
+
+/// Resolve one submission gesture against the busy-Enter preference. Queue is
+/// the only safe mode outside a steer-capable running Session; direct steering
+/// remains best-effort because the Agent owns the live delivery window.
+pub fn resolve_submit_mode(
+    preferred: InputSubmitMode,
+    running: bool,
+    gesture: ComposerSubmitGesture,
+    steering_available: bool,
+) -> InputSubmitMode {
+    if !running || !steering_available {
+        return InputSubmitMode::Queue;
+    }
+    if gesture == ComposerSubmitGesture::Enter {
+        return preferred;
+    }
+    match preferred {
+        InputSubmitMode::Queue => InputSubmitMode::Steer,
+        InputSubmitMode::Steer => InputSubmitMode::Queue,
+    }
+}
+
 /// Session facts captured when message submission starts.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -665,6 +696,55 @@ mod tests {
             attachment_ids: vec![],
             submission: None,
         }
+    }
+
+    #[test]
+    fn submit_mode_resolution_matches_busy_enter_policy() {
+        assert_eq!(
+            resolve_submit_mode(
+                InputSubmitMode::Steer,
+                false,
+                ComposerSubmitGesture::Enter,
+                true
+            ),
+            InputSubmitMode::Queue
+        );
+        assert_eq!(
+            resolve_submit_mode(
+                InputSubmitMode::Steer,
+                true,
+                ComposerSubmitGesture::Enter,
+                false
+            ),
+            InputSubmitMode::Queue
+        );
+        assert_eq!(
+            resolve_submit_mode(
+                InputSubmitMode::Steer,
+                true,
+                ComposerSubmitGesture::Enter,
+                true
+            ),
+            InputSubmitMode::Steer
+        );
+        assert_eq!(
+            resolve_submit_mode(
+                InputSubmitMode::Queue,
+                true,
+                ComposerSubmitGesture::Accelerated,
+                true
+            ),
+            InputSubmitMode::Steer
+        );
+        assert_eq!(
+            resolve_submit_mode(
+                InputSubmitMode::Steer,
+                true,
+                ComposerSubmitGesture::Accelerated,
+                true
+            ),
+            InputSubmitMode::Queue
+        );
     }
 
     #[test]
