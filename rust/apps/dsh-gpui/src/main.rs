@@ -45,8 +45,8 @@ use dsh_client_ui_settings_general::units::u158a::{
     SettingsSectionRow, SettingsShellState,
 };
 use dsh_client_ui_settings_general::units::u158b::{
-    composition as settings_composition, shell_runtime::ConnectionIndicatorRuntime,
-    views as settings_views,
+    commands as settings_commands, composition as settings_composition,
+    shell_runtime::ConnectionIndicatorRuntime, views as settings_views,
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
@@ -914,6 +914,8 @@ impl HarnessShell {
     }
 
     fn refresh_connection_indicator(&mut self, cx: &mut Context<Self>) {
+        let now = self.connection_now_ms();
+        self.connection_runtime.tick(now);
         let visible = self.visible_connection_indicator();
         if visible != self.connection_indicator {
             self.connection_indicator = visible;
@@ -1008,8 +1010,12 @@ impl HarnessShell {
             .get("writable")
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        self.settings_document
-            .apply_describe(value.get("hasDocument").and_then(Value::as_bool), None);
+        let has_document = if self.host_bridge.backend.is_some() {
+            value.get("hasDocument").and_then(Value::as_bool)
+        } else {
+            Some(false)
+        };
+        self.settings_document.apply_describe(has_document, None);
         if let Some(namespaces) = value.get("namespaces").and_then(Value::as_array) {
             for namespace in namespaces {
                 if let Some(ns) = namespace.get("ns").and_then(Value::as_str) {
@@ -1161,6 +1167,9 @@ impl HarnessShell {
     }
 
     fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
+        if self.operation.is_some() {
+            return;
+        }
         if self.settings_state.open {
             self.close_settings(window, cx);
         } else {
@@ -1945,8 +1954,7 @@ impl HarnessShell {
 
     fn close_drawer(&mut self, _: &CloseDrawer, window: &mut Window, cx: &mut Context<Self>) {
         if self.settings_state.open {
-            self.settings_state.close();
-            cx.notify();
+            self.close_settings(window, cx);
             return;
         }
         if self.sidebar_state.more_open {
@@ -2645,14 +2653,7 @@ impl HarnessShell {
     }
 
     fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
-        let shortcut = settings_shell::SettingsShortcutPresentation {
-            keys: if cx.theme().platform == Platform::MacOs {
-                vec!["⌘".into(), ",".into()]
-            } else {
-                vec!["Ctrl".into(), ",".into()]
-            },
-            aria: None,
-        };
+        let shortcut = settings_commands::settings_open_shortcut(cx.theme().platform);
         settings_shell::render_trigger(
             wide,
             self.settings_state.open,

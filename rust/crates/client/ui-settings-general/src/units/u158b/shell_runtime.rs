@@ -212,6 +212,11 @@ mod tests {
         runtime.transition(ConnectionState::Disconnected, 20);
         assert_eq!(
             runtime.indicator(800),
+            Some(ConnectionIndicatorState::Connecting)
+        );
+        runtime.tick(810);
+        assert_eq!(
+            runtime.indicator(810),
             Some(ConnectionIndicatorState::Disconnected)
         );
     }
