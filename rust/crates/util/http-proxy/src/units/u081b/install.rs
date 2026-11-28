@@ -379,7 +379,15 @@ async fn install_global_proxy(
             .inherited_proxy_env
             .clone()
             .map(|inherited| write_proxy_env(&inherited));
-        let direct = create_direct_dispatcher(options)?;
+        let direct = match create_direct_dispatcher(options) {
+            Ok(direct) => direct,
+            Err(error) => {
+                if let Some(environment) = environment {
+                    environment.restore();
+                }
+                return Err(error);
+            }
+        };
         process_proxy_state().active = Some(policy);
         process_proxy_state().installed = None;
         return Ok(ProxyInstallation {
@@ -615,6 +623,43 @@ mod tests {
         (format!("http://{address}"), seen, server)
     }
 
+    async fn start_paused_proxy() -> (
+        String,
+        Arc<dsh_prelude::tokio::sync::Notify>,
+        Arc<dsh_prelude::tokio::sync::Notify>,
+        dsh_prelude::tokio::task::JoinHandle<()>,
+    ) {
+        let listener = TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind paused proxy");
+        let address = listener.local_addr().expect("proxy address");
+        let request_read = Arc::new(dsh_prelude::tokio::sync::Notify::new());
+        let respond = Arc::new(dsh_prelude::tokio::sync::Notify::new());
+        let request_read_in_task = Arc::clone(&request_read);
+        let respond_in_task = Arc::clone(&respond);
+        let server = dsh_prelude::tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.expect("accept proxied request");
+            let mut bytes = Vec::new();
+            let mut chunk = [0_u8; 4096];
+            while !bytes.windows(4).any(|window| window == b"\r\n\r\n") {
+                let count = socket.read(&mut chunk).await.expect("read request");
+                if count == 0 {
+                    break;
+                }
+                bytes.extend_from_slice(&chunk[..count]);
+            }
+            request_read_in_task.notify_one();
+            respond_in_task.notified().await;
+            socket
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\ncontent-length: 9\r\nconnection: close\r\n\r\nVIA-PROXY",
+                )
+                .await
+                .expect("write paused proxy response");
+        });
+        (format!("http://{address}"), request_read, respond, server)
+    }
+
     #[dsh_prelude::tokio::test]
     async fn routes_requests_through_the_installed_policy_and_restores_state() {
         let (_lock, _restore_env) = clean_proxy_environment().await;
@@ -713,6 +758,34 @@ mod tests {
             ["CONNECT origin.test:443 HTTP/1.1"]
         );
         installation.dispose().await;
+        server.await.expect("proxy server task");
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn disposal_releases_the_dispatcher_without_aborting_an_in_flight_request() {
+        let (_lock, _restore_env) = clean_proxy_environment().await;
+        let (proxy_url, request_read, respond, server) = start_paused_proxy().await;
+        let lookup = env(&[("HTTP_PROXY", &proxy_url), ("HTTPS_PROXY", &proxy_url)]);
+        let (installation, _) = install(&lookup).await;
+        let target = test_url("http://origin.test/probe");
+        let ProxyRoute::Proxied { dispatcher, .. } = proxy_route_for(&target) else {
+            panic!("target must route through the installed proxy");
+        };
+        let in_flight = dsh_prelude::tokio::spawn(async move {
+            dispatcher
+                .client()
+                .get(target)
+                .send()
+                .await
+                .expect("in-flight response")
+                .text()
+                .await
+                .expect("in-flight body")
+        });
+        request_read.notified().await;
+        installation.dispose().await;
+        respond.notify_one();
+        assert_eq!(in_flight.await.expect("join request"), "VIA-PROXY");
         server.await.expect("proxy server task");
     }
 
