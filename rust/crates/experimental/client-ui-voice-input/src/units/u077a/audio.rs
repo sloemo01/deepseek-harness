@@ -382,6 +382,12 @@ impl Default for WaveformModel {
 }
 
 impl WaveformModel {
+    /// Clear all columns when a fresh recording mounts the waveform.
+    pub fn reset(&mut self) {
+        self.levels_right_to_left = [0.0; 80];
+        self.previous_ms = f64::NEG_INFINITY;
+    }
+
     /// Advance the animation clock. Calls inside the 50 ms throttle window are
     /// ignored without sampling a new level.
     pub fn advance(&mut self, now_ms: f64, amplitude: f32) -> bool {

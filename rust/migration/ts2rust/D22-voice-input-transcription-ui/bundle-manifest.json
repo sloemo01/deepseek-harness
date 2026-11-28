@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "D22-voice-input-transcription-ui",
+  "file_count": 7,
+  "files": [
+    "packages/experimental/client-ui-voice-input/src/client/MicrophonePicker.tsx",
+    "packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx",
+    "packages/experimental/client-ui-voice-input/src/client/VoiceInput.tsx",
+    "packages/experimental/client-ui-voice-input/src/client/VoiceSetupDialog.tsx",
+    "packages/experimental/client-ui-voice-input/src/client/Waveform.tsx",
+    "packages/experimental/client-ui-voice-input/src/client/audio.ts",
+    "packages/experimental/client-ui-voice-input/src/client/mount.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
