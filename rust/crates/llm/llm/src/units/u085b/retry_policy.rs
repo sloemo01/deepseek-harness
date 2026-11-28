@@ -2,6 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use dsh_vendor_schemastery::units::u102b::{Schema, SchemaValue};
 use std::fmt::{Display, Formatter};
 
 pub const DEFAULT_MAX_RETRIES: f64 = 5.0;
@@ -14,6 +18,20 @@ pub const DEFAULT_RETRYABLE_CODES: &[&str] = &[
     "EMPTY_RESPONSE",
     "RATE_LIMIT",
     "SERVER",
+    "TIMEOUT",
+    "TRANSPORT",
+];
+
+/// Built-in failure codes offered as retry-policy choices, in oracle definition order.
+/// The canonical error taxonomy is owned by the runtime unit; this constant is
+/// duplicated here because `retry-policy.ts` itself depends only on that taxonomy.
+pub const RETRY_CODE_CHOICES: &[&str] = &[
+    "EMPTY_RESPONSE",
+    "MALFORMED_RESPONSE",
+    "QUOTA",
+    "RATE_LIMIT",
+    "SERVER",
+    "STREAM_CLOSED",
     "TIMEOUT",
     "TRANSPORT",
 ];
@@ -128,6 +146,81 @@ pub struct ResolvedRetryBackoff {
     pub initial_delay_ms: f64,
     pub max_delay_ms: f64,
     pub jitter_ratio: f64,
+}
+
+fn schema_number(default: f64) -> Schema {
+    Schema::number().default(SchemaValue::from(default))
+}
+
+fn backoff_schema() -> Schema {
+    let mut object = BTreeMap::new();
+    object.insert(
+        "initialDelayMs".to_owned(),
+        schema_number(DEFAULT_INITIAL_DELAY_MS)
+            .min(5e-324)
+            .max(MAX_TIMER_DELAY_MS),
+    );
+    object.insert(
+        "maxDelayMs".to_owned(),
+        schema_number(DEFAULT_MAX_DELAY_MS)
+            .min(5e-324)
+            .max(MAX_TIMER_DELAY_MS),
+    );
+    object.insert(
+        "jitterRatio".to_owned(),
+        schema_number(DEFAULT_JITTER_RATIO).min(0.0).max(1.0),
+    );
+    Schema::object(object)
+}
+
+fn retry_code_schema() -> Schema {
+    let mut variants: Vec<Schema> = RETRY_CODE_CHOICES
+        .iter()
+        .map(|code| Schema::constant(*code))
+        .collect();
+    variants.push(Schema::string().min(1.0));
+    Schema::union(variants)
+}
+
+fn retry_policy_schema_value() -> Schema {
+    let backoff = backoff_schema();
+    let mut normal = BTreeMap::new();
+    normal.insert("mode".to_owned(), Schema::constant("normal").required(true));
+    normal.insert(
+        "maxRetries".to_owned(),
+        Schema::number()
+            .step(1.0)
+            .min(0.0)
+            .max(MAX_SAFE_INTEGER)
+            .default(SchemaValue::from(DEFAULT_MAX_RETRIES)),
+    );
+    normal.insert(
+        "retryableCodes".to_owned(),
+        Schema::array(retry_code_schema())
+            .min(1.0)
+            .default(SchemaValue::Array(
+                DEFAULT_RETRYABLE_CODES
+                    .iter()
+                    .map(|code| SchemaValue::from(*code))
+                    .collect(),
+            )),
+    );
+    normal.insert("backoff".to_owned(), backoff.clone());
+
+    let mut always = BTreeMap::new();
+    always.insert("mode".to_owned(), Schema::constant("always").required(true));
+    always.insert("backoff".to_owned(), backoff);
+    Schema::union(vec![Schema::object(normal), Schema::object(always)])
+}
+
+/// Cordis schema embedded by each concrete provider configuration. This is
+/// the native schemastery form of the oracle's exported `RetryPolicySchema`.
+pub static RETRY_POLICY_SCHEMA: LazyLock<Schema> = LazyLock::new(retry_policy_schema_value);
+
+/// Construct a fresh copy of the provider retry schema for schema consumers
+/// that attach their own metadata.
+pub fn retry_policy_schema() -> Schema {
+    LazyLock::force(&RETRY_POLICY_SCHEMA).clone()
 }
 
 /// Validation failure whose display text is the exact oracle diagnostic.
@@ -519,5 +612,22 @@ mod tests {
             resolve_retry_policy_json(Some(&config), "provider.retryPolicy").unwrap(),
             ResolvedRetryPolicy::Always { .. }
         ));
+    }
+
+    #[test]
+    fn schemastery_schema_accepts_modes_and_materializes_field_bounds() {
+        for mode in ["normal", "always"] {
+            assert!(
+                RETRY_POLICY_SCHEMA
+                    .validate_json(&json!({"mode": mode}))
+                    .is_ok(),
+                "schema rejected mode {mode}"
+            );
+        }
+        assert!(
+            RETRY_POLICY_SCHEMA
+                .validate_json(&json!({"mode":"normal","maxRetries":1.5}))
+                .is_err()
+        );
     }
 }
