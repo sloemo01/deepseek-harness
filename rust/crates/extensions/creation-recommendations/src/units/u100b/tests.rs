@@ -219,3 +219,83 @@ async fn create_undo_and_restore_keep_the_same_validated_profile_bundle() {
     assert_eq!(app.list_bundles().await.unwrap()[0].name, name);
     pages.close().await;
 }
+
+#[test]
+fn creator_prompt_matches_the_oracle_payload() {
+    use crate::units::u100b::prompt;
+    let request = CreateRequest {
+        child_id: Uuid::new_v4(),
+        parent: LiveRoot {
+            session_id: "session".into(),
+            generation: 1,
+        },
+        title: "Checklist".into(),
+        brief: "Make a checklist".into(),
+        initial_content: Some("Release".into()),
+        location: Location {
+            slot: Slot::SidebarRight,
+            custom_location: None,
+        },
+        directory: PathBuf::from("/work/.dsh-created-plugins/id"),
+        package_name: "@dsh-local/view-id".into(),
+    };
+    let payload = prompt::creator_prompt(&request, |file| format!("/pkg/references/{file}"));
+    assert_eq!(payload["task"], prompt::TASK);
+    assert_eq!(payload["title"], "Checklist");
+    assert_eq!(payload["brief"], "Make a checklist");
+    assert_eq!(payload["initialContent"], "Release");
+    assert_eq!(payload["contentPolicy"], prompt::CONTENT_POLICY);
+    assert_eq!(payload["location"], "sidebar-right");
+    assert_eq!(payload["directory"], "/work/.dsh-created-plugins/id");
+    assert_eq!(payload["packageName"], "@dsh-local/view-id");
+    assert_eq!(payload["packaging"], prompt::PACKAGING);
+    assert_eq!(payload["uiReference"], "/pkg/references/sidebar-right.md");
+    assert_eq!(payload["locationPolicy"], prompt::LOCATION_POLICY_CHOSEN);
+    assert_eq!(payload["lifecycle"], prompt::LIFECYCLE);
+    assert_eq!(payload["completion"], prompt::COMPLETION);
+    assert!(payload.get("uiReferences").is_none());
+
+    let custom = CreateRequest {
+        initial_content: None,
+        location: Location {
+            slot: Slot::Page,
+            custom_location: Some("next to the input".into()),
+        },
+        ..request
+    };
+    let payload = prompt::creator_prompt(&custom, |file| format!("/pkg/references/{file}"));
+    assert_eq!(
+        payload["location"],
+        json!({ "request": "next to the input" })
+    );
+    assert!(payload.get("initialContent").is_none());
+    assert!(payload.get("contentPolicy").is_none());
+    assert!(payload.get("uiReference").is_none());
+    assert_eq!(
+        payload["uiReferences"],
+        json!([
+            "/pkg/references/sidebar-right.md",
+            "/pkg/references/session-tab.md",
+            "/pkg/references/sidebar-entry.md"
+        ])
+    );
+    assert_eq!(payload["locationPolicy"], prompt::LOCATION_POLICY_CUSTOM);
+    assert_eq!(
+        prompt::output_schema(),
+        json!({
+            "type": "object",
+            "properties": { "ready": { "type": "boolean" } },
+            "required": ["ready"],
+            "additionalProperties": false,
+        })
+    );
+    for file in prompt::REFERENCE_FILES {
+        assert!(prompt::reference_contents(file).unwrap().starts_with("# "));
+    }
+    assert!(prompt::reference_contents("main-page.md").is_some());
+    assert_eq!(prompt::reference_file(Slot::Page), "session-tab.md");
+    assert_eq!(
+        prompt::reference_file(Slot::SidebarLeft),
+        "sidebar-entry.md"
+    );
+}
