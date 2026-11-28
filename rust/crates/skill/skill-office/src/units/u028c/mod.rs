@@ -49,8 +49,14 @@ impl PythonEnvironment {
 }
 
 pub const PYTHON_ENVIRONMENT_SECTIONS: [(&str, &str); 2] = [
-    ("workspace-dependencies", "Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise call `load_workspace_dependencies` and run scripts with its Python executable and bundled libraries. Do not install packages or search for a system Python for the default workflow. If the tool is unavailable, use an already configured environment and report a missing dependency only when it prevents the requested operation."),
-    ("user", "Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise use the project's or user's existing Python, such as `python3` or `python` on PATH. Before the first script, check that this Python can import the libraries the workflow needs. If Python or a library is missing, tell the user which packages to install; do not install packages into a global environment without the user's agreement."),
+    (
+        "workspace-dependencies",
+        "Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise call `load_workspace_dependencies` and run scripts with its Python executable and bundled libraries. Do not install packages or search for a system Python for the default workflow. If the tool is unavailable, use an already configured environment and report a missing dependency only when it prevents the requested operation.",
+    ),
+    (
+        "user",
+        "Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise use the project's or user's existing Python, such as `python3` or `python` on PATH. Before the first script, check that this Python can import the libraries the workflow needs. If Python or a library is missing, tell the user which packages to install; do not install packages into a global environment without the user's agreement.",
+    ),
 ];
 
 fn python_environment_section(environment: PythonEnvironment) -> &'static str {
@@ -109,8 +115,14 @@ pub struct OfficeSkillError(pub String);
 
 /// Parse `description` from a skill file's YAML frontmatter and trim the body.
 pub fn parse_skill(raw: &str, path: &Path) -> Result<SkillParts, String> {
-    let Some(body) = raw.strip_prefix("---\n").or_else(|| raw.strip_prefix("---\r\n")) else {
-        return Err(format!("skill-office: {} has no YAML frontmatter", path.display()));
+    let Some(body) = raw
+        .strip_prefix("---\n")
+        .or_else(|| raw.strip_prefix("---\r\n"))
+    else {
+        return Err(format!(
+            "skill-office: {} has no YAML frontmatter",
+            path.display()
+        ));
     };
     // Find the closing `---` line.
     let mut end = None;
@@ -124,7 +136,10 @@ pub fn parse_skill(raw: &str, path: &Path) -> Result<SkillParts, String> {
         offset += line.len();
     }
     let Some((meta_end, close_end)) = end else {
-        return Err(format!("skill-office: {} has no YAML frontmatter", path.display()));
+        return Err(format!(
+            "skill-office: {} has no YAML frontmatter",
+            path.display()
+        ));
     };
     let metadata = &body[..meta_end];
     // Extract the description scalar without a YAML dependency: scan the
@@ -140,7 +155,10 @@ pub fn parse_skill(raw: &str, path: &Path) -> Result<SkillParts, String> {
         }
     }
     let Some(description) = description else {
-        return Err(format!("skill-office: {} has no description", path.display()));
+        return Err(format!(
+            "skill-office: {} has no description",
+            path.display()
+        ));
     };
     Ok(SkillParts {
         description,
@@ -159,8 +177,14 @@ pub struct SkillParts {
 /// clear on a later read.
 #[derive(Debug)]
 pub enum SkillRead {
-    Loaded { description: String, content: String },
-    Failed { error: String, persistent: bool },
+    Loaded {
+        description: String,
+        content: String,
+    },
+    Failed {
+        error: String,
+        persistent: bool,
+    },
 }
 
 /// Missing paths persist until the file appears; other read errors, such as
@@ -249,8 +273,9 @@ impl OfficeSkillProvider {
         let mut reported = self.reported_failures.lock().expect("failures poisoned");
         if reported.get(skill_name) != Some(&error) {
             reported.insert(skill_name.to_string(), error.clone());
-            self.logger
-                .warn(&format!("skill-office: skill \"{skill_name}\" is unavailable: {error}"));
+            self.logger.warn(&format!(
+                "skill-office: skill \"{skill_name}\" is unavailable: {error}"
+            ));
         }
         SkillRead::Failed { error, persistent }
     }
@@ -318,7 +343,10 @@ impl OfficeSkillProvider {
                 }
             }
         }
-        OfficeSkillCatalog { candidates, complete }
+        OfficeSkillCatalog {
+            candidates,
+            complete,
+        }
     }
 
     /// Load one candidate's full content with the configured Python
@@ -340,7 +368,10 @@ impl OfficeSkillProvider {
                 self.control.invalidate();
                 return Ok(None);
             }
-            SkillRead::Loaded { description, content } => {
+            SkillRead::Loaded {
+                description,
+                content,
+            } => {
                 let content = format!(
                     "{content}\n\n## Python environment\n\n{}",
                     python_environment_section(self.config.python_environment)
@@ -411,7 +442,10 @@ mod tests {
             .get(&OfficeSkillCandidate {
                 name: "office".to_string(),
                 description: String::new(),
-                invocation: SkillInvocation { model_invocable: true, user_invocable: true },
+                invocation: SkillInvocation {
+                    model_invocable: true,
+                    user_invocable: true,
+                },
                 provider: "dsh-office".to_string(),
                 source: "bundled".to_string(),
                 rank: BUNDLED_SKILL_RANK,

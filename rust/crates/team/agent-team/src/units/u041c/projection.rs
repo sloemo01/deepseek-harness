@@ -4,9 +4,7 @@
 //! Rust port of `packages/team/agent-team/src/projection.ts` (stateVersion 7).
 
 use super::domain::{assert_task_graph_candidate, project_task_view};
-use super::types::{
-    TeamProjection, TeamTaskSnapshot, TeamTaskStatus, team_id,
-};
+use super::types::{TeamProjection, TeamTaskSnapshot, TeamTaskStatus, team_id};
 
 /// Task board and saved mode selected by durable Team identity. Mode changes
 /// preserve the task collection reference.
@@ -103,22 +101,38 @@ pub fn validate_task_snapshot(task: &TeamTaskSnapshot) -> Result<(), String> {
     Ok(())
 }
 
-fn apply_task(mut state: TeamProjectionState, task: &TeamTaskSnapshot) -> Result<TeamProjectionState, String> {
+fn apply_task(
+    mut state: TeamProjectionState,
+    task: &TeamTaskSnapshot,
+) -> Result<TeamProjectionState, String> {
     validate_task_snapshot(task)?;
-    let index = state.tasks.iter().position(|candidate| candidate.id == task.id);
+    let index = state
+        .tasks
+        .iter()
+        .position(|candidate| candidate.id == task.id);
     let prior = index.map(|index| &state.tasks[index]);
     if prior.is_none() && task.revision != 1 {
-        return Err(format!("team task \"{}\" must begin at revision 1", task.id));
+        return Err(format!(
+            "team task \"{}\" must begin at revision 1",
+            task.id
+        ));
     }
     if let Some(prior) = prior {
         if task.revision != prior.revision + 1 {
-            return Err(format!("team task \"{}\" revision is not contiguous", task.id));
+            return Err(format!(
+                "team task \"{}\" revision is not contiguous",
+                task.id
+            ));
         }
     }
     assert_task_graph_candidate(&state.tasks, task).map_err(|error| error.message)?;
     let mut next_task_number = state.next_task_number;
     if let Some(number) = numeric_task_suffix(&task.id) {
-        next_task_number = next_task_number.max(if number == u64::MAX { number } else { number + 1 });
+        next_task_number = next_task_number.max(if number == u64::MAX {
+            number
+        } else {
+            number + 1
+        });
     }
     match index {
         Some(index) => {
@@ -174,7 +188,10 @@ fn apply_inner(
                 return Ok(state.clone());
             }
             if data.version != 2 {
-                return Err(format!("unsupported Agent Teams event version {}", data.version));
+                return Err(format!(
+                    "unsupported Agent Teams event version {}",
+                    data.version
+                ));
             }
             apply_task(state.clone(), data.task)
         }
@@ -221,26 +238,37 @@ mod tests {
         let root = "root-session";
         let mut state = empty_team_state(root, 0);
         let first = snapshot("task-1", 1, &[]);
-        state = team_projection_apply(&state, &TeamEvent::Task {
-            data: TeamTaskEventData {
-                version: 2,
-                team_id: root,
-                task: &first,
+        state = team_projection_apply(
+            &state,
+            &TeamEvent::Task {
+                data: TeamTaskEventData {
+                    version: 2,
+                    team_id: root,
+                    task: &first,
+                },
             },
-        });
+        );
         assert_eq!(state.tasks.len(), 1);
         assert_eq!(state.next_task_number, 2);
         assert_eq!(state.enabled, Some(true));
         // A non-contiguous revision becomes a durable failure.
         let third = snapshot("task-1", 3, &[]);
-        let failed = team_projection_apply(&state, &TeamEvent::Task {
-            data: TeamTaskEventData {
-                version: 2,
-                team_id: root,
-                task: &third,
+        let failed = team_projection_apply(
+            &state,
+            &TeamEvent::Task {
+                data: TeamTaskEventData {
+                    version: 2,
+                    team_id: root,
+                    task: &third,
+                },
             },
-        });
-        assert!(failed.failure.as_ref().is_some_and(|f| f.contains("not contiguous")));
+        );
+        assert!(
+            failed
+                .failure
+                .as_ref()
+                .is_some_and(|f| f.contains("not contiguous"))
+        );
         assert_eq!(failed.tasks[0].revision, 1);
     }
 
@@ -249,22 +277,33 @@ mod tests {
         let root = "root";
         let state = empty_team_state(root, 0);
         let task = snapshot("task-1", 1, &[]);
-        let other = team_projection_apply(&state, &TeamEvent::Task {
-            data: TeamTaskEventData {
-                version: 2,
-                team_id: "elsewhere",
-                task: &task,
+        let other = team_projection_apply(
+            &state,
+            &TeamEvent::Task {
+                data: TeamTaskEventData {
+                    version: 2,
+                    team_id: "elsewhere",
+                    task: &task,
+                },
             },
-        });
+        );
         assert!(other.tasks.is_empty());
-        let bad_version = team_projection_apply(&state, &TeamEvent::Task {
-            data: TeamTaskEventData {
-                version: 1,
-                team_id: root,
-                task: &task,
+        let bad_version = team_projection_apply(
+            &state,
+            &TeamEvent::Task {
+                data: TeamTaskEventData {
+                    version: 1,
+                    team_id: root,
+                    task: &task,
+                },
             },
-        });
-        assert!(bad_version.failure.as_ref().is_some_and(|f| f.contains("unsupported")));
+        );
+        assert!(
+            bad_version
+                .failure
+                .as_ref()
+                .is_some_and(|f| f.contains("unsupported"))
+        );
     }
 
     #[test]
@@ -275,18 +314,29 @@ mod tests {
             snapshot("task-1", 1, &[]),
             snapshot("task-2", 1, &["task-1"]),
         ] {
-            state = team_projection_apply(&state, &TeamEvent::Task {
-                data: TeamTaskEventData {
-                    version: 2,
-                    team_id: root,
-                    task: &task,
+            state = team_projection_apply(
+                &state,
+                &TeamEvent::Task {
+                    data: TeamTaskEventData {
+                        version: 2,
+                        team_id: root,
+                        task: &task,
+                    },
                 },
-            });
+            );
         }
         let view = team_projection_view(&state);
         assert_eq!(view.tasks.len(), 2);
-        let first = view.tasks.iter().find(|t| t.id == "task-1").expect("task-1");
-        let second = view.tasks.iter().find(|t| t.id == "task-2").expect("task-2");
+        let first = view
+            .tasks
+            .iter()
+            .find(|t| t.id == "task-1")
+            .expect("task-1");
+        let second = view
+            .tasks
+            .iter()
+            .find(|t| t.id == "task-2")
+            .expect("task-2");
         assert!(first.ready);
         assert!(!second.ready);
     }

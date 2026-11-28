@@ -383,21 +383,9 @@ mod tests {
 pub mod resolution;
 
 pub use resolution::{
-    ExeCarrierPaths,
-    OFFICE_SIDECAR_ENV_VAR,
-    RESOURCE_CACHE_ENV_VAR,
-    RUNTIME_DOWNLOAD_ENV_VAR,
-    RuntimeBootstrapRoute,
-    RuntimePlatform,
-    SUBPROCESS_RUNNER_ENV_VAR,
-    bootstrap_route,
-    exe_acquisition_hint,
-    exe_carrier_paths,
-    explicit_dsh_home_error,
-    office_launch_args,
-    resolve_bundled_launch_args,
-    validate_absolute_directory,
-    validate_download_manifest,
-    validate_exe_carrier,
-    validate_resources,
+    ExeCarrierPaths, OFFICE_SIDECAR_ENV_VAR, RESOURCE_CACHE_ENV_VAR, RUNTIME_DOWNLOAD_ENV_VAR,
+    RuntimeBootstrapRoute, RuntimePlatform, SUBPROCESS_RUNNER_ENV_VAR, bootstrap_route,
+    exe_acquisition_hint, exe_carrier_paths, explicit_dsh_home_error, office_launch_args,
+    resolve_bundled_launch_args, validate_absolute_directory, validate_download_manifest,
+    validate_exe_carrier, validate_resources,
 };

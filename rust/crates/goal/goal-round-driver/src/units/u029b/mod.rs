@@ -14,11 +14,7 @@
 
 pub mod prompt {
     /// Render the complete goal-round instruction retained in session history.
-    pub fn render_goal_round_prompt(
-        objective: &str,
-        round: u64,
-        max_goal_rounds: u64,
-    ) -> String {
+    pub fn render_goal_round_prompt(objective: &str, round: u64, max_goal_rounds: u64) -> String {
         format!(
             "<goal_round>\nObjective: {}\nRound: {round}/{max_goal_rounds}\n\nContinue working toward the objective in this same session. Treat the current workspace, tool results, and durable session state as authoritative; inspect them instead of assuming earlier narration is still current. Make concrete progress and verify the result. Before claiming completion, gather evidence that the whole objective is achieved, read the current goal, and mark it complete. If work remains, leave the goal active for the next round. Follow the configured goal-tool policy before reporting a blocker.\n</goal_round>",
             dsh_prelude::serde_json::to_string(objective).expect("serialization is total")
@@ -69,7 +65,13 @@ pub fn same_round(goal_id: &str, revision: u64, round: u64, identity: &RoundIden
 }
 
 /// Compare the complete queued record to the driver's reservation.
-pub fn same_queued(content: &str, goal_id: &str, revision: u64, round: u64, attempt: &RoundAttempt) -> bool {
+pub fn same_queued(
+    content: &str,
+    goal_id: &str,
+    revision: u64,
+    round: u64,
+    attempt: &RoundAttempt,
+) -> bool {
     content == attempt.content && same_round(goal_id, revision, round, &attempt.identity)
 }
 
@@ -149,12 +151,22 @@ impl Default for DriverState {
 /// the fences are directly testable.
 
 /// Whether this exact lifecycle is quiescent with no competing prompt.
-pub fn ready_to_drive(plugin_active: bool, state: &DriverState, agent_live: bool, status: &str) -> bool {
+pub fn ready_to_drive(
+    plugin_active: bool,
+    state: &DriverState,
+    agent_live: bool,
+    status: &str,
+) -> bool {
     plugin_active && !state.stopping && agent_live && status == "idle" && !state.competing_queued
 }
 
 /// Recheck every condition that an awaited checkpoint may have changed.
-pub fn ready_after_checkpoint(plugin_active: bool, state: &DriverState, agent_live: bool, status: &str) -> bool {
+pub fn ready_after_checkpoint(
+    plugin_active: bool,
+    state: &DriverState,
+    agent_live: bool,
+    status: &str,
+) -> bool {
     ready_to_drive(plugin_active, state, agent_live, status) && !state.needs_checkpoint
 }
 
@@ -164,9 +176,15 @@ pub fn ready_after_checkpoint(plugin_active: bool, state: &DriverState, agent_li
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IdleSettlement {
     /// Withdraw the queued reservation and pause the goal at this ref.
-    WithdrawAndPause { message_id: String, goal_id: String, revision: u64 },
+    WithdrawAndPause {
+        message_id: String,
+        goal_id: String,
+        revision: u64,
+    },
     /// Withdraw a stranded queued reservation only.
-    WithdrawOnly { message_id: String },
+    WithdrawOnly {
+        message_id: String,
+    },
     Nothing,
 }
 
@@ -178,7 +196,8 @@ pub fn settle_on_idle(state: &mut DriverState, goal: Option<&DriverGoalView>) ->
     // Fence the pause to the exact dropped attempt's ref. A resume bumps the
     // revision, so a host pause followed by an immediate resume must not
     // re-pause the resumed goal.
-    let pause = matches!(attempt.phase, RoundPhase::Queued | RoundPhase::Claimed) || attempt.cancelled;
+    let pause =
+        matches!(attempt.phase, RoundPhase::Queued | RoundPhase::Claimed) || attempt.cancelled;
     let pause = pause
         && goal.is_some_and(|goal| {
             goal.phase == "active"
@@ -239,9 +258,11 @@ pub fn settle_turn_end(
     if abort_reason_kind == Some("disposed") {
         return TurnEndAction::Disarm;
     }
-    if state.attempt.as_ref().is_some_and(|attempt| {
-        matches!(attempt.phase, RoundPhase::Claimed | RoundPhase::Admitted)
-    }) {
+    if state
+        .attempt
+        .as_ref()
+        .is_some_and(|attempt| matches!(attempt.phase, RoundPhase::Claimed | RoundPhase::Admitted))
+    {
         if let Some(attempt) = state.attempt.as_mut() {
             attempt.cancelled = true;
         }
@@ -304,7 +325,11 @@ pub fn settle_inbox_inserted(
     if !in_next_turn {
         return;
     }
-    if state.attempt.as_ref().is_some_and(|attempt| same_queued(content, goal_id, revision, round, attempt)) {
+    if state
+        .attempt
+        .as_ref()
+        .is_some_and(|attempt| same_queued(content, goal_id, revision, round, attempt))
+    {
         return;
     }
     state.competing_queued = true;
@@ -316,8 +341,18 @@ pub fn settle_inbox_inserted(
 }
 
 /// Inbox-claim handling.
-pub fn settle_inbox_claimed(state: &mut DriverState, content: &str, goal_id: &str, revision: u64, round: u64) {
-    if state.attempt.as_ref().is_some_and(|attempt| same_queued(content, goal_id, revision, round, attempt)) {
+pub fn settle_inbox_claimed(
+    state: &mut DriverState,
+    content: &str,
+    goal_id: &str,
+    revision: u64,
+    round: u64,
+) {
+    if state
+        .attempt
+        .as_ref()
+        .is_some_and(|attempt| same_queued(content, goal_id, revision, round, attempt))
+    {
         if let Some(attempt) = state.attempt.as_mut() {
             attempt.phase = RoundPhase::Claimed;
         }
@@ -325,8 +360,18 @@ pub fn settle_inbox_claimed(state: &mut DriverState, content: &str, goal_id: &st
 }
 
 /// Inbox-discard handling.
-pub fn settle_inbox_discarded(state: &mut DriverState, content: &str, goal_id: &str, revision: u64, round: u64) {
-    if state.attempt.as_ref().is_some_and(|attempt| same_queued(content, goal_id, revision, round, attempt)) {
+pub fn settle_inbox_discarded(
+    state: &mut DriverState,
+    content: &str,
+    goal_id: &str,
+    revision: u64,
+    round: u64,
+) {
+    if state
+        .attempt
+        .as_ref()
+        .is_some_and(|attempt| same_queued(content, goal_id, revision, round, attempt))
+    {
         if let Some(attempt) = state.attempt.as_mut() {
             attempt.cancelled = true;
         }
@@ -335,7 +380,11 @@ pub fn settle_inbox_discarded(state: &mut DriverState, content: &str, goal_id: &
 
 /// `user/message` admission handling.
 pub fn settle_user_message(state: &mut DriverState, message_id: &str) {
-    if state.attempt.as_ref().is_some_and(|attempt| attempt.message_id == message_id) {
+    if state
+        .attempt
+        .as_ref()
+        .is_some_and(|attempt| attempt.message_id == message_id)
+    {
         if let Some(attempt) = state.attempt.as_mut() {
             attempt.phase = RoundPhase::Admitted;
         }
@@ -356,7 +405,12 @@ pub enum DriveAction {
     /// Block the goal at its round limit.
     BlockRoundLimit { goal_id: String, revision: u64 },
     /// Reserve round n and queue it.
-    Reserve { goal_id: String, revision: u64, round: u64, content: String },
+    Reserve {
+        goal_id: String,
+        revision: u64,
+        round: u64,
+        content: String,
+    },
 }
 
 pub fn drive_decision(
@@ -427,7 +481,10 @@ mod tests {
             }
             other => panic!("unexpected {other:?}"),
         }
-        let exhausted = DriverGoalView { rounds_started: 256, ..goal() };
+        let exhausted = DriverGoalView {
+            rounds_started: 256,
+            ..goal()
+        };
         assert!(matches!(
             drive_decision(&state, Some(&exhausted), false),
             DriveAction::BlockRoundLimit { .. }
@@ -439,24 +496,50 @@ mod tests {
         let mut state = DriverState::default();
         let g = goal();
         state.attempt = Some(RoundAttempt {
-            identity: RoundIdentity { goal_id: "goal-1".to_string(), revision: 1, round: 1 },
+            identity: RoundIdentity {
+                goal_id: "goal-1".to_string(),
+                revision: 1,
+                round: 1,
+            },
             message_id: "m1".to_string(),
             content: "c".to_string(),
             phase: RoundPhase::Claimed,
             cancelled: false,
             stale: false,
         });
-        assert!(valid_reservation(true, &state, true, "c", "goal-1", 1, 1, Some(&g)));
+        assert!(valid_reservation(
+            true,
+            &state,
+            true,
+            "c",
+            "goal-1",
+            1,
+            1,
+            Some(&g)
+        ));
         // Stale reservations fail closed.
         state.attempt.as_mut().expect("x").stale = true;
-        assert!(!valid_reservation(true, &state, true, "c", "goal-1", 1, 1, Some(&g)));
+        assert!(!valid_reservation(
+            true,
+            &state,
+            true,
+            "c",
+            "goal-1",
+            1,
+            1,
+            Some(&g)
+        ));
     }
 
     #[test]
     fn idle_settlement_pauses_dropped_claim() {
         let mut state = DriverState::default();
         state.attempt = Some(RoundAttempt {
-            identity: RoundIdentity { goal_id: "goal-1".to_string(), revision: 1, round: 1 },
+            identity: RoundIdentity {
+                goal_id: "goal-1".to_string(),
+                revision: 1,
+                round: 1,
+            },
             message_id: "m1".to_string(),
             content: "c".to_string(),
             phase: RoundPhase::Queued,
@@ -475,15 +558,25 @@ mod tests {
     fn turn_end_fences() {
         let mut state = DriverState::default();
         state.attempt = Some(RoundAttempt {
-            identity: RoundIdentity { goal_id: "g".to_string(), revision: 1, round: 1 },
+            identity: RoundIdentity {
+                goal_id: "g".to_string(),
+                revision: 1,
+                round: 1,
+            },
             message_id: "m".to_string(),
             content: "c".to_string(),
             phase: RoundPhase::Admitted,
             cancelled: false,
             stale: false,
         });
-        assert_eq!(settle_turn_end(&mut state, "aborted", Some("user")), TurnEndAction::CancelAttempt);
+        assert_eq!(
+            settle_turn_end(&mut state, "aborted", Some("user")),
+            TurnEndAction::CancelAttempt
+        );
         assert!(state.attempt.as_ref().expect("x").cancelled);
-        assert_eq!(settle_turn_end(&mut state, "max-tokens", None), TurnEndAction::Disarm);
+        assert_eq!(
+            settle_turn_end(&mut state, "max-tokens", None),
+            TurnEndAction::Disarm
+        );
     }
 }

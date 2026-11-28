@@ -40,7 +40,10 @@ pub struct FirstPromptError(pub String);
 pub fn resolve_config(config: &FirstPromptConfig) -> Result<FirstPromptConfig, FirstPromptError> {
     for (name, value) in [
         ("targetWords", u64::from(config.target_words)),
-        ("targetCjkCharacters", u64::from(config.target_cjk_characters)),
+        (
+            "targetCjkCharacters",
+            u64::from(config.target_cjk_characters),
+        ),
         ("maxInputBytes", config.max_input_bytes as u64),
         ("maxOutputTokens", u64::from(config.max_output_tokens)),
         ("timeoutMs", config.timeout_ms),
@@ -59,7 +62,8 @@ pub fn resolve_config(config: &FirstPromptConfig) -> Result<FirstPromptConfig, F
         }
         (Some(provider), Some(model)) if provider.is_empty() || model.is_empty() => {
             return Err(FirstPromptError(
-                "session-title-llm: provider and model overrides must be non-empty strings".to_string(),
+                "session-title-llm: provider and model overrides must be non-empty strings"
+                    .to_string(),
             ));
         }
         _ => {}
@@ -273,7 +277,9 @@ mod tests {
     #[test]
     fn system_prompt_embeds_targets() {
         let prompt = system_prompt(&test_config());
-        assert!(prompt.contains("Aim for about 6 words in non-CJK languages or 16 CJK characters."));
+        assert!(
+            prompt.contains("Aim for about 6 words in non-CJK languages or 16 CJK characters.")
+        );
         assert!(prompt.contains("Use the language of the messages."));
     }
 
@@ -296,7 +302,10 @@ mod tests {
                 model: "chat".to_string(),
             },
         };
-        assert_eq!(title_from_response(&response, normalize).expect("title"), "Hello World");
+        assert_eq!(
+            title_from_response(&response, normalize).expect("title"),
+            "Hello World"
+        );
         let tool_response = FirstPromptResponse {
             blocks: vec![FirstPromptBlock::ToolCall],
             finish: FirstPromptFinish::Stop,

@@ -127,11 +127,8 @@ mod tests {
                 time_zone: "UTC".to_string()
             }
         );
-        let mixed = derive_browser_time_zone_context(
-            &[Some("Europe/Berlin"), Some("UTC")],
-            &[],
-        )
-        .expect("ok");
+        let mixed = derive_browser_time_zone_context(&[Some("Europe/Berlin"), Some("UTC")], &[])
+            .expect("ok");
         assert_eq!(
             mixed,
             BrowserTimeZoneContext::Mixed {
@@ -148,11 +145,15 @@ mod tests {
             }),
             "Browser time zone for this request: UTC. Interpret otherwise-unqualified dates and times in this zone."
         );
-        assert!(render_browser_time_zone_context(&BrowserTimeZoneContext::Missing)
-            .contains("unavailable"));
-        assert!(render_browser_time_zone_context(&BrowserTimeZoneContext::Mixed {
-            time_zones: vec!["UTC".to_string()]
-        })
-        .contains("mixed [\"UTC\"]"));
+        assert!(
+            render_browser_time_zone_context(&BrowserTimeZoneContext::Missing)
+                .contains("unavailable")
+        );
+        assert!(
+            render_browser_time_zone_context(&BrowserTimeZoneContext::Mixed {
+                time_zones: vec!["UTC".to_string()]
+            })
+            .contains("mixed [\"UTC\"]")
+        );
     }
 }

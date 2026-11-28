@@ -20,10 +20,7 @@ pub use error::{SkillError, SkillErrorCode};
 
 use dsh_prelude::{async_trait, tokio};
 use std::collections::HashMap;
-use std::sync::{
-    Arc, Mutex,
-    atomic::Ordering,
-};
+use std::sync::{Arc, Mutex, atomic::Ordering};
 
 pub use error::SkillErrorCode::{
     SkillInvalidDefinition, SkillNotFound, SkillNotModelInvocable, SkillReadFailed,
@@ -226,7 +223,9 @@ pub fn is_user_invocable(invocation: &SkillInvocationPolicy) -> bool {
 /// Durable source for the context message a user-explicit skill invocation
 /// injects. Wire/persistence form is the camelCase TypeScript shape
 /// `{ kind: 'skill-invocation', name, form: 'instructions' }`.
-#[derive(Debug, Clone, PartialEq, Eq, dsh_prelude::serde::Serialize, dsh_prelude::serde::Deserialize)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, dsh_prelude::serde::Serialize, dsh_prelude::serde::Deserialize,
+)]
 pub struct SkillInvocationSource {
     pub kind: String,
     pub name: String,
@@ -486,7 +485,10 @@ impl SkillRegistrationDisposer {
                 registration_cell,
                 lifecycle,
             } => {
-                registration_cell.lock().expect("registration poisoned").take();
+                registration_cell
+                    .lock()
+                    .expect("registration poisoned")
+                    .take();
                 let layer = match layer_id {
                     LayerId::Global => Some(&mut state.global),
                     LayerId::Scoped(key) => state.scoped.get_mut(&key),
@@ -573,7 +575,9 @@ impl SkillRegistry {
                 let registration_cell = registration_cell.clone();
                 let weak = weak_self.clone();
                 Box::new(move || {
-                    let Some(registry) = weak.upgrade() else { return };
+                    let Some(registry) = weak.upgrade() else {
+                        return;
+                    };
                     let mut state = registry.state.lock().expect("registry poisoned");
                     let active = registration_cell.lock().expect("registration poisoned");
                     if let Some((layer_id, name)) = &*active {
@@ -581,9 +585,8 @@ impl SkillRegistry {
                             LayerId::Global => Some(&state.global),
                             LayerId::Scoped(key) => state.scoped.get(key),
                         };
-                        let still_live = layer
-                            .and_then(|layer| layer.providers.get(name))
-                            .is_some();
+                        let still_live =
+                            layer.and_then(|layer| layer.providers.get(name)).is_some();
                         if still_live {
                             drop(active);
                             invalidate_cache_locked(&mut state);
@@ -617,10 +620,15 @@ impl SkillRegistry {
         if occupied {
             let message = match scope {
                 None => format!("a skill provider named \"{name}\" is already registered"),
-                Some(_) => format!("a skill provider named \"{name}\" is already registered in this scope"),
+                Some(_) => {
+                    format!("a skill provider named \"{name}\" is already registered in this scope")
+                }
             };
             lifecycle.abort();
-            return Err(SkillError::new(message, SkillErrorCode::SkillInvalidDefinition));
+            return Err(SkillError::new(
+                message,
+                SkillErrorCode::SkillInvalidDefinition,
+            ));
         }
         let order = state.next_provider_order;
         state.next_provider_order += 1;
@@ -780,10 +788,7 @@ impl SkillRegistry {
         }
     }
 
-    async fn collect(
-        &self,
-        options: &SkillViewOptions,
-    ) -> Result<CollectResult, SkillError> {
+    async fn collect(&self, options: &SkillViewOptions) -> Result<CollectResult, SkillError> {
         throw_if_aborted(options.signal.as_ref())?;
         let mut attempt = 1;
         loop {
@@ -833,10 +838,7 @@ impl SkillRegistry {
         }
     }
 
-    async fn collect_fresh(
-        &self,
-        options: &SkillViewOptions,
-    ) -> Result<CollectResult, SkillError> {
+    async fn collect_fresh(&self, options: &SkillViewOptions) -> Result<CollectResult, SkillError> {
         // Global first, then existing chain overlays farthest ancestor first
         // and the exact scope last, so the nearest layer's same-name entry
         // replaces the farther ones — the tools registry's shadowing rule.
@@ -950,11 +952,8 @@ impl SkillRegistry {
         };
         for (_name, provider, order) in providers {
             let mut local_order = 0u64;
-            let output = wait_with_abort(
-                provider.list(&options.lookup()),
-                options.signal.as_ref(),
-            )
-            .await;
+            let output =
+                wait_with_abort(provider.list(&options.lookup()), options.signal.as_ref()).await;
             let observation = match output {
                 Ok(observation) => Some(observation),
                 Err(error) => {
@@ -1062,7 +1061,10 @@ fn runtime_candidate(skill: &SkillDefinition) -> SkillCandidate {
 fn validate_candidate(candidate: &SkillCandidate, provider_name: &str) -> Result<(), SkillError> {
     let name = &candidate.summary.name;
     let invalid = |message: String| {
-        Err(SkillError::new(message, SkillErrorCode::SkillInvalidDefinition))
+        Err(SkillError::new(
+            message,
+            SkillErrorCode::SkillInvalidDefinition,
+        ))
     };
     if !is_skill_name(name) {
         return invalid(format!(
@@ -1122,7 +1124,10 @@ fn compare_code_points(left: &str, right: &str) -> std::cmp::Ordering {
     left.cmp(right)
 }
 
-fn compare_indexed_candidates(left: &IndexedCandidate, right: &IndexedCandidate) -> std::cmp::Ordering {
+fn compare_indexed_candidates(
+    left: &IndexedCandidate,
+    right: &IndexedCandidate,
+) -> std::cmp::Ordering {
     left.candidate
         .rank
         .cmp(&right.candidate.rank)
@@ -1141,10 +1146,7 @@ fn collect_cache_key(cwd: Option<&str>, chain: &[ScopeKey], revision: u64) -> St
 
 /// Race provider work against caller cancellation, mirroring the TypeScript
 /// `waitWithAbort` helper: an uncooperative provider cannot hang the caller.
-async fn wait_with_abort<F, T>(
-    future: F,
-    signal: Option<&AbortSignal>,
-) -> Result<T, SkillError>
+async fn wait_with_abort<F, T>(future: F, signal: Option<&AbortSignal>) -> Result<T, SkillError>
 where
     F: std::future::Future<Output = Result<T, SkillError>>,
 {
@@ -1161,7 +1163,10 @@ where
 /// Throw for an already-aborted lookup.
 fn throw_if_aborted(signal: Option<&AbortSignal>) -> Result<(), SkillError> {
     if signal.is_some_and(AbortSignal::aborted) {
-        return Err(SkillError::new("skill operation aborted", SkillErrorCode::SkillReadFailed));
+        return Err(SkillError::new(
+            "skill operation aborted",
+            SkillErrorCode::SkillReadFailed,
+        ));
     }
     Ok(())
 }
@@ -1278,7 +1283,11 @@ mod tests {
         let list = registry.list(&options).await.expect("list");
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].name, "alpha");
-        let definition = registry.get("alpha", &options).await.expect("get").expect("some");
+        let definition = registry
+            .get("alpha", &options)
+            .await
+            .expect("get")
+            .expect("some");
         assert_eq!(definition.content, "alpha body");
         disposer.dispose();
         assert!(registry.list(&options).await.expect("list").is_empty());
@@ -1287,10 +1296,17 @@ mod tests {
     #[tokio::test]
     async fn duplicate_runtime_first_wins() {
         let registry = registry();
-        let _first = registry.register(None, registration("alpha")).expect("first");
-        let second = registry.register(None, registration("alpha")).expect("second");
+        let _first = registry
+            .register(None, registration("alpha"))
+            .expect("first");
+        let second = registry
+            .register(None, registration("alpha"))
+            .expect("second");
         second.dispose();
-        let list = registry.list(&SkillViewOptions::default()).await.expect("list");
+        let list = registry
+            .list(&SkillViewOptions::default())
+            .await
+            .expect("list");
         assert_eq!(list.len(), 1);
     }
 
@@ -1311,7 +1327,10 @@ mod tests {
         let _d2 = registry
             .register_provider(None, |_| high)
             .expect("register high");
-        let list = registry.list(&SkillViewOptions::default()).await.expect("list");
+        let list = registry
+            .list(&SkillViewOptions::default())
+            .await
+            .expect("list");
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].provider, "p-low");
     }
@@ -1320,7 +1339,9 @@ mod tests {
     async fn scoped_layer_shadows_global() {
         let registry = registry();
         let scope = ScopeKey(7);
-        let _global = registry.register(None, registration("alpha")).expect("global");
+        let _global = registry
+            .register(None, registration("alpha"))
+            .expect("global");
         let mut scoped = registration("alpha");
         scoped.content = "scoped body".to_string();
         let _scoped = registry.register(Some(scope), scoped).expect("scoped");
@@ -1328,9 +1349,17 @@ mod tests {
             scope_chain: vec![scope],
             ..Default::default()
         };
-        let definition = registry.get("alpha", &options).await.expect("get").expect("some");
+        let definition = registry
+            .get("alpha", &options)
+            .await
+            .expect("get")
+            .expect("some");
         assert_eq!(definition.content, "scoped body");
-        let global_only = registry.get("alpha", &SkillViewOptions::default()).await.expect("get").expect("some");
+        let global_only = registry
+            .get("alpha", &SkillViewOptions::default())
+            .await
+            .expect("get")
+            .expect("some");
         assert_eq!(global_only.content, "alpha body");
     }
 
@@ -1354,16 +1383,28 @@ mod tests {
             fn name(&self) -> &str {
                 "failing"
             }
-            async fn list(&self, _options: &SkillLookupOptions) -> Result<SkillProviderObservation, SkillError> {
+            async fn list(
+                &self,
+                _options: &SkillLookupOptions,
+            ) -> Result<SkillProviderObservation, SkillError> {
                 Err(SkillError::new("boom", SkillErrorCode::SkillReadFailed))
             }
-            async fn get(&self, _candidate: &SkillCandidate, _options: &SkillLookupOptions) -> Result<Option<SkillDefinition>, SkillError> {
+            async fn get(
+                &self,
+                _candidate: &SkillCandidate,
+                _options: &SkillLookupOptions,
+            ) -> Result<Option<SkillDefinition>, SkillError> {
                 unreachable!()
             }
         }
         let registry = registry();
-        let _d = registry.register_provider(None, |_| Arc::new(Failing)).expect("register");
-        let snapshot = registry.snapshot(&SkillViewOptions::default()).await.expect("snapshot");
+        let _d = registry
+            .register_provider(None, |_| Arc::new(Failing))
+            .expect("register");
+        let snapshot = registry
+            .snapshot(&SkillViewOptions::default())
+            .await
+            .expect("snapshot");
         assert!(snapshot.skills.is_empty());
         assert!(!snapshot.complete);
     }

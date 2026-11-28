@@ -60,8 +60,14 @@ pub fn resolve_block_reason(code: &str, message: &str) -> Result<GoalBlockReason
         let first = segments.next().unwrap_or("");
         !first.is_empty()
             && first.chars().next().is_some_and(|c| c.is_ascii_lowercase())
-            && first.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-            && segments.all(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()))
+            && first
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && segments.all(|s| {
+                !s.is_empty()
+                    && s.chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            })
     };
     if !valid_code || message.trim().is_empty() {
         return Err(GoalError::new(
@@ -111,7 +117,8 @@ pub struct GoalService {
     /// Live-notification sink for `goal/changed` emits; the integration
     /// layer forwards to the scoped cordis event.
     changed_listeners: Mutex<Vec<Box<dyn Fn(&str, &GoalChanged) + Send + Sync>>>,
-    activation_listeners: Mutex<Vec<Box<dyn Fn(&str, Option<(GoalId, u64, GoalActivation)>) + Send + Sync>>>,
+    activation_listeners:
+        Mutex<Vec<Box<dyn Fn(&str, Option<(GoalId, u64, GoalActivation)>) + Send + Sync>>>,
 }
 
 impl GoalService {
@@ -133,7 +140,10 @@ impl GoalService {
 
     /// Subscribe to `goal/changed` live notifications.
     pub fn on_changed(&self, listener: Box<dyn Fn(&str, &GoalChanged) + Send + Sync>) {
-        self.changed_listeners.lock().expect("listeners poisoned").push(listener);
+        self.changed_listeners
+            .lock()
+            .expect("listeners poisoned")
+            .push(listener);
     }
 
     /// Subscribe to `goal/activation-changed` process-local notifications.
@@ -141,7 +151,10 @@ impl GoalService {
         &self,
         listener: Box<dyn Fn(&str, Option<(GoalId, u64, GoalActivation)>) + Send + Sync>,
     ) {
-        self.activation_listeners.lock().expect("listeners poisoned").push(listener);
+        self.activation_listeners
+            .lock()
+            .expect("listeners poisoned")
+            .push(listener);
     }
 
     fn assert_live(&self, agent: &Arc<dyn GoalAgent>) -> Result<(), GoalError> {
@@ -190,10 +203,16 @@ impl GoalService {
         if projection.failure.is_some() {
             return;
         }
-        let payload = projection.current.as_ref().map(|current| {
-            (current.goal.id.clone(), current.goal.revision, activation)
-        });
-        for listener in self.activation_listeners.lock().expect("listeners poisoned").iter() {
+        let payload = projection
+            .current
+            .as_ref()
+            .map(|current| (current.goal.id.clone(), current.goal.revision, activation));
+        for listener in self
+            .activation_listeners
+            .lock()
+            .expect("listeners poisoned")
+            .iter()
+        {
             listener(agent.id(), payload.clone());
         }
     }
@@ -265,7 +284,12 @@ impl GoalService {
             r#ref,
             goal,
         };
-        for listener in self.changed_listeners.lock().expect("listeners poisoned").iter() {
+        for listener in self
+            .changed_listeners
+            .lock()
+            .expect("listeners poisoned")
+            .iter()
+        {
             listener(agent.id(), &notification);
         }
     }
@@ -311,7 +335,9 @@ impl GoalService {
         self.assert_live(agent)?;
         let objective = resolve_objective(&request.objective)?;
         let max_goal_rounds = resolve_max_goal_rounds(
-            request.max_goal_rounds.unwrap_or(self.config.default_max_goal_rounds),
+            request
+                .max_goal_rounds
+                .unwrap_or(self.config.default_max_goal_rounds),
         )?;
         let state = self.state(agent)?;
         if let Some(current) = state.as_ref() {
@@ -550,7 +576,11 @@ impl GoalService {
         let current_state = self.expect_current(&state, r#ref)?.clone();
         let current = current_state.goal.clone();
         if current.phase != GoalPhase::Active {
-            return Err(Self::transition_error(&current, GoalOperation::Block, &[GoalPhase::Active]));
+            return Err(Self::transition_error(
+                &current,
+                GoalOperation::Block,
+                &[GoalPhase::Active],
+            ));
         }
         let validated = resolve_block_reason(&reason.code, &reason.message)?;
         let mut goal = Self::with_phase(&current, GoalPhase::Blocked);

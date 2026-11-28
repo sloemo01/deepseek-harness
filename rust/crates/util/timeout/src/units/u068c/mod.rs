@@ -459,6 +459,5 @@ mod tests {
     }
 }
 
-
 /// Compatibility spelling for the initially integrated timeout helper.
 pub use timeout_of_error as timeout_of;

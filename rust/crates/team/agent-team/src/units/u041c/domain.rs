@@ -124,7 +124,8 @@ pub fn assert_task_graph_candidate(
                 });
             }
             let blocker = tasks.get(blocker_id.as_str());
-            if blocker.is_none_or(|blocker| blocker.status == super::types::TeamTaskStatus::Deleted) {
+            if blocker.is_none_or(|blocker| blocker.status == super::types::TeamTaskStatus::Deleted)
+            {
                 return Err(TeamTaskGraphError {
                     message: format!(
                         "blocker task \"{blocker_id}\" for \"{}\" is missing or deleted",
@@ -179,7 +180,9 @@ pub fn assert_task_graph_candidate(
 /// Whether two normalized file or directory prefixes overlap on path
 /// components.
 fn scopes_overlap(left: &str, right: &str) -> bool {
-    left == right || left.starts_with(&format!("{right}/")) || right.starts_with(&format!("{left}/"))
+    left == right
+        || left.starts_with(&format!("{right}/"))
+        || right.starts_with(&format!("{left}/"))
 }
 
 /// Whether every current blocker of one task completed.

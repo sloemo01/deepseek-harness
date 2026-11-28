@@ -16,7 +16,8 @@ pub const NAME: &str = "tool-goal";
 
 pub const CREATE_DESCRIPTION: &str = "Create a persisted goal that keeps this session working across automatic continuation rounds. Use it when the direct human request is a long-running objective, even if the user did not say \"goal\"; not for single-turn work.";
 
-pub const GET_DESCRIPTION: &str = "Read the current session goal, including the id and revision that update_goal requires.";
+pub const GET_DESCRIPTION: &str =
+    "Read the current session goal, including the id and revision that update_goal requires.";
 
 /// Structured tool-policy failure.
 #[derive(Debug, Clone, PartialEq, Eq, dsh_prelude::thiserror::Error)]
@@ -164,7 +165,11 @@ pub mod authority {
     /// Whether host-attested human input appears in the current root-agent
     /// turn. `origin` is the session-header origin; subagents never carry
     /// direct-human authority.
-    pub fn has_direct_human_input(agent_live: bool, origin: &str, open_turn: &[OpenTurnUserMessage]) -> bool {
+    pub fn has_direct_human_input(
+        agent_live: bool,
+        origin: &str,
+        open_turn: &[OpenTurnUserMessage],
+    ) -> bool {
         if !agent_live || origin == "subagent" {
             return false;
         }
@@ -220,7 +225,9 @@ pub mod authority {
     }
 }
 
-pub use authority::{GoalToolAuthority, OpenTurnUserMessage, completion_authority, require_direct_human};
+pub use authority::{
+    GoalToolAuthority, OpenTurnUserMessage, completion_authority, require_direct_human,
+};
 
 /// `update_goal` pause/resume fence: the model cannot resume a paused goal.
 pub fn check_resume_fence(
@@ -243,7 +250,10 @@ pub fn check_resume_fence(
 }
 
 /// `update_goal` blocked-reason requirement.
-pub fn check_blocked_reason(action: &str, blocked_reason: Option<&str>) -> Result<(), GoalToolError> {
+pub fn check_blocked_reason(
+    action: &str,
+    blocked_reason: Option<&str>,
+) -> Result<(), GoalToolError> {
     if action == "blocked" && blocked_reason.is_none_or(|reason| reason.trim().is_empty()) {
         return Err(GoalToolError::new(
             "blocked_reason is required with action blocked",
@@ -278,12 +288,25 @@ pub fn check_block_threshold(
 /// Narrow goal-service facade used by the tool executors.
 pub trait ToolGoalService: Send + Sync {
     fn get(&self) -> Option<ToolGoalView>;
-    fn create(&self, objective: &str, max_goal_rounds: Option<u64>) -> Result<ToolGoalView, String>;
-    fn edit(&self, id: &str, revision: u64, objective: Option<&str>, max_goal_rounds: Option<u64>) -> Result<ToolGoalView, String>;
+    fn create(&self, objective: &str, max_goal_rounds: Option<u64>)
+    -> Result<ToolGoalView, String>;
+    fn edit(
+        &self,
+        id: &str,
+        revision: u64,
+        objective: Option<&str>,
+        max_goal_rounds: Option<u64>,
+    ) -> Result<ToolGoalView, String>;
     fn pause(&self, id: &str, revision: u64) -> Result<ToolGoalView, String>;
     fn resume(&self, id: &str, revision: u64) -> Result<ToolGoalView, String>;
     fn complete(&self, id: &str, revision: u64) -> Result<ToolGoalView, String>;
-    fn block(&self, id: &str, revision: u64, code: &str, message: &str) -> Result<ToolGoalView, String>;
+    fn block(
+        &self,
+        id: &str,
+        revision: u64,
+        code: &str,
+        message: &str,
+    ) -> Result<ToolGoalView, String>;
 }
 
 /// The update_goal tool execution over validated inputs; returns the compact
@@ -307,7 +330,11 @@ pub fn execute_update_goal(
         "edit" => {
             require_direct_human(agent_live, origin, open_turn)?;
             let objective = if has_text(objective) { objective } else { None };
-            let cap = if has_round_cap(max_goal_rounds) { max_goal_rounds } else { None };
+            let cap = if has_round_cap(max_goal_rounds) {
+                max_goal_rounds
+            } else {
+                None
+            };
             let goal = goals
                 .edit(&ref_id, ref_revision, objective, cap)
                 .map_err(|message| GoalToolError::new(message, "GOAL_TOOL_DOMAIN"))?;
@@ -339,13 +366,22 @@ pub fn execute_update_goal(
     let goal = if action == "complete" {
         goals.complete(&ref_id, ref_revision)
     } else {
-        goals.block(&ref_id, ref_revision, "model-reported", blocked_reason.unwrap_or(""))
+        goals.block(
+            &ref_id,
+            ref_revision,
+            "model-reported",
+            blocked_reason.unwrap_or(""),
+        )
     }
     .map_err(|message| GoalToolError::new(message, "GOAL_TOOL_DOMAIN"))?;
     let wrapup = if matches!(authority, GoalToolAuthority::GoalRound { .. }) {
         Some(render_wrapup_context(
             &goal.objective,
-            if action == "complete" { None } else { blocked_reason },
+            if action == "complete" {
+                None
+            } else {
+                blocked_reason
+            },
         ))
     } else {
         None
@@ -397,7 +433,8 @@ mod tests {
             revision: Some(2),
             round: Some(1),
         };
-        let authority = completion_authority(true, "root", &[round], Some(&goal)).expect("round authority");
+        let authority =
+            completion_authority(true, "root", &[round], Some(&goal)).expect("round authority");
         assert!(matches!(authority, GoalToolAuthority::GoalRound { .. }));
     }
 
@@ -418,7 +455,10 @@ mod tests {
         assert!(check_blocked_reason("blocked", None).is_err());
         assert!(check_blocked_reason("blocked", Some("   ")).is_err());
         assert!(check_blocked_reason("blocked", Some("no network")).is_ok());
-        let paused = ToolGoalView { phase: "paused".to_string(), ..view() };
+        let paused = ToolGoalView {
+            phase: "paused".to_string(),
+            ..view()
+        };
         assert!(check_resume_fence("resume", "goal-1", 2, Some(&paused)).is_err());
         assert!(check_resume_fence("resume", "goal-1", 3, Some(&paused)).is_ok());
     }

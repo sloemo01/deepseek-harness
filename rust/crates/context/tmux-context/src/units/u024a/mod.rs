@@ -99,7 +99,8 @@ pub fn render_state(location: &TmuxLocation) -> String {
         "session {}, window {} {}, pane {} {}\nwindow active={}, pane active={}, layout {}",
         location.session_name,
         location.window_index,
-        dsh_prelude::serde_json::to_string(&location.window_name).expect("string serialization is total"),
+        dsh_prelude::serde_json::to_string(&location.window_name)
+            .expect("string serialization is total"),
         location.pane_index,
         location.pane_id,
         location.window_active,
@@ -261,9 +262,15 @@ mod tests {
 
     #[test]
     fn projection_extracts_stable_state() {
-        let state = tmux_context_projection_apply(None, NAME, Some("tmux location (turn 1):\nSTABLE"), 100.0);
+        let state = tmux_context_projection_apply(
+            None,
+            NAME,
+            Some("tmux location (turn 1):\nSTABLE"),
+            100.0,
+        );
         assert_eq!(state.as_ref().map(|s| s.state.as_str()), Some("STABLE"));
-        let unchanged = tmux_context_projection_apply(state.clone(), "other-source", Some("x\ny"), 200.0);
+        let unchanged =
+            tmux_context_projection_apply(state.clone(), "other-source", Some("x\ny"), 200.0);
         assert_eq!(unchanged, state);
     }
 
@@ -281,7 +288,10 @@ mod tests {
         // Refresh interval not elapsed: suppresses even with a changed pane.
         let mut moved = parsed.clone();
         moved.pane_index = "9".to_string();
-        assert!(injection_decision(Some(&previous), Some(1000.0 as u64), 500.0, Some(&moved), 2).is_none());
+        assert!(
+            injection_decision(Some(&previous), Some(1000.0 as u64), 500.0, Some(&moved), 2)
+                .is_none()
+        );
         // Elapsed: injects.
         assert!(injection_decision(Some(&previous), Some(1000), 2000.0, Some(&moved), 2).is_some());
         // Failed query: never injects.

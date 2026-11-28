@@ -76,7 +76,10 @@ pub fn with_owner_name(task: &TeamDomainTaskView) -> TeamToolTaskView {
         subject: task.subject.clone(),
         description: task.description.clone(),
         status: task.status.clone(),
-        owner: task.owner_id.as_ref().map(|id| task.owner_name.clone().unwrap_or_else(|| id.clone())),
+        owner: task
+            .owner_id
+            .as_ref()
+            .map(|id| task.owner_name.clone().unwrap_or_else(|| id.clone())),
         blocked_by: task.blocked_by.clone(),
         write_scopes: task.write_scopes.clone(),
         ready: task.ready,
@@ -131,21 +134,26 @@ pub trait TeamNameResolver: Send + Sync {
 pub struct TeamToolArgsError(pub String);
 
 /// Validate the `team_task_list` paging arguments.
-pub fn validate_page(cursor: &serde_json::Value, limit: &serde_json::Value) -> Result<(u64, u64), TeamToolArgsError> {
+pub fn validate_page(
+    cursor: &serde_json::Value,
+    limit: &serde_json::Value,
+) -> Result<(u64, u64), TeamToolArgsError> {
     let cursor = match cursor {
         serde_json::Value::Null => 0,
-        value => value
-            .as_u64()
-            .ok_or_else(|| TeamToolArgsError("cursor must be a non-negative safe integer".to_string()))?,
+        value => value.as_u64().ok_or_else(|| {
+            TeamToolArgsError("cursor must be a non-negative safe integer".to_string())
+        })?,
     };
     let limit = match limit {
         serde_json::Value::Null => 50,
         value => {
-            let limit = value
-                .as_u64()
-                .ok_or_else(|| TeamToolArgsError("limit must be an integer from 1 through 100".to_string()))?;
+            let limit = value.as_u64().ok_or_else(|| {
+                TeamToolArgsError("limit must be an integer from 1 through 100".to_string())
+            })?;
             if !(1..=100).contains(&limit) {
-                return Err(TeamToolArgsError("limit must be an integer from 1 through 100".to_string()));
+                return Err(TeamToolArgsError(
+                    "limit must be an integer from 1 through 100".to_string(),
+                ));
             }
             limit
         }
@@ -172,7 +180,10 @@ pub async fn execute_team_task_list(
     args: &TeamTaskListArgs,
 ) -> Result<serde_json::Value, String> {
     if args.owner.is_some() && args.unowned.is_some() {
-        return Err(TeamToolArgsError("owner and unowned filters cannot be combined".to_string()).to_string());
+        return Err(
+            TeamToolArgsError("owner and unowned filters cannot be combined".to_string())
+                .to_string(),
+        );
     }
     let owner = match &args.owner {
         None => None,
@@ -184,7 +195,8 @@ pub async fn execute_team_task_list(
         .filter(|task| {
             (args.status.is_none() || args.status.as_deref() == Some(&task.status))
                 && (owner.is_none() || task.owner_id.as_deref() == owner.as_deref())
-                && (args.unowned.is_none() || task.owner_id.is_none() == args.unowned.unwrap_or(false))
+                && (args.unowned.is_none()
+                    || task.owner_id.is_none() == args.unowned.unwrap_or(false))
                 && (args.ready.is_none() || args.ready == Some(task.ready))
         })
         .collect();
@@ -210,11 +222,7 @@ pub fn render_json(value: &serde_json::Value) -> String {
 
 /// The `team:policy` prompt-section declaration, selected per caller.
 pub fn team_policy_section_text(enabled: bool) -> &'static str {
-    if enabled {
-        TEAM_POLICY
-    } else {
-        ""
-    }
+    if enabled { TEAM_POLICY } else { "" }
 }
 
 /// Exact JSON schemas of the four tools, mirrored from the TypeScript
@@ -247,12 +255,19 @@ mod tests {
         let mut config = serde_json::Map::new();
         assert!(validate_config(&config).is_ok());
         config.insert("interrupt".to_string(), json!(true));
-        assert!(validate_config(&config).expect_err("must fail").contains("interrupt"));
+        assert!(
+            validate_config(&config)
+                .expect_err("must fail")
+                .contains("interrupt")
+        );
     }
 
     #[test]
     fn page_validation_bounds() {
-        assert_eq!(validate_page(&json!(null), &json!(null)).expect("ok"), (0, 50));
+        assert_eq!(
+            validate_page(&json!(null), &json!(null)).expect("ok"),
+            (0, 50)
+        );
         assert!(validate_page(&json!(-1), &json!(null)).is_err());
         assert!(validate_page(&json!(0), &json!(0)).is_err());
         assert!(validate_page(&json!(0), &json!(101)).is_err());
@@ -276,7 +291,11 @@ mod tests {
         };
         let named = with_owner_name(&task);
         assert_eq!(named.owner.as_deref(), Some("teammate"));
-        let unowned = TeamDomainTaskView { owner_id: None, owner_name: None, ..task };
+        let unowned = TeamDomainTaskView {
+            owner_id: None,
+            owner_name: None,
+            ..task
+        };
         assert!(with_owner_name(&unowned).owner.is_none());
     }
 }

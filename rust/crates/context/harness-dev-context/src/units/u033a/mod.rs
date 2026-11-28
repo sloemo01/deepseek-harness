@@ -30,14 +30,18 @@ pub const HARNESS_SOURCE_GUIDANCE: &str = "The checkout location and current wor
 
 /// Prompt-section text for the implementation checkout.
 pub fn harness_source_prompt() -> String {
-    format!("The runtime context names the DeepSeek Harness implementation checkout. {HARNESS_SOURCE_GUIDANCE}")
+    format!(
+        "The runtime context names the DeepSeek Harness implementation checkout. {HARNESS_SOURCE_GUIDANCE}"
+    )
 }
 
 pub const WEB_SURFACE_GUIDANCE: &str = "When the user refers to \"this page\", \"this GUI\", or \"this app\" without naming another target, they mean this GUI. The browser provides no implicit DOM, route, or screenshot context. The client-plugin HMR receiver is active, but client-plugin changes reload without a refresh only while `pnpm run dev:web` is also running from this same checkout to rebuild their bundles; verify that watcher before promising automatic updates. Every other change — the apps/web shell and plain packages — requires rebuilding the affected Web artifacts and verifying this existing URL after a page refresh. Starting another server does not update this GUI. The apps/web Vite entry builds the shell but is not a standalone application because only dsh web injects window.__DSH_BOOT__. Do not start a replacement server unless the user asks; if one is needed, use a managed background job and verify its exact URL.";
 
 /// Prompt-section text for the Web GUI orientation.
 pub fn web_surface_prompt() -> String {
-    format!("You are interacting with the user through the DeepSeek Harness Web GUI whose URL the runtime context names. {WEB_SURFACE_GUIDANCE}")
+    format!(
+        "You are interacting with the user through the DeepSeek Harness Web GUI whose URL the runtime context names. {WEB_SURFACE_GUIDANCE}"
+    )
 }
 
 /// Runtime-context value naming the implementation checkout.
@@ -60,7 +64,8 @@ pub fn web_surface_context(advertised_url: &str) -> String {
 /// releases rendered it.
 pub const LEGACY_SOURCE_PREFIX: &str = "The DeepSeek Harness implementation checkout is at ";
 pub const LEGACY_SOURCE_SUFFIX: &str = ". The checkout location and current working directory are separate values and may differ; never infer the working directory from this path. Use pwd to determine the current working directory. Use this checkout only to inspect or extend DSH itself.";
-pub const LEGACY_WEB_PREFIX: &str = "You are interacting with the user through the DeepSeek Harness Web GUI at ";
+pub const LEGACY_WEB_PREFIX: &str =
+    "You are interacting with the user through the DeepSeek Harness Web GUI at ";
 pub const LEGACY_WEB_SUFFIX: &str = concat!(
     ". When the user refers to \"this page\", \"this GUI\", or \"this app\" without naming another target, they mean this GUI. ",
     "The browser provides no implicit DOM, route, or screenshot context. ",
@@ -76,7 +81,9 @@ pub const LEGACY_WEB_SUFFIX: &str = concat!(
 /// `None` when the prompt has none.
 pub fn legacy_paragraph(prompt: &str, prefix: &str, suffix: &str) -> Option<String> {
     let start = prompt.find(prefix)?;
-    let end = prompt[start + prefix.len()..].find(suffix).map(|i| start + prefix.len() + i)?;
+    let end = prompt[start + prefix.len()..]
+        .find(suffix)
+        .map(|i| start + prefix.len() + i)?;
     let paragraph = &prompt[start..end + suffix.len()];
     if paragraph.contains('\n') {
         return None;
@@ -169,12 +176,16 @@ mod tests {
 
     #[test]
     fn extracts_legacy_paragraph() {
-        let prompt = format!("intro\n{LEGACY_SOURCE_PREFIX}/tmp/checkout{LEGACY_SOURCE_SUFFIX}\noutro");
-        let paragraph = legacy_paragraph(&prompt, LEGACY_SOURCE_PREFIX, LEGACY_SOURCE_SUFFIX).expect("found");
+        let prompt =
+            format!("intro\n{LEGACY_SOURCE_PREFIX}/tmp/checkout{LEGACY_SOURCE_SUFFIX}\noutro");
+        let paragraph =
+            legacy_paragraph(&prompt, LEGACY_SOURCE_PREFIX, LEGACY_SOURCE_SUFFIX).expect("found");
         assert!(paragraph.starts_with(LEGACY_SOURCE_PREFIX));
         assert!(paragraph.ends_with(LEGACY_SOURCE_SUFFIX));
         assert!(paragraph.contains("/tmp/checkout"));
-        assert!(legacy_paragraph("nothing here", LEGACY_SOURCE_PREFIX, LEGACY_SOURCE_SUFFIX).is_none());
+        assert!(
+            legacy_paragraph("nothing here", LEGACY_SOURCE_PREFIX, LEGACY_SOURCE_SUFFIX).is_none()
+        );
     }
 
     #[test]
@@ -188,16 +199,25 @@ mod tests {
         let again = fold_legacy_prompt(&folded, false, false, &[], &text);
         assert_eq!(again, folded);
         // Retirement clears the paragraph.
-        let retired = fold_legacy_prompt(&folded, true, true, &[PromptSectionFact {
-            name: HARNESS_SOURCE,
-            retired: true,
-            text: "",
-        }], "");
+        let retired = fold_legacy_prompt(
+            &folded,
+            true,
+            true,
+            &[PromptSectionFact {
+                name: HARNESS_SOURCE,
+                retired: true,
+                text: "",
+            }],
+            "",
+        );
         assert!(retired.source.is_none());
     }
 
     #[test]
     fn context_values_are_json_quoted() {
-        assert_eq!(harness_source_context("/tmp/dsh"), "Current DeepSeek Harness implementation checkout: \"/tmp/dsh\".");
+        assert_eq!(
+            harness_source_context("/tmp/dsh"),
+            "Current DeepSeek Harness implementation checkout: \"/tmp/dsh\"."
+        );
     }
 }

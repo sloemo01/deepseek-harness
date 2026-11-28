@@ -216,6 +216,5 @@ mod tests {
     }
 }
 
-
 /// Compatibility spelling for the pre-union process snapshot helper.
 pub use process_launch_environment_snapshot as process_environment_snapshot;

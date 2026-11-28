@@ -67,7 +67,9 @@ pub fn catalog_description(value: &str, max_length: usize) -> String {
 /// Validate `catalogDescriptionMaxLength`.
 pub fn assert_positive_integer(name: &str, value: u64, minimum: u64) -> Result<(), String> {
     if value < minimum {
-        return Err(format!("tool-skill: {name} must be an integer greater than or equal to {minimum}"));
+        return Err(format!(
+            "tool-skill: {name} must be an integer greater than or equal to {minimum}"
+        ));
     }
     Ok(())
 }
@@ -83,7 +85,9 @@ pub fn render_catalog_entries(entries: &[SkillCatalogEntry]) -> Vec<String> {
 
 /// Escape `&`, `<`, `>` exactly as `dsh-skill`'s pseudo-XML framing does.
 pub fn escape_text(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 pub fn incomplete_catalog_notice() -> &'static str {
@@ -182,7 +186,9 @@ pub fn digest_catalog_entries(entries: &[SkillCatalogEntry], incomplete: bool) -
 /// Entries of one durable catalog message, or `None` when the record is not
 /// a usable catalog. An unreadable record is treated as "not this plugin's
 /// catalog" rather than throwing inside the step listener.
-pub fn read_catalog_entries(value: &dsh_prelude::serde_json::Value) -> Option<Vec<SkillCatalogEntry>> {
+pub fn read_catalog_entries(
+    value: &dsh_prelude::serde_json::Value,
+) -> Option<Vec<SkillCatalogEntry>> {
     let entries = value.get("entries")?.as_array()?;
     let mut readable = Vec::new();
     for entry in entries {
@@ -251,7 +257,10 @@ pub fn invoked_skill_names(user_texts: &[&str]) -> Vec<String> {
                 }
                 let token = &text[start..end];
                 let valid = !token.is_empty()
-                    && token.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric())
+                    && token
+                        .bytes()
+                        .next()
+                        .is_some_and(|b| b.is_ascii_alphanumeric())
                     && !token.starts_with('-')
                     && !token.ends_with('-')
                     && !token.contains("--")
@@ -350,18 +359,37 @@ mod tests {
     #[test]
     fn gesture_scanning_is_exact() {
         assert_eq!(invoked_skill_names(&["use /office now"]), vec!["office"]);
-        assert_eq!(invoked_skill_names(&["/usr/bin path"]), Vec::<String>::new());
-        assert_eq!(invoked_skill_names(&["fractions 5/8 stay"]), Vec::<String>::new());
-        assert_eq!(invoked_skill_names(&["/office and /office twice"]), vec!["office"]);
-        assert_eq!(invoked_skill_names(&["mid-word a/office no"]), Vec::<String>::new());
-        assert_eq!(invoked_skill_names(&["/good-skill yes"]), vec!["good-skill"]);
+        assert_eq!(
+            invoked_skill_names(&["/usr/bin path"]),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            invoked_skill_names(&["fractions 5/8 stay"]),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            invoked_skill_names(&["/office and /office twice"]),
+            vec!["office"]
+        );
+        assert_eq!(
+            invoked_skill_names(&["mid-word a/office no"]),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            invoked_skill_names(&["/good-skill yes"]),
+            vec!["good-skill"]
+        );
     }
 
     #[test]
     fn first_catalog_renders_exact_shape() {
         let text = render_catalog_message(&entries(), false);
-        assert!(text.starts_with("<system-reminder>\nA skill is a reusable set of task-specific instructions."));
-        assert!(text.contains("<available_skills>\n- `office`: Office workflows\n</available_skills>"));
+        assert!(text.starts_with(
+            "<system-reminder>\nA skill is a reusable set of task-specific instructions."
+        ));
+        assert!(
+            text.contains("<available_skills>\n- `office`: Office workflows\n</available_skills>")
+        );
         assert!(text.ends_with("</system-reminder>"));
         let update = render_catalog_update(&entries(), true);
         assert!(update.contains("Skill discovery is incomplete."));
@@ -377,16 +405,31 @@ mod tests {
             published: true,
         };
         // Visible digest matches and nothing claimed: keep.
-        assert_eq!(decide_catalog(&history, &entries, false, None), CatalogDecision::Keep);
+        assert_eq!(
+            decide_catalog(&history, &entries, false, None),
+            CatalogDecision::Keep
+        );
         // Visible digest matches but a stale catalog message exists: remove it.
-        let source = SkillCatalogSource { update: false, incomplete: false, entries: entries.clone() };
-        assert_eq!(decide_catalog(&history, &entries, false, Some((&source,))), CatalogDecision::Remove);
+        let source = SkillCatalogSource {
+            update: false,
+            incomplete: false,
+            entries: entries.clone(),
+        };
+        assert_eq!(
+            decide_catalog(&history, &entries, false, Some((&source,))),
+            CatalogDecision::Remove
+        );
         // Never published, empty complete catalog: keep.
         let empty_history = CatalogHistory::default();
-        assert_eq!(decide_catalog(&empty_history, &[], false, None), CatalogDecision::Keep);
+        assert_eq!(
+            decide_catalog(&empty_history, &[], false, None),
+            CatalogDecision::Keep
+        );
         // First publication.
         match decide_catalog(&empty_history, &entries, false, None) {
-            CatalogDecision::PublishFirst { text } => assert!(text.contains("available in this session")),
+            CatalogDecision::PublishFirst { text } => {
+                assert!(text.contains("available in this session"))
+            }
             other => panic!("unexpected {other:?}"),
         }
     }

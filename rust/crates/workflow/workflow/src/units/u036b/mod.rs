@@ -264,7 +264,10 @@ impl WorkflowEventName {
 /// settles.
 pub trait WorkflowEngine: Send + Sync {
     /// Parse and execute a workflow script.
-    fn start(&self, request: WorkflowStartRequest) -> Result<std::sync::Arc<dyn WorkflowRun>, WorkflowError>;
+    fn start(
+        &self,
+        request: WorkflowStartRequest,
+    ) -> Result<std::sync::Arc<dyn WorkflowRun>, WorkflowError>;
 }
 
 /// Render any thrown value without violating listener containment.
@@ -285,8 +288,14 @@ mod tests {
 
     #[test]
     fn fatal_defaults_true() {
-        assert!(is_fatal_workflow_error(&WorkflowError::new("x", WorkflowErrorCode::AgentCap)));
-        assert!(!is_fatal_workflow_error(&WorkflowError::nonfatal("x", WorkflowErrorCode::AgentCap)));
+        assert!(is_fatal_workflow_error(&WorkflowError::new(
+            "x",
+            WorkflowErrorCode::AgentCap
+        )));
+        assert!(!is_fatal_workflow_error(&WorkflowError::nonfatal(
+            "x",
+            WorkflowErrorCode::AgentCap
+        )));
     }
 
     #[test]

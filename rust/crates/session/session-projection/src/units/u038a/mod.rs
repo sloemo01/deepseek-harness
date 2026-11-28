@@ -123,7 +123,10 @@ impl SessionProjectionRegistry {
     /// Register one domain's unit. Registrants sharing a key share one unit
     /// and are counted; the final release removes live participation.
     /// Returns the registration key for release/handle use.
-    pub fn register(&self, definition: ProjectionDefinition) -> Result<ProjectionRegistration, String> {
+    pub fn register(
+        &self,
+        definition: ProjectionDefinition,
+    ) -> Result<ProjectionRegistration, String> {
         if definition.state_version > i64::MAX as u64 {
             return Err(format!(
                 "session projection {:?} stateVersion must be a non-negative integer, got {}",
@@ -281,12 +284,22 @@ impl SessionProjectionRegistry {
     }
 
     /// Subscribe to event-level change notifications.
-    pub fn on_event_change(&self, listener: Box<dyn Fn(u64, &[(String, Value)], i64) + Send + Sync>) {
-        self.event_listeners.lock().expect("poisoned").push(listener);
+    pub fn on_event_change(
+        &self,
+        listener: Box<dyn Fn(u64, &[(String, Value)], i64) + Send + Sync>,
+    ) {
+        self.event_listeners
+            .lock()
+            .expect("poisoned")
+            .push(listener);
     }
 
     /// One consistent read cut over the registered client-visible units.
-    pub fn snapshot(&self, session: &dyn ProjectionSession, keys: Option<&HashSet<String>>) -> ProjectionSnapshot {
+    pub fn snapshot(
+        &self,
+        session: &dyn ProjectionSession,
+        keys: Option<&HashSet<String>>,
+    ) -> ProjectionSnapshot {
         let mut values = HashMap::new();
         let mut as_of_seq = -1i64;
         let mut registrations = self.registrations.lock().expect("poisoned");
@@ -307,10 +320,7 @@ impl SessionProjectionRegistry {
             as_of_seq = as_of_seq.max(cell.observed_seq);
             values.insert(key.clone(), (wire.view)(&cell.state));
         }
-        ProjectionSnapshot {
-            as_of_seq,
-            values,
-        }
+        ProjectionSnapshot { as_of_seq, values }
     }
 
     /// Read one unit's state for a session, catching up the cell first.
@@ -353,7 +363,12 @@ impl SessionProjectionRegistry {
             .expect("poisoned")
             .iter()
             .filter(|(_, registration)| {
-                registration.refs > 0 && registration.def.wire.as_ref().is_some_and(|wire| wire.summary)
+                registration.refs > 0
+                    && registration
+                        .def
+                        .wire
+                        .as_ref()
+                        .is_some_and(|wire| wire.summary)
             })
             .map(|(key, _)| key.clone())
             .collect()
@@ -368,11 +383,7 @@ pub struct ProjectionRegistration {
 
 /// Convert a log offset to the inclusive cursor immediately before it.
 pub fn cursor_before(offset: u64) -> i64 {
-    if offset == 0 {
-        -1
-    } else {
-        offset as i64 - 1
-    }
+    if offset == 0 { -1 } else { offset as i64 - 1 }
 }
 
 #[cfg(test)]
@@ -398,7 +409,13 @@ mod tests {
             self.events.lock().expect("x").len() as u64
         }
         fn events_since(&self, from: u64) -> Vec<ProjectionEvent> {
-            self.events.lock().expect("x").iter().skip(from as usize).cloned().collect()
+            self.events
+                .lock()
+                .expect("x")
+                .iter()
+                .skip(from as usize)
+                .cloned()
+                .collect()
         }
     }
 
@@ -424,7 +441,9 @@ mod tests {
     #[test]
     fn drives_units_and_publishes_changes() {
         let registry = SessionProjectionRegistry::new();
-        registry.register(counter_definition("messages")).expect("register");
+        registry
+            .register(counter_definition("messages"))
+            .expect("register");
         let session = TestSession {
             token: 1,
             events: Mutex::new(Vec::new()),
@@ -471,7 +490,9 @@ mod tests {
     #[test]
     fn checkpoint_rows_track_watermarks() {
         let registry = SessionProjectionRegistry::new();
-        registry.register(counter_definition("messages")).expect("register");
+        registry
+            .register(counter_definition("messages"))
+            .expect("register");
         let session = TestSession {
             token: 7,
             events: Mutex::new(Vec::new()),

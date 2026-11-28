@@ -229,10 +229,18 @@ impl JobSettleCause {
 /// One lifecycle or output event.
 #[derive(Debug, Clone, PartialEq)]
 pub enum JobEvent {
-    Registered { job: JobView },
-    Progress { job: JobView },
-    Stopping { job: JobView },
-    Removed { job: JobView },
+    Registered {
+        job: JobView,
+    },
+    Progress {
+        job: JobView,
+    },
+    Stopping {
+        job: JobView,
+    },
+    Removed {
+        job: JobView,
+    },
     Settled {
         job: JobView,
         cause: JobSettleCause,
@@ -288,7 +296,13 @@ impl JobOutputRing {
     /// Append one chunk; empty chunks drop silently. Offsets advance by the
     /// chunk's UTF-8 byte length. `cap` bounds retained bytes, trimming the
     /// oldest chunks first and marking the boundary lossy.
-    pub fn append(&mut self, text: &str, channel: Option<JobChannel>, gap_before: bool, cap: u64) -> bool {
+    pub fn append(
+        &mut self,
+        text: &str,
+        channel: Option<JobChannel>,
+        gap_before: bool,
+        cap: u64,
+    ) -> bool {
         if text.is_empty() {
             return false;
         }
@@ -385,7 +399,11 @@ pub struct JobSpec {
 pub trait JobRegistry: Send + Sync {
     /// Preflight access, validation, owner cleanup, and admission before
     /// starting and atomically registering work.
-    fn start(&self, spec: JobSpec, run: &(dyn Fn(&dyn JobHandle) -> Result<Box<dyn JobHooks>, String> + Send + Sync)) -> Result<JobId, JobError>;
+    fn start(
+        &self,
+        spec: JobSpec,
+        run: &(dyn Fn(&dyn JobHandle) -> Result<Box<dyn JobHooks>, String> + Send + Sync),
+    ) -> Result<JobId, JobError>;
     /// List caller-owned and unowned jobs in registration order.
     fn list(&self, caller: Option<&str>) -> Vec<JobView>;
     /// Project one job without changing its cursor.
@@ -394,15 +412,30 @@ pub trait JobRegistry: Send + Sync {
     /// total.
     fn read(&self, id: &str, caller: Option<&str>) -> Result<JobRead, JobError>;
     /// Read retained ring output without moving the model cursor.
-    fn read_at(&self, id: &str, from: u64, caller: Option<&str>) -> Result<JobOutputRead, JobError>;
+    fn read_at(&self, id: &str, from: u64, caller: Option<&str>)
+    -> Result<JobOutputRead, JobError>;
     /// Request cancellation, then mark the job stopping.
-    fn kill(&self, id: &str, caller: Option<&str>, reason: Option<&str>) -> Result<JobKillOutcome, JobError>;
+    fn kill(
+        &self,
+        id: &str,
+        caller: Option<&str>,
+        reason: Option<&str>,
+    ) -> Result<JobKillOutcome, JobError>;
     /// Wait for settlement or timeout without cancelling the job.
-    async fn wait(&self, id: &str, timeout_ms: u64, caller: Option<&str>) -> Result<JobView, JobError>;
+    async fn wait(
+        &self,
+        id: &str,
+        timeout_ms: u64,
+        caller: Option<&str>,
+    ) -> Result<JobView, JobError>;
     /// Drop one settled job's record from the visible set.
     fn remove(&self, id: &str, caller: Option<&str>) -> Result<(), JobError>;
     /// Subscribe to lifecycle and output events.
-    fn subscribe(&self, filter: JobEventFilter, listener: Box<dyn Fn(&JobEvent) + Send + Sync>) -> Box<dyn FnOnce() + Send>;
+    fn subscribe(
+        &self,
+        filter: JobEventFilter,
+        listener: Box<dyn Fn(&JobEvent) + Send + Sync>,
+    ) -> Box<dyn FnOnce() + Send>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

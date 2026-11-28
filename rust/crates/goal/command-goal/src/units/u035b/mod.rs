@@ -48,7 +48,10 @@ pub fn parse_goal_command(raw_input: &str) -> GoalCommand {
     if control == "edit" {
         return GoalCommand::InvalidEdit;
     }
-    if input.len() > 4 && input[..4].eq_ignore_ascii_case("edit") && input.as_bytes()[4].is_ascii_whitespace() {
+    if input.len() > 4
+        && input[..4].eq_ignore_ascii_case("edit")
+        && input.as_bytes()[4].is_ascii_whitespace()
+    {
         return GoalCommand::Edit {
             objective: input[4..].trim().to_string(),
         };
@@ -149,7 +152,12 @@ pub struct CommandGoalFailure {
 pub trait CommandGoalService: Send + Sync {
     fn get(&self) -> Result<Option<CommandGoalView>, CommandGoalFailure>;
     fn create(&self, objective: &str) -> Result<CommandGoalView, CommandGoalFailure>;
-    fn edit(&self, id: &str, revision: u64, objective: &str) -> Result<CommandGoalView, CommandGoalFailure>;
+    fn edit(
+        &self,
+        id: &str,
+        revision: u64,
+        objective: &str,
+    ) -> Result<CommandGoalView, CommandGoalFailure>;
     fn pause(&self, id: &str, revision: u64) -> Result<CommandGoalView, CommandGoalFailure>;
     fn resume(&self, id: &str, revision: u64) -> Result<CommandGoalView, CommandGoalFailure>;
     fn clear(&self, id: &str, revision: u64) -> Result<(), CommandGoalFailure>;
@@ -171,7 +179,12 @@ pub fn execute_goal_command(
     has_attachments: bool,
 ) -> Result<CommandOutput, CommandGoalFailure> {
     let command = parse_goal_command(raw_input);
-    if has_attachments && !matches!(command, GoalCommand::Create { .. } | GoalCommand::Edit { .. }) {
+    if has_attachments
+        && !matches!(
+            command,
+            GoalCommand::Create { .. } | GoalCommand::Edit { .. }
+        )
+    {
         return Ok(CommandOutput::Error {
             text: "Attachments only accompany a goal objective: /goal <objective> or /goal edit <objective>."
                 .to_string(),
@@ -278,12 +291,16 @@ mod tests {
         assert_eq!(parse_goal_command("edit"), GoalCommand::InvalidEdit);
         assert_eq!(
             parse_goal_command("edit ship the thing"),
-            GoalCommand::Edit { objective: "ship the thing".to_string() }
+            GoalCommand::Edit {
+                objective: "ship the thing".to_string()
+            }
         );
         // Arbitrary input is an objective, including "editing" which does not match.
         assert_eq!(
             parse_goal_command("write the migration"),
-            GoalCommand::Create { objective: "write the migration".to_string() }
+            GoalCommand::Create {
+                objective: "write the migration".to_string()
+            }
         );
     }
 
@@ -306,7 +323,12 @@ mod tests {
                 blocked_reason: None,
             })
         }
-        fn edit(&self, _id: &str, _rev: u64, objective: &str) -> Result<CommandGoalView, CommandGoalFailure> {
+        fn edit(
+            &self,
+            _id: &str,
+            _rev: u64,
+            objective: &str,
+        ) -> Result<CommandGoalView, CommandGoalFailure> {
             let mut view = self.create(objective)?;
             view.revision = 2;
             Ok(view)
@@ -318,7 +340,11 @@ mod tests {
             Ok(view)
         }
         fn resume(&self, id: &str, rev: u64) -> Result<CommandGoalView, CommandGoalFailure> {
-            self.pause(id, rev).map(|mut v| { v.phase = "active".to_string(); v.activation = "armed".to_string(); v })
+            self.pause(id, rev).map(|mut v| {
+                v.phase = "active".to_string();
+                v.activation = "armed".to_string();
+                v
+            })
         }
         fn clear(&self, _id: &str, _rev: u64) -> Result<(), CommandGoalFailure> {
             *self.current.lock().expect("poisoned") = None;
@@ -332,16 +358,23 @@ mod tests {
 
     #[test]
     fn renders_created_goal_with_exact_shape() {
-        let goals = FakeGoals { current: Mutex::new(None) };
-        let output = execute_goal_command(&goals, &FakeAgent, "finish the port", false).expect("ok");
-        let CommandOutput::Success { text } = output else { panic!("success expected") };
+        let goals = FakeGoals {
+            current: Mutex::new(None),
+        };
+        let output =
+            execute_goal_command(&goals, &FakeAgent, "finish the port", false).expect("ok");
+        let CommandOutput::Success { text } = output else {
+            panic!("success expected")
+        };
         let expected = "Goal created\nStatus: active\nObjective: finish the port\nRounds: 0/256\nActivation: armed\n\nCommands: /goal edit <objective>, /goal pause, /goal clear";
         assert_eq!(text, expected);
     }
 
     #[test]
     fn rejects_attachments_on_non_objective_commands() {
-        let goals = FakeGoals { current: Mutex::new(None) };
+        let goals = FakeGoals {
+            current: Mutex::new(None),
+        };
         let output = execute_goal_command(&goals, &FakeAgent, "pause", true).expect("ok");
         assert!(matches!(output, CommandOutput::Error { .. }));
     }

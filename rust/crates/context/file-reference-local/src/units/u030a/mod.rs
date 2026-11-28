@@ -96,10 +96,14 @@ impl Default for FileSearchConfig {
 impl FileSearchConfig {
     pub fn validate(&self) -> Result<(), String> {
         if self.max_results == 0 {
-            return Err("file-reference-local: maxResults must be a positive safe integer".to_string());
+            return Err(
+                "file-reference-local: maxResults must be a positive safe integer".to_string(),
+            );
         }
         if self.max_entries == 0 {
-            return Err("file-reference-local: maxEntries must be a positive safe integer".to_string());
+            return Err(
+                "file-reference-local: maxEntries must be a positive safe integer".to_string(),
+            );
         }
         if self
             .excluded_directories
@@ -193,7 +197,9 @@ impl WorkspaceFileSearch {
     async fn index_for(&self) -> Arc<Vec<LocalFileCandidate>> {
         let settled_entries = {
             let settled = self.settled.lock().expect("poisoned");
-            settled.as_ref().map(|settled| (settled.entries.clone(), settled.started_at))
+            settled
+                .as_ref()
+                .map(|settled| (settled.entries.clone(), settled.started_at))
         };
         match settled_entries {
             None => self.ensure_index().await,
@@ -293,7 +299,11 @@ impl WorkspaceFileSearch {
         indexed
     }
 
-    async fn list_directory(&self, display_directory: &str, fragment: &str) -> Vec<LocalFileCandidate> {
+    async fn list_directory(
+        &self,
+        display_directory: &str,
+        fragment: &str,
+    ) -> Vec<LocalFileCandidate> {
         if display_directory
             .split('/')
             .any(|segment| self.excluded.contains(segment))
@@ -466,7 +476,11 @@ impl<W: WorkingDirectory> LocalFileReferenceService<W> {
 
     /// List candidates for one agent (keyed by `agent_key`), reusing the
     /// per-cwd search index.
-    pub async fn list(&self, agent_key: &str, query: &str) -> Result<Vec<LocalFileCandidate>, String> {
+    pub async fn list(
+        &self,
+        agent_key: &str,
+        query: &str,
+    ) -> Result<Vec<LocalFileCandidate>, String> {
         let cwd = self.working_directory.ensure().await?;
         let search = {
             let mut searches = self.searches.lock().expect("poisoned");
@@ -514,9 +528,18 @@ mod tests {
     #[test]
     fn ranks_exact_prefix_and_subsequence() {
         let candidates = vec![
-            LocalFileCandidate { path: "src/index.ts".to_string(), kind: LocalFileKind::File },
-            LocalFileCandidate { path: "src".to_string(), kind: LocalFileKind::Directory },
-            LocalFileCandidate { path: "docs/readme.md".to_string(), kind: LocalFileKind::File },
+            LocalFileCandidate {
+                path: "src/index.ts".to_string(),
+                kind: LocalFileKind::File,
+            },
+            LocalFileCandidate {
+                path: "src".to_string(),
+                kind: LocalFileKind::Directory,
+            },
+            LocalFileCandidate {
+                path: "docs/readme.md".to_string(),
+                kind: LocalFileKind::File,
+            },
         ];
         let ranked = rank_candidates(candidates.clone(), "src", 20);
         assert_eq!(ranked[0].path, "src");
@@ -546,9 +569,15 @@ mod tests {
     #[tokio::test]
     async fn search_lists_workspace() {
         let dir = std::env::temp_dir().join(format!("frl-test-{}", uuid_v4()));
-        tokio::fs::create_dir_all(dir.join("src")).await.expect("mkdir");
-        tokio::fs::write(dir.join("src/main.rs"), "fn main(){}").await.expect("write");
-        tokio::fs::write(dir.join("README.md"), "x").await.expect("write");
+        tokio::fs::create_dir_all(dir.join("src"))
+            .await
+            .expect("mkdir");
+        tokio::fs::write(dir.join("src/main.rs"), "fn main(){}")
+            .await
+            .expect("write");
+        tokio::fs::write(dir.join("README.md"), "x")
+            .await
+            .expect("write");
         let search = WorkspaceFileSearch::new(&dir, FileSearchConfig::default()).expect("valid");
         let results = search.list("main").await;
         assert!(results.iter().any(|c| c.path == "src/main.rs"));
@@ -559,7 +588,10 @@ mod tests {
 
     fn uuid_v4() -> String {
         use std::time::{SystemTime, UNIX_EPOCH};
-        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).expect("time").as_nanos();
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("time")
+            .as_nanos();
         format!("{nanos:x}")
     }
 }

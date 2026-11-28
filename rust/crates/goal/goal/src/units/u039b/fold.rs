@@ -6,8 +6,8 @@
 //! enforcement.
 
 use super::types::{
-    FoldedGoal, GoalBlockReason, GoalChangeMeta, GoalClearChangeMeta, GoalId, GoalMessageSource,
-    GoalOperation, GoalPhase, GoalRef, GoalSnapshot, GoalSnapshotChangeMeta, GOAL_CHANGE_VERSION,
+    FoldedGoal, GOAL_CHANGE_VERSION, GoalBlockReason, GoalChangeMeta, GoalClearChangeMeta, GoalId,
+    GoalMessageSource, GoalOperation, GoalPhase, GoalRef, GoalSnapshot, GoalSnapshotChangeMeta,
 };
 use dsh_prelude::serde_json::Value;
 use std::collections::HashSet;
@@ -37,33 +37,51 @@ fn sorted_keys(value: &serde_json::Map<String, Value>) -> String {
 fn positive_integer(value: Option<&Value>, field: &str) -> Result<u64, String> {
     match value.and_then(Value::as_u64) {
         Some(number) if number >= 1 => Ok(number),
-        _ => Err(format!("goal change {field} must be a positive safe integer")),
+        _ => Err(format!(
+            "goal change {field} must be a positive safe integer"
+        )),
     }
 }
 
 fn non_negative_integer(value: Option<&Value>, field: &str) -> Result<u64, String> {
     match value.and_then(Value::as_u64) {
         Some(number) => Ok(number),
-        _ => Err(format!("goal change {field} must be a non-negative safe integer")),
+        _ => Err(format!(
+            "goal change {field} must be a non-negative safe integer"
+        )),
     }
 }
 
 fn lower_kebab(value: &str) -> bool {
     let mut segments = value.split('-').peekable();
     match segments.next() {
-        Some(first) if !first.is_empty() && first.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()) && first.chars().next().is_some_and(|c| c.is_ascii_lowercase()) => {}
+        Some(first)
+            if !first.is_empty()
+                && first
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                && first.chars().next().is_some_and(|c| c.is_ascii_lowercase()) => {}
         _ => return false,
     }
-    segments.all(|segment| !segment.is_empty() && segment.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()))
+    segments.all(|segment| {
+        !segment.is_empty()
+            && segment
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    })
 }
 
 /// Decode one canonical blocker explanation.
 fn decode_block_reason(value: &Value) -> Result<GoalBlockReason, String> {
     let Some(record) = value.as_object() else {
-        return Err("goal change goal.blockedReason must have exactly code and message fields".to_string());
+        return Err(
+            "goal change goal.blockedReason must have exactly code and message fields".to_string(),
+        );
     };
     if sorted_keys(record) != "code,message" {
-        return Err("goal change goal.blockedReason must have exactly code and message fields".to_string());
+        return Err(
+            "goal change goal.blockedReason must have exactly code and message fields".to_string(),
+        );
     }
     let code = record.get("code").and_then(Value::as_str).unwrap_or("");
     if !lower_kebab(code) {
@@ -71,7 +89,9 @@ fn decode_block_reason(value: &Value) -> Result<GoalBlockReason, String> {
     }
     let message = record.get("message").and_then(Value::as_str).unwrap_or("");
     if message.trim().is_empty() || message != message.trim() {
-        return Err("goal change goal.blockedReason.message must be non-empty and normalized".to_string());
+        return Err(
+            "goal change goal.blockedReason.message must be non-empty and normalized".to_string(),
+        );
     }
     Ok(GoalBlockReason {
         code: code.to_string(),
@@ -88,7 +108,10 @@ fn decode_snapshot(value: &Value) -> Result<GoalSnapshot, String> {
     if id.is_empty() {
         return Err("goal change goal.id must be a non-empty string".to_string());
     }
-    let objective = record.get("objective").and_then(Value::as_str).unwrap_or("");
+    let objective = record
+        .get("objective")
+        .and_then(Value::as_str)
+        .unwrap_or("");
     if objective.trim().is_empty() || objective != objective.trim() {
         return Err("goal change goal.objective must be non-empty and normalized".to_string());
     }
@@ -118,7 +141,9 @@ fn decode_snapshot(value: &Value) -> Result<GoalSnapshot, String> {
         phase,
         max_goal_rounds: positive_integer(record.get("maxGoalRounds"), "goal.maxGoalRounds")?,
         blocked_reason: if phase == GoalPhase::Blocked {
-            Some(decode_block_reason(record.get("blockedReason").unwrap_or(&Value::Null))?)
+            Some(decode_block_reason(
+                record.get("blockedReason").unwrap_or(&Value::Null),
+            )?)
         } else {
             None
         },
@@ -158,11 +183,16 @@ pub fn decode_goal_change(value: &Value) -> Result<Option<GoalChangeMeta>, Strin
             record.get("version").unwrap_or(&Value::Null)
         ));
     }
-    let operation = record.get("operation").and_then(Value::as_str).unwrap_or("");
+    let operation = record
+        .get("operation")
+        .and_then(Value::as_str)
+        .unwrap_or("");
     if operation == "clear" {
         let allowed = "cleared,clearedAt,kind,operation,version";
         if sorted_keys(record) != allowed {
-            return Err(format!("goal clear change must have exactly {allowed} fields"));
+            return Err(format!(
+                "goal clear change must have exactly {allowed} fields"
+            ));
         }
         return Ok(Some(GoalChangeMeta::Clear(GoalClearChangeMeta {
             cleared: decode_ref(record.get("cleared").unwrap_or(&Value::Null))?,
@@ -175,7 +205,9 @@ pub fn decode_goal_change(value: &Value) -> Result<Option<GoalChangeMeta>, Strin
     }
     let allowed = "createdAt,goal,kind,operation,roundsStarted,updatedAt,version";
     if sorted_keys(record) != allowed {
-        return Err(format!("goal snapshot change must have exactly {allowed} fields"));
+        return Err(format!(
+            "goal snapshot change must have exactly {allowed} fields"
+        ));
     }
     let created_at = non_negative_integer(record.get("createdAt"), "createdAt")?;
     let updated_at = non_negative_integer(record.get("updatedAt"), "updatedAt")?;
@@ -290,7 +322,8 @@ fn validate_snapshot_transition(
                 || state.rounds_started >= next.max_goal_rounds
             {
                 return Err(
-                    "goal resume has an invalid phase transition or exhausted round budget".to_string(),
+                    "goal resume has an invalid phase transition or exhausted round budget"
+                        .to_string(),
                 );
             }
         }
@@ -337,7 +370,9 @@ pub fn apply_goal_change(state: &mut GoalFoldState, change: &GoalChangeMeta) -> 
                 return Err("current goal fold lacks updatedAt".to_string());
             };
             if clear.cleared_at < updated_at {
-                return Err("goal clear timestamp cannot precede the current goal update".to_string());
+                return Err(
+                    "goal clear timestamp cannot precede the current goal update".to_string(),
+                );
             }
             state.goal = None;
             state.rounds_started = 0;
@@ -351,11 +386,15 @@ pub fn apply_goal_change(state: &mut GoalFoldState, change: &GoalChangeMeta) -> 
                 if snapshot.goal.revision != 1
                     || snapshot.goal.phase != GoalPhase::Active
                     || snapshot.rounds_started != 0
-                    || (state.goal.as_ref().is_some_and(|goal| goal.phase != GoalPhase::Complete))
+                    || (state
+                        .goal
+                        .as_ref()
+                        .is_some_and(|goal| goal.phase != GoalPhase::Complete))
                     || state.seen_goal_ids.contains(&snapshot.goal.id)
                 {
                     return Err(
-                        "goal create requires a fresh active revision-one goal with zero rounds".to_string(),
+                        "goal create requires a fresh active revision-one goal with zero rounds"
+                            .to_string(),
                     );
                 }
                 state.seen_goal_ids.insert(snapshot.goal.id.clone());
@@ -381,7 +420,10 @@ pub fn apply_goal_change(state: &mut GoalFoldState, change: &GoalChangeMeta) -> 
 /// Reduced goal-relevant session event projected by the integration layer.
 pub enum GoalEvent<'a> {
     /// `goal/change` with its raw JSON payload.
-    Change { seq: u64, data: &'a Value },
+    Change {
+        seq: u64,
+        data: &'a Value,
+    },
     /// `user/message` with goal source attribution fields.
     UserMessage {
         seq: u64,
@@ -399,7 +441,9 @@ pub fn apply_goal_event(state: &mut GoalFoldState, event: &GoalEvent) -> Result<
         GoalEvent::Change { seq, data } => {
             let change = decode_goal_change(data)?;
             let Some(change) = change else {
-                return Err(format!("goal change at session event {seq} has an invalid kind"));
+                return Err(format!(
+                    "goal change at session event {seq} has an invalid kind"
+                ));
             };
             apply_goal_change(state, &change)
         }
@@ -458,13 +502,22 @@ pub fn apply_goal_projection(
         return state.clone();
     }
     let relevant = matches!(event, GoalEvent::Change { .. })
-        || matches!(event, GoalEvent::UserMessage { source_kind: "goal", .. });
+        || matches!(
+            event,
+            GoalEvent::UserMessage {
+                source_kind: "goal",
+                ..
+            }
+        );
     if !relevant {
         return state.clone();
     }
     let mut folded = GoalFoldState {
         goal: state.current.as_ref().map(|current| current.goal.clone()),
-        rounds_started: state.current.as_ref().map_or(0, |current| current.rounds_started),
+        rounds_started: state
+            .current
+            .as_ref()
+            .map_or(0, |current| current.rounds_started),
         created_at: state.current.as_ref().map(|current| current.created_at),
         updated_at: state.current.as_ref().map(|current| current.updated_at),
         last_ref: None,
@@ -491,7 +544,9 @@ pub fn apply_goal_projection(
                 GoalEvent::Other => 0,
             };
             super::types::GoalProjectionState {
-                failure: Some(format!("goal replay failed at session event {seq}: {message}")),
+                failure: Some(format!(
+                    "goal replay failed at session event {seq}: {message}"
+                )),
                 ..state.clone()
             }
         }

@@ -54,7 +54,11 @@ pub mod render {
     /// producer narration for observers and never reach the model. Lost
     /// bytes end the read with the dropped-output notice, naming the spill
     /// files the job's sources keep.
-    pub fn render_model_delta(chunks: &[ToolJobChunk], lossy: bool, spill_paths: &[String]) -> String {
+    pub fn render_model_delta(
+        chunks: &[ToolJobChunk],
+        lossy: bool,
+        spill_paths: &[String],
+    ) -> String {
         let visible: Vec<&ToolJobChunk> = chunks
             .iter()
             .filter(|chunk| chunk.channel.as_deref() != Some("log"))
@@ -69,7 +73,11 @@ pub mod render {
             .filter(|chunk| chunk.channel.as_deref() == Some("stderr"))
             .map(|chunk| chunk.text.as_str())
             .collect();
-        let separator = if !out.is_empty() && !out.ends_with('\n') { "\n" } else { "" };
+        let separator = if !out.is_empty() && !out.ends_with('\n') {
+            "\n"
+        } else {
+            ""
+        };
         let body = if err.is_empty() {
             out
         } else {
@@ -85,7 +93,11 @@ pub mod render {
             spill_paths.join(", ")
         };
         let notice = format!("[some output was dropped from memory; full output: {files}]");
-        let separator = if !body.is_empty() && !body.ends_with('\n') { "\n" } else { "" };
+        let separator = if !body.is_empty() && !body.ends_with('\n') {
+            "\n"
+        } else {
+            ""
+        };
         format!("{body}{separator}{notice}")
     }
 }
@@ -167,7 +179,12 @@ pub fn retain_head(text: &str, max_bytes: u64) -> String {
 }
 
 /// Fit `content + suffix` into `max_bytes`, marking truncation.
-pub fn fit_with_suffix(content: &str, suffix: &str, max_bytes: Option<u64>, omitted: &str) -> String {
+pub fn fit_with_suffix(
+    content: &str,
+    suffix: &str,
+    max_bytes: Option<u64>,
+    omitted: &str,
+) -> String {
     let complete = format!("{content}{suffix}");
     let Some(max_bytes) = max_bytes else {
         return complete;
@@ -177,7 +194,11 @@ pub fn fit_with_suffix(content: &str, suffix: &str, max_bytes: Option<u64>, omit
     }
     let fixed = format!(
         "{}{suffix}",
-        if content.ends_with(omitted.trim_start()) { "" } else { omitted }
+        if content.ends_with(omitted.trim_start()) {
+            ""
+        } else {
+            omitted
+        }
     );
     let fixed_bytes = fixed.len() as u64;
     if fixed_bytes >= max_bytes {
@@ -211,7 +232,10 @@ pub fn notice_detail(kind: &str, label: &str, status: &str, detail: Option<&str>
         Some(newline) => format!("{}…", &text[..newline]),
     };
     let bounded = bound_context_summary(&first_line);
-    format!(" ({kind}: {bounded}) finished {}", status_line(status, detail))
+    format!(
+        " ({kind}: {bounded}) finished {}",
+        status_line(status, detail)
+    )
 }
 
 /// The notice that carries the job's output and final result, when the
@@ -226,11 +250,17 @@ pub fn inline_completion_notice(
     max_bytes: u64,
     output_limit_bytes: Option<u64>,
 ) -> Option<String> {
-    let head = format!("background job {job_id}{}", notice_detail(kind, label, status, detail));
+    let head = format!(
+        "background job {job_id}{}",
+        notice_detail(kind, label, status, detail)
+    );
     let text = if output.is_empty() {
         format!("{head}. No new output.")
     } else {
-        format!("{head}. Output:\n{}", output.strip_suffix('\n').unwrap_or(output))
+        format!(
+            "{head}. Output:\n{}",
+            output.strip_suffix('\n').unwrap_or(output)
+        )
     };
     let bytes = text.len() as u64;
     if bytes <= max_bytes && bytes <= output_limit_bytes.unwrap_or(u64::MAX) {
@@ -301,7 +331,11 @@ pub fn read_body(delta: &str, result: Option<&str>) -> String {
     match result {
         None => delta.to_string(),
         Some(result) => {
-            let separator = if !delta.is_empty() && !delta.ends_with('\n') { "\n" } else { "" };
+            let separator = if !delta.is_empty() && !delta.ends_with('\n') {
+                "\n"
+            } else {
+                ""
+            };
             format!("{delta}{separator}{result}")
         }
     }
@@ -349,22 +383,41 @@ mod tests {
     #[test]
     fn status_line_shape() {
         assert_eq!(status_line("running", None), "[status: running]");
-        assert_eq!(status_line("failed", Some("exit code: 3")), "[status: failed, exit code: 3]");
+        assert_eq!(
+            status_line("failed", Some("exit code: 3")),
+            "[status: failed, exit code: 3]"
+        );
     }
 
     #[test]
     fn completion_notice_fitting() {
         let inline = inline_completion_notice(
-            "bash-abc", "bash", "echo hi", "completed", Some("exit code: 0"),
-            "hi\n", 2048, None,
+            "bash-abc",
+            "bash",
+            "echo hi",
+            "completed",
+            Some("exit code: 0"),
+            "hi\n",
+            2048,
+            None,
         );
         assert!(inline.is_some());
         let text = inline.expect("inline");
         assert!(text.starts_with("background job bash-abc (bash: echo hi) finished [status: completed, exit code: 0]. Output:\nhi"));
         // Tiny cap forces fallback.
-        let none = inline_completion_notice("bash-abc", "bash", "echo hi", "completed", None, "big", 4, None);
+        let none = inline_completion_notice(
+            "bash-abc",
+            "bash",
+            "echo hi",
+            "completed",
+            None,
+            "big",
+            4,
+            None,
+        );
         assert!(none.is_none());
-        let fitted = fit_completion_notice("bash-abc", "bash", "echo hi", "completed", None, Some(30));
+        let fitted =
+            fit_completion_notice("bash-abc", "bash", "echo hi", "completed", None, Some(30));
         assert!(fitted.len() <= 30);
     }
 

@@ -91,22 +91,42 @@ fn is_version(value: &str) -> bool {
     let mut split = value.splitn(2, |c| c == '-' || c == '+');
     let core = split.next().unwrap_or("");
     let mut parts = core.split('.');
-    let numeric = parts.next().is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
-        && parts.next().is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
-        && parts.next().is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+    let numeric = parts
+        .next()
+        .is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+        && parts
+            .next()
+            .is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+        && parts
+            .next()
+            .is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
         && parts.next().is_none();
-    numeric && split.next().is_none_or(|suffix| !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-' || b == b'_'))
+    numeric
+        && split.next().is_none_or(|suffix| {
+            !suffix.is_empty()
+                && suffix
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-' || b == b'_')
+        })
 }
 
 fn is_distribution_map(value: &Value) -> bool {
     value.as_object().is_some_and(|map| {
         map.iter().all(|(name, version)| {
             !name.is_empty()
-                && name.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric())
-                && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+                && name
+                    .bytes()
+                    .next()
+                    .is_some_and(|b| b.is_ascii_alphanumeric())
+                && name
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
                 && version.as_str().is_some_and(|version| {
                     version.bytes().next().is_some_and(|b| b.is_ascii_digit())
-                        && version.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'!' | b'+' | b'-' | b'_'))
+                        && version.bytes().all(|b| {
+                            b.is_ascii_alphanumeric()
+                                || matches!(b, b'.' | b'!' | b'+' | b'-' | b'_')
+                        })
                 })
         })
     })
@@ -114,7 +134,9 @@ fn is_distribution_map(value: &Value) -> bool {
 
 /// Validate payload JSON and normalize legacy component fields to top-level
 /// versions.
-pub fn parse_primary_runtime(value: &Value) -> Result<PrimaryRuntimeManifest, WorkspaceDependencyError> {
+pub fn parse_primary_runtime(
+    value: &Value,
+) -> Result<PrimaryRuntimeManifest, WorkspaceDependencyError> {
     let invalid = || invalid_payload("primary runtime: invalid metadata");
     let Some(record) = value.as_object() else {
         return Err(invalid());
@@ -125,13 +147,20 @@ pub fn parse_primary_runtime(value: &Value) -> Result<PrimaryRuntimeManifest, Wo
     } else {
         value.clone()
     };
-    if legacy && ["python", "node", "pnpm"].iter().any(|key| record.contains_key(*key)) {
+    if legacy
+        && ["python", "node", "pnpm"]
+            .iter()
+            .any(|key| record.contains_key(*key))
+    {
         return Err(invalid());
     }
     let Some(versions) = versions.as_object() else {
         return Err(invalid());
     };
-    let desktop_version = record.get("desktopVersion").and_then(Value::as_str).unwrap_or("");
+    let desktop_version = record
+        .get("desktopVersion")
+        .and_then(Value::as_str)
+        .unwrap_or("");
     let platform = record.get("platform").and_then(Value::as_str).unwrap_or("");
     let arch = record.get("arch").and_then(Value::as_str).unwrap_or("");
     let payload_digest = record.get("payloadDigest").and_then(Value::as_str);
@@ -149,7 +178,12 @@ pub fn parse_primary_runtime(value: &Value) -> Result<PrimaryRuntimeManifest, Wo
         && is_version(python)
         && node.is_none_or(is_version)
         && (pnpm.is_none() || (pnpm.is_some_and(is_version) && node.is_some()))
-        && payload_digest.is_none_or(|digest| digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()))
+        && payload_digest.is_none_or(|digest| {
+            digest.len() == 64
+                && digest
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        })
         && is_distribution_map(&python_packages);
     if !valid {
         return Err(invalid());
@@ -158,7 +192,10 @@ pub fn parse_primary_runtime(value: &Value) -> Result<PrimaryRuntimeManifest, Wo
     let mut distributions: BTreeMap<String, String> = BTreeMap::new();
     for (name, version) in &entries {
         let canonical = name.to_lowercase().replace(['-', '_', '.'], "-");
-        if distributions.insert(canonical, version.as_str().expect("validated").to_string()).is_some() {
+        if distributions
+            .insert(canonical, version.as_str().expect("validated").to_string())
+            .is_some()
+        {
             return Err(invalid());
         }
     }
@@ -195,7 +232,9 @@ pub fn parse_primary_runtime(value: &Value) -> Result<PrimaryRuntimeManifest, Wo
 }
 
 /// Read and normalize build metadata without rewriting the source file.
-pub async fn read_primary_runtime(root: &Path) -> Result<PrimaryRuntimeManifest, WorkspaceDependencyError> {
+pub async fn read_primary_runtime(
+    root: &Path,
+) -> Result<PrimaryRuntimeManifest, WorkspaceDependencyError> {
     let path = root.join("runtime.json");
     let text = match tokio::fs::read_to_string(&path).await {
         Ok(text) => text,
@@ -210,20 +249,33 @@ pub async fn read_primary_runtime(root: &Path) -> Result<PrimaryRuntimeManifest,
         }
     };
     let value: Value = serde_json::from_str(&text).map_err(|error| {
-        invalid_payload(format!("primary runtime: runtime.json is not valid JSON: {error}"))
+        invalid_payload(format!(
+            "primary runtime: runtime.json is not valid JSON: {error}"
+        ))
     })?;
     parse_primary_runtime(&value)
 }
 
 /// Resolve platform-specific interpreter and library locations without
 /// changing the environment.
-pub fn workspace_dependency_paths(root: &Path, manifest: &PrimaryRuntimeManifest) -> WorkspaceDependencies {
+pub fn workspace_dependency_paths(
+    root: &Path,
+    manifest: &PrimaryRuntimeManifest,
+) -> WorkspaceDependencies {
     let dependencies = root.join("dependencies");
     let windows = manifest.platform == "win32";
-    let python_minor = manifest.python.split('.').take(2).collect::<Vec<_>>().join(".");
+    let python_minor = manifest
+        .python
+        .split('.')
+        .take(2)
+        .collect::<Vec<_>>()
+        .join(".");
     let node = manifest.node.as_ref().map(|_| {
         (
-            dependencies.join("node").join("bin").join(if windows { "node.exe" } else { "node" }),
+            dependencies
+                .join("node")
+                .join("bin")
+                .join(if windows { "node.exe" } else { "node" }),
             dependencies.join("node").join("node_modules"),
         )
     });
@@ -234,14 +286,24 @@ pub fn workspace_dependency_paths(root: &Path, manifest: &PrimaryRuntimeManifest
             .display()
             .to_string(),
         node: node.as_ref().map(|(node, _)| node.display().to_string()),
-        node_packages: node.as_ref().map(|(_, packages)| packages.display().to_string()),
-        pnpm: manifest
-            .pnpm
+        node_packages: node
             .as_ref()
-            .map(|_| dependencies.join("pnpm").join("bin").join("pnpm.mjs").display().to_string()),
+            .map(|(_, packages)| packages.display().to_string()),
+        pnpm: manifest.pnpm.as_ref().map(|_| {
+            dependencies
+                .join("pnpm")
+                .join("bin")
+                .join("pnpm.mjs")
+                .display()
+                .to_string()
+        }),
         python_packages: dependencies
             .join("python")
-            .join(if windows { "Lib".to_string() } else { format!("lib/python{python_minor}") })
+            .join(if windows {
+                "Lib".to_string()
+            } else {
+                format!("lib/python{python_minor}")
+            })
             .join("site-packages")
             .display()
             .to_string(),
@@ -249,7 +311,9 @@ pub fn workspace_dependency_paths(root: &Path, manifest: &PrimaryRuntimeManifest
     }
 }
 
-async fn validate_payload_entries(paths: &WorkspaceDependencies) -> Result<(), WorkspaceDependencyError> {
+async fn validate_payload_entries(
+    paths: &WorkspaceDependencies,
+) -> Result<(), WorkspaceDependencyError> {
     let checks: [(Option<&str>, &str); 5] = [
         (Some(&paths.python), "file"),
         (paths.node.as_deref(), "file"),
@@ -262,7 +326,9 @@ async fn validate_payload_entries(paths: &WorkspaceDependencies) -> Result<(), W
         let entry = match tokio::fs::metadata(path).await {
             Ok(entry) => entry,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Err(invalid_payload(format!("primary runtime: expected {kind} at {path}")));
+                return Err(invalid_payload(format!(
+                    "primary runtime: expected {kind} at {path}"
+                )));
             }
             Err(error) => {
                 return Err(WorkspaceDependencyError::new(
@@ -271,9 +337,15 @@ async fn validate_payload_entries(paths: &WorkspaceDependencies) -> Result<(), W
                 ));
             }
         };
-        let matches = if kind == "file" { entry.is_file() } else { entry.is_dir() };
+        let matches = if kind == "file" {
+            entry.is_file()
+        } else {
+            entry.is_dir()
+        };
         if !matches {
-            return Err(invalid_payload(format!("primary runtime: expected {kind} at {path}")));
+            return Err(invalid_payload(format!(
+                "primary runtime: expected {kind} at {path}"
+            )));
         }
     }
     Ok(())
@@ -288,7 +360,12 @@ pub async fn primary_runtime_python_aliases(
     if manifest.platform == "win32" {
         return Ok(aliases);
     }
-    let python_minor = manifest.python.split('.').take(2).collect::<Vec<_>>().join(".");
+    let python_minor = manifest
+        .python
+        .split('.')
+        .take(2)
+        .collect::<Vec<_>>()
+        .join(".");
     let interpreter = format!("python{python_minor}");
     for name in ["python", "python3"] {
         let relative = format!("dependencies/python/bin/{name}");
@@ -300,14 +377,19 @@ pub async fn primary_runtime_python_aliases(
             continue;
         }
         let target = tokio::fs::read_link(&path).await.map_err(|error| {
-            WorkspaceDependencyError::new(error.to_string(), WorkspaceDependencyErrorCode::PreparationFailed)
+            WorkspaceDependencyError::new(
+                error.to_string(),
+                WorkspaceDependencyErrorCode::PreparationFailed,
+            )
         })?;
         let target_ok = target == Path::new(&interpreter);
         let file_ok = tokio::fs::metadata(root.join("dependencies/python/bin").join(&interpreter))
             .await
             .is_ok_and(|meta| meta.is_file());
         if !target_ok || !file_ok {
-            return Err(invalid_payload(format!("primary runtime: invalid Python alias {relative}")));
+            return Err(invalid_payload(format!(
+                "primary runtime: invalid Python alias {relative}"
+            )));
         }
         aliases.insert(relative, interpreter.clone());
     }
@@ -322,11 +404,17 @@ fn current_platform() -> (&'static str, &'static str) {
     } else {
         "linux"
     };
-    let arch = if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" };
+    let arch = if cfg!(target_arch = "aarch64") {
+        "arm64"
+    } else {
+        "x64"
+    };
     (platform, arch)
 }
 
-async fn compatible_manifest(source: &Path) -> Result<PrimaryRuntimeManifest, WorkspaceDependencyError> {
+async fn compatible_manifest(
+    source: &Path,
+) -> Result<PrimaryRuntimeManifest, WorkspaceDependencyError> {
     let manifest = read_primary_runtime(source).await?;
     let (platform, arch) = current_platform();
     if manifest.platform != platform || manifest.arch != arch {
@@ -346,9 +434,14 @@ pub async fn copy_primary_runtime(
     manifest: &PrimaryRuntimeManifest,
 ) -> Result<(), WorkspaceDependencyError> {
     let aliases = primary_runtime_python_aliases(source, manifest).await?;
-    copy_tree(source, destination, &aliases).await.map_err(|error| {
-        WorkspaceDependencyError::new(error.to_string(), WorkspaceDependencyErrorCode::PreparationFailed)
-    })?;
+    copy_tree(source, destination, &aliases)
+        .await
+        .map_err(|error| {
+            WorkspaceDependencyError::new(
+                error.to_string(),
+                WorkspaceDependencyErrorCode::PreparationFailed,
+            )
+        })?;
     for (relative, target) in aliases {
         let link = destination.join(&relative);
         let _ = tokio::fs::remove_file(&link).await;
@@ -357,7 +450,10 @@ pub async fn copy_primary_runtime(
         }
         #[cfg(unix)]
         tokio::fs::symlink(&target, &link).await.map_err(|error| {
-            WorkspaceDependencyError::new(error.to_string(), WorkspaceDependencyErrorCode::PreparationFailed)
+            WorkspaceDependencyError::new(
+                error.to_string(),
+                WorkspaceDependencyErrorCode::PreparationFailed,
+            )
         })?;
     }
     Ok(())
@@ -414,7 +510,9 @@ async fn path_exists(path: &Path) -> Result<bool, WorkspaceDependencyError> {
 
 /// Use a payload where it lies: validate its metadata and entries, copying
 /// nothing.
-pub async fn resolve_primary_runtime(source: &Path) -> Result<WorkspaceDependencies, WorkspaceDependencyError> {
+pub async fn resolve_primary_runtime(
+    source: &Path,
+) -> Result<WorkspaceDependencies, WorkspaceDependencyError> {
     let manifest = compatible_manifest(source).await?;
     primary_runtime_python_aliases(source, &manifest).await?;
     let paths = workspace_dependency_paths(source, &manifest);
@@ -431,7 +529,10 @@ pub async fn install_primary_runtime(
     let manifest = compatible_manifest(source).await?;
     if let Some(parent) = root.parent() {
         tokio::fs::create_dir_all(parent).await.map_err(|error| {
-            WorkspaceDependencyError::new(error.to_string(), WorkspaceDependencyErrorCode::PreparationFailed)
+            WorkspaceDependencyError::new(
+                error.to_string(),
+                WorkspaceDependencyErrorCode::PreparationFailed,
+            )
         })?;
     }
     let previous = PathBuf::from(format!("{}.previous", root.display()));
@@ -439,13 +540,17 @@ pub async fn install_primary_runtime(
     let root_exists = path_exists(root).await?;
     if !root_exists && previous_exists {
         tokio::fs::rename(&previous, root).await.map_err(|error| {
-            WorkspaceDependencyError::new(error.to_string(), WorkspaceDependencyErrorCode::PreparationFailed)
+            WorkspaceDependencyError::new(
+                error.to_string(),
+                WorkspaceDependencyErrorCode::PreparationFailed,
+            )
         })?;
     }
     let current_matches = path_exists(&root.join("runtime.json")).await?
         && read_primary_runtime(root).await.is_ok_and(|existing| {
             serde_json::to_string(&canonical_json(&existing)).expect("serialization is total")
-                == serde_json::to_string(&canonical_json(&manifest)).expect("serialization is total")
+                == serde_json::to_string(&canonical_json(&manifest))
+                    .expect("serialization is total")
         });
     if current_matches {
         primary_runtime_python_aliases(root, &manifest).await?;
@@ -463,7 +568,10 @@ pub async fn install_primary_runtime(
         let replacing = path_exists(root).await?;
         if replacing {
             tokio::fs::rename(root, &previous).await.map_err(|error| {
-                WorkspaceDependencyError::new(error.to_string(), WorkspaceDependencyErrorCode::PreparationFailed)
+                WorkspaceDependencyError::new(
+                    error.to_string(),
+                    WorkspaceDependencyErrorCode::PreparationFailed,
+                )
             })?;
         }
         if let Err(error) = tokio::fs::rename(&staging, root).await {
@@ -543,14 +651,16 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_distribution_canonicals() {
-        assert!(parse_primary_runtime(&json!({
-            "desktopVersion": "1.0.0",
-            "platform": "darwin",
-            "arch": "arm64",
-            "python": "3.12.4",
-            "pythonPackages": { "my-pkg": "1.0.0", "my_pkg": "1.0.1" }
-        }))
-        .is_err());
+        assert!(
+            parse_primary_runtime(&json!({
+                "desktopVersion": "1.0.0",
+                "platform": "darwin",
+                "arch": "arm64",
+                "python": "3.12.4",
+                "pythonPackages": { "my-pkg": "1.0.0", "my_pkg": "1.0.1" }
+            }))
+            .is_err()
+        );
     }
 
     #[test]
@@ -585,6 +695,10 @@ mod tests {
         .expect("valid");
         let paths = workspace_dependency_paths(Path::new("/payload"), &manifest);
         assert!(paths.python.ends_with("bin/python3"));
-        assert!(paths.python_packages.contains("lib/python3.12/site-packages"));
+        assert!(
+            paths
+                .python_packages
+                .contains("lib/python3.12/site-packages")
+        );
     }
 }

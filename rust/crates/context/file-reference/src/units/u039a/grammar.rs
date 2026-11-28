@@ -142,13 +142,19 @@ mod tests {
             path: "a b.txt".to_string(),
             kind: FileReferenceKind::File,
         };
-        assert_eq!(format_file_mention(&file, false).as_deref(), Some("@\"a b.txt\""));
+        assert_eq!(
+            format_file_mention(&file, false).as_deref(),
+            Some("@\"a b.txt\"")
+        );
         let dir = FileReferenceCandidate {
             path: "plain".to_string(),
             kind: FileReferenceKind::Directory,
         };
         assert_eq!(format_file_mention(&dir, false).as_deref(), Some("@plain/"));
-        assert_eq!(format_file_mention(&dir, true).as_deref(), Some("@\"plain/"));
+        assert_eq!(
+            format_file_mention(&dir, true).as_deref(),
+            Some("@\"plain/")
+        );
         let bad = FileReferenceCandidate {
             path: "bad\u{7}".to_string(),
             kind: FileReferenceKind::File,

@@ -109,7 +109,10 @@ fn clean_title_text(input: &str) -> String {
     let mut output = String::with_capacity(input.len());
     let mut index = 0;
     while index < input.len() {
-        if input.as_bytes()[index] == 0x1b || input[index..].starts_with('\u{9d}') || input[index..].starts_with('\u{9b}') {
+        if input.as_bytes()[index] == 0x1b
+            || input[index..].starts_with('\u{9d}')
+            || input[index..].starts_with('\u{9b}')
+        {
             if let Some(end) = scan_osc(input, index) {
                 index = end;
                 continue;
@@ -123,7 +126,10 @@ fn clean_title_text(input: &str) -> String {
                 continue;
             }
         }
-        let ch = input[index..].chars().next().expect("in-bounds char boundary");
+        let ch = input[index..]
+            .chars()
+            .next()
+            .expect("in-bounds char boundary");
         index += ch.len_utf8();
         if is_control_character(ch) || is_directional_control(ch) {
             continue;
@@ -200,10 +206,19 @@ mod tests {
 
     #[test]
     fn strips_ansi_and_controls() {
-        assert_eq!(normalize_session_title("\u{1b}[31mRed\u{1b}[0m Title", 1024), "Red Title");
+        assert_eq!(
+            normalize_session_title("\u{1b}[31mRed\u{1b}[0m Title", 1024),
+            "Red Title"
+        );
         assert_eq!(normalize_session_title("a\u{7}b", 1024), "ab");
-        assert_eq!(normalize_session_title("  spaced   out  ", 1024), "spaced out");
-        assert_eq!(normalize_session_title("\u{1b}]0;window title\u{7}real", 1024), "real");
+        assert_eq!(
+            normalize_session_title("  spaced   out  ", 1024),
+            "spaced out"
+        );
+        assert_eq!(
+            normalize_session_title("\u{1b}]0;window title\u{7}real", 1024),
+            "real"
+        );
         assert_eq!(normalize_session_title("\u{1b}]8;;link", 1024), "");
     }
 
@@ -219,7 +234,10 @@ mod tests {
 
     #[test]
     fn fallback_takes_leading_words() {
-        assert_eq!(fallback_session_title("one two three four", 2, 1024), "one two");
+        assert_eq!(
+            fallback_session_title("one two three four", 2, 1024),
+            "one two"
+        );
         assert_eq!(fallback_session_title("one two three", 5, 4), "one");
     }
 }

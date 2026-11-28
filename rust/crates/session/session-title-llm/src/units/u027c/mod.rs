@@ -141,8 +141,12 @@ pub enum SessionTitleLlmFinish {
 /// One assembled content block in stream order.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TitleLlmBlock {
-    Text { text: String },
-    ToolCall { name: String },
+    Text {
+        text: String,
+    },
+    ToolCall {
+        name: String,
+    },
     /// Every other block kind the provider does not inspect.
     Other,
 }
@@ -244,7 +248,9 @@ pub async fn execute_session_title_llm(
     model_info: &TitleLlmModelInfo,
 ) -> Result<SessionTitleLlmResponse, SessionTitleLlmError> {
     if context.aborted {
-        return Err(SessionTitleLlmError::new("session-title-llm: request aborted"));
+        return Err(SessionTitleLlmError::new(
+            "session-title-llm: request aborted",
+        ));
     }
     if prepared.message_seqs.is_empty() {
         return Err(SessionTitleLlmError::new(
@@ -260,17 +266,21 @@ pub async fn execute_session_title_llm(
     }
     let route = resolve_route(config, context.route.as_ref())?;
     let effort = (prepared.select_reasoning_effort)(model_info);
-    context.session.append_title_llm_request(TitleLlmRequestRecord {
-        title_provider: title_provider.to_string(),
-        message_seqs: prepared.message_seqs.clone(),
-        route: route.clone(),
-        system: prepared.system.clone(),
-        input: prepared.input.clone(),
-        max_tokens: config.max_output_tokens,
-        reasoning_effort: effort.clone(),
-    });
+    context
+        .session
+        .append_title_llm_request(TitleLlmRequestRecord {
+            title_provider: title_provider.to_string(),
+            message_seqs: prepared.message_seqs.clone(),
+            route: route.clone(),
+            system: prepared.system.clone(),
+            input: prepared.input.clone(),
+            max_tokens: config.max_output_tokens,
+            reasoning_effort: effort.clone(),
+        });
     if context.aborted {
-        return Err(SessionTitleLlmError::new("session-title-llm: request aborted"));
+        return Err(SessionTitleLlmError::new(
+            "session-title-llm: request aborted",
+        ));
     }
     let (blocks, finish) = llm
         .execute(

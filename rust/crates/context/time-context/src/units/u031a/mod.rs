@@ -92,15 +92,21 @@ pub struct TimeContextState {
 /// Reduced event view for the projection fold, projected by the integration
 /// layer from full session events.
 pub enum TimeEvent<'a> {
-    TurnStart { turn: u64 },
+    TurnStart {
+        turn: u64,
+    },
     TurnEnd,
     UserMessage {
         time: f64,
         source_kind: &'a str,
         client_time_zone: Option<&'a str>,
     },
-    AssistantMessage { time: f64 },
-    ToolResult { time: f64 },
+    AssistantMessage {
+        time: f64,
+    },
+    ToolResult {
+        time: f64,
+    },
     Other,
 }
 
@@ -144,7 +150,9 @@ pub fn time_context_projection_apply(
             };
             if state.browser_turn.is_some() {
                 if let Some(zone) = client_time_zone {
-                    if *source_kind == "user" && !with_message.browser_time_zones.iter().any(|z| z == zone) {
+                    if *source_kind == "user"
+                        && !with_message.browser_time_zones.iter().any(|z| z == zone)
+                    {
                         with_message.browser_time_zones.push((*zone).to_string());
                     }
                 }
@@ -179,11 +187,7 @@ pub fn validate_refresh_interval(_refresh_interval_ms: u64) {}
 
 /// The injection suppression decision of the pre-step listener, pure of
 /// event wiring.
-pub fn injection_suppressed(
-    state: &TimeContextState,
-    refresh_interval_ms: u64,
-    now: f64,
-) -> bool {
+pub fn injection_suppressed(state: &TimeContextState, refresh_interval_ms: u64, now: f64) -> bool {
     if refresh_interval_ms == 0 {
         return false;
     }
@@ -221,8 +225,17 @@ mod tests {
 
     #[test]
     fn render_text_shape() {
-        let text = render_text(2, 1, Some(1000.0), 61_000.0, "2026-01-01T00:00:00+00:00[UTC]", "Browser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.");
-        assert!(text.starts_with("Time sampled while preparing turn 2, step 1: 2026-01-01T00:00:00+00:00[UTC]\n"));
+        let text = render_text(
+            2,
+            1,
+            Some(1000.0),
+            61_000.0,
+            "2026-01-01T00:00:00+00:00[UTC]",
+            "Browser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.",
+        );
+        assert!(text.starts_with(
+            "Time sampled while preparing turn 2, step 1: 2026-01-01T00:00:00+00:00[UTC]\n"
+        ));
         assert!(text.ends_with("Elapsed since the preceding model-visible message: 1m 0s."));
         let step2 = render_text(2, 2, None, 0.0, "T", "B");
         assert!(step2.contains("Elapsed since the preceding step context: unavailable."));
@@ -233,19 +246,25 @@ mod tests {
         let mut state = TimeContextState::default();
         state = time_context_projection_apply(&state, &TimeEvent::TurnStart { turn: 3 });
         assert_eq!(state.browser_turn, Some(3));
-        state = time_context_projection_apply(&state, &TimeEvent::UserMessage {
-            time: 100.0,
-            source_kind: "user",
-            client_time_zone: Some("Europe/Berlin"),
-        });
+        state = time_context_projection_apply(
+            &state,
+            &TimeEvent::UserMessage {
+                time: 100.0,
+                source_kind: "user",
+                client_time_zone: Some("Europe/Berlin"),
+            },
+        );
         assert_eq!(state.last_message_time, Some(100.0));
         assert_eq!(state.browser_time_zones, vec!["Europe/Berlin".to_string()]);
         assert!(state.last_injection_time.is_none());
-        state = time_context_projection_apply(&state, &TimeEvent::UserMessage {
-            time: 200.0,
-            source_kind: NAME,
-            client_time_zone: None,
-        });
+        state = time_context_projection_apply(
+            &state,
+            &TimeEvent::UserMessage {
+                time: 200.0,
+                source_kind: NAME,
+                client_time_zone: None,
+            },
+        );
         assert_eq!(state.last_injection_time, Some(200.0));
         assert_eq!(state.last_turn_injection_time, Some(200.0));
         state = time_context_projection_apply(&state, &TimeEvent::TurnEnd);

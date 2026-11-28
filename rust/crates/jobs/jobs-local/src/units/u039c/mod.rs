@@ -109,7 +109,13 @@ pub mod ring {
 
         /// Append one chunk and trim the head to `cap`; returns false when
         /// the chunk was empty and nothing changed.
-        pub fn append(&mut self, text: &str, channel: Option<JobChannel>, gap_before: bool, cap: u64) -> bool {
+        pub fn append(
+            &mut self,
+            text: &str,
+            channel: Option<JobChannel>,
+            gap_before: bool,
+            cap: u64,
+        ) -> bool {
             if text.is_empty() {
                 return false;
             }
@@ -315,12 +321,28 @@ pub mod seam {
 
     #[derive(Debug, Clone, PartialEq)]
     pub enum JobEvent {
-        Registered { job: JobView },
-        Progress { job: JobView },
-        Stopping { job: JobView },
-        Removed { job: JobView },
-        Settled { job: JobView, cause: JobSettleCause, awaited: bool },
-        Output { id: String, owner: Option<String>, total: u64 },
+        Registered {
+            job: JobView,
+        },
+        Progress {
+            job: JobView,
+        },
+        Stopping {
+            job: JobView,
+        },
+        Removed {
+            job: JobView,
+        },
+        Settled {
+            job: JobView,
+            cause: JobSettleCause,
+            awaited: bool,
+        },
+        Output {
+            id: String,
+            owner: Option<String>,
+            total: u64,
+        },
     }
 
     #[derive(Debug, Clone, PartialEq)]
@@ -332,8 +354,8 @@ pub mod seam {
 }
 
 use seam::{
-    JobChannel, JobError, JobErrorCode, JobEvent, JobEventFilter, JobOutcome, JobRead, JobSettleCause,
-    JobView,
+    JobChannel, JobError, JobErrorCode, JobEvent, JobEventFilter, JobOutcome, JobRead,
+    JobSettleCause, JobView,
 };
 
 fn is_terminal(status: &str) -> bool {
@@ -402,16 +424,13 @@ struct TrackedJob {
 
 impl TrackedJob {
     fn view(&self) -> JobView {
-        let mut spill: Vec<String> = self
-            .spill_paths
-            .iter()
-            .flatten()
-            .cloned()
-            .collect();
+        let mut spill: Vec<String> = self.spill_paths.iter().flatten().cloned().collect();
         spill.dedup();
         spill.sort();
         spill.dedup();
-        let spill_paths = if spill.is_empty() { None } else {
+        let spill_paths = if spill.is_empty() {
+            None
+        } else {
             let mut dedup: Vec<String> = Vec::new();
             for path in &spill {
                 if !dedup.contains(path) {
@@ -549,7 +568,8 @@ impl LocalJobRegistry {
             .values()
             .filter(|job| {
                 let job = job.lock().expect("poisoned");
-                job.owner_token == owner_token && matches!(job.status.as_str(), "running" | "stopping")
+                job.owner_token == owner_token
+                    && matches!(job.status.as_str(), "running" | "stopping")
             })
             .count() as u64
     }
@@ -577,7 +597,9 @@ impl LocalJobRegistry {
                     Some(token) => Some(token),
                     None => {
                         return Err(JobError::new(
-                            format!("session \"{session}\" has no live agent (background job owner must be live)"),
+                            format!(
+                                "session \"{session}\" has no live agent (background job owner must be live)"
+                            ),
                             JobErrorCode::OwnerNotLive,
                         ));
                     }
@@ -632,7 +654,10 @@ impl LocalJobRegistry {
             wait_resolvers: Vec::new(),
             spill_paths: Vec::new(),
         }));
-        self.store.lock().expect("poisoned").insert(id.clone(), job.clone());
+        self.store
+            .lock()
+            .expect("poisoned")
+            .insert(id.clone(), job.clone());
         self.order.lock().expect("poisoned").push(id.clone());
         let view = job.lock().expect("poisoned").view();
         self.emit(&JobEvent::Registered { job: view }, owner_token);
@@ -640,9 +665,7 @@ impl LocalJobRegistry {
         let registry = self.clone();
         let job_id = id.clone();
         tokio::spawn(async move {
-            let done_handle = {
-                job.lock().expect("poisoned").done.take()
-            };
+            let done_handle = { job.lock().expect("poisoned").done.take() };
             if let Some(handle) = done_handle {
                 let (outcome, producer_reported) = match handle.await {
                     Ok(outcome) => (outcome, true),
@@ -675,10 +698,14 @@ impl LocalJobRegistry {
             tracing::warn!("jobs: append to settled job {} dropped", job.id);
             return;
         }
-        if !job.ring.append(text, channel, gap_before, self.config.retain_bytes) {
+        if !job
+            .ring
+            .append(text, channel, gap_before, self.config.retain_bytes)
+        {
             return;
         }
-        let (total, owner_session, owner_token) = (job.ring.total, job.owner_session.clone(), job.owner_token);
+        let (total, owner_session, owner_token) =
+            (job.ring.total, job.owner_session.clone(), job.owner_token);
         drop(job);
         self.emit(
             &JobEvent::Output {
@@ -772,13 +799,23 @@ impl LocalJobRegistry {
         })
     }
 
-    pub fn read_at(&self, id: &str, from: u64, caller: Option<&str>) -> Result<seam::JobOutputRead, JobError> {
+    pub fn read_at(
+        &self,
+        id: &str,
+        from: u64,
+        caller: Option<&str>,
+    ) -> Result<seam::JobOutputRead, JobError> {
         let job = self.expect(id, caller)?;
         Ok(job.lock().expect("poisoned").ring.read_from(from))
     }
 
     /// Request cancellation, then mark the job stopping.
-    pub fn kill(&self, id: &str, caller: Option<&str>, reason: Option<&str>) -> Result<&'static str, JobError> {
+    pub fn kill(
+        &self,
+        id: &str,
+        caller: Option<&str>,
+        reason: Option<&str>,
+    ) -> Result<&'static str, JobError> {
         let job = self.expect(id, caller)?;
         let mut job = job.lock().expect("poisoned");
         if is_terminal(&job.status) {
@@ -848,7 +885,14 @@ impl LocalJobRegistry {
         for waiter in waiters {
             let _ = waiter.send(());
         }
-        self.emit(&JobEvent::Settled { job: view, cause, awaited }, owner_token);
+        self.emit(
+            &JobEvent::Settled {
+                job: view,
+                cause,
+                awaited,
+            },
+            owner_token,
+        );
         self.emit(
             &JobEvent::Output {
                 id: id.to_string(),
@@ -860,10 +904,17 @@ impl LocalJobRegistry {
     }
 
     /// Wait for settlement or timeout without cancelling the job.
-    pub async fn wait(&self, id: &str, timeout_ms: u64, caller: Option<&str>) -> Result<JobView, JobError> {
+    pub async fn wait(
+        &self,
+        id: &str,
+        timeout_ms: u64,
+        caller: Option<&str>,
+    ) -> Result<JobView, JobError> {
         if timeout_ms == 0 {
             return Err(JobError::new(
-                format!("invalid wait timeout: expected a positive number of milliseconds, got {timeout_ms}"),
+                format!(
+                    "invalid wait timeout: expected a positive number of milliseconds, got {timeout_ms}"
+                ),
                 JobErrorCode::NotFound,
             ));
         }
@@ -876,11 +927,9 @@ impl LocalJobRegistry {
                 let (sender, receiver) = tokio::sync::oneshot::channel();
                 job.wait_resolvers.push(sender);
                 drop(job);
-                let _ = tokio::time::timeout(
-                    std::time::Duration::from_millis(timeout_ms),
-                    receiver,
-                )
-                .await;
+                let _ =
+                    tokio::time::timeout(std::time::Duration::from_millis(timeout_ms), receiver)
+                        .await;
                 false
             }
         };
@@ -895,7 +944,10 @@ impl LocalJobRegistry {
             let job = job.lock().expect("poisoned");
             if !is_terminal(&job.status) {
                 return Err(JobError::new(
-                    format!("job {id} is still {}; kill it and wait for settlement before removing it", job.status),
+                    format!(
+                        "job {id} is still {}; kill it and wait for settlement before removing it",
+                        job.status
+                    ),
                     JobErrorCode::NotFound,
                 ));
             }
@@ -903,7 +955,10 @@ impl LocalJobRegistry {
         };
         let owner_token = job.lock().expect("poisoned").owner_token;
         self.store.lock().expect("poisoned").remove(id);
-        self.order.lock().expect("poisoned").retain(|existing| existing != id);
+        self.order
+            .lock()
+            .expect("poisoned")
+            .retain(|existing| existing != id);
         self.emit(&JobEvent::Removed { job: view }, owner_token);
         Ok(())
     }
@@ -1010,14 +1065,32 @@ mod tests {
             }
         });
         let id = registry
-            .start("bash", "sleep", Some("live"), None, Box::new(|_| {}), pending)
+            .start(
+                "bash",
+                "sleep",
+                Some("live"),
+                None,
+                Box::new(|_| {}),
+                pending,
+            )
             .expect("start");
-        assert_eq!(registry.kill(&id, Some("live"), Some("cancelled by the user")).expect("kill"), "requested");
-        assert_eq!(registry.kill(&id, Some("live"), None).expect("kill"), "requested");
+        assert_eq!(
+            registry
+                .kill(&id, Some("live"), Some("cancelled by the user"))
+                .expect("kill"),
+            "requested"
+        );
+        assert_eq!(
+            registry.kill(&id, Some("live"), None).expect("kill"),
+            "requested"
+        );
         tokio::time::sleep(std::time::Duration::from_millis(60)).await;
         let view = registry.get(&id, Some("live")).expect("get");
         assert_eq!(view.status, "killed");
-        assert_eq!(view.detail.as_deref(), Some("signal: SIGTERM; cancelled by the user"));
+        assert_eq!(
+            view.detail.as_deref(),
+            Some("signal: SIGTERM; cancelled by the user")
+        );
     }
 
     #[tokio::test]
@@ -1025,17 +1098,34 @@ mod tests {
         let registry = registry();
         // Unowned job visible to all; owned invisible to foreign caller.
         let id = registry
-            .start("bash", "x", None, None, Box::new(|_| {}), spawn_done(JobOutcome {
-                status: "completed".to_string(),
-                detail: None,
-                exit_code: None,
-                result: None,
-            }))
+            .start(
+                "bash",
+                "x",
+                None,
+                None,
+                Box::new(|_| {}),
+                spawn_done(JobOutcome {
+                    status: "completed".to_string(),
+                    detail: None,
+                    exit_code: None,
+                    result: None,
+                }),
+            )
             .expect("start");
         assert!(registry.get(&id, None).is_ok());
         assert!(registry.get(&id, Some("anyone")).is_ok());
-        let missing = registry.start("bash", "x", Some("dead"), None, Box::new(|_| {}), spawn_done(JobOutcome::default()));
-        assert_eq!(missing.expect_err("dead owner").code.as_str(), "JOB_OWNER_NOT_LIVE");
+        let missing = registry.start(
+            "bash",
+            "x",
+            Some("dead"),
+            None,
+            Box::new(|_| {}),
+            spawn_done(JobOutcome::default()),
+        );
+        assert_eq!(
+            missing.expect_err("dead owner").code.as_str(),
+            "JOB_OWNER_NOT_LIVE"
+        );
         let _ = json!(null);
     }
 }

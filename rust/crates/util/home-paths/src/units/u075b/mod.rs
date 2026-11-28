@@ -302,7 +302,6 @@ mod tests {
     }
 }
 
-
 /// Compatibility spelling used by the initially integrated launch glue.
 pub fn resolve_dsh_home_with_env(value: Option<&str>) -> std::path::PathBuf {
     resolve_dsh_home_env(value)

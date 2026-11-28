@@ -13,20 +13,20 @@
 //! - [`TeamSubagents`]: the `ctx.subagents` surface reduced to root
 //!   resolution, self naming, and continuable-descendant listing.
 
+use super::domain::TeamTaskGraphViolation;
 use super::domain::{
     TeamError, assert_task_graph_candidate, project_task_view, required_text, task_ready,
     write_scope,
 };
-use super::domain::TeamTaskGraphViolation;
 use super::projection::TeamState;
 use super::types::{
-    CreateTeamTaskRequest, SessionId, TeamTaskAction, TeamTaskId, TeamTaskSnapshot,
-    TeamTaskStatus, TeamTaskView, UpdateTeamTaskRequest, team_task_id,
+    CreateTeamTaskRequest, SessionId, TeamTaskAction, TeamTaskId, TeamTaskSnapshot, TeamTaskStatus,
+    TeamTaskView, UpdateTeamTaskRequest, team_task_id,
 };
 use dsh_prelude::async_trait;
+use dsh_prelude::tokio::sync::Mutex;
 use std::collections::HashMap;
 use std::sync::Arc;
-use dsh_prelude::tokio::sync::Mutex;
 
 fn graph_error_code(violation: TeamTaskGraphViolation) -> &'static str {
     match violation {
@@ -110,7 +110,10 @@ impl TeamJournal {
         let result = operation().await;
         {
             let mut tails = self.tails.lock().await;
-            if tails.get(root_id).is_some_and(|entry| Arc::ptr_eq(entry, &lock)) {
+            if tails
+                .get(root_id)
+                .is_some_and(|entry| Arc::ptr_eq(entry, &lock))
+            {
                 tails.remove(root_id);
             }
         }
@@ -182,7 +185,10 @@ impl TeamTaskBoard {
                 }
                 let id = team_task_id(&format!("task-{}", state.next_task_number));
                 if state.tasks.iter().any(|task| task.id == id) {
-                    return Err(TeamError::new("Team task id space exhausted", "TEAM_TASK_LIMIT"));
+                    return Err(TeamError::new(
+                        "Team task id space exhausted",
+                        "TEAM_TASK_LIMIT",
+                    ));
                 }
                 let task = TeamTaskSnapshot {
                     id,
@@ -211,7 +217,12 @@ impl TeamTaskBoard {
             .tasks
             .iter()
             .find(|candidate| &candidate.id == id)
-            .ok_or_else(|| TeamError::new(format!("team task \"{id}\" not found"), "TEAM_TASK_NOT_FOUND"))?;
+            .ok_or_else(|| {
+                TeamError::new(
+                    format!("team task \"{id}\" not found"),
+                    "TEAM_TASK_NOT_FOUND",
+                )
+            })?;
         Ok(project_task_view(&state, task))
     }
 
@@ -489,9 +500,7 @@ impl TeamTaskBoard {
             return Ok((id, path));
         }
         Err(TeamError::new(
-            format!(
-                "agent \"{target}\" is not a continuable descendant of this task board's root"
-            ),
+            format!("agent \"{target}\" is not a continuable descendant of this task board's root"),
             "TEAM_MEMBER_NOT_FOUND",
         ))
     }
@@ -545,7 +554,11 @@ impl TeamTaskBoard {
     }
 
     /// Map shared task-graph validation onto stable command error codes.
-    fn assert_task_graph(&self, state: &TeamState, candidate: &TeamTaskSnapshot) -> Result<(), TeamError> {
+    fn assert_task_graph(
+        &self,
+        state: &TeamState,
+        candidate: &TeamTaskSnapshot,
+    ) -> Result<(), TeamError> {
         match assert_task_graph_candidate(&state.tasks, candidate) {
             Ok(()) => Ok(()),
             Err(error) => Err(TeamError {

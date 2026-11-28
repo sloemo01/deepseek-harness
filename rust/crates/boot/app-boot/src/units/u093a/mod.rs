@@ -7,12 +7,12 @@
 //! compatibility, environment, patch composition, and metadata behavior are
 //! native Rust implementations of `packages/boot/app-boot`.
 
-#[path = "boot.rs"]
-pub mod startup;
 pub mod compatibility;
 mod composition;
 mod environment;
 mod presets;
+#[path = "boot.rs"]
+pub mod startup;
 
 pub use composition::{
     BundleAdmission, ComposeProfile, Composition, PATCH_FILENAME, Platform, ProfileLayer,
@@ -26,11 +26,6 @@ pub mod patch;
 pub mod profile;
 pub mod profile_plugins;
 
-pub use startup::{
-    EntryOutcome, FAIL_LOUD_RELEASE_TIMEOUT_MS, FailLoudGuard, FailLoudProcess, FiberState,
-    InactiveEntry, StartupEntryDiagnostic, StartupError as StartupPolicyError, activation_diagnostic,
-    audit_startup_entries, inactive_diagnostic, required_startup_entry_ids, startup_diagnostic,
-};
 pub use compatibility::{
     PROFILE_COMPATIBILITY_FILENAME, PluginCompatibility, ProfileCompatibility,
     evaluate_plugin_compatibility, is_exact_plugin_version, plugin_compatibility_warning,
@@ -57,6 +52,12 @@ pub use profile_plugins::{
     ProfilePluginDependency, ProfilePluginInventory, ProfilePluginLocation,
     ProfilePluginReconciliation, read_profile_plugins, reconcile_profile_plugins,
     write_profile_bundles,
+};
+pub use startup::{
+    EntryOutcome, FAIL_LOUD_RELEASE_TIMEOUT_MS, FailLoudGuard, FailLoudProcess, FiberState,
+    InactiveEntry, StartupEntryDiagnostic, StartupError as StartupPolicyError,
+    activation_diagnostic, audit_startup_entries, inactive_diagnostic, required_startup_entry_ids,
+    startup_diagnostic,
 };
 
 pub use dsh_vendor_loader::units::u101b::{

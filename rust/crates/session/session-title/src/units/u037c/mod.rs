@@ -68,9 +68,7 @@ pub enum TitleEvent {
         model: String,
     },
     /// Every other event; only ordering through seq matters here.
-    Other {
-        seq: SessionSeq,
-    },
+    Other { seq: SessionSeq },
 }
 
 impl TitleEvent {
@@ -386,7 +384,12 @@ impl SessionTitleService {
     /// Service disposal: aborts every active and pending revision.
     pub fn dispose(&self) {
         self.lifetime.abort();
-        if let Some(registration) = self.registration.lock().expect("registration poisoned").as_ref() {
+        if let Some(registration) = self
+            .registration
+            .lock()
+            .expect("registration poisoned")
+            .as_ref()
+        {
             registration.closing.store(true, AtomicOrdering::SeqCst);
         }
         let signals = self.work_signals.lock().expect("work poisoned");
@@ -399,7 +402,9 @@ impl SessionTitleService {
 
     fn assert_service_active(&self) -> Result<(), SessionTitleError> {
         if self.lifetime.aborted() {
-            return Err(SessionTitleError("session-title service disposed".to_string()));
+            return Err(SessionTitleError(
+                "session-title service disposed".to_string(),
+            ));
         }
         Ok(())
     }
@@ -531,13 +536,14 @@ impl SessionTitleService {
         *slot = Some(registration.clone());
         drop(ids);
         drop(slot);
-        Ok(SessionTitleRegistrationDisposer {
-            registration,
-        })
+        Ok(SessionTitleRegistrationDisposer { registration })
     }
 
     fn registration(&self) -> Option<Arc<Registration>> {
-        self.registration.lock().expect("registration poisoned").clone()
+        self.registration
+            .lock()
+            .expect("registration poisoned")
+            .clone()
     }
 
     /// Abort older active work and reserve the next session-local revision.
@@ -670,7 +676,11 @@ impl SessionTitleService {
 
     /// Derive and append the deterministic fallback title over whatever
     /// stands. An underivable fallback (empty after the caps) appends nothing.
-    pub fn append_fallback(&self, session: &Arc<dyn TitleSession>, first: &SessionTitleUserMessage) {
+    pub fn append_fallback(
+        &self,
+        session: &Arc<dyn TitleSession>,
+        first: &SessionTitleUserMessage,
+    ) {
         let title = fallback_session_title(
             &first.text,
             self.config.fallback_max_words,
@@ -695,10 +705,7 @@ impl SessionTitleService {
         if let Some(current) = self.get(session) {
             return Ok(Some(current));
         }
-        let first = self
-            .title_input_of(session)
-            .first
-            .clone();
+        let first = self.title_input_of(session).first.clone();
         let Some(first) = first else {
             return Ok(None);
         };
@@ -760,7 +767,10 @@ impl SessionTitleService {
             // Explicit refresh is the unpin even without a provider: a standing
             // user title must not short-circuit ensureFallback into a no-op.
             let current = self.get(&session);
-            if current.as_ref().is_some_and(|c| c.source == SessionTitleSource::User) {
+            if current
+                .as_ref()
+                .is_some_and(|c| c.source == SessionTitleSource::User)
+            {
                 if let Some(first) = input.first.clone() {
                     self.append_fallback(&session, &first);
                     return Ok(self.get(&session));
@@ -809,8 +819,10 @@ impl SessionTitleService {
             && session.origin().as_deref() != Some("subagent")
             && count == 1
             && self.get(session).is_none();
-        let should_schedule = registration.provider.automatic() == SessionTitleAutomaticMode::AllPrompts
-            || (registration.provider.automatic() == SessionTitleAutomaticMode::FirstPrompt && is_first_prompt);
+        let should_schedule = registration.provider.automatic()
+            == SessionTitleAutomaticMode::AllPrompts
+            || (registration.provider.automatic() == SessionTitleAutomaticMode::FirstPrompt
+                && is_first_prompt);
         if !should_schedule {
             return None;
         }
@@ -869,7 +881,9 @@ pub struct SessionTitleRegistrationDisposer {
 
 impl SessionTitleRegistrationDisposer {
     pub fn dispose(&self) {
-        self.registration.closing.store(true, AtomicOrdering::SeqCst);
+        self.registration
+            .closing
+            .store(true, AtomicOrdering::SeqCst);
     }
 }
 
@@ -896,11 +910,14 @@ mod tests {
             let mut seq = self.next_seq.lock().expect("seq");
             let events_len = self.events.lock().expect("events").len();
             let _ = events_len;
-            self.events.lock().expect("events").push(TitleEvent::UserMessage {
-                seq: *seq,
-                source_kind: "user".to_string(),
-                text: text.to_string(),
-            });
+            self.events
+                .lock()
+                .expect("events")
+                .push(TitleEvent::UserMessage {
+                    seq: *seq,
+                    source_kind: "user".to_string(),
+                    text: text.to_string(),
+                });
             *seq += 1;
         }
     }
@@ -1025,7 +1042,11 @@ mod tests {
         // Automatic scheduling stops after a user rename.
         assert!(service.on_user_message(&session, 1).is_none());
         // Explicit refresh re-derives the fallback over the pin.
-        let refreshed = service.refresh(session.clone()).await.expect("refresh").expect("title");
+        let refreshed = service
+            .refresh(session.clone())
+            .await
+            .expect("refresh")
+            .expect("title");
         assert_eq!(refreshed.source, SessionTitleSource::Fallback);
         assert_eq!(refreshed.title, "fix the flaky test");
     }
@@ -1036,7 +1057,11 @@ mod tests {
         let session = TestSession::new("s2");
         session.push_user("alpha beta gamma");
         let session: Arc<dyn TitleSession> = session;
-        let snapshot = service.ensure_fallback(&session).await.expect("fallback").expect("some");
+        let snapshot = service
+            .ensure_fallback(&session)
+            .await
+            .expect("fallback")
+            .expect("some");
         assert_eq!(snapshot.title, "alpha beta gamma");
         assert_eq!(snapshot.message_seqs, vec![1]);
     }
@@ -1045,8 +1070,14 @@ mod tests {
     fn validate_result_reorders_and_rejects() {
         let service = service();
         let messages = vec![
-            SessionTitleUserMessage { seq: 2, text: "a".to_string() },
-            SessionTitleUserMessage { seq: 5, text: "b".to_string() },
+            SessionTitleUserMessage {
+                seq: 2,
+                text: "a".to_string(),
+            },
+            SessionTitleUserMessage {
+                seq: 5,
+                text: "b".to_string(),
+            },
         ];
         let ok = service.validate_result(
             &SessionTitleProviderResult {

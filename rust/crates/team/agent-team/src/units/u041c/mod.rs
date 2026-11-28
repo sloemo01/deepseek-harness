@@ -53,7 +53,11 @@ impl TeamService {
             ));
         }
         Ok(Self {
-            board: Arc::new(TeamTaskBoard::new(journal.clone(), subagents.clone(), max_tasks)),
+            board: Arc::new(TeamTaskBoard::new(
+                journal.clone(),
+                subagents.clone(),
+                max_tasks,
+            )),
             subagents,
             journal,
             default_enabled,
@@ -85,7 +89,11 @@ impl TeamService {
     }
 
     /// Return one task, including a deleted tombstone.
-    pub fn get_task(&self, caller: &Arc<dyn TeamAgent>, id: &str) -> Result<TeamTaskView, TeamError> {
+    pub fn get_task(
+        &self,
+        caller: &Arc<dyn TeamAgent>,
+        id: &str,
+    ) -> Result<TeamTaskView, TeamError> {
         let root = self.subagents.root_of(caller.as_ref());
         self.board.get(root.as_ref(), id)
     }

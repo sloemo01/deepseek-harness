@@ -69,7 +69,11 @@ fn format_parts(
     format!(
         "{}T{}[{}]",
         naive.format("%Y-%m-%d"),
-        format!("{}{}", naive.format("%H:%M:%S"), format_offset(offset_seconds)),
+        format!(
+            "{}{}",
+            naive.format("%H:%M:%S"),
+            format_offset(offset_seconds)
+        ),
         zone_label
     )
 }
@@ -79,7 +83,10 @@ fn format_parts(
 /// of the TypeScript formatter: `YYYY-MM-DDTHH:MM:SS±HH:MM[Zone]`.
 pub fn format_timestamp(now_ms: f64, time_zone: &str) -> String {
     let millis = now_ms as i64;
-    let utc = Utc.timestamp_millis_opt(millis).single().unwrap_or_else(Utc::now);
+    let utc = Utc
+        .timestamp_millis_opt(millis)
+        .single()
+        .unwrap_or_else(Utc::now);
     if time_zone == "UTC" {
         return format_parts(utc.naive_local(), 0, "UTC");
     }
@@ -103,11 +110,23 @@ mod tests {
     #[test]
     fn canonicalization() {
         assert_eq!(canonicalize_time_zone("UTC").as_deref(), Ok("UTC"));
-        assert_eq!(canonicalize_time_zone("Europe/Berlin").as_deref(), Ok("Europe/Berlin"));
+        assert_eq!(
+            canonicalize_time_zone("Europe/Berlin").as_deref(),
+            Ok("Europe/Berlin")
+        );
         assert_eq!(canonicalize_time_zone(""), Err(TimeZoneRejection::Blank));
-        assert_eq!(canonicalize_time_zone(" UTC"), Err(TimeZoneRejection::Padded));
-        assert_eq!(canonicalize_time_zone("Berlin"), Err(TimeZoneRejection::NotAreaLocation));
-        assert_eq!(canonicalize_time_zone("Nowhere/Place"), Err(TimeZoneRejection::Unsupported));
+        assert_eq!(
+            canonicalize_time_zone(" UTC"),
+            Err(TimeZoneRejection::Padded)
+        );
+        assert_eq!(
+            canonicalize_time_zone("Berlin"),
+            Err(TimeZoneRejection::NotAreaLocation)
+        );
+        assert_eq!(
+            canonicalize_time_zone("Nowhere/Place"),
+            Err(TimeZoneRejection::Unsupported)
+        );
     }
 
     #[test]
