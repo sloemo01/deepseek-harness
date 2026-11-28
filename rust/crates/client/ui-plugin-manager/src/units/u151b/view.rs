@@ -1045,6 +1045,7 @@ fn package_detail(
     ledger: &ConfigLedger,
     busy: bool,
     busy_keys: &[String],
+    in_more: bool,
     newer: Option<&str>,
     detail_document: Option<AnyElement>,
     versions_section: Option<AnyElement>,
@@ -2857,6 +2858,13 @@ pub fn render_page(input: &PageInput, cx: &App) -> Div {
             } else {
                 None
             };
+        // Back leads to the More list when the detail opened from it and
+        // no contributed tab claims the return (`backToMore`).
+        let return_tab = match &navigation.view {
+            View::Package { origin, .. } | View::Row { origin, .. } => origin.return_tab.clone(),
+            _ => None,
+        };
+        let back_to_more = pkg.official && detail_from_more && return_tab.is_none();
         let detail = package_detail(
             pkg,
             &input.transient.row_filter,
@@ -2864,6 +2872,7 @@ pub fn render_page(input: &PageInput, cx: &App) -> Div {
             input.ledger,
             state.bundle_busy(&pkg.name),
             &state.busy,
+            back_to_more,
             newer,
             None,
             versions_section,
