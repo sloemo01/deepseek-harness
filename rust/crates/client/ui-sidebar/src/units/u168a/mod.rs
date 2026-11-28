@@ -1,3 +1,7 @@
-//! Migration unit `u168a`.
+//! Host entry for the native sidebar.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Sidebar behavior lives in the client units. CSS-module declarations and
+//! tsdown bundling have no native counterpart.
+
+/// Register the sidebar package on the host without adding host behavior.
+pub fn apply() {}
