@@ -1,0 +1,1872 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:00:26.586Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/terminal/terminal/src/error.ts",
+      "bytes": 2641,
+      "lines": 75,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-error",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "TerminalErrorCode",
+        "TerminalError",
+        "TerminalBackendCleanupError"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalErrorCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TerminalErrorCode =\n  | 'CLEANUP_FAILED'\n  | 'DUPLICATE_BACKEND'\n  | 'DUPLICATE_NAME'\n  | 'FOREIGN_SESSION'\n  | 'INIT_REJECTED'\n  | 'NO_BACKEND'\n  | 'NO_SANDBOX'\n  | 'NO_SESSION'\n  | 'OWNER_NOT_LIVE'\n  | 'SEND_ACTIVE'\n  | 'SERVICE_DISPOSING'\n  | 'SESSION_CLOSING'\n  | 'SESSION_EXITED'\n  | 'STARTUP_EXITED'\n  | 'STARTUP_TIMEOUT'",
+          "aliasType": "| 'CLEANUP_FAILED'\n  | 'DUPLICATE_BACKEND'\n  | 'DUPLICATE_NAME'\n  | 'FOREIGN_SESSION'\n  | 'INIT_REJECTED'\n  | 'NO_BACKEND'\n  | 'NO_SANDBOX'\n  | 'NO_SESSION'\n  | 'OWNER_NOT_LIVE'\n  | 'SEND_ACTIVE'\n  | 'SERVICE_DISPOSING'\n  | 'SESSION_CLOSING'\n  | 'SESSION_EXITED'\n  | 'STARTUP_EXITED'\n  | 'STARTUP_TIMEOUT'"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TerminalError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class TerminalError extends HarnessError {\n  override readonly code: TerminalErrorCode\n\n  /**\n   * @param message - names the PTY operation and the safe next step.\n   * @param code - the failure class consumers route on.\n   * @param options - standard `cause` chaining.\n   */\n  constructor(message: string, code: TerminalErrorCode, options?: ErrorOptions) {\n    super(message, code, options)\n    this.name = 'TerminalError'\n    this.code = code\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "code",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "TerminalErrorCode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "TerminalErrorCode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ErrorOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, code, options)\n    this.name = 'TerminalError'\n    this.code = code\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TerminalBackendCleanupError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class TerminalBackendCleanupError extends TerminalError {\n  /** The setup failure followed by the cleanup failure. */\n  readonly errors: readonly unknown[]\n\n  /**\n   * @param spawnError - original setup or cancellation failure.\n   * @param cleanupError - failure that may leave backend-owned resources alive.\n   */\n  constructor(\n    readonly spawnError: unknown,\n    readonly cleanupError: unknown,\n  ) {\n    super('PTY backend startup and cleanup both failed', 'CLEANUP_FAILED', {\n      cause: new AggregateError([spawnError, cleanupError], 'PTY backend startup and cleanup both failed'),\n    })\n    this.name = 'TerminalBackendCleanupError'\n    this.errors = [spawnError, cleanupError]\n  }\n}",
+          "heritage": [
+            "extends TerminalError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "errors",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly unknown[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spawnError",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cleanupError",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super('PTY backend startup and cleanup both failed', 'CLEANUP_FAILED', {\n      cause: new AggregateError([spawnError, cleanupError], 'PTY backend startup and cleanup both failed'),\n    })\n    this.name = 'TerminalBackendCleanupError'\n    this.errors = [spawnError, cleanupError]\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/terminal/terminal/src/index.ts",
+      "bytes": 17136,
+      "lines": 459,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./error.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TerminalBackendCleanupError",
+                "local": "TerminalBackendCleanupError"
+              },
+              {
+                "imported": "TerminalError",
+                "local": "TerminalError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TerminalBackend",
+                "local": "TerminalBackend"
+              },
+              {
+                "imported": "TerminalBackendSession",
+                "local": "TerminalBackendSession"
+              },
+              {
+                "imported": "TerminalReadRequest",
+                "local": "TerminalReadRequest"
+              },
+              {
+                "imported": "TerminalReadResult",
+                "local": "TerminalReadResult"
+              },
+              {
+                "imported": "TerminalSendOperation",
+                "local": "TerminalSendOperation"
+              },
+              {
+                "imported": "TerminalSendRequest",
+                "local": "TerminalSendRequest"
+              },
+              {
+                "imported": "TerminalSessionIdValue",
+                "local": "TerminalSessionIdValue"
+              },
+              {
+                "imported": "TerminalSessionSnapshot",
+                "local": "TerminalSessionSnapshot"
+              },
+              {
+                "imported": "TerminalSignal",
+                "local": "TerminalSignal"
+              },
+              {
+                "imported": "TerminalSignalResult",
+                "local": "TerminalSignalResult"
+              },
+              {
+                "imported": "TerminalSpawnRequest",
+                "local": "TerminalSpawnRequest"
+              },
+              {
+                "imported": "TerminalSpawnResult",
+                "local": "TerminalSpawnResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TerminalSessionId",
+        "TerminalSessionId",
+        "TerminalSessionService"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  TerminalBackend,\n  TerminalBackendSession,\n  TerminalBackendSpawnSpec,\n  TerminalReadRequest,\n  TerminalReadResult,\n  TerminalSendOperation,\n  TerminalSendRead,\n  TerminalSendRequest,\n  TerminalSendResult,\n  TerminalSessionSnapshot,\n  TerminalSessionStatus,\n  TerminalSignal,\n  TerminalSignalResult,\n  TerminalSpawnRequest,\n  TerminalSpawnResult,\n  TerminalWaitReason,\n} from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { TerminalBackendCleanupError, TerminalError, type TerminalErrorCode } from './error.ts'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalSessionId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TerminalSessionId = TerminalSessionIdValue",
+          "aliasType": "TerminalSessionIdValue"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    terminals: TerminalSessionService\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    terminals: TerminalSessionService\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "TerminalSessionId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function TerminalSessionId(value: string): TerminalSessionId {\n  return value as TerminalSessionId\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TerminalSessionId",
+          "body": "{\n  return value as TerminalSessionId\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionRecord",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface SessionRecord {\n  readonly id: TerminalSessionId\n  readonly owner: Agent\n  readonly name: string | undefined\n  readonly type: string\n  readonly session: TerminalBackendSession\n  active: TerminalSendOperation | undefined\n  closing: Promise<void> | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "TerminalSessionId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "owner",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Agent",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "TerminalBackendSession",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "active",
+              "modifiers": [],
+              "type": "TerminalSendOperation | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "closing",
+              "modifiers": [],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PendingSpawn",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface PendingSpawn {\n  readonly owner: Agent\n  readonly controller: AbortController\n  readonly settled: Promise<void>\n  cleanupFailure: { error: unknown } | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "owner",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Agent",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "controller",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "AbortController",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "settled",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cleanupFailure",
+              "modifiers": [],
+              "type": "{ error: unknown } | undefined",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SpawnReservation",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface SpawnReservation {\n  readonly signal: AbortSignal\n  release(cleanupFailure: { error: unknown } | undefined): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "AbortSignal",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "release",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TerminalSessionService",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class TerminalSessionService extends Service {\n  private readonly backends = new Map<string, TerminalBackend>()\n  private readonly sessions = new Map<TerminalSessionId, SessionRecord>()\n  private readonly reservedNames = new Map<Agent, Set<string>>()\n  private readonly pendingSpawns = new Map<Agent, Set<PendingSpawn>>()\n  private readonly ownerCleanups = new Map<Agent, () => Promise<void> | void>()\n  private readonly disposedOwners = new WeakSet<Agent>()\n  private nextId = 0\n  private disposing = false\n\n  constructor(ctx: Context) {\n    super(ctx, 'terminals')\n    ctx.effect(() => () => this.disposeAll(), 'pty teardown')\n  }\n\n  /**\n   * Register one backend type for this effect scope.\n   * @param backend - provider with a non-empty unique type.\n   * @returns disposer that removes exactly this contribution.\n   */\n  registerBackend(backend: TerminalBackend): () => void {\n    if (backend.type.length === 0) throw new Error('pty backend type must be non-empty')\n    if (this.backends.has(backend.type)) {\n      throw new TerminalError(`a PTY backend named \"${backend.type}\" is already registered`, 'DUPLICATE_BACKEND')\n    }\n    const dispose = this.ctx.effect(() => {\n      this.backends.set(backend.type, backend)\n      return () => {\n        if (this.backends.get(backend.type) === backend) this.backends.delete(backend.type)\n      }\n    }, 'pty.registerBackend()')\n    return () => void dispose()\n  }\n\n  /**\n   * List registered backend types in registration order.\n   * @returns fresh backend type names.\n   */\n  listBackends(): string[] {\n    return [...this.backends.keys()]\n  }\n\n  /**\n   * Create and publish one owner-scoped session after backend setup succeeds.\n   * @param owner - exact registered Agent that owns access and cleanup.\n   * @param request - backend type plus optional owner-local name and cwd.\n   * @param signal - cancellation of unpublished setup.\n   * @returns published identity, metadata, status, and MOTD.\n   */\n  async spawn(owner: Agent, request: TerminalSpawnRequest, signal?: AbortSignal): Promise<TerminalSpawnResult> {\n    this.assertActive()\n    signal?.throwIfAborted()\n    this.ensureOwnerCleanup(owner)\n    const backend = this.backends.get(request.type)\n    if (backend === undefined) throw new TerminalError(`no PTY backend registered for \"${request.type}\"`, 'NO_BACKEND')\n    if (request.name !== undefined && request.name.length === 0) throw new Error('PTY session name must be non-empty')\n    const releaseName = this.reserveName(owner, request.name)\n    const spawnReservation = this.reserveSpawn(owner)\n    const backendSignal = signal === undefined\n      ? spawnReservation.signal\n      : AbortSignal.any([signal, spawnReservation.signal])\n    const sessionId = brandString<TerminalSessionId>(`pty-${++this.nextId}`)\n    let session: TerminalBackendSession | undefined\n    let cleanupFailure: { error: unknown } | undefined\n    try {\n      session = await backend.spawn({\n        sessionId,\n        owner,\n        type: request.type,\n        ...request.name !== undefined ? { name: request.name } : {},\n        ...request.cwd !== undefined ? { cwd: request.cwd } : {},\n        signal: backendSignal,\n      })\n      signal?.throwIfAborted()\n      if (this.disposing) {\n        throw new TerminalError('PTY service is disposing', 'SERVICE_DISPOSING')\n      }\n      if (!this.isLiveOwner(owner)) {\n        throw new TerminalError('PTY owner is no longer live', 'OWNER_NOT_LIVE')\n      }\n      const record: SessionRecord = {\n        id: sessionId,\n        owner,\n        name: request.name,\n        type: request.type,\n        session,\n        active: undefined,\n        closing: undefined,\n      }\n      this.sessions.set(sessionId, record)\n      return this.snapshot(record, session.motd)\n    } catch (error) {\n      if (error instanceof TerminalBackendCleanupError) {\n        cleanupFailure = { error: error.cleanupError }\n      }\n      let rollbackFailure: { error: unknown } | undefined\n      if (session !== undefined && !this.sessions.has(sessionId)) {\n        try {\n          await session.close('PTY spawn rolled back')\n        } catch (closeError: unknown) {\n          rollbackFailure = { error: closeError }\n          cleanupFailure = rollbackFailure\n        }\n      }\n      let failure: unknown = error\n      try {\n        signal?.throwIfAborted()\n        spawnReservation.signal.throwIfAborted()\n      } catch (cancellation: unknown) {\n        failure = cancellation\n      }\n      if (rollbackFailure !== undefined && signal?.aborted !== true) {\n        throw new AggregateError([failure, rollbackFailure.error], 'PTY spawn and rollback both failed')\n      }\n      throw failure\n    } finally {\n      spawnReservation.release(cleanupFailure)\n      releaseName()\n    }\n  }\n\n  /**\n   * Test whether an exact owner has a published session or unpublished spawn.\n   * @param owner - exact live owner to inspect.\n   * @returns true across the entire spawn-to-close interval, with no publication gap.\n   */\n  hasOwnerActivity(owner: Agent): boolean {\n    return (this.pendingSpawns.get(owner)?.size ?? 0) > 0\n      || [...this.sessions.values()].some(record => record.owner === owner)\n  }\n\n  /**\n   * Start one exclusive interactive send.\n   * @param owner - exact session owner.\n   * @param id - target PTY identity.\n   * @param request - explicit text, submit behavior, and cancellation.\n   * @returns live operation handle for foreground await or task registration.\n   */\n  startSend(owner: Agent, id: TerminalSessionId, request: TerminalSendRequest): TerminalSendOperation {\n    const record = this.expectOwned(owner, id)\n    if (record.closing !== undefined) throw new TerminalError(`PTY session ${id} is closing`, 'SESSION_CLOSING')\n    if (record.active !== undefined) throw new TerminalError(`PTY session ${id} already has an active send`, 'SEND_ACTIVE')\n    const operation = record.session.startSend(request)\n    record.active = operation\n    void operation.done.then(\n      () => { record.active = undefined },\n      () => { record.active = undefined },\n    )\n    return operation\n  }\n\n  /**\n   * Read one bounded scrollback page from an owned session.\n   * @param owner - exact session owner.\n   * @param id - target PTY identity.\n   * @param request - optional newest-relative offset and line count.\n   * @returns bounded retained text and pagination metadata.\n   */\n  read(owner: Agent, id: TerminalSessionId, request: TerminalReadRequest = {}): TerminalReadResult {\n    return this.expectOwned(owner, id).session.read(request)\n  }\n\n  /**\n   * Deliver an allowed signal through an owned backend session.\n   * @param owner - exact session owner.\n   * @param id - target PTY identity.\n   * @param signal - allowed POSIX signal name.\n   * @returns delivered foreground process-group identity.\n   */\n  signal(owner: Agent, id: TerminalSessionId, signal: TerminalSignal): Promise<TerminalSignalResult> {\n    return this.expectOwned(owner, id).session.signal(signal)\n  }\n\n  /**\n   * Close one owned session and remove it only after quiescent backend cleanup.\n   * @param owner - exact session owner.\n   * @param id - target PTY identity.\n   * @param reason - diagnostic cleanup reason.\n   * @returns true for a newly closed session, false when the same close is already in flight.\n   */\n  async kill(owner: Agent, id: TerminalSessionId, reason: string = 'model request'): Promise<boolean> {\n    const record = this.expectOwned(owner, id)\n    if (record.closing !== undefined) {\n      await record.closing\n      return false\n    }\n    const closing = record.session.close(reason)\n    record.closing = closing\n    try {\n      await closing\n      this.sessions.delete(id)\n      return true\n    } catch (error) {\n      record.closing = undefined\n      throw error\n    }\n  }\n\n  /**\n   * List fresh snapshots for exactly one owner.\n   * @param owner - exact owner whose sessions are visible.\n   * @returns owner-visible snapshots in publication order.\n   */\n  list(owner: Agent): TerminalSessionSnapshot[] {\n    return [...this.sessions.values()]\n      .filter(record => record.owner === owner)\n      .map(record => this.snapshot(record))\n  }\n\n  private assertActive(): void {\n    if (this.disposing) throw new TerminalError('PTY service is disposing', 'SERVICE_DISPOSING')\n  }\n\n  private isLiveOwner(owner: Agent): boolean {\n    return !this.disposedOwners.has(owner) && this.ctx.get('agents')?.get(owner.id) === owner\n  }\n\n  private ensureOwnerCleanup(owner: Agent): void {\n    if (!this.isLiveOwner(owner)) {\n      throw new TerminalError(`agent \"${owner.id}\" is not the registered PTY owner`, 'OWNER_NOT_LIVE')\n    }\n    if (this.ownerCleanups.has(owner)) return\n    const detach = owner.ctx.effect(() => async () => {\n      this.disposedOwners.add(owner)\n      this.ownerCleanups.delete(owner)\n      await this.disposeOwned(owner)\n    }, 'pty.ownerCleanup()')\n    this.ownerCleanups.set(owner, detach)\n  }\n\n  private reserveName(owner: Agent, name: string | undefined): () => void {\n    if (name === undefined) return () => {}\n    if ([...this.sessions.values()].some(record => record.owner === owner && record.name === name)) {\n      throw new TerminalError(`PTY session name \"${name}\" already exists for this owner`, 'DUPLICATE_NAME')\n    }\n    const reserved = this.reservedNames.get(owner) ?? new Set<string>()\n    if (reserved.has(name)) throw new TerminalError(`PTY session name \"${name}\" is already being created`, 'DUPLICATE_NAME')\n    reserved.add(name)\n    this.reservedNames.set(owner, reserved)\n    return () => {\n      reserved.delete(name)\n      if (reserved.size === 0) this.reservedNames.delete(owner)\n    }\n  }\n\n  private reserveSpawn(owner: Agent): SpawnReservation {\n    const controller = new AbortController()\n    const settlement = Promise.withResolvers<void>()\n    const pending: PendingSpawn = { owner, controller, settled: settlement.promise, cleanupFailure: undefined }\n    const owned = this.pendingSpawns.get(owner) ?? new Set<PendingSpawn>()\n    owned.add(pending)\n    this.pendingSpawns.set(owner, owned)\n    return {\n      signal: controller.signal,\n      release: (cleanupFailure) => {\n        pending.cleanupFailure = cleanupFailure\n        if (cleanupFailure === undefined) this.removePendingSpawn(pending)\n        settlement.resolve()\n      },\n    }\n  }\n\n  private removePendingSpawn(pending: PendingSpawn): void {\n    const owned = this.pendingSpawns.get(pending.owner)\n    if (owned === undefined) return\n    owned.delete(pending)\n    if (owned.size === 0) this.pendingSpawns.delete(pending.owner)\n  }\n\n  private async abortPendingSpawns(owner: Agent | undefined, reason: TerminalError): Promise<void> {\n    const pending = owner === undefined\n      ? [...this.pendingSpawns.values()].flatMap(owned => [...owned])\n      : [...(this.pendingSpawns.get(owner) ?? [])]\n    for (const spawn of pending) spawn.controller.abort(reason)\n    await Promise.all(pending.map(spawn => spawn.settled))\n    const failures = pending.flatMap(spawn => spawn.cleanupFailure === undefined ? [] : [spawn.cleanupFailure.error])\n    for (const spawn of pending) this.removePendingSpawn(spawn)\n    if (failures.length > 0) {\n      throw new AggregateError(failures, 'failed to roll back unpublished PTY setup')\n    }\n  }\n\n  private expectOwned(owner: Agent, id: TerminalSessionId): SessionRecord {\n    const record = this.sessions.get(id)\n    if (record === undefined) throw new TerminalError(`unknown PTY session ${id}`, 'NO_SESSION')\n    if (record.owner !== owner) throw new TerminalError(`PTY session ${id} belongs to another agent`, 'FOREIGN_SESSION')\n    return record\n  }\n\n  private snapshot(record: SessionRecord): TerminalSessionSnapshot\n  private snapshot(record: SessionRecord, motd: string): TerminalSpawnResult\n  private snapshot(record: SessionRecord, motd?: string): TerminalSpawnResult | TerminalSessionSnapshot {\n    return {\n      sessionId: record.id,\n      ...record.name !== undefined ? { name: record.name } : {},\n      type: record.type,\n      ...record.session.pid !== undefined ? { pid: record.session.pid } : {},\n      status: record.session.status(),\n      ...motd !== undefined ? { motd } : {},\n    }\n  }\n\n  private async abortAndClose(owner: Agent | undefined, abortReason: TerminalError, closeReason: string): Promise<void> {\n    const failures: unknown[] = []\n    try {\n      await this.abortPendingSpawns(owner, abortReason)\n    } catch (error: unknown) {\n      failures.push(error)\n    }\n    const records = [...this.sessions.values()].filter(record => owner === undefined || record.owner === owner)\n    try {\n      await this.closeRecords(records, closeReason)\n    } catch (error: unknown) {\n      failures.push(error)\n    }\n    if (failures.length > 0) throw new AggregateError(failures, 'failed to clean up PTY lifecycle')\n  }\n\n  private async disposeOwned(owner: Agent): Promise<void> {\n    try {\n      await this.abortAndClose(\n        owner,\n        new TerminalError('PTY owner is no longer live', 'OWNER_NOT_LIVE'),\n        'PTY owner disposed',\n      )\n    } finally {\n      this.reservedNames.delete(owner)\n    }\n  }\n\n  private async disposeAll(): Promise<void> {\n    this.disposing = true\n    // Teardown is best-effort: a close failure still clears registries and runs\n    // owner cleanups before the aggregated error propagates, so one stuck\n    // session cannot orphan backends, reservations, or owner detachers.\n    try {\n      await this.abortAndClose(\n        undefined,\n        new TerminalError('PTY service is disposing', 'SERVICE_DISPOSING'),\n        'PTY service disposed',\n      )\n    } finally {\n      this.backends.clear()\n      this.reservedNames.clear()\n      this.pendingSpawns.clear()\n      const cleanups = [...this.ownerCleanups.values()]\n      this.ownerCleanups.clear()\n      await Promise.all(cleanups.map(cleanup => Promise.resolve(cleanup())))\n    }\n  }\n\n  private async closeRecords(records: SessionRecord[], reason: string): Promise<void> {\n    const results = await Promise.allSettled(records.map(async (record) => {\n      const closing = record.closing ?? record.session.close(reason)\n      record.closing = closing\n      try {\n        await closing\n        this.sessions.delete(record.id)\n      } catch (error: unknown) {\n        // A concurrent retry may already own a newer fence; never clear it.\n        if (record.closing === closing) record.closing = undefined\n        throw error\n      }\n    }))\n    const failures = results\n      .filter((result): result is PromiseRejectedResult => result.status === 'rejected')\n      .map<unknown>(result => result.reason as unknown)\n    if (failures.length > 0) throw new AggregateError(failures, `failed to close ${failures.length} PTY session(s)`)\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "backends",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, TerminalBackend>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "sessions",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<TerminalSessionId, SessionRecord>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "reservedNames",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<Agent, Set<string>>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "pendingSpawns",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<Agent, Set<PendingSpawn>>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ownerCleanups",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<Agent, () => Promise<void> | void>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposedOwners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new WeakSet<Agent>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "nextId",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposing",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'terminals')\n    ctx.effect(() => () => this.disposeAll(), 'pty teardown')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "registerBackend",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "backend",
+                  "type": "TerminalBackend",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    if (backend.type.length === 0) throw new Error('pty backend type must be non-empty')\n    if (this.backends.has(backend.type)) {\n      throw new TerminalError(`a PTY backend named \"${backend.type}\" is already registered`, 'DUPLICATE_BACKEND')\n    }\n    const dispose = this.ctx.effect(() => {\n      this.backends.set(backend.type, backend)\n      return () => {\n        if (this.backends.get(backend.type) === backend) this.backends.delete(backend.type)\n      }\n    }, 'pty.registerBackend()')\n    return () => void dispose()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "listBackends",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string[]",
+              "body": "{\n    return [...this.backends.keys()]\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "spawn",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<TerminalSpawnResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "request",
+                  "type": "TerminalSpawnRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<TerminalSpawnResult>",
+              "body": "{\n    this.assertActive()\n    signal?.throwIfAborted()\n    this.ensureOwnerCleanup(owner)\n    const backend = this.backends.get(request.type)\n    if (backend === undefined) throw new TerminalError(`no PTY backend registered for \"${request.type}\"`, 'NO_BACKEND')\n    if (request.name !== undefined && request.name.length === 0) throw new Error('PTY session name must be non-empty')\n    const releaseName = this.reserveName(owner, request.name)\n    const spawnReservation = this.reserveSpawn(owner)\n    const backendSignal = signal === undefined\n      ? spawnReservation.signal\n      : AbortSignal.any([signal, spawnReservation.signal])\n    const sessionId = brandString<TerminalSessionId>(`pty-${++this.nextId}`)\n    let session: TerminalBackendSession | undefined\n    let cleanupFailure: { error: unknown } | undefined\n    try {\n      session = await backend.spawn({\n        sessionId,\n        owner,\n        type: request.type,\n        ...request.name !== undefined ? { name: request.name } : {},\n        ...request.cwd !== undefined ? { cwd: request.cwd } : {},\n        signal: backendSignal,\n      })\n      signal?.throwIfAborted()\n      if (this.disposing) {\n        throw new TerminalError('PTY service is disposing', 'SERVICE_DISPOSING')\n      }\n      if (!this.isLiveOwner(owner)) {\n        throw new TerminalError('PTY owner is no longer live', 'OWNER_NOT_LIVE')\n      }\n      const record: SessionRecord = {\n        id: sessionId,\n        owner,\n        name: request.name,\n        type: request.type,\n        session,\n        active: undefined,\n        closing: undefined,\n      }\n      this.sessions.set(sessionId, record)\n      return this.snapshot(record, session.motd)\n    } catch (error) {\n      if (error instanceof TerminalBackendCleanupError) {\n        cleanupFailure = { error: error.cleanupError }\n      }\n      let rollbackFailure: { error: unknown } | undefined\n      if (session !== undefined && !this.sessions.has(sessionId)) {\n        try {\n          await session.close('PTY spawn rolled back')\n        } catch (closeError: unknown) {\n          rollbackFailure = { error: closeError }\n          cleanupFailure = rollbackFailure\n        }\n      }\n      let failure: unknown = error\n      try {\n        signal?.throwIfAborted()\n        spawnReservation.signal.throwIfAborted()\n      } catch (cancellation: unknown) {\n        failure = cancellation\n      }\n      if (rollbackFailure !== undefined && signal?.aborted !== true) {\n        throw new AggregateError([failure, rollbackFailure.error], 'PTY spawn and rollback both failed')\n      }\n      throw failure\n    } finally {\n      spawnReservation.release(cleanupFailure)\n      releaseName()\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "hasOwnerActivity",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    return (this.pendingSpawns.get(owner)?.size ?? 0) > 0\n      || [...this.sessions.values()].some(record => record.owner === owner)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "startSend",
+              "modifiers": [],
+              "type": "TerminalSendOperation",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "TerminalSessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "request",
+                  "type": "TerminalSendRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "TerminalSendOperation",
+              "body": "{\n    const record = this.expectOwned(owner, id)\n    if (record.closing !== undefined) throw new TerminalError(`PTY session ${id} is closing`, 'SESSION_CLOSING')\n    if (record.active !== undefined) throw new TerminalError(`PTY session ${id} already has an active send`, 'SEND_ACTIVE')\n    const operation = record.session.startSend(request)\n    record.active = operation\n    void operation.done.then(\n      () => { record.active = undefined },\n      () => { record.active = undefined },\n    )\n    return operation\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "read",
+              "modifiers": [],
+              "type": "TerminalReadResult",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "TerminalSessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "request",
+                  "type": "TerminalReadRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": "TerminalReadResult",
+              "body": "{\n    return this.expectOwned(owner, id).session.read(request)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "signal",
+              "modifiers": [],
+              "type": "Promise<TerminalSignalResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "TerminalSessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "TerminalSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<TerminalSignalResult>",
+              "body": "{\n    return this.expectOwned(owner, id).session.signal(signal)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "kill",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "TerminalSessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "'model request'"
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    const record = this.expectOwned(owner, id)\n    if (record.closing !== undefined) {\n      await record.closing\n      return false\n    }\n    const closing = record.session.close(reason)\n    record.closing = closing\n    try {\n      await closing\n      this.sessions.delete(id)\n      return true\n    } catch (error) {\n      record.closing = undefined\n      throw error\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [],
+              "type": "TerminalSessionSnapshot[]",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "TerminalSessionSnapshot[]",
+              "body": "{\n    return [...this.sessions.values()]\n      .filter(record => record.owner === owner)\n      .map(record => this.snapshot(record))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "assertActive",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (this.disposing) throw new TerminalError('PTY service is disposing', 'SERVICE_DISPOSING')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "isLiveOwner",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    return !this.disposedOwners.has(owner) && this.ctx.get('agents')?.get(owner.id) === owner\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "ensureOwnerCleanup",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (!this.isLiveOwner(owner)) {\n      throw new TerminalError(`agent \"${owner.id}\" is not the registered PTY owner`, 'OWNER_NOT_LIVE')\n    }\n    if (this.ownerCleanups.has(owner)) return\n    const detach = owner.ctx.effect(() => async () => {\n      this.disposedOwners.add(owner)\n      this.ownerCleanups.delete(owner)\n      await this.disposeOwned(owner)\n    }, 'pty.ownerCleanup()')\n    this.ownerCleanups.set(owner, detach)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "reserveName",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "name",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    if (name === undefined) return () => {}\n    if ([...this.sessions.values()].some(record => record.owner === owner && record.name === name)) {\n      throw new TerminalError(`PTY session name \"${name}\" already exists for this owner`, 'DUPLICATE_NAME')\n    }\n    const reserved = this.reservedNames.get(owner) ?? new Set<string>()\n    if (reserved.has(name)) throw new TerminalError(`PTY session name \"${name}\" is already being created`, 'DUPLICATE_NAME')\n    reserved.add(name)\n    this.reservedNames.set(owner, reserved)\n    return () => {\n      reserved.delete(name)\n      if (reserved.size === 0) this.reservedNames.delete(owner)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "reserveSpawn",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "SpawnReservation",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "SpawnReservation",
+              "body": "{\n    const controller = new AbortController()\n    const settlement = Promise.withResolvers<void>()\n    const pending: PendingSpawn = { owner, controller, settled: settlement.promise, cleanupFailure: undefined }\n    const owned = this.pendingSpawns.get(owner) ?? new Set<PendingSpawn>()\n    owned.add(pending)\n    this.pendingSpawns.set(owner, owned)\n    return {\n      signal: controller.signal,\n      release: (cleanupFailure) => {\n        pending.cleanupFailure = cleanupFailure\n        if (cleanupFailure === undefined) this.removePendingSpawn(pending)\n        settlement.resolve()\n      },\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "removePendingSpawn",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "pending",
+                  "type": "PendingSpawn",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const owned = this.pendingSpawns.get(pending.owner)\n    if (owned === undefined) return\n    owned.delete(pending)\n    if (owned.size === 0) this.pendingSpawns.delete(pending.owner)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "abortPendingSpawns",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reason",
+                  "type": "TerminalError",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const pending = owner === undefined\n      ? [...this.pendingSpawns.values()].flatMap(owned => [...owned])\n      : [...(this.pendingSpawns.get(owner) ?? [])]\n    for (const spawn of pending) spawn.controller.abort(reason)\n    await Promise.all(pending.map(spawn => spawn.settled))\n    const failures = pending.flatMap(spawn => spawn.cleanupFailure === undefined ? [] : [spawn.cleanupFailure.error])\n    for (const spawn of pending) this.removePendingSpawn(spawn)\n    if (failures.length > 0) {\n      throw new AggregateError(failures, 'failed to roll back unpublished PTY setup')\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "expectOwned",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "SessionRecord",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "TerminalSessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "SessionRecord",
+              "body": "{\n    const record = this.sessions.get(id)\n    if (record === undefined) throw new TerminalError(`unknown PTY session ${id}`, 'NO_SESSION')\n    if (record.owner !== owner) throw new TerminalError(`PTY session ${id} belongs to another agent`, 'FOREIGN_SESSION')\n    return record\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "snapshot",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "TerminalSessionSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "record",
+                  "type": "SessionRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "TerminalSessionSnapshot",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "snapshot",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "TerminalSpawnResult",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "record",
+                  "type": "SessionRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "motd",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "TerminalSpawnResult",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "snapshot",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "TerminalSpawnResult | TerminalSessionSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "record",
+                  "type": "SessionRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "motd",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "TerminalSpawnResult | TerminalSessionSnapshot",
+              "body": "{\n    return {\n      sessionId: record.id,\n      ...record.name !== undefined ? { name: record.name } : {},\n      type: record.type,\n      ...record.session.pid !== undefined ? { pid: record.session.pid } : {},\n      status: record.session.status(),\n      ...motd !== undefined ? { motd } : {},\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "abortAndClose",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "abortReason",
+                  "type": "TerminalError",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "closeReason",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const failures: unknown[] = []\n    try {\n      await this.abortPendingSpawns(owner, abortReason)\n    } catch (error: unknown) {\n      failures.push(error)\n    }\n    const records = [...this.sessions.values()].filter(record => owner === undefined || record.owner === owner)\n    try {\n      await this.closeRecords(records, closeReason)\n    } catch (error: unknown) {\n      failures.push(error)\n    }\n    if (failures.length > 0) throw new AggregateError(failures, 'failed to clean up PTY lifecycle')\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "disposeOwned",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    try {\n      await this.abortAndClose(\n        owner,\n        new TerminalError('PTY owner is no longer live', 'OWNER_NOT_LIVE'),\n        'PTY owner disposed',\n      )\n    } finally {\n      this.reservedNames.delete(owner)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "disposeAll",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.disposing = true\n    // Teardown is best-effort: a close failure still clears registries and runs\n    // owner cleanups before the aggregated error propagates, so one stuck\n    // session cannot orphan backends, reservations, or owner detachers.\n    try {\n      await this.abortAndClose(\n        undefined,\n        new TerminalError('PTY service is disposing', 'SERVICE_DISPOSING'),\n        'PTY service disposed',\n      )\n    } finally {\n      this.backends.clear()\n      this.reservedNames.clear()\n      this.pendingSpawns.clear()\n      const cleanups = [...this.ownerCleanups.values()]\n      this.ownerCleanups.clear()\n      await Promise.all(cleanups.map(cleanup => Promise.resolve(cleanup())))\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "closeRecords",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "records",
+                  "type": "SessionRecord[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const results = await Promise.allSettled(records.map(async (record) => {\n      const closing = record.closing ?? record.session.close(reason)\n      record.closing = closing\n      try {\n        await closing\n        this.sessions.delete(record.id)\n      } catch (error: unknown) {\n        // A concurrent retry may already own a newer fence; never clear it.\n        if (record.closing === closing) record.closing = undefined\n        throw error\n      }\n    }))\n    const failures = results\n      .filter((result): result is PromiseRejectedResult => result.status === 'rejected')\n      .map<unknown>(result => result.reason as unknown)\n    if (failures.length > 0) throw new AggregateError(failures, `failed to close ${failures.length} PTY session(s)`)\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default TerminalSessionService"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/terminal/terminal/src/types.ts",
+      "bytes": 6252,
+      "lines": 163,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TerminalSessionIdValue",
+        "TerminalWaitReason",
+        "TerminalSignal",
+        "TerminalSessionStatus",
+        "TerminalSpawnRequest",
+        "TerminalBackendSpawnSpec",
+        "TerminalSendRequest",
+        "TerminalSendRead",
+        "TerminalSendResult",
+        "TerminalSendOperation",
+        "TerminalReadRequest",
+        "TerminalReadResult",
+        "TerminalSignalResult",
+        "TerminalSessionSnapshot",
+        "TerminalBackendSession",
+        "TerminalBackend",
+        "TerminalSpawnResult"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalSessionIdValue",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TerminalSessionIdValue = Branded<'TerminalSessionId'>",
+          "aliasType": "Branded<'TerminalSessionId'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalWaitReason",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TerminalWaitReason = 'stdin_read' | 'inferred_idle' | 'timeout' | 'session_exit'",
+          "aliasType": "'stdin_read' | 'inferred_idle' | 'timeout' | 'session_exit'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalSignal",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TerminalSignal = 'SIGINT' | 'SIGTERM' | 'SIGKILL' | 'SIGTSTP' | 'SIGHUP'",
+          "aliasType": "'SIGINT' | 'SIGTERM' | 'SIGKILL' | 'SIGTSTP' | 'SIGHUP'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalSessionStatus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TerminalSessionStatus =\n  | { kind: 'running' }\n  | { kind: 'exited'; exitCode: number | null; signal: NodeJS.Signals | null }",
+          "aliasType": "| { kind: 'running' }\n  | { kind: 'exited'; exitCode: number | null; signal: NodeJS.Signals | null }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalSpawnRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalSpawnRequest {\n  /** Registered backend type. */\n  type: string\n  /** Optional owner-local display name. */\n  name?: string\n  /** Optional initial working directory interpreted by the backend. */\n  cwd?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalBackendSpawnSpec",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalBackendSpawnSpec extends TerminalSpawnRequest {\n  /** Registry-minted session identity. */\n  sessionId: TerminalSessionIdValue\n  /** Exact live owner for authority-aware backend setup. */\n  owner: Agent\n  /** Cancellation of unpublished backend setup. */\n  signal?: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends TerminalSpawnRequest"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "TerminalSessionIdValue",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "owner",
+              "modifiers": [],
+              "type": "Agent",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalSendRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalSendRequest {\n  /** UTF-8 text to write. */\n  text: string\n  /** Whether to write the backend's Enter sequence after {@link text}. */\n  submit: boolean\n  /** Cancellation for the wait; backends also interrupt the foreground command. */\n  signal?: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "submit",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalSendRead",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalSendRead {\n  /** Output produced since the previous operation read. */\n  delta: string\n  /** Whether unread operation output was dropped by the backend's bound. */\n  truncated: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "delta",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalSendResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalSendResult {\n  /** Bounded rendered terminal delta remaining at settlement. */\n  viewport: string\n  /** Why the wait returned; this does not imply arbitrary child-process exit. */\n  waitReason: TerminalWaitReason\n  /** Top-level session status observed at settlement. */\n  sessionStatus: TerminalSessionStatus\n  /** Whether output was dropped from the operation or retained scrollback. */\n  truncated: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "viewport",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "waitReason",
+              "modifiers": [],
+              "type": "TerminalWaitReason",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionStatus",
+              "modifiers": [],
+              "type": "TerminalSessionStatus",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalSendOperation",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalSendOperation {\n  /** Resolves after readiness, timeout, cancellation, or top-level process exit. */\n  done: Promise<TerminalSendResult>\n  /** Consume output produced since the prior call. */\n  readOutput(): TerminalSendRead\n  /** Request `SIGINT`; returns false after the operation settled. */\n  cancel(): boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "done",
+              "modifiers": [],
+              "type": "Promise<TerminalSendResult>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "readOutput",
+              "modifiers": [],
+              "type": "TerminalSendRead",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "cancel",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalReadRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalReadRequest {\n  /** Offset from the newest retained line; defaults are backend-owned. */\n  offset?: number\n  /** Requested line count; backend limits still apply. */\n  count?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "offset",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "count",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalReadResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalReadResult {\n  /** Retained text in chronological order. */\n  text: string\n  /** Number of lines currently retained. */\n  totalLines: number\n  /** Inclusive newest-relative offset of the first returned line. */\n  lineBegin: number\n  /** Exclusive newest-relative offset after the returned page. */\n  lineEnd: number\n  /** Whether older retained output or the requested result exceeded a bound. */\n  truncated: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "totalLines",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lineBegin",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lineEnd",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalSignalResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalSignalResult {\n  /** True only after the backend delivered the signal. */\n  delivered: true\n  /** Process group that received the signal. */\n  targetPgid: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "delivered",
+              "modifiers": [],
+              "type": "true",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "targetPgid",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalSessionSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalSessionSnapshot {\n  /** Registry-minted identity used by every operation. */\n  sessionId: TerminalSessionIdValue\n  /** Optional owner-local display name. */\n  name?: string\n  /** Backend type that created the session. */\n  type: string\n  /** Top-level process id when the backend has one. */\n  pid?: number\n  /** Current top-level process status. */\n  status: TerminalSessionStatus\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "TerminalSessionIdValue",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pid",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [],
+              "type": "TerminalSessionStatus",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalBackendSession",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalBackendSession {\n  /** Initial bounded terminal output returned from `terminal_open`. */\n  readonly motd: string\n  /** Top-level process id when one exists. */\n  readonly pid?: number\n  /** Start one exclusive send operation. */\n  startSend(request: TerminalSendRequest): TerminalSendOperation\n  /** Read one bounded page from retained scrollback. */\n  read(request: TerminalReadRequest): TerminalReadResult\n  /** Signal the verified foreground process group. */\n  signal(signal: TerminalSignal): Promise<TerminalSignalResult>\n  /** Observe top-level process status. */\n  status(): TerminalSessionStatus\n  /** Idempotently close the captured owned process tree and await quiescence. */\n  close(reason: string): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "motd",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pid",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "startSend",
+              "modifiers": [],
+              "type": "TerminalSendOperation",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "read",
+              "modifiers": [],
+              "type": "TerminalReadResult",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "Promise<TerminalSignalResult>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "status",
+              "modifiers": [],
+              "type": "TerminalSessionStatus",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "close",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalBackend",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalBackend {\n  /** Stable type selected by {@link TerminalSpawnRequest.type}. */\n  readonly type: string\n  /** Create an unpublished session or reject after cleaning partial resources; cleanup failure uses `TerminalBackendCleanupError`. */\n  spawn(spec: TerminalBackendSpawnSpec): Promise<TerminalBackendSession>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "spawn",
+              "modifiers": [],
+              "type": "Promise<TerminalBackendSession>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalSpawnResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TerminalSpawnResult extends TerminalSessionSnapshot {\n  /** Initial bounded output captured before publication. */\n  motd: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends TerminalSessionSnapshot"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "motd",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

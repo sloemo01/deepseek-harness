@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-062-terminal-u114b",
+  "file_count": 3,
+  "files": [
+    "packages/terminal/terminal/src/error.ts",
+    "packages/terminal/terminal/src/index.ts",
+    "packages/terminal/terminal/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
