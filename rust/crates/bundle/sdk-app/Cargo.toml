@@ -6,4 +6,19 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-boot-cmdline = { path = "../../boot/cmdline" }
+dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+dsh-vendor-loader = { path = "../../vendor/loader" }
+serde = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Console",
+  "Win32_System_Pipes",
+] }

@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/bundle/sdk-app/src/index.ts",
+      "lines": 63,
+      "bytes": 2151
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "sdkCommand",
+    "apply"
+  ],
+  "jsxRoots": 0
+}
