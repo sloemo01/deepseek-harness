@@ -37,7 +37,8 @@ pub use locales::{CordisLanguage, common_translate, interpolate, translate};
 pub use ordered_map::OrderedMap;
 pub use panel::{
     PanelActionKind, PanelRowModel, PanelStatus, RowView, StateDotState, blocking_first,
-    panel_dot_state, row_views, selected_package_id_of, visible_panel_status,
+    ordered_row_views, panel_dot_state, project_panel_rows, row_views, selected_package_id_of,
+    visible_panel_status,
 };
 pub use panel_driver::{
     CordisPanelActionDriver, PanelActionDriverSnapshot, PanelActionDriverSubscription,
