@@ -1277,8 +1277,12 @@ impl Render for LiveshareShareDialogView {
             .max_h_full()
             .flex()
             .flex_col()
+            .rounded(px(12.0))
+            .border(px(0.5))
+            .border_color(p.alias_border_l1)
             .bg(p.alias_bg_layer_1)
             .text_color(p.alias_label_primary)
+            .shadow_lg()
             .child(
                 div()
                     .flex()
