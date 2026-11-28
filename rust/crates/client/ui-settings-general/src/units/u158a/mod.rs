@@ -42,8 +42,27 @@ pub fn nav_icon_glyph(section_id: &str) -> &'static str {
     }
 }
 
-pub fn copy(locale: Locale, key: &str) -> &'static str {
-    locales::lookup(locale, key).expect("owned settings shell copy")
+/// Translate one owned key. Unknown keys never panic: the lookup falls back
+/// through English and Chinese (the oracle per-key fallback chain, where the
+/// shipped zh/en key sets are identical) and finally renders the visible
+/// `namespace:key` form used by the native catalog, matching the TypeScript
+/// locale service showing the key itself instead of crashing the shell.
+pub fn copy(locale: Locale, key: &str) -> String {
+    locales::lookup(locale, key)
+        .or_else(|| locales::lookup(Locale::En, key))
+        .or_else(|| locales::lookup(Locale::Zh, key))
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("{LOCALE_NAMESPACE}:{key}"))
+}
+
+/// Translate and substitute every `{name}` placeholder, matching the oracle
+/// `translate` interpolation that stringifies each substituted value.
+pub fn copy_with(locale: Locale, key: &str, args: &[(&str, String)]) -> String {
+    let mut text = copy(locale, key);
+    for (name, value) in args {
+        text = text.replace(&format!("{{{name}}}"), value);
+    }
+    text
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -488,7 +507,7 @@ pub fn render_general_section(
                             .text_size(px(14.0))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(p.alias_label_primary)
-                            .child(copy(locale, "developerTools.label")),
+                            .child(copy(locale, "developerTools.title")),
                     )
                     .child(
                         div()
@@ -517,12 +536,12 @@ pub fn render_general_section(
             (
                 0usize,
                 DesktopUpdateChannel::Stable,
-                "desktopChannel.stable",
+                "desktop.channel.stable",
             ),
             (
                 1usize,
                 DesktopUpdateChannel::Nightly,
-                "desktopChannel.nightly",
+                "desktop.channel.nightly",
             ),
         ] {
             let selected = active_channel == ch;
@@ -565,18 +584,18 @@ pub fn render_general_section(
                         .text_size(px(14.0))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(p.alias_label_primary)
-                        .child(copy(locale, "desktopChannel.label")),
+                        .child(copy(locale, "desktop.channel.title")),
                 )
                 .child(pills),
         );
     }
 
-    // Current version row
+    // Current version row: one localized `general.currentVersion` string,
+    // matching the oracle CurrentVersionRow.
     col = col.child(
         div()
             .flex()
             .items_center()
-            .justify_between()
             .gap(px(12.0))
             .py(px(8.0))
             .border_t(px(0.5))
@@ -586,13 +605,11 @@ pub fn render_general_section(
                     .text_size(px(14.0))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(p.alias_label_primary)
-                    .child(copy(locale, "version.label")),
-            )
-            .child(
-                div()
-                    .text_size(px(13.0))
-                    .text_color(p.alias_label_secondary)
-                    .child(current_version.to_string()),
+                    .child(copy_with(
+                        locale,
+                        "general.currentVersion",
+                        &[("version", current_version.to_owned())],
+                    )),
             ),
     );
 
@@ -641,7 +658,7 @@ pub fn render_host_release_prompt(
                             .text_size(px(13.0))
                             .line_height(px(20.0))
                             .text_color(p.alias_label_secondary)
-                            .child(copy(locale, "hostRelease.body")),
+                            .child(copy(locale, "hostRelease.description")),
                     )
                     .child(
                         div()
@@ -684,6 +701,90 @@ pub fn render_host_release_prompt(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn smp001_copy_never_panics_on_unknown_keys() {
+        // The invalid key is built at runtime so the static key-reference
+        // check below does not flag this deliberate fallback probe.
+        let missing = format!("version.{}", "label");
+        assert_eq!(copy(Locale::En, &missing), "settings:version.label");
+        assert_eq!(
+            copy_with(
+                Locale::En,
+                "general.currentVersion",
+                &[("version", "1.2.3".into())]
+            ),
+            "Current version: 1.2.3"
+        );
+    }
+
+    /// Static locale-key reference check (SMP-001): every literal key passed
+    /// to `copy`/`copy_with` in production sources of this crate and in the
+    /// gpui shell must belong to the settings dictionary. Dynamic keys are
+    /// validated at runtime by the non-panicking fallback chain.
+    #[test]
+    fn smp001_static_copy_key_references_exist() {
+        fn collect_sources(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).expect("read source dir") {
+                let path = entry.expect("dir entry").path();
+                if path.is_dir() {
+                    collect_sources(&path, out);
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    out.push(path);
+                }
+            }
+        }
+        let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut sources = Vec::new();
+        collect_sources(&crate_root.join("src"), &mut sources);
+        let shell_main = crate_root
+            .join("../../..")
+            .join("apps/dsh-gpui/src/main.rs");
+        assert!(shell_main.exists(), "gpui shell main.rs missing");
+        sources.push(shell_main);
+
+        let mut violations = Vec::new();
+        for path in sources {
+            let text = std::fs::read_to_string(&path).expect("read source");
+            // Only production code is scanned: tests may probe the fallback
+            // with deliberately unknown keys.
+            let production = text.split("#[cfg(test)]").next().expect("split");
+            // Whitespace removal is safe for key extraction because dictionary
+            // keys never contain whitespace.
+            let collapsed: String = production.chars().filter(|c| !c.is_whitespace()).collect();
+            for marker in ["copy_with(locale,\"", "copy(locale,\""] {
+                for (at, _) in collapsed.match_indices(marker) {
+                    // Skip namespaced lookalikes such as `account_copy` or
+                    // `session_log_copy` whose dictionaries live elsewhere.
+                    let preceded = collapsed.as_bytes()[..at]
+                        .last()
+                        .is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_');
+                    if preceded {
+                        continue;
+                    }
+                    let after = &collapsed[at + marker.len()..];
+                    let end = after.find('"').expect("closing quote");
+                    let key = &after[..end];
+                    assert!(
+                        !key.is_empty()
+                            && key
+                                .chars()
+                                .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_'),
+                        "{}:{key} does not look like a settings key literal; \
+                         dynamic keys must use variables instead",
+                        path.display()
+                    );
+                    if !locales::KEYS.contains(&key) {
+                        violations.push(format!("{}: {key}", path.display()));
+                    }
+                }
+            }
+        }
+        assert!(
+            violations.is_empty(),
+            "unknown settings keys: {violations:?}"
+        );
+    }
 
     #[test]
     fn all_eight_locales_cover_all_65_keys() {
