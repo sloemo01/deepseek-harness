@@ -20,7 +20,10 @@ use dsh_client_central_workflows::{
     register_central_definitions,
 };
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
-use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
+use dsh_client_ui_chat::units::u115a::transcript::{
+    Row, TurnEnd, render_row, render_turn_tail_row, rows_with_turn_tails,
+};
+use dsh_client_ui_chat::units::u116b::controls::RowCallback;
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -75,6 +78,7 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
 };
 use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
+use dsh_client_ui_workspace::units::u163a::locales::workspace_copy;
 use dsh_client_ui_workspace::units::u163a::stores::SessionGroupBy;
 use dsh_client_ui_workspace::units::u163a::tree::{SearchResultNode, SessionNode};
 use dsh_client_ui_workspace::units::u163a::{
@@ -285,6 +289,7 @@ fn row_resident_bytes(row: &Row) -> usize {
         | Row::Reasoning { text, .. }
         | Row::Notice { text, .. }
         | Row::Error { text, .. } => text.len(),
+        Row::TurnTail(tail) => tail.text.len(),
         Row::Process { title, running, .. } => {
             title.len() + running.as_ref().map_or(0, String::len)
         }
@@ -437,6 +442,7 @@ struct HarnessShell {
     central_engine: CentralConversationEngine,
     workflow_panels: HashMap<String, Entity<WorkflowRunPanel>>,
     session_id: SessionId,
+    branch_feedback: Option<String>,
     pending_navigations: Rc<RefCell<Vec<SubagentAddress>>>,
     files_open: bool,
     files_navigator: Entity<FilesNavigatorView>,
@@ -676,6 +682,7 @@ impl HarnessShell {
             central_engine,
             workflow_panels: HashMap::new(),
             session_id: SessionId("local".to_owned()),
+            branch_feedback: None,
             pending_navigations: Rc::new(RefCell::new(Vec::new())),
             files_open: true,
             files_navigator,
@@ -1876,6 +1883,47 @@ impl HarnessShell {
         cx.spawn(async move |_, cx| {
             let _ =
                 cx.update(|cx| install_session_runtime(runtime_entity, sessions, session_id, cx));
+        })
+        .detach();
+    }
+
+    /// Branch the live session at one completed-turn boundary, mirroring the
+    /// web client's footer fork: the Host cuts exactly at `at_seq`, the child
+    /// inherits an incremented title, and success navigates to the child.
+    /// Failure leaves the source view unchanged apart from the feedback notice.
+    fn branch_at(&mut self, at_seq: u64, cx: &mut Context<Self>) {
+        let (sessions, session_id) = {
+            let runtime = self.runtime.read(cx);
+            (
+                runtime.sessions.clone(),
+                runtime
+                    .reference
+                    .as_ref()
+                    .map(|reference| reference.session_id().clone()),
+            )
+        };
+        let (Some(sessions), Some(session_id)) = (sessions, session_id) else {
+            let copy = workspace_copy(cx.global::<Catalog>().locale());
+            self.branch_feedback = Some(copy.t("shortcut.forkFailed").to_string());
+            cx.notify();
+            return;
+        };
+        cx.spawn(async move |this, cx| {
+            let result = sessions
+                .fork(session_id, Some(at_seq as i64), true, None, None)
+                .await;
+            let _ = this.update(cx, |this, cx| match result {
+                Ok(child_id) => {
+                    this.branch_feedback = None;
+                    let child = child_id.as_str().to_owned();
+                    this.select_workspace_session(&child, cx);
+                }
+                Err(_) => {
+                    let copy = workspace_copy(cx.global::<Catalog>().locale());
+                    this.branch_feedback = Some(copy.t("shortcut.forkFailed").to_string());
+                    cx.notify();
+                }
+            });
         })
         .detach();
     }
@@ -3798,10 +3846,10 @@ impl HarnessShell {
             && snapshot.streaming.is_none()
             && workflow_nodes.is_empty()
             && runtime_error.is_none();
-        let chat_language = cx
+        let chat_locale = cx
             .try_global::<Catalog>()
-            .map_or(Locale::En, |catalog| catalog.locale())
-            .code();
+            .map_or(Locale::En, |catalog| catalog.locale());
+        let chat_language = chat_locale.code();
         let right_expanded = self.right_sidebar.read(cx).controller.is_expanded();
         let clearance = if self.sidebar_open {
             0.0
@@ -3923,9 +3971,18 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
+            let turn_ends = turn_end_markers(&runtime_state.entries);
+            // The desktop client drives its own embedded backend through the
+            // owner credential; the access service always allows owner calls,
+            // so a live session binding is the exact `session/fork` grant.
+            let fork_allowed = runtime_state.session.is_some();
+            let branch_shell = cx.entity();
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in rows(&snapshot, chat_language).into_iter().rev() {
+            for row in rows_with_turn_tails(&snapshot, &turn_ends, chat_language)
+                .into_iter()
+                .rev()
+            {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes
@@ -3953,7 +4010,31 @@ impl HarnessShell {
             }
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    render_row(&transcript_rows[index], cx)
+                    match &transcript_rows[index] {
+                        Row::TurnTail(tail) => {
+                            let copy_text = tail.text.clone();
+                            let copy_action: RowCallback = std::rc::Rc::new(move |_, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(
+                                    copy_text.clone(),
+                                ));
+                            });
+                            let shell = branch_shell.clone();
+                            let at_seq = tail.seq;
+                            let branch_action: RowCallback = std::rc::Rc::new(move |_, cx| {
+                                let _ = shell.update(cx, |this, cx| this.branch_at(at_seq, cx));
+                            });
+                            render_turn_tail_row(
+                                &format!("transcript-tail-{}-{}", tail.turn, tail.seq),
+                                tail,
+                                fork_allowed,
+                                copy_action,
+                                branch_action,
+                                chat_locale,
+                                cx,
+                            )
+                        }
+                        row => render_row(row, cx),
+                    }
                 } else {
                     div()
                         .flex()
@@ -3991,6 +4072,36 @@ impl HarnessShell {
                     transcript_list,
                     cx,
                 ))
+                .when_some(self.branch_feedback.clone(), |column, feedback| {
+                    column.child(
+                        div()
+                            .flex()
+                            .justify_center()
+                            .w_full()
+                            .pb(px(4.0))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_row()
+                                    .items_center()
+                                    .gap(px(8.0))
+                                    .px(px(12.0))
+                                    .py(px(6.0))
+                                    .rounded(px(radius::XL))
+                                    .bg(p.alias_state_warn_tertiary)
+                                    .text_color(p.alias_state_warn_primary)
+                                    .text_size(px(12.0))
+                                    .child(feedback)
+                                    .child(
+                                        icon_button("dismiss-branch-feedback", "close-outline", 12.0, cx)
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.branch_feedback = None;
+                                                cx.notify();
+                                            })),
+                                    ),
+                            ),
+                    )
+                })
                 .child(
                     div()
                         .px(px(cm::SIDE_CLEARANCE))
