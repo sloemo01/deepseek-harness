@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-023-llm-mock-server-u081b",
+  "file_count": 4,
+  "files": [
+    "packages/test-support/llm-mock-server/src/bin.ts",
+    "packages/test-support/llm-mock-server/src/cli.ts",
+    "packages/test-support/llm-mock-server/src/index.ts",
+    "packages/test-support/llm-mock-server/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

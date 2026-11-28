@@ -1,0 +1,1961 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:49.038Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/test-support/llm-mock-server/src/bin.ts",
+      "bytes": 1763,
+      "lines": 51,
+      "imports": [
+        {
+          "module": "node:timers/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "setTimeout",
+                "local": "delay"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./cli.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MOCK_LLM_CLI_USAGE",
+                "local": "MOCK_LLM_CLI_USAGE"
+              },
+              {
+                "imported": "parseMockLlmCliArgs",
+                "local": "parseMockLlmCliArgs"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "startMockLlmServer",
+                "local": "startMockLlmServer"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "TryStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "try {\n  const parsed = parseMockLlmCliArgs(process.argv.slice(2))\n  if (parsed.kind === 'help') {\n    process.stdout.write(MOCK_LLM_CLI_USAGE)\n  } else {\n    const { server: serverOptions, listenDelayMs, startsUnavailable } = parsed.config\n    const host = serverOptions.host ?? '127.0.0.1'\n    const port = serverOptions.port ?? 8_000\n    if (startsUnavailable) {\n      process.stdout.write(`${JSON.stringify({\n        type: 'unavailable',\n        baseURL: `http://${host}:${port}/v1`,\n        listenDelayMs,\n      })}\\n`)\n      await delay(listenDelayMs)\n    }\n    const server = await startMockLlmServer({\n      ...serverOptions,\n      onEvent: (event) => { process.stdout.write(`${JSON.stringify(event)}\\n`) },\n    })\n    process.stdout.write(`${JSON.stringify({\n      type: 'ready',\n      baseURL: `${server.baseURL}/v1`,\n      randomSeed: server.randomSeed,\n    })}\\n`)\n    let closing = false\n    const close = (code: number): void => {\n      if (closing) return\n      closing = true\n      void server.close().finally(() => { process.exit(code) })\n    }\n    process.on('SIGINT', () => { close(130) })\n    process.on('SIGTERM', () => { close(143) })\n  }\n} catch (error: unknown) {\n  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\\n\\n${MOCK_LLM_CLI_USAGE}`)\n  process.exitCode = 1\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/llm-mock-server/src/cli.ts",
+      "bytes": 9490,
+      "lines": 214,
+      "imports": [
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseArgs",
+                "local": "parseArgs"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MAX_MOCK_LLM_TIMER_DELAY_MS",
+                "local": "MAX_MOCK_LLM_TIMER_DELAY_MS"
+              },
+              {
+                "imported": "MOCK_LLM_BEHAVIORS",
+                "local": "MOCK_LLM_BEHAVIORS"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConcreteMockLlmBehavior",
+                "local": "ConcreteMockLlmBehavior"
+              },
+              {
+                "imported": "MockLlmBehavior",
+                "local": "MockLlmBehavior"
+              },
+              {
+                "imported": "MockLlmRandomWeights",
+                "local": "MockLlmRandomWeights"
+              },
+              {
+                "imported": "MockLlmServerOptions",
+                "local": "MockLlmServerOptions"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "MockLlmCliConfig",
+        "MockLlmCliParseResult",
+        "FirstStatement",
+        "parseMockLlmCliArgs"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const CONNECTION_REFUSED_BEHAVIOR = 'connection_refused'",
+          "variables": [
+            {
+              "name": "CONNECTION_REFUSED_BEHAVIOR",
+              "type": null,
+              "initializer": "'connection_refused'"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MockLlmCliConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MockLlmCliConfig {\n  /** Server options after removing the lifecycle-only `connection_refused` entry. */\n  readonly server: MockLlmServerOptions\n  /** Delay before binding the model port; an integer from zero through the Node timer maximum. */\n  readonly listenDelayMs: number\n  /** Whether the original sequence requested a true pre-listen refusal phase. */\n  readonly startsUnavailable: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "server",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MockLlmServerOptions",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "listenDelayMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startsUnavailable",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MockLlmCliParseResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MockLlmCliParseResult =\n  | { readonly kind: 'help' }\n  | { readonly kind: 'run'; readonly config: MockLlmCliConfig }",
+          "aliasType": "| { readonly kind: 'help' }\n  | { readonly kind: 'run'; readonly config: MockLlmCliConfig }"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BEHAVIORS = new Set<string>(MOCK_LLM_BEHAVIORS)",
+          "variables": [
+            {
+              "name": "BEHAVIORS",
+              "type": null,
+              "initializer": "new Set<string>(MOCK_LLM_BEHAVIORS)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_LISTEN_DELAY_MS = 750",
+          "variables": [
+            {
+              "name": "DEFAULT_LISTEN_DELAY_MS",
+              "type": null,
+              "initializer": "750"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MOCK_LLM_CLI_USAGE = `Usage: dsh-llm-mock-server [options]\n\nRequired:\n  --sequence <a,b,...>       Ordered behaviors; connection_refused is allowed first\n\nListener:\n  --host <host>              Default 127.0.0.1\n  --port <port>              Default 8000; required and nonzero for connection_refused\n  --api-key <token>          Validate exact Bearer token when present\n  --listen-delay-ms <ms>     Unavailable interval (default 750 with connection_refused)\n  --repeat-last              Repeat the final request behavior after exhaustion\n  --seed <uint32>            Reproduce random selections\n  --random-weights <a=n,...> Relative weights for concrete behaviors\n\nResponse:\n  --success-text <text>\n  --partial-text <text>\n  --reasoning-text <text>\n  --chunk-size <count>\n  --chunk-delay-ms <ms>\n  --disconnect-delay-ms <ms>\n  --retry-after-ms <ms>\n  --request-id <id>\n  --tool-name <name>\n  --tool-arguments <json>\n\nOther:\n  --help\n`",
+          "variables": [
+            {
+              "name": "MOCK_LLM_CLI_USAGE",
+              "type": null,
+              "initializer": "`Usage: dsh-llm-mock-server [options]\n\nRequired:\n  --sequence <a,b,...>       Ordered behaviors; connection_refused is allowed first\n\nListener:\n  --host <host>              Default 127.0.0.1\n  --port <port>              Default 8000; required and nonzero for connection_refused\n  --api-key <token>          Validate exact Bearer token when present\n  --listen-delay-ms <ms>     Unavailable interval (default 750 with connection_refused)\n  --repeat-last              Repeat the final request behavior after exhaustion\n  --seed <uint32>            Reproduce random selections\n  --random-weights <a=n,...> Relative weights for concrete behaviors\n\nResponse:\n  --success-text <text>\n  --partial-text <text>\n  --reasoning-text <text>\n  --chunk-size <count>\n  --chunk-delay-ms <ms>\n  --disconnect-delay-ms <ms>\n  --retry-after-ms <ms>\n  --request-id <id>\n  --tool-name <name>\n  --tool-arguments <json>\n\nOther:\n  --help\n`"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "numberValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function numberValue(option: string, value: string): number {\n  const parsed = Number(value)\n  if (!Number.isFinite(parsed)) throw new Error(`dsh-llm-mock-server: ${option} must be a finite number`)\n  return parsed\n}",
+          "params": [
+            {
+              "name": "option",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const parsed = Number(value)\n  if (!Number.isFinite(parsed)) throw new Error(`dsh-llm-mock-server: ${option} must be a finite number`)\n  return parsed\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "boundedIntegerValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function boundedIntegerValue(option: string, value: string, min: number, max: number): number {\n  const parsed = numberValue(option, value)\n  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {\n    throw new Error(`dsh-llm-mock-server: ${option} must be an integer between ${min} and ${max}`)\n  }\n  return parsed\n}",
+          "params": [
+            {
+              "name": "option",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "min",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const parsed = numberValue(option, value)\n  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {\n    throw new Error(`dsh-llm-mock-server: ${option} must be an integer between ${min} and ${max}`)\n  }\n  return parsed\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseSequence",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseSequence(raw: string): { startsUnavailable: boolean; sequence: MockLlmBehavior[] } {\n  const entries = raw.split(',').map(entry => entry.trim())\n  if (entries.some(entry => entry.length === 0)) {\n    throw new Error('dsh-llm-mock-server: --sequence must contain non-empty comma-separated behaviors')\n  }\n  const startsUnavailable = entries[0] === CONNECTION_REFUSED_BEHAVIOR\n  if (entries.slice(1).includes(CONNECTION_REFUSED_BEHAVIOR)) {\n    throw new Error('dsh-llm-mock-server: connection_refused is allowed only as the first behavior')\n  }\n  const requestEntries = startsUnavailable ? entries.slice(1) : entries\n  if (requestEntries.length === 0) {\n    throw new Error('dsh-llm-mock-server: connection_refused must be followed by a request behavior')\n  }\n  for (const entry of requestEntries) {\n    if (!BEHAVIORS.has(entry)) throw new Error(`dsh-llm-mock-server: unknown behavior ${JSON.stringify(entry)}`)\n  }\n  return { startsUnavailable, sequence: requestEntries as MockLlmBehavior[] }\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ startsUnavailable: boolean; sequence: MockLlmBehavior[] }",
+          "body": "{\n  const entries = raw.split(',').map(entry => entry.trim())\n  if (entries.some(entry => entry.length === 0)) {\n    throw new Error('dsh-llm-mock-server: --sequence must contain non-empty comma-separated behaviors')\n  }\n  const startsUnavailable = entries[0] === CONNECTION_REFUSED_BEHAVIOR\n  if (entries.slice(1).includes(CONNECTION_REFUSED_BEHAVIOR)) {\n    throw new Error('dsh-llm-mock-server: connection_refused is allowed only as the first behavior')\n  }\n  const requestEntries = startsUnavailable ? entries.slice(1) : entries\n  if (requestEntries.length === 0) {\n    throw new Error('dsh-llm-mock-server: connection_refused must be followed by a request behavior')\n  }\n  for (const entry of requestEntries) {\n    if (!BEHAVIORS.has(entry)) throw new Error(`dsh-llm-mock-server: unknown behavior ${JSON.stringify(entry)}`)\n  }\n  return { startsUnavailable, sequence: requestEntries as MockLlmBehavior[] }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseRandomWeights",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseRandomWeights(raw: string): MockLlmRandomWeights {\n  const weights: MockLlmRandomWeights = {}\n  for (const entry of raw.split(',')) {\n    const [behavior, rawWeight, ...extra] = entry.split('=')\n    if (behavior === undefined || behavior === '' || rawWeight === undefined || rawWeight === '' || extra.length > 0) {\n      throw new Error('dsh-llm-mock-server: --random-weights expects behavior=weight comma-separated entries')\n    }\n    if (!BEHAVIORS.has(behavior) || behavior === 'random') {\n      throw new Error(`dsh-llm-mock-server: random weight requires a concrete behavior, got ${JSON.stringify(behavior)}`)\n    }\n    if (Object.hasOwn(weights, behavior)) {\n      throw new Error(`dsh-llm-mock-server: duplicate random weight for ${JSON.stringify(behavior)}`)\n    }\n    weights[behavior as ConcreteMockLlmBehavior] = numberValue('--random-weights', rawWeight)\n  }\n  return weights\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MockLlmRandomWeights",
+          "body": "{\n  const weights: MockLlmRandomWeights = {}\n  for (const entry of raw.split(',')) {\n    const [behavior, rawWeight, ...extra] = entry.split('=')\n    if (behavior === undefined || behavior === '' || rawWeight === undefined || rawWeight === '' || extra.length > 0) {\n      throw new Error('dsh-llm-mock-server: --random-weights expects behavior=weight comma-separated entries')\n    }\n    if (!BEHAVIORS.has(behavior) || behavior === 'random') {\n      throw new Error(`dsh-llm-mock-server: random weight requires a concrete behavior, got ${JSON.stringify(behavior)}`)\n    }\n    if (Object.hasOwn(weights, behavior)) {\n      throw new Error(`dsh-llm-mock-server: duplicate random weight for ${JSON.stringify(behavior)}`)\n    }\n    weights[behavior as ConcreteMockLlmBehavior] = numberValue('--random-weights', rawWeight)\n  }\n  return weights\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CLI_OPTIONS = {\n  'sequence': { type: 'string' },\n  'host': { type: 'string' },\n  'port': { type: 'string' },\n  'api-key': { type: 'string' },\n  'listen-delay-ms': { type: 'string' },\n  'repeat-last': { type: 'boolean' },\n  'seed': { type: 'string' },\n  'random-weights': { type: 'string' },\n  'success-text': { type: 'string' },\n  'partial-text': { type: 'string' },\n  'reasoning-text': { type: 'string' },\n  'chunk-size': { type: 'string' },\n  'chunk-delay-ms': { type: 'string' },\n  'disconnect-delay-ms': { type: 'string' },\n  'retry-after-ms': { type: 'string' },\n  'request-id': { type: 'string' },\n  'tool-name': { type: 'string' },\n  'tool-arguments': { type: 'string' },\n} as const",
+          "variables": [
+            {
+              "name": "CLI_OPTIONS",
+              "type": null,
+              "initializer": "{\n  'sequence': { type: 'string' },\n  'host': { type: 'string' },\n  'port': { type: 'string' },\n  'api-key': { type: 'string' },\n  'listen-delay-ms': { type: 'string' },\n  'repeat-last': { type: 'boolean' },\n  'seed': { type: 'string' },\n  'random-weights': { type: 'string' },\n  'success-text': { type: 'string' },\n  'partial-text': { type: 'string' },\n  'reasoning-text': { type: 'string' },\n  'chunk-size': { type: 'string' },\n  'chunk-delay-ms': { type: 'string' },\n  'disconnect-delay-ms': { type: 'string' },\n  'retry-after-ms': { type: 'string' },\n  'request-id': { type: 'string' },\n  'tool-name': { type: 'string' },\n  'tool-arguments': { type: 'string' },\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseMockLlmCliArgs",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseMockLlmCliArgs(argv: readonly string[]): MockLlmCliParseResult {\n  if (argv.includes('--help')) return { kind: 'help' }\n\n  const { values } = parseArgs({ args: [...argv], options: CLI_OPTIONS, strict: true, allowPositionals: false })\n\n  const host = values.host\n  const port = values.port === undefined ? 8_000 : numberValue('--port', values.port)\n  const apiKey = values['api-key']\n  const listenDelayMs = values['listen-delay-ms'] === undefined\n    ? undefined\n    : boundedIntegerValue('--listen-delay-ms', values['listen-delay-ms'], 0, MAX_MOCK_LLM_TIMER_DELAY_MS)\n  const repeatLast = values['repeat-last'] ?? false\n  const randomSeed = values.seed === undefined ? undefined : numberValue('--seed', values.seed)\n  const randomWeights = values['random-weights'] === undefined ? undefined : parseRandomWeights(values['random-weights'])\n  const successText = values['success-text']\n  const partialText = values['partial-text']\n  const reasoningText = values['reasoning-text']\n  const chunkSize = values['chunk-size'] === undefined ? undefined : numberValue('--chunk-size', values['chunk-size'])\n  const chunkDelayMs = values['chunk-delay-ms'] === undefined ? undefined : numberValue('--chunk-delay-ms', values['chunk-delay-ms'])\n  const disconnectDelayMs = values['disconnect-delay-ms'] === undefined\n    ? undefined\n    : numberValue('--disconnect-delay-ms', values['disconnect-delay-ms'])\n  const retryAfterMs = values['retry-after-ms'] === undefined ? undefined : numberValue('--retry-after-ms', values['retry-after-ms'])\n  const requestId = values['request-id']\n  const toolName = values['tool-name']\n  const toolArguments = values['tool-arguments']\n\n  if (values.sequence === undefined) throw new Error('dsh-llm-mock-server: --sequence is required')\n  const sequenceRaw = values.sequence\n  const parsedSequence = parseSequence(sequenceRaw)\n  if (parsedSequence.startsUnavailable && port === 0) {\n    throw new Error('dsh-llm-mock-server: connection_refused requires an explicit nonzero --port')\n  }\n  if (!parsedSequence.startsUnavailable && listenDelayMs !== undefined) {\n    throw new Error('dsh-llm-mock-server: --listen-delay-ms requires connection_refused first in --sequence')\n  }\n  if (!parsedSequence.sequence.includes('random') && (randomSeed !== undefined || randomWeights !== undefined)) {\n    throw new Error('dsh-llm-mock-server: --seed and --random-weights require random in --sequence')\n  }\n\n  return {\n    kind: 'run',\n    config: {\n      server: {\n        sequence: parsedSequence.sequence,\n        port,\n        repeatLast,\n        ...randomSeed === undefined ? {} : { randomSeed },\n        ...randomWeights === undefined ? {} : { randomWeights },\n        ...host === undefined ? {} : { host },\n        ...apiKey === undefined ? {} : { apiKey },\n        ...successText === undefined ? {} : { successText },\n        ...partialText === undefined ? {} : { partialText },\n        ...reasoningText === undefined ? {} : { reasoningText },\n        ...chunkSize === undefined ? {} : { chunkSize },\n        ...chunkDelayMs === undefined ? {} : { chunkDelayMs },\n        ...disconnectDelayMs === undefined ? {} : { disconnectDelayMs },\n        ...retryAfterMs === undefined ? {} : { retryAfterMs },\n        ...requestId === undefined ? {} : { requestId },\n        ...toolName === undefined ? {} : { toolName },\n        ...toolArguments === undefined ? {} : { toolArguments },\n      },\n      listenDelayMs: parsedSequence.startsUnavailable ? listenDelayMs ?? DEFAULT_LISTEN_DELAY_MS : 0,\n      startsUnavailable: parsedSequence.startsUnavailable,\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "argv",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MockLlmCliParseResult",
+          "body": "{\n  if (argv.includes('--help')) return { kind: 'help' }\n\n  const { values } = parseArgs({ args: [...argv], options: CLI_OPTIONS, strict: true, allowPositionals: false })\n\n  const host = values.host\n  const port = values.port === undefined ? 8_000 : numberValue('--port', values.port)\n  const apiKey = values['api-key']\n  const listenDelayMs = values['listen-delay-ms'] === undefined\n    ? undefined\n    : boundedIntegerValue('--listen-delay-ms', values['listen-delay-ms'], 0, MAX_MOCK_LLM_TIMER_DELAY_MS)\n  const repeatLast = values['repeat-last'] ?? false\n  const randomSeed = values.seed === undefined ? undefined : numberValue('--seed', values.seed)\n  const randomWeights = values['random-weights'] === undefined ? undefined : parseRandomWeights(values['random-weights'])\n  const successText = values['success-text']\n  const partialText = values['partial-text']\n  const reasoningText = values['reasoning-text']\n  const chunkSize = values['chunk-size'] === undefined ? undefined : numberValue('--chunk-size', values['chunk-size'])\n  const chunkDelayMs = values['chunk-delay-ms'] === undefined ? undefined : numberValue('--chunk-delay-ms', values['chunk-delay-ms'])\n  const disconnectDelayMs = values['disconnect-delay-ms'] === undefined\n    ? undefined\n    : numberValue('--disconnect-delay-ms', values['disconnect-delay-ms'])\n  const retryAfterMs = values['retry-after-ms'] === undefined ? undefined : numberValue('--retry-after-ms', values['retry-after-ms'])\n  const requestId = values['request-id']\n  const toolName = values['tool-name']\n  const toolArguments = values['tool-arguments']\n\n  if (values.sequence === undefined) throw new Error('dsh-llm-mock-server: --sequence is required')\n  const sequenceRaw = values.sequence\n  const parsedSequence = parseSequence(sequenceRaw)\n  if (parsedSequence.startsUnavailable && port === 0) {\n    throw new Error('dsh-llm-mock-server: connection_refused requires an explicit nonzero --port')\n  }\n  if (!parsedSequence.startsUnavailable && listenDelayMs !== undefined) {\n    throw new Error('dsh-llm-mock-server: --listen-delay-ms requires connection_refused first in --sequence')\n  }\n  if (!parsedSequence.sequence.includes('random') && (randomSeed !== undefined || randomWeights !== undefined)) {\n    throw new Error('dsh-llm-mock-server: --seed and --random-weights require random in --sequence')\n  }\n\n  return {\n    kind: 'run',\n    config: {\n      server: {\n        sequence: parsedSequence.sequence,\n        port,\n        repeatLast,\n        ...randomSeed === undefined ? {} : { randomSeed },\n        ...randomWeights === undefined ? {} : { randomWeights },\n        ...host === undefined ? {} : { host },\n        ...apiKey === undefined ? {} : { apiKey },\n        ...successText === undefined ? {} : { successText },\n        ...partialText === undefined ? {} : { partialText },\n        ...reasoningText === undefined ? {} : { reasoningText },\n        ...chunkSize === undefined ? {} : { chunkSize },\n        ...chunkDelayMs === undefined ? {} : { chunkDelayMs },\n        ...disconnectDelayMs === undefined ? {} : { disconnectDelayMs },\n        ...retryAfterMs === undefined ? {} : { retryAfterMs },\n        ...requestId === undefined ? {} : { requestId },\n        ...toolName === undefined ? {} : { toolName },\n        ...toolArguments === undefined ? {} : { toolArguments },\n      },\n      listenDelayMs: parsedSequence.startsUnavailable ? listenDelayMs ?? DEFAULT_LISTEN_DELAY_MS : 0,\n      startsUnavailable: parsedSequence.startsUnavailable,\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/llm-mock-server/src/index.ts",
+      "bytes": 27614,
+      "lines": 756,
+      "imports": [
+        {
+          "module": "node:http",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createServer",
+                "local": "createServer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:http",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IncomingHttpHeaders",
+                "local": "IncomingHttpHeaders"
+              },
+              {
+                "imported": "IncomingMessage",
+                "local": "IncomingMessage"
+              },
+              {
+                "imported": "ServerResponse",
+                "local": "ServerResponse"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "randomBytes",
+                "local": "randomBytes"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:net",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isIP",
+                "local": "isIP"
+              },
+              {
+                "imported": "AddressInfo",
+                "local": "AddressInfo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:timers/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "setTimeout",
+                "local": "delay"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "MockLlmBehavior",
+        "ConcreteMockLlmBehavior",
+        "MockLlmRandomWeights",
+        "FirstStatement",
+        "FirstStatement",
+        "MockLlmRequestOutcome",
+        "MockLlmServerEvent",
+        "MockLlmRequestRecord",
+        "MockLlmServerOptions",
+        "MockLlmServer",
+        "startMockLlmServer"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MOCK_LLM_BEHAVIORS = [\n  'connection_reset',\n  'stream_disconnect',\n  'empty',\n  'empty_body',\n  'stream_eof',\n  'partial_eof',\n  'partial_disconnect',\n  'stall',\n  'malformed_json',\n  'malformed_event',\n  'wrong_content_type',\n  'rate_limit',\n  'server_error',\n  'service_unavailable',\n  'auth_error',\n  'invalid_request',\n  'context_overflow',\n  'quota_exceeded',\n  'success',\n  'reasoning_success',\n  'tool_call_success',\n  'max_tokens',\n  'slow_success',\n  'random',\n] as const",
+          "variables": [
+            {
+              "name": "MOCK_LLM_BEHAVIORS",
+              "type": null,
+              "initializer": "[\n  'connection_reset',\n  'stream_disconnect',\n  'empty',\n  'empty_body',\n  'stream_eof',\n  'partial_eof',\n  'partial_disconnect',\n  'stall',\n  'malformed_json',\n  'malformed_event',\n  'wrong_content_type',\n  'rate_limit',\n  'server_error',\n  'service_unavailable',\n  'auth_error',\n  'invalid_request',\n  'context_overflow',\n  'quota_exceeded',\n  'success',\n  'reasoning_success',\n  'tool_call_success',\n  'max_tokens',\n  'slow_success',\n  'random',\n] as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MockLlmBehavior",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MockLlmBehavior = typeof MOCK_LLM_BEHAVIORS[number]",
+          "aliasType": "typeof MOCK_LLM_BEHAVIORS[number]"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConcreteMockLlmBehavior",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ConcreteMockLlmBehavior = Exclude<MockLlmBehavior, 'random'>",
+          "aliasType": "Exclude<MockLlmBehavior, 'random'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MockLlmRandomWeights",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MockLlmRandomWeights = Partial<Record<ConcreteMockLlmBehavior, number>>",
+          "aliasType": "Partial<Record<ConcreteMockLlmBehavior, number>>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEFAULT_MOCK_LLM_RANDOM_WEIGHTS: Readonly<MockLlmRandomWeights> = Object.freeze({\n  success: 48,\n  slow_success: 10,\n  max_tokens: 2,\n  connection_reset: 5,\n  stream_disconnect: 5,\n  partial_disconnect: 10,\n  empty: 5,\n  stall: 2,\n  rate_limit: 5,\n  server_error: 4,\n  service_unavailable: 2,\n  partial_eof: 1,\n  malformed_json: 1,\n})",
+          "variables": [
+            {
+              "name": "DEFAULT_MOCK_LLM_RANDOM_WEIGHTS",
+              "type": "Readonly<MockLlmRandomWeights>",
+              "initializer": "Object.freeze({\n  success: 48,\n  slow_success: 10,\n  max_tokens: 2,\n  connection_reset: 5,\n  stream_disconnect: 5,\n  partial_disconnect: 10,\n  empty: 5,\n  stall: 2,\n  rate_limit: 5,\n  server_error: 4,\n  service_unavailable: 2,\n  partial_eof: 1,\n  malformed_json: 1,\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MAX_MOCK_LLM_TIMER_DELAY_MS = 2_147_483_647",
+          "variables": [
+            {
+              "name": "MAX_MOCK_LLM_TIMER_DELAY_MS",
+              "type": null,
+              "initializer": "2_147_483_647"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MockLlmRequestOutcome",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MockLlmRequestOutcome = 'completed' | 'reset' | 'stalled' | 'client_closed' | 'server_error'",
+          "aliasType": "'completed' | 'reset' | 'stalled' | 'client_closed' | 'server_error'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MockLlmServerEvent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MockLlmServerEvent =\n  | {\n    readonly type: 'request'\n    readonly attempt: number\n    readonly scriptBehavior: MockLlmBehavior | 'script_exhausted'\n    readonly behavior: ConcreteMockLlmBehavior | 'script_exhausted'\n    readonly path: string\n  }\n  | {\n    readonly type: 'result'\n    readonly attempt: number\n    readonly scriptBehavior: MockLlmBehavior | 'script_exhausted'\n    readonly behavior: ConcreteMockLlmBehavior | 'script_exhausted'\n    readonly outcome: MockLlmRequestOutcome\n    readonly chunksSent: number\n  }",
+          "aliasType": "| {\n    readonly type: 'request'\n    readonly attempt: number\n    readonly scriptBehavior: MockLlmBehavior | 'script_exhausted'\n    readonly behavior: ConcreteMockLlmBehavior | 'script_exhausted'\n    readonly path: string\n  }\n  | {\n    readonly type: 'result'\n    readonly attempt: number\n    readonly scriptBehavior: MockLlmBehavior | 'script_exhausted'\n    readonly behavior: ConcreteMockLlmBehavior | 'script_exhausted'\n    readonly outcome: MockLlmRequestOutcome\n    readonly chunksSent: number\n  }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MockLlmRequestRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MockLlmRequestRecord {\n  /** One-based accepted Messages request number. */\n  readonly attempt: number\n  /** Script entry consumed for this request before random resolution. */\n  readonly scriptBehavior: MockLlmBehavior | 'script_exhausted'\n  /** Concrete behavior selected for this request, or exhaustion after the configured script. */\n  readonly behavior: ConcreteMockLlmBehavior | 'script_exhausted'\n  /** Original request path, including a `/v1` prefix when the client supplied one. */\n  readonly path: string\n  /** Detached request headers. */\n  readonly headers: Readonly<IncomingHttpHeaders>\n  /** Parsed JSON request body. */\n  readonly body: unknown\n  /** Number of SSE `data:` events handed to Node before the outcome. */\n  chunksSent: number\n  /** Final server-side outcome; absent while a stalled request remains open. */\n  outcome?: MockLlmRequestOutcome\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "attempt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "scriptBehavior",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MockLlmBehavior | 'script_exhausted'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "behavior",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ConcreteMockLlmBehavior | 'script_exhausted'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "headers",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<IncomingHttpHeaders>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "body",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "unknown",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "chunksSent",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outcome",
+              "modifiers": [],
+              "type": "MockLlmRequestOutcome",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MockLlmServerOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MockLlmServerOptions {\n  /** Loopback host by default. */\n  readonly host?: string\n  /** TCP port; zero requests an OS-assigned port. */\n  readonly port?: number\n  /** Optional exact API key; omission accepts any x-api-key header. */\n  readonly apiKey?: string\n  /** Ordered request behaviors; exhaustion fails loud unless `repeatLast` is true. */\n  readonly sequence: readonly MockLlmBehavior[]\n  /** Reuse the final behavior after the sequence is consumed. */\n  readonly repeatLast?: boolean\n  /** Optional deterministic unsigned 32-bit seed; omission generates and exposes one. */\n  readonly randomSeed?: number\n  /** Relative weights used whenever a script entry is `random`. */\n  readonly randomWeights?: Readonly<MockLlmRandomWeights>\n  /** Complete text returned by success-shaped behaviors. */\n  readonly successText?: string\n  /** Text emitted before partial EOF/reset behaviors terminate. */\n  readonly partialText?: string\n  /** Reasoning text emitted by `reasoning_success`. */\n  readonly reasoningText?: string\n  /** Unicode code-point count per text or reasoning SSE delta. */\n  readonly chunkSize?: number\n  /** Inter-chunk delay for `slow_success`, in milliseconds. */\n  readonly chunkDelayMs?: number\n  /** Delay after headers/deltas before a forced disconnect, in milliseconds. */\n  readonly disconnectDelayMs?: number\n  /** Provider retry delay; the wire `Retry-After` value rounds up to whole seconds. */\n  readonly retryAfterMs?: number\n  /** Optional provider request id returned on HTTP failures. */\n  readonly requestId?: string\n  /** Tool name emitted by `tool_call_success`. */\n  readonly toolName?: string\n  /** Raw JSON arguments emitted by `tool_call_success`. */\n  readonly toolArguments?: string\n  /** Optional observer for JSONL CLI telemetry; observer failures never affect wire behavior. */\n  readonly onEvent?: (event: MockLlmServerEvent) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "host",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "port",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "apiKey",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sequence",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly MockLlmBehavior[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "repeatLast",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "randomSeed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "randomWeights",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<MockLlmRandomWeights>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "successText",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "partialText",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reasoningText",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "chunkSize",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "chunkDelayMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "disconnectDelayMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "retryAfterMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "requestId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolName",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolArguments",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onEvent",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(event: MockLlmServerEvent) => void",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MockLlmServer",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MockLlmServer {\n  /** Base URL without `/v1`; the endpoint is `/v1/messages`. */\n  readonly baseURL: string\n  /** Actual bound port, including an OS-assigned value. */\n  readonly port: number\n  /** Seed used for random behavior selection, including the generated default. */\n  readonly randomSeed: number\n  /** Live request records in arrival order. */\n  readonly requests: readonly MockLlmRequestRecord[]\n  /** Stop accepting requests and force-close stalled/streaming connections; idempotent. */\n  close(): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "baseURL",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "port",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "randomSeed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "requests",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly MockLlmRequestRecord[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "close",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolvedOptions",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ResolvedOptions {\n  readonly host: string\n  readonly port: number\n  readonly apiKey?: string\n  readonly sequence: readonly MockLlmBehavior[]\n  readonly lastBehavior: MockLlmBehavior\n  readonly repeatLast: boolean\n  readonly randomSeed: number\n  readonly randomWeights: readonly (readonly [ConcreteMockLlmBehavior, number])[]\n  readonly successText: string\n  readonly partialText: string\n  readonly reasoningText: string\n  readonly chunkSize: number\n  readonly chunkDelayMs: number\n  readonly disconnectDelayMs: number\n  readonly retryAfterMs: number\n  readonly requestId?: string\n  readonly toolName: string\n  readonly toolArguments: string\n  readonly onEvent?: (event: MockLlmServerEvent) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "host",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "port",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "apiKey",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sequence",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly MockLlmBehavior[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lastBehavior",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MockLlmBehavior",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "repeatLast",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "randomSeed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "randomWeights",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly (readonly [ConcreteMockLlmBehavior, number])[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "successText",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "partialText",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reasoningText",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "chunkSize",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "chunkDelayMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "disconnectDelayMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "retryAfterMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "requestId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolName",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolArguments",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onEvent",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(event: MockLlmServerEvent) => void",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_SUCCESS_TEXT = 'mock response recovered'",
+          "variables": [
+            {
+              "name": "DEFAULT_SUCCESS_TEXT",
+              "type": null,
+              "initializer": "'mock response recovered'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_PARTIAL_TEXT = 'discarded partial response'",
+          "variables": [
+            {
+              "name": "DEFAULT_PARTIAL_TEXT",
+              "type": null,
+              "initializer": "'discarded partial response'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_REASONING_TEXT = 'mock reasoning'",
+          "variables": [
+            {
+              "name": "DEFAULT_REASONING_TEXT",
+              "type": null,
+              "initializer": "'mock reasoning'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CONCRETE_BEHAVIORS = new Set<string>(MOCK_LLM_BEHAVIORS.filter(behavior => behavior !== 'random'))",
+          "variables": [
+            {
+              "name": "CONCRETE_BEHAVIORS",
+              "type": null,
+              "initializer": "new Set<string>(MOCK_LLM_BEHAVIORS.filter(behavior => behavior !== 'random'))"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "boundedInteger",
+          "exported": false,
+          "modifiers": [],
+          "text": "function boundedInteger(name: string, value: number, min: number, max: number): number {\n  if (!Number.isInteger(value) || value < min || value > max) {\n    throw new Error(`llm-mock-server: ${name} must be an integer between ${min} and ${max}`)\n  }\n  return value\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "min",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "max",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  if (!Number.isInteger(value) || value < min || value > max) {\n    throw new Error(`llm-mock-server: ${name} must be an integer between ${min} and ${max}`)\n  }\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveOptions",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resolveOptions(options: MockLlmServerOptions): ResolvedOptions {\n  const host = options.host ?? '127.0.0.1'\n  const port = boundedInteger('port', options.port ?? 0, 0, 65_535)\n  const chunkSize = boundedInteger('chunkSize', options.chunkSize ?? 8, 1, Number.MAX_SAFE_INTEGER)\n  const chunkDelayMs = boundedInteger(\n    'chunkDelayMs',\n    options.chunkDelayMs ?? 25,\n    0,\n    MAX_MOCK_LLM_TIMER_DELAY_MS,\n  )\n  const disconnectDelayMs = boundedInteger(\n    'disconnectDelayMs',\n    options.disconnectDelayMs ?? 10,\n    0,\n    MAX_MOCK_LLM_TIMER_DELAY_MS,\n  )\n  const retryAfterMs = boundedInteger(\n    'retryAfterMs',\n    options.retryAfterMs ?? 1_000,\n    1,\n    MAX_MOCK_LLM_TIMER_DELAY_MS,\n  )\n  const randomSeed = boundedInteger(\n    'randomSeed',\n    options.randomSeed ?? randomBytes(4).readUInt32LE(0),\n    0,\n    0xffff_ffff,\n  )\n  const successText = options.successText ?? DEFAULT_SUCCESS_TEXT\n  const partialText = options.partialText ?? DEFAULT_PARTIAL_TEXT\n  const reasoningText = options.reasoningText ?? DEFAULT_REASONING_TEXT\n  const toolName = options.toolName ?? 'mock_tool'\n  const toolArguments = options.toolArguments ?? '{\"value\":\"mock\"}'\n\n  if (host.length === 0) throw new Error('llm-mock-server: host must not be empty')\n  if (options.sequence.length === 0) throw new Error('llm-mock-server: sequence must not be empty')\n  const lastBehavior = options.sequence.reduce((_previous, behavior) => behavior)\n  if (options.apiKey === '') throw new Error('llm-mock-server: apiKey must not be empty')\n  if (successText.length === 0) throw new Error('llm-mock-server: successText must not be empty')\n  if (partialText.length === 0) throw new Error('llm-mock-server: partialText must not be empty')\n  if (reasoningText.length === 0) throw new Error('llm-mock-server: reasoningText must not be empty')\n  if (toolName.length === 0) throw new Error('llm-mock-server: toolName must not be empty')\n  if (options.requestId === '') throw new Error('llm-mock-server: requestId must not be empty')\n  try {\n    JSON.parse(toolArguments)\n  } catch {\n    throw new Error('llm-mock-server: toolArguments must be valid JSON')\n  }\n\n  const configuredWeights = options.randomWeights ?? DEFAULT_MOCK_LLM_RANDOM_WEIGHTS\n  const randomWeights: Array<readonly [ConcreteMockLlmBehavior, number]> = []\n  for (const [behavior, weight] of Object.entries(configuredWeights)) {\n    if (!CONCRETE_BEHAVIORS.has(behavior)) {\n      throw new Error(`llm-mock-server: randomWeights contains unknown concrete behavior ${JSON.stringify(behavior)}`)\n    }\n    if (!Number.isFinite(weight) || weight < 0) {\n      throw new Error(`llm-mock-server: random weight for ${behavior} must be a non-negative finite number`)\n    }\n    if (weight > 0) randomWeights.push([behavior as ConcreteMockLlmBehavior, weight])\n  }\n  if (randomWeights.length === 0) {\n    throw new Error('llm-mock-server: randomWeights must contain at least one positive weight')\n  }\n\n  return {\n    host,\n    port,\n    ...options.apiKey === undefined ? {} : { apiKey: options.apiKey },\n    sequence: [...options.sequence],\n    lastBehavior,\n    repeatLast: options.repeatLast ?? false,\n    randomSeed,\n    randomWeights,\n    successText,\n    partialText,\n    reasoningText,\n    chunkSize,\n    chunkDelayMs,\n    disconnectDelayMs,\n    retryAfterMs,\n    ...options.requestId === undefined ? {} : { requestId: options.requestId },\n    toolName,\n    toolArguments,\n    ...options.onEvent === undefined ? {} : { onEvent: options.onEvent },\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "MockLlmServerOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ResolvedOptions",
+          "body": "{\n  const host = options.host ?? '127.0.0.1'\n  const port = boundedInteger('port', options.port ?? 0, 0, 65_535)\n  const chunkSize = boundedInteger('chunkSize', options.chunkSize ?? 8, 1, Number.MAX_SAFE_INTEGER)\n  const chunkDelayMs = boundedInteger(\n    'chunkDelayMs',\n    options.chunkDelayMs ?? 25,\n    0,\n    MAX_MOCK_LLM_TIMER_DELAY_MS,\n  )\n  const disconnectDelayMs = boundedInteger(\n    'disconnectDelayMs',\n    options.disconnectDelayMs ?? 10,\n    0,\n    MAX_MOCK_LLM_TIMER_DELAY_MS,\n  )\n  const retryAfterMs = boundedInteger(\n    'retryAfterMs',\n    options.retryAfterMs ?? 1_000,\n    1,\n    MAX_MOCK_LLM_TIMER_DELAY_MS,\n  )\n  const randomSeed = boundedInteger(\n    'randomSeed',\n    options.randomSeed ?? randomBytes(4).readUInt32LE(0),\n    0,\n    0xffff_ffff,\n  )\n  const successText = options.successText ?? DEFAULT_SUCCESS_TEXT\n  const partialText = options.partialText ?? DEFAULT_PARTIAL_TEXT\n  const reasoningText = options.reasoningText ?? DEFAULT_REASONING_TEXT\n  const toolName = options.toolName ?? 'mock_tool'\n  const toolArguments = options.toolArguments ?? '{\"value\":\"mock\"}'\n\n  if (host.length === 0) throw new Error('llm-mock-server: host must not be empty')\n  if (options.sequence.length === 0) throw new Error('llm-mock-server: sequence must not be empty')\n  const lastBehavior = options.sequence.reduce((_previous, behavior) => behavior)\n  if (options.apiKey === '') throw new Error('llm-mock-server: apiKey must not be empty')\n  if (successText.length === 0) throw new Error('llm-mock-server: successText must not be empty')\n  if (partialText.length === 0) throw new Error('llm-mock-server: partialText must not be empty')\n  if (reasoningText.length === 0) throw new Error('llm-mock-server: reasoningText must not be empty')\n  if (toolName.length === 0) throw new Error('llm-mock-server: toolName must not be empty')\n  if (options.requestId === '') throw new Error('llm-mock-server: requestId must not be empty')\n  try {\n    JSON.parse(toolArguments)\n  } catch {\n    throw new Error('llm-mock-server: toolArguments must be valid JSON')\n  }\n\n  const configuredWeights = options.randomWeights ?? DEFAULT_MOCK_LLM_RANDOM_WEIGHTS\n  const randomWeights: Array<readonly [ConcreteMockLlmBehavior, number]> = []\n  for (const [behavior, weight] of Object.entries(configuredWeights)) {\n    if (!CONCRETE_BEHAVIORS.has(behavior)) {\n      throw new Error(`llm-mock-server: randomWeights contains unknown concrete behavior ${JSON.stringify(behavior)}`)\n    }\n    if (!Number.isFinite(weight) || weight < 0) {\n      throw new Error(`llm-mock-server: random weight for ${behavior} must be a non-negative finite number`)\n    }\n    if (weight > 0) randomWeights.push([behavior as ConcreteMockLlmBehavior, weight])\n  }\n  if (randomWeights.length === 0) {\n    throw new Error('llm-mock-server: randomWeights must contain at least one positive weight')\n  }\n\n  return {\n    host,\n    port,\n    ...options.apiKey === undefined ? {} : { apiKey: options.apiKey },\n    sequence: [...options.sequence],\n    lastBehavior,\n    repeatLast: options.repeatLast ?? false,\n    randomSeed,\n    randomWeights,\n    successText,\n    partialText,\n    reasoningText,\n    chunkSize,\n    chunkDelayMs,\n    disconnectDelayMs,\n    retryAfterMs,\n    ...options.requestId === undefined ? {} : { requestId: options.requestId },\n    toolName,\n    toolArguments,\n    ...options.onEvent === undefined ? {} : { onEvent: options.onEvent },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "emit",
+          "exported": false,
+          "modifiers": [],
+          "text": "function emit(options: ResolvedOptions, event: MockLlmServerEvent): void {\n  try {\n    options.onEvent?.(Object.freeze(event))\n  } catch (_telemetryObserverFailure) {\n    // Test telemetry is observational; a broken observer cannot change provider wire behavior.\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ResolvedOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "event",
+              "type": "MockLlmServerEvent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  try {\n    options.onEvent?.(Object.freeze(event))\n  } catch (_telemetryObserverFailure) {\n    // Test telemetry is observational; a broken observer cannot change provider wire behavior.\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readJsonBody",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function readJsonBody(request: IncomingMessage): Promise<unknown> {\n  const chunks: Buffer[] = []\n  for await (const chunk of request) chunks.push(Buffer.from(chunk as Uint8Array))\n  const body = Buffer.concat(chunks).toString('utf8')\n  return body.length === 0 ? undefined : JSON.parse(body)\n}",
+          "params": [
+            {
+              "name": "request",
+              "type": "IncomingMessage",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<unknown>",
+          "body": "{\n  const chunks: Buffer[] = []\n  for await (const chunk of request) chunks.push(Buffer.from(chunk as Uint8Array))\n  const body = Buffer.concat(chunks).toString('utf8')\n  return body.length === 0 ? undefined : JSON.parse(body)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "splitText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function splitText(text: string, size: number): string[] {\n  const points = Array.from(text)\n  const chunks: string[] = []\n  for (let index = 0; index < points.length; index += size) chunks.push(points.slice(index, index + size).join(''))\n  return chunks\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "size",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const points = Array.from(text)\n  const chunks: string[] = []\n  for (let index = 0; index < points.length; index += size) chunks.push(points.slice(index, index + size).join(''))\n  return chunks\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openSse",
+          "exported": false,
+          "modifiers": [],
+          "text": "function openSse(response: ServerResponse, contentType = 'text/event-stream; charset=utf-8'): void {\n  response.writeHead(200, {\n    'content-type': contentType,\n    'cache-control': 'no-cache',\n    'connection': 'keep-alive',\n  })\n  response.flushHeaders()\n}",
+          "params": [
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "contentType",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "'text/event-stream; charset=utf-8'"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  response.writeHead(200, {\n    'content-type': contentType,\n    'cache-control': 'no-cache',\n    'connection': 'keep-alive',\n  })\n  response.flushHeaders()\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MessageSseEvent",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface MessageSseEvent {\n  type: string\n  [field: string]: unknown\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "IndexSignature",
+              "name": null,
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "writeSse",
+          "exported": false,
+          "modifiers": [],
+          "text": "function writeSse(record: MockLlmRequestRecord, response: ServerResponse, payload: string | MessageSseEvent): void {\n  const event = typeof payload === 'string' ? '' : `event: ${payload.type}\\n`\n  response.write(`${event}data: ${typeof payload === 'string' ? payload : JSON.stringify(payload)}\\n\\n`)\n  record.chunksSent += 1\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "payload",
+              "type": "string | MessageSseEvent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const event = typeof payload === 'string' ? '' : `event: ${payload.type}\\n`\n  response.write(`${event}data: ${typeof payload === 'string' ? payload : JSON.stringify(payload)}\\n\\n`)\n  record.chunksSent += 1\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "writeDone",
+          "exported": false,
+          "modifiers": [],
+          "text": "function writeDone(record: MockLlmRequestRecord, response: ServerResponse): void {\n  writeSse(record, response, { type: 'message_stop' })\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  writeSse(record, response, { type: 'message_stop' })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "finishRecord",
+          "exported": false,
+          "modifiers": [],
+          "text": "function finishRecord(\n  options: ResolvedOptions,\n  record: MockLlmRequestRecord,\n  outcome: MockLlmRequestOutcome,\n): void {\n  if (record.outcome !== undefined) return\n  record.outcome = outcome\n  emit(options, {\n    type: 'result',\n    attempt: record.attempt,\n    scriptBehavior: record.scriptBehavior,\n    behavior: record.behavior,\n    outcome,\n    chunksSent: record.chunksSent,\n  })\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ResolvedOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "outcome",
+              "type": "MockLlmRequestOutcome",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (record.outcome !== undefined) return\n  record.outcome = outcome\n  emit(options, {\n    type: 'result',\n    attempt: record.attempt,\n    scriptBehavior: record.scriptBehavior,\n    behavior: record.behavior,\n    outcome,\n    chunksSent: record.chunksSent,\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "httpError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function httpError(\n  options: ResolvedOptions,\n  record: MockLlmRequestRecord,\n  response: ServerResponse,\n  status: number,\n  message: string,\n  code: string,\n  type = 'mock_error',\n): void {\n  const headers: Record<string, string> = { 'content-type': 'application/json' }\n  if (record.behavior === 'rate_limit') {\n    headers['retry-after'] = String(Math.ceil(options.retryAfterMs / 1_000))\n  }\n  if (options.requestId !== undefined) headers['x-request-id'] = options.requestId\n  response.writeHead(status, headers)\n  response.end(JSON.stringify({ error: { message, type, code } }))\n  finishRecord(options, record, 'completed')\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ResolvedOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "code",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "type",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "'mock_error'"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const headers: Record<string, string> = { 'content-type': 'application/json' }\n  if (record.behavior === 'rate_limit') {\n    headers['retry-after'] = String(Math.ceil(options.retryAfterMs / 1_000))\n  }\n  if (options.requestId !== undefined) headers['x-request-id'] = options.requestId\n  response.writeHead(status, headers)\n  response.end(JSON.stringify({ error: { message, type, code } }))\n  finishRecord(options, record, 'completed')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "startMessage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function startMessage(record: MockLlmRequestRecord, response: ServerResponse): void {\n  writeSse(record, response, {\n    type: 'message_start',\n    message: { id: 'mock-message', type: 'message', role: 'assistant', model: 'mock-model', content: [], usage: { input_tokens: 3, output_tokens: 0 } },\n  })\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  writeSse(record, response, {\n    type: 'message_start',\n    message: { id: 'mock-message', type: 'message', role: 'assistant', model: 'mock-model', content: [], usage: { input_tokens: 3, output_tokens: 0 } },\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "startText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function startText(record: MockLlmRequestRecord, response: ServerResponse, index: number): void {\n  writeSse(record, response, { type: 'content_block_start', index, content_block: { type: 'text', text: '' } })\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  writeSse(record, response, { type: 'content_block_start', index, content_block: { type: 'text', text: '' } })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "terminalChunk",
+          "exported": false,
+          "modifiers": [],
+          "text": "function terminalChunk(reason: string, outputTokens: number): MessageSseEvent {\n  return {\n    type: 'message_delta',\n    delta: { stop_reason: reason, stop_sequence: null },\n    usage: { output_tokens: outputTokens },\n  }\n}",
+          "params": [
+            {
+              "name": "reason",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "outputTokens",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MessageSseEvent",
+          "body": "{\n  return {\n    type: 'message_delta',\n    delta: { stop_reason: reason, stop_sequence: null },\n    usage: { output_tokens: outputTokens },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pause",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function pause(milliseconds: number, response: ServerResponse): Promise<boolean> {\n  if (milliseconds === 0) return !response.destroyed\n  const controller = new AbortController()\n  const stop = (): void => { controller.abort() }\n  response.once('close', stop)\n  try {\n    await delay(milliseconds, undefined, { signal: controller.signal })\n    return true\n  } catch (_responseClosed) {\n    // The timer only receives this response-owned abort signal; closing the response cancels its wait.\n    return false\n  } finally {\n    response.off('close', stop)\n  }\n}",
+          "params": [
+            {
+              "name": "milliseconds",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  if (milliseconds === 0) return !response.destroyed\n  const controller = new AbortController()\n  const stop = (): void => { controller.abort() }\n  response.once('close', stop)\n  try {\n    await delay(milliseconds, undefined, { signal: controller.signal })\n    return true\n  } catch (_responseClosed) {\n    // The timer only receives this response-owned abort signal; closing the response cancels its wait.\n    return false\n  } finally {\n    response.off('close', stop)\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "streamText",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function streamText(\n  options: ResolvedOptions,\n  record: MockLlmRequestRecord,\n  response: ServerResponse,\n  text: string,\n  delayMs: number,\n  index = 0,\n): Promise<boolean> {\n  for (const chunk of splitText(text, options.chunkSize)) {\n    writeSse(record, response, { type: 'content_block_delta', index, delta: { type: 'text_delta', text: chunk } })\n    if (!await pause(delayMs, response)) return false\n  }\n  return true\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ResolvedOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "delayMs",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "index",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "0"
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  for (const chunk of splitText(text, options.chunkSize)) {\n    writeSse(record, response, { type: 'content_block_delta', index, delta: { type: 'text_delta', text: chunk } })\n    if (!await pause(delayMs, response)) return false\n  }\n  return true\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "completeText",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function completeText(\n  options: ResolvedOptions,\n  record: MockLlmRequestRecord,\n  response: ServerResponse,\n  reason: 'end_turn' | 'max_tokens',\n  delayMs: number,\n  index = 0,\n): Promise<void> {\n  startText(record, response, index)\n  if (!await streamText(options, record, response, options.successText, delayMs, index)) {\n    finishRecord(options, record, 'client_closed')\n    return\n  }\n  writeSse(record, response, { type: 'content_block_stop', index })\n  writeSse(record, response, terminalChunk(reason, Array.from(options.successText).length))\n  writeDone(record, response)\n  response.end()\n  finishRecord(options, record, 'completed')\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ResolvedOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "reason",
+              "type": "'end_turn' | 'max_tokens'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "delayMs",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "index",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "0"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  startText(record, response, index)\n  if (!await streamText(options, record, response, options.successText, delayMs, index)) {\n    finishRecord(options, record, 'client_closed')\n    return\n  }\n  writeSse(record, response, { type: 'content_block_stop', index })\n  writeSse(record, response, terminalChunk(reason, Array.from(options.successText).length))\n  writeDone(record, response)\n  response.end()\n  finishRecord(options, record, 'completed')\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "disconnect",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function disconnect(\n  options: ResolvedOptions,\n  record: MockLlmRequestRecord,\n  response: ServerResponse,\n): Promise<void> {\n  if (!await pause(options.disconnectDelayMs, response)) {\n    finishRecord(options, record, 'client_closed')\n    return\n  }\n  finishRecord(options, record, 'reset')\n  response.destroy()\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ResolvedOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  if (!await pause(options.disconnectDelayMs, response)) {\n    finishRecord(options, record, 'client_closed')\n    return\n  }\n  finishRecord(options, record, 'reset')\n  response.destroy()\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "toolCallChunks",
+          "exported": false,
+          "modifiers": [],
+          "text": "function toolCallChunks(options: ResolvedOptions): readonly MessageSseEvent[] {\n  const midpoint = Math.max(1, Math.floor(options.toolArguments.length / 2))\n  return [\n    { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'mock-call-1', name: options.toolName, input: {} } },\n    ...[options.toolArguments.slice(0, midpoint), options.toolArguments.slice(midpoint)].map(partial => ({\n      type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: partial },\n    })),\n    { type: 'content_block_stop', index: 0 },\n  ]\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ResolvedOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly MessageSseEvent[]",
+          "body": "{\n  const midpoint = Math.max(1, Math.floor(options.toolArguments.length / 2))\n  return [\n    { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'mock-call-1', name: options.toolName, input: {} } },\n    ...[options.toolArguments.slice(0, midpoint), options.toolArguments.slice(midpoint)].map(partial => ({\n      type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: partial },\n    })),\n    { type: 'content_block_stop', index: 0 },\n  ]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runBehavior",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function runBehavior(\n  options: ResolvedOptions,\n  record: MockLlmRequestRecord,\n  request: IncomingMessage,\n  response: ServerResponse,\n): Promise<void> {\n  switch (record.behavior) {\n    case 'script_exhausted':\n      httpError(options, record, response, 500, 'mock script exhausted', 'MOCK_SCRIPT_EXHAUSTED')\n      return\n    case 'connection_reset':\n      finishRecord(options, record, 'reset')\n      request.socket.destroy()\n      return\n    case 'stream_disconnect':\n      openSse(response)\n      await disconnect(options, record, response)\n      return\n    case 'empty':\n      openSse(response)\n      startMessage(record, response)\n      writeSse(record, response, terminalChunk('end_turn', 0))\n      writeDone(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'empty_body':\n      openSse(response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'stream_eof':\n      openSse(response)\n      startMessage(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'partial_eof':\n      openSse(response)\n      startMessage(record, response)\n      startText(record, response, 0)\n      await streamText(options, record, response, options.partialText, 0)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'partial_disconnect':\n      openSse(response)\n      startMessage(record, response)\n      startText(record, response, 0)\n      if (!await streamText(options, record, response, options.partialText, options.chunkDelayMs)) return\n      await disconnect(options, record, response)\n      return\n    case 'stall':\n      openSse(response)\n      finishRecord(options, record, 'stalled')\n      return\n    case 'malformed_json':\n      openSse(response)\n      writeSse(record, response, '{not-json')\n      writeDone(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'malformed_event':\n      openSse(response)\n      writeSse(record, response, { type: 'content_block_start', index: 0, content_block: null })\n      writeDone(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'wrong_content_type':\n      openSse(response, 'application/json')\n      startMessage(record, response)\n      await completeText(options, record, response, 'end_turn', 0)\n      return\n    case 'rate_limit':\n      httpError(options, record, response, 429, 'mock rate limit', 'rate_limit')\n      return\n    case 'server_error':\n      httpError(options, record, response, 500, 'mock server error', 'server_error')\n      return\n    case 'service_unavailable':\n      httpError(options, record, response, 503, 'mock service unavailable', 'service_unavailable')\n      return\n    case 'auth_error':\n      httpError(options, record, response, 401, 'mock authentication failed', 'invalid_api_key')\n      return\n    case 'invalid_request':\n      httpError(options, record, response, 400, 'mock invalid request', 'invalid_request')\n      return\n    case 'context_overflow':\n      httpError(\n        options,\n        record,\n        response,\n        400,\n        'mock input exceeds the model context window',\n        'context_length_exceeded',\n        'invalid_request_error',\n      )\n      return\n    case 'quota_exceeded':\n      httpError(options, record, response, 429, 'mock insufficient quota', 'insufficient_quota')\n      return\n    case 'success':\n      openSse(response)\n      startMessage(record, response)\n      await completeText(options, record, response, 'end_turn', 0)\n      return\n    case 'reasoning_success':\n      openSse(response)\n      startMessage(record, response)\n      writeSse(record, response, { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } })\n      for (const chunk of splitText(options.reasoningText, options.chunkSize)) {\n        writeSse(record, response, { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: chunk } })\n      }\n      writeSse(record, response, { type: 'content_block_stop', index: 0 })\n      await completeText(options, record, response, 'end_turn', 0, 1)\n      return\n    case 'tool_call_success':\n      openSse(response)\n      startMessage(record, response)\n      for (const chunk of toolCallChunks(options)) writeSse(record, response, chunk)\n      writeSse(record, response, terminalChunk('tool_use', 2))\n      writeDone(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'max_tokens':\n      openSse(response)\n      startMessage(record, response)\n      await completeText(options, record, response, 'max_tokens', 0)\n      return\n    case 'slow_success':\n      openSse(response)\n      startMessage(record, response)\n      await completeText(options, record, response, 'end_turn', options.chunkDelayMs)\n      return\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ResolvedOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "record",
+              "type": "MockLlmRequestRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "request",
+              "type": "IncomingMessage",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "response",
+              "type": "ServerResponse",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  switch (record.behavior) {\n    case 'script_exhausted':\n      httpError(options, record, response, 500, 'mock script exhausted', 'MOCK_SCRIPT_EXHAUSTED')\n      return\n    case 'connection_reset':\n      finishRecord(options, record, 'reset')\n      request.socket.destroy()\n      return\n    case 'stream_disconnect':\n      openSse(response)\n      await disconnect(options, record, response)\n      return\n    case 'empty':\n      openSse(response)\n      startMessage(record, response)\n      writeSse(record, response, terminalChunk('end_turn', 0))\n      writeDone(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'empty_body':\n      openSse(response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'stream_eof':\n      openSse(response)\n      startMessage(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'partial_eof':\n      openSse(response)\n      startMessage(record, response)\n      startText(record, response, 0)\n      await streamText(options, record, response, options.partialText, 0)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'partial_disconnect':\n      openSse(response)\n      startMessage(record, response)\n      startText(record, response, 0)\n      if (!await streamText(options, record, response, options.partialText, options.chunkDelayMs)) return\n      await disconnect(options, record, response)\n      return\n    case 'stall':\n      openSse(response)\n      finishRecord(options, record, 'stalled')\n      return\n    case 'malformed_json':\n      openSse(response)\n      writeSse(record, response, '{not-json')\n      writeDone(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'malformed_event':\n      openSse(response)\n      writeSse(record, response, { type: 'content_block_start', index: 0, content_block: null })\n      writeDone(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'wrong_content_type':\n      openSse(response, 'application/json')\n      startMessage(record, response)\n      await completeText(options, record, response, 'end_turn', 0)\n      return\n    case 'rate_limit':\n      httpError(options, record, response, 429, 'mock rate limit', 'rate_limit')\n      return\n    case 'server_error':\n      httpError(options, record, response, 500, 'mock server error', 'server_error')\n      return\n    case 'service_unavailable':\n      httpError(options, record, response, 503, 'mock service unavailable', 'service_unavailable')\n      return\n    case 'auth_error':\n      httpError(options, record, response, 401, 'mock authentication failed', 'invalid_api_key')\n      return\n    case 'invalid_request':\n      httpError(options, record, response, 400, 'mock invalid request', 'invalid_request')\n      return\n    case 'context_overflow':\n      httpError(\n        options,\n        record,\n        response,\n        400,\n        'mock input exceeds the model context window',\n        'context_length_exceeded',\n        'invalid_request_error',\n      )\n      return\n    case 'quota_exceeded':\n      httpError(options, record, response, 429, 'mock insufficient quota', 'insufficient_quota')\n      return\n    case 'success':\n      openSse(response)\n      startMessage(record, response)\n      await completeText(options, record, response, 'end_turn', 0)\n      return\n    case 'reasoning_success':\n      openSse(response)\n      startMessage(record, response)\n      writeSse(record, response, { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } })\n      for (const chunk of splitText(options.reasoningText, options.chunkSize)) {\n        writeSse(record, response, { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: chunk } })\n      }\n      writeSse(record, response, { type: 'content_block_stop', index: 0 })\n      await completeText(options, record, response, 'end_turn', 0, 1)\n      return\n    case 'tool_call_success':\n      openSse(response)\n      startMessage(record, response)\n      for (const chunk of toolCallChunks(options)) writeSse(record, response, chunk)\n      writeSse(record, response, terminalChunk('tool_use', 2))\n      writeDone(record, response)\n      response.end()\n      finishRecord(options, record, 'completed')\n      return\n    case 'max_tokens':\n      openSse(response)\n      startMessage(record, response)\n      await completeText(options, record, response, 'max_tokens', 0)\n      return\n    case 'slow_success':\n      openSse(response)\n      startMessage(record, response)\n      await completeText(options, record, response, 'end_turn', options.chunkDelayMs)\n      return\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "seededRandom",
+          "exported": false,
+          "modifiers": [],
+          "text": "function seededRandom(seed: number): () => number {\n  let state = seed\n  return () => {\n    state = (state + 0x6d2b_79f5) >>> 0\n    let mixed = state\n    mixed = Math.imul(mixed ^ mixed >>> 15, mixed | 1)\n    mixed ^= mixed + Math.imul(mixed ^ mixed >>> 7, mixed | 61)\n    return ((mixed ^ mixed >>> 14) >>> 0) / 0x1_0000_0000\n  }\n}",
+          "params": [
+            {
+              "name": "seed",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => number",
+          "body": "{\n  let state = seed\n  return () => {\n    state = (state + 0x6d2b_79f5) >>> 0\n    let mixed = state\n    mixed = Math.imul(mixed ^ mixed >>> 15, mixed | 1)\n    mixed ^= mixed + Math.imul(mixed ^ mixed >>> 7, mixed | 61)\n    return ((mixed ^ mixed >>> 14) >>> 0) / 0x1_0000_0000\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "chooseRandomBehavior",
+          "exported": false,
+          "modifiers": [],
+          "text": "function chooseRandomBehavior(\n  weights: readonly (readonly [ConcreteMockLlmBehavior, number])[],\n  random: () => number,\n): ConcreteMockLlmBehavior {\n  const total = weights.reduce((sum, entry) => sum + entry[1], 0)\n  let draw = random() * total\n  for (const [behavior, weight] of weights) {\n    if (draw < weight) return behavior\n    draw -= weight\n  }\n  // Floating-point subtraction can only leave a rounding residue at the upper boundary.\n  /* v8 ignore next -- seededRandom is strictly less than one; this guards floating-point residue only */\n  return (weights.at(-1) as readonly [ConcreteMockLlmBehavior, number])[0]\n}",
+          "params": [
+            {
+              "name": "weights",
+              "type": "readonly (readonly [ConcreteMockLlmBehavior, number])[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "random",
+              "type": "() => number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConcreteMockLlmBehavior",
+          "body": "{\n  const total = weights.reduce((sum, entry) => sum + entry[1], 0)\n  let draw = random() * total\n  for (const [behavior, weight] of weights) {\n    if (draw < weight) return behavior\n    draw -= weight\n  }\n  // Floating-point subtraction can only leave a rounding residue at the upper boundary.\n  /* v8 ignore next -- seededRandom is strictly less than one; this guards floating-point residue only */\n  return (weights.at(-1) as readonly [ConcreteMockLlmBehavior, number])[0]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "startMockLlmServer",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function startMockLlmServer(options: MockLlmServerOptions): Promise<MockLlmServer> {\n  const resolved = resolveOptions(options)\n  const requests: MockLlmRequestRecord[] = []\n  const random = seededRandom(resolved.randomSeed)\n  let cursor = 0\n\n  const selectBehavior = (): {\n    scriptBehavior: MockLlmBehavior | 'script_exhausted'\n    behavior: ConcreteMockLlmBehavior | 'script_exhausted'\n  } => {\n    const selected = resolved.sequence[cursor]\n    cursor += 1\n    const scriptBehavior = selected\n      ?? (resolved.repeatLast ? resolved.lastBehavior : 'script_exhausted')\n    return {\n      scriptBehavior,\n      behavior: scriptBehavior === 'random'\n        ? chooseRandomBehavior(resolved.randomWeights, random)\n        : scriptBehavior,\n    }\n  }\n\n  const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {\n    /* v8 ignore next -- node:http server requests always carry a URL despite the shared optional type */\n    const path = new URL(request.url ?? '/', 'http://mock.invalid').pathname\n    if (request.method !== 'POST') {\n      response.writeHead(405, { allow: 'POST' }).end()\n      return\n    }\n    if (!path.endsWith('/v1/messages')) {\n      response.writeHead(404).end()\n      return\n    }\n    if (resolved.apiKey !== undefined && request.headers['x-api-key'] !== resolved.apiKey) {\n      response.writeHead(401, { 'content-type': 'application/json' })\n      response.end(JSON.stringify({ error: { message: 'invalid mock API key', code: 'invalid_api_key' } }))\n      return\n    }\n\n    let body: unknown\n    try {\n      body = await readJsonBody(request)\n    } catch {\n      response.writeHead(400, { 'content-type': 'application/json' })\n      response.end(JSON.stringify({ error: { message: 'request body must be valid JSON', code: 'invalid_json' } }))\n      return\n    }\n\n    const selected = selectBehavior()\n    const record: MockLlmRequestRecord = {\n      attempt: requests.length + 1,\n      scriptBehavior: selected.scriptBehavior,\n      behavior: selected.behavior,\n      path,\n      headers: { ...request.headers },\n      body,\n      chunksSent: 0,\n    }\n    requests.push(record)\n    response.once('close', () => {\n      if (!response.writableFinished && record.outcome === undefined) {\n        finishRecord(resolved, record, 'client_closed')\n      }\n    })\n    emit(resolved, {\n      type: 'request',\n      attempt: record.attempt,\n      scriptBehavior: record.scriptBehavior,\n      behavior: record.behavior,\n      path,\n    })\n    await runBehavior(resolved, record, request, response)\n  }\n\n  const server = createServer((request, response) => {\n    /* v8 ignore start -- last-resort containment for Node response failures after validated test inputs */\n    handle(request, response).catch((error: unknown) => {\n      const record = requests.at(-1)\n      if (record !== undefined) finishRecord(resolved, record, 'server_error')\n      if (response.headersSent) {\n        response.destroy(error instanceof Error ? error : new Error(String(error)))\n        return\n      }\n      response.writeHead(500, { 'content-type': 'application/json' })\n      response.end(JSON.stringify({ error: { message: 'mock server handler failed', code: 'MOCK_HANDLER_FAILED' } }))\n    })\n    /* v8 ignore stop */\n  })\n\n  let closing: Promise<void> | undefined\n  const close = (): Promise<void> => (closing ??= new Promise((resolveClose) => {\n    server.close(() => { resolveClose() })\n    server.closeAllConnections()\n  }))\n\n  await new Promise<void>((resolveListen, rejectListen) => {\n    server.once('error', rejectListen)\n    server.listen(resolved.port, resolved.host, () => {\n      server.off('error', rejectListen)\n      resolveListen()\n    })\n  })\n\n  const address = server.address() as AddressInfo\n  const advertisedHost = isIP(resolved.host) === 6 ? `[${resolved.host}]` : resolved.host\n  return {\n    baseURL: `http://${advertisedHost}:${address.port}`,\n    port: address.port,\n    randomSeed: resolved.randomSeed,\n    requests,\n    close,\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "MockLlmServerOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<MockLlmServer>",
+          "body": "{\n  const resolved = resolveOptions(options)\n  const requests: MockLlmRequestRecord[] = []\n  const random = seededRandom(resolved.randomSeed)\n  let cursor = 0\n\n  const selectBehavior = (): {\n    scriptBehavior: MockLlmBehavior | 'script_exhausted'\n    behavior: ConcreteMockLlmBehavior | 'script_exhausted'\n  } => {\n    const selected = resolved.sequence[cursor]\n    cursor += 1\n    const scriptBehavior = selected\n      ?? (resolved.repeatLast ? resolved.lastBehavior : 'script_exhausted')\n    return {\n      scriptBehavior,\n      behavior: scriptBehavior === 'random'\n        ? chooseRandomBehavior(resolved.randomWeights, random)\n        : scriptBehavior,\n    }\n  }\n\n  const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {\n    /* v8 ignore next -- node:http server requests always carry a URL despite the shared optional type */\n    const path = new URL(request.url ?? '/', 'http://mock.invalid').pathname\n    if (request.method !== 'POST') {\n      response.writeHead(405, { allow: 'POST' }).end()\n      return\n    }\n    if (!path.endsWith('/v1/messages')) {\n      response.writeHead(404).end()\n      return\n    }\n    if (resolved.apiKey !== undefined && request.headers['x-api-key'] !== resolved.apiKey) {\n      response.writeHead(401, { 'content-type': 'application/json' })\n      response.end(JSON.stringify({ error: { message: 'invalid mock API key', code: 'invalid_api_key' } }))\n      return\n    }\n\n    let body: unknown\n    try {\n      body = await readJsonBody(request)\n    } catch {\n      response.writeHead(400, { 'content-type': 'application/json' })\n      response.end(JSON.stringify({ error: { message: 'request body must be valid JSON', code: 'invalid_json' } }))\n      return\n    }\n\n    const selected = selectBehavior()\n    const record: MockLlmRequestRecord = {\n      attempt: requests.length + 1,\n      scriptBehavior: selected.scriptBehavior,\n      behavior: selected.behavior,\n      path,\n      headers: { ...request.headers },\n      body,\n      chunksSent: 0,\n    }\n    requests.push(record)\n    response.once('close', () => {\n      if (!response.writableFinished && record.outcome === undefined) {\n        finishRecord(resolved, record, 'client_closed')\n      }\n    })\n    emit(resolved, {\n      type: 'request',\n      attempt: record.attempt,\n      scriptBehavior: record.scriptBehavior,\n      behavior: record.behavior,\n      path,\n    })\n    await runBehavior(resolved, record, request, response)\n  }\n\n  const server = createServer((request, response) => {\n    /* v8 ignore start -- last-resort containment for Node response failures after validated test inputs */\n    handle(request, response).catch((error: unknown) => {\n      const record = requests.at(-1)\n      if (record !== undefined) finishRecord(resolved, record, 'server_error')\n      if (response.headersSent) {\n        response.destroy(error instanceof Error ? error : new Error(String(error)))\n        return\n      }\n      response.writeHead(500, { 'content-type': 'application/json' })\n      response.end(JSON.stringify({ error: { message: 'mock server handler failed', code: 'MOCK_HANDLER_FAILED' } }))\n    })\n    /* v8 ignore stop */\n  })\n\n  let closing: Promise<void> | undefined\n  const close = (): Promise<void> => (closing ??= new Promise((resolveClose) => {\n    server.close(() => { resolveClose() })\n    server.closeAllConnections()\n  }))\n\n  await new Promise<void>((resolveListen, rejectListen) => {\n    server.once('error', rejectListen)\n    server.listen(resolved.port, resolved.host, () => {\n      server.off('error', rejectListen)\n      resolveListen()\n    })\n  })\n\n  const address = server.address() as AddressInfo\n  const advertisedHost = isIP(resolved.host) === 6 ? `[${resolved.host}]` : resolved.host\n  return {\n    baseURL: `http://${advertisedHost}:${address.port}`,\n    port: address.port,\n    randomSeed: resolved.randomSeed,\n    requests,\n    close,\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/llm-mock-server/tsdown.config.ts",
+      "bytes": 370,
+      "lines": 10,
+      "imports": [
+        {
+          "module": "tsdown",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineConfig",
+                "local": "defineConfig"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default defineConfig([\n  {\n    entry: ['lib/types/index.js'], outDir: 'lib', format: ['esm'], platform: 'node', target: 'es2024',\n    fixedExtension: false, outputOptions: { codeSplitting: false }, dts: false, clean: false,\n  },\n])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/llm-mock-server/src/bin.ts",
+      "lines": 51,
+      "bytes": 1763
+    },
+    {
+      "path": "packages/test-support/llm-mock-server/src/cli.ts",
+      "lines": 214,
+      "bytes": 9490
+    },
+    {
+      "path": "packages/test-support/llm-mock-server/src/index.ts",
+      "lines": 756,
+      "bytes": 27614
+    },
+    {
+      "path": "packages/test-support/llm-mock-server/tsdown.config.ts",
+      "lines": 10,
+      "bytes": 370
+    }
+  ],
+  "interfaces": [
+    "MockLlmCliConfig",
+    "MockLlmRequestRecord",
+    "MockLlmServerOptions",
+    "MockLlmServer",
+    "ResolvedOptions",
+    "MessageSseEvent"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "MockLlmCliParseResult",
+    "MockLlmBehavior",
+    "ConcreteMockLlmBehavior",
+    "MockLlmRandomWeights",
+    "MockLlmRequestOutcome",
+    "MockLlmServerEvent"
+  ],
+  "functions": [
+    "numberValue",
+    "boundedIntegerValue",
+    "parseSequence",
+    "parseRandomWeights",
+    "parseMockLlmCliArgs",
+    "boundedInteger",
+    "resolveOptions",
+    "emit",
+    "readJsonBody",
+    "splitText",
+    "openSse",
+    "writeSse",
+    "writeDone",
+    "finishRecord",
+    "httpError",
+    "startMessage",
+    "startText",
+    "terminalChunk",
+    "pause",
+    "streamText",
+    "completeText",
+    "disconnect",
+    "toolCallChunks",
+    "runBehavior",
+    "seededRandom",
+    "chooseRandomBehavior",
+    "startMockLlmServer"
+  ],
+  "jsxRoots": 0
+}

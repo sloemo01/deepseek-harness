@@ -5,13 +5,19 @@
 //! one behavior; the server never retries or interprets harness policy.
 
 use std::collections::HashMap;
-use std::convert::Infallible;
 use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
 use axum::extract::State;
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, Method, StatusCode, Uri};
 use axum::response::Response;
+
+pub mod cli;
+
+pub use cli::{
+    CONNECTION_REFUSED_BEHAVIOR, MOCK_LLM_CLI_USAGE, MockLlmCliConfig, MockLlmCliParseResult,
+    parse_mock_llm_cli_args, run_mock_llm_server_bin,
+};
 use dsh_prelude::serde_json::{self, json};
 use dsh_prelude::tokio::sync::mpsc;
 use dsh_prelude::tokio::time::{Duration, sleep};
@@ -164,6 +170,9 @@ pub struct MockLlmServerOptions {
     pub tool_name: Option<String>,
     /// Raw JSON arguments emitted by `tool_call_success`.
     pub tool_arguments: Option<String>,
+    /// Optional observer for JSONL CLI telemetry. Rust closures cannot throw,
+    /// so the TypeScript observer-failure containment has no counterpart.
+    pub on_event: Option<Arc<dyn Fn(&MockLlmServerEvent) + Send + Sync>>,
 }
 
 impl Default for MockLlmServerOptions {
@@ -186,6 +195,7 @@ impl Default for MockLlmServerOptions {
             request_id: None,
             tool_name: None,
             tool_arguments: None,
+            on_event: None,
         }
     }
 }
@@ -236,6 +246,7 @@ struct Resolved {
     request_id: Option<String>,
     tool_name: String,
     tool_arguments: String,
+    on_event: Option<Arc<dyn Fn(&MockLlmServerEvent) + Send + Sync>>,
 }
 
 fn resolve_options(options: MockLlmServerOptions) -> Result<Resolved, String> {
@@ -361,6 +372,7 @@ fn resolve_options(options: MockLlmServerOptions) -> Result<Resolved, String> {
         request_id: options.request_id,
         tool_name,
         tool_arguments,
+        on_event: options.on_event,
     })
 }
 
@@ -398,7 +410,6 @@ fn choose_random_behavior(weights: &[(String, f64)], random: &mut SeededRandom) 
 }
 
 struct ServerState {
-    host: String,
     resolved: Resolved,
     requests: Mutex<Vec<MockLlmRequestRecord>>,
     cursor: Mutex<usize>,
@@ -428,12 +439,35 @@ impl ServerState {
         (script_behavior, behavior)
     }
 
+    fn emit(&self, event: MockLlmServerEvent) {
+        if let Some(observer) = &self.resolved.on_event {
+            observer(&event);
+        }
+    }
+
     fn finish_record(&self, attempt: usize, outcome: MockLlmRequestOutcome) {
-        let mut requests = self.requests.lock().expect("requests poisoned");
-        if let Some(record) = requests.iter_mut().find(|r| r.attempt == attempt) {
-            if record.outcome.is_none() {
-                record.outcome = Some(outcome);
-            }
+        let event = {
+            let mut requests = self.requests.lock().expect("requests poisoned");
+            requests
+                .iter_mut()
+                .find(|r| r.attempt == attempt)
+                .and_then(|record| {
+                    if record.outcome.is_none() {
+                        record.outcome = Some(outcome);
+                        Some(MockLlmServerEvent::Result {
+                            attempt: record.attempt,
+                            script_behavior: record.script_behavior.clone(),
+                            behavior: record.behavior.clone(),
+                            outcome,
+                            chunks_sent: record.chunks_sent,
+                        })
+                    } else {
+                        None
+                    }
+                })
+        };
+        if let Some(event) = event {
+            self.emit(event);
         }
     }
 
@@ -531,11 +565,13 @@ struct BehaviorResult {
     frame_delay_ms: u64,
     /// Delay before a forced disconnect.
     disconnect_delay_ms: u64,
+    /// Streaming response content type; `wrong_content_type` deviates.
+    content_type: &'static str,
 }
 
 fn run_behavior(resolved: &Resolved, behavior: &str) -> BehaviorResult {
     let mut frames: Vec<String> = Vec::new();
-    let mut push = |frames: &mut Vec<String>, payload: serde_json::Value| {
+    let push = |frames: &mut Vec<String>, payload: serde_json::Value| {
         frames.push(sse_frame(&payload));
     };
     let result = |frames, outcome| BehaviorResult {
@@ -546,6 +582,7 @@ fn run_behavior(resolved: &Resolved, behavior: &str) -> BehaviorResult {
         reset: false,
         frame_delay_ms: 0,
         disconnect_delay_ms: 0,
+        content_type: "text/event-stream; charset=utf-8",
     };
     let http_failure = |frames: Vec<String>,
                         status: StatusCode,
@@ -569,6 +606,7 @@ fn run_behavior(resolved: &Resolved, behavior: &str) -> BehaviorResult {
             reset: false,
             frame_delay_ms: 0,
             disconnect_delay_ms: 0,
+            content_type: "text/event-stream; charset=utf-8",
         }
     };
 
@@ -666,6 +704,11 @@ fn run_behavior(resolved: &Resolved, behavior: &str) -> BehaviorResult {
                 } else {
                     0
                 },
+                content_type: if behavior == "wrong_content_type" {
+                    "application/json"
+                } else {
+                    "text/event-stream; charset=utf-8"
+                },
                 ..result(frames, MockLlmRequestOutcome::Completed)
             }
         }
@@ -702,7 +745,12 @@ fn run_behavior(resolved: &Resolved, behavior: &str) -> BehaviorResult {
         }
         "tool_call_success" => {
             push(&mut frames, message_start());
-            let midpoint = (resolved.tool_arguments.len() / 2).max(1);
+            // TypeScript slices by UTF-16 code units; round the byte midpoint
+            // down to a char boundary so non-ASCII arguments cannot panic.
+            let mut midpoint = (resolved.tool_arguments.len() / 2).max(1);
+            while !resolved.tool_arguments.is_char_boundary(midpoint) {
+                midpoint -= 1;
+            }
             push(
                 &mut frames,
                 json!({
@@ -809,11 +857,29 @@ impl BehaviorResult {
     }
 }
 
-async fn handle_messages(
+async fn handle_any(
     State(state): State<Arc<ServerState>>,
+    method: Method,
+    uri: Uri,
     headers: HeaderMap,
     body: String,
 ) -> Response {
+    // Oracle ordering: method first (405 for any path), then the path suffix
+    // (404), then the API key (401), then JSON body validation (400).
+    if method != Method::POST {
+        return Response::builder()
+            .status(StatusCode::METHOD_NOT_ALLOWED)
+            .header("allow", "POST")
+            .body(Body::empty())
+            .expect("valid response");
+    }
+    let path = uri.path().to_string();
+    if !path.ends_with("/v1/messages") {
+        return Response::builder()
+            .status(StatusCode::NOT_FOUND)
+            .body(Body::empty())
+            .expect("valid response");
+    }
     if let Some(expected) = &state.resolved.api_key {
         let supplied = headers
             .get("x-api-key")
@@ -856,7 +922,7 @@ async fn handle_messages(
             attempt,
             script_behavior: script_behavior.clone(),
             behavior: behavior.clone(),
-            path: "/v1/messages".to_string(),
+            path: path.clone(),
             headers: headers
                 .iter()
                 .map(|(k, v)| (k.to_string(), v.to_str().unwrap_or("").to_string()))
@@ -867,6 +933,12 @@ async fn handle_messages(
         });
         attempt
     };
+    state.emit(MockLlmServerEvent::Request {
+        attempt,
+        script_behavior: script_behavior.clone(),
+        behavior: behavior.clone(),
+        path,
+    });
 
     let outcome = run_behavior(&state.resolved, &behavior);
 
@@ -884,7 +956,7 @@ async fn handle_messages(
         state.finish_record(attempt, MockLlmRequestOutcome::Stalled);
         // A stalled response never produces a body: pend forever. The server
         // shutdown drops the task, releasing the connection.
-        let (_tx, rx) = mpsc::channel::<Result<String, Infallible>>(1);
+        let (_tx, rx) = mpsc::channel::<Result<String, std::io::Error>>(1);
         std::mem::forget(_tx);
         let stream = tokio_stream::wrappers::ReceiverStream::new(rx);
         return Response::builder()
@@ -897,12 +969,14 @@ async fn handle_messages(
     }
 
     // Streaming path: frames with optional inter-frame delays; optional forced
-    // disconnect afterwards.
+    // disconnect afterwards. Chunks are counted per frame handed to the
+    // transport, matching the TypeScript per-write `chunksSent` accounting.
     let frame_count = outcome.frames.len();
-    let (tx, rx) = mpsc::channel::<Result<String, Infallible>>(frame_count.max(1) + 1);
+    let (tx, rx) = mpsc::channel::<Result<String, std::io::Error>>(frame_count.max(1) + 1);
     let frame_delay = outcome.frame_delay_ms;
     let disconnect_delay = outcome.disconnect_delay_ms;
     let reset = outcome.reset;
+    let content_type = outcome.content_type;
     let state_clone = Arc::clone(&state);
     dsh_prelude::tokio::spawn(async move {
         for frame in outcome.frames {
@@ -910,42 +984,36 @@ async fn handle_messages(
                 state_clone.finish_record(attempt, MockLlmRequestOutcome::ClientClosed);
                 return;
             }
+            state_clone.add_chunks(attempt, 1);
             if frame_delay > 0 {
                 sleep(Duration::from_millis(frame_delay)).await;
             }
         }
-        if reset && disconnect_delay > 0 {
-            sleep(Duration::from_millis(disconnect_delay)).await;
+        if reset {
+            if disconnect_delay > 0 {
+                sleep(Duration::from_millis(disconnect_delay)).await;
+            }
+            // A body-stream error makes hyper terminate the connection without
+            // a clean end-of-body, the closest a safe-Rust axum transport comes
+            // to the oracle's `socket.destroy()`: the client observes a
+            // premature-close failure rather than a completed response.
+            let _ = tx
+                .send(Err(std::io::Error::new(
+                    std::io::ErrorKind::BrokenPipe,
+                    "mock forced disconnect",
+                )))
+                .await;
         }
-        // Closing the channel ends the body; a `reset` is indistinguishable at
-        // the hyper layer from a clean end after the last byte, which is the
-        // closest a safe-Rust axum transport comes to destroying the socket.
         drop(tx);
-        state_clone.add_chunks(attempt, frame_count);
         state_clone.finish_record(attempt, outcome.outcome);
     });
     let stream = tokio_stream::wrappers::ReceiverStream::new(rx);
     Response::builder()
         .status(StatusCode::OK)
-        .header("content-type", "text/event-stream; charset=utf-8")
+        .header("content-type", content_type)
         .header("cache-control", "no-cache")
         .header("connection", "keep-alive")
         .body(Body::from_stream(stream))
-        .expect("valid response")
-}
-
-async fn handle_fallback() -> Response {
-    Response::builder()
-        .status(StatusCode::NOT_FOUND)
-        .body(Body::empty())
-        .expect("valid response")
-}
-
-async fn handle_method_not_allowed() -> Response {
-    Response::builder()
-        .status(StatusCode::METHOD_NOT_ALLOWED)
-        .header("allow", "POST")
-        .body(Body::empty())
         .expect("valid response")
 }
 
@@ -960,7 +1028,6 @@ pub async fn start_mock_llm_server(options: MockLlmServerOptions) -> Result<Mock
         random: Mutex::new(SeededRandom { state: random_seed }),
         cursor: Mutex::new(0),
         requests: Mutex::new(Vec::new()),
-        host: resolved.host.clone(),
         resolved,
     });
     let listener = dsh_prelude::tokio::net::TcpListener::bind(format!(
@@ -974,12 +1041,10 @@ pub async fn start_mock_llm_server(options: MockLlmServerOptions) -> Result<Mock
         .map_err(|error| format!("llm-mock-server: local_addr failed: {error}"))?
         .port();
 
+    // One fallback handler reproduces the oracle's method-then-path ordering
+    // for every request line, including non-POST methods on arbitrary paths.
     let app = axum::Router::new()
-        .route(
-            "/v1/messages",
-            axum::routing::post(handle_messages).get(handle_method_not_allowed),
-        )
-        .fallback(handle_fallback)
+        .fallback(handle_any)
         .with_state(Arc::clone(&state));
 
     let shutdown = tokio_util::sync::CancellationToken::new();
@@ -1111,6 +1176,130 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(accepted.status(), 200);
+        server.close().await;
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn emits_request_and_result_telemetry() {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let observer = {
+            let events = Arc::clone(&events);
+            move |event: &MockLlmServerEvent| events.lock().expect("events").push(event.clone())
+        };
+        let server = start_mock_llm_server(MockLlmServerOptions {
+            sequence: vec!["success".into()],
+            on_event: Some(Arc::new(observer)),
+            ..Default::default()
+        })
+        .await
+        .expect("server starts");
+        let client = reqwest::Client::new();
+        client
+            .post(format!("{}/v1/messages", server.base_url))
+            .body("{}")
+            .send()
+            .await
+            .expect("request succeeds");
+        server.close().await;
+        let events = events.lock().expect("events");
+        assert!(events.len() >= 2);
+        assert!(matches!(
+            &events[0],
+            MockLlmServerEvent::Request { attempt: 1, behavior, .. } if behavior == "success"
+        ));
+        assert!(matches!(
+            events.last().expect("result event"),
+            MockLlmServerEvent::Result {
+                attempt: 1,
+                outcome: MockLlmRequestOutcome::Completed,
+                ..
+            }
+        ));
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn routing_matches_oracle_ordering() {
+        let server = start(&["success", "success"]).await;
+        let client = reqwest::Client::new();
+        // Non-POST on any path is a 405, even outside the Messages route.
+        let response = client
+            .get(format!("{}/unrelated", server.base_url))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 405);
+        assert_eq!(
+            response
+                .headers()
+                .get("allow")
+                .and_then(|v| v.to_str().ok()),
+            Some("POST")
+        );
+        // POST to a non-Messages path is a 404.
+        let response = client
+            .post(format!("{}/v1/other", server.base_url))
+            .body("{}")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 404);
+        // Any path ending in /v1/messages consumes the script and records
+        // the original path.
+        let response = client
+            .post(format!("{}/prefix/v1/messages", server.base_url))
+            .body("{}")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        let requests = server.requests();
+        assert_eq!(requests[0].path, "/prefix/v1/messages");
+        server.close().await;
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn wrong_content_type_streams_as_json() {
+        let server = start(&["wrong_content_type"]).await;
+        let client = reqwest::Client::new();
+        let response = client
+            .post(format!("{}/v1/messages", server.base_url))
+            .body("{}")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(
+            response
+                .headers()
+                .get("content-type")
+                .and_then(|v| v.to_str().ok()),
+            Some("application/json")
+        );
+        server.close().await;
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn stream_disconnect_fails_the_response() {
+        let server = start_mock_llm_server(MockLlmServerOptions {
+            sequence: vec!["stream_disconnect".into()],
+            disconnect_delay_ms: Some(0),
+            ..Default::default()
+        })
+        .await
+        .expect("server starts");
+        let client = reqwest::Client::new();
+        let result = client
+            .post(format!("{}/v1/messages", server.base_url))
+            .body("{}")
+            .send()
+            .await;
+        // The forced disconnect surfaces as a transport or body error rather
+        // than a completed response.
+        let failed = match result {
+            Err(_) => true,
+            Ok(response) => response.bytes().await.is_err(),
+        };
+        assert!(failed, "stream_disconnect must not complete cleanly");
         server.close().await;
     }
 
