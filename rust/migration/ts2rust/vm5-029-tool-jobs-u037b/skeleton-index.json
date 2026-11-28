@@ -1,0 +1,45 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/jobs/tool-jobs/src/index.ts",
+      "lines": 616,
+      "bytes": 28736
+    },
+    {
+      "path": "packages/jobs/tool-jobs/src/render.ts",
+      "lines": 85,
+      "bytes": 3578
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "PendingNotice",
+    "PublicJobSnapshot"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "CompletionDelivery"
+  ],
+  "functions": [
+    "retainTail",
+    "retainHead",
+    "fitWithSuffix",
+    "completionSummary",
+    "noticeDetail",
+    "inlineCompletionNotice",
+    "fitCompletionNotice",
+    "rawSingleText",
+    "boundSingleText",
+    "visibleOutputLimit",
+    "validateJobId",
+    "presentJobCall",
+    "readBody",
+    "apply",
+    "jobDetail",
+    "publicJob",
+    "statusLine",
+    "renderModelDelta"
+  ],
+  "jsxRoots": 0
+}

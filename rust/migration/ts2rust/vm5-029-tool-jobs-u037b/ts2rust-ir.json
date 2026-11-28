@@ -1,0 +1,1006 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:29.866Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/jobs/tool-jobs/src/index.ts",
+      "bytes": 28736,
+      "lines": 616,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "boundContextSummary",
+                "local": "boundContextSummary"
+              },
+              {
+                "imported": "createUserMessage",
+                "local": "createUserMessage"
+              },
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextFormed",
+                "local": "ContextFormed"
+              },
+              {
+                "imported": "MessageId",
+                "local": "MessageId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-output-retention",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TextRetainer",
+                "local": "TextRetainer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              },
+              {
+                "imported": "ToolArgsError",
+                "local": "ToolArgsError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GenericCallView",
+                "local": "GenericCallView"
+              },
+              {
+                "imported": "ToolDefinition",
+                "local": "ToolDefinition"
+              },
+              {
+                "imported": "ToolExecution",
+                "local": "ToolExecution"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-jobs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobId",
+                "local": "JobId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-jobs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobEvent",
+                "local": "JobEvent"
+              },
+              {
+                "imported": "JobView",
+                "local": "JobView"
+              },
+              {
+                "imported": "JobRead",
+                "local": "JobRead"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./render.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "publicJob",
+                "local": "publicJob"
+              },
+              {
+                "imported": "renderModelDelta",
+                "local": "renderModelDelta"
+              },
+              {
+                "imported": "statusLine",
+                "local": "statusLine"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./render.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PublicJobSnapshot",
+                "local": "PublicJobSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "CompletionDelivery",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-llm'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-llm' {\n  interface MessageSourceMap {\n    'tool-jobs': { kind: 'tool-jobs' } & ContextFormed\n  }\n}",
+          "moduleBody": "{\n  interface MessageSourceMap {\n    'tool-jobs': { kind: 'tool-jobs' } & ContextFormed\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'tool-jobs'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'tool-jobs'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['tools', 'jobs', 'systemPrompt']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['tools', 'jobs', 'systemPrompt']"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CompletionDelivery",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type CompletionDelivery = 'quiet' | 'wakeup'",
+          "aliasType": "'quiet' | 'wakeup'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Wait duration applied when `job_output` sets `wait` without `timeout_ms` (default 30s). */\n  waitTimeoutMs?: number\n  /** Hard cap on any single wait; a larger model-supplied `timeout_ms` is clamped down to it (default 10min). */\n  maxWaitTimeoutMs?: number\n  /** Whether a completion opens a turn on an idle owner (default `wakeup`). */\n  completionDelivery?: CompletionDelivery\n  /**\n   * Turns one owner may have opened by completion wakes before the next\n   * notice degrades to injection, reset by any user-authored input. Absent by\n   * default: every idle completion wakes its owner. Set it to bound the\n   * self-exciting chain where a woken turn starts the job whose completion\n   * wakes it again, at the cost of notices past the cap waiting silently for\n   * the next user input.\n   */\n  maxConsecutiveWakes?: number\n  /**\n   * Largest complete completion notice, in UTF-8 bytes, that carries the\n   * job's output and final result inline (default 2048); a larger one, or one\n   * over the producer's `outputLimitBytes`, leaves them for `job_output`. 0\n   * never inlines.\n   */\n  inlineOutputBytes?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "waitTimeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxWaitTimeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "completionDelivery",
+              "modifiers": [],
+              "type": "CompletionDelivery",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxConsecutiveWakes",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inlineOutputBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  waitTimeoutMs: z.number().min(1).default(30_000),\n  maxWaitTimeoutMs: z.number().min(1).default(600_000),\n  completionDelivery: z.union(['quiet', 'wakeup'] as const).default('wakeup'),\n  maxConsecutiveWakes: z.number().min(1),\n  inlineOutputBytes: z.natural().default(2048),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  waitTimeoutMs: z.number().min(1).default(30_000),\n  maxWaitTimeoutMs: z.number().min(1).default(600_000),\n  completionDelivery: z.union(['quiet', 'wakeup'] as const).default('wakeup'),\n  maxConsecutiveWakes: z.number().min(1),\n  inlineOutputBytes: z.natural().default(2048),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PUBLIC_JOB_SCHEMA = {\n  type: 'object',\n  additionalProperties: false,\n  properties: {\n    id: { type: 'string', required: true },\n    kind: { type: 'string', required: true },\n    label: { type: 'string', required: true },\n    status: {\n      type: 'string',\n      required: true,\n      enum: ['running', 'stopping', 'completed', 'killed', 'failed'],\n    },\n    detail: { type: 'string' },\n    startedAt: { type: 'integer', required: true },\n    finishedAt: { type: 'integer' },\n  },\n} as const",
+          "variables": [
+            {
+              "name": "PUBLIC_JOB_SCHEMA",
+              "type": null,
+              "initializer": "{\n  type: 'object',\n  additionalProperties: false,\n  properties: {\n    id: { type: 'string', required: true },\n    kind: { type: 'string', required: true },\n    label: { type: 'string', required: true },\n    status: {\n      type: 'string',\n      required: true,\n      enum: ['running', 'stopping', 'completed', 'killed', 'failed'],\n    },\n    detail: { type: 'string' },\n    startedAt: { type: 'integer', required: true },\n    finishedAt: { type: 'integer' },\n  },\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const encoder = new TextEncoder()",
+          "variables": [
+            {
+              "name": "encoder",
+              "type": null,
+              "initializer": "new TextEncoder()"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "retainTail",
+          "exported": false,
+          "modifiers": [],
+          "text": "function retainTail(text: string, maxBytes: number): string {\n  const retainer = new TextRetainer({ kind: 'tail', maxBytes })\n  retainer.push(text)\n  return retainer.finish().text\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const retainer = new TextRetainer({ kind: 'tail', maxBytes })\n  retainer.push(text)\n  return retainer.finish().text\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "retainHead",
+          "exported": false,
+          "modifiers": [],
+          "text": "function retainHead(text: string, maxBytes: number): string {\n  const retainer = new TextRetainer({ kind: 'head', maxBytes })\n  retainer.push(text)\n  return retainer.finish().text\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const retainer = new TextRetainer({ kind: 'head', maxBytes })\n  retainer.push(text)\n  return retainer.finish().text\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fitWithSuffix",
+          "exported": false,
+          "modifiers": [],
+          "text": "function fitWithSuffix(\n  content: string,\n  suffix: string,\n  maxBytes: number | undefined,\n  omitted: string,\n): string {\n  const complete = `${content}${suffix}`\n  if (maxBytes === undefined || encoder.encode(complete).byteLength <= maxBytes) return complete\n  const fixed = `${content.endsWith(omitted.trimStart()) ? '' : omitted}${suffix}`\n  const fixedBytes = encoder.encode(fixed).byteLength\n  if (fixedBytes >= maxBytes) return retainTail(fixed, maxBytes)\n  return `${retainTail(content, maxBytes - fixedBytes)}${fixed}`\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "suffix",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "omitted",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const complete = `${content}${suffix}`\n  if (maxBytes === undefined || encoder.encode(complete).byteLength <= maxBytes) return complete\n  const fixed = `${content.endsWith(omitted.trimStart()) ? '' : omitted}${suffix}`\n  const fixedBytes = encoder.encode(fixed).byteLength\n  if (fixedBytes >= maxBytes) return retainTail(fixed, maxBytes)\n  return `${retainTail(content, maxBytes - fixedBytes)}${fixed}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "completionSummary",
+          "exported": false,
+          "modifiers": [],
+          "text": "function completionSummary(job: JobView): string {\n  return boundContextSummary(`${job.kind} ${job.label} ${statusLine(publicJob(job))}`)\n}",
+          "params": [
+            {
+              "name": "job",
+              "type": "JobView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return boundContextSummary(`${job.kind} ${job.label} ${statusLine(publicJob(job))}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "noticeDetail",
+          "exported": false,
+          "modifiers": [],
+          "text": "function noticeDetail(job: JobView): string {\n  const text = job.label.trimStart()\n  const newline = text.indexOf('\\n')\n  const label = boundContextSummary(newline === -1 ? text : `${text.slice(0, newline)}…`)\n  return ` (${job.kind}: ${label}) finished ${statusLine(publicJob(job))}`\n}",
+          "params": [
+            {
+              "name": "job",
+              "type": "JobView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const text = job.label.trimStart()\n  const newline = text.indexOf('\\n')\n  const label = boundContextSummary(newline === -1 ? text : `${text.slice(0, newline)}…`)\n  return ` (${job.kind}: ${label}) finished ${statusLine(publicJob(job))}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "inlineCompletionNotice",
+          "exported": false,
+          "modifiers": [],
+          "text": "function inlineCompletionNotice(job: JobView, output: string, maxBytes: number): string | undefined {\n  const head = `background job ${job.id}${noticeDetail(job)}`\n  const text = output.length === 0 ? `${head}. No new output.` : `${head}. Output:\\n${output.replace(/\\n$/, '')}`\n  const bytes = encoder.encode(text).byteLength\n  return bytes <= maxBytes && bytes <= (job.outputLimitBytes ?? Infinity) ? text : undefined\n}",
+          "params": [
+            {
+              "name": "job",
+              "type": "JobView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const head = `background job ${job.id}${noticeDetail(job)}`\n  const text = output.length === 0 ? `${head}. No new output.` : `${head}. Output:\\n${output.replace(/\\n$/, '')}`\n  const bytes = encoder.encode(text).byteLength\n  return bytes <= maxBytes && bytes <= (job.outputLimitBytes ?? Infinity) ? text : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fitCompletionNotice",
+          "exported": false,
+          "modifiers": [],
+          "text": "function fitCompletionNotice(job: JobView): string {\n  const prefix = `background job ${job.id}`\n  const detail = noticeDetail(job)\n  const action = '\\nDone; job_output.'\n  const complete = `${prefix}${detail}. Read its output with job_output.`\n  const maxBytes = job.outputLimitBytes\n  if (maxBytes === undefined || encoder.encode(complete).byteLength <= maxBytes) return complete\n  const omitted = '\\n[notice truncated]'\n  const fixed = `${prefix}${omitted}${action}`\n  const fixedBytes = encoder.encode(fixed).byteLength\n  if (fixedBytes <= maxBytes) {\n    return fixedBytes === maxBytes\n      ? fixed\n      : `${prefix}${retainHead(detail, maxBytes - fixedBytes)}${omitted}${action}`\n  }\n  const compact = `${prefix}${action}`\n  const compactBytes = encoder.encode(compact).byteLength\n  if (compactBytes <= maxBytes) return compact\n  // A partial UUID cannot identify the job. Point the model at the listing instead.\n  const recovery = 'background job ended; use job_list for id.'\n  if (encoder.encode(recovery).byteLength <= maxBytes) return recovery\n  return retainHead('job_list', maxBytes)\n}",
+          "params": [
+            {
+              "name": "job",
+              "type": "JobView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const prefix = `background job ${job.id}`\n  const detail = noticeDetail(job)\n  const action = '\\nDone; job_output.'\n  const complete = `${prefix}${detail}. Read its output with job_output.`\n  const maxBytes = job.outputLimitBytes\n  if (maxBytes === undefined || encoder.encode(complete).byteLength <= maxBytes) return complete\n  const omitted = '\\n[notice truncated]'\n  const fixed = `${prefix}${omitted}${action}`\n  const fixedBytes = encoder.encode(fixed).byteLength\n  if (fixedBytes <= maxBytes) {\n    return fixedBytes === maxBytes\n      ? fixed\n      : `${prefix}${retainHead(detail, maxBytes - fixedBytes)}${omitted}${action}`\n  }\n  const compact = `${prefix}${action}`\n  const compactBytes = encoder.encode(compact).byteLength\n  if (compactBytes <= maxBytes) return compact\n  // A partial UUID cannot identify the job. Point the model at the listing instead.\n  const recovery = 'background job ended; use job_list for id.'\n  if (encoder.encode(recovery).byteLength <= maxBytes) return recovery\n  return retainHead('job_list', maxBytes)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "rawSingleText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function rawSingleText(content: readonly ContentBlock[]): string | undefined {\n  if (content.length !== 1) return undefined\n  const block = content[0]\n  if (block?.type !== 'text') return undefined\n  return block.text\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "readonly ContentBlock[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  if (content.length !== 1) return undefined\n  const block = content[0]\n  if (block?.type !== 'text') return undefined\n  return block.text\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "boundSingleText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function boundSingleText(content: readonly ContentBlock[], maxBytes: number): ContentBlock[] | undefined {\n  const text = rawSingleText(content)\n  if (text === undefined) return undefined\n  return [{\n    type: 'text',\n    text: fitWithSuffix(text, '', maxBytes, '\\n[result truncated]'),\n  }]\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "readonly ContentBlock[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ContentBlock[] | undefined",
+          "body": "{\n  const text = rawSingleText(content)\n  if (text === undefined) return undefined\n  return [{\n    type: 'text',\n    text: fitWithSuffix(text, '', maxBytes, '\\n[result truncated]'),\n  }]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "visibleOutputLimit",
+          "exported": false,
+          "modifiers": [],
+          "text": "function visibleOutputLimit(ctx: Context, exec: ToolExecution): number | undefined {\n  if (exec.name !== 'job_output' && exec.name !== 'job_kill') return undefined\n  const jobId = (exec.arguments as { job_id?: unknown } | null | undefined)?.job_id\n  if (typeof jobId !== 'string' || jobId.length === 0) return undefined\n  return ctx.jobs.list(exec.agent?.id).find(job => job.id === jobId)?.outputLimitBytes\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exec",
+              "type": "ToolExecution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  if (exec.name !== 'job_output' && exec.name !== 'job_kill') return undefined\n  const jobId = (exec.arguments as { job_id?: unknown } | null | undefined)?.job_id\n  if (typeof jobId !== 'string' || jobId.length === 0) return undefined\n  return ctx.jobs.list(exec.agent?.id).find(job => job.id === jobId)?.outputLimitBytes\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "validateJobId",
+          "exported": false,
+          "modifiers": [],
+          "text": "function validateJobId(value: string): JobId {\n  if (value.length === 0) {\n    throw new ToolArgsError([`invalid job_id: expected a non-empty string, got ${JSON.stringify(value)}`])\n  }\n  return brandString<JobId>(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "JobId",
+          "body": "{\n  if (value.length === 0) {\n    throw new ToolArgsError([`invalid job_id: expected a non-empty string, got ${JSON.stringify(value)}`])\n  }\n  return brandString<JobId>(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "presentJobCall",
+          "exported": false,
+          "modifiers": [],
+          "text": "function presentJobCall(title: string, kind: 'read' | 'execute', rawInput?: string): GenericCallView {\n  return { card: 'generic', title, kind, ...rawInput !== undefined ? { rawInput } : {} }\n}",
+          "params": [
+            {
+              "name": "title",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "kind",
+              "type": "'read' | 'execute'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rawInput",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GenericCallView",
+          "body": "{\n  return { card: 'generic', title, kind, ...rawInput !== undefined ? { rawInput } : {} }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PendingNotice",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface PendingNotice {\n  readonly owner: NonNullable<JobView['owner']>\n  readonly messageId: MessageId\n  /** Whether the notice carries `held`; otherwise `job_output` returns it. */\n  readonly inline: boolean\n  /** The consuming read taken at settlement, absent when the read stayed in the registry. */\n  readonly held?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "owner",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "NonNullable<JobView['owner']>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "messageId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MessageId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inline",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "held",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readBody",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readBody(read: JobRead): { text: string; job: PublicJobSnapshot } {\n  const delta = renderModelDelta(read.chunks, read.lossy, read.job.output.spillPaths ?? [])\n  const text = read.result === undefined\n    ? delta\n    : `${delta}${delta.length > 0 && !delta.endsWith('\\n') ? '\\n' : ''}${read.result}`\n  return { text, job: publicJob(read.job) }\n}",
+          "params": [
+            {
+              "name": "read",
+              "type": "JobRead",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ text: string; job: PublicJobSnapshot }",
+          "body": "{\n  const delta = renderModelDelta(read.chunks, read.lossy, read.job.output.spillPaths ?? [])\n  const text = read.result === undefined\n    ? delta\n    : `${delta}${delta.length > 0 && !delta.endsWith('\\n') ? '\\n' : ''}${read.result}`\n  return { text, job: publicJob(read.job) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  const waitDefault = config.waitTimeoutMs ?? 30_000\n  const waitCap = config.maxWaitTimeoutMs ?? 600_000\n  const delivery = config.completionDelivery ?? 'wakeup'\n  const wakeBudget = config.maxConsecutiveWakes\n  const inlineBytes = config.inlineOutputBytes ?? 2048\n\n  // Turns this plugin opened on each owner since that owner last consumed\n  // human input. Keyed by the exact Agent, so a same-session replacement\n  // starts with a full budget.\n  const spentWakes = new WeakMap<Agent, number>()\n  if (waitDefault > waitCap) {\n    throw new Error(`tool-jobs: waitTimeoutMs (${waitDefault}) exceeds maxWaitTimeoutMs (${waitCap})`)\n  }\n  // A budget is a count of turns: a fraction never names a turn, and\n  // `Infinity` would spell an \"unbounded\" that omitting the field already means.\n  if (wakeBudget !== undefined && !Number.isSafeInteger(wakeBudget)) {\n    throw new Error(`tool-jobs: maxConsecutiveWakes (${wakeBudget}) must be a whole number of turns`)\n  }\n\n  // Each completion notice until the model receives its output. A notice\n  // whose job wrote at most `inlineOutputBytes` took the consuming read at\n  // settlement. When the complete notice fits, it carries that read until it\n  // is logged as a `user/message`; a notice claimed by a step that is then\n  // rejected or cancelled leaves the read for `job_output`. Otherwise\n  // `job_output` returns the held read. `job_output` also withdraws a notice\n  // still pending, which would only repeat its result.\n  const pending = new Map<JobId, PendingNotice>()\n\n  if (delivery === 'wakeup' && wakeBudget !== undefined) {\n    ctx.on('agent/inbox/claimed', ({ agent, message }) => {\n      // Claiming is the point the human's input actually enters a step; a notice\n      // this plugin itself queued must not refill the budget it just spent.\n      if (message.source.kind === 'user') spentWakes.delete(agent)\n    })\n  }\n  ctx.on('session/event', (session, event) => {\n    if (event.type !== 'user/message' || event.data.source.kind !== 'tool-jobs') return\n    for (const [id, notice] of pending) {\n      if (notice.messageId !== event.data.id || notice.owner !== session.id) continue\n      // A logged notice keeps only a read it did not carry, for `job_output`.\n      if (notice.inline || notice.held === undefined) pending.delete(id)\n    }\n  })\n\n  const outputLimits = new WeakMap<ToolExecution, number>()\n  ctx.on('tools/pre-execute', (exec, next) => {\n    const maxBytes = visibleOutputLimit(ctx, exec)\n    if (maxBytes !== undefined) outputLimits.set(exec, maxBytes)\n    return next()\n  }, { prepend: true })\n  const finalizeJobContent: NonNullable<ToolDefinition['finalizeContent']> = (exec, result) => {\n    const maxBytes = outputLimits.get(exec) ?? visibleOutputLimit(ctx, exec)\n    outputLimits.delete(exec)\n    if (maxBytes === undefined) return undefined\n    if (exec.name === 'job_output' && !result.isError) {\n      // This definition owns and schema-validates the canonical value. Preserve\n      // its output/status split only while policy left the default rendering intact.\n      const value = result.value as unknown as { text: string; job: PublicJobSnapshot }\n      const body = value.text.length > 0 ? value.text : '(no new output)'\n      const content = body.endsWith('\\n') ? body.slice(0, -1) : body\n      const suffix = `\\n${statusLine(value.job)}`\n      if (rawSingleText(result.content) === `${content}${suffix}`) {\n        return [{\n          type: 'text',\n          text: fitWithSuffix(content, suffix, maxBytes, '\\n[output truncated]'),\n        }]\n      }\n    }\n    return boundSingleText(result.content, maxBytes)\n  }\n\n  // Producers may start work only while a controller is attached.\n  ctx.jobs.attachController('tool-jobs')\n\n  // Cross-call guidance follows the filesystem sections and precedes product sections.\n  ctx.systemPrompt.section({\n    name: 'tool:jobs',\n    order: ctx.systemPrompt.getSectionOrder('TOOL_JOBS'),\n    text: 'Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job\\'s work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering.',\n    retirement: 'The background-job tools are no longer available. Their guidance no longer applies.',\n  })\n\n  // Live jobs whose kill the model itself requested through `job_kill`: that\n  // tool result is the model's delivery, so the settlement notice would only\n  // repeat it. A wait needs no entry here — the registry reports a settlement\n  // that released a live wait as `awaited`, whichever plugin was waiting.\n  const killedByModel = new Set<JobId>()\n\n  // Waits this plugin ended on next-step input whose consuming read has not\n  // committed yet. A settlement inside that window is carried by that read's\n  // terminal state and result, so its notice would repeat them; the registry\n  // cannot report it `awaited`, because releasing the wait already left the\n  // waiter set. One pending claim per released read keeps parallel waits on the\n  // same job covered until the last of their reads commits.\n  const releasedReads = new Map<JobId, { pending: number }>()\n  /** A settlement a released read is expected to carry; delivered at once if that read never commits. */\n  const suppressedSettlements = new Map<JobId, SettledEvent>()\n  /** A settlement event, the one kind this plugin delivers. */\n  type SettledEvent = Extract<JobEvent, { type: 'settled' }>\n  const beginReleasedRead = (id: JobId): (() => void) => {\n    const claim = releasedReads.get(id) ?? { pending: 0 }\n    releasedReads.set(id, claim)\n    claim.pending += 1\n    return () => {\n      claim.pending -= 1\n      if (claim.pending !== 0) return\n      releasedReads.delete(id)\n      // Every released read committed: the result carried the settlement.\n      const pending = suppressedSettlements.get(id)\n      if (pending === undefined) return\n      suppressedSettlements.delete(id)\n      deliverSettlement(pending)\n    }\n  }\n\n  // A busy owner is injected: the notice waits in its next-step inbox, which\n  // the turn cannot close over, so jobs settling together cost one step. An\n  // idle owner is woken instead, because an undelivered notice is a completion\n  // the model never learns about. Either way, disposal before delivery\n  // discards it with the owner, and a teardown settlement has no reader left.\n  // A settlement this plugin's own released wait is about to collect is\n  // skipped too, so the model receives it once, in that tool result.\n  //\n  // The registry routes each settlement to the scope this plugin was mounted\n  // under, so a mount under one preset never sees another preset's agents;\n  // this listener owns delivery, not the choice of whom to deliver to.\n  /**\n   * Deliver one settlement that no caller already collected.\n   * @param event - the settlement to announce.\n   */\n  const deliverSettlement = (event: SettledEvent): void => {\n    if (event.cause === 'teardown' || event.job.owner === undefined) return\n    // The destination is the agent registered for the owner session now. An\n    // owned job needed the agent registry to start, so the registry is only\n    // absent here when it left before settlement — and then no inbox is left.\n    const owner = ctx.get('agents')?.get(event.job.owner)\n    if (owner === undefined) return\n    // A stream longer than the bound cannot fit, so the read stays in the\n    // registry. A read whose result makes the notice too long is held for\n    // `job_output`, whose result the tool pipeline bounds and spills.\n    const held = inlineBytes > 0 && event.job.output.total <= inlineBytes\n      ? readBody(ctx.jobs.read(event.job.id, event.job.owner)).text\n      : undefined\n    const inline = held === undefined ? undefined : inlineCompletionNotice(event.job, held, inlineBytes)\n    const message = createUserMessage({\n      content: [{\n        type: 'text',\n        text: inline ?? fitCompletionNotice(event.job),\n      }],\n      source: {\n        kind: 'tool-jobs',\n        form: 'notice',\n        summary: completionSummary(event.job),\n      },\n    })\n    pending.set(event.job.id, {\n      owner: event.job.owner, messageId: message.id, inline: inline !== undefined, ...held === undefined ? {} : { held },\n    })\n    if (delivery === 'wakeup' && owner.status === 'idle') {\n      if (wakeBudget === undefined) {\n        owner.followup(message)\n        return\n      }\n      const spent = spentWakes.get(owner) ?? 0\n      if (spent < wakeBudget) {\n        spentWakes.set(owner, spent + 1)\n        owner.followup(message)\n        return\n      }\n    }\n    owner.inject(message)\n  }\n\n  ctx.jobs.events.subscribe({ owners: 'scope' }, (event) => {\n    if (event.type === 'removed') {\n      killedByModel.delete(event.job.id)\n      pending.delete(event.job.id)\n      return\n    }\n    if (event.type !== 'settled') return\n    // The model's own kill result and a live waiter's collection both deliver\n    // this settlement; only a settlement no caller collected is held for a\n    // released read that has not committed yet. Holding an already-delivered\n    // settlement would repeat it when that read never commits.\n    if (killedByModel.delete(event.job.id) || event.awaited) return\n    if (releasedReads.has(event.job.id)) {\n      suppressedSettlements.set(event.job.id, event)\n      return\n    }\n    deliverSettlement(event)\n  })\n\n  ctx.tools.register(defineTool({\n    name: 'job_output',\n    description: 'Read a background job: output since the previous read for stream jobs, or the result of a finished final-output job.',\n    // A timed-out wait returns job state rather than a TOOL_TIMEOUT error, so\n    // this tool owns its deadline instead of using ToolDefinition.timeoutMs.\n    parameters: {\n      job_id: { type: 'string', required: true, description: 'Job id returned by the tool that started the background work.' },\n      wait: { type: 'boolean', description: 'Block until the job finishes or the timeout expires; a timed-out wait leaves the job running. Defaults to false.' },\n      timeout_ms: { type: 'number', description: 'Max wait in milliseconds with wait: true. Defaults to and is capped by configuration.' },\n    },\n    finalizeContent: finalizeJobContent,\n    output: {\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        properties: {\n          text: { type: 'string', required: true },\n          job: { ...PUBLIC_JOB_SCHEMA, required: true },\n        },\n      },\n      render: (_args, value) => {\n        const body = value.text.length > 0 ? value.text : '(no new output)'\n        const separator = body.endsWith('\\n') ? '' : '\\n'\n        return [{ type: 'text', text: `${body}${separator}${statusLine(value.job)}` }]\n      },\n    },\n    async execute(args, exec) {\n      const id = validateJobId(args.job_id)\n      if (args.timeout_ms !== undefined && (!Number.isFinite(args.timeout_ms) || args.timeout_ms <= 0)) {\n        throw new ToolArgsError([`invalid timeout_ms: expected a positive number of milliseconds, got ${JSON.stringify(args.timeout_ms)}`])\n      }\n      const jobs = ctx.jobs\n      const agent = exec.agent\n      // A wait this execution ends on next-step input claims the read that\n      // follows it: the claim stays open until that read commits, so a\n      // settlement landing first is delivered by the result, not a notice.\n      // The registry keeps its own abort semantics; this tool's input\n      // controller only ends the wait early, and the catch below reads the\n      // reason from the caller's signals.\n      let endReleasedRead: (() => void) | undefined\n      let releasedBy: string | undefined\n      try {\n        if (args.wait === true) {\n          const input = new AbortController()\n          // FIXME: this treats an inbox insertion whose source is `user` as a\n          // user steer, but the source only says who authored the message: hooks,\n          // subagents, and future hosts also deliver current-step input, and a\n          // plugin may label its own context as `user`. The decision to stop\n          // waiting belongs to the operation that delivered the input, not to\n          // this consumer; a shared steer signal (a broadcast or AbortSignal\n          // raised by the user-input entry points) should let waiters subscribe\n          // and decide locally instead. Tracked in #5965.\n          const checkInput = (): void => {\n            // Only a user-authored message releases the wait. Other current-step\n            // inputs — completion notices and injected context — stay queued for\n            // the next step instead of interrupting a wait the user did not.\n            if (agent === undefined || !agent.inbox.nextStep.some(message => message.source.kind === 'user')) return\n            if (endReleasedRead === undefined) {\n              endReleasedRead = beginReleasedRead(id)\n              releasedBy = 'user steered'\n            }\n            input.abort()\n          }\n          // Subscribe before reading pending input; each parallel wait owns its\n          // listener. The notification follows the durable insertion commit.\n          // FIXME: only this wait stops on the signal. Other blocking waits\n          // (`wait_agent`, future subagent waits) keep waiting for the same\n          // input and need the shared steer signal rather than their own copy of\n          // this release logic. Tracked in #5965.\n          const unsubscribe = agent === undefined ? () => {} : ctx.on('agent/inbox/inserted', ({ agent: subject }) => {\n            if (subject === agent) checkInput()\n          })\n          try {\n            checkInput()\n            await jobs.wait(id, Math.min(args.timeout_ms ?? waitDefault, waitCap), agent?.id, AbortSignal.any([exec.signal, input.signal]))\n          } catch (error) {\n            // The registry reports every abort as a cancellation. A wait this\n            // tool released with its own input controller ends the same way,\n            // so the abort reason is read from the caller's own signal here.\n            if (!input.signal.aborted) throw error\n            // An input released this wait, so the read below carries the\n            // current state; a cancellation leaves no consumer for that read,\n            // and the claim's release delivers the settlement it withheld.\n            if (exec.signal.aborted) {\n              const aborted = new Error('wait aborted')\n              aborted.name = 'AbortError'\n              throw aborted\n            }\n          } finally {\n            unsubscribe()\n          }\n        }\n        const body = readBody(jobs.read(id, exec.agent?.id))\n        // This result carries any settlement the released wait suppressed.\n        if (releasedBy !== undefined) suppressedSettlements.delete(id)\n        const notice = pending.get(id)\n        if (notice !== undefined) {\n          pending.delete(id)\n          // This result covers everything the pending notice reports.\n          ctx.get('agents')?.get(notice.owner)?.inbox.remove(notice.messageId)\n          body.text = `${notice.held ?? ''}${body.text}`\n        }\n        // The result, not the schema, explains an interruption: the model sees\n        // why a running job came back early beside its unchanged progress line.\n        if (releasedBy !== undefined && (body.job.status === 'running' || body.job.status === 'stopping')) {\n          body.job.detail = body.job.detail === undefined ? releasedBy : `${body.job.detail}; ${releasedBy}`\n        }\n        return body\n      } finally {\n        endReleasedRead?.()\n      }\n    },\n    presentCall: args => presentJobCall(`Read output from background job ${args.job_id}`, 'read', args.job_id),\n  }))\n\n  ctx.tools.register(defineTool({\n    name: 'job_list',\n    description: 'List your background jobs (running and finished) with their ids, kinds, and statuses.',\n    parameters: {},\n    // Listing reads a status snapshot and consumes no output cursor or completion notice.\n    isConcurrencySafe: () => true,\n    output: {\n      schema: { type: 'array', items: PUBLIC_JOB_SCHEMA },\n      render: (_args, jobs) => [{\n        type: 'text',\n        text: jobs.length === 0\n          ? '(no background jobs)'\n          : jobs.map(t => `${t.id} [${t.kind}] ${t.status} — ${t.label}`).join('\\n'),\n      }],\n    },\n    execute(_args, exec) {\n      const jobs = ctx.jobs.list(exec.agent?.id)\n      return Promise.resolve(jobs.map(publicJob))\n    },\n    presentCall: () => presentJobCall('List background jobs', 'read'),\n  }))\n\n  ctx.tools.register(defineTool({\n    name: 'job_kill',\n    description: 'Request cancellation of a running background job.',\n    parameters: {\n      job_id: { type: 'string', required: true, description: 'Job id returned by the tool that started the background work.' },\n      reason: { type: 'string', description: 'Optional short reason, recorded in the log and forwarded to the job.' },\n    },\n    finalizeContent: finalizeJobContent,\n    output: {\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        properties: {\n          outcome: {\n            type: 'string',\n            required: true,\n            enum: ['cancellation-requested', 'already-finished'],\n          },\n          job: { ...PUBLIC_JOB_SCHEMA, required: true },\n        },\n      },\n      render: (_args, value) => [{\n        type: 'text',\n        text: value.outcome === 'already-finished'\n          ? `job ${value.job.id} had already finished ${statusLine(value.job)}`\n          : `requested cancellation of job ${value.job.id}`,\n      }],\n    },\n    execute(args, exec) {\n      const id = validateJobId(args.job_id)\n      const jobs = ctx.jobs\n      const result = jobs.kill(id, exec.agent?.id, args.reason)\n      // The model's own kill is its delivery: the settlement notice would only\n      // repeat what this tool result already said.\n      if (result === 'requested') killedByModel.add(id)\n      // A projection describes current state without consuming pending output.\n      const job = publicJob(jobs.get(id, exec.agent?.id))\n      return Promise.resolve({\n        outcome: result === 'already-finished' ? 'already-finished' as const : 'cancellation-requested' as const,\n        job,\n      })\n    },\n    presentCall: args => presentJobCall(`Kill background job ${args.job_id}`, 'execute', args.job_id),\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const waitDefault = config.waitTimeoutMs ?? 30_000\n  const waitCap = config.maxWaitTimeoutMs ?? 600_000\n  const delivery = config.completionDelivery ?? 'wakeup'\n  const wakeBudget = config.maxConsecutiveWakes\n  const inlineBytes = config.inlineOutputBytes ?? 2048\n\n  // Turns this plugin opened on each owner since that owner last consumed\n  // human input. Keyed by the exact Agent, so a same-session replacement\n  // starts with a full budget.\n  const spentWakes = new WeakMap<Agent, number>()\n  if (waitDefault > waitCap) {\n    throw new Error(`tool-jobs: waitTimeoutMs (${waitDefault}) exceeds maxWaitTimeoutMs (${waitCap})`)\n  }\n  // A budget is a count of turns: a fraction never names a turn, and\n  // `Infinity` would spell an \"unbounded\" that omitting the field already means.\n  if (wakeBudget !== undefined && !Number.isSafeInteger(wakeBudget)) {\n    throw new Error(`tool-jobs: maxConsecutiveWakes (${wakeBudget}) must be a whole number of turns`)\n  }\n\n  // Each completion notice until the model receives its output. A notice\n  // whose job wrote at most `inlineOutputBytes` took the consuming read at\n  // settlement. When the complete notice fits, it carries that read until it\n  // is logged as a `user/message`; a notice claimed by a step that is then\n  // rejected or cancelled leaves the read for `job_output`. Otherwise\n  // `job_output` returns the held read. `job_output` also withdraws a notice\n  // still pending, which would only repeat its result.\n  const pending = new Map<JobId, PendingNotice>()\n\n  if (delivery === 'wakeup' && wakeBudget !== undefined) {\n    ctx.on('agent/inbox/claimed', ({ agent, message }) => {\n      // Claiming is the point the human's input actually enters a step; a notice\n      // this plugin itself queued must not refill the budget it just spent.\n      if (message.source.kind === 'user') spentWakes.delete(agent)\n    })\n  }\n  ctx.on('session/event', (session, event) => {\n    if (event.type !== 'user/message' || event.data.source.kind !== 'tool-jobs') return\n    for (const [id, notice] of pending) {\n      if (notice.messageId !== event.data.id || notice.owner !== session.id) continue\n      // A logged notice keeps only a read it did not carry, for `job_output`.\n      if (notice.inline || notice.held === undefined) pending.delete(id)\n    }\n  })\n\n  const outputLimits = new WeakMap<ToolExecution, number>()\n  ctx.on('tools/pre-execute', (exec, next) => {\n    const maxBytes = visibleOutputLimit(ctx, exec)\n    if (maxBytes !== undefined) outputLimits.set(exec, maxBytes)\n    return next()\n  }, { prepend: true })\n  const finalizeJobContent: NonNullable<ToolDefinition['finalizeContent']> = (exec, result) => {\n    const maxBytes = outputLimits.get(exec) ?? visibleOutputLimit(ctx, exec)\n    outputLimits.delete(exec)\n    if (maxBytes === undefined) return undefined\n    if (exec.name === 'job_output' && !result.isError) {\n      // This definition owns and schema-validates the canonical value. Preserve\n      // its output/status split only while policy left the default rendering intact.\n      const value = result.value as unknown as { text: string; job: PublicJobSnapshot }\n      const body = value.text.length > 0 ? value.text : '(no new output)'\n      const content = body.endsWith('\\n') ? body.slice(0, -1) : body\n      const suffix = `\\n${statusLine(value.job)}`\n      if (rawSingleText(result.content) === `${content}${suffix}`) {\n        return [{\n          type: 'text',\n          text: fitWithSuffix(content, suffix, maxBytes, '\\n[output truncated]'),\n        }]\n      }\n    }\n    return boundSingleText(result.content, maxBytes)\n  }\n\n  // Producers may start work only while a controller is attached.\n  ctx.jobs.attachController('tool-jobs')\n\n  // Cross-call guidance follows the filesystem sections and precedes product sections.\n  ctx.systemPrompt.section({\n    name: 'tool:jobs',\n    order: ctx.systemPrompt.getSectionOrder('TOOL_JOBS'),\n    text: 'Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job\\'s work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering.',\n    retirement: 'The background-job tools are no longer available. Their guidance no longer applies.',\n  })\n\n  // Live jobs whose kill the model itself requested through `job_kill`: that\n  // tool result is the model's delivery, so the settlement notice would only\n  // repeat it. A wait needs no entry here — the registry reports a settlement\n  // that released a live wait as `awaited`, whichever plugin was waiting.\n  const killedByModel = new Set<JobId>()\n\n  // Waits this plugin ended on next-step input whose consuming read has not\n  // committed yet. A settlement inside that window is carried by that read's\n  // terminal state and result, so its notice would repeat them; the registry\n  // cannot report it `awaited`, because releasing the wait already left the\n  // waiter set. One pending claim per released read keeps parallel waits on the\n  // same job covered until the last of their reads commits.\n  const releasedReads = new Map<JobId, { pending: number }>()\n  /** A settlement a released read is expected to carry; delivered at once if that read never commits. */\n  const suppressedSettlements = new Map<JobId, SettledEvent>()\n  /** A settlement event, the one kind this plugin delivers. */\n  type SettledEvent = Extract<JobEvent, { type: 'settled' }>\n  const beginReleasedRead = (id: JobId): (() => void) => {\n    const claim = releasedReads.get(id) ?? { pending: 0 }\n    releasedReads.set(id, claim)\n    claim.pending += 1\n    return () => {\n      claim.pending -= 1\n      if (claim.pending !== 0) return\n      releasedReads.delete(id)\n      // Every released read committed: the result carried the settlement.\n      const pending = suppressedSettlements.get(id)\n      if (pending === undefined) return\n      suppressedSettlements.delete(id)\n      deliverSettlement(pending)\n    }\n  }\n\n  // A busy owner is injected: the notice waits in its next-step inbox, which\n  // the turn cannot close over, so jobs settling together cost one step. An\n  // idle owner is woken instead, because an undelivered notice is a completion\n  // the model never learns about. Either way, disposal before delivery\n  // discards it with the owner, and a teardown settlement has no reader left.\n  // A settlement this plugin's own released wait is about to collect is\n  // skipped too, so the model receives it once, in that tool result.\n  //\n  // The registry routes each settlement to the scope this plugin was mounted\n  // under, so a mount under one preset never sees another preset's agents;\n  // this listener owns delivery, not the choice of whom to deliver to.\n  /**\n   * Deliver one settlement that no caller already collected.\n   * @param event - the settlement to announce.\n   */\n  const deliverSettlement = (event: SettledEvent): void => {\n    if (event.cause === 'teardown' || event.job.owner === undefined) return\n    // The destination is the agent registered for the owner session now. An\n    // owned job needed the agent registry to start, so the registry is only\n    // absent here when it left before settlement — and then no inbox is left.\n    const owner = ctx.get('agents')?.get(event.job.owner)\n    if (owner === undefined) return\n    // A stream longer than the bound cannot fit, so the read stays in the\n    // registry. A read whose result makes the notice too long is held for\n    // `job_output`, whose result the tool pipeline bounds and spills.\n    const held = inlineBytes > 0 && event.job.output.total <= inlineBytes\n      ? readBody(ctx.jobs.read(event.job.id, event.job.owner)).text\n      : undefined\n    const inline = held === undefined ? undefined : inlineCompletionNotice(event.job, held, inlineBytes)\n    const message = createUserMessage({\n      content: [{\n        type: 'text',\n        text: inline ?? fitCompletionNotice(event.job),\n      }],\n      source: {\n        kind: 'tool-jobs',\n        form: 'notice',\n        summary: completionSummary(event.job),\n      },\n    })\n    pending.set(event.job.id, {\n      owner: event.job.owner, messageId: message.id, inline: inline !== undefined, ...held === undefined ? {} : { held },\n    })\n    if (delivery === 'wakeup' && owner.status === 'idle') {\n      if (wakeBudget === undefined) {\n        owner.followup(message)\n        return\n      }\n      const spent = spentWakes.get(owner) ?? 0\n      if (spent < wakeBudget) {\n        spentWakes.set(owner, spent + 1)\n        owner.followup(message)\n        return\n      }\n    }\n    owner.inject(message)\n  }\n\n  ctx.jobs.events.subscribe({ owners: 'scope' }, (event) => {\n    if (event.type === 'removed') {\n      killedByModel.delete(event.job.id)\n      pending.delete(event.job.id)\n      return\n    }\n    if (event.type !== 'settled') return\n    // The model's own kill result and a live waiter's collection both deliver\n    // this settlement; only a settlement no caller collected is held for a\n    // released read that has not committed yet. Holding an already-delivered\n    // settlement would repeat it when that read never commits.\n    if (killedByModel.delete(event.job.id) || event.awaited) return\n    if (releasedReads.has(event.job.id)) {\n      suppressedSettlements.set(event.job.id, event)\n      return\n    }\n    deliverSettlement(event)\n  })\n\n  ctx.tools.register(defineTool({\n    name: 'job_output',\n    description: 'Read a background job: output since the previous read for stream jobs, or the result of a finished final-output job.',\n    // A timed-out wait returns job state rather than a TOOL_TIMEOUT error, so\n    // this tool owns its deadline instead of using ToolDefinition.timeoutMs.\n    parameters: {\n      job_id: { type: 'string', required: true, description: 'Job id returned by the tool that started the background work.' },\n      wait: { type: 'boolean', description: 'Block until the job finishes or the timeout expires; a timed-out wait leaves the job running. Defaults to false.' },\n      timeout_ms: { type: 'number', description: 'Max wait in milliseconds with wait: true. Defaults to and is capped by configuration.' },\n    },\n    finalizeContent: finalizeJobContent,\n    output: {\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        properties: {\n          text: { type: 'string', required: true },\n          job: { ...PUBLIC_JOB_SCHEMA, required: true },\n        },\n      },\n      render: (_args, value) => {\n        const body = value.text.length > 0 ? value.text : '(no new output)'\n        const separator = body.endsWith('\\n') ? '' : '\\n'\n        return [{ type: 'text', text: `${body}${separator}${statusLine(value.job)}` }]\n      },\n    },\n    async execute(args, exec) {\n      const id = validateJobId(args.job_id)\n      if (args.timeout_ms !== undefined && (!Number.isFinite(args.timeout_ms) || args.timeout_ms <= 0)) {\n        throw new ToolArgsError([`invalid timeout_ms: expected a positive number of milliseconds, got ${JSON.stringify(args.timeout_ms)}`])\n      }\n      const jobs = ctx.jobs\n      const agent = exec.agent\n      // A wait this execution ends on next-step input claims the read that\n      // follows it: the claim stays open until that read commits, so a\n      // settlement landing first is delivered by the result, not a notice.\n      // The registry keeps its own abort semantics; this tool's input\n      // controller only ends the wait early, and the catch below reads the\n      // reason from the caller's signals.\n      let endReleasedRead: (() => void) | undefined\n      let releasedBy: string | undefined\n      try {\n        if (args.wait === true) {\n          const input = new AbortController()\n          // FIXME: this treats an inbox insertion whose source is `user` as a\n          // user steer, but the source only says who authored the message: hooks,\n          // subagents, and future hosts also deliver current-step input, and a\n          // plugin may label its own context as `user`. The decision to stop\n          // waiting belongs to the operation that delivered the input, not to\n          // this consumer; a shared steer signal (a broadcast or AbortSignal\n          // raised by the user-input entry points) should let waiters subscribe\n          // and decide locally instead. Tracked in #5965.\n          const checkInput = (): void => {\n            // Only a user-authored message releases the wait. Other current-step\n            // inputs — completion notices and injected context — stay queued for\n            // the next step instead of interrupting a wait the user did not.\n            if (agent === undefined || !agent.inbox.nextStep.some(message => message.source.kind === 'user')) return\n            if (endReleasedRead === undefined) {\n              endReleasedRead = beginReleasedRead(id)\n              releasedBy = 'user steered'\n            }\n            input.abort()\n          }\n          // Subscribe before reading pending input; each parallel wait owns its\n          // listener. The notification follows the durable insertion commit.\n          // FIXME: only this wait stops on the signal. Other blocking waits\n          // (`wait_agent`, future subagent waits) keep waiting for the same\n          // input and need the shared steer signal rather than their own copy of\n          // this release logic. Tracked in #5965.\n          const unsubscribe = agent === undefined ? () => {} : ctx.on('agent/inbox/inserted', ({ agent: subject }) => {\n            if (subject === agent) checkInput()\n          })\n          try {\n            checkInput()\n            await jobs.wait(id, Math.min(args.timeout_ms ?? waitDefault, waitCap), agent?.id, AbortSignal.any([exec.signal, input.signal]))\n          } catch (error) {\n            // The registry reports every abort as a cancellation. A wait this\n            // tool released with its own input controller ends the same way,\n            // so the abort reason is read from the caller's own signal here.\n            if (!input.signal.aborted) throw error\n            // An input released this wait, so the read below carries the\n            // current state; a cancellation leaves no consumer for that read,\n            // and the claim's release delivers the settlement it withheld.\n            if (exec.signal.aborted) {\n              const aborted = new Error('wait aborted')\n              aborted.name = 'AbortError'\n              throw aborted\n            }\n          } finally {\n            unsubscribe()\n          }\n        }\n        const body = readBody(jobs.read(id, exec.agent?.id))\n        // This result carries any settlement the released wait suppressed.\n        if (releasedBy !== undefined) suppressedSettlements.delete(id)\n        const notice = pending.get(id)\n        if (notice !== undefined) {\n          pending.delete(id)\n          // This result covers everything the pending notice reports.\n          ctx.get('agents')?.get(notice.owner)?.inbox.remove(notice.messageId)\n          body.text = `${notice.held ?? ''}${body.text}`\n        }\n        // The result, not the schema, explains an interruption: the model sees\n        // why a running job came back early beside its unchanged progress line.\n        if (releasedBy !== undefined && (body.job.status === 'running' || body.job.status === 'stopping')) {\n          body.job.detail = body.job.detail === undefined ? releasedBy : `${body.job.detail}; ${releasedBy}`\n        }\n        return body\n      } finally {\n        endReleasedRead?.()\n      }\n    },\n    presentCall: args => presentJobCall(`Read output from background job ${args.job_id}`, 'read', args.job_id),\n  }))\n\n  ctx.tools.register(defineTool({\n    name: 'job_list',\n    description: 'List your background jobs (running and finished) with their ids, kinds, and statuses.',\n    parameters: {},\n    // Listing reads a status snapshot and consumes no output cursor or completion notice.\n    isConcurrencySafe: () => true,\n    output: {\n      schema: { type: 'array', items: PUBLIC_JOB_SCHEMA },\n      render: (_args, jobs) => [{\n        type: 'text',\n        text: jobs.length === 0\n          ? '(no background jobs)'\n          : jobs.map(t => `${t.id} [${t.kind}] ${t.status} — ${t.label}`).join('\\n'),\n      }],\n    },\n    execute(_args, exec) {\n      const jobs = ctx.jobs.list(exec.agent?.id)\n      return Promise.resolve(jobs.map(publicJob))\n    },\n    presentCall: () => presentJobCall('List background jobs', 'read'),\n  }))\n\n  ctx.tools.register(defineTool({\n    name: 'job_kill',\n    description: 'Request cancellation of a running background job.',\n    parameters: {\n      job_id: { type: 'string', required: true, description: 'Job id returned by the tool that started the background work.' },\n      reason: { type: 'string', description: 'Optional short reason, recorded in the log and forwarded to the job.' },\n    },\n    finalizeContent: finalizeJobContent,\n    output: {\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        properties: {\n          outcome: {\n            type: 'string',\n            required: true,\n            enum: ['cancellation-requested', 'already-finished'],\n          },\n          job: { ...PUBLIC_JOB_SCHEMA, required: true },\n        },\n      },\n      render: (_args, value) => [{\n        type: 'text',\n        text: value.outcome === 'already-finished'\n          ? `job ${value.job.id} had already finished ${statusLine(value.job)}`\n          : `requested cancellation of job ${value.job.id}`,\n      }],\n    },\n    execute(args, exec) {\n      const id = validateJobId(args.job_id)\n      const jobs = ctx.jobs\n      const result = jobs.kill(id, exec.agent?.id, args.reason)\n      // The model's own kill is its delivery: the settlement notice would only\n      // repeat what this tool result already said.\n      if (result === 'requested') killedByModel.add(id)\n      // A projection describes current state without consuming pending output.\n      const job = publicJob(jobs.get(id, exec.agent?.id))\n      return Promise.resolve({\n        outcome: result === 'already-finished' ? 'already-finished' as const : 'cancellation-requested' as const,\n        job,\n      })\n    },\n    presentCall: args => presentJobCall(`Kill background job ${args.job_id}`, 'execute', args.job_id),\n  }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/tool-jobs/src/render.ts",
+      "bytes": 3578,
+      "lines": 85,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-jobs/view",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobChunk",
+                "local": "JobChunk"
+              },
+              {
+                "imported": "JobView",
+                "local": "JobView"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PublicJobSnapshot",
+        "jobDetail",
+        "publicJob",
+        "statusLine",
+        "renderModelDelta"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PublicJobSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PublicJobSnapshot {\n  id: string\n  kind: string\n  label: string\n  status: JobView['status']\n  /** The live progress line while running, the terminal reason once settled. */\n  detail?: string\n  startedAt: number\n  finishedAt?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [],
+              "type": "JobView['status']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startedAt",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "finishedAt",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "jobDetail",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function jobDetail(job: Pick<JobView, 'progress' | 'detail'>): string | undefined {\n  return job.progress ?? job.detail\n}",
+          "params": [
+            {
+              "name": "job",
+              "type": "Pick<JobView, 'progress' | 'detail'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  return job.progress ?? job.detail\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "publicJob",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function publicJob(job: JobView): PublicJobSnapshot {\n  const detail = jobDetail(job)\n  return {\n    id: job.id,\n    kind: job.kind,\n    label: job.label,\n    status: job.status,\n    ...detail !== undefined ? { detail } : {},\n    startedAt: job.startedAt,\n    ...job.finishedAt !== undefined ? { finishedAt: job.finishedAt } : {},\n  }\n}",
+          "params": [
+            {
+              "name": "job",
+              "type": "JobView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PublicJobSnapshot",
+          "body": "{\n  const detail = jobDetail(job)\n  return {\n    id: job.id,\n    kind: job.kind,\n    label: job.label,\n    status: job.status,\n    ...detail !== undefined ? { detail } : {},\n    startedAt: job.startedAt,\n    ...job.finishedAt !== undefined ? { finishedAt: job.finishedAt } : {},\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "statusLine",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function statusLine(snapshot: Pick<PublicJobSnapshot, 'status' | 'detail'>): string {\n  return snapshot.detail !== undefined\n    ? `[status: ${snapshot.status}, ${snapshot.detail}]`\n    : `[status: ${snapshot.status}]`\n}",
+          "params": [
+            {
+              "name": "snapshot",
+              "type": "Pick<PublicJobSnapshot, 'status' | 'detail'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return snapshot.detail !== undefined\n    ? `[status: ${snapshot.status}, ${snapshot.detail}]`\n    : `[status: ${snapshot.status}]`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderModelDelta",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function renderModelDelta(chunks: readonly JobChunk[], lossy: boolean, spillPaths: readonly string[]): string {\n  const visible = chunks.filter(chunk => chunk.channel !== 'log')\n  const out = visible.filter(chunk => chunk.channel !== 'stderr').map(chunk => chunk.text).join('')\n  const err = visible.filter(chunk => chunk.channel === 'stderr').map(chunk => chunk.text).join('')\n  const separator = out.length > 0 && !out.endsWith('\\n') ? '\\n' : ''\n  const body = out + (err.length > 0 ? `${separator}[stderr]\\n${err}` : '')\n  if (!lossy && !visible.some(chunk => chunk.gapBefore === true)) return body\n  const notice = `[some output was dropped from memory; full output: ${spillPaths.length > 0 ? spillPaths.join(', ') : '(unavailable)'}]`\n  return `${body}${body.length > 0 && !body.endsWith('\\n') ? '\\n' : ''}${notice}`\n}",
+          "params": [
+            {
+              "name": "chunks",
+              "type": "readonly JobChunk[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "lossy",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "spillPaths",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const visible = chunks.filter(chunk => chunk.channel !== 'log')\n  const out = visible.filter(chunk => chunk.channel !== 'stderr').map(chunk => chunk.text).join('')\n  const err = visible.filter(chunk => chunk.channel === 'stderr').map(chunk => chunk.text).join('')\n  const separator = out.length > 0 && !out.endsWith('\\n') ? '\\n' : ''\n  const body = out + (err.length > 0 ? `${separator}[stderr]\\n${err}` : '')\n  if (!lossy && !visible.some(chunk => chunk.gapBefore === true)) return body\n  const notice = `[some output was dropped from memory; full output: ${spillPaths.length > 0 ? spillPaths.join(', ') : '(unavailable)'}]`\n  return `${body}${body.length > 0 && !body.endsWith('\\n') ? '\\n' : ''}${notice}`\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
