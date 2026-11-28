@@ -1,5 +1,12 @@
 use dsh_ui_prelude::Locale;
 
+/// Exact dictionary lookup without fallback; every production key is present in
+/// every locale, while missing keys stay visible to registration tests.
+pub fn lookup(locale: Locale, key: &str) -> Option<&'static str> {
+    let value = message(locale, key);
+    (!value.is_empty()).then_some(value)
+}
+
 pub(super) fn message(locale: Locale, key: &str) -> &'static str {
     let row = match key {
         "pinTooltip" => [
