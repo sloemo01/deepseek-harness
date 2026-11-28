@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-033-goal-round-driver-u029b",
+  "file_count": 3,
+  "files": [
+    "packages/goal/goal-round-driver/src/index.ts",
+    "packages/goal/goal-round-driver/src/prompt.ts",
+    "packages/goal/goal-round-driver/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
