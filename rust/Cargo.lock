@@ -1800,6 +1800,12 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "image",
+ "resvg",
+ "serde",
+ "serde_json",
+ "tokio",
+ "usvg",
 ]
 
 [[package]]
@@ -3259,9 +3265,14 @@ dependencies = [
 name = "dsh-experimental-client-ui-cot-translation"
 version = "0.0.0"
 dependencies = [
+ "dsh-experimental-translator",
  "dsh-prelude",
+ "dsh-ui-prelude",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -3283,6 +3294,7 @@ name = "dsh-experimental-client-ui-stats"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
  "serde",
 ]
 
@@ -3373,10 +3385,13 @@ version = "0.0.0"
 dependencies = [
  "chrono",
  "dsh-prelude",
+ "dsh-ui-prelude",
  "flate2",
+ "reqwest",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tokio",
 ]
 
 [[package]]
@@ -4383,9 +4398,13 @@ name = "dsh-llm-llm-pi-ai"
 version = "0.0.0"
 dependencies = [
  "async-stream",
+ "async-trait",
  "base64 0.22.1",
+ "dsh-cordis",
+ "dsh-credentials-credentials",
  "dsh-llm-llm",
  "dsh-prelude",
+ "dsh-util-launch-environment",
  "futures",
  "indexmap",
  "regex",
