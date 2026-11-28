@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/util/file-drag/src/index.ts",
+      "lines": 77,
+      "bytes": 3930
+    }
+  ],
+  "interfaces": [
+    "DragFileName",
+    "DesktopFileDrag"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "FileDragHandle",
+    "FileDragRequestId",
+    "DesktopFileSource"
+  ],
+  "functions": [
+    "resolveDragFileName"
+  ],
+  "jsxRoots": 0
+}
