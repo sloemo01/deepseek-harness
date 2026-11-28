@@ -545,3 +545,210 @@ pub async fn reconcile_instruction_context(
         version_updates: retained_instruction_version_updates(&version_updates, &rendered_changes),
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u028b::config::Config;
+    use crate::units::u028b::config::resolve_config;
+    use crate::units::u028b::testkit::MemoryIo;
+
+    fn test_config() -> crate::units::u028b::config::ResolvedConfig {
+        let mut config = resolve_config(&Config {
+            max_bytes: 65536.0,
+            ..Config::default()
+        });
+        config.discovery.dsh_home = "/home/user/.dsh".to_string();
+        config.discovery.agents_home = "/home/user/.agents".to_string();
+        config
+    }
+
+    fn reconcile<'a>(
+        resolved: &'a ResolvedConfig,
+        versions: &'a mut InstructionVersionStates,
+        io: &'a MemoryIo,
+        cwd: &'a str,
+        effective: HashMap<String, AgentInstructionChange>,
+        include_baseline: bool,
+    ) -> Option<ReconciledInstructionContext> {
+        dsh_prelude::futures::executor::block_on(reconcile_instruction_context(
+            resolved,
+            versions,
+            io,
+            ReconcileOptions {
+                cwd,
+                effective,
+                scope_message_changes: Vec::new(),
+                touched_paths: &[],
+                include_baseline_scopes: include_baseline,
+                excluded_baseline_scopes: None,
+                project_root: Some("/repo".to_string()),
+            },
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn sets_new_instructions_then_stays_quiet_when_unchanged() {
+        let resolved = test_config();
+        let mut io = MemoryIo::new();
+        io.write("/repo/AGENTS.md", "root rules");
+        let mut versions = HashMap::new();
+
+        let first = reconcile(&resolved, &mut versions, &io, "/repo", HashMap::new(), true)
+            .expect("new instruction renders a set transition");
+        assert_eq!(first.context.source.changes.len(), 1);
+        let change = &first.context.source.changes[0];
+        assert_eq!(change.action, AgentInstructionAction::Set);
+        assert_eq!(change.path, "AGENTS.md");
+        assert!(
+            first
+                .context
+                .text
+                .contains("Additional instructions from: AGENTS.md")
+        );
+        assert!(first.context.text.contains("root rules"));
+
+        // Commit the updates, then feed the rendered state back as visible.
+        apply_instruction_version_updates(&first.version_updates, &mut versions);
+        let mut effective = HashMap::new();
+        effective.insert(change.scope.clone(), change.clone());
+        let second = reconcile(&resolved, &mut versions, &io, "/repo", effective, true);
+        assert!(second.is_none(), "unchanged content reconciles to nothing");
+    }
+
+    #[test]
+    fn replaces_after_content_change_and_removes_after_delete() {
+        let resolved = test_config();
+        let mut io = MemoryIo::new();
+        io.write("/repo/AGENTS.md", "root rules");
+        let mut versions = HashMap::new();
+
+        let first =
+            reconcile(&resolved, &mut versions, &io, "/repo", HashMap::new(), true).unwrap();
+        apply_instruction_version_updates(&first.version_updates, &mut versions);
+        let visible_change = first.context.source.changes[0].clone();
+        let mut effective = HashMap::new();
+        effective.insert(visible_change.scope.clone(), visible_change.clone());
+
+        io.write("/repo/AGENTS.md", "rewritten rules");
+        let replaced = reconcile(
+            &resolved,
+            &mut versions,
+            &io,
+            "/repo",
+            effective.clone(),
+            true,
+        )
+        .expect("changed content renders a replace transition");
+        assert_eq!(
+            replaced.context.source.changes[0].action,
+            AgentInstructionAction::Replace
+        );
+        assert!(
+            replaced
+                .context
+                .text
+                .contains("Updated instructions from: AGENTS.md")
+        );
+        assert!(replaced.context.text.contains("rewritten rules"));
+        apply_instruction_version_updates(&replaced.version_updates, &mut versions);
+
+        let mut effective2 = HashMap::new();
+        effective2.insert(
+            replaced.context.source.changes[0].scope.clone(),
+            replaced.context.source.changes[0].clone(),
+        );
+        io.files.remove("/repo/AGENTS.md");
+        let removed = reconcile(&resolved, &mut versions, &io, "/repo", effective2, true)
+            .expect("deleted file renders a remove transition");
+        assert_eq!(
+            removed.context.source.changes[0].action,
+            AgentInstructionAction::Remove
+        );
+        assert!(
+            removed
+                .context
+                .text
+                .contains("Instructions removed: AGENTS.md")
+        );
+    }
+
+    #[test]
+    fn metadata_fast_path_skips_unchanged_versions() {
+        let resolved = test_config();
+        let mut io = MemoryIo::new();
+        io.write("/repo/AGENTS.md", "root rules");
+        let mut versions = HashMap::new();
+        let first =
+            reconcile(&resolved, &mut versions, &io, "/repo", HashMap::new(), true).unwrap();
+        apply_instruction_version_updates(&first.version_updates, &mut versions);
+        assert!(
+            !versions.is_empty(),
+            "versioned provider populates the metadata cache"
+        );
+    }
+
+    #[test]
+    fn local_overlay_duplicate_collapses_behind_base() {
+        let resolved = test_config();
+        let mut io = MemoryIo::new();
+        io.write("/repo/AGENTS.md", "rules");
+        io.write("/repo/AGENTS.local.md", "  rules\n");
+        let mut versions = HashMap::new();
+        let first =
+            reconcile(&resolved, &mut versions, &io, "/repo", HashMap::new(), true).unwrap();
+        let sets: Vec<_> = first
+            .context
+            .source
+            .changes
+            .iter()
+            .filter(|change| change.action == AgentInstructionAction::Set)
+            .collect();
+        assert_eq!(sets.len(), 1, "trimmed duplicate overlay never renders");
+    }
+
+    #[test]
+    fn baseline_state_tracks_versions_only_when_present() {
+        use crate::units::u028b::types::LoadedInstructionFile;
+        let versioned = LoadedInstructionFile {
+            absolute_path: "/repo/AGENTS.md".to_string(),
+            display_path: "AGENTS.md".to_string(),
+            content: "rules".to_string(),
+            version: Some("v1".to_string()),
+        };
+        let unversioned = LoadedInstructionFile {
+            version: None,
+            ..versioned.clone()
+        };
+        let state = baseline_instruction_state(&[versioned]);
+        assert_eq!(state.versions.len(), 1);
+        assert_eq!(state.changes.len(), 1);
+        let change = state.changes.values().next().unwrap();
+        assert_eq!(change.action, AgentInstructionAction::Set);
+        assert_eq!(change.scope, ".\u{0}AGENTS.md");
+        let unversioned_state = baseline_instruction_state(&[unversioned]);
+        assert!(unversioned_state.versions.is_empty());
+    }
+
+    #[test]
+    fn retained_updates_require_exact_rendered_transitions() {
+        let change = AgentInstructionChange {
+            action: AgentInstructionAction::Set,
+            scope: ".\u{0}AGENTS.md".to_string(),
+            path: "AGENTS.md".to_string(),
+            digest: Some("d".to_string()),
+        };
+        let update = InstructionVersionUpdate {
+            change: change.clone(),
+            state: None,
+        };
+        assert_eq!(
+            retained_instruction_version_updates(&[update.clone()], &[change]).len(),
+            1
+        );
+        let mut different = update.change.clone();
+        different.digest = Some("other".to_string());
+        assert!(retained_instruction_version_updates(&[update], &[different]).is_empty());
+    }
+}

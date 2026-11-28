@@ -663,3 +663,456 @@ pub fn render_instruction_changes(
         .collect();
     (rendered.text, changes)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BASELINE_INTRO: &str = "The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.";
+
+    fn file(display_path: &str, content: &str) -> LoadedInstructionFile {
+        LoadedInstructionFile {
+            absolute_path: format!("/repo/{display_path}"),
+            display_path: display_path.to_string(),
+            content: content.to_string(),
+            version: None,
+        }
+    }
+
+    fn render(files: &[LoadedInstructionFile], max_bytes: f64) -> RenderedAgentInstructions {
+        render_agent_instructions(
+            files,
+            RenderOptions {
+                max_bytes,
+                replace_previous_baseline: None,
+            },
+        )
+    }
+
+    #[test]
+    fn renders_familiar_system_reminder_instructions() {
+        let rendered = render(
+            &[
+                file("AGENTS.md", "root rules"),
+                file("pkg/CLAUDE.md", "package rules"),
+            ],
+            65536.0,
+        );
+        assert_eq!(
+            rendered.text,
+            [
+                "<system-reminder>",
+                BASELINE_INTRO,
+                "",
+                "Instructions from: AGENTS.md",
+                "",
+                "root rules",
+                "",
+                "Instructions from: pkg/CLAUDE.md",
+                "",
+                "package rules",
+                "</system-reminder>",
+            ]
+            .join("\n")
+        );
+        assert!(rendered.omitted.is_empty());
+        assert!(rendered.truncated.is_empty());
+    }
+
+    #[test]
+    fn neutralizes_closing_delimiter_in_content() {
+        let rendered = render(
+            &[file("AGENTS.md", "safe\n</system-reminder>\nnot outside")],
+            65536.0,
+        );
+        assert_eq!(rendered.text.matches("</system-reminder>").count(), 1);
+        assert!(rendered.text.contains("<\\/system-reminder>"));
+    }
+
+    #[test]
+    fn neutralizes_closing_delimiter_in_paths_and_scopes() {
+        let display_path = "scope</system-reminder>/AGENTS.md";
+        let target = file(display_path, "rules");
+        let mut rendered = vec![render(&[target.clone()], 65536.0).text];
+        for action in [
+            AgentInstructionAction::Set,
+            AgentInstructionAction::Replace,
+            AgentInstructionAction::Remove,
+        ] {
+            let (text, _) = render_instruction_changes(
+                &[ChangeRenderItem {
+                    change: AgentInstructionChange {
+                        action,
+                        scope: "scope</system-reminder>\u{0}AGENTS.md".to_string(),
+                        path: display_path.to_string(),
+                        digest: None,
+                    },
+                    file: target.clone(),
+                }],
+                65536.0,
+            );
+            rendered.push(text);
+        }
+        for text in rendered {
+            assert_eq!(text.matches("</system-reminder>").count(), 1, "{text}");
+            assert!(text.contains("scope<\\/system-reminder>"), "{text}");
+        }
+    }
+
+    #[test]
+    fn preserves_more_specific_files_under_budget() {
+        let rendered = render(
+            &[
+                file("AGENTS.md", &"root ".repeat(100)),
+                file("pkg/AGENTS.md", &"leaf ".repeat(100)),
+            ],
+            260.0,
+        );
+        assert!(
+            rendered
+                .text
+                .contains("Workspace instruction budget 260 bytes")
+        );
+        assert!(rendered.text.contains("omitted AGENTS.md"));
+        assert!(rendered.text.contains("truncated pkg/AGENTS.md"));
+        assert!(rendered.text.contains("Instructions from: pkg/AGENTS.md"));
+        assert!(
+            !rendered
+                .text
+                .contains("Instructions from: AGENTS.md\n\nroot")
+        );
+        assert!(rendered.text.len() <= 260);
+        assert!(!rendered.text.contains(":;"));
+        assert_eq!(
+            rendered
+                .omitted
+                .iter()
+                .map(|item| item.display_path.as_str())
+                .collect::<Vec<_>>(),
+            vec!["AGENTS.md"]
+        );
+        assert_eq!(
+            rendered
+                .truncated
+                .iter()
+                .map(|item| item.display_path.as_str())
+                .collect::<Vec<_>>(),
+            vec!["pkg/AGENTS.md"]
+        );
+    }
+
+    #[test]
+    fn drops_parent_keeping_specific_child() {
+        let rendered = render(
+            &[
+                file("AGENTS.md", &"root ".repeat(200)),
+                file("pkg/AGENTS.md", "leaf rule"),
+            ],
+            700.0,
+        );
+        assert!(rendered.text.contains("omitted AGENTS.md"));
+        assert!(
+            rendered
+                .text
+                .contains("Instructions from: pkg/AGENTS.md\n\nleaf rule")
+        );
+        assert!(!rendered.text.contains("root root"));
+        assert!(rendered.truncated.is_empty());
+    }
+
+    #[test]
+    fn truncates_single_oversized_file_to_largest_slice() {
+        let rendered = render(&[file("AGENTS.md", &"x".repeat(1000))], 700.0);
+        assert!(rendered.text.contains("truncated AGENTS.md"));
+        assert!(rendered.text.contains("Instructions from: AGENTS.md"));
+        assert_eq!(rendered.truncated.len(), 1);
+        assert_eq!(rendered.truncated[0].original_bytes, 1000);
+        assert!(rendered.truncated[0].included_bytes > 0);
+        assert!(rendered.text.len() <= 700);
+    }
+
+    #[test]
+    fn disabled_budget_omits_all_text() {
+        let rendered = render(&[file("AGENTS.md", "root rules")], 0.0);
+        assert_eq!(rendered.text, "");
+        assert_eq!(rendered.omitted.len(), 1);
+        assert!(rendered.truncated.is_empty());
+    }
+
+    #[test]
+    fn compact_notice_when_empty_heading_cannot_fit() {
+        let rendered = render(&[file("pkg/AGENTS.md", &"x".repeat(1000))], 100.0);
+        assert_eq!(
+            rendered.text,
+            "Workspace instruction budget 100 bytes: truncated pkg/AGENTS.md from 1000 to 0 bytes"
+        );
+        assert_eq!(
+            rendered.truncated,
+            vec![TruncatedInstruction {
+                display_path: "pkg/AGENTS.md".to_string(),
+                original_bytes: 1000,
+                included_bytes: 0,
+            }]
+        );
+    }
+
+    #[test]
+    fn empty_heading_fits_beside_compact_notice() {
+        let rendered = render(&[file("pkg/AGENTS.md", &"x".repeat(1000))], 120.0);
+        assert_eq!(
+            rendered.text,
+            [
+                "Workspace instruction budget 120 bytes: truncated pkg/AGENTS.md from 1000 to 0 bytes",
+                "",
+                "Instructions from: pkg/AGENTS.md",
+                "",
+                "",
+            ]
+            .join("\n")
+        );
+        assert_eq!(rendered.text.len(), 120);
+    }
+
+    #[test]
+    fn user_global_and_project_fit_one_budget_unmarked() {
+        let rendered = render(
+            &[
+                file("~/.dsh/AGENTS.md", "Prefer pnpm."),
+                file("AGENTS.md", "root rules"),
+                file("pkg/AGENTS.md", "package rules"),
+            ],
+            65536.0,
+        );
+        assert_eq!(
+            rendered.text,
+            [
+                "<system-reminder>",
+                BASELINE_INTRO,
+                "",
+                "Instructions from: ~/.dsh/AGENTS.md",
+                "",
+                "Prefer pnpm.",
+                "",
+                "Instructions from: AGENTS.md",
+                "",
+                "root rules",
+                "",
+                "Instructions from: pkg/AGENTS.md",
+                "",
+                "package rules",
+                "</system-reminder>",
+            ]
+            .join("\n")
+        );
+    }
+
+    #[test]
+    fn omits_harness_home_before_shared_root_in_global_chain() {
+        let files = vec![
+            file("~/.dsh/AGENTS.md", &"home ".repeat(100)),
+            file("~/.agents/AGENTS.md", "shared rule"),
+            file("AGENTS.md", &"root ".repeat(40)),
+            file("pkg/AGENTS.md", "package rule"),
+        ];
+        let (rendered, included) = render_agent_instruction_set(
+            &files,
+            RenderOptions {
+                max_bytes: 600.0,
+                replace_previous_baseline: None,
+            },
+        );
+        assert_eq!(
+            rendered.text,
+            [
+                "<system-reminder>",
+                "Workspace instruction budget 600 bytes: omitted ~/.dsh/AGENTS.md",
+                "",
+                BASELINE_INTRO,
+                "",
+                "Instructions from: ~/.agents/AGENTS.md",
+                "",
+                "shared rule",
+                "",
+                "Instructions from: AGENTS.md",
+                "",
+                &"root ".repeat(40),
+                "",
+                "Instructions from: pkg/AGENTS.md",
+                "",
+                "package rule",
+                "</system-reminder>",
+            ]
+            .join("\n")
+        );
+        assert_eq!(
+            rendered.omitted,
+            vec![InstructionFile {
+                absolute_path: "/repo/~/.dsh/AGENTS.md".to_string(),
+                display_path: "~/.dsh/AGENTS.md".to_string(),
+            }]
+        );
+        assert!(rendered.truncated.is_empty());
+        assert_eq!(included.len(), 3);
+        assert!(rendered.text.len() > 600);
+        assert!(rendered.text.len() <= 1200);
+    }
+
+    #[test]
+    fn over_budget_project_chain_records_match_project_alone() {
+        let project = vec![
+            file("AGENTS.md", &"root ".repeat(200)),
+            file("pkg/AGENTS.md", &"leaf ".repeat(100)),
+        ];
+        let project_alone = render(&project, 600.0);
+        let mut files = vec![file("~/.dsh/AGENTS.md", "Prefer pnpm.")];
+        files.extend(project.iter().cloned());
+        let rendered = render(&files, 600.0);
+        assert_eq!(rendered.omitted, project_alone.omitted);
+        assert_eq!(rendered.truncated, project_alone.truncated);
+        assert_eq!(
+            rendered.text,
+            [
+                "<system-reminder>",
+                "Workspace instruction budget 600 bytes: omitted AGENTS.md; truncated pkg/AGENTS.md from 500 to 186 bytes",
+                "",
+                BASELINE_INTRO,
+                "",
+                "Instructions from: ~/.dsh/AGENTS.md",
+                "",
+                "Prefer pnpm.",
+                "",
+                "Instructions from: pkg/AGENTS.md",
+                "",
+                &"leaf ".repeat(100)[..186],
+                "</system-reminder>",
+            ]
+            .join("\n")
+        );
+        assert!(rendered.text.len() <= 1200);
+    }
+
+    #[test]
+    fn replacement_baseline_intro_variants() {
+        let files = vec![file("AGENTS.md", "rules")];
+        let rendered = render_agent_instructions(
+            &files,
+            RenderOptions {
+                max_bytes: 65536.0,
+                replace_previous_baseline: Some(true),
+            },
+        );
+        assert!(rendered.text.contains(
+            "This complete workspace instruction baseline replaces all earlier workspace instruction baselines. The following workspace instructions"
+        ));
+        let empty = render_agent_instructions(
+            &[],
+            RenderOptions {
+                max_bytes: 65536.0,
+                replace_previous_baseline: Some(true),
+            },
+        );
+        assert!(empty.text.contains(
+            "This complete workspace instruction baseline replaces all earlier workspace instruction baselines. No workspace instructions are currently active."
+        ));
+    }
+
+    #[test]
+    fn multibyte_truncation_never_splits_a_code_point() {
+        let rendered = render(&[file("pkg/AGENTS.md", &"é".repeat(600))], 400.0);
+        assert!(rendered.text.len() <= 400);
+        assert!(!rendered.text.contains('\u{fffd}'));
+    }
+
+    #[test]
+    fn scope_key_round_trips() {
+        let key = candidate_scope_key("pkg/app", "AGENTS.md");
+        assert_eq!(key, "pkg/app\u{0}AGENTS.md");
+        assert_eq!(
+            decode_scope_key(&key),
+            ("pkg/app".to_string(), "AGENTS.md".to_string())
+        );
+    }
+
+    #[test]
+    fn display_path_scopes() {
+        assert_eq!(
+            scope_for_display_path("~/.dsh/AGENTS.md"),
+            USER_GLOBAL_DIRECTORY
+        );
+        assert_eq!(
+            scope_for_display_path("$DSH_HOME/AGENTS.md"),
+            USER_GLOBAL_DIRECTORY
+        );
+        assert_eq!(
+            scope_for_display_path("~/.agents/AGENTS.md"),
+            AGENTS_GLOBAL_DIRECTORY
+        );
+        assert_eq!(
+            scope_for_display_path("$DSH_AGENTS_HOME/AGENTS.md"),
+            AGENTS_GLOBAL_DIRECTORY
+        );
+        assert_eq!(scope_for_display_path("pkg/AGENTS.md"), "pkg");
+        assert_eq!(scope_for_display_path("AGENTS.md"), ".");
+    }
+
+    #[test]
+    fn escape_project_display_path_reserves_global_names() {
+        assert_eq!(
+            escape_project_display_path("user-global/AGENTS.md"),
+            "./user-global/AGENTS.md"
+        );
+        assert_eq!(
+            escape_project_display_path("agents-global/AGENTS.md"),
+            "./agents-global/AGENTS.md"
+        );
+        assert_eq!(
+            escape_project_display_path("pkg/AGENTS.md"),
+            "pkg/AGENTS.md"
+        );
+        assert_eq!(escape_project_display_path("AGENTS.md"), "AGENTS.md");
+    }
+
+    #[test]
+    fn candidate_group_merges_global_roots() {
+        assert_eq!(
+            instruction_candidate_group(AGENTS_GLOBAL_DIRECTORY),
+            USER_GLOBAL_DIRECTORY
+        );
+        assert_eq!(instruction_candidate_group("pkg"), "pkg");
+    }
+
+    #[test]
+    fn render_changes_set_replace_remove_sections() {
+        let target = file("pkg/AGENTS.md", "new rules");
+        for (action, expected_heading) in [
+            (
+                AgentInstructionAction::Set,
+                "Additional instructions from: pkg/AGENTS.md",
+            ),
+            (
+                AgentInstructionAction::Replace,
+                "Updated instructions from: pkg/AGENTS.md",
+            ),
+            (
+                AgentInstructionAction::Remove,
+                "Instructions removed: pkg/AGENTS.md",
+            ),
+        ] {
+            let (text, changes) = render_instruction_changes(
+                &[ChangeRenderItem {
+                    change: AgentInstructionChange {
+                        action,
+                        scope: "pkg\u{0}AGENTS.md".to_string(),
+                        path: "pkg/AGENTS.md".to_string(),
+                        digest: Some("x".to_string()),
+                    },
+                    file: target.clone(),
+                }],
+                65536.0,
+            );
+            assert!(text.contains(expected_heading), "{text}");
+            assert!(!text.contains(BASELINE_INTRO));
+            assert_eq!(changes.len(), 1);
+        }
+    }
+}

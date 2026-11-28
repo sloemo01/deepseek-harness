@@ -131,6 +131,9 @@ pub struct ComposeInputs<'a> {
     pub cwd: &'a str,
     /// Claimed authority instruction sources in claim order.
     pub claimed_sources: &'a [AgentInstructionSource],
+    /// Durable surface instruction sources in surface order; the oracle reads
+    /// these off `agent.session.surface` before the claimed authority messages.
+    pub surface_sources: &'a [AgentInstructionSource],
     /// Pending next-step instruction messages in inbox order.
     pub pending: &'a [InstructionUserMessage],
     /// Visible baseline source as computed by [`visible_baseline_source`].
@@ -310,7 +313,13 @@ pub async fn compose_instruction_context(
         .iter()
         .flat_map(|message| message.source.changes.clone())
         .collect();
-    let effective = visible_instruction_changes(authority_sources.iter());
+    // The oracle folds durable surface events first, then authority messages.
+    let effective = visible_instruction_changes(
+        inputs
+            .surface_sources
+            .iter()
+            .chain(authority_sources.iter()),
+    );
     let update = reconcile_instruction_context(
         resolved,
         versions,

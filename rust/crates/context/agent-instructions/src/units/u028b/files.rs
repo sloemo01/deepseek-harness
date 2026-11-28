@@ -539,3 +539,194 @@ pub async fn read_scope_instruction(
         version: file.version.clone(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u028b::testkit::MemoryIo;
+
+    fn discover_options(cwd: &str) -> DiscoverOptions {
+        DiscoverOptions {
+            cwd: cwd.to_string(),
+            dsh_home: Some("/home/user/.dsh".to_string()),
+            agents_home: Some("/home/user/.agents".to_string()),
+            ..DiscoverOptions::default()
+        }
+    }
+
+    #[test]
+    fn loads_user_global_first_then_root_to_cwd_in_precedence_order() {
+        dsh_prelude::futures::executor::block_on(async {
+            let mut io = MemoryIo::new();
+            io.markers.insert("/repo/.git".to_string());
+            io.write("/home/user/.dsh/AGENTS.md", "home rules");
+            io.write("/home/user/.agents/AGENTS.md", "shared rules");
+            io.write("/repo/AGENTS.md", "root rules");
+            io.write("/repo/pkg/AGENTS.md", "package rules");
+            io.write("/repo/pkg/CLAUDE.md", "claude rules");
+            io.write("/repo/pkg/AGENTS.local.md", "local rules");
+
+            let found = discover_baseline_instruction_files(&discover_options("/repo/pkg"), &io)
+                .await
+                .unwrap();
+            let displays: Vec<&str> = found
+                .iter()
+                .map(|file| file.display_path.as_str())
+                .collect();
+            assert_eq!(
+                displays,
+                vec![
+                    "$DSH_HOME/AGENTS.md",
+                    "$DSH_AGENTS_HOME/AGENTS.md",
+                    "AGENTS.md",
+                    "pkg/AGENTS.md",
+                    "pkg/CLAUDE.md",
+                    "pkg/AGENTS.local.md",
+                ]
+            );
+        })
+    }
+
+    #[test]
+    fn git_file_marker_stops_upward_search() {
+        dsh_prelude::futures::executor::block_on(async {
+            let mut io = MemoryIo::new();
+            io.markers.insert("/repo/.git".to_string());
+            io.write("/AGENTS.md", "above root");
+            io.write("/repo/AGENTS.md", "root rules");
+            let found = discover_baseline_instruction_files(&discover_options("/repo/pkg"), &io)
+                .await
+                .unwrap();
+            assert!(!found.iter().any(|file| file.absolute_path == "/AGENTS.md"));
+        })
+    }
+
+    #[test]
+    fn dedup_collapses_same_directory_trimmed_duplicates() {
+        dsh_prelude::futures::executor::block_on(async {
+            let files = vec![
+                LoadedInstructionFile {
+                    absolute_path: "/repo/AGENTS.md".to_string(),
+                    display_path: "AGENTS.md".to_string(),
+                    content: "rules\n".to_string(),
+                    version: None,
+                },
+                LoadedInstructionFile {
+                    absolute_path: "/repo/CLAUDE.md".to_string(),
+                    display_path: "CLAUDE.md".to_string(),
+                    content: "  rules".to_string(),
+                    version: None,
+                },
+            ];
+            let kept = dedup_instruction_files_by_candidate_group(&files);
+            assert_eq!(kept.len(), 1);
+            assert_eq!(kept[0].display_path, "AGENTS.md");
+        })
+    }
+
+    #[test]
+    fn read_cap_drops_oversized_sources() {
+        dsh_prelude::futures::executor::block_on(async {
+            let mut io = MemoryIo::new();
+            io.markers.insert("/repo/.git".to_string());
+            io.write("/repo/AGENTS.md", &"x".repeat(2048));
+            let loaded = load_baseline_instruction_set(
+                &LoadOptions {
+                    discover: discover_options("/repo"),
+                    max_bytes: 65536.0,
+                    max_source_bytes: Some(1024.0),
+                    replace_previous_baseline: None,
+                },
+                &io,
+            )
+            .await
+            .unwrap();
+            assert!(loaded.is_none());
+        })
+    }
+
+    #[test]
+    fn empty_replacement_renders_empty_frame() {
+        dsh_prelude::futures::executor::block_on(async {
+            let io = MemoryIo::new();
+            let loaded = load_baseline_instruction_set(
+                &LoadOptions {
+                    discover: discover_options("/tmp/nowhere"),
+                    max_bytes: 65536.0,
+                    max_source_bytes: None,
+                    replace_previous_baseline: Some(true),
+                },
+                &io,
+            )
+            .await
+            .unwrap()
+            .expect("replacement baseline is explicit even when empty");
+            assert!(
+                loaded
+                    .rendered
+                    .text
+                    .contains("No workspace instructions are currently active.")
+            );
+        })
+    }
+
+    #[test]
+    fn host_io_discovers_real_files() {
+        dsh_prelude::futures::executor::block_on(async {
+            let base = std::env::temp_dir().join(format!(
+                "dsh-agent-instr-host-{}",
+                dsh_prelude::uuid::Uuid::new_v4().simple()
+            ));
+            let root = base.join("repo");
+            let sub = root.join("pkg");
+            std::fs::create_dir_all(&sub).unwrap();
+            std::fs::create_dir_all(root.join(".git")).unwrap();
+            std::fs::write(root.join("AGENTS.md"), "root rules").unwrap();
+            std::fs::write(sub.join("AGENTS.md"), "sub rules").unwrap();
+
+            let io = HostInstructionIo;
+            let root_str = root.to_string_lossy().into_owned();
+            let sub_str = sub.to_string_lossy().into_owned();
+            let project_root = find_project_root(&sub_str, &[".git".to_string()], &io)
+                .await
+                .unwrap();
+            assert_eq!(project_root, root_str);
+            let found = discover_baseline_instruction_files(
+                &DiscoverOptions {
+                    cwd: sub_str,
+                    dsh_home: Some(base.join("dsh").to_string_lossy().into_owned()),
+                    agents_home: Some(base.join("agents").to_string_lossy().into_owned()),
+                    ..DiscoverOptions::default()
+                },
+                &io,
+            )
+            .await
+            .unwrap();
+            let contents: Vec<String> =
+                found.iter().map(|file| file.display_path.clone()).collect();
+            assert_eq!(
+                contents,
+                vec!["AGENTS.md".to_string(), "pkg/AGENTS.md".to_string()]
+            );
+            let _ = std::fs::remove_dir_all(&base);
+        })
+    }
+
+    #[test]
+    fn ancestor_chain_orders_broadest_first() {
+        assert_eq!(
+            ancestor_chain("/a", "/a/b/c"),
+            vec!["/a".to_string(), "/a/b".to_string(), "/a/b/c".to_string()]
+        );
+    }
+
+    #[test]
+    fn descendant_dirs_between_bounds_to_root() {
+        assert_eq!(
+            descendant_dirs_between("/a/b", "c/d/AGENTS.md"),
+            vec!["/a/b/c".to_string(), "/a/b/c/d".to_string()]
+        );
+        assert!(descendant_dirs_between("/a/b", "/elsewhere/x").is_empty());
+        assert!(descendant_dirs_between("/a/b", "AGENTS.md").is_empty());
+    }
+}

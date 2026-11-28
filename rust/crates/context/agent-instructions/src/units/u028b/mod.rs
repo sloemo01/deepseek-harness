@@ -14,6 +14,8 @@ pub mod paths;
 pub mod plugin;
 pub mod render;
 pub mod state;
+#[cfg(test)]
+pub(crate) mod testkit;
 pub mod types;
 
 pub use config::{
