@@ -39,20 +39,28 @@ impl NativeFactory for PresetRegistryFactory {
     }
 }
 
+/// Register declaration factories that need no launch-process implementation.
+///
+/// These rows may appear inside declarative preset documents even when the
+/// preset registry itself is supplied later by the runtime owner.
+pub fn register_preset_declarations(registry: &mut Registry) {
+    registry.register_default(
+        "@deepseek-ai/dsh-agent-preset",
+        Arc::new(declaration::Factory::default()),
+    );
+    registry.register_default(
+        "@deepseek-ai/dsh-persona",
+        Arc::new(persona::Factory::default()),
+    );
+}
+
 /// Native factories take precedence over the legacy module resolver for these rows.
 pub fn register_presets(registry: &mut Registry, mounter: Arc<dyn PresetMounter>) -> Result<()> {
     registry.register(
         "@deepseek-ai/dsh-agent-preset-registry",
         Arc::new(PresetRegistryFactory(mounter)),
     )?;
-    registry.register(
-        "@deepseek-ai/dsh-agent-preset",
-        Arc::new(declaration::Factory::default()),
-    )?;
-    registry.register(
-        "@deepseek-ai/dsh-persona",
-        Arc::new(persona::Factory::default()),
-    )?;
+    register_preset_declarations(registry);
     Ok(())
 }
 
