@@ -1998,3 +1998,48 @@ pub fn interpolate(template: &str, args: &[(&str, &str)]) -> String {
 pub fn translate(locale: VoiceLocale, key: &str, args: &[(&str, &str)]) -> String {
     interpolate(&lookup(locale, key), args)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn every_dictionary_has_the_complete_zh_key_set() {
+        let zh: BTreeSet<_> = ZH.iter().map(|(key, _)| *key).collect();
+        assert_eq!(zh.len(), 114);
+        for dictionary in [EN, JA, ES, FR, DE, RU, PT] {
+            let keys: BTreeSet<_> = dictionary.iter().map(|(key, _)| *key).collect();
+            assert_eq!(keys, zh);
+        }
+    }
+
+    #[test]
+    fn recognition_language_names_are_distinct_in_every_dictionary() {
+        for dictionary in [ZH, EN, JA, ES, FR, DE, RU, PT] {
+            let names: BTreeSet<_> = ["zh", "en", "yue", "ja", "es", "fr", "de", "ru", "pt", "ko"]
+                .iter()
+                .map(|key| {
+                    dictionary
+                        .iter()
+                        .find(|(candidate, _)| candidate == key)
+                        .unwrap()
+                        .1
+                })
+                .collect();
+            assert_eq!(names.len(), 10);
+        }
+        assert_eq!(lookup(VoiceLocale::Zh, "fr"), "法语");
+    }
+
+    #[test]
+    fn interpolation_is_single_pass_and_preserves_unknown_placeholders() {
+        let args = [("name", "{other}"), ("completed", "1.0")];
+        assert_eq!(interpolate("{name} {other}", &args), "{other} {other}");
+        assert_eq!(
+            translate(VoiceLocale::En, "downloadUnknown", &args),
+            "Downloaded 1.0 MB"
+        );
+        assert_eq!(lookup(VoiceLocale::Fr, "missing-key"), "missing-key");
+    }
+}

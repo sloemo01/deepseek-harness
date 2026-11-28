@@ -6,14 +6,16 @@
 //! A GPUI adapter can render these facts one-to-one without reimplementing the
 //! voice state machine or reverse-engineering presentation decisions.
 
+use std::collections::BTreeMap;
+
 use crate::units::u077a::{
     audio::WaveformBar,
     controller::{VoiceInputController, VoiceUiPhase, speech_usable},
     locale::{VoiceLocale, translate},
     preparation::{
-        PreparationTone, can_cancel_preparation, can_prepare, decimal_gb, download_source_label,
-        language_name, preparation_failure_lines, preparation_metric, preparation_summary,
-        preparation_tone, step_tone,
+        PreparationInteraction, PreparationTone, can_cancel_preparation, can_prepare, decimal_gb,
+        download_source_label, language_name, preparation_failure_lines, preparation_metric,
+        preparation_summary, preparation_tone, step_tone,
     },
     types::{SpeechPreparationPhase, SpeechProviderLocation, SpeechProviderView, SpeechReadiness},
 };
@@ -566,7 +568,7 @@ pub fn preparation_card_presentation(
                 preparation_summary(provider, connected, locale)
             },
             collapsed_metric: metric,
-            chevron: !steps.is_empty(),
+            chevron: state.steps.is_some(),
             tone: preparation_tone(state),
             steps: step_views,
         },
@@ -647,6 +649,152 @@ pub fn voice_preferences_presentation(
         ),
         disabled: !readiness.connected || saving,
     })
+}
+
+/// One rendered option in the native select control.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SelectOptionPresentation {
+    pub value: String,
+    pub label: String,
+    pub disabled: bool,
+    pub selected: bool,
+}
+
+/// Eight-bar input-level meter; bars are ordered left-to-right.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InputLevelPresentation {
+    pub aria_label: String,
+    pub active: [bool; 8],
+}
+
+/// Exact device-row presentation: label, select, overlaid meter, and adjacent error.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MicrophonePickerPresentation {
+    pub label: String,
+    pub control_id: &'static str,
+    pub selected_value: String,
+    pub options: Vec<SelectOptionPresentation>,
+    pub meter: Option<InputLevelPresentation>,
+    pub meter_offsets_select_padding: bool,
+    pub error: Option<String>,
+    pub label_column_px: f32,
+    pub row_gap_px: f32,
+}
+
+/// Build the microphone picker view facts from reconciled picker state.
+pub fn microphone_picker_presentation(
+    controller: &crate::units::u077a::picker::MicrophonePickerController,
+    selected: &crate::units::u077a::microphone::MicrophoneDevice,
+    amplitude: f32,
+    locale: VoiceLocale,
+) -> MicrophonePickerPresentation {
+    use crate::units::u077a::{
+        audio::input_level_active_bars, microphone::microphone_display_name,
+    };
+    let choices = controller.visible_choices(&selected.id);
+    let options = choices
+        .iter()
+        .enumerate()
+        .map(|(index, device)| SelectOptionPresentation {
+            value: device.id.clone(),
+            label: microphone_display_name(device, index, selected, locale),
+            disabled: device.unavailable,
+            selected: device.id == selected.id,
+        })
+        .collect();
+    let meter = controller.meter_visible(selected).then(|| {
+        let count = input_level_active_bars(amplitude, 8);
+        let mut active = [false; 8];
+        for (index, bar) in active.iter_mut().enumerate() {
+            *bar = index < count;
+        }
+        InputLevelPresentation {
+            aria_label: translate(locale, "inputLevel", &[]),
+            active,
+        }
+    });
+    let error = if let Some(kind) = controller.state.error_kind {
+        Some(translate(locale, kind.key(), &[]))
+    } else {
+        controller
+            .state
+            .error_message
+            .as_deref()
+            .map(|message| translate(locale, "failed", &[("message", message)]))
+    };
+    MicrophonePickerPresentation {
+        label: translate(locale, "inputDevice", &[]),
+        control_id: "voice-input-device",
+        selected_value: selected.id.clone(),
+        options,
+        meter_offsets_select_padding: meter.is_some(),
+        meter,
+        error,
+        label_column_px: css::FIELD_LABEL_COLUMN,
+        row_gap_px: css::FIELD_ROW_GAP,
+    }
+}
+
+/// Complete voice settings/bundle-details presentation. Loading, configuration
+/// errors, preference selects, microphone preview and every provider card are
+/// siblings in the same order as the React oracle.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VoicePreparationPagePresentation {
+    pub preferences: Option<VoicePreferencesPresentation>,
+    pub microphone: Option<MicrophonePickerPresentation>,
+    pub configuration_error: Option<String>,
+    pub cards: Vec<PreparationCardPresentation>,
+    pub loading: Option<String>,
+    pub readiness_error: Option<String>,
+}
+
+/// Input state retained for each independently keyed provider card.
+pub fn voice_preparation_page_presentation(
+    readiness: &SpeechReadiness,
+    saving: bool,
+    configuration_error: Option<&str>,
+    microphone: Option<MicrophonePickerPresentation>,
+    interactions: &BTreeMap<String, PreparationInteraction>,
+    now_ms: u64,
+    locale: VoiceLocale,
+) -> VoicePreparationPagePresentation {
+    let cards = readiness
+        .catalog
+        .as_ref()
+        .map(|catalog| {
+            catalog
+                .providers
+                .iter()
+                .map(|provider| {
+                    let key = provider.id.to_string();
+                    let interaction = interactions.get(&key).cloned().unwrap_or_default();
+                    preparation_card_presentation(
+                        provider,
+                        readiness.connected,
+                        interaction.expanded,
+                        &interaction.chosen_source,
+                        interaction.submitting,
+                        interaction.error.as_deref(),
+                        now_ms,
+                        locale,
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    VoicePreparationPagePresentation {
+        preferences: voice_preferences_presentation(readiness, saving, locale),
+        microphone: microphone.filter(|_| readiness.catalog.is_some()),
+        configuration_error: configuration_error
+            .filter(|_| readiness.catalog.is_some())
+            .map(|message| translate(locale, "failed", &[("message", message)])),
+        cards,
+        loading: (readiness.catalog.is_none()).then(|| translate(locale, "loading", &[])),
+        readiness_error: readiness
+            .error
+            .as_deref()
+            .map(|message| translate(locale, "failed", &[("message", message)])),
+    }
 }
 
 #[cfg(test)]

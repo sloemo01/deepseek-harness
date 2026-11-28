@@ -314,9 +314,9 @@ pub fn input_level_active_bars(amplitude: f32, bars: usize) -> usize {
     if bars == 0 {
         return 0;
     }
-    let decibels = 20.0 * amplitude.max(0.00001).log10();
+    let decibels = 20.0f64 * f64::from(amplitude.max(0.00001)).log10();
     let fraction = ((decibels + 60.0) / 60.0).clamp(0.0, 1.0);
-    (fraction * bars as f32).ceil() as usize
+    (fraction * bars as f64).ceil() as usize
 }
 
 /// Geometry for one SVG waveform line in left-to-right DOM order.

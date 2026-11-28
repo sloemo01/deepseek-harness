@@ -14,6 +14,7 @@ pub mod microphone;
 pub mod picker;
 pub mod preparation;
 pub mod readiness;
+pub mod remote;
 pub mod types;
 pub mod view;
 
@@ -42,6 +43,7 @@ pub use preparation::{
     selected_download_source, setup_estimate_lines, step_tone,
 };
 pub use readiness::SpeechReadinessMirror;
+pub use remote::{SpeechRemoteTransport, VoiceRemoteActions};
 pub use types::{
     RemoteResult, SpeechCatalog, SpeechDownloadFailure, SpeechDownloadFailureReason,
     SpeechPreparationOptions, SpeechPreparationPhase, SpeechPreparationState,

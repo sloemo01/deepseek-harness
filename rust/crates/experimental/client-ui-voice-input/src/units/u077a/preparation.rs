@@ -50,10 +50,18 @@ pub fn byte_text(state: &SpeechPreparationState, locale: VoiceLocale) -> String 
             &[("completed", &megabytes(completed))],
         ),
         Some(total) => {
-            let percent = if total == 0 {
-                0
+            let raw = (completed as f64 / total as f64) * 100.0;
+            let floored = raw.floor();
+            let percent = if floored.is_nan() {
+                "NaN".to_owned()
+            } else if floored.is_infinite() {
+                if floored.is_sign_negative() {
+                    "-Infinity".to_owned()
+                } else {
+                    "Infinity".to_owned()
+                }
             } else {
-                ((completed as f64 / total as f64) * 100.0).floor() as u64
+                format!("{floored:.0}")
             };
             translate(
                 locale,
@@ -61,7 +69,7 @@ pub fn byte_text(state: &SpeechPreparationState, locale: VoiceLocale) -> String 
                 &[
                     ("completed", &megabytes(completed)),
                     ("total", &megabytes(total)),
-                    ("percent", &percent.to_string()),
+                    ("percent", &percent),
                 ],
             )
         }
@@ -363,7 +371,7 @@ mod tests {
     use super::*;
     use crate::units::u077a::types::{
         SpeechDownloadFailureReason, SpeechPreparationStep, SpeechPreparationStepKind,
-        SpeechProviderId, SpeechProviderLocation, SpeechSelection,
+        SpeechProviderId, SpeechSelection,
     };
 
     #[test]
