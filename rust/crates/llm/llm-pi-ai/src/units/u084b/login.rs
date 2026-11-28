@@ -295,7 +295,7 @@ mod tests {
             base_url: None,
             auth,
             models: Default::default(),
-            implementation: "test".into(),
+            implementation: Some("test".into()),
         }
     }
 
