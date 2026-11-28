@@ -1537,8 +1537,14 @@ name = "dsh"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "dsh-boot-app-boot",
+ "dsh-boot-cmdline",
+ "dsh-bundle-web-app",
+ "dsh-cordis",
  "dsh-host",
  "dsh-prelude",
+ "dsh-vendor-include",
+ "serde_json",
  "tokio",
  "tracing",
  "tracing-subscriber",
