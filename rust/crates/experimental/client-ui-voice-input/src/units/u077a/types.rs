@@ -208,8 +208,11 @@ impl SpeechPreparationState {
         }
     }
     pub fn with_steps(mut self, steps: Vec<SpeechPreparationStep>) -> Self {
-        self.step = steps.first().map(|step| step.kind);
         self.steps = Some(steps);
+        self
+    }
+    pub fn with_step(mut self, step: SpeechPreparationStepKind) -> Self {
+        self.step = Some(step);
         self
     }
 
@@ -356,5 +359,85 @@ pub enum RemoteResult<T, E> {
 impl<T, E> RemoteResult<T, E> {
     pub const fn is_ok(&self) -> bool {
         matches!(self, Self::Ok(_))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catalog_uses_exact_camel_case_remote_wire_shape() {
+        let catalog = SpeechCatalog {
+            providers: vec![SpeechProviderView {
+                id: SpeechProviderId::from("local"),
+                name: "SenseVoiceSmall".into(),
+                location: SpeechProviderLocation::HostLocal,
+                languages: vec!["auto".into(), "zh".into()],
+                setup_estimate: Some(SpeechSetupEstimate {
+                    recommended_disk_bytes: 5_000_000_000,
+                    expected_memory_bytes: 2_000_000_000,
+                    minimum_minutes: 5,
+                    maximum_minutes: 30,
+                }),
+                download_sources: Some(vec!["https://huggingface.co".into()]),
+                preparation: SpeechPreparationState {
+                    phase: SpeechPreparationPhase::Downloading,
+                    resource: Some("model.onnx".into()),
+                    completed_bytes: Some(10),
+                    total_bytes: Some(20),
+                    step: Some(SpeechPreparationStepKind::Model),
+                    steps: Some(vec![SpeechPreparationStep {
+                        kind: SpeechPreparationStepKind::Model,
+                        status: SpeechPreparationStepStatus::Running,
+                        started_at: Some(7),
+                    }]),
+                    ..SpeechPreparationState::default()
+                },
+            }],
+            selection: SpeechSelection {
+                provider_id: SpeechProviderId::from("local"),
+                language: "auto".into(),
+            },
+            max_audio_bytes: 100,
+            max_duration_seconds: 120.0,
+        };
+        let json = dsh_prelude::serde_json::to_value(&catalog).unwrap();
+        assert_eq!(json["maxAudioBytes"], 100);
+        assert_eq!(json["maxDurationSeconds"], 120.0);
+        assert_eq!(json["selection"]["providerId"], "local");
+        assert_eq!(
+            json["providers"][0]["setupEstimate"]["recommendedDiskBytes"],
+            5_000_000_000u64
+        );
+        assert_eq!(
+            json["providers"][0]["downloadSources"][0],
+            "https://huggingface.co"
+        );
+        assert_eq!(json["providers"][0]["preparation"]["phase"], "downloading");
+        assert_eq!(json["providers"][0]["preparation"]["completedBytes"], 10);
+        assert_eq!(json["providers"][0]["preparation"]["totalBytes"], 20);
+        assert_eq!(
+            json["providers"][0]["preparation"]["steps"][0]["startedAt"],
+            7
+        );
+        assert!(json["providers"][0]["preparation"].get("message").is_none());
+    }
+
+    #[test]
+    fn transcription_request_uses_remote_carrier_names() {
+        let request = TranscriptionRequest {
+            audio_base64: "AAAA".into(),
+            provider_id: Some(SpeechProviderId::from("local")),
+            language: Some("zh".into()),
+        };
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(request).unwrap(),
+            dsh_prelude::serde_json::json!({
+                "audioBase64": "AAAA",
+                "providerId": "local",
+                "language": "zh"
+            })
+        );
     }
 }

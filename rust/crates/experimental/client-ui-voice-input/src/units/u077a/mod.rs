@@ -15,6 +15,7 @@ pub mod picker;
 pub mod preparation;
 pub mod readiness;
 pub mod remote;
+pub mod style;
 pub mod types;
 pub mod view;
 
@@ -28,12 +29,16 @@ pub use controller::{
     VoiceTriggerAction, VoiceUiPhase, setup_needs_installation, setup_prompt_should_dismiss,
     speech_usable,
 };
-pub use lifecycle::{INJECT, VOICE_BUNDLE_KEY, VoiceInputLifecycle, apply, unwrap_remote_result};
+pub use lifecycle::{
+    INJECT, PluginNavigationPresence, VOICE_BUNDLE_KEY, VOICE_SLOT_REGISTRATIONS,
+    VoiceInputLifecycle, VoiceSlotComponent, VoiceSlotRegistration, apply, unwrap_remote_result,
+};
 pub use locale::{EN, NS, VoiceLocale, dictionary, interpolate, lookup, translate};
 pub use microphone::{
-    EnumeratedMicrophone, MicrophoneChoice, MicrophoneDevice, MicrophoneDeviceStore,
-    MicrophoneEnumeration, microphone_display_name, reconcile_microphones,
-    visible_microphone_choices,
+    EnumeratedMicrophone, MICROPHONE_PREFERENCE_KEY, MemoryMicrophonePreferenceStorage,
+    MicrophoneChoice, MicrophoneDevice, MicrophoneDeviceStore, MicrophoneEnumeration,
+    MicrophonePreferenceStorage, PersistentMicrophoneDeviceStore, microphone_display_name,
+    reconcile_microphones, valid_persisted_microphone, visible_microphone_choices,
 };
 pub use picker::{MicrophonePickerController, MicrophonePickerEffect, MicrophonePickerState};
 pub use preparation::{
@@ -44,6 +49,7 @@ pub use preparation::{
 };
 pub use readiness::SpeechReadinessMirror;
 pub use remote::{SpeechRemoteTransport, VoiceRemoteActions};
+pub use style::{VOICE_INPUT_CSS, VoiceCssRule};
 pub use types::{
     RemoteResult, SpeechCatalog, SpeechDownloadFailure, SpeechDownloadFailureReason,
     SpeechPreparationOptions, SpeechPreparationPhase, SpeechPreparationState,

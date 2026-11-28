@@ -23,6 +23,62 @@ pub fn unwrap_remote_result<T, E>(result: RemoteResult<T, E>) -> Result<T, E> {
     }
 }
 
+/// UI slots populated by the browser contribution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VoiceSlotComponent {
+    VoiceInput,
+    VoicePreparation,
+    VoiceSetupPrompt,
+}
+
+/// Static registration facts shared by every native shell integration. The
+/// first slot is unkeyed composer activity; both Plugins-page slots use the
+/// voice bundle key and the `voice-input` locale namespace.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VoiceSlotRegistration {
+    pub name: &'static str,
+    pub key: Option<&'static str>,
+    pub locale: &'static str,
+    pub component: VoiceSlotComponent,
+}
+
+pub const VOICE_SLOT_REGISTRATIONS: [VoiceSlotRegistration; 3] = [
+    VoiceSlotRegistration {
+        name: "conversation.input.activity",
+        key: None,
+        locale: crate::units::u077a::locale::NS,
+        component: VoiceSlotComponent::VoiceInput,
+    },
+    VoiceSlotRegistration {
+        name: "plugins.bundle.config",
+        key: Some(VOICE_BUNDLE_KEY),
+        locale: crate::units::u077a::locale::NS,
+        component: VoiceSlotComponent::VoicePreparation,
+    },
+    VoiceSlotRegistration {
+        name: "plugins.bundle.activation",
+        key: Some(VOICE_BUNDLE_KEY),
+        locale: crate::units::u077a::locale::NS,
+        component: VoiceSlotComponent::VoiceSetupPrompt,
+    },
+];
+
+/// Presence mirror for the Plugins navigation service. Navigation is absent
+/// rather than failing when the current Peer cannot use the Plugins page.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PluginNavigationPresence(bool);
+impl PluginNavigationPresence {
+    pub const fn present(self) -> bool {
+        self.0
+    }
+    pub fn enter(&mut self) {
+        self.0 = true;
+    }
+    pub fn leave(&mut self) {
+        self.0 = false;
+    }
+}
+
 /// Lifecycle-owned microphone operations. Recordings are tracked until their
 /// shared release settles, and plugin disposal joins every still-open capture.
 #[derive(Debug, Default)]

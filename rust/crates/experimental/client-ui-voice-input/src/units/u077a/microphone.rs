@@ -233,6 +233,66 @@ impl MicrophoneDeviceStore {
     }
 }
 
+/// Storage key used by the browser oracle and retained for native preference compatibility.
+pub const MICROPHONE_PREFERENCE_KEY: &str = "dsh.voice-input.microphone";
+
+/// Minimal synchronous key/value persistence seam supplied by the native shell.
+pub trait MicrophonePreferenceStorage {
+    fn read(&self, key: &str) -> Option<dsh_prelude::serde_json::Value>;
+    fn write(&self, key: &str, value: dsh_prelude::serde_json::Value);
+}
+
+/// In-memory persistence useful for tests and non-persistent native embeddings.
+#[derive(Debug, Default)]
+pub struct MemoryMicrophonePreferenceStorage {
+    value: std::sync::Mutex<Option<dsh_prelude::serde_json::Value>>,
+}
+impl MicrophonePreferenceStorage for MemoryMicrophonePreferenceStorage {
+    fn read(&self, _key: &str) -> Option<dsh_prelude::serde_json::Value> {
+        self.value.lock().unwrap().clone()
+    }
+    fn write(&self, _key: &str, value: dsh_prelude::serde_json::Value) {
+        *self.value.lock().unwrap() = Some(value);
+    }
+}
+
+/// Persistent microphone preference. Reads validate the complete stored JSON
+/// shape; writes use the exact oracle key and preserve the system-choice rule
+/// that never stores a transient physical default-device label.
+pub struct PersistentMicrophoneDeviceStore<S> {
+    store: MicrophoneDeviceStore,
+    storage: S,
+}
+
+impl<S: MicrophonePreferenceStorage> PersistentMicrophoneDeviceStore<S> {
+    pub fn new(storage: S) -> Self {
+        let candidate = storage.read(MICROPHONE_PREFERENCE_KEY);
+        let valid = candidate.as_ref().is_some_and(valid_persisted_microphone);
+        let store = MicrophoneDeviceStore::restore(candidate);
+        let this = Self { store, storage };
+        if !valid {
+            this.persist();
+        }
+        this
+    }
+    pub fn snapshot(&self) -> &MicrophoneDevice {
+        self.store.snapshot()
+    }
+    pub fn set(&mut self, device: MicrophoneDevice) {
+        self.store.set(device);
+        self.persist();
+    }
+    fn persist(&self) {
+        self.storage.write(
+            MICROPHONE_PREFERENCE_KEY,
+            dsh_prelude::serde_json::to_value(self.store.snapshot()).unwrap(),
+        );
+    }
+    pub fn into_storage(self) -> S {
+        self.storage
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,6 +376,37 @@ mod tests {
         assert_eq!(
             microphone_display_name(&device, 1, &selected, VoiceLocale::Zh),
             "麦克风 1"
+        );
+    }
+
+    #[test]
+    fn persistent_store_validates_shape_and_uses_oracle_key() {
+        let storage = MemoryMicrophonePreferenceStorage::default();
+        storage.write(
+            MICROPHONE_PREFERENCE_KEY,
+            dsh_prelude::serde_json::json!({ "id": "usb", "label": "USB microphone" }),
+        );
+        let mut store = PersistentMicrophoneDeviceStore::new(storage);
+        assert_eq!(store.snapshot().id, "usb");
+        store.set(MicrophoneDevice {
+            id: String::new(),
+            label: "transient physical".into(),
+        });
+        assert_eq!(
+            store.storage.read(MICROPHONE_PREFERENCE_KEY),
+            Some(dsh_prelude::serde_json::json!({ "id": "", "label": "" }))
+        );
+
+        let storage = MemoryMicrophonePreferenceStorage::default();
+        storage.write(
+            MICROPHONE_PREFERENCE_KEY,
+            dsh_prelude::serde_json::json!({ "id": 3, "label": "USB" }),
+        );
+        let store = PersistentMicrophoneDeviceStore::new(storage);
+        assert_eq!(store.snapshot(), &MicrophoneDevice::default());
+        assert_eq!(
+            store.storage.read(MICROPHONE_PREFERENCE_KEY),
+            Some(dsh_prelude::serde_json::json!({ "id": "", "label": "" }))
         );
     }
 }
