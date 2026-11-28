@@ -68,12 +68,15 @@ impl std::error::Error for ConfigError {}
 /// omitted or null `url` resolves to Linear's hosted endpoint, and an omitted
 /// or null `toolLoading` resolves to `on-demand`. Schemastery also treats a
 /// top-level null as an empty object.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Config {
     /// Streamable HTTP MCP endpoint; defaults to Linear's hosted server.
     pub url: String,
     pub tool_loading: ToolLoading,
+    /// Unknown input members in their original order. Schemastery preserves
+    /// them after the schema-owned fields in its resolved object even though
+    /// the Linear plugin itself does not read them.
+    pub extra: Vec<(String, serde_json::Value)>,
 }
 
 fn default_url() -> String {
@@ -85,6 +88,7 @@ impl Default for Config {
         Self {
             url: default_url(),
             tool_loading: ToolLoading::OnDemand,
+            extra: Vec::new(),
         }
     }
 }
@@ -131,9 +135,8 @@ fn union_json_text(value: &serde_json::Value) -> String {
 
 impl Config {
     /// Resolve a JSON value through the same field names, null/default rules,
-    /// enum acceptance, and issue text as the TypeScript schema. Unknown object
-    /// members do not affect this plugin and therefore are not retained in the
-    /// typed Rust configuration.
+    /// enum acceptance, issue text, and unknown-member retention as the
+    /// TypeScript schema.
     pub fn parse_json(value: serde_json::Value) -> Result<Self, ConfigError> {
         let object = match value {
             serde_json::Value::Null => serde_json::Map::new(),
@@ -167,7 +170,32 @@ impl Config {
                 )));
             }
         };
-        Ok(Self { url, tool_loading })
+        let extra = object
+            .into_iter()
+            .filter(|(key, _)| key != "url" && key != "toolLoading")
+            .collect();
+        Ok(Self {
+            url,
+            tool_loading,
+            extra,
+        })
+    }
+}
+
+impl Serialize for Config {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeMap;
+
+        let mut map = serializer.serialize_map(Some(2 + self.extra.len()))?;
+        map.serialize_entry("url", &self.url)?;
+        map.serialize_entry("toolLoading", &self.tool_loading)?;
+        for (key, value) in &self.extra {
+            map.serialize_entry(key, value)?;
+        }
+        map.end()
     }
 }
 
@@ -501,6 +529,25 @@ mod tests {
         assert_eq!(
             serde_json::from_value::<Config>(json!(null)).unwrap(),
             Config::default()
+        );
+    }
+
+    #[test]
+    fn config_preserves_unknown_members_after_schema_owned_fields() {
+        let config = Config::parse_json(
+            json!({"z":1,"url":"https://loopback.invalid/mcp","a":{"nested":true},"toolLoading":"eager"}),
+        )
+        .unwrap();
+        assert_eq!(
+            config.extra,
+            [
+                ("z".to_string(), json!(1)),
+                ("a".to_string(), json!({"nested":true}))
+            ]
+        );
+        assert_eq!(
+            serde_json::to_string(&config).unwrap(),
+            "{\"url\":\"https://loopback.invalid/mcp\",\"toolLoading\":\"eager\",\"z\":1,\"a\":{\"nested\":true}}"
         );
     }
 
