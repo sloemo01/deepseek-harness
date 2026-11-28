@@ -1,5 +1,8 @@
 //! Launcher argv, including the boundary between profile options and app argv.
 
+mod launch;
+pub use launch::*;
+
 use dsh_prelude::anyhow::{Result, anyhow, bail, ensure};
 use std::{iter::Peekable, path::PathBuf};
 
