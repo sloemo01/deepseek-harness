@@ -50,6 +50,40 @@ impl fmt::Display for RecordingError {
 }
 impl Error for RecordingError {}
 
+/// Error value as it crosses the capture/Remote boundary. Browser `unknown`
+/// failures become display strings at the adapter boundary; structured
+/// `RecordingError` values keep their stable kind so localization does not
+/// depend on English text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum VoiceFailure {
+    Recording(RecordingErrorKind),
+    Message(String),
+}
+
+impl From<RecordingError> for VoiceFailure {
+    fn from(error: RecordingError) -> Self {
+        Self::Recording(error.kind)
+    }
+}
+impl From<String> for VoiceFailure {
+    fn from(message: String) -> Self {
+        Self::Message(message)
+    }
+}
+impl From<&str> for VoiceFailure {
+    fn from(message: &str) -> Self {
+        Self::Message(message.to_owned())
+    }
+}
+
+/// Exact `failureText` rendering for a boundary failure value.
+pub fn localized_failure_text(failure: &VoiceFailure, locale: VoiceLocale) -> String {
+    match failure {
+        VoiceFailure::Recording(kind) => translate(locale, kind.key(), &[]),
+        VoiceFailure::Message(message) => translate(locale, "failed", &[("message", message)]),
+    }
+}
+
 /// Locale-owned failure rendering shared by previews and dictation. Platform
 /// errors already carry their display message; recording failures instead use
 /// their stable translation key.
@@ -58,10 +92,9 @@ pub fn failure_text(
     recording_kind: Option<RecordingErrorKind>,
     locale: VoiceLocale,
 ) -> String {
-    if let Some(kind) = recording_kind {
-        translate(locale, kind.key(), &[])
-    } else {
-        translate(locale, "failed", &[("message", failure)])
+    match recording_kind {
+        Some(kind) => localized_failure_text(&VoiceFailure::Recording(kind), locale),
+        None => localized_failure_text(&VoiceFailure::Message(failure.to_owned()), locale),
     }
 }
 

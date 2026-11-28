@@ -21,13 +21,14 @@ pub mod view;
 
 pub use audio::{
     CaptureDeviceInfo, CaptureLifecycle, Recording, RecordingError, RecordingErrorKind,
-    WaveformBar, WaveformModel, audio_base64, canonical_pcm_frame, encode_wave, failure_text,
-    input_level_active_bars, pcm16_to_f32, rms_amplitude, waveform_peaks,
+    VoiceFailure, WaveformBar, WaveformModel, audio_base64, canonical_pcm_frame, encode_wave,
+    failure_text, input_level_active_bars, localized_failure_text, pcm16_to_f32, rms_amplitude,
+    waveform_peaks,
 };
 pub use controller::{
     ActiveVoiceCapture, ConversionOutcome, TranscriptionOutcome, VoiceInputController,
-    VoiceTriggerAction, VoiceUiPhase, setup_needs_installation, setup_prompt_should_dismiss,
-    speech_usable,
+    VoicePreferencesController, VoiceTriggerAction, VoiceUiPhase, setup_needs_installation,
+    setup_prompt_should_dismiss, speech_usable,
 };
 pub use lifecycle::{
     INJECT, PluginNavigationPresence, VOICE_BUNDLE_KEY, VOICE_SLOT_REGISTRATIONS,
@@ -47,7 +48,7 @@ pub use preparation::{
     preparation_failure_lines, preparation_metric, preparation_summary, preparation_tone,
     selected_download_source, setup_estimate_lines, step_tone,
 };
-pub use readiness::SpeechReadinessMirror;
+pub use readiness::{SpeechReadinessMirror, SpeechReadinessStreamItem, drive_readiness_stream};
 pub use remote::{SpeechRemoteTransport, VoiceRemoteActions};
 pub use style::{VOICE_INPUT_CSS, VoiceCssRule};
 pub use types::{

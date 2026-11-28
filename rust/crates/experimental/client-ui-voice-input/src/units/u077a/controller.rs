@@ -522,3 +522,48 @@ mod tests {
         assert!(!setup_prompt_should_dismiss(&readiness));
     }
 }
+
+/// Saving state for provider/language preference writes in `VoicePreparation`.
+/// The control is disabled while a write is pending; failures stay inline and
+/// the next write clears them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct VoicePreferencesController {
+    pub saving: bool,
+    pub error: Option<String>,
+}
+
+impl VoicePreferencesController {
+    pub fn begin_configure(&mut self) {
+        self.saving = true;
+        self.error = None;
+    }
+    pub fn configure_succeeded(&mut self) {
+        self.saving = false;
+    }
+    pub fn configure_failed(&mut self, message: impl Into<String>) {
+        self.saving = false;
+        self.error = Some(message.into());
+    }
+    pub const fn disabled(&self, connected: bool) -> bool {
+        !connected || self.saving
+    }
+}
+
+#[cfg(test)]
+mod preference_tests {
+    use super::VoicePreferencesController;
+    #[test]
+    fn preference_write_failure_stays_inline_until_next_write() {
+        let mut controller = VoicePreferencesController::default();
+        assert!(!controller.disabled(true));
+        controller.begin_configure();
+        assert!(controller.disabled(true));
+        controller.configure_failed("settings are read-only");
+        assert_eq!(controller.error.as_deref(), Some("settings are read-only"));
+        assert!(!controller.disabled(true));
+        controller.begin_configure();
+        assert_eq!(controller.error, None);
+        controller.configure_succeeded();
+        assert!(!controller.saving);
+    }
+}

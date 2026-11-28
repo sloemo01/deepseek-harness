@@ -87,6 +87,7 @@ pub struct VoiceInputLifecycle {
     readiness: SpeechReadinessMirror,
     recordings: BTreeMap<u64, Recording>,
     next_recording: u64,
+    navigation: PluginNavigationPresence,
     disposed: bool,
 }
 
@@ -105,6 +106,20 @@ impl VoiceInputLifecycle {
     }
     pub fn readiness_mut(&mut self) -> &mut SpeechReadinessMirror {
         &mut self.readiness
+    }
+    pub fn navigation(&self) -> PluginNavigationPresence {
+        self.navigation
+    }
+    pub fn navigation_enter(&mut self) {
+        self.navigation.enter();
+    }
+    pub fn navigation_leave(&mut self) {
+        self.navigation.leave();
+    }
+    /// Open the voice bundle details. Absent Plugins-page navigation is a no-op,
+    /// matching the optional Cordis service lookup in the browser entry.
+    pub fn open_settings(&self) -> Option<&'static str> {
+        self.navigation.present().then_some(VOICE_BUNDLE_KEY)
     }
     pub fn select_microphone(&mut self, device: MicrophoneDevice) {
         self.microphone.set(device);

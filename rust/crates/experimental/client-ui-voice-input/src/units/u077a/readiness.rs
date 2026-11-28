@@ -49,6 +49,39 @@ impl SpeechReadinessMirror {
     }
 }
 
+/// One item yielded by the reconnecting Remote stream. `accept` consumes the
+/// acknowledgement token after the catalog has been published, mirroring the
+/// ordered `state.set(...); item.accept()` sequence in the TypeScript observer.
+pub trait SpeechReadinessStreamItem {
+    fn catalog(&self) -> &SpeechCatalog;
+    fn accept(self);
+}
+
+/// Drive one readiness stream into the mirror until transport termination.
+/// `Err` items represent the Gateway-owned carrier/ended failure already
+/// materialized by the transport adapter. Disposal is checked at publication
+/// time, so a disposal-triggered terminal rejection is never published.
+pub async fn drive_readiness_stream<S, I>(stream: &mut S, mirror: &mut SpeechReadinessMirror)
+where
+    S: dsh_prelude::futures::Stream<Item = Result<I, String>> + Unpin,
+    I: SpeechReadinessStreamItem,
+{
+    use dsh_prelude::futures::StreamExt;
+    while let Some(item) = stream.next().await {
+        match item {
+            Ok(item) => {
+                let catalog = item.catalog().clone();
+                mirror.accept_catalog(catalog);
+                item.accept();
+            }
+            Err(error) => {
+                mirror.fail(error);
+                break;
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,5 +107,51 @@ mod tests {
         mirror.dispose();
         mirror.fail("disposed");
         assert_eq!(mirror.state().error.as_deref(), Some("connection lost"));
+    }
+
+    struct Item {
+        catalog: SpeechCatalog,
+        accepted: std::sync::Arc<std::sync::Mutex<usize>>,
+    }
+    impl SpeechReadinessStreamItem for Item {
+        fn catalog(&self) -> &SpeechCatalog {
+            &self.catalog
+        }
+        fn accept(self) {
+            *self.accepted.lock().unwrap() += 1;
+        }
+    }
+
+    #[test]
+    fn stream_driver_accepts_snapshots_and_reports_terminal_failure() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let catalog = SpeechCatalog {
+                providers: vec![],
+                selection: SpeechSelection {
+                    provider_id: SpeechProviderId::from("local"),
+                    language: "auto".into(),
+                },
+                max_audio_bytes: 100,
+                max_duration_seconds: 120.0,
+            };
+            let accepted = std::sync::Arc::new(std::sync::Mutex::new(0));
+            let values = vec![
+                Ok(Item {
+                    catalog,
+                    accepted: accepted.clone(),
+                }),
+                Err("invalid snapshot".to_owned()),
+            ];
+            let mut stream = dsh_prelude::futures::stream::iter(values);
+            let mut mirror = SpeechReadinessMirror::new();
+            drive_readiness_stream(&mut stream, &mut mirror).await;
+            assert_eq!(*accepted.lock().unwrap(), 1);
+            assert!(!mirror.state().connected);
+            assert_eq!(mirror.state().error.as_deref(), Some("invalid snapshot"));
+        });
     }
 }
