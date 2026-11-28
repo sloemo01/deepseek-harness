@@ -6,4 +6,11 @@ license = "MIT"
 publish = false
 
 [dependencies]
+anyhow = { workspace = true }
+dsh-cordis = { path = "../../cordis" }
+dsh-core = { path = "../../core" }
 dsh-prelude = { path = "../../prelude" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }

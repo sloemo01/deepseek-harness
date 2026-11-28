@@ -3991,7 +3991,14 @@ dependencies = [
 name = "dsh-session-session-turn-outline"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "dsh-cordis",
+ "dsh-core",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
