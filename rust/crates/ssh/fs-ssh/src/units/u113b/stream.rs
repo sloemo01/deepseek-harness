@@ -1,15 +1,19 @@
-use super::{AbortSignal, RemoteFileSystem, SshFsResult};
+use super::{AbortSignal, RemoteFileSystem, SshFsResult, SshTextStreamId};
+use dsh_prelude::futures::Stream;
+use std::pin::Pin;
+use std::task::{Context, Poll};
 
 /// Pull-based remote UTF-8 text iterator.
 ///
 /// The TypeScript provider exposes an async iterable. The migration transport
 /// is synchronous, so this adapter preserves the same pull and close state
-/// machine as a blocking Rust `Iterator`: empty chunks are not yielded, a final
-/// non-empty chunk is yielded, consumer drop or a pull failure closes the remote
-/// iterator exactly once, and normal completion does not issue a close request.
+/// machine as a blocking Rust `Iterator` and `futures::Stream`: empty chunks
+/// are not yielded, a final non-empty chunk is yielded, consumer drop or a
+/// pull failure closes the remote iterator exactly once, and normal completion
+/// does not issue a close request.
 pub struct RemoteTextStream {
     filesystem: RemoteFileSystem,
-    id: String,
+    id: SshTextStreamId,
     signal: Option<AbortSignal>,
     ended: bool,
     terminated: bool,
@@ -19,7 +23,7 @@ pub struct RemoteTextStream {
 impl RemoteTextStream {
     pub(crate) fn new(
         filesystem: RemoteFileSystem,
-        id: String,
+        id: SshTextStreamId,
         signal: Option<AbortSignal>,
     ) -> Self {
         Self {
@@ -32,7 +36,7 @@ impl RemoteTextStream {
         }
     }
 
-    pub fn id(&self) -> &str {
+    pub fn id(&self) -> &SshTextStreamId {
         &self.id
     }
 
@@ -81,6 +85,14 @@ impl Iterator for RemoteTextStream {
                 }
             }
         }
+    }
+}
+
+impl Stream for RemoteTextStream {
+    type Item = SshFsResult<String>;
+
+    fn poll_next(mut self: Pin<&mut Self>, _context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        Poll::Ready(self.as_mut().get_mut().next())
     }
 }
 

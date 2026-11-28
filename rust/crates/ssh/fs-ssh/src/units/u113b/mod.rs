@@ -4,8 +4,8 @@ mod wire;
 pub use stream::RemoteTextStream;
 pub use wire::{
     ByteRange, DeleteOutcome, ExecutionPolicy, MoveOptions, MoveOutcome, MoveSourceFailure,
-    PatchHunk, PathInfo, PathKind, RemoteDirEntry, RemoteFsErrorCode, RemoteWriteOutcome, StatInfo,
-    StatKind, WriteOperation,
+    PatchHunk, PathInfo, PathKind, RemoteDirEntry, RemoteFsErrorCode, RemoteWriteOutcome,
+    SshTextStreamId, StatInfo, StatKind, WriteOperation,
 };
 
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -189,22 +189,60 @@ impl From<SshFsError> for FsError {
     }
 }
 
+/// Per-call sandbox-policy seam used by the TypeScript `sandboxPolicy`
+/// service. Implementations resolve a fresh policy for each mutation because
+/// session mode, workspace root, grants, and session identity may change
+/// between calls.
+pub trait SandboxPolicyProvider: Send + Sync {
+    fn default_mode(&self) -> SandboxMode;
+    fn resolve_execution_policy(&self) -> SshFsResult<ExecutionPolicy>;
+}
+
+impl SandboxPolicyProvider for Policy {
+    fn default_mode(&self) -> SandboxMode {
+        self.mode
+    }
+
+    fn resolve_execution_policy(&self) -> SshFsResult<ExecutionPolicy> {
+        execution_policy_from_static_policy(self)
+    }
+}
+
+/// Injection contract of the TypeScript `SshFileSystem` service.
+pub const SSH_FILE_SYSTEM_INJECT: [&str; 2] = ["ssh", "sandboxPolicy"];
+
 /// Remote POSIX filesystem paired with the SSH helper transport and the
 /// deployment sandbox policy.
 #[derive(Clone)]
 pub struct RemoteFileSystem {
     transport: Arc<dyn Transport>,
-    policy: Policy,
+    sandbox_policy: Arc<dyn SandboxPolicyProvider>,
 }
 
+/// Source-compatible service name; `RemoteFileSystem` names the Rust backend
+/// role, while the TypeScript class and default export are `SshFileSystem`.
+pub type SshFileSystem = RemoteFileSystem;
+
 impl RemoteFileSystem {
+    pub const INJECT: [&str; 2] = SSH_FILE_SYSTEM_INJECT;
+
     pub fn new(transport: Arc<dyn Transport>, policy: Policy) -> Self {
-        Self { transport, policy }
+        Self::with_sandbox_policy_provider(transport, Arc::new(policy))
+    }
+
+    pub fn with_sandbox_policy_provider(
+        transport: Arc<dyn Transport>,
+        sandbox_policy: Arc<dyn SandboxPolicyProvider>,
+    ) -> Self {
+        Self {
+            transport,
+            sandbox_policy,
+        }
     }
 
     /// Default sandbox mode advertised by the TypeScript service.
     pub fn sandbox_mode(&self) -> SandboxMode {
-        self.policy.mode
+        self.sandbox_policy.default_mode()
     }
 
     /// Remote canonical paths are process paths in the SSH execution world.
@@ -323,7 +361,11 @@ impl RemoteFileSystem {
         if dsh_prelude::uuid::Uuid::parse_str(&id).is_err() {
             return Err(protocol("fs.stream", "expected a UUID text stream id"));
         }
-        Ok(RemoteTextStream::new(self.clone(), id, signal.cloned()))
+        Ok(RemoteTextStream::new(
+            self.clone(),
+            SshTextStreamId::from_validated(id),
+            signal.cloned(),
+        ))
     }
 
     pub fn read_bytes(
@@ -499,14 +541,14 @@ impl RemoteFileSystem {
 
     pub(crate) fn stream_next(
         &self,
-        id: &str,
+        id: &SshTextStreamId,
         signal: Option<&AbortSignal>,
     ) -> SshFsResult<StreamNextWire> {
-        self.request("fs.next", json!({ "id": id }), signal)
+        self.request("fs.next", json!({ "id": id.as_str() }), signal)
     }
 
-    pub(crate) fn stream_close(&self, id: &str) -> SshFsResult<()> {
-        let value: Value = self.request("fs.streamClose", json!({ "id": id }), None)?;
+    pub(crate) fn stream_close(&self, id: &SshTextStreamId) -> SshFsResult<()> {
+        let value: Value = self.request("fs.streamClose", json!({ "id": id.as_str() }), None)?;
         if value.is_null() {
             Ok(())
         } else {
@@ -520,7 +562,10 @@ impl RemoteFileSystem {
         payload: Value,
         signal: Option<&AbortSignal>,
     ) -> SshFsResult<T> {
-        self.check_abort(signal)?;
+        // The TypeScript provider forwards every operation to the SSH service
+        // even when the signal is already aborted; cancellation is enforced by
+        // that service boundary. This transport cannot receive the signal yet,
+        // so preserve the call and settle as aborted immediately after it.
         let reply = self.transport.request(method, payload).map_err(|error| {
             let code = error
                 .code
@@ -544,26 +589,10 @@ impl RemoteFileSystem {
         })
     }
 
-    fn default_policy(&self) -> SshFsResult<ExecutionPolicy> {
-        let workspace_root = path_string(&self.policy.workspace_root, "policy.workspaceRoot")?;
-        let roots = self
-            .policy
-            .additional_writable_roots
-            .iter()
-            .map(|root| path_string(root, "policy.additionalWritableRoots"))
-            .collect::<SshFsResult<Vec<_>>>()?;
-        Ok(ExecutionPolicy {
-            mode: self.policy.mode,
-            workspace_root,
-            additional_writable_roots: (!roots.is_empty()).then_some(roots),
-            session_id: None,
-        })
-    }
-
     fn policy_value(&self, explicit: Option<&ExecutionPolicy>) -> SshFsResult<Value> {
         match explicit {
             Some(policy) => serde_json::to_value(policy).map_err(|error| protocol("policy", error)),
-            None => serde_json::to_value(self.default_policy()?)
+            None => serde_json::to_value(self.sandbox_policy.resolve_execution_policy()?)
                 .map_err(|error| protocol("policy", error)),
         }
     }
@@ -653,6 +682,21 @@ impl FileSystem for RemoteFileSystem {
         self.edit_text(target, request, expected, None, None)
             .map_err(FsError::from)
     }
+}
+
+fn execution_policy_from_static_policy(policy: &Policy) -> SshFsResult<ExecutionPolicy> {
+    let workspace_root = path_string(&policy.workspace_root, "policy.workspaceRoot")?;
+    let roots = policy
+        .additional_writable_roots
+        .iter()
+        .map(|root| path_string(root, "policy.additionalWritableRoots"))
+        .collect::<SshFsResult<Vec<_>>>()?;
+    Ok(ExecutionPolicy {
+        mode: policy.mode,
+        workspace_root,
+        additional_writable_roots: (!roots.is_empty()).then_some(roots),
+        session_id: None,
+    })
 }
 
 fn legacy_stat_kind(kind: StatKind) -> EntryKind {
@@ -872,6 +916,31 @@ mod tests {
         }
     }
 
+    struct DynamicPolicy {
+        policy: Mutex<ExecutionPolicy>,
+        resolves: Mutex<usize>,
+    }
+
+    impl DynamicPolicy {
+        fn new(policy: ExecutionPolicy) -> Self {
+            Self {
+                policy: Mutex::new(policy),
+                resolves: Mutex::new(0),
+            }
+        }
+    }
+
+    impl SandboxPolicyProvider for DynamicPolicy {
+        fn default_mode(&self) -> SandboxMode {
+            SandboxMode::ReadOnly
+        }
+
+        fn resolve_execution_policy(&self) -> SshFsResult<ExecutionPolicy> {
+            *self.resolves.lock().unwrap() += 1;
+            Ok(self.policy.lock().unwrap().clone())
+        }
+    }
+
     fn make_target(path: &str) -> FsTarget {
         FsTarget {
             key: path.into(),
@@ -1041,6 +1110,39 @@ mod tests {
                 json!({"mode":"read-only","workspaceRoot":"/remote/work"})
             );
         }
+    }
+
+    #[test]
+    fn resolves_default_policy_afresh_for_every_mutation() {
+        let fixture = Arc::new(Fixture::new(vec![
+            Ok(json!({"operation":"update","version":"v1","before":"old","after":"one"})),
+            Ok(json!({"operation":"update","version":"v2","before":"one","after":"two"})),
+        ]));
+        let mut first = ExecutionPolicy::new(SandboxMode::WorkspaceWrite, "/remote/first");
+        first.additional_writable_roots = Some(vec!["/remote/shared".into()]);
+        first.session_id = Some("session-one".into());
+        let dynamic = Arc::new(DynamicPolicy::new(first));
+        let fs = RemoteFileSystem::with_sandbox_policy_provider(fixture.clone(), dynamic.clone());
+        fs.write_text(&target(), "one", None, None, None).unwrap();
+        *dynamic.policy.lock().unwrap() =
+            ExecutionPolicy::new(SandboxMode::ReadOnly, "/remote/second");
+        fs.write_text(&target(), "two", None, None, None).unwrap();
+
+        let calls = fixture.calls();
+        assert_eq!(
+            calls[0].1["policy"],
+            json!({
+                "mode":"workspace-write",
+                "workspaceRoot":"/remote/first",
+                "additionalWritableRoots":["/remote/shared"],
+                "sessionId":"session-one",
+            })
+        );
+        assert_eq!(
+            calls[1].1["policy"],
+            json!({"mode":"read-only","workspaceRoot":"/remote/second"})
+        );
+        assert_eq!(*dynamic.resolves.lock().unwrap(), 2);
     }
 
     #[test]
@@ -1268,8 +1370,8 @@ mod tests {
     }
 
     #[test]
-    fn pre_cancelled_request_does_not_reach_transport() {
-        let fixture = Arc::new(Fixture::new(Vec::new()));
+    fn pre_cancelled_request_crosses_service_boundary_and_settles_aborted() {
+        let fixture = Arc::new(Fixture::new(vec![Ok(json!("unread"))]));
         let fs = RemoteFileSystem::new(fixture.clone(), policy());
         let controller = AbortController::new();
         let signal = controller.signal();
@@ -1277,7 +1379,7 @@ mod tests {
         let error = fs.read_text(&target(), Some(&signal)).unwrap_err();
         assert_eq!(error.code, RemoteFsErrorCode::Aborted);
         assert_eq!(error.to_string(), "caller cancelled");
-        assert!(fixture.calls().is_empty());
+        assert_eq!(fixture.calls().len(), 1);
     }
 
     #[test]

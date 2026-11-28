@@ -222,6 +222,22 @@ pub struct ByteRange {
     pub length: u64,
 }
 
+/// Opaque identity of one open remote text iterator. The private SSH protocol
+/// admits only UUID spellings; validation happens when `fs.stream` publishes
+/// the identity, after which consumers must not parse or synthesize it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct SshTextStreamId(String);
+
+impl SshTextStreamId {
+    pub(crate) fn from_validated(value: String) -> Self {
+        Self(value)
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 fn required_nullable<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
     D: Deserializer<'de>,
