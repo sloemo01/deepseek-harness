@@ -8,4 +8,5 @@ publish = false
 [dependencies]
 dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+dsh-vendor-loader = { path = "../loader" }
 url = "2"

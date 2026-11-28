@@ -4,7 +4,8 @@ use dsh_prelude::{
     serde_json::{self, Value, json},
     uuid::Uuid,
 };
-use dsh_vendor_include::units::u102a::{self as include, ComposedEntries, EntryOwner};
+use dsh_vendor_include::units::u102a::{self as include, ComposedEntries};
+use dsh_vendor_include::units::u102a::compose::EntryOwner;
 use std::{
     collections::BTreeSet,
     fs::{self, File},
