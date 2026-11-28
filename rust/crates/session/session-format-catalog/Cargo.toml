@@ -6,4 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-core = { path = "../../core" }
 dsh-prelude = { path = "../../prelude" }
+dsh-session-session-format = { path = "../session-format" }
+serde_json = { workspace = true }
