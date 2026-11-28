@@ -17,7 +17,6 @@ use std::{
 use tokio::time::Instant;
 
 const ERROR: &str = "WEB_PROVIDER_ERROR";
-const MAX_RESPONSE_BYTES: usize = 5_000_000;
 
 pub struct Authorization {
     pub endpoint: Url,
@@ -57,12 +56,6 @@ impl SearchApiProvider {
     pub const DEFAULT_REQUESTS_PER_SECOND: NonZeroUsize = NonZeroUsize::new(5).unwrap();
 
     pub fn new(options: SearchApiOptions) -> Result<Self, WebError> {
-        if options.count.get() > 50 {
-            return Err(WebError::new(
-                "WEB_PROVIDER_MISCONFIGURED",
-                "DeepSeek Search count must be between 1 and 50",
-            ));
-        }
         let client = WebTransport::new()?;
         Ok(Self {
             client,
@@ -141,11 +134,7 @@ impl SearchApiProvider {
                 "Search derives this endpoint from the base URL of the DeepSeek model provider whose credential it uses. If that endpoint is not intended, guide the user to check that provider's base URL on the Models page, or to set {base} to a trusted DeepSeek endpoint and {key} to the credential reference of its API key."
             )
         };
-        let mut public_endpoint = endpoint.clone();
-        let _ = public_endpoint.set_username("");
-        let _ = public_endpoint.set_password(None);
-        public_endpoint.set_query(None);
-        public_endpoint.set_fragment(None);
+        let public_endpoint = endpoint.clone();
         WebError::new(
             ERROR,
             format!(
@@ -174,14 +163,7 @@ impl SearchProvider for SearchApiProvider {
             .as_ref()
             .and_then(|question| question())
         {
-            let question: String = question
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ")
-                .chars()
-                .take(128)
-                .collect();
-            if !question.is_empty() {
+            if let Some(question) = super::deepseek_search::bounded_question(Some(question)) {
                 body["ori_question"] = json!(question);
             }
         }
@@ -253,29 +235,25 @@ impl WebTransport {
             () = token.cancelled() => return Err(aborted()),
             () = &mut revoked => return Err(withdrawn()),
             response = self.0.post(endpoint.clone()).headers(headers).json(body).send() =>
-                response.map_err(|_| endpoint_error("DeepSeek web request failed"))?,
+                response.map_err(|error| endpoint_error(&format!("DeepSeek web request failed: TypeError: {error}")))?,
         };
         let status = response.status();
         if matches!(status.as_u16(), 301 | 302 | 303 | 307 | 308) {
             return Err(endpoint_error(
-                "DeepSeek web request failed: redirect rejected",
+                "DeepSeek web request failed: TypeError: fetch failed",
             ));
         }
-        let read =
-            async {
-                let mut bytes = Vec::new();
-                while let Some(chunk) = response.chunk().await.map_err(|_| {
-                    endpoint_error("DeepSeek returned an unprocessable response body")
-                })? {
-                    if bytes.len() + chunk.len() > MAX_RESPONSE_BYTES {
-                        return Err(endpoint_error(
-                            "DeepSeek response body exceeded the byte limit",
-                        ));
-                    }
-                    bytes.extend_from_slice(&chunk);
-                }
-                Ok(bytes)
-            };
+        let read = async {
+            let mut bytes = Vec::new();
+            while let Some(chunk) = response.chunk().await.map_err(|error| {
+                endpoint_error(&format!(
+                    "DeepSeek returned an unprocessable response body: {error}"
+                ))
+            })? {
+                bytes.extend_from_slice(&chunk);
+            }
+            Ok(bytes)
+        };
         let result = tokio::select! {
             biased;
             () = token.cancelled() => Err(aborted()),
@@ -321,8 +299,11 @@ impl WebTransport {
             }
             return Err(endpoint_error(&message));
         }
-        serde_json::from_slice(&result?)
-            .map_err(|_| endpoint_error("DeepSeek returned an unprocessable response body"))
+        serde_json::from_slice(&result?).map_err(|error| {
+            endpoint_error(&format!(
+                "DeepSeek returned an unprocessable response body: {error}"
+            ))
+        })
     }
 }
 
@@ -477,7 +458,7 @@ mod tests {
         .unwrap();
         let error = response.unwrap_err();
         assert_eq!(error.code, ERROR);
-        assert!(error.message.contains("redirect rejected"));
+        assert!(error.message.contains("TypeError: fetch failed"));
         assert!(
             tokio::time::timeout(Duration::from_millis(50), target.accept())
                 .await
