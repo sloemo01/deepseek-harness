@@ -9,7 +9,10 @@ use std::{collections::HashMap, rc::Rc};
 
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing, Locale, div,
-    gpui::{AnyElement, App, Div, ElementId, FontWeight, Hsla, SharedString, Window, prelude::*},
+    gpui::{
+        AnyElement, App, Div, ElementId, FontWeight, Hsla, SharedString, Window, deferred,
+        prelude::*, rgba,
+    },
     icon,
     metrics::radius,
     px,
@@ -46,6 +49,11 @@ pub enum PageGesture {
     Navigate(View),
     Tab(String),
     Activate(Option<String>),
+    /// Toggle a Versions section disclosure; `prereleases` selects which disclosure control.
+    VersionDisclosure {
+        package: String,
+        prereleases: bool,
+    },
 }
 
 pub type Dispatch = Rc<dyn Fn(PageGesture, &mut Window, &mut App)>;
@@ -85,6 +93,8 @@ pub struct PageInput<'a> {
     pub slots: SlotContent,
     /// Row filter text keyed as `package#row`; ownership stays in the adapter/controller.
     pub row_filters: &'a HashMap<String, String>,
+    /// Per-package Versions disclosure state owned by the adapter/controller.
+    pub version_disclosures: &'a HashMap<String, crate::units::u153c::versions::Disclosure>,
     pub activated: Option<&'a str>,
 }
 
@@ -1015,6 +1025,7 @@ fn package_detail(
     snapshot: &Snapshot,
     ledger: &ConfigLedger,
     row_filters: &HashMap<String, String>,
+    version_disclosures: &HashMap<String, crate::units::u153c::versions::Disclosure>,
     locale: Locale,
     busy: bool,
     in_more: bool,
@@ -1164,6 +1175,33 @@ fn package_detail(
             dispatch.clone(),
             cx,
         ));
+    }
+    if let Some(check) = snapshot.versions.get(&pkg.name)
+        && pkg.availability != Availability::Missing
+        && pkg.install_target.is_none()
+    {
+        let view_check = super::version_bridge::check(check);
+        let disclosure =
+            version_disclosures
+                .get(&pkg.name)
+                .map_or_else(Default::default, |state| {
+                    crate::units::u153c::versions::Disclosure {
+                        open: state.open,
+                        prereleases: state.prereleases,
+                    }
+                });
+        let version_dispatch = super::version_bridge::dispatch(pkg.name.clone(), dispatch.clone());
+        sections.push(
+            crate::units::u153c::versions::render_section(
+                &view_check,
+                &disclosure,
+                busy,
+                &super::version_bridge::VersionCopy { locale },
+                &version_dispatch,
+                cx,
+            )
+            .into_any_element(),
+        );
     }
     sections.extend(slots.detail_sections.remove(&pkg.name).unwrap_or_default());
     if let Some(source) = source_section(pkg, locale, cx) {
@@ -1508,6 +1546,101 @@ fn tab_strip(input: &PageInput<'_>, dispatch: Dispatch, cx: &App) -> Option<AnyE
     )
 }
 
+/// Centered modal chrome matching the page's dialog metrics. The host adapter owns
+/// focus containment/restoration; this shell carries the visual, dismissal and Escape contract.
+fn modal_shell(
+    id: &'static str,
+    title: String,
+    close_label: String,
+    dismissible: bool,
+    max_width: f32,
+    body: Div,
+    footer: Div,
+    close: PageGesture,
+    dispatch: Dispatch,
+    cx: &App,
+) -> AnyElement {
+    let p = cx.theme().palette;
+    let mut panel = div()
+        .id(SharedString::from(format!("{id}-panel")))
+        .flex()
+        .flex_col()
+        .w_full()
+        .max_w(px(max_width))
+        .max_h(px(style::install::DIALOG_MAX_HEIGHT))
+        .rounded(px(12.0))
+        .border(px(0.5))
+        .border_color(p.alias_border_l1)
+        .bg(p.alias_bg_module_platform)
+        .shadow_lg()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .px(px(20.0))
+                .pt(px(20.0))
+                .pb(px(12.0))
+                .child(
+                    div()
+                        .text_size(px(16.0))
+                        .line_height(px(24.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(title),
+                )
+                .child(icon_button(
+                    SharedString::from(format!("{id}-close")),
+                    "close-outline",
+                    close_label,
+                    dismissible,
+                    close.clone(),
+                    dispatch.clone(),
+                    cx,
+                )),
+        )
+        .child(
+            div()
+                .id(SharedString::from(format!("{id}-body")))
+                .flex()
+                .flex_col()
+                .min_h_0()
+                .px(px(20.0))
+                .pb(px(12.0))
+                .overflow_y_scroll()
+                .child(body),
+        )
+        .child(div().px(px(20.0)).pb(px(20.0)).child(footer));
+    if dismissible {
+        let key_close = close.clone();
+        let key_dispatch = dispatch.clone();
+        panel = panel.on_key_down(move |event, window, cx| {
+            if event.keystroke.key == "escape" {
+                cx.stop_propagation();
+                emit(&key_dispatch, key_close.clone(), window, cx);
+            }
+        });
+    }
+    let mut overlay = div()
+        .id(SharedString::from(format!("{id}-overlay")))
+        .absolute()
+        .inset_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(div().absolute().inset_0().bg(rgba(0x00000066)));
+    if dismissible {
+        let click_close = close.clone();
+        let click_dispatch = dispatch.clone();
+        overlay = overlay.on_click(move |_, window, cx| {
+            emit(&click_dispatch, click_close.clone(), window, cx);
+        });
+        panel = panel.on_click(|_, _, cx| cx.stop_propagation());
+    }
+    deferred(overlay.child(panel))
+        .with_priority(1000)
+        .into_any_element()
+}
+
 /// Render the complete page for one synchronous snapshot.
 pub fn render_plugin_manager_page(
     mut input: PageInput<'_>,
@@ -1739,6 +1872,7 @@ pub fn render_plugin_manager_page(
                 snapshot,
                 input.ledger,
                 input.row_filters,
+                input.version_disclosures,
                 input.locale,
                 busy,
                 derived.back_to_more,
@@ -1896,7 +2030,7 @@ pub fn render_plugin_manager_page(
         body = body.child(div().children(children));
     }
 
-    div()
+    let mut root = div()
         .flex()
         .flex_col()
         .items_center()
@@ -1904,6 +2038,34 @@ pub fn render_plugin_manager_page(
         .w_full()
         .px(px(style::page_inline_inset(input.viewport_width)))
         .text_color(p.alias_label_primary)
-        .child(body)
-        .into_any_element()
+        .child(body);
+
+    if let Some(update) = &snapshot.update {
+        let update_view = super::version_bridge::update(update);
+        let update_dispatch =
+            super::version_bridge::dispatch(update.package.clone(), dispatch.clone());
+        let dialog = crate::units::u153c::versions::render_dialog(
+            &update_view,
+            &tr0(input.locale, "updateTitle"),
+            &super::version_bridge::VersionCopy {
+                locale: input.locale,
+            },
+            &update_dispatch,
+            cx,
+        );
+        root = root.child(modal_shell(
+            "plugin-update-dialog",
+            dialog.title,
+            dialog.close_label,
+            dialog.dismissible,
+            dialog.max_width,
+            dialog.body,
+            dialog.footer,
+            PageGesture::Manager(ManagerAction::CloseUpdate),
+            dispatch.clone(),
+            cx,
+        ));
+    }
+
+    root.into_any_element()
 }
