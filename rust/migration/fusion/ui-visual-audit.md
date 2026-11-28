@@ -6,7 +6,7 @@ Generated companions in this directory carry the exhaustive tables: [appendix-a-
 
 ## 1. Evidence setup
 
-- Reference build: `pnpm install` (Node 26.13.1, pnpm 11.28.5) then `pnpm run build:artifacts` (8 gates passed, 383 client artifacts) on `master` at the commit shown in the UI badge `0.2.3-alpha.2-4b399c3`. [live]
+- Reference build: `pnpm install` (Node 26.13.1, pnpm 11.28.5) then `pnpm run build:artifacts` (8 gates passed, 383 client artifacts) on `master` for package version `0.2.3-alpha.2`; the UI badge appends the short commit id to that version. [live]
 - Launch: `pnpm dsh web --patch apps/web/tests/pin-browse-picker.overlay.yml --no-open`, served on `http://127.0.0.1:3080/?token=…`. Page title is `DSH Local Build`. [live]
 - Browser contexts: Chrome headless, `colorScheme` light and dark, locale `en-US` and `zh-CN`, viewports 1440×900, 1024×800, 900×800, 767×800, 480×800. [live]
 - The live platform is Web (`html` has no `data-platform='darwin'`), so macOS Desktop vibrancy/titlebar rules are source-only. [live]
@@ -28,7 +28,7 @@ Top to bottom, x-origin 0 at 1440×900 (see `screenshots/L-11-home.png`):
 
 | Element | Geometry (x,y w×h) | Type / color | Notes |
 |---|---|---|---|
-| Brand: whale logo + `DSH Local Build` + version pill `0.2.3-alpha.2-4b399c3` | 16,24 220×24 (button "New session" — whole brand is a button) | title 13 px semibold-looking; version pill: monospace, white on near-black | Clicking copies the version (`Version copied` toast key). |
+| Brand: whale logo + `DSH Local Build` + version pill (`<package version>-<short commit id>`) | 16,24 220×24 (button "New session" — whole brand is a button) | title 13 px; version pill: monospace, white on near-black | Clicking copies the version (`Version copied` toast key). |
 | Collapse button | 244,22 28×28, radius 8 | glyph `panel-left-outline`, 16 px, color `rgb(97,102,107)` | Tooltip `Collapse sidebar` with keycaps `⌥ ⌘ B` on Web macOS. |
 | `New Session` button | 12,66 256×38, pad 8/12, radius 12, 1 px border | 14/22 w500; light bg `#fff` border `rgba(0,0,0,.12)`; dark bg `rgb(67,69,74)` border `rgba(255,255,255,.16)` | Leading `chat-plus`-style circle-plus glyph, centered label. |
 | Panel list (`nav`, gap 2 px) | 8,122 264×100 | rows 258×32 (x 11), pad `5px 7px 5px 9px`, radius 12, 14/22 w400, `rgb(15,17,21)` | Rows: `Plugins`, `Automation tasks` (+ hover-revealed pin action `Unpin Automation tasks from sidebar` 28×28 at x 241), `More` (264×32 at x 8, pad 5/9). Active row bg `--dsw-specific-sidebar-nav-item-active` = `rgb(235,238,242)` light / `rgb(67,69,74)` dark. |
