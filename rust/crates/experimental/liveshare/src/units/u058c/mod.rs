@@ -378,11 +378,29 @@ mod tests {
     use super::*;
     use std::sync::Mutex;
 
-    #[derive(Default)]
     struct MockShares {
         relay_state: Mutex<OwnerRelayState>,
         connectivity: Mutex<RelayConnectivityView>,
         publish: Mutex<RelayPublishView>,
+    }
+
+    impl Default for MockShares {
+        fn default() -> Self {
+            Self {
+                relay_state: Mutex::new(OwnerRelayState::default()),
+                connectivity: Mutex::new(RelayConnectivityView {
+                    ok: false,
+                    http_reachable: false,
+                    blocking: false,
+                    error: None,
+                }),
+                publish: Mutex::new(RelayPublishView {
+                    ok: false,
+                    blocking: false,
+                    error: None,
+                }),
+            }
+        }
     }
 
     #[async_trait]
