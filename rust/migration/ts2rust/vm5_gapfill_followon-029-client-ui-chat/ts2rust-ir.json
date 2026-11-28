@@ -1,0 +1,2817 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:24:23.865Z",
+  "fileCount": 11,
+  "files": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/AssistantNodeView.tsx",
+      "bytes": 3475,
+      "lines": 68,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              },
+              {
+                "imported": "useCallback",
+                "local": "useCallback"
+              },
+              {
+                "imported": "useMemo",
+                "local": "useMemo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsRenderSlots",
+                "local": "PropsRenderSlots"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatFileMentions",
+                "local": "ChatFileMentions"
+              },
+              {
+                "imported": "ChatNodeViewProps",
+                "local": "ChatNodeViewProps"
+              },
+              {
+                "imported": "PresentationInjected",
+                "local": "PresentationInjected"
+              },
+              {
+                "imported": "TurnTailOwnerProps",
+                "local": "TurnTailOwnerProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./AssistantMarkdown.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AssistantMarkdown",
+                "local": "AssistantMarkdown"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "AssistantNodeInjected",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AssistantNodeInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface AssistantNodeInjected extends PresentationInjected {\n  /** Resolve against the live Session directory. @param path - Recorded path. @returns Host path. */\n  resolveFilePath: (path: string) => string\n  /** Resolve closing-Turn mentions with the supplied ordinary file gesture callback. */\n  fileMentions: (owner: TurnTailOwnerProps, getFileTriggerProps: NonNullable<Parameters<ChatFileMentions['forClosing']>[2]>) => ReturnType<ChatFileMentions['forClosing']>\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends PresentationInjected"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "resolveFilePath",
+              "modifiers": [],
+              "type": "(path: string) => string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fileMentions",
+              "modifiers": [],
+              "type": "(owner: TurnTailOwnerProps, getFileTriggerProps: NonNullable<Parameters<ChatFileMentions['forClosing']>[2]>) => ReturnType<ChatFileMentions['forClosing']>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AssistantNodeViewProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type AssistantNodeViewProps = ChatNodeViewProps<'assistant-step'> & InjectFace<AssistantNodeInjected>\n  & PropsRenderSlots<'conversation.chat.reasoning.body' | 'conversation.chat.message.images'>",
+          "aliasType": "ChatNodeViewProps<'assistant-step'> & InjectFace<AssistantNodeInjected>\n  & PropsRenderSlots<'conversation.chat.reasoning.body' | 'conversation.chat.message.images'>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const AssistantNodeView = memo(function AssistantNodeView({\n  node, groupPart, useDisclosure, useGroupAction, useTurnData, turnProcess, openFile, loadImage, fileMentions,\n  usePresentation, renderSlot, t, sessionId, useContextMenu, resolveFilePath,\n}: AssistantNodeViewProps) {\n  const { getTriggerProps } = useContextMenu()\n  const getFileTriggerProps = useCallback((path: string) => getTriggerProps(() => ({\n    kind: 'file', value: { sessionId, path: resolveFilePath(path) },\n  })), [getTriggerProps, sessionId, resolveFilePath])\n  const data = node.data\n  const turn = node.location.kind === 'turn' || node.location.kind === 'step'\n    ? node.location.turn\n    : undefined\n  const tail = useTurnData('turn-tail')\n  const owner = useMemo<TurnTailOwnerProps | undefined>(() => {\n    if (turn?.status !== 'closed' || data.finalNode === undefined) return undefined\n    if (tail?.closing?.finalNode.seq !== data.finalNode.seq) return undefined\n    return { turn, seq: data.finalNode.seq, openFile }\n  }, [data.finalNode, openFile, tail, turn])\n  const mentions = useMemo(\n    () => owner === undefined ? undefined : fileMentions(owner, getFileTriggerProps),\n    [fileMentions, owner, getFileTriggerProps],\n  )\n  const keepReplies = usePresentation(policy => policy.foldedReplies === 'all')\n  // A kept reply row stays visible while the folded Turn hides its inline reasoning.\n  const reasoningHidden = turnProcess !== undefined\n    && turnProcess.foldable\n    && (keepReplies\n      ? groupPart !== 'reasoning'\n      : turnProcess.spec.answerStep === data.step && turnProcess.spec.inlineReasoning)\n    && !turnProcess.open\n  const revealProcess = useCallback(() => { turnProcess?.setOpen(true) }, [turnProcess])\n  return (\n    <AssistantMarkdown\n      blocks={data.blocks}\n      groupPart={groupPart}\n      useDisclosure={useDisclosure}\n      streaming={data.status === 'running'}\n      textInteractionSource={data.status === 'settled' && data.finalNode?.messageId !== undefined}\n      interrupted={data.status === 'interrupted'}\n      loadImage={loadImage}\n      reasoningHidden={reasoningHidden}\n      useGroupAction={useGroupAction}\n      usePresentation={usePresentation}\n      renderSlot={renderSlot}\n      revealProcess={revealProcess}\n      mentions={mentions}\n      t={t}\n    />\n  )\n})",
+          "variables": [
+            {
+              "name": "AssistantNodeView",
+              "type": null,
+              "initializer": "memo(function AssistantNodeView({\n  node, groupPart, useDisclosure, useGroupAction, useTurnData, turnProcess, openFile, loadImage, fileMentions,\n  usePresentation, renderSlot, t, sessionId, useContextMenu, resolveFilePath,\n}: AssistantNodeViewProps) {\n  const { getTriggerProps } = useContextMenu()\n  const getFileTriggerProps = useCallback((path: string) => getTriggerProps(() => ({\n    kind: 'file', value: { sessionId, path: resolveFilePath(path) },\n  })), [getTriggerProps, sessionId, resolveFilePath])\n  const data = node.data\n  const turn = node.location.kind === 'turn' || node.location.kind === 'step'\n    ? node.location.turn\n    : undefined\n  const tail = useTurnData('turn-tail')\n  const owner = useMemo<TurnTailOwnerProps | undefined>(() => {\n    if (turn?.status !== 'closed' || data.finalNode === undefined) return undefined\n    if (tail?.closing?.finalNode.seq !== data.finalNode.seq) return undefined\n    return { turn, seq: data.finalNode.seq, openFile }\n  }, [data.finalNode, openFile, tail, turn])\n  const mentions = useMemo(\n    () => owner === undefined ? undefined : fileMentions(owner, getFileTriggerProps),\n    [fileMentions, owner, getFileTriggerProps],\n  )\n  const keepReplies = usePresentation(policy => policy.foldedReplies === 'all')\n  // A kept reply row stays visible while the folded Turn hides its inline reasoning.\n  const reasoningHidden = turnProcess !== undefined\n    && turnProcess.foldable\n    && (keepReplies\n      ? groupPart !== 'reasoning'\n      : turnProcess.spec.answerStep === data.step && turnProcess.spec.inlineReasoning)\n    && !turnProcess.open\n  const revealProcess = useCallback(() => { turnProcess?.setOpen(true) }, [turnProcess])\n  return (\n    <AssistantMarkdown\n      blocks={data.blocks}\n      groupPart={groupPart}\n      useDisclosure={useDisclosure}\n      streaming={data.status === 'running'}\n      textInteractionSource={data.status === 'settled' && data.finalNode?.messageId !== undefined}\n      interrupted={data.status === 'interrupted'}\n      loadImage={loadImage}\n      reasoningHidden={reasoningHidden}\n      useGroupAction={useGroupAction}\n      usePresentation={usePresentation}\n      renderSlot={renderSlot}\n      revealProcess={revealProcess}\n      mentions={mentions}\n      t={t}\n    />\n  )\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "AssistantMarkdown",
+          "props": {
+            "blocks": "{data.blocks}",
+            "groupPart": "{groupPart}",
+            "useDisclosure": "{useDisclosure}",
+            "streaming": "{data.status === 'running'}",
+            "textInteractionSource": "{data.status === 'settled' && data.finalNode?.messageId !== undefined}",
+            "interrupted": "{data.status === 'interrupted'}",
+            "loadImage": "{loadImage}",
+            "reasoningHidden": "{reasoningHidden}",
+            "useGroupAction": "{useGroupAction}",
+            "usePresentation": "{usePresentation}",
+            "renderSlot": "{renderSlot}",
+            "revealProcess": "{revealProcess}",
+            "mentions": "{mentions}",
+            "t": "{t}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
+      "bytes": 5364,
+      "lines": 101,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              },
+              {
+                "imported": "ReactElement",
+                "local": "ReactElement"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PendingSubmission",
+                "local": "PendingSubmission"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatFlowSlotProps",
+                "local": "ChatFlowSlotProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ChatNodeSeat.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatNodeSeat",
+                "local": "ChatNodeSeat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ChatGroupSeat.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatGroupSeat",
+                "local": "ChatGroupSeat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./MessageItem.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PendingSteeringBubble",
+                "local": "PendingSteeringBubble"
+              },
+              {
+                "imported": "PendingSubmissionBubble",
+                "local": "PendingSubmissionBubble"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./render-entry.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "chatRenderKey",
+                "local": "chatRenderKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./RunningStatus.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RunningStatus",
+                "local": "RunningStatus"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PendingInput",
+          "exported": false,
+          "modifiers": [],
+          "text": "type PendingInput = ChatFlowSlotProps['pendingInputs'][number]",
+          "aliasType": "ChatFlowSlotProps['pendingInputs'][number]"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isLocalSubmission",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isLocalSubmission(item: PendingInput): item is PendingSubmission {\n  return 'requestId' in item\n}",
+          "params": [
+            {
+              "name": "item",
+              "type": "PendingInput",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "item is PendingSubmission",
+          "body": "{\n  return 'requestId' in item\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isTranscriptEcho",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isTranscriptEcho(item: PendingInput): boolean {\n  return isLocalSubmission(item) && item.placement === 'transcript'\n}",
+          "params": [
+            {
+              "name": "item",
+              "type": "PendingInput",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return isLocalSubmission(item) && item.placement === 'transcript'\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ChatFlow = memo(function ChatFlow({\n  entries, pendingInputs, lastInputTurn, deferCollapse,\n  useSession, useChat, useChatNode, useChatNodeBottom, useChatNodeProcess, useChatGroup, usePresentation, useConnectionState,\n  useStore, actions, renderSlot, renderFactorySlot, t, useGroupAction, useGroupHeaderAction,\n  cwd, openFile, inspectCall, forkAt, loadImage,\n}: ChatFlowSlotProps) {\n  const nodeStore = useChat(snapshot => snapshot.nodes)\n  const running = useSession(snapshot => snapshot.running)\n  const disconnected = useConnectionState(state => state === 'disconnected' || state === 'connecting')\n  const latestTurnAnchor = useChat(snapshot => snapshot.navigation.items().at(-1)?.anchorKey)\n  const runningStartTime = useChatNode(latestTurnAnchor ?? '', (node) => {\n    const location = node?.location\n    return location?.kind === 'turn' || location?.kind === 'step'\n      ? location.turn.status === 'open' ? location.turn.start?.time : undefined\n      : undefined\n  })\n  const latestTurnOpen = useChatNode(latestTurnAnchor ?? '', (node) => {\n    const location = node?.location\n    return (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status === 'open'\n  })\n  const holding = !running && latestTurnOpen\n  const seatProps = {\n    nodeStore, useChatNode, useChatNodeBottom, useChatNodeProcess, usePresentation,\n    useStore, actions, renderSlot, t, useGroupAction, deferCollapse,\n    cwd, openFile, inspectCall, forkAt, loadImage,\n  }\n  const rows = entries.map((entry) => {\n    switch (entry.kind) {\n      case 'node':\n        return <ChatNodeSeat {...seatProps} key={chatRenderKey(entry)} nodeKey={entry.key}\n          {...entry.groupPart === undefined ? {} : { groupPart: entry.groupPart }} />\n      case 'group':\n        return <ChatGroupSeat {...seatProps} key={chatRenderKey(entry)} groupKey={entry.key}\n          useChatGroup={useChatGroup} useGroupHeaderAction={useGroupHeaderAction} />\n      default:\n        return assertNever(entry)\n    }\n  })\n  // Transcript echoes open the running Turn and precede the status; steering\n  // and Inbox echoes follow it, so the status stays on the running Turn's tail.\n  // The first transcript echo opens the next Turn, whose first claim takes the\n  // steering already pending ahead of it before that prompt; those echoes lead\n  // the same Turn in claim order.\n  const firstTranscript = pendingInputs.findIndex(isTranscriptEcho)\n  const leadingRows: ReactElement[] = []\n  const openingRows: ReactElement[] = []\n  const pendingRows: ReactElement[] = []\n  for (const [index, item] of pendingInputs.entries()) {\n    const row = isLocalSubmission(item)\n      ? <PendingSubmissionBubble key={item.requestId} submission={item}\n        loadImage={loadImage} renderFactorySlot={renderFactorySlot} t={t} />\n      : <PendingSteeringBubble key={item.id} content={item.content}\n        loadImage={loadImage} renderFactorySlot={renderFactorySlot} t={t} />\n    if (index <= firstTranscript) leadingRows.push(row)\n    else if (isTranscriptEcho(item)) openingRows.push(row)\n    else pendingRows.push(row)\n  }\n  const tail = entries.at(-1)\n  const node = tail?.kind === 'node' ? nodeStore.get(tail.key) : undefined\n  // An empty opening control follows the echoes that lead its Turn.\n  // All rows share this keyed list so inserting the control keeps the echoes mounted.\n  if (node?.kind === 'turn-process' && node.location.kind === 'turn'\n    && node.location.turn.status === 'open' && node.location.turn.turn !== lastInputTurn) {\n    rows.splice(rows.length - 1, 0, ...leadingRows.splice(0))\n  }\n  // Rows enter before the keyed status and echoes after it, so React never moves its DOM node. The\n  // running bit and the Turn's end arrive separately: after the bit clears, an open latest Turn keeps\n  // the status slot (hidden) until its actions row takes the slot in the same commit.\n  return [\n    ...rows, ...leadingRows, ...openingRows,\n    ...running || holding ? [<RunningStatus key=\"running\" startTime={runningStartTime} paused={disconnected}\n      holding={holding} t={t} />] : [],\n    ...pendingRows,\n  ]\n})",
+          "variables": [
+            {
+              "name": "ChatFlow",
+              "type": null,
+              "initializer": "memo(function ChatFlow({\n  entries, pendingInputs, lastInputTurn, deferCollapse,\n  useSession, useChat, useChatNode, useChatNodeBottom, useChatNodeProcess, useChatGroup, usePresentation, useConnectionState,\n  useStore, actions, renderSlot, renderFactorySlot, t, useGroupAction, useGroupHeaderAction,\n  cwd, openFile, inspectCall, forkAt, loadImage,\n}: ChatFlowSlotProps) {\n  const nodeStore = useChat(snapshot => snapshot.nodes)\n  const running = useSession(snapshot => snapshot.running)\n  const disconnected = useConnectionState(state => state === 'disconnected' || state === 'connecting')\n  const latestTurnAnchor = useChat(snapshot => snapshot.navigation.items().at(-1)?.anchorKey)\n  const runningStartTime = useChatNode(latestTurnAnchor ?? '', (node) => {\n    const location = node?.location\n    return location?.kind === 'turn' || location?.kind === 'step'\n      ? location.turn.status === 'open' ? location.turn.start?.time : undefined\n      : undefined\n  })\n  const latestTurnOpen = useChatNode(latestTurnAnchor ?? '', (node) => {\n    const location = node?.location\n    return (location?.kind === 'turn' || location?.kind === 'step') && location.turn.status === 'open'\n  })\n  const holding = !running && latestTurnOpen\n  const seatProps = {\n    nodeStore, useChatNode, useChatNodeBottom, useChatNodeProcess, usePresentation,\n    useStore, actions, renderSlot, t, useGroupAction, deferCollapse,\n    cwd, openFile, inspectCall, forkAt, loadImage,\n  }\n  const rows = entries.map((entry) => {\n    switch (entry.kind) {\n      case 'node':\n        return <ChatNodeSeat {...seatProps} key={chatRenderKey(entry)} nodeKey={entry.key}\n          {...entry.groupPart === undefined ? {} : { groupPart: entry.groupPart }} />\n      case 'group':\n        return <ChatGroupSeat {...seatProps} key={chatRenderKey(entry)} groupKey={entry.key}\n          useChatGroup={useChatGroup} useGroupHeaderAction={useGroupHeaderAction} />\n      default:\n        return assertNever(entry)\n    }\n  })\n  // Transcript echoes open the running Turn and precede the status; steering\n  // and Inbox echoes follow it, so the status stays on the running Turn's tail.\n  // The first transcript echo opens the next Turn, whose first claim takes the\n  // steering already pending ahead of it before that prompt; those echoes lead\n  // the same Turn in claim order.\n  const firstTranscript = pendingInputs.findIndex(isTranscriptEcho)\n  const leadingRows: ReactElement[] = []\n  const openingRows: ReactElement[] = []\n  const pendingRows: ReactElement[] = []\n  for (const [index, item] of pendingInputs.entries()) {\n    const row = isLocalSubmission(item)\n      ? <PendingSubmissionBubble key={item.requestId} submission={item}\n        loadImage={loadImage} renderFactorySlot={renderFactorySlot} t={t} />\n      : <PendingSteeringBubble key={item.id} content={item.content}\n        loadImage={loadImage} renderFactorySlot={renderFactorySlot} t={t} />\n    if (index <= firstTranscript) leadingRows.push(row)\n    else if (isTranscriptEcho(item)) openingRows.push(row)\n    else pendingRows.push(row)\n  }\n  const tail = entries.at(-1)\n  const node = tail?.kind === 'node' ? nodeStore.get(tail.key) : undefined\n  // An empty opening control follows the echoes that lead its Turn.\n  // All rows share this keyed list so inserting the control keeps the echoes mounted.\n  if (node?.kind === 'turn-process' && node.location.kind === 'turn'\n    && node.location.turn.status === 'open' && node.location.turn.turn !== lastInputTurn) {\n    rows.splice(rows.length - 1, 0, ...leadingRows.splice(0))\n  }\n  // Rows enter before the keyed status and echoes after it, so React never moves its DOM node. The\n  // running bit and the Turn's end arrive separately: after the bit clears, an open latest Turn keeps\n  // the status slot (hidden) until its actions row takes the slot in the same commit.\n  return [\n    ...rows, ...leadingRows, ...openingRows,\n    ...running || holding ? [<RunningStatus key=\"running\" startTime={runningStartTime} paused={disconnected}\n      holding={holding} t={t} />] : [],\n    ...pendingRows,\n  ]\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "ChatNodeSeat",
+          "props": {
+            "...seatProps": "spread",
+            "key": "{chatRenderKey(entry)}",
+            "nodeKey": "{entry.key}",
+            "...entry.groupPart === undefined ? {} : { groupPart: entry.groupPart }": "spread"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "ChatGroupSeat",
+          "props": {
+            "...seatProps": "spread",
+            "key": "{chatRenderKey(entry)}",
+            "groupKey": "{entry.key}",
+            "useChatGroup": "{useChatGroup}",
+            "useGroupHeaderAction": "{useGroupHeaderAction}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "PendingSubmissionBubble",
+          "props": {
+            "key": "{item.requestId}",
+            "submission": "{item}",
+            "loadImage": "{loadImage}",
+            "renderFactorySlot": "{renderFactorySlot}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "PendingSteeringBubble",
+          "props": {
+            "key": "{item.id}",
+            "content": "{item.content}",
+            "loadImage": "{loadImage}",
+            "renderFactorySlot": "{renderFactorySlot}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "RunningStatus",
+          "props": {
+            "key": "\"running\"",
+            "startTime": "{runningStartTime}",
+            "paused": "{disconnected}",
+            "holding": "{holding}",
+            "t": "{t}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/CompactionItem.tsx",
+      "bytes": 4201,
+      "lines": 107,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              },
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconApiOutlineRegular",
+                "local": "IconApiOutlineRegular"
+              },
+              {
+                "imported": "IconChevronRightOutlineRegular",
+                "local": "IconChevronRightOutlineRegular"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatViewSlotProps",
+                "local": "ChatViewSlotProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/snapshot.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CompactionSummaryNode",
+                "local": "CompactionSummaryNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./accessibility.module.css",
+          "clause": {
+            "default": "a11yCss",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./MessageItem.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "CompactionRowInjected",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CompactionRowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CompactionRowInjected {\n  hooks: { compactionPreview: ObservableSnapshot<boolean> }\n  openCompaction: (seq: number, signal: AbortSignal) => Promise<string | null>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{ compactionPreview: ObservableSnapshot<boolean> }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openCompaction",
+              "modifiers": [],
+              "type": "(seq: number, signal: AbortSignal) => Promise<string | null>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CompactionItemProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CompactionItemProps {\n  openCompaction: CompactionRowInjected['openCompaction'] | undefined\n  node: CompactionSummaryNode\n  /** Optional command title for a manual compaction folded into this marker. */\n  title?: string\n  /** Command settlement text used when structured compaction counts are unavailable. */\n  fallbackSummary?: string | null\n  /** The owning view's locale seat. */\n  t: ChatViewSlotProps['t']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "openCompaction",
+              "modifiers": [],
+              "type": "CompactionRowInjected['openCompaction'] | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "node",
+              "modifiers": [],
+              "type": "CompactionSummaryNode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fallbackSummary",
+              "modifiers": [],
+              "type": "string | null",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const CompactionItem = memo(function CompactionItem({\n  node,\n  openCompaction,\n  title,\n  fallbackSummary,\n  t,\n}: CompactionItemProps) {\n  const summarySeq = node.summaryEventSeq\n  const available = openCompaction !== undefined && summarySeq !== null\n  const pending = useRef<AbortController | null>(null)\n  const [opening, setOpening] = useState(false)\n  const [failure, setFailure] = useState<string | null>(null)\n  useEffect(() => {\n    pending.current = null\n    setOpening(false)\n    setFailure(null)\n    return () => { pending.current?.abort() }\n  }, [node.seq, summarySeq, openCompaction])\n  const open = async (): Promise<void> => {\n    if (!available || pending.current !== null) return\n    const controller = new AbortController()\n    pending.current = controller\n    setOpening(true)\n    setFailure(null)\n    try {\n      const result = await openCompaction(summarySeq, controller.signal)\n      if (!controller.signal.aborted) setFailure(result)\n    } catch (error) {\n      if (!controller.signal.aborted) setFailure(error instanceof Error ? error.message : String(error))\n    } finally {\n      if (pending.current === controller) pending.current = null\n      if (!controller.signal.aborted) setOpening(false)\n    }\n  }\n  const summary = node.shadowedItemCount !== null && node.shadowedTokenCount !== null\n    ? t('message.compaction.completed', {\n      items: node.shadowedItemCount,\n      tokens: node.shadowedTokenCount,\n    })\n    : fallbackSummary ?? t('message.compaction.landed')\n  const action = t('message.compaction.open')\n  return (\n    <div className={css.compactionRow}>\n      <Tooltip label={action} side=\"top\" portal delayMs={200} disabled={!available}>\n        <button\n          type=\"button\"\n          className={css.compactionButton}\n          disabled={!available || opening}\n          aria-busy={opening}\n          data-compaction-seq={node.seq}\n          onClick={() => { void open() }}\n        >\n          <span className={css.compactionLeading} aria-hidden>\n            <span className={css.compactionContextIcon} data-compaction-icon=\"context\">\n              <IconApiOutlineRegular />\n            </span>\n            <span className={css.compactionOpenIcon} data-compaction-icon=\"open\">\n              <IconChevronRightOutlineRegular />\n            </span>\n          </span>\n          <span className={css.compactionTitle}>{title ?? t('message.compaction')}</span>\n          <span className={css.compactionSep} aria-hidden />\n          <span className={css.compactionSummary}>{summary}</span>\n          {available && <span className={a11yCss.visuallyHidden}>{action}</span>}\n        </button>\n      </Tooltip>\n      {failure !== null && <p role=\"alert\">{failure}</p>}\n    </div>\n  )\n})",
+          "variables": [
+            {
+              "name": "CompactionItem",
+              "type": null,
+              "initializer": "memo(function CompactionItem({\n  node,\n  openCompaction,\n  title,\n  fallbackSummary,\n  t,\n}: CompactionItemProps) {\n  const summarySeq = node.summaryEventSeq\n  const available = openCompaction !== undefined && summarySeq !== null\n  const pending = useRef<AbortController | null>(null)\n  const [opening, setOpening] = useState(false)\n  const [failure, setFailure] = useState<string | null>(null)\n  useEffect(() => {\n    pending.current = null\n    setOpening(false)\n    setFailure(null)\n    return () => { pending.current?.abort() }\n  }, [node.seq, summarySeq, openCompaction])\n  const open = async (): Promise<void> => {\n    if (!available || pending.current !== null) return\n    const controller = new AbortController()\n    pending.current = controller\n    setOpening(true)\n    setFailure(null)\n    try {\n      const result = await openCompaction(summarySeq, controller.signal)\n      if (!controller.signal.aborted) setFailure(result)\n    } catch (error) {\n      if (!controller.signal.aborted) setFailure(error instanceof Error ? error.message : String(error))\n    } finally {\n      if (pending.current === controller) pending.current = null\n      if (!controller.signal.aborted) setOpening(false)\n    }\n  }\n  const summary = node.shadowedItemCount !== null && node.shadowedTokenCount !== null\n    ? t('message.compaction.completed', {\n      items: node.shadowedItemCount,\n      tokens: node.shadowedTokenCount,\n    })\n    : fallbackSummary ?? t('message.compaction.landed')\n  const action = t('message.compaction.open')\n  return (\n    <div className={css.compactionRow}>\n      <Tooltip label={action} side=\"top\" portal delayMs={200} disabled={!available}>\n        <button\n          type=\"button\"\n          className={css.compactionButton}\n          disabled={!available || opening}\n          aria-busy={opening}\n          data-compaction-seq={node.seq}\n          onClick={() => { void open() }}\n        >\n          <span className={css.compactionLeading} aria-hidden>\n            <span className={css.compactionContextIcon} data-compaction-icon=\"context\">\n              <IconApiOutlineRegular />\n            </span>\n            <span className={css.compactionOpenIcon} data-compaction-icon=\"open\">\n              <IconChevronRightOutlineRegular />\n            </span>\n          </span>\n          <span className={css.compactionTitle}>{title ?? t('message.compaction')}</span>\n          <span className={css.compactionSep} aria-hidden />\n          <span className={css.compactionSummary}>{summary}</span>\n          {available && <span className={a11yCss.visuallyHidden}>{action}</span>}\n        </button>\n      </Tooltip>\n      {failure !== null && <p role=\"alert\">{failure}</p>}\n    </div>\n  )\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.compactionRow}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{action}",
+                "side": "\"top\"",
+                "portal": "true",
+                "delayMs": "{200}",
+                "disabled": "{!available}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.compactionButton}",
+                    "disabled": "{!available || opening}",
+                    "aria-busy": "{opening}",
+                    "data-compaction-seq": "{node.seq}",
+                    "onClick": "{() => { void open() }}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.compactionLeading}",
+                        "aria-hidden": "true"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.compactionContextIcon}",
+                            "data-compaction-icon": "\"context\""
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconApiOutlineRegular",
+                              "props": {},
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.compactionOpenIcon}",
+                            "data-compaction-icon": "\"open\""
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconChevronRightOutlineRegular",
+                              "props": {},
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.compactionTitle}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "title ?? t('message.compaction')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.compactionSep}",
+                        "aria-hidden": "true"
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.compactionSummary}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "summary"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "text": "available && <span className={a11yCss.visuallyHidden}>{action}</span>"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "failure !== null && <p role=\"alert\">{failure}</p>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/ContextInjectionRow.tsx",
+      "bytes": 4884,
+      "lines": 95,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatViewSlotProps",
+                "local": "ChatViewSlotProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DisclosureRow",
+                "local": "DisclosureRow"
+              },
+              {
+                "imported": "IconBrowseOutlineRegular",
+                "local": "IconBrowseOutlineRegular"
+              },
+              {
+                "imported": "IconContextInjectionOutlineRegular",
+                "local": "IconContextInjectionOutlineRegular"
+              },
+              {
+                "imported": "ReferenceIconRegular",
+                "local": "ReferenceIconRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/snapshot.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMessageNode",
+                "local": "ContextMessageNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ContextBody.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "contextBody",
+                "local": "contextBody"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ContextInjectionRow.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ContextInjectionRowProps",
+        "ContextInjectionRow"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ContextInjectionRowProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ContextInjectionRowProps {\n  content: ContextMessageNode['content']\n  source: ContextMessageNode['source']\n  /** Role and producer name projected from the durable source. */\n  producer: ContextMessageNode['producer']\n  /** Producer-declared information form; null renders the opaque body. */\n  form: ContextMessageNode['form']\n  /** The owning view's locale seat, passed down as a plain prop. */\n  t: ChatViewSlotProps['t']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "content",
+              "modifiers": [],
+              "type": "ContextMessageNode['content']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [],
+              "type": "ContextMessageNode['source']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "producer",
+              "modifiers": [],
+              "type": "ContextMessageNode['producer']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "form",
+              "modifiers": [],
+              "type": "ContextMessageNode['form']",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ContextInjectionRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ContextInjectionRow({ content, source, producer, form, t }: ContextInjectionRowProps) {\n  const [open, setOpen] = useState(false)\n  // Resolved rather than declared: a form whose fields are unreadable renders\n  // the opaque body, and the marker must say what the row actually shows.\n  const { rendered, summary, body } = contextBody(form, { content, source, t })\n\n  const toolBlocks = content.length > 0\n    && content.every(block => block.type === 'tool-addition' || block.type === 'tool-removal')\n    ? content : undefined\n  const added = toolBlocks?.flatMap(block => block.type === 'tool-addition' ? [block.toolName] : []) ?? []\n  const removed = toolBlocks?.flatMap(block => block.type === 'tool-removal' ? [block.toolName] : []) ?? []\n  const single = toolBlocks?.length === 1 ? toolBlocks[0] : undefined\n  const toolSummary = toolBlocks === undefined || single !== undefined ? null\n    : added.length > 0 && removed.length > 0\n      ? t('message.toolsChanged', { added: added.length, removed: removed.length })\n      : added.length > 0\n        ? t('message.toolsAddedCount', { count: added.length })\n        : t('message.toolsRemovedCount', { count: removed.length })\n\n  return (\n    <DisclosureRow\n      className={css.root}\n      icon={toolBlocks !== undefined ? <IconBrowseOutlineRegular size={14} /> : producer.role === 'recall'\n        ? <span data-context-recall-icon><ReferenceIconRegular kind=\"session\" /></span>\n        : <IconContextInjectionOutlineRegular size={14} />}\n      chevronClassName={css.chevron}\n      title={single !== undefined ? t(single.type === 'tool-addition' ? 'message.toolAdded' : 'message.toolRemoved', { name: single.toolName }) : t(toolBlocks !== undefined ? 'message.toolsUpdated' : producer.role === 'recall' ? 'message.contextRecall' : 'message.contextInjection')}\n      collapsedContent={toolSummary !== null ? (\n        <>\n          <span className={css.sep} aria-hidden />\n          <span className={css.summary}>{toolSummary}</span>\n        </>\n      ) : toolBlocks !== undefined || producer.label === null ? undefined : (\n        /* ToolRow's separator shape: an aria-hidden dot, so the accessible name\n           stays the two readable parts and the two disclosure rows expose one\n           name shape. A source that names no producer drops the dot with it. */\n        <>\n          <span className={css.sep} aria-hidden />\n          <span className={css.source} data-context-source>{producer.label}</span>\n          {summary !== null && (\n            <>\n              <span className={css.sep} aria-hidden />\n              <span className={css.summary} data-context-summary>{summary}</span>\n            </>\n          )}\n        </>\n      )}\n      keepContentWhenOpen\n      open={open && single === undefined}\n      expandable={single === undefined}\n      expandOnRowClick\n      onToggle={() => { setOpen(value => !value) }}\n    >\n      <div className={css.body} data-context-injection-body data-context-form={rendered ?? undefined}>\n        {toolBlocks === undefined ? body : (\n          <div className={css.toolChanges}>\n            {added.length > 0 && <div>{t('message.toolsAdded', { names: added.join(', ') })}</div>}\n            {removed.length > 0 && <div>{t('message.toolsRemoved', { names: removed.join(', ') })}</div>}\n          </div>\n        )}\n      </div>\n    </DisclosureRow>\n  )\n}",
+          "params": [
+            {
+              "name": "{ content, source, producer, form, t }",
+              "type": "ContextInjectionRowProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const [open, setOpen] = useState(false)\n  // Resolved rather than declared: a form whose fields are unreadable renders\n  // the opaque body, and the marker must say what the row actually shows.\n  const { rendered, summary, body } = contextBody(form, { content, source, t })\n\n  const toolBlocks = content.length > 0\n    && content.every(block => block.type === 'tool-addition' || block.type === 'tool-removal')\n    ? content : undefined\n  const added = toolBlocks?.flatMap(block => block.type === 'tool-addition' ? [block.toolName] : []) ?? []\n  const removed = toolBlocks?.flatMap(block => block.type === 'tool-removal' ? [block.toolName] : []) ?? []\n  const single = toolBlocks?.length === 1 ? toolBlocks[0] : undefined\n  const toolSummary = toolBlocks === undefined || single !== undefined ? null\n    : added.length > 0 && removed.length > 0\n      ? t('message.toolsChanged', { added: added.length, removed: removed.length })\n      : added.length > 0\n        ? t('message.toolsAddedCount', { count: added.length })\n        : t('message.toolsRemovedCount', { count: removed.length })\n\n  return (\n    <DisclosureRow\n      className={css.root}\n      icon={toolBlocks !== undefined ? <IconBrowseOutlineRegular size={14} /> : producer.role === 'recall'\n        ? <span data-context-recall-icon><ReferenceIconRegular kind=\"session\" /></span>\n        : <IconContextInjectionOutlineRegular size={14} />}\n      chevronClassName={css.chevron}\n      title={single !== undefined ? t(single.type === 'tool-addition' ? 'message.toolAdded' : 'message.toolRemoved', { name: single.toolName }) : t(toolBlocks !== undefined ? 'message.toolsUpdated' : producer.role === 'recall' ? 'message.contextRecall' : 'message.contextInjection')}\n      collapsedContent={toolSummary !== null ? (\n        <>\n          <span className={css.sep} aria-hidden />\n          <span className={css.summary}>{toolSummary}</span>\n        </>\n      ) : toolBlocks !== undefined || producer.label === null ? undefined : (\n        /* ToolRow's separator shape: an aria-hidden dot, so the accessible name\n           stays the two readable parts and the two disclosure rows expose one\n           name shape. A source that names no producer drops the dot with it. */\n        <>\n          <span className={css.sep} aria-hidden />\n          <span className={css.source} data-context-source>{producer.label}</span>\n          {summary !== null && (\n            <>\n              <span className={css.sep} aria-hidden />\n              <span className={css.summary} data-context-summary>{summary}</span>\n            </>\n          )}\n        </>\n      )}\n      keepContentWhenOpen\n      open={open && single === undefined}\n      expandable={single === undefined}\n      expandOnRowClick\n      onToggle={() => { setOpen(value => !value) }}\n    >\n      <div className={css.body} data-context-injection-body data-context-form={rendered ?? undefined}>\n        {toolBlocks === undefined ? body : (\n          <div className={css.toolChanges}>\n            {added.length > 0 && <div>{t('message.toolsAdded', { names: added.join(', ') })}</div>}\n            {removed.length > 0 && <div>{t('message.toolsRemoved', { names: removed.join(', ') })}</div>}\n          </div>\n        )}\n      </div>\n    </DisclosureRow>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "DisclosureRow",
+          "props": {
+            "className": "{css.root}",
+            "icon": "{toolBlocks !== undefined ? <IconBrowseOutlineRegular size={14} /> : producer.role === 'recall'\n        ? <span data-context-recall-icon><ReferenceIconRegular kind=\"session\" /></span>\n        : <IconContextInjectionOutlineRegular size={14} />}",
+            "chevronClassName": "{css.chevron}",
+            "title": "{single !== undefined ? t(single.type === 'tool-addition' ? 'message.toolAdded' : 'message.toolRemoved', { name: single.toolName }) : t(toolBlocks !== undefined ? 'message.toolsUpdated' : producer.role === 'recall' ? 'message.contextRecall' : 'message.contextInjection')}",
+            "collapsedContent": "{toolSummary !== null ? (\n        <>\n          <span className={css.sep} aria-hidden />\n          <span className={css.summary}>{toolSummary}</span>\n        </>\n      ) : toolBlocks !== undefined || producer.label === null ? undefined : (\n        /* ToolRow's separator shape: an aria-hidden dot, so the accessible name\n           stays the two readable parts and the two disclosure rows expose one\n           name shape. A source that names no producer drops the dot with it. */\n        <>\n          <span className={css.sep} aria-hidden />\n          <span className={css.source} data-context-source>{producer.label}</span>\n          {summary !== null && (\n            <>\n              <span className={css.sep} aria-hidden />\n              <span className={css.summary} data-context-summary>{summary}</span>\n            </>\n          )}\n        </>\n      )}",
+            "keepContentWhenOpen": "true",
+            "open": "{open && single === undefined}",
+            "expandable": "{single === undefined}",
+            "expandOnRowClick": "true",
+            "onToggle": "{() => { setOpen(value => !value) }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.body}",
+                "data-context-injection-body": "true",
+                "data-context-form": "{rendered ?? undefined}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "toolBlocks === undefined ? body : (\n          <div className={css.toolChanges}>\n            {added.length > 0 && <div>{t('message.toolsAdded', { names: added.join(', ') })}</div>}\n            {removed.length > 0 && <div>{t('message.toolsRemoved', { names: removed.join(', ') })}</div>}\n          </div>\n        )"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/MessageIconActions.tsx",
+      "bytes": 3824,
+      "lines": 91,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useId",
+                "local": "useId"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconBranchOutlineRegular",
+                "local": "IconBranchOutlineRegular"
+              },
+              {
+                "imported": "IconCheckOutlineRegular",
+                "local": "IconCheckOutlineRegular"
+              },
+              {
+                "imported": "IconCopyOutlineRegular",
+                "local": "IconCopyOutlineRegular"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              },
+              {
+                "imported": "useClipboardCopy",
+                "local": "useClipboardCopy"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatViewSlotProps",
+                "local": "ChatViewSlotProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./message-chrome.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatMessageClock",
+                "local": "formatMessageClock"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./use-calendar-day.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useCalendarDay",
+                "local": "useCalendarDay"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./MessageIconActions.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "MessageIconActionsProps",
+        "MessageIconActions"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MessageIconActionsProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MessageIconActionsProps {\n  /** Plain text the copy action writes. */\n  text: string\n  /** Unix epoch ms for the clock label; omitted for transient messages. */\n  time?: number | undefined\n  /** Clock before icons (user) or after (assistant). */\n  clock: 'start' | 'end'\n  /** Fork the session at this message; omission hides the branch action. */\n  onBranch?: (() => void) | undefined\n  /** The message is not a completed transcript tail, so branch stays visible but unavailable. */\n  branchUnavailable?: boolean | undefined\n  /** Parent layout class composed onto the actions row. */\n  className?: string | undefined\n  /**\n   * Slot-rendered actions owned by independent plugins, placed between the\n   * built-in copy and branch controls.\n   */\n  extraActions?: ReactNode\n  /**\n   * Icon-row Turn-usage trigger (the TurnUsagePanel pill), seated after the\n   * branch control at the end of the icon cluster.\n   */\n  usageAction?: ReactNode\n  /** The owning view's locale seat, passed down as a plain prop. */\n  t: ChatViewSlotProps['t']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "time",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "clock",
+              "modifiers": [],
+              "type": "'start' | 'end'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onBranch",
+              "modifiers": [],
+              "type": "(() => void) | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "branchUnavailable",
+              "modifiers": [],
+              "type": "boolean | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "className",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "extraActions",
+              "modifiers": [],
+              "type": "ReactNode",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "usageAction",
+              "modifiers": [],
+              "type": "ReactNode",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "MessageIconActions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function MessageIconActions({\n  text, time, clock, onBranch, branchUnavailable = false, className,\n  extraActions, usageAction, t,\n}: MessageIconActionsProps) {\n  const day = useCalendarDay()\n  const reasonId = useId()\n  const { copied, onCopy } = useClipboardCopy(text)\n  const clockEl = time === undefined ? null : (\n    <span className={clock === 'start' ? css.timeStart : css.timeEnd}>\n      {formatMessageClock(time, t, day)}\n    </span>\n  )\n  return (\n    <div className={className === undefined ? css.actions : `${css.actions} ${className}`} data-clock={clock}>\n      {clock === 'start' ? clockEl : null}\n      <Tooltip label={copied ? t('copied') : t('copy')} side=\"bottom\">\n        <button type=\"button\" className={css.action} aria-label={copied ? t('copied') : t('copy')} onClick={onCopy}>\n          {copied ? <IconCheckOutlineRegular /> : <IconCopyOutlineRegular />}\n        </button>\n      </Tooltip>\n      {extraActions}\n      {onBranch !== undefined && (\n        <Tooltip label={branchUnavailable ? t('message.branchUnavailable') : t('message.branch')} side=\"bottom\" openOnClick={branchUnavailable}>\n          {/* Native disabled buttons do not deliver the hover/focus events Tooltip needs. */}\n          <button\n            type=\"button\"\n            className={css.action}\n            aria-label={t('message.branch')}\n            aria-disabled={branchUnavailable || undefined}\n            aria-describedby={branchUnavailable ? reasonId : undefined}\n            data-unavailable={branchUnavailable || undefined}\n            onClick={branchUnavailable ? undefined : onBranch}\n          >\n            <IconBranchOutlineRegular />\n          </button>\n        </Tooltip>\n      )}\n      {onBranch !== undefined && branchUnavailable && (\n        <span id={reasonId} className={css.visuallyHidden}>{t('message.branchUnavailable')}</span>\n      )}\n      {clock === 'end'\n        ? <span className={css.endInfo}>{usageAction}{clockEl}</span>\n        : usageAction}\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{\n  text, time, clock, onBranch, branchUnavailable = false, className,\n  extraActions, usageAction, t,\n}",
+              "type": "MessageIconActionsProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const day = useCalendarDay()\n  const reasonId = useId()\n  const { copied, onCopy } = useClipboardCopy(text)\n  const clockEl = time === undefined ? null : (\n    <span className={clock === 'start' ? css.timeStart : css.timeEnd}>\n      {formatMessageClock(time, t, day)}\n    </span>\n  )\n  return (\n    <div className={className === undefined ? css.actions : `${css.actions} ${className}`} data-clock={clock}>\n      {clock === 'start' ? clockEl : null}\n      <Tooltip label={copied ? t('copied') : t('copy')} side=\"bottom\">\n        <button type=\"button\" className={css.action} aria-label={copied ? t('copied') : t('copy')} onClick={onCopy}>\n          {copied ? <IconCheckOutlineRegular /> : <IconCopyOutlineRegular />}\n        </button>\n      </Tooltip>\n      {extraActions}\n      {onBranch !== undefined && (\n        <Tooltip label={branchUnavailable ? t('message.branchUnavailable') : t('message.branch')} side=\"bottom\" openOnClick={branchUnavailable}>\n          {/* Native disabled buttons do not deliver the hover/focus events Tooltip needs. */}\n          <button\n            type=\"button\"\n            className={css.action}\n            aria-label={t('message.branch')}\n            aria-disabled={branchUnavailable || undefined}\n            aria-describedby={branchUnavailable ? reasonId : undefined}\n            data-unavailable={branchUnavailable || undefined}\n            onClick={branchUnavailable ? undefined : onBranch}\n          >\n            <IconBranchOutlineRegular />\n          </button>\n        </Tooltip>\n      )}\n      {onBranch !== undefined && branchUnavailable && (\n        <span id={reasonId} className={css.visuallyHidden}>{t('message.branchUnavailable')}</span>\n      )}\n      {clock === 'end'\n        ? <span className={css.endInfo}>{usageAction}{clockEl}</span>\n        : usageAction}\n    </div>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{clock === 'start' ? css.timeStart : css.timeEnd}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "formatMessageClock(time, t, day)"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{className === undefined ? css.actions : `${css.actions} ${className}`}",
+            "data-clock": "{clock}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "clock === 'start' ? clockEl : null"
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{copied ? t('copied') : t('copy')}",
+                "side": "\"bottom\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.action}",
+                    "aria-label": "{copied ? t('copied') : t('copy')}",
+                    "onClick": "{onCopy}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "copied ? <IconCheckOutlineRegular /> : <IconCopyOutlineRegular />"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "extraActions"
+            },
+            {
+              "type": "expression",
+              "text": "onBranch !== undefined && (\n        <Tooltip label={branchUnavailable ? t('message.branchUnavailable') : t('message.branch')} side=\"bottom\" openOnClick={branchUnavailable}>\n          {/* Native disabled buttons do not deliver the hover/focus events Tooltip needs. */}\n          <button\n            type=\"button\"\n            className={css.action}\n            aria-label={t('message.branch')}\n            aria-disabled={branchUnavailable || undefined}\n            aria-describedby={branchUnavailable ? reasonId : undefined}\n            data-unavailable={branchUnavailable || undefined}\n            onClick={branchUnavailable ? undefined : onBranch}\n          >\n            <IconBranchOutlineRegular />\n          </button>\n        </Tooltip>\n      )"
+            },
+            {
+              "type": "expression",
+              "text": "onBranch !== undefined && branchUnavailable && (\n        <span id={reasonId} className={css.visuallyHidden}>{t('message.branchUnavailable')}</span>\n      )"
+            },
+            {
+              "type": "expression",
+              "text": "clock === 'end'\n        ? <span className={css.endInfo}>{usageAction}{clockEl}</span>\n        : usageAction"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/ReasoningRow.tsx",
+      "bytes": 4723,
+      "lines": 113,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              },
+              {
+                "imported": "useMemo",
+                "local": "useMemo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DisclosureRow",
+                "local": "DisclosureRow"
+              },
+              {
+                "imported": "IconThinkOutlineRegular",
+                "local": "IconThinkOutlineRegular"
+              },
+              {
+                "imported": "TextShimmer",
+                "local": "TextShimmer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsRenderSlots",
+                "local": "PropsRenderSlots"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatViewSlotProps",
+                "local": "ChatViewSlotProps"
+              },
+              {
+                "imported": "UseDisclosure",
+                "local": "UseDisclosure"
+              },
+              {
+                "imported": "UsePresentation",
+                "local": "UsePresentation"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../reasoning-text.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "reasoningText",
+                "local": "reasoningText"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./accessibility.module.css",
+          "clause": {
+            "default": "a11yCss",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ReasoningRow.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const THINK_ICON = <IconThinkOutlineRegular size={14} />",
+          "variables": [
+            {
+              "name": "THINK_ICON",
+              "type": null,
+              "initializer": "<IconThinkOutlineRegular size={14} />"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "firstLine",
+          "exported": false,
+          "modifiers": [],
+          "text": "function firstLine(text: string): string {\n  const newline = text.indexOf('\\n')\n  return newline === -1 ? text : text.slice(0, newline)\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const newline = text.indexOf('\\n')\n  return newline === -1 ? text : text.slice(0, newline)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "latestCompletedParagraphFirstLine",
+          "exported": false,
+          "modifiers": [],
+          "text": "function latestCompletedParagraphFirstLine(text: string): string {\n  let summary = ''\n  let paragraphStart = 0\n  const separator = /\\r?\\n(?:[\\t ]*\\r?\\n)+/g\n  while (true) {\n    const nextParagraph = separator.exec(text)\n    const paragraphEnd = nextParagraph === null ? text.length\n      : nextParagraph.index + nextParagraph[0].indexOf('\\n')\n    const newline = text.indexOf('\\n', paragraphStart)\n    if (newline !== -1 && newline <= paragraphEnd) {\n      const candidate = text.slice(paragraphStart, newline).trim()\n      if (candidate !== '') summary = candidate\n    }\n    if (nextParagraph === null) return summary\n    paragraphStart = nextParagraph.index + nextParagraph[0].length\n  }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let summary = ''\n  let paragraphStart = 0\n  const separator = /\\r?\\n(?:[\\t ]*\\r?\\n)+/g\n  while (true) {\n    const nextParagraph = separator.exec(text)\n    const paragraphEnd = nextParagraph === null ? text.length\n      : nextParagraph.index + nextParagraph[0].indexOf('\\n')\n    const newline = text.indexOf('\\n', paragraphStart)\n    if (newline !== -1 && newline <= paragraphEnd) {\n      const candidate = text.slice(paragraphStart, newline).trim()\n      if (candidate !== '') summary = candidate\n    }\n    if (nextParagraph === null) return summary\n    paragraphStart = nextParagraph.index + nextParagraph[0].length\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ReasoningRow = memo(function ReasoningRow({\n  text: rawText, running, textInteractionSource = false, usePresentation, useDisclosure, renderSlot, t,\n}: {\n  text: string\n  running: boolean\n  textInteractionSource?: boolean\n  useDisclosure: UseDisclosure\n  usePresentation: UsePresentation\n  t: ChatViewSlotProps['t']\n} & Pick<PropsRenderSlots<'conversation.chat.reasoning.body'>, 'renderSlot'>) {\n  const { expanded, toggle } = useDisclosure()\n  const { text, hidden } = useMemo(() => {\n    const text = reasoningText(rawText)\n    return { text, hidden: text !== rawText && text.trim() === '' }\n  }, [rawText])\n  const summaryText = running ? latestCompletedParagraphFirstLine(text) : firstLine(text)\n  const summary = useMemo(() => summaryText.replaceAll('**', ''), [summaryText])\n  const preview = usePresentation(policy => !expanded && summary !== ''\n    && (running || policy.settledReasoningPreview))\n  const collapsedContent = useMemo(() => (\n    <>\n      <span className={css.separator} data-shimmer-decoration aria-hidden />\n      <span className={css.summary} data-streaming={running || undefined}>\n        <span className={css.summaryText}>\n          <TextShimmer>{summary}</TextShimmer>\n        </span>\n      </span>\n    </>\n  ), [running, summary])\n  const content = useMemo(() => expanded ? (\n    <div className={css.thinkBody} data-text-interaction-source={textInteractionSource && !running ? '' : undefined}>\n      {renderSlot('conversation.chat.reasoning.body', { rawText, text, running })}\n    </div>\n  ) : undefined, [expanded, renderSlot, running, rawText, text, textInteractionSource])\n\n  if (hidden) return null\n\n  return (\n    <div\n      className={css.root}\n      data-variant=\"think\"\n      data-state={running ? 'running' : 'ok'}\n      data-expanded={expanded || undefined}\n      data-preview={preview || undefined}\n    >\n      {running && <span className={a11yCss.visuallyHidden}>{t('row.running')}</span>}\n      <DisclosureRow\n        rowClassName={css.row}\n        leadingClassName={css.leading}\n        titleClassName={css.title}\n        icon={THINK_ICON}\n        title={t('message.think')}\n        running={running}\n        open={expanded}\n        expandable\n        expandOnRowClick\n        onToggle={toggle}\n        collapsedContent={collapsedContent}\n      >\n        {content}\n      </DisclosureRow>\n    </div>\n  )\n})",
+          "variables": [
+            {
+              "name": "ReasoningRow",
+              "type": null,
+              "initializer": "memo(function ReasoningRow({\n  text: rawText, running, textInteractionSource = false, usePresentation, useDisclosure, renderSlot, t,\n}: {\n  text: string\n  running: boolean\n  textInteractionSource?: boolean\n  useDisclosure: UseDisclosure\n  usePresentation: UsePresentation\n  t: ChatViewSlotProps['t']\n} & Pick<PropsRenderSlots<'conversation.chat.reasoning.body'>, 'renderSlot'>) {\n  const { expanded, toggle } = useDisclosure()\n  const { text, hidden } = useMemo(() => {\n    const text = reasoningText(rawText)\n    return { text, hidden: text !== rawText && text.trim() === '' }\n  }, [rawText])\n  const summaryText = running ? latestCompletedParagraphFirstLine(text) : firstLine(text)\n  const summary = useMemo(() => summaryText.replaceAll('**', ''), [summaryText])\n  const preview = usePresentation(policy => !expanded && summary !== ''\n    && (running || policy.settledReasoningPreview))\n  const collapsedContent = useMemo(() => (\n    <>\n      <span className={css.separator} data-shimmer-decoration aria-hidden />\n      <span className={css.summary} data-streaming={running || undefined}>\n        <span className={css.summaryText}>\n          <TextShimmer>{summary}</TextShimmer>\n        </span>\n      </span>\n    </>\n  ), [running, summary])\n  const content = useMemo(() => expanded ? (\n    <div className={css.thinkBody} data-text-interaction-source={textInteractionSource && !running ? '' : undefined}>\n      {renderSlot('conversation.chat.reasoning.body', { rawText, text, running })}\n    </div>\n  ) : undefined, [expanded, renderSlot, running, rawText, text, textInteractionSource])\n\n  if (hidden) return null\n\n  return (\n    <div\n      className={css.root}\n      data-variant=\"think\"\n      data-state={running ? 'running' : 'ok'}\n      data-expanded={expanded || undefined}\n      data-preview={preview || undefined}\n    >\n      {running && <span className={a11yCss.visuallyHidden}>{t('row.running')}</span>}\n      <DisclosureRow\n        rowClassName={css.row}\n        leadingClassName={css.leading}\n        titleClassName={css.title}\n        icon={THINK_ICON}\n        title={t('message.think')}\n        running={running}\n        open={expanded}\n        expandable\n        expandOnRowClick\n        onToggle={toggle}\n        collapsedContent={collapsedContent}\n      >\n        {content}\n      </DisclosureRow>\n    </div>\n  )\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "IconThinkOutlineRegular",
+          "props": {
+            "size": "{14}"
+          },
+          "children": []
+        },
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.separator}",
+                "data-shimmer-decoration": "true",
+                "aria-hidden": "true"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.summary}",
+                "data-streaming": "{running || undefined}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.summaryText}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "TextShimmer",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "summary"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.thinkBody}",
+            "data-text-interaction-source": "{textInteractionSource && !running ? '' : undefined}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "renderSlot('conversation.chat.reasoning.body', { rawText, text, running })"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.root}",
+            "data-variant": "\"think\"",
+            "data-state": "{running ? 'running' : 'ok'}",
+            "data-expanded": "{expanded || undefined}",
+            "data-preview": "{preview || undefined}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "running && <span className={a11yCss.visuallyHidden}>{t('row.running')}</span>"
+            },
+            {
+              "type": "element",
+              "tag": "DisclosureRow",
+              "props": {
+                "rowClassName": "{css.row}",
+                "leadingClassName": "{css.leading}",
+                "titleClassName": "{css.title}",
+                "icon": "{THINK_ICON}",
+                "title": "{t('message.think')}",
+                "running": "{running}",
+                "open": "{expanded}",
+                "expandable": "true",
+                "expandOnRowClick": "true",
+                "onToggle": "{toggle}",
+                "collapsedContent": "{collapsedContent}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "content"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+      "bytes": 3958,
+      "lines": 82,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsRenderSlots",
+                "local": "PropsRenderSlots"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatNodeViewProps",
+                "local": "ChatNodeViewProps"
+              },
+              {
+                "imported": "PerformanceUsageInjected",
+                "local": "PerformanceUsageInjected"
+              },
+              {
+                "imported": "TurnTailOwnerProps",
+                "local": "TurnTailOwnerProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./MessageIconActions.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MessageIconActions",
+                "local": "MessageIconActions"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./TurnUsagePanel.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TurnUsagePanel",
+                "local": "TurnUsagePanel"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./turn-assistant.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assistantText",
+                "local": "assistantText"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/assistant-content.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "hasAssistantReplyContent",
+                "local": "hasAssistantReplyContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/chat-nodes.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatNode",
+                "local": "ChatNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/snapshot.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatSnapshot",
+                "local": "ChatSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./TurnTailNodeView.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TurnTailNodeViewProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type TurnTailNodeViewProps = ChatNodeViewProps<'turn-tail'>\n  & PropsRenderSlots<'conversation.chat.turnTail' | 'conversation.chat.assistant-actions'>\n  & InjectFace<PerformanceUsageInjected>",
+          "aliasType": "ChatNodeViewProps<'turn-tail'>\n  & PropsRenderSlots<'conversation.chat.turnTail' | 'conversation.chat.assistant-actions'>\n  & InjectFace<PerformanceUsageInjected>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lastContent",
+          "exported": false,
+          "modifiers": [],
+          "text": "function lastContent(snapshot: ChatSnapshot, turn: number, skipWarning: boolean): ChatNode | undefined {\n  const keys = snapshot.locations.getTurn(turn)\n  for (let index = keys.length - 1; index >= 0; index--) {\n    const node = snapshot.nodes.get(keys[index] as string) as ChatNode | undefined\n    if (node === undefined || node.kind === 'turn-tail' || node.kind === 'turn-process'\n      || (skipWarning && node.kind === 'turn-max-tokens')) continue\n    return node\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "snapshot",
+              "type": "ChatSnapshot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "turn",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "skipWarning",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ChatNode | undefined",
+          "body": "{\n  const keys = snapshot.locations.getTurn(turn)\n  for (let index = keys.length - 1; index >= 0; index--) {\n    const node = snapshot.nodes.get(keys[index] as string) as ChatNode | undefined\n    if (node === undefined || node.kind === 'turn-tail' || node.kind === 'turn-process'\n      || (skipWarning && node.kind === 'turn-max-tokens')) continue\n    return node\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const TurnTailNodeView = memo(function TurnTailNodeView({\n  node, openFile, forkAt, renderSlot, t, useAccess, useChat, usePerformanceUsage,\n}: TurnTailNodeViewProps) {\n  const detailed = usePerformanceUsage(mode => mode) === 'detailed'\n  const forkAllowed = useAccess('session/fork')\n  const data = node.data\n  const hasLaterChatNode = useChat(snapshot =>\n    (lastContent(snapshot, data.turn, true)?.anchorSeq ?? -1) > (data.closing?.finalNode.seq ?? data.seq))\n  const endsWithResponse = useChat((snapshot) => {\n    if (snapshot.timeline.turnOrder.at(-1) !== data.turn) return false\n    const last = lastContent(snapshot, data.turn, false)\n    const block = last?.kind === 'assistant-step' ? last.data.blocks.findLast(candidate =>\n      (candidate.kind !== 'text' && candidate.kind !== 'reasoning') || candidate.text.trim() !== '') : undefined\n    return block !== undefined && hasAssistantReplyContent([block])\n  })\n  const turn = node.location.kind === 'turn' || node.location.kind === 'step'\n    ? node.location.turn\n    : undefined\n  if (turn === undefined) return null\n  const closing = data.closing\n  const owner: TurnTailOwnerProps = { turn, seq: closing?.finalNode.seq ?? data.seq, openFile }\n  const tail = renderSlot('conversation.chat.turnTail', owner)\n  if (closing === null) return tail === null ? null : <div className={css.root} data-turn-tail={data.turn}>{tail}</div>\n  // Interruption-frozen partials carry no messageId, so they address no\n  // durable message and contribute no per-message actions.\n  const messageId = closing.finalNode.messageId\n  const assistantActions = messageId === undefined\n    ? null\n    : renderSlot('conversation.chat.assistant-actions', { messageId })\n  return (\n    <div\n      className={css.root}\n      data-turn-tail={data.turn}\n      data-actions-reveal={endsWithResponse ? 'always' : 'hover'}\n    >\n      {tail}\n      <MessageIconActions\n        text={assistantText(closing.blocks)}\n        time={closing.time}\n        clock=\"end\"\n        // The branch action owns boundary resolution: it sends the real\n        // turn/end seq it already has, and the Host cuts exactly there.\n        onBranch={forkAllowed ? () => { forkAt(data.seq) } : undefined}\n        branchUnavailable={data.branchUnavailable || hasLaterChatNode}\n        className={css.actions}\n        extraActions={assistantActions}\n        usageAction={detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}\n        t={t}\n      />\n    </div>\n  )\n})",
+          "variables": [
+            {
+              "name": "TurnTailNodeView",
+              "type": null,
+              "initializer": "memo(function TurnTailNodeView({\n  node, openFile, forkAt, renderSlot, t, useAccess, useChat, usePerformanceUsage,\n}: TurnTailNodeViewProps) {\n  const detailed = usePerformanceUsage(mode => mode) === 'detailed'\n  const forkAllowed = useAccess('session/fork')\n  const data = node.data\n  const hasLaterChatNode = useChat(snapshot =>\n    (lastContent(snapshot, data.turn, true)?.anchorSeq ?? -1) > (data.closing?.finalNode.seq ?? data.seq))\n  const endsWithResponse = useChat((snapshot) => {\n    if (snapshot.timeline.turnOrder.at(-1) !== data.turn) return false\n    const last = lastContent(snapshot, data.turn, false)\n    const block = last?.kind === 'assistant-step' ? last.data.blocks.findLast(candidate =>\n      (candidate.kind !== 'text' && candidate.kind !== 'reasoning') || candidate.text.trim() !== '') : undefined\n    return block !== undefined && hasAssistantReplyContent([block])\n  })\n  const turn = node.location.kind === 'turn' || node.location.kind === 'step'\n    ? node.location.turn\n    : undefined\n  if (turn === undefined) return null\n  const closing = data.closing\n  const owner: TurnTailOwnerProps = { turn, seq: closing?.finalNode.seq ?? data.seq, openFile }\n  const tail = renderSlot('conversation.chat.turnTail', owner)\n  if (closing === null) return tail === null ? null : <div className={css.root} data-turn-tail={data.turn}>{tail}</div>\n  // Interruption-frozen partials carry no messageId, so they address no\n  // durable message and contribute no per-message actions.\n  const messageId = closing.finalNode.messageId\n  const assistantActions = messageId === undefined\n    ? null\n    : renderSlot('conversation.chat.assistant-actions', { messageId })\n  return (\n    <div\n      className={css.root}\n      data-turn-tail={data.turn}\n      data-actions-reveal={endsWithResponse ? 'always' : 'hover'}\n    >\n      {tail}\n      <MessageIconActions\n        text={assistantText(closing.blocks)}\n        time={closing.time}\n        clock=\"end\"\n        // The branch action owns boundary resolution: it sends the real\n        // turn/end seq it already has, and the Host cuts exactly there.\n        onBranch={forkAllowed ? () => { forkAt(data.seq) } : undefined}\n        branchUnavailable={data.branchUnavailable || hasLaterChatNode}\n        className={css.actions}\n        extraActions={assistantActions}\n        usageAction={detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}\n        t={t}\n      />\n    </div>\n  )\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.root}",
+            "data-turn-tail": "{data.turn}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "tail"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.root}",
+            "data-turn-tail": "{data.turn}",
+            "data-actions-reveal": "{endsWithResponse ? 'always' : 'hover'}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "tail"
+            },
+            {
+              "type": "element",
+              "tag": "MessageIconActions",
+              "props": {
+                "text": "{assistantText(closing.blocks)}",
+                "time": "{closing.time}",
+                "clock": "\"end\"",
+                "onBranch": "{forkAllowed ? () => { forkAt(data.seq) } : undefined}",
+                "branchUnavailable": "{data.branchUnavailable || hasLaterChatNode}",
+                "className": "{css.actions}",
+                "extraActions": "{assistantActions}",
+                "usageAction": "{detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}",
+                "t": "{t}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnUsagePanel.tsx",
+      "bytes": 4289,
+      "lines": 111,
+      "imports": [
+        {
+          "module": "react-dom",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createPortal",
+                "local": "createPortal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconDatabaseOutlineRegular",
+                "local": "IconDatabaseOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/chat-nodes.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TurnTokenUsage",
+                "local": "TurnTokenUsage"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatViewSlotProps",
+                "local": "ChatViewSlotProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./token-format.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatCacheHitPercent",
+                "local": "formatCacheHitPercent"
+              },
+              {
+                "imported": "formatExactTokens",
+                "local": "formatExactTokens"
+              },
+              {
+                "imported": "formatTokens",
+                "local": "formatTokens"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stat-dialog.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useStatDialog",
+                "local": "useStatDialog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./TurnUsagePanel.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stat-dialog.module.css",
+          "clause": {
+            "default": "dialogCss",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "TurnUsagePanelProps",
+        "TurnUsagePanel"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TurnUsagePanelProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TurnUsagePanelProps {\n  usage: TurnTokenUsage\n  /** The owning view's locale seat, passed down as a plain prop. */\n  t: ChatViewSlotProps['t']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "usage",
+              "modifiers": [],
+              "type": "TurnTokenUsage",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatCompactCount",
+          "exported": false,
+          "modifiers": [],
+          "text": "function formatCompactCount(value: number, t: ChatViewSlotProps['t']): string {\n  return t('message.turnUsage.count', { count: formatTokens(value, t) })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return t('message.turnUsage.count', { count: formatTokens(value, t) })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatExactCount",
+          "exported": false,
+          "modifiers": [],
+          "text": "function formatExactCount(value: number, t: ChatViewSlotProps['t']): string {\n  return t('message.turnUsage.count', { count: formatExactTokens(value, t) })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return t('message.turnUsage.count', { count: formatExactTokens(value, t) })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "TurnUsagePanel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function TurnUsagePanel({ usage, t }: TurnUsagePanelProps) {\n  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()\n\n  const cacheHit = usage.cacheReadTokens === undefined\n    ? null\n    : formatCacheHitPercent(usage.cacheReadTokens, usage.totalTokens - usage.outputTokens, 1)\n  const total = formatCompactCount(usage.totalTokens, t)\n  const routes = usage.routes?.map(route => `${route.provider}/${route.model}`).join(', ') ?? ''\n\n  return (\n    <span ref={rootRef} style={{ anchorName }} className={css.root}>\n      <button\n        type=\"button\"\n        className={css.trigger}\n        aria-haspopup=\"dialog\"\n        aria-expanded={open}\n        onClick={() => { setOpen(!open) }}\n      >\n        <IconDatabaseOutlineRegular />\n        <span className={css.label}>{t('message.turnUsage.consumed', { total })}</span>\n      </button>\n      {open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={t('message.turnUsage.title')}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              <IconDatabaseOutlineRegular />\n              {t('message.turnUsage.title')}\n            </span>\n            <span className={dialogCss.titleValue}>{formatExactCount(usage.totalTokens, t)}</span>\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          <dl className={dialogCss.details} data-turn-usage-details>\n            {routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )}\n            {cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.input')}</dt>\n            <dd>{formatExactCount(usage.uncachedInputTokens, t)}</dd>\n            {usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )}\n            {usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.output')}</dt>\n            <dd>\n              {formatExactCount(usage.outputTokens, t)}\n              {usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )}\n            </dd>\n          </dl>\n        </div>,\n        document.body,\n      )}\n    </span>\n  )\n}",
+          "params": [
+            {
+              "name": "{ usage, t }",
+              "type": "TurnUsagePanelProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()\n\n  const cacheHit = usage.cacheReadTokens === undefined\n    ? null\n    : formatCacheHitPercent(usage.cacheReadTokens, usage.totalTokens - usage.outputTokens, 1)\n  const total = formatCompactCount(usage.totalTokens, t)\n  const routes = usage.routes?.map(route => `${route.provider}/${route.model}`).join(', ') ?? ''\n\n  return (\n    <span ref={rootRef} style={{ anchorName }} className={css.root}>\n      <button\n        type=\"button\"\n        className={css.trigger}\n        aria-haspopup=\"dialog\"\n        aria-expanded={open}\n        onClick={() => { setOpen(!open) }}\n      >\n        <IconDatabaseOutlineRegular />\n        <span className={css.label}>{t('message.turnUsage.consumed', { total })}</span>\n      </button>\n      {open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={t('message.turnUsage.title')}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              <IconDatabaseOutlineRegular />\n              {t('message.turnUsage.title')}\n            </span>\n            <span className={dialogCss.titleValue}>{formatExactCount(usage.totalTokens, t)}</span>\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          <dl className={dialogCss.details} data-turn-usage-details>\n            {routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )}\n            {cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.input')}</dt>\n            <dd>{formatExactCount(usage.uncachedInputTokens, t)}</dd>\n            {usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )}\n            {usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.output')}</dt>\n            <dd>\n              {formatExactCount(usage.outputTokens, t)}\n              {usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )}\n            </dd>\n          </dl>\n        </div>,\n        document.body,\n      )}\n    </span>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "ref": "{rootRef}",
+            "style": "{{ anchorName }}",
+            "className": "{css.root}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.trigger}",
+                "aria-haspopup": "\"dialog\"",
+                "aria-expanded": "{open}",
+                "onClick": "{() => { setOpen(!open) }}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "IconDatabaseOutlineRegular",
+                  "props": {},
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.label}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('message.turnUsage.consumed', { total })"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={t('message.turnUsage.title')}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              <IconDatabaseOutlineRegular />\n              {t('message.turnUsage.title')}\n            </span>\n            <span className={dialogCss.titleValue}>{formatExactCount(usage.totalTokens, t)}</span>\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          <dl className={dialogCss.details} data-turn-usage-details>\n            {routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )}\n            {cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.input')}</dt>\n            <dd>{formatExactCount(usage.uncachedInputTokens, t)}</dd>\n            {usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )}\n            {usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.output')}</dt>\n            <dd>\n              {formatExactCount(usage.outputTokens, t)}\n              {usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )}\n            </dd>\n          </dl>\n        </div>,\n        document.body,\n      )"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/compaction-preview.ts",
+      "bytes": 3618,
+      "lines": 77,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionAddress",
+                "local": "SessionAddress"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../locale.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./CompactionItem.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CompactionRowInjected",
+                "local": "CompactionRowInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "compactionRows"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compactionRows",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function compactionRows(ctx: Context): (sessionId: SessionId) => CompactionRowInjected {\n  const compactionPreview = createSnapshotStore(false)\n  const t = ctx.locale.bind(NS)\n  let lifetime: AbortController | undefined\n  ctx.inject(['documentPreviews'], scope => scope.effect(() => {\n    const controller = new AbortController()\n    lifetime = controller\n    compactionPreview.set(true)\n    return () => {\n      controller.abort()\n      lifetime = undefined\n      compactionPreview.set(false)\n    }\n  }))\n  return sessionId => ({\n    hooks: { compactionPreview },\n    async openCompaction(summarySeq, signal) {\n      if (lifetime === undefined) return null\n      const child = ctx.sessions.subagentAddress(sessionId)\n      const address: SessionAddress = child === undefined ? { kind: 'session', sessionId } : { kind: 'subagent', ...child }\n      const active = AbortSignal.any([signal, lifetime.signal])\n      const cancelled = (): boolean => active.aborted\n      if (cancelled()) return null\n      let result\n      try {\n        result = await ctx.remote.session.events({ address, throughSeq: summarySeq, maxMessages: 1 }, active)\n      } catch (_error) {\n        // A cancelled row has no read failure to display.\n        return cancelled() ? null : t('message.compaction.readFailed')\n      }\n      if (cancelled()) return null\n      if (!result.ok) return t('message.compaction.readFailed')\n      const event = result.value.records.find(entry => entry.event.seq === summarySeq)?.event\n      const text = event && summaryText(event)\n      if (text === undefined) return t('message.compaction.notFound')\n      const identity = address.kind === 'session' ? [address.sessionId] : [address.parentSessionId, address.childSessionId, address.mode]\n      ctx.sidebarRight.openContent('compaction-summary', { summaryMarkdown: text }, {\n        key: JSON.stringify([...identity, summarySeq]),\n      })\n      return null\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "(sessionId: SessionId) => CompactionRowInjected",
+          "body": "{\n  const compactionPreview = createSnapshotStore(false)\n  const t = ctx.locale.bind(NS)\n  let lifetime: AbortController | undefined\n  ctx.inject(['documentPreviews'], scope => scope.effect(() => {\n    const controller = new AbortController()\n    lifetime = controller\n    compactionPreview.set(true)\n    return () => {\n      controller.abort()\n      lifetime = undefined\n      compactionPreview.set(false)\n    }\n  }))\n  return sessionId => ({\n    hooks: { compactionPreview },\n    async openCompaction(summarySeq, signal) {\n      if (lifetime === undefined) return null\n      const child = ctx.sessions.subagentAddress(sessionId)\n      const address: SessionAddress = child === undefined ? { kind: 'session', sessionId } : { kind: 'subagent', ...child }\n      const active = AbortSignal.any([signal, lifetime.signal])\n      const cancelled = (): boolean => active.aborted\n      if (cancelled()) return null\n      let result\n      try {\n        result = await ctx.remote.session.events({ address, throughSeq: summarySeq, maxMessages: 1 }, active)\n      } catch (_error) {\n        // A cancelled row has no read failure to display.\n        return cancelled() ? null : t('message.compaction.readFailed')\n      }\n      if (cancelled()) return null\n      if (!result.ok) return t('message.compaction.readFailed')\n      const event = result.value.records.find(entry => entry.event.seq === summarySeq)?.event\n      const text = event && summaryText(event)\n      if (text === undefined) return t('message.compaction.notFound')\n      const identity = address.kind === 'session' ? [address.sessionId] : [address.parentSessionId, address.childSessionId, address.mode]\n      ctx.sidebarRight.openContent('compaction-summary', { summaryMarkdown: text }, {\n        key: JSON.stringify([...identity, summarySeq]),\n      })\n      return null\n    },\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "summaryText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function summaryText(event: { readonly type: string; readonly data: unknown }): string | undefined {\n  if (event.type !== 'compaction/summary') return undefined\n  const data = event.data\n  if (typeof data !== 'object' || data === null || !('summary' in data) || !Array.isArray(data.summary)) return undefined\n  const text: string[] = []\n  const blocks: readonly unknown[] = data.summary\n  for (const block of blocks) {\n    if (typeof block !== 'object' || block === null || !('type' in block)) return undefined\n    if (block.type !== 'text') continue\n    if (!('text' in block) || typeof block.text !== 'string') return undefined\n    text.push(block.text)\n  }\n  const markdown = text.join('')\n  return markdown.trim() === '' ? undefined : markdown\n}",
+          "params": [
+            {
+              "name": "event",
+              "type": "{ readonly type: string; readonly data: unknown }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  if (event.type !== 'compaction/summary') return undefined\n  const data = event.data\n  if (typeof data !== 'object' || data === null || !('summary' in data) || !Array.isArray(data.summary)) return undefined\n  const text: string[] = []\n  const blocks: readonly unknown[] = data.summary\n  for (const block of blocks) {\n    if (typeof block !== 'object' || block === null || !('type' in block)) return undefined\n    if (block.type !== 'text') continue\n    if (!('text' in block) || typeof block.text !== 'string') return undefined\n    text.push(block.text)\n  }\n  const markdown = text.join('')\n  return markdown.trim() === '' ? undefined : markdown\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/message-chrome.ts",
+      "bytes": 3936,
+      "lines": 101,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Translate",
+                "local": "Translate"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ClockTranslate",
+        "RunDurationTranslate",
+        "FirstStatement",
+        "startOfLocalDay",
+        "msUntilNextLocalMidnight",
+        "RunDurationPart",
+        "formatRunDuration",
+        "formatTokensPerSecond",
+        "formatMessageClock"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ClockTranslate",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ClockTranslate = Translate<'clock.md' | 'clock.ymd'>",
+          "aliasType": "Translate<'clock.md' | 'clock.ymd'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RunDurationTranslate",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RunDurationTranslate =\n  Translate<'duration.secondUnit' | 'duration.minuteUnit' | 'duration.hourUnit'>",
+          "aliasType": "Translate<'duration.secondUnit' | 'duration.minuteUnit' | 'duration.hourUnit'>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const LIVE_RUN_CLOCK_INTERVAL_MS = 1000",
+          "variables": [
+            {
+              "name": "LIVE_RUN_CLOCK_INTERVAL_MS",
+              "type": null,
+              "initializer": "1000"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pad2",
+          "exported": false,
+          "modifiers": [],
+          "text": "function pad2(n: number): string {\n  return String(n).padStart(2, '0')\n}",
+          "params": [
+            {
+              "name": "n",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return String(n).padStart(2, '0')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "startOfLocalDay",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function startOfLocalDay(ms: number): number {\n  const d = new Date(ms)\n  d.setHours(0, 0, 0, 0)\n  return d.getTime()\n}",
+          "params": [
+            {
+              "name": "ms",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const d = new Date(ms)\n  d.setHours(0, 0, 0, 0)\n  return d.getTime()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "msUntilNextLocalMidnight",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function msUntilNextLocalMidnight(ms: number): number {\n  const next = new Date(ms)\n  next.setHours(24, 0, 0, 0)\n  return Math.max(next.getTime() - ms, 1)\n}",
+          "params": [
+            {
+              "name": "ms",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const next = new Date(ms)\n  next.setHours(24, 0, 0, 0)\n  return Math.max(next.getTime() - ms, 1)\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RunDurationPart",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RunDurationPart {\n  readonly text: string\n  readonly numeric: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "numeric",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatRunDuration",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatRunDuration(ms: number, t: RunDurationTranslate): RunDurationPart[] {\n  const total = Math.max(0, Math.floor(ms / 1000))\n  const hours = Math.floor(total / 3600)\n  const minutes = Math.floor(total / 60) % 60\n  const seconds = total % 60\n  const parts: RunDurationPart[] = []\n  if (hours > 0) parts.push({ text: String(hours), numeric: true }, { text: t('duration.hourUnit'), numeric: false })\n  if (total >= 60) parts.push({ text: String(minutes), numeric: true }, { text: t('duration.minuteUnit'), numeric: false })\n  parts.push({ text: String(seconds), numeric: true }, { text: t('duration.secondUnit'), numeric: false })\n  return parts\n}",
+          "params": [
+            {
+              "name": "ms",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "RunDurationTranslate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "RunDurationPart[]",
+          "body": "{\n  const total = Math.max(0, Math.floor(ms / 1000))\n  const hours = Math.floor(total / 3600)\n  const minutes = Math.floor(total / 60) % 60\n  const seconds = total % 60\n  const parts: RunDurationPart[] = []\n  if (hours > 0) parts.push({ text: String(hours), numeric: true }, { text: t('duration.hourUnit'), numeric: false })\n  if (total >= 60) parts.push({ text: String(minutes), numeric: true }, { text: t('duration.minuteUnit'), numeric: false })\n  parts.push({ text: String(seconds), numeric: true }, { text: t('duration.secondUnit'), numeric: false })\n  return parts\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatTokensPerSecond",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatTokensPerSecond(tps: number): string {\n  const clamped = Math.max(0, tps)\n  return clamped >= 10 ? String(Math.round(clamped)) : String(Math.round(clamped * 10) / 10)\n}",
+          "params": [
+            {
+              "name": "tps",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const clamped = Math.max(0, tps)\n  return clamped >= 10 ? String(Math.round(clamped)) : String(Math.round(clamped * 10) / 10)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatMessageClock",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatMessageClock(time: number, t: ClockTranslate, now: number = Date.now()): string {\n  const d = new Date(time)\n  const n = new Date(now)\n  const clock = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`\n  if (\n    d.getFullYear() === n.getFullYear()\n    && d.getMonth() === n.getMonth()\n    && d.getDate() === n.getDate()\n  ) {\n    return clock\n  }\n  const params = { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }\n  const md = d.getFullYear() === n.getFullYear() ? t('clock.md', params) : t('clock.ymd', params)\n  return `${md} ${clock}`\n}",
+          "params": [
+            {
+              "name": "time",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "ClockTranslate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "now",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": "Date.now()"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const d = new Date(time)\n  const n = new Date(now)\n  const clock = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`\n  if (\n    d.getFullYear() === n.getFullYear()\n    && d.getMonth() === n.getMonth()\n    && d.getDate() === n.getDate()\n  ) {\n    return clock\n  }\n  const params = { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }\n  const md = d.getFullYear() === n.getFullYear() ? t('clock.md', params) : t('clock.ymd', params)\n  return `${md} ${clock}`\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/register-node-renderers.ts",
+      "bytes": 5796,
+      "lines": 105,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./compaction-preview.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "compactionRows",
+                "local": "compactionRows"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../../chat-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PerformanceUsageMode",
+                "local": "PerformanceUsageMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../presentation-policy.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatPresentationPolicy",
+                "local": "ChatPresentationPolicy"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../locale.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AssistantNodeView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AssistantNodeView",
+                "local": "AssistantNodeView"
+              },
+              {
+                "imported": "AssistantNodeInjected",
+                "local": "AssistantNodeInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../file-path.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "sessionFilePath",
+                "local": "sessionFilePath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./CommandNodeView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CommandNodeView",
+                "local": "CommandNodeView"
+              },
+              {
+                "imported": "ManualCompactionNodeView",
+                "local": "ManualCompactionNodeView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./MessageItem.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CompactionNodeView",
+                "local": "CompactionNodeView"
+              },
+              {
+                "imported": "ContextMessageNodeView",
+                "local": "ContextMessageNodeView"
+              },
+              {
+                "imported": "InheritedHistoryNodeView",
+                "local": "InheritedHistoryNodeView"
+              },
+              {
+                "imported": "RetryNodeView",
+                "local": "RetryNodeView"
+              },
+              {
+                "imported": "TurnErrorNodeView",
+                "local": "TurnErrorNodeView"
+              },
+              {
+                "imported": "TurnMaxTokensNodeView",
+                "local": "TurnMaxTokensNodeView"
+              },
+              {
+                "imported": "UnknownNodeView",
+                "local": "UnknownNodeView"
+              },
+              {
+                "imported": "UserMessageNodeView",
+                "local": "UserMessageNodeView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ReasoningContent.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DefaultReasoningBody",
+                "local": "DefaultReasoningBody"
+              },
+              {
+                "imported": "ReasoningContent",
+                "local": "ReasoningContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SystemPromptRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SystemPromptNodeView",
+                "local": "SystemPromptNodeView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./TurnProcessNodeView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TurnProcessNodeView",
+                "local": "TurnProcessNodeView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./TurnTailNodeView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TurnTailNodeView",
+                "local": "TurnTailNodeView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./TurnTriggerNodeView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TurnTriggerNodeView",
+                "local": "TurnTriggerNodeView"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "registerChatNodeRenderers"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerChatNodeRenderers",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function registerChatNodeRenderers(\n  ctx: Context,\n  performanceUsage: ObservableSnapshot<PerformanceUsageMode>,\n  presentation: ObservableSnapshot<ChatPresentationPolicy>,\n): void {\n  const injectCompaction = compactionRows(ctx)\n  ctx.effect(() => ctx.slots.registerFactory({\n    name: 'conversation.chat.reasoning.content',\n    scope: 'root',\n    locale: NS,\n  }, ReasoningContent))\n  ctx.slots.inject('conversation.chat.reasoning.body', () => ctx.slots.register({\n    name: 'conversation.chat.reasoning.body',\n    priority: 100,\n  }, DefaultReasoningBody))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node', key: 'user', locale: NS,\n    children: { 'conversation.chat.user.before': { kind: 'chain', scope: 'session' } },\n  }, UserMessageNodeView))\n  // Steering rows share the renderer without owning the message-source seat.\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node', key: 'steering', locale: NS,\n    inject: () => ({ renderSlotChain: () => null }),\n  }, UserMessageNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'context', locale: NS }, ContextMessageNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'turn-trigger', locale: NS }, TurnTriggerNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'system-prompt', locale: NS }, SystemPromptNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node',\n    key: 'assistant-step',\n    locale: NS,\n    children: {\n      'conversation.chat.reasoning.body': { kind: 'single', scope: 'session' },\n      'conversation.chat.message.images': { kind: 'single', scope: 'session' },\n    },\n    inject: (sessionId): AssistantNodeInjected => ({\n      hooks: { presentation },\n      resolveFilePath: sessionFilePath(ctx, sessionId),\n      fileMentions: (owner, getFileTriggerProps) => ctx.get('chatFileMentions')?.forClosing(owner, sessionId, getFileTriggerProps),\n    }),\n  }, AssistantNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node',\n    key: 'command',\n    locale: NS,\n    children: { 'conversation.chat.commandview': { kind: 'keyed', scope: 'session' } },\n  }, CommandNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'manual-compaction', locale: NS, inject: injectCompaction }, ManualCompactionNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'compaction', locale: NS, inject: injectCompaction }, CompactionNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'inherited-history', locale: NS }, InheritedHistoryNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'model-retry', locale: NS }, RetryNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'turn-error', locale: NS }, TurnErrorNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'turn-max-tokens', locale: NS }, TurnMaxTokensNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'turn-process', locale: NS }, TurnProcessNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node',\n    key: 'turn-tail',\n    locale: NS,\n    inject: () => ({ hooks: { performanceUsage } }),\n    children: {\n      'conversation.chat.turnTail': { kind: 'list', scope: 'session' },\n      'conversation.chat.assistant-actions': { kind: 'list', scope: 'session' },\n    },\n  }, TurnTailNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'unknown', locale: NS }, UnknownNodeView))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "performanceUsage",
+              "type": "ObservableSnapshot<PerformanceUsageMode>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "presentation",
+              "type": "ObservableSnapshot<ChatPresentationPolicy>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const injectCompaction = compactionRows(ctx)\n  ctx.effect(() => ctx.slots.registerFactory({\n    name: 'conversation.chat.reasoning.content',\n    scope: 'root',\n    locale: NS,\n  }, ReasoningContent))\n  ctx.slots.inject('conversation.chat.reasoning.body', () => ctx.slots.register({\n    name: 'conversation.chat.reasoning.body',\n    priority: 100,\n  }, DefaultReasoningBody))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node', key: 'user', locale: NS,\n    children: { 'conversation.chat.user.before': { kind: 'chain', scope: 'session' } },\n  }, UserMessageNodeView))\n  // Steering rows share the renderer without owning the message-source seat.\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node', key: 'steering', locale: NS,\n    inject: () => ({ renderSlotChain: () => null }),\n  }, UserMessageNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'context', locale: NS }, ContextMessageNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'turn-trigger', locale: NS }, TurnTriggerNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'system-prompt', locale: NS }, SystemPromptNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node',\n    key: 'assistant-step',\n    locale: NS,\n    children: {\n      'conversation.chat.reasoning.body': { kind: 'single', scope: 'session' },\n      'conversation.chat.message.images': { kind: 'single', scope: 'session' },\n    },\n    inject: (sessionId): AssistantNodeInjected => ({\n      hooks: { presentation },\n      resolveFilePath: sessionFilePath(ctx, sessionId),\n      fileMentions: (owner, getFileTriggerProps) => ctx.get('chatFileMentions')?.forClosing(owner, sessionId, getFileTriggerProps),\n    }),\n  }, AssistantNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node',\n    key: 'command',\n    locale: NS,\n    children: { 'conversation.chat.commandview': { kind: 'keyed', scope: 'session' } },\n  }, CommandNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'manual-compaction', locale: NS, inject: injectCompaction }, ManualCompactionNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'compaction', locale: NS, inject: injectCompaction }, CompactionNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'inherited-history', locale: NS }, InheritedHistoryNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'model-retry', locale: NS }, RetryNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'turn-error', locale: NS }, TurnErrorNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'turn-max-tokens', locale: NS }, TurnMaxTokensNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'turn-process', locale: NS }, TurnProcessNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node',\n    key: 'turn-tail',\n    locale: NS,\n    inject: () => ({ hooks: { performanceUsage } }),\n    children: {\n      'conversation.chat.turnTail': { kind: 'list', scope: 'session' },\n      'conversation.chat.assistant-actions': { kind: 'list', scope: 'session' },\n    },\n  }, TurnTailNodeView))\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register(\n    { name: 'conversation.chat.node', key: 'unknown', locale: NS }, UnknownNodeView))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
