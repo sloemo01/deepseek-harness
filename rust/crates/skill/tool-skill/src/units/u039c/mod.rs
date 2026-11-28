@@ -8,8 +8,8 @@
 //! source registration order exactly.
 
 use std::collections::HashSet;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Weak};
 
 use dsh_prelude::async_trait;
 use dsh_prelude::serde::{Deserialize, Serialize};
@@ -372,13 +372,85 @@ impl PreStepDecision {
 /// Model-facing skill catalog configuration. Numeric mirrors are `f64` at the
 /// config boundary so fractional values fail the same integer validation as
 /// the TypeScript schema/defaulting pipeline.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Config {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub catalog_description_max_length: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub excluded_skills: Option<Vec<String>>,
+}
+
+impl Serialize for Config {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        use dsh_prelude::serde::ser::SerializeMap;
+        let mut length = 0;
+        length += usize::from(self.catalog_description_max_length.is_some());
+        length += usize::from(self.excluded_skills.is_some());
+        let mut map = serializer.serialize_map(Some(length))?;
+        if let Some(value) = self.catalog_description_max_length {
+            map.serialize_entry("catalogDescriptionMaxLength", &value)?;
+        }
+        if let Some(value) = &self.excluded_skills {
+            map.serialize_entry("excludedSkills", value)?;
+        }
+        map.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for Config {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        let object = Map::<String, Value>::deserialize(deserializer)?;
+        let number = match object.get("catalogDescriptionMaxLength") {
+            None => None,
+            Some(Value::Null) => {
+                return Err(dsh_prelude::serde::de::Error::custom(
+                    "catalogDescriptionMaxLength must be a number",
+                ));
+            }
+            Some(value) => Some(value.as_f64().ok_or_else(|| {
+                dsh_prelude::serde::de::Error::custom(
+                    "catalogDescriptionMaxLength must be a number",
+                )
+            })?),
+        };
+        let excluded = match object.get("excludedSkills") {
+            None => None,
+            Some(Value::Null) => {
+                return Err(dsh_prelude::serde::de::Error::custom(
+                    "excludedSkills must be an array of strings",
+                ));
+            }
+            Some(Value::Array(values)) => {
+                let mut strings = Vec::with_capacity(values.len());
+                for value in values {
+                    strings.push(
+                        value
+                            .as_str()
+                            .ok_or_else(|| {
+                                dsh_prelude::serde::de::Error::custom(
+                                    "excludedSkills must be an array of strings",
+                                )
+                            })?
+                            .to_owned(),
+                    );
+                }
+                Some(strings)
+            }
+            Some(_) => {
+                return Err(dsh_prelude::serde::de::Error::custom(
+                    "excludedSkills must be an array of strings",
+                ));
+            }
+        };
+        Ok(Self {
+            catalog_description_max_length: number,
+            excluded_skills: excluded,
+        })
+    }
 }
 
 impl Default for Config {
@@ -1776,7 +1848,7 @@ impl AgentPreStepListener for UserInvocationPreStepListener {
 struct CatalogPreStepListener {
     runtime: Arc<ToolSkillRuntime>,
     tool_token: ToolRegistrationToken,
-    host: Arc<dyn ToolSkillHost>,
+    host: Weak<dyn ToolSkillHost>,
 }
 
 #[async_trait]
@@ -1789,7 +1861,8 @@ impl AgentPreStepListener for CatalogPreStepListener {
         let decision = next.next_decision().await?;
         let tool_visible = self
             .host
-            .is_exact_tool_visible(self.tool_token, &input.agent);
+            .upgrade()
+            .is_some_and(|host| host.is_exact_tool_visible(self.tool_token, &input.agent));
         self.runtime
             .catalog_step(
                 decision,
@@ -1809,6 +1882,16 @@ pub struct ToolSkillPluginRegistration {
     pub tool_registration: ToolRegistrationToken,
     pub invocation_listener_registration: ListenerRegistrationToken,
     pub catalog_listener_registration: ListenerRegistrationToken,
+}
+
+impl ToolSkillPluginRegistration {
+    /// Dispose in Cordis reverse-registration order: catalog guidance,
+    /// invocation guidance, then the tool definition.
+    pub fn dispose(self, host: &dyn ToolSkillHost) {
+        host.remove_agent_pre_step_listener(self.catalog_listener_registration);
+        host.remove_agent_pre_step_listener(self.invocation_listener_registration);
+        host.unregister_tool(self.tool_registration);
+    }
 }
 
 /// Register the model-facing skill loader and its visibility-matched durable
@@ -1840,7 +1923,7 @@ pub fn apply(
         match host.on_agent_pre_step(Arc::new(CatalogPreStepListener {
             runtime: runtime.clone(),
             tool_token: tool_registration,
-            host: host.clone(),
+            host: Arc::downgrade(&host),
         })) {
             Ok(token) => token,
             Err(error) => {
@@ -2366,6 +2449,83 @@ mod tests {
                 Some("SKILL_NOT_FOUND")
             );
         });
+    }
+
+    struct MemoryHost {
+        actions: std::sync::Mutex<Vec<String>>,
+    }
+
+    impl ToolSkillHost for MemoryHost {
+        fn register_tool(&self, _tool: Arc<SkillTool>) -> Result<ToolRegistrationToken, String> {
+            self.actions.lock().unwrap().push("register-tool".into());
+            Ok(ToolRegistrationToken(1))
+        }
+
+        fn is_exact_tool_visible(
+            &self,
+            _token: ToolRegistrationToken,
+            _agent: &AgentScope,
+        ) -> bool {
+            true
+        }
+
+        fn on_agent_pre_step(
+            &self,
+            _listener: Arc<dyn AgentPreStepListener>,
+        ) -> Result<ListenerRegistrationToken, String> {
+            let mut actions = self.actions.lock().unwrap();
+            let token = actions.len() as u64;
+            actions.push(format!("register-listener-{token}"));
+            Ok(ListenerRegistrationToken(token))
+        }
+
+        fn unregister_tool(&self, _token: ToolRegistrationToken) -> bool {
+            self.actions.lock().unwrap().push("remove-tool".into());
+            true
+        }
+
+        fn remove_agent_pre_step_listener(&self, token: ListenerRegistrationToken) -> bool {
+            self.actions
+                .lock()
+                .unwrap()
+                .push(format!("remove-listener-{}", token.0));
+            true
+        }
+    }
+
+    #[test]
+    fn apply_registers_in_source_order_and_disposes_in_reverse_order() {
+        let (runtime, _, _) = runtime();
+        let host = Arc::new(MemoryHost {
+            actions: std::sync::Mutex::new(Vec::new()),
+        });
+        let registration = apply(
+            host.clone(),
+            &Config::default(),
+            runtime.skills.clone(),
+            runtime.working_directory.clone(),
+        )
+        .unwrap();
+        assert_eq!(
+            host.actions.lock().unwrap().as_slice(),
+            [
+                "register-tool",
+                "register-listener-1",
+                "register-listener-2"
+            ]
+        );
+        registration.dispose(host.as_ref());
+        assert_eq!(
+            host.actions.lock().unwrap().as_slice(),
+            [
+                "register-tool",
+                "register-listener-1",
+                "register-listener-2",
+                "remove-listener-2",
+                "remove-listener-1",
+                "remove-tool"
+            ]
+        );
     }
 
     struct MemorySession {
