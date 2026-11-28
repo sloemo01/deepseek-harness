@@ -2168,6 +2168,7 @@ name = "dsh-client-ui-conversation"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
