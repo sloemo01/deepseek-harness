@@ -71,6 +71,10 @@ use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
 };
+use dsh_client_ui_settings_general::units::u158b::views::render_host_release_prompt as render_host_release_change_prompt;
+use dsh_client_ui_settings_general::units::u158b::{
+    HostReleaseTracker, WebBootRelease, host_release_from_index_html,
+};
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
@@ -671,6 +675,32 @@ impl HostBridge {
         });
     }
 
+    /// Probe the served Host index for its published boot release and report
+    /// it as a `shell/hostBootProbe` event: the decoded release JSON, null
+    /// when the Host publishes none, or an Err when the probe never read the
+    /// index (which is no evidence about the Host release at all).
+    fn spawn_boot_probe(&self, events: mpsc::Sender<HostEvent>) {
+        const METHOD: &'static str = "shell/hostBootProbe";
+        let Some(backend) = self.backend.clone() else {
+            return;
+        };
+        self.runtime.spawn(async move {
+            let result = host_boot_release(&backend)
+                .await
+                .map(|release| match release {
+                    Some(release) => json!({
+                        "version": release.version,
+                        "commit": release.commit,
+                    }),
+                    None => Value::Null,
+                });
+            let _ = events.send(HostEvent {
+                method: METHOD,
+                result,
+            });
+        });
+    }
+
     /// Positional generated-Remote call bridged from the Host Tokio runtime
     /// into a local future. GPUI feature controllers may await it without a
     /// Tokio reactor in their own executor context.
@@ -714,6 +744,53 @@ async fn host_origin(
     let url = reqwest::Url::parse(&ready.url)
         .map_err(|error| HostRpcError::transport(format!("invalid Host URL: {error}")))?;
     Ok(url.origin().ascii_serialization())
+}
+
+/// Byte ceiling for one probed index page; the boot row sits in the head of
+/// a small document, so anything past the budget is truncated before parsing
+/// rather than retained whole.
+const BOOT_PROBE_BUDGET: usize = 1024 * 1024;
+
+/// Fetch the Host index page and decode the boot release its injections
+/// publish. Errors mean the index could not be read at all; `Ok(None)` means
+/// the read Host publishes no release identity.
+async fn host_boot_release(
+    backend: &Arc<BackendController<ProcessBackend>>,
+) -> Result<Option<WebBootRelease>, String> {
+    let (_, process_backend) = backend
+        .host()
+        .ok_or_else(|| "desktop backend is not ready".to_owned())?;
+    let process = process_backend
+        .process()
+        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+    let mut ready_receiver = process.ready_receiver();
+    let ready = ready_receiver
+        .wait_for(Option::is_some)
+        .await
+        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+        .clone()
+        .expect("ready receiver settled")
+        .map_err(|error| error.to_string())?;
+    let url = format!("{}/", ready.url.trim_end_matches('/'));
+    let response = reqwest::Client::new()
+        .get(url)
+        .header(reqwest::header::COOKIE, ready.authentication_cookie)
+        .send()
+        .await
+        .map_err(|error| format!("host boot probe transport failure: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "host boot probe transport failure: HTTP {}",
+            response.status()
+        ));
+    }
+    let bytes = response
+        .bytes()
+        .await
+        .map_err(|error| format!("host boot probe read failure: {error}"))?;
+    let bounded = &bytes[..bytes.len().min(BOOT_PROBE_BUDGET)];
+    let html = String::from_utf8_lossy(bounded);
+    Ok(host_release_from_index_html(&html))
 }
 
 async fn host_rpc(
@@ -817,6 +894,7 @@ struct HarnessShell {
     settings_dispatch: settings_shell::Dispatch,
     host_bridge: HostBridge,
     host_events: mpsc::Sender<HostEvent>,
+    host_release_tracker: HostReleaseTracker,
     settings_values: BTreeMap<String, Value>,
     settings_loading: bool,
     settings_writable: bool,
@@ -1178,6 +1256,7 @@ impl HarnessShell {
             settings_dispatch,
             host_bridge,
             host_events,
+            host_release_tracker: HostReleaseTracker::new(),
             settings_values: BTreeMap::new(),
             settings_loading: false,
             settings_writable: false,
@@ -1352,6 +1431,11 @@ impl HarnessShell {
                 match event.result {
                     Ok(value) => {
                         self.connection_indicator = None;
+                        // A reachable Host answers describe; its release is
+                        // re-probed here because this response is the shell's
+                        // connect/reconnect signal, and a Host that changed
+                        // releases did so across a reconnect.
+                        self.host_bridge.spawn_boot_probe(self.host_events.clone());
                         if Self::wire_json_allowed(&value) {
                             self.apply_settings_describe(&value, cx);
                         } else {
@@ -1385,6 +1469,25 @@ impl HarnessShell {
             "settings/openSettingsDocument" => {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
+            }
+            "shell/hostBootProbe" => {
+                if let Ok(value) = event.result {
+                    let release = if value.is_null() {
+                        None
+                    } else {
+                        value
+                            .get("version")
+                            .and_then(Value::as_str)
+                            .map(|version| WebBootRelease {
+                                version: version.to_owned(),
+                                commit: value
+                                    .get("commit")
+                                    .and_then(Value::as_str)
+                                    .map(str::to_owned),
+                            })
+                    };
+                    self.host_release_tracker.observe(release);
+                }
             }
             "account/getState"
             | "account/startSignIn"
@@ -1915,11 +2018,15 @@ impl HarnessShell {
                     );
                 }
             }
-            G::SelectDesktopChannel(_)
-            | G::DismissChannelNotice(_)
-            | G::OpenDesktopUpdate
-            | G::DismissReleasePrompt
-            | G::ReloadPage => {}
+            G::SelectDesktopChannel(_) | G::DismissChannelNotice(_) | G::OpenDesktopUpdate => {}
+            G::DismissReleasePrompt => {
+                self.host_release_tracker.dismiss();
+            }
+            G::ReloadPage => {
+                self.host_release_tracker.dismiss();
+                spawn_relaunch_trampoline();
+                cx.dispatch_action(&Quit);
+            }
             G::Reconnect => {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
                 self.request_settings_describe();
@@ -5895,6 +6002,16 @@ impl Render for HarnessShell {
                         .child(self.sidebar(width, true, cx)),
                 );
         }
+        // The release-change prompt is the shell overlay: it renders last so
+        // neither the settings modal nor the drawer can cover it.
+        if let Some(change) = self.host_release_tracker.change() {
+            root = root.child(render_host_release_change_prompt(
+                &change,
+                cx.global::<Catalog>().locale(),
+                &self.settings_dispatch,
+                cx,
+            ));
+        }
         root
     }
 }
@@ -5960,6 +6077,45 @@ fn open_main_window(runtime: Entity<ChatRuntime>, host_bridge: HostBridge, cx: &
     })
     .expect("open main window");
     apply_sidebar_vibrancy_material();
+}
+
+/// Re-execute this binary after the current process exits. A direct child
+/// spawned before quit would forward to the still-running single-instance
+/// owner and exit, losing the restart, so on Unix a detached shell waits for
+/// this process id to disappear before exec-ing the binary again; elsewhere
+/// the child is spawned directly as a best-effort fallback. All streams are
+/// detached and the trampoline holds no state beyond the exit wait.
+fn spawn_relaunch_trampoline() {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    #[cfg(unix)]
+    let spawned = {
+        let script = format!(
+            "while kill -0 {} 2>/dev/null; do sleep 0.2; done; exec \"$0\" \"$@\"",
+            std::process::id()
+        );
+        std::process::Command::new("/bin/sh")
+            .arg("-c")
+            .arg(script)
+            .arg(exe.as_os_str())
+            .args(&args)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+    };
+    #[cfg(not(unix))]
+    let spawned = std::process::Command::new(exe.as_os_str())
+        .args(&args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+    if let Err(error) = spawned {
+        eprintln!("dsh-gpui: relaunch trampoline spawn failed: {error}");
+    }
 }
 
 /// Focus or recreate the primary window, never during quit.

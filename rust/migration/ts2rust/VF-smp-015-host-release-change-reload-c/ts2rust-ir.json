@@ -1,0 +1,1295 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/client/ui-settings-general/src/client/HostReleasePrompt.tsx",
+      "bytes": 4246,
+      "lines": 90,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "clsx",
+          "clause": {
+            "default": "clsx",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientReleaseChange",
+                "local": "ClientReleaseChange"
+              },
+              {
+                "imported": "WebBootRelease",
+                "local": "WebBootRelease"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./HostReleasePrompt.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "HostReleasePromptInjected",
+        "HostReleasePromptProps",
+        "HostReleasePrompt"
+      ],
+      "exportDetails": [
+        {
+          "name": "HostReleasePromptInjected",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "HostReleasePromptProps",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "HostReleasePrompt",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "HostReleasePromptInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type HostReleasePromptInjected = {\n  /** Keep this page at its boot release and stop asking about the connected Host's release. */\n  dismissRelease: () => void\n  /** Reload the page from the Host. */\n  reloadPage: () => void\n  hooks: {\n    /** Host release change owned by the page's module system. */\n    releaseChange: HostObservable<ClientReleaseChange | undefined>\n  }\n}",
+          "aliasType": "{\n  /** Keep this page at its boot release and stop asking about the connected Host's release. */\n  dismissRelease: () => void\n  /** Reload the page from the Host. */\n  reloadPage: () => void\n  hooks: {\n    /** Host release change owned by the page's module system. */\n    releaseChange: HostObservable<ClientReleaseChange | undefined>\n  }\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "HostReleasePromptProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type HostReleasePromptProps =\n  PropsRuntime<'shell.overlay'> & PropsLocale<'settings'> & InjectFace<HostReleasePromptInjected>",
+          "aliasType": "PropsRuntime<'shell.overlay'> & PropsLocale<'settings'> & InjectFace<HostReleasePromptInjected>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "transitionText",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function transitionText(from: WebBootRelease | undefined, to: WebBootRelease | undefined, unknown: string): [string, string] {\n  const field = from?.version !== to?.version ? 'version' : 'commit'\n  return [from?.[field] ?? unknown, to?.[field] ?? unknown]\n}",
+          "params": [
+            {
+              "name": "from",
+              "type": "WebBootRelease | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "to",
+              "type": "WebBootRelease | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "unknown",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "[string, string]",
+          "body": "{\n  const field = from?.version !== to?.version ? 'version' : 'commit'\n  return [from?.[field] ?? unknown, to?.[field] ?? unknown]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "Transition",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function Transition({ label, from, to, done }: { label: string; from: string; to: string; done: boolean }) {\n  return (\n    <>\n      <span className={css.label}>{label}</span>\n      <span className={clsx(css.release, done ? css.faded : css.solid)}>{from}</span>\n      <span aria-hidden=\"true\" className={clsx(css.line, done ? css.done : css.pending)} />\n      <span className={clsx(css.release, done ? css.solid : css.faded)}>{to}</span>\n    </>\n  )\n}",
+          "params": [
+            {
+              "name": "{ label, from, to, done }",
+              "type": "{ label: string; from: string; to: string; done: boolean }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  return (\n    <>\n      <span className={css.label}>{label}</span>\n      <span className={clsx(css.release, done ? css.faded : css.solid)}>{from}</span>\n      <span aria-hidden=\"true\" className={clsx(css.line, done ? css.done : css.pending)} />\n      <span className={clsx(css.release, done ? css.solid : css.faded)}>{to}</span>\n    </>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "HostReleasePrompt",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function HostReleasePrompt({ useReleaseChange, dismissRelease, reloadPage, t }: HostReleasePromptProps) {\n  const change = useReleaseChange(value => value)\n  if (change === undefined) return null\n  const unknown = t('hostRelease.unknown')\n  const [serviceFrom, serviceTo] = transitionText(change.previous, change.host, unknown)\n  const [pageFrom, pageTo] = transitionText(change.page, change.host, unknown)\n  return (\n    <Modal\n      open\n      title={t('hostRelease.title')}\n      description={t('hostRelease.description')}\n      closeLabel={t('hostRelease.later')}\n      onClose={dismissRelease}\n      className={clsx(css.dialog)}\n      footer={(\n        <>\n          {/* The dialog opens without a user gesture, so focus lands on keeping the page: a pending Enter must not reload it. */}\n          <Button variant=\"outline\" data-modal-autofocus onClick={dismissRelease}>{t('hostRelease.later')}</Button>\n          <Button variant=\"primary\" onClick={reloadPage}>{t('hostRelease.reload')}</Button>\n        </>\n      )}\n    >\n      <div className={css.transitions}>\n        <Transition label={t('hostRelease.service')} from={serviceFrom} to={serviceTo} done />\n        <Transition label={t('hostRelease.page')} from={pageFrom} to={pageTo} done={false} />\n      </div>\n    </Modal>\n  )\n}",
+          "params": [
+            {
+              "name": "{ useReleaseChange, dismissRelease, reloadPage, t }",
+              "type": "HostReleasePromptProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const change = useReleaseChange(value => value)\n  if (change === undefined) return null\n  const unknown = t('hostRelease.unknown')\n  const [serviceFrom, serviceTo] = transitionText(change.previous, change.host, unknown)\n  const [pageFrom, pageTo] = transitionText(change.page, change.host, unknown)\n  return (\n    <Modal\n      open\n      title={t('hostRelease.title')}\n      description={t('hostRelease.description')}\n      closeLabel={t('hostRelease.later')}\n      onClose={dismissRelease}\n      className={clsx(css.dialog)}\n      footer={(\n        <>\n          {/* The dialog opens without a user gesture, so focus lands on keeping the page: a pending Enter must not reload it. */}\n          <Button variant=\"outline\" data-modal-autofocus onClick={dismissRelease}>{t('hostRelease.later')}</Button>\n          <Button variant=\"primary\" onClick={reloadPage}>{t('hostRelease.reload')}</Button>\n        </>\n      )}\n    >\n      <div className={css.transitions}>\n        <Transition label={t('hostRelease.service')} from={serviceFrom} to={serviceTo} done />\n        <Transition label={t('hostRelease.page')} from={pageFrom} to={pageTo} done={false} />\n      </div>\n    </Modal>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.label}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.label}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.label",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "Identifier",
+                  "text": "label",
+                  "jsx": []
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{clsx(css.release, done ? css.faded : css.solid)}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{clsx(css.release, done ? css.faded : css.solid)}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "clsx(css.release, done ? css.faded : css.solid)",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "Identifier",
+                  "text": "from",
+                  "jsx": []
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "aria-hidden": "\"true\"",
+                "className": "{clsx(css.line, done ? css.done : css.pending)}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "aria-hidden",
+                  "text": "\"true\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{clsx(css.line, done ? css.done : css.pending)}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "clsx(css.line, done ? css.done : css.pending)",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{clsx(css.release, done ? css.solid : css.faded)}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{clsx(css.release, done ? css.solid : css.faded)}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "clsx(css.release, done ? css.solid : css.faded)",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "Identifier",
+                  "text": "to",
+                  "jsx": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Modal",
+          "props": {
+            "open": "true",
+            "title": "{t('hostRelease.title')}",
+            "description": "{t('hostRelease.description')}",
+            "closeLabel": "{t('hostRelease.later')}",
+            "onClose": "{dismissRelease}",
+            "className": "{clsx(css.dialog)}",
+            "footer": "{(\n        <>\n          {/* The dialog opens without a user gesture, so focus lands on keeping the page: a pending Enter must not reload it. */}\n          <Button variant=\"outline\" data-modal-autofocus onClick={dismissRelease}>{t('hostRelease.later')}</Button>\n          <Button variant=\"primary\" onClick={reloadPage}>{t('hostRelease.reload')}</Button>\n        </>\n      )}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "open",
+              "text": "true",
+              "valueKind": "true",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "title",
+              "text": "{t('hostRelease.title')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('hostRelease.title')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "description",
+              "text": "{t('hostRelease.description')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('hostRelease.description')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "closeLabel",
+              "text": "{t('hostRelease.later')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('hostRelease.later')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "onClose",
+              "text": "{dismissRelease}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "dismissRelease",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{clsx(css.dialog)}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "clsx(css.dialog)",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "footer",
+              "text": "{(\n        <>\n          {/* The dialog opens without a user gesture, so focus lands on keeping the page: a pending Enter must not reload it. */}\n          <Button variant=\"outline\" data-modal-autofocus onClick={dismissRelease}>{t('hostRelease.later')}</Button>\n          <Button variant=\"primary\" onClick={reloadPage}>{t('hostRelease.reload')}</Button>\n        </>\n      )}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ParenthesizedExpression",
+                "text": "(\n        <>\n          {/* The dialog opens without a user gesture, so focus lands on keeping the page: a pending Enter must not reload it. */}\n          <Button variant=\"outline\" data-modal-autofocus onClick={dismissRelease}>{t('hostRelease.later')}</Button>\n          <Button variant=\"primary\" onClick={reloadPage}>{t('hostRelease.reload')}</Button>\n        </>\n      )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": null,
+                        "text": "",
+                        "jsx": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "Button",
+                        "props": {
+                          "variant": "\"outline\"",
+                          "data-modal-autofocus": "true",
+                          "onClick": "{dismissRelease}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "variant",
+                            "text": "\"outline\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "data-modal-autofocus",
+                            "text": "true",
+                            "valueKind": "true",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{dismissRelease}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "dismissRelease",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('hostRelease.later')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "Button",
+                        "props": {
+                          "variant": "\"primary\"",
+                          "onClick": "{reloadPage}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "variant",
+                            "text": "\"primary\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{reloadPage}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "reloadPage",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('hostRelease.reload')",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.transitions}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.transitions}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.transitions",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Transition",
+                  "props": {
+                    "label": "{t('hostRelease.service')}",
+                    "from": "{serviceFrom}",
+                    "to": "{serviceTo}",
+                    "done": "true"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "label",
+                      "text": "{t('hostRelease.service')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('hostRelease.service')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "from",
+                      "text": "{serviceFrom}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "serviceFrom",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "to",
+                      "text": "{serviceTo}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "serviceTo",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "done",
+                      "text": "true",
+                      "valueKind": "true",
+                      "expression": null
+                    }
+                  ],
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "Transition",
+                  "props": {
+                    "label": "{t('hostRelease.page')}",
+                    "from": "{pageFrom}",
+                    "to": "{pageTo}",
+                    "done": "{false}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "label",
+                      "text": "{t('hostRelease.page')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('hostRelease.page')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "from",
+                      "text": "{pageFrom}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "pageFrom",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "to",
+                      "text": "{pageTo}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "pageTo",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "done",
+                      "text": "{false}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "FalseKeyword",
+                        "text": "false",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "bytes": 14617,
+      "lines": 290,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectionHandle",
+                "local": "ConnectionHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveSlotLabel",
+                "local": "resolveSlotLabel"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "closeTopModal",
+                "local": "closeTopModal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-product-analytics/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./shell-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsOnboardingStep",
+                "local": "SettingsOnboardingStep"
+              },
+              {
+                "imported": "SettingsRootInjected",
+                "local": "SettingsRootInjected"
+              },
+              {
+                "imported": "SettingsSectionRow",
+                "local": "SettingsSectionRow"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCommandId",
+                "local": "ShortcutCommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./shell-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSettingsShellStore",
+                "local": "createSettingsShellStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsRoot.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRoot",
+                "local": "SettingsRoot"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DesktopUpdateIndicator.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateBadge",
+                "local": "DesktopUpdateBadge"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateBridge",
+                "local": "DesktopUpdateBridge"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./desktop-channel-source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopChannelSource",
+                "local": "DesktopChannelSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DesktopChannelRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopChannelRow",
+                "local": "DesktopChannelRow"
+              },
+              {
+                "imported": "DesktopChannelToast",
+                "local": "DesktopChannelToast"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-update-source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateSource",
+                "local": "DesktopUpdateSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chrome.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CloseLabel",
+                "local": "CloseLabel"
+              },
+              {
+                "imported": "HeaderContent",
+                "local": "HeaderContent"
+              },
+              {
+                "imported": "TriggerContent",
+                "local": "TriggerContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./GeneralSection.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GeneralSection",
+                "local": "GeneralSection"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsSectionView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsSectionView",
+                "local": "SettingsSectionView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./CurrentVersionRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CurrentVersionRow",
+                "local": "CurrentVersionRow"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DeveloperToolsRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeveloperToolsRow",
+                "local": "DeveloperToolsRow"
+              },
+              {
+                "imported": "DeveloperToolsRowInjected",
+                "local": "DeveloperToolsRowInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsDocumentAction.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentAction",
+                "local": "SettingsDocumentAction"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsDocumentAction.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentActionInjected",
+                "local": "SettingsDocumentActionInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./settings-document-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentStore",
+                "local": "SettingsDocumentStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./HostReleasePrompt.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostReleasePrompt",
+                "local": "HostReleasePrompt"
+              },
+              {
+                "imported": "HostReleasePromptInjected",
+                "local": "HostReleasePromptInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "SettingsKey",
+                "local": "SettingsKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  CloseLabelProps, HeaderContentProps, TriggerContentProps,\n} from './chrome.tsx'",
+          "module": "./chrome.tsx",
+          "typeOnly": true,
+          "exportClause": "{\n  CloseLabelProps, HeaderContentProps, TriggerContentProps,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  GeneralSectionComponentProps,\n} from './GeneralSection.tsx'",
+          "module": "./GeneralSection.tsx",
+          "typeOnly": true,
+          "exportClause": "{\n  GeneralSectionComponentProps,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsDocumentActionInjected, SettingsDocumentActionProps } from './SettingsDocumentAction.tsx'",
+          "module": "./SettingsDocumentAction.tsx",
+          "typeOnly": true,
+          "exportClause": "{ SettingsDocumentActionInjected, SettingsDocumentActionProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsDocumentState } from './settings-document-store.ts'",
+          "module": "./settings-document-store.ts",
+          "typeOnly": true,
+          "exportClause": "{ SettingsDocumentState }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { SettingsDocumentStore } from './settings-document-store.ts'",
+          "module": "./settings-document-store.ts",
+          "typeOnly": false,
+          "exportClause": "{ SettingsDocumentStore }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsKey } from './locales.ts'",
+          "module": "./locales.ts",
+          "typeOnly": true,
+          "exportClause": "{ SettingsKey }"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Shell chrome + shell-owned General section copy. */\n    settings: SettingsKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Shell chrome + shell-owned General section copy. */\n    settings: SettingsKey\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const NS = 'settings'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'settings'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: ClientContext): void {\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'developer-tools', order: 15, locale: NS,\n    inject: (): DeveloperToolsRowInjected => ({\n      hooks: { developerTools: ctx.configForms.developerTools.enabled },\n      setEnabled: async (enabled) => {\n        const settings = ctx.configForms.get<{ enabled: boolean }>('ui-settings')\n        const previous = settings.getSnapshot().value?.enabled\n        const timestamp = Date.now()\n        await ctx.configForms.developerTools.setEnabled(enabled)\n        if (previous !== undefined && previous !== enabled && settings.getSnapshot().value?.enabled === enabled) {\n          ctx.get('productAnalytics')?.track('code_work_view_toggle', { is_enabled: enabled }, timestamp)\n        }\n      },\n    }),\n  }, DeveloperToolsRow))\n  // Version information follows the core preferences.\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'current-version', order: 100, locale: NS,\n  }, CurrentVersionRow))\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')\n  const connection = ctx.get('connection') as ConnectionHandle\n  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge } }).dshDesktop\n  const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)\n  ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')\n  const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined\n  if (channelBridge !== undefined) {\n    const channel = new DesktopChannelSource(channelBridge)\n    ctx.effect(() => () => { channel.dispose() }, 'ui-settings-general: desktop channel')\n    ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n      name: 'settings.general.item', id: 'desktop-update-channel', order: 95, locale: NS,\n      inject: () => ({ hooks: { channel: channel.store }, select: (value: 'nightly' | 'stable') => channel.select(value) }),\n    }, DesktopChannelRow))\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'desktop-channel-toast', locale: NS,\n      inject: () => ({ hooks: { channel: channel.store },\n        dismiss: (sequence: number) => { channel.dismissNotice(sequence) }, openConfiguration: () => { desktopUpdate.open() } }),\n    }, DesktopChannelToast))\n  }\n\n  ctx.slots.inject('sidebar.toggle.badge', () => ctx.slots.register({\n    name: 'sidebar.toggle.badge', locale: NS,\n    inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),\n  }, DesktopUpdateBadge))\n\n  // Copy freshness is framework-owned: components read the standard `t`\n  // seat, and the nav label is a thunk the owner resolves per render — no\n  // locale/change re-registration wiring.\n  const t = ctx.locale.bind(NS)\n  // The shared ConfigForm mirror updates after document commits and reconnects.\n  const documentController = ctx.remote.$host.isLoopback\n    ? new SettingsDocumentStore(ctx, ctx.configForms.describe())\n    : undefined\n  const documentInjected = documentController === undefined\n    ? undefined\n    : (): SettingsDocumentActionInjected => ({\n      controller: documentController,\n      hooks: { snapshot: documentController.store },\n    })\n  ctx.effect(() => () => { documentController?.dispose() }, 'ui-settings-general: document action directory')\n  // The settings shell: this package occupies the sidebar-owned hole and\n  // declares the settings slots. Ledger → nav-row projection as an observable\n  // source (uSES contract: getSnapshot returns the cached rows until the\n  // ledger version moves). Labels may be locale-following thunks, so the cache\n  // key includes the locale revision and subscribers ride both sources.\n  let rowsVersion = -1\n  let rowsRevision = -1\n  let rows: readonly SettingsSectionRow[] = []\n  let onboardingVersion = -1\n  let onboardingSteps: readonly SettingsOnboardingStep[] = []\n  const shellInjected = (): SettingsRootInjected => ({\n    openDesktopUpdate: () => { desktopUpdate.open() },\n    reconnect: () => { connection.reconnect() },\n    hooks: {\n      shortcuts: ctx.shortcuts.catalog,\n      desktopUpdate: desktopUpdate.store,\n      connectionState: connection.state,\n      sections: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.section')\n          const revision = ctx.locale.getSnapshot().revision\n          if (version !== rowsVersion || revision !== rowsRevision) {\n            rowsVersion = version\n            rowsRevision = revision\n            rows = ctx.slots.entries('settings.section')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id (SlotCore rejects an entry without one) */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n                label: resolveSlotLabel(e.options.label) ?? '',\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return rows\n        },\n        subscribe: (listener) => {\n          const offLedger = ctx.slots.subscribe('settings.section', listener)\n          const offLocale = ctx.locale.subscribe(listener)\n          return () => {\n            offLedger()\n            offLocale()\n          }\n        },\n      },\n      onboardingSteps: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.onboarding')\n          if (version !== onboardingVersion) {\n            onboardingVersion = version\n            onboardingSteps = ctx.slots.entries('settings.onboarding')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return onboardingSteps\n        },\n        subscribe: listener => ctx.slots.subscribe('settings.onboarding', listener),\n      },\n    },\n  })\n  // The settings shell reads this host's configuration, so it follows access to its description.\n  ctx.remoteAccess.whenAccess('settings/describe', () =>\n    ctx.slots.inject('sidebar.settings', () => {\n      const shellHandle = createSettingsShellStore()\n      const shellInstance = shellHandle.create()\n      const shellStore: typeof shellHandle = { ...shellHandle, create: () => shellInstance }\n      const disposeCommand = ctx.shortcuts.register({\n        id: 'settings.open' as ShortcutCommandId, label: () => t('shortcut.open'), aliases: ['settings', 'preferences'],\n        defaults: {\n          'desktop:macos': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:windows': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:linux': { code: 'Comma', modifiers: ['primary'] },\n          'web:macos': { code: 'Comma', modifiers: ['primary', 'alt'] },\n          'web:windows': { code: 'Comma', modifiers: ['primary', 'alt'] },\n        },\n        regions: ['page', 'editable', 'terminal'], modals: ['settings'],\n        resolve: ({ modal }) => {\n          if (modal !== null && modal !== 'settings') return { status: 'blocked', reason: 'modal' }\n          return { status: 'handled', run: () => {\n            if (modal === 'settings') closeTopModal(document)\n            else shellInstance.actions.open()\n          } }\n        },\n      })\n\n      const disposeSlot = ctx.slots.register({\n        name: 'sidebar.settings',\n        locale: NS,\n        store: shellStore,\n        children: {\n          'settings.launcher': { kind: 'single', scope: 'root' },\n          'settings.notice': { kind: 'single', scope: 'root' },\n          'settings.trigger': { kind: 'single', scope: 'root' },\n          'settings.header': { kind: 'single', scope: 'root' },\n          'settings.action': { kind: 'list', scope: 'root' },\n          'settings.close': { kind: 'single', scope: 'root' },\n          'settings.section.icon': { kind: 'list', scope: 'root', inline: true },\n          'settings.onboarding': { kind: 'list', scope: 'root' },\n        },\n        inject: shellInjected,\n      }, SettingsRoot)\n      return () => { disposeCommand(); disposeSlot() }\n    }))\n\n  ctx.slots.inject('settings.trigger', () =>\n    ctx.slots.register({ name: 'settings.trigger', locale: NS }, TriggerContent))\n  ctx.slots.inject('settings.header', () =>\n    ctx.slots.register({ name: 'settings.header', locale: NS }, HeaderContent))\n  if (documentInjected !== undefined) {\n    ctx.slots.inject('settings.action', () => ctx.slots.register({\n      name: 'settings.action',\n      id: 'open-document',\n      order: 0,\n      locale: NS,\n      inject: documentInjected,\n    }, SettingsDocumentAction))\n  }\n  ctx.slots.inject('settings.close', () =>\n    ctx.slots.register({ name: 'settings.close', locale: NS }, CloseLabel))\n  // Every surface that shows a settings page renders it through this Factory, which declares `settings.section`.\n  ctx.slots.registerFactory({\n    name: 'settings.section.view', scope: 'root',\n    children: { 'settings.section': { kind: 'list', scope: 'root' } },\n  }, SettingsSectionView)\n  ctx.slots.inject('settings.section', () => ctx.slots.register({\n    name: 'settings.section',\n    id: 'general',\n    order: 0,\n    label: () => t('general.nav'),\n    locale: NS,\n    children: { 'settings.general.item': { kind: 'list', scope: 'root' } },\n  }, GeneralSection))\n  // The page's module system applies no plugin update from another Host release; this dialog offers the reload.\n  const releasePromptInjected = (): HostReleasePromptInjected => ({\n    dismissRelease: () => { ctx.modules.entries.dismissRelease() },\n    reloadPage: () => { globalThis.location.reload() },\n    hooks: { releaseChange: ctx.modules.entries.releaseChange },\n  })\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'host-release-change', locale: NS, inject: releasePromptInjected,\n  }, HostReleasePrompt))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'developer-tools', order: 15, locale: NS,\n    inject: (): DeveloperToolsRowInjected => ({\n      hooks: { developerTools: ctx.configForms.developerTools.enabled },\n      setEnabled: async (enabled) => {\n        const settings = ctx.configForms.get<{ enabled: boolean }>('ui-settings')\n        const previous = settings.getSnapshot().value?.enabled\n        const timestamp = Date.now()\n        await ctx.configForms.developerTools.setEnabled(enabled)\n        if (previous !== undefined && previous !== enabled && settings.getSnapshot().value?.enabled === enabled) {\n          ctx.get('productAnalytics')?.track('code_work_view_toggle', { is_enabled: enabled }, timestamp)\n        }\n      },\n    }),\n  }, DeveloperToolsRow))\n  // Version information follows the core preferences.\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'current-version', order: 100, locale: NS,\n  }, CurrentVersionRow))\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')\n  const connection = ctx.get('connection') as ConnectionHandle\n  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge } }).dshDesktop\n  const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)\n  ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')\n  const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined\n  if (channelBridge !== undefined) {\n    const channel = new DesktopChannelSource(channelBridge)\n    ctx.effect(() => () => { channel.dispose() }, 'ui-settings-general: desktop channel')\n    ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n      name: 'settings.general.item', id: 'desktop-update-channel', order: 95, locale: NS,\n      inject: () => ({ hooks: { channel: channel.store }, select: (value: 'nightly' | 'stable') => channel.select(value) }),\n    }, DesktopChannelRow))\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'desktop-channel-toast', locale: NS,\n      inject: () => ({ hooks: { channel: channel.store },\n        dismiss: (sequence: number) => { channel.dismissNotice(sequence) }, openConfiguration: () => { desktopUpdate.open() } }),\n    }, DesktopChannelToast))\n  }\n\n  ctx.slots.inject('sidebar.toggle.badge', () => ctx.slots.register({\n    name: 'sidebar.toggle.badge', locale: NS,\n    inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),\n  }, DesktopUpdateBadge))\n\n  // Copy freshness is framework-owned: components read the standard `t`\n  // seat, and the nav label is a thunk the owner resolves per render — no\n  // locale/change re-registration wiring.\n  const t = ctx.locale.bind(NS)\n  // The shared ConfigForm mirror updates after document commits and reconnects.\n  const documentController = ctx.remote.$host.isLoopback\n    ? new SettingsDocumentStore(ctx, ctx.configForms.describe())\n    : undefined\n  const documentInjected = documentController === undefined\n    ? undefined\n    : (): SettingsDocumentActionInjected => ({\n      controller: documentController,\n      hooks: { snapshot: documentController.store },\n    })\n  ctx.effect(() => () => { documentController?.dispose() }, 'ui-settings-general: document action directory')\n  // The settings shell: this package occupies the sidebar-owned hole and\n  // declares the settings slots. Ledger → nav-row projection as an observable\n  // source (uSES contract: getSnapshot returns the cached rows until the\n  // ledger version moves). Labels may be locale-following thunks, so the cache\n  // key includes the locale revision and subscribers ride both sources.\n  let rowsVersion = -1\n  let rowsRevision = -1\n  let rows: readonly SettingsSectionRow[] = []\n  let onboardingVersion = -1\n  let onboardingSteps: readonly SettingsOnboardingStep[] = []\n  const shellInjected = (): SettingsRootInjected => ({\n    openDesktopUpdate: () => { desktopUpdate.open() },\n    reconnect: () => { connection.reconnect() },\n    hooks: {\n      shortcuts: ctx.shortcuts.catalog,\n      desktopUpdate: desktopUpdate.store,\n      connectionState: connection.state,\n      sections: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.section')\n          const revision = ctx.locale.getSnapshot().revision\n          if (version !== rowsVersion || revision !== rowsRevision) {\n            rowsVersion = version\n            rowsRevision = revision\n            rows = ctx.slots.entries('settings.section')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id (SlotCore rejects an entry without one) */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n                label: resolveSlotLabel(e.options.label) ?? '',\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return rows\n        },\n        subscribe: (listener) => {\n          const offLedger = ctx.slots.subscribe('settings.section', listener)\n          const offLocale = ctx.locale.subscribe(listener)\n          return () => {\n            offLedger()\n            offLocale()\n          }\n        },\n      },\n      onboardingSteps: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.onboarding')\n          if (version !== onboardingVersion) {\n            onboardingVersion = version\n            onboardingSteps = ctx.slots.entries('settings.onboarding')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return onboardingSteps\n        },\n        subscribe: listener => ctx.slots.subscribe('settings.onboarding', listener),\n      },\n    },\n  })\n  // The settings shell reads this host's configuration, so it follows access to its description.\n  ctx.remoteAccess.whenAccess('settings/describe', () =>\n    ctx.slots.inject('sidebar.settings', () => {\n      const shellHandle = createSettingsShellStore()\n      const shellInstance = shellHandle.create()\n      const shellStore: typeof shellHandle = { ...shellHandle, create: () => shellInstance }\n      const disposeCommand = ctx.shortcuts.register({\n        id: 'settings.open' as ShortcutCommandId, label: () => t('shortcut.open'), aliases: ['settings', 'preferences'],\n        defaults: {\n          'desktop:macos': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:windows': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:linux': { code: 'Comma', modifiers: ['primary'] },\n          'web:macos': { code: 'Comma', modifiers: ['primary', 'alt'] },\n          'web:windows': { code: 'Comma', modifiers: ['primary', 'alt'] },\n        },\n        regions: ['page', 'editable', 'terminal'], modals: ['settings'],\n        resolve: ({ modal }) => {\n          if (modal !== null && modal !== 'settings') return { status: 'blocked', reason: 'modal' }\n          return { status: 'handled', run: () => {\n            if (modal === 'settings') closeTopModal(document)\n            else shellInstance.actions.open()\n          } }\n        },\n      })\n\n      const disposeSlot = ctx.slots.register({\n        name: 'sidebar.settings',\n        locale: NS,\n        store: shellStore,\n        children: {\n          'settings.launcher': { kind: 'single', scope: 'root' },\n          'settings.notice': { kind: 'single', scope: 'root' },\n          'settings.trigger': { kind: 'single', scope: 'root' },\n          'settings.header': { kind: 'single', scope: 'root' },\n          'settings.action': { kind: 'list', scope: 'root' },\n          'settings.close': { kind: 'single', scope: 'root' },\n          'settings.section.icon': { kind: 'list', scope: 'root', inline: true },\n          'settings.onboarding': { kind: 'list', scope: 'root' },\n        },\n        inject: shellInjected,\n      }, SettingsRoot)\n      return () => { disposeCommand(); disposeSlot() }\n    }))\n\n  ctx.slots.inject('settings.trigger', () =>\n    ctx.slots.register({ name: 'settings.trigger', locale: NS }, TriggerContent))\n  ctx.slots.inject('settings.header', () =>\n    ctx.slots.register({ name: 'settings.header', locale: NS }, HeaderContent))\n  if (documentInjected !== undefined) {\n    ctx.slots.inject('settings.action', () => ctx.slots.register({\n      name: 'settings.action',\n      id: 'open-document',\n      order: 0,\n      locale: NS,\n      inject: documentInjected,\n    }, SettingsDocumentAction))\n  }\n  ctx.slots.inject('settings.close', () =>\n    ctx.slots.register({ name: 'settings.close', locale: NS }, CloseLabel))\n  // Every surface that shows a settings page renders it through this Factory, which declares `settings.section`.\n  ctx.slots.registerFactory({\n    name: 'settings.section.view', scope: 'root',\n    children: { 'settings.section': { kind: 'list', scope: 'root' } },\n  }, SettingsSectionView)\n  ctx.slots.inject('settings.section', () => ctx.slots.register({\n    name: 'settings.section',\n    id: 'general',\n    order: 0,\n    label: () => t('general.nav'),\n    locale: NS,\n    children: { 'settings.general.item': { kind: 'list', scope: 'root' } },\n  }, GeneralSection))\n  // The page's module system applies no plugin update from another Host release; this dialog offers the reload.\n  const releasePromptInjected = (): HostReleasePromptInjected => ({\n    dismissRelease: () => { ctx.modules.entries.dismissRelease() },\n    reloadPage: () => { globalThis.location.reload() },\n    hooks: { releaseChange: ctx.modules.entries.releaseChange },\n  })\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'host-release-change', locale: NS, inject: releasePromptInjected,\n  }, HostReleasePrompt))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

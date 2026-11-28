@@ -1,0 +1,445 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-settings-general/src/client/HostReleasePrompt.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "fragment",
+        "children": [
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "className": "{css.label}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.label}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.label",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "Identifier",
+                "text": "label",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "className": "{clsx(css.release, done ? css.faded : css.solid)}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{clsx(css.release, done ? css.faded : css.solid)}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "clsx(css.release, done ? css.faded : css.solid)",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "Identifier",
+                "text": "from",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "aria-hidden": "\"true\"",
+              "className": "{clsx(css.line, done ? css.done : css.pending)}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "aria-hidden",
+                "text": "\"true\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{clsx(css.line, done ? css.done : css.pending)}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "clsx(css.line, done ? css.done : css.pending)",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          },
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "className": "{clsx(css.release, done ? css.solid : css.faded)}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{clsx(css.release, done ? css.solid : css.faded)}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "clsx(css.release, done ? css.solid : css.faded)",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "Identifier",
+                "text": "to",
+                "jsx": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-settings-general/src/client/HostReleasePrompt.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "Modal",
+        "props": {
+          "open": "true",
+          "title": "{t('hostRelease.title')}",
+          "description": "{t('hostRelease.description')}",
+          "closeLabel": "{t('hostRelease.later')}",
+          "onClose": "{dismissRelease}",
+          "className": "{clsx(css.dialog)}",
+          "footer": "{(\n        <>\n          {/* The dialog opens without a user gesture, so focus lands on keeping the page: a pending Enter must not reload it. */}\n          <Button variant=\"outline\" data-modal-autofocus onClick={dismissRelease}>{t('hostRelease.later')}</Button>\n          <Button variant=\"primary\" onClick={reloadPage}>{t('hostRelease.reload')}</Button>\n        </>\n      )}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "open",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "title",
+            "text": "{t('hostRelease.title')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('hostRelease.title')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "description",
+            "text": "{t('hostRelease.description')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('hostRelease.description')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "closeLabel",
+            "text": "{t('hostRelease.later')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('hostRelease.later')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onClose",
+            "text": "{dismissRelease}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "dismissRelease",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{clsx(css.dialog)}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "clsx(css.dialog)",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "footer",
+            "text": "{(\n        <>\n          {/* The dialog opens without a user gesture, so focus lands on keeping the page: a pending Enter must not reload it. */}\n          <Button variant=\"outline\" data-modal-autofocus onClick={dismissRelease}>{t('hostRelease.later')}</Button>\n          <Button variant=\"primary\" onClick={reloadPage}>{t('hostRelease.reload')}</Button>\n        </>\n      )}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ParenthesizedExpression",
+              "text": "(\n        <>\n          {/* The dialog opens without a user gesture, so focus lands on keeping the page: a pending Enter must not reload it. */}\n          <Button variant=\"outline\" data-modal-autofocus onClick={dismissRelease}>{t('hostRelease.later')}</Button>\n          <Button variant=\"primary\" onClick={reloadPage}>{t('hostRelease.reload')}</Button>\n        </>\n      )",
+              "jsx": [
+                {
+                  "type": "fragment",
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": null,
+                      "text": "",
+                      "jsx": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"outline\"",
+                        "data-modal-autofocus": "true",
+                        "onClick": "{dismissRelease}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"outline\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "data-modal-autofocus",
+                          "text": "true",
+                          "valueKind": "true",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{dismissRelease}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "dismissRelease",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('hostRelease.later')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"primary\"",
+                        "onClick": "{reloadPage}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"primary\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{reloadPage}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "reloadPage",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('hostRelease.reload')",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.transitions}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.transitions}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.transitions",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "Transition",
+                "props": {
+                  "label": "{t('hostRelease.service')}",
+                  "from": "{serviceFrom}",
+                  "to": "{serviceTo}",
+                  "done": "true"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "label",
+                    "text": "{t('hostRelease.service')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "t('hostRelease.service')",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "from",
+                    "text": "{serviceFrom}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "serviceFrom",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "to",
+                    "text": "{serviceTo}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "serviceTo",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "done",
+                    "text": "true",
+                    "valueKind": "true",
+                    "expression": null
+                  }
+                ],
+                "children": []
+              },
+              {
+                "type": "element",
+                "tag": "Transition",
+                "props": {
+                  "label": "{t('hostRelease.page')}",
+                  "from": "{pageFrom}",
+                  "to": "{pageTo}",
+                  "done": "{false}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "label",
+                    "text": "{t('hostRelease.page')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "t('hostRelease.page')",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "from",
+                    "text": "{pageFrom}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "pageFrom",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "to",
+                    "text": "{pageTo}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "pageTo",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "done",
+                    "text": "{false}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "FalseKeyword",
+                      "text": "false",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

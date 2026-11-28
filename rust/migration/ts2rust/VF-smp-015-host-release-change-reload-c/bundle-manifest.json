@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-smp-015-host-release-change-reload-c",
+  "file_count": 2,
+  "files": [
+    "packages/client/ui-settings-general/src/client/HostReleasePrompt.tsx",
+    "packages/client/ui-settings-general/src/client/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
