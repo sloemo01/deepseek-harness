@@ -13,6 +13,7 @@ server = ["dep:axum", "dep:tower", "dep:tower-http", "dep:tokio-tungstenite", "d
 
 [dependencies]
 dsh-prelude = { path = "../prelude" }
+dsh-util-byte-queue = { path = "../util/byte-queue" }
 dsh-core = { path = "../core", optional = true }
 axum = { workspace = true, optional = true }
 tokio = { workspace = true }
