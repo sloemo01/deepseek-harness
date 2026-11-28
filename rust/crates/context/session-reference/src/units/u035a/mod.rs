@@ -1,15 +1,44 @@
-//! Session reference parser (`@session:<id>`) and context snippet formatter.
+//! Rust implementation of `packages/context/session-reference` (unit `u035a`).
 //!
-//! Ported from `packages/context/session-reference/src/index.ts`.
+//! The unit implements canonical session URIs and mention normalization,
+//! current-surface projection, exact byte-bounded retention, tag-safe prompt
+//! serialization, full-transcript spill outcomes, candidate discovery, and
+//! immutable referenced-session message preparation. Cordis composition is
+//! represented by narrow ports in `resolver` because those service lanes are
+//! outside this unit's ownership boundary.
+
+pub mod config;
+pub mod projection;
+pub mod resolver;
+pub mod search;
+pub mod serialization;
+pub mod spill;
+pub mod types;
+mod unicode_normalization;
+pub mod uri;
+
+pub use config::*;
+pub use projection::*;
+pub use resolver::*;
+pub use search::{SearchKeys, TextSearchIndex};
+pub use serialization::*;
+pub use spill::*;
+pub use types::*;
+pub use uri::*;
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 
+/// Compatibility record retained from the first migration scaffold. New code
+/// should use [`SessionReferenceInput`], which is the source package's public type.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct SessionReference {
     pub session_id: String,
 }
 
+/// Compatibility wrapper retained from the first migration scaffold. It is not
+/// the canonical parser: use [`parse_session_reference_text`] for exact
+/// `dsh-session:` URI and Markdown-mention behavior.
 pub fn parse_session_references(text: &str) -> Vec<SessionReference> {
     let mut out = Vec::new();
     for token in text.split_whitespace() {
@@ -25,6 +54,7 @@ pub fn parse_session_references(text: &str) -> Vec<SessionReference> {
     out
 }
 
+/// Compatibility formatter retained from the first migration scaffold.
 pub fn format_session_reference_context(session_id: &str, title: &str, excerpt: &str) -> String {
     format!(
         "<referenced-session id=\"{session_id}\" title=\"{title}\">\n{excerpt}\n</referenced-session>"
@@ -32,14 +62,4 @@ pub fn format_session_reference_context(session_id: &str, title: &str, excerpt: 
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_session_references() {
-        let refs = parse_session_references("See @session:abc-123 and @session:def_456.");
-        assert_eq!(refs.len(), 2);
-        assert_eq!(refs[0].session_id, "abc-123");
-        assert_eq!(refs[1].session_id, "def_456");
-    }
-}
+mod tests;
