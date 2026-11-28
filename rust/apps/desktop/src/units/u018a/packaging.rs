@@ -261,6 +261,200 @@ pub struct InstalledUpdateRunManifest {
     pub versions: [String; 2],
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+enum PrereleaseIdentifier {
+    Numeric(u64),
+    Text,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct SemanticVersion {
+    major: u64,
+    minor: u64,
+    patch: u64,
+    prerelease: Vec<(PrereleaseIdentifier, String)>,
+}
+
+fn numeric_component(value: &str) -> Option<u64> {
+    if value.is_empty()
+        || !value.bytes().all(|byte| byte.is_ascii_digit())
+        || (value.len() > 1 && value.starts_with('0'))
+    {
+        return None;
+    }
+    value.parse().ok()
+}
+
+fn parse_semantic_version(value: &str) -> Option<SemanticVersion> {
+    if value.contains('+') {
+        return None;
+    }
+    let (release, prerelease) = value
+        .split_once('-')
+        .map_or((value, None), |(release, pre)| (release, Some(pre)));
+    let release_parts: Vec<&str> = release.split('.').collect();
+    if release_parts.len() != 3 {
+        return None;
+    }
+    let major = numeric_component(release_parts[0])?;
+    let minor = numeric_component(release_parts[1])?;
+    let patch = numeric_component(release_parts[2])?;
+    let prerelease = match prerelease {
+        None => Vec::new(),
+        Some(raw) => {
+            let mut identifiers = Vec::new();
+            for identifier in raw.split('.') {
+                if identifier.is_empty()
+                    || !identifier
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+                {
+                    return None;
+                }
+                let kind = if identifier.bytes().all(|byte| byte.is_ascii_digit()) {
+                    if identifier.len() > 1 && identifier.starts_with('0') {
+                        return None;
+                    }
+                    PrereleaseIdentifier::Numeric(identifier.parse().ok()?)
+                } else {
+                    PrereleaseIdentifier::Text
+                };
+                identifiers.push((kind, identifier.to_owned()));
+            }
+            identifiers
+        }
+    };
+    Some(SemanticVersion {
+        major,
+        minor,
+        patch,
+        prerelease,
+    })
+}
+
+fn compare_semantic_versions(
+    left: &SemanticVersion,
+    right: &SemanticVersion,
+) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    (left.major, left.minor, left.patch)
+        .cmp(&(right.major, right.minor, right.patch))
+        .then_with(
+            || match (left.prerelease.is_empty(), right.prerelease.is_empty()) {
+                (true, true) => Ordering::Equal,
+                (true, false) => Ordering::Greater,
+                (false, true) => Ordering::Less,
+                (false, false) => {
+                    for (l, r) in left.prerelease.iter().zip(&right.prerelease) {
+                        let ordering = match (l.0, r.0) {
+                            (
+                                PrereleaseIdentifier::Numeric(a),
+                                PrereleaseIdentifier::Numeric(b),
+                            ) => a.cmp(&b),
+                            (PrereleaseIdentifier::Numeric(_), PrereleaseIdentifier::Text) => {
+                                Ordering::Less
+                            }
+                            (PrereleaseIdentifier::Text, PrereleaseIdentifier::Numeric(_)) => {
+                                Ordering::Greater
+                            }
+                            (PrereleaseIdentifier::Text, PrereleaseIdentifier::Text) => {
+                                l.1.cmp(&r.1)
+                            }
+                        };
+                        if ordering != Ordering::Equal {
+                            return ordering;
+                        }
+                    }
+                    left.prerelease.len().cmp(&right.prerelease.len())
+                }
+            },
+        )
+}
+
+fn qualification_version_pattern(version: &str) -> bool {
+    let Some((release, prerelease)) = version.split_once('-') else {
+        return false;
+    };
+    if release.split('.').count() != 3
+        || !release
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+    {
+        return false;
+    }
+    if let Some(rest) = prerelease.strip_prefix("nightly.") {
+        return !rest.is_empty()
+            && rest
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || byte == b'.');
+    }
+    let parts: Vec<&str> = prerelease.split('.').collect();
+    if parts.len() < 3 {
+        return false;
+    }
+    let last = parts[parts.len() - 1];
+    let date = parts[parts.len() - 2];
+    date.len() == 8
+        && date.bytes().all(|byte| byte.is_ascii_digit())
+        && !last.is_empty()
+        && last.bytes().all(|byte| byte.is_ascii_digit())
+        && !last.starts_with('0')
+        && parts[..parts.len() - 2].iter().all(|part| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        })
+}
+
+fn validate_qualification_versions(versions: &[String; 2]) -> Result<()> {
+    let parsed = versions
+        .iter()
+        .map(|version| {
+            if qualification_version_pattern(version) {
+                parse_semantic_version(version)
+            } else {
+                None
+            }
+        })
+        .collect::<Option<Vec<_>>>();
+    ensure!(
+        parsed.is_some_and(|parsed| compare_semantic_versions(&parsed[0], &parsed[1]).is_lt()),
+        "installed update: two increasing dated test versions are required"
+    );
+    Ok(())
+}
+
+fn loose_semver_valid(version: &str) -> bool {
+    parse_semantic_version(version).is_some()
+        || version
+            .strip_prefix('v')
+            .and_then(parse_semantic_version)
+            .is_some()
+}
+
+fn normalize_resolved_path(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("/"))
+            .join(path)
+    };
+    let mut output = PathBuf::new();
+    for component in absolute.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                output.pop();
+            }
+            other => output.push(other.as_os_str()),
+        }
+    }
+    output
+}
+
 fn validate_run_manifest(
     value: &Value,
     manifest_path: &Path,
@@ -268,10 +462,16 @@ fn validate_run_manifest(
     let object = value
         .as_object()
         .ok_or_else(|| anyhow!("installed update: invalid run manifest"))?;
+    let invalid = || anyhow!("installed update: invalid run manifest");
+    let changed = || {
+        anyhow!(
+            "installed update: manifest identity, location, versions, or test destination changed"
+        )
+    };
     let id = object
         .get("id")
         .and_then(Value::as_str)
-        .ok_or_else(|| anyhow!("installed update: invalid run manifest"))?;
+        .ok_or_else(invalid)?;
     let versions = object
         .get("versions")
         .and_then(Value::as_array)
@@ -282,26 +482,63 @@ fn validate_run_manifest(
                 versions[1].as_str()?.to_owned(),
             ])
         })
-        .ok_or_else(|| anyhow!("installed update: invalid run manifest"))?;
+        .ok_or_else(changed)?;
+    validate_qualification_versions(&versions).map_err(|_| changed())?;
     let root = object
         .get("root")
         .and_then(Value::as_str)
-        .ok_or_else(|| anyhow!("installed update: invalid run manifest"))?;
+        .ok_or_else(changed)?;
+    let parent = normalize_resolved_path(
+        manifest_path
+            .parent()
+            .ok_or_else(|| anyhow!("installed update: invalid run manifest"))?,
+    );
     ensure!(
         object.get("schemaVersion").and_then(Value::as_u64) == Some(1) && lowercase_hex_24(id),
         "installed update: invalid run manifest"
     );
-    let parent = manifest_path
-        .parent()
-        .ok_or_else(|| anyhow!("installed update: invalid run manifest"))?;
     ensure!(
-        Path::new(root) == parent,
+        normalize_resolved_path(Path::new(root)) == parent
+            && object.get("environment").and_then(Value::as_str) == Some("test")
+            && object.get("origin").and_then(Value::as_str)
+                == Some("https://download-test.deepseek.com")
+            && object.get("bucket").and_then(Value::as_str)
+                == Some("bj-toc-download-test-1320056602")
+            && object.get("appId").and_then(Value::as_str)
+                == Some(format!("com.deepseek.dsh.qualification.q{id}").as_str())
+            && object.get("productName").and_then(Value::as_str)
+                == Some(format!("DSH Update Test {id}").as_str())
+            && object.get("feedKey").and_then(Value::as_str)
+                == Some(format!("dsh-desk/feeds/qualification/{id}/win-x64/nightly.yml").as_str())
+            && object.get("binPrefix").and_then(Value::as_str)
+                == Some(format!("dsh-desk/bin/qualification/{id}/win-x64").as_str()),
         "installed update: manifest identity, location, versions, or test destination changed"
+    );
+    let source = object
+        .get("source")
+        .and_then(Value::as_object)
+        .ok_or_else(|| anyhow!("installed update: missing source version and commit"))?;
+    let source_version = source.get("version").and_then(Value::as_str);
+    let commit = source.get("commit").and_then(Value::as_str);
+    let dirty_files = source.get("dirtyFiles").and_then(Value::as_array);
+    let created_at = object.get("createdAt").and_then(Value::as_str);
+    ensure!(
+        source_version.is_some_and(loose_semver_valid)
+            && commit.is_some_and(|commit| (40..=64).contains(&commit.len())
+                && commit
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
+            && dirty_files.is_some_and(|files| files.iter().all(Value::is_string))
+            && created_at
+                .is_some_and(
+                    |time| dsh_prelude::chrono::DateTime::parse_from_rfc3339(time).is_ok()
+                ),
+        "installed update: invalid source version, commit, file list, or creation time"
     );
     Ok(InstalledUpdateRunManifest {
         schema_version: 1,
         id: id.to_owned(),
-        root: parent.to_path_buf(),
+        root: parent,
         versions,
     })
 }
@@ -635,6 +872,45 @@ mod tests {
     #[test]
     fn actions_masking_escapes_percent_before_newlines() {
         assert_eq!(github_actions_mask("a%\r\nb"), "a%25%0D%0Ab");
+    }
+
+    #[test]
+    fn run_manifest_validation_accepts_generated_shape_and_rejects_alterations() {
+        let root = std::env::temp_dir().join(format!(
+            "dsh-u018a-manifest-{}-{}",
+            std::process::id(),
+            dsh_prelude::chrono::Utc::now()
+                .timestamp_nanos_opt()
+                .unwrap_or_default()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let id = "a".repeat(24);
+        let manifest = json!({
+            "schemaVersion": 1,
+            "id": id,
+            "root": root,
+            "createdAt": "2026-09-14T00:00:00.000Z",
+            "source": {"version":"0.1.5-rc.2","commit":"a".repeat(40),"dirtyFiles":[]},
+            "versions": ["0.1.6-nightly.20260914.1", "0.1.6-nightly.20260914.2"],
+            "appId": format!("com.deepseek.dsh.qualification.q{}", "a".repeat(24)),
+            "productName": format!("DSH Update Test {}", "a".repeat(24)),
+            "environment": "test",
+            "origin": "https://download-test.deepseek.com",
+            "bucket": "bj-toc-download-test-1320056602",
+            "feedKey": format!("dsh-desk/feeds/qualification/{}/win-x64/nightly.yml", "a".repeat(24)),
+            "binPrefix": format!("dsh-desk/bin/qualification/{}/win-x64", "a".repeat(24)),
+        });
+        let path = root.join("run.json");
+        assert!(validate_run_manifest(&manifest, &path).is_ok());
+        for field in ["origin", "bucket", "appId", "root", "feedKey", "binPrefix"] {
+            let mut changed = manifest.clone();
+            changed[field] = Value::String("unexpected".into());
+            assert!(validate_run_manifest(&changed, &path).is_err(), "{field}");
+        }
+        let mut changed = manifest.clone();
+        changed["versions"] = json!(["0.1.6-nightly.20260914.2", "0.1.6-nightly.20260914.1"]);
+        assert!(validate_run_manifest(&changed, &path).is_err());
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]
