@@ -288,13 +288,12 @@ pub fn command_text(
     let mut out = div()
         .id(id)
         .min_w_0()
-        .overflow_hidden()
+        .overflow_x_scroll()
         .whitespace_nowrap()
-        .text_ellipsis()
         .text_color(cx.theme().palette.alias_label_primary)
         .child(text.to_owned());
     if overflow.keyboard_accessible() {
-        out = out.tab_index(0);
+        out = out.focusable().tab_index(0).focus_ring_inset(cx);
     }
     out
 }
@@ -402,10 +401,17 @@ pub fn connection_indicator(
             .flex()
             .flex_row()
             .items_center()
-            .gap(px(5.0))
+            .gap(px(4.0))
+            .h(px(28.0))
+            .px(px(8.0))
+            .rounded(px(radius::SM))
+            .border(px(1.0))
+            .border_color(p.alias_state_success_secondary)
+            .bg(p.alias_state_success_tertiary)
             .text_color(p.alias_state_success_primary)
             .text_size(px(12.0))
             .line_height(px(18.0))
+            .font_weight(dsh_ui_prelude::gpui::FontWeight::MEDIUM)
             .when(leaving, |element| element.opacity(0.0))
             .child(icon("check-outline").size(14.0))
             .child(labels.recovered.clone());
@@ -416,13 +422,20 @@ pub fn connection_indicator(
         .flex()
         .flex_row()
         .items_center()
-        .gap(px(5.0))
+        .gap(px(4.0))
+        .h(px(28.0))
+        .px(px(8.0))
+        .rounded(px(radius::SM))
+        .border(px(1.0))
+        .border_color(p.alias_state_warn_secondary)
+        .bg(p.alias_state_warn_tertiary)
         .cursor_pointer()
         .tab_index(0)
         .focus_ring(cx)
-        .text_color(p.alias_state_warn_primary)
+        .text_color(p.alias_state_warn_label)
         .text_size(px(12.0))
         .line_height(px(18.0))
+        .font_weight(dsh_ui_prelude::gpui::FontWeight::MEDIUM)
         .when(leaving, |element| element.opacity(0.0))
         .focusable()
         .on_click(click_action(on_reconnect.clone()))
@@ -546,6 +559,29 @@ pub fn menu_group(label: &str, children: Vec<AnyElement>, cx: &App) -> Div {
                 .child(label.to_owned()),
         )
         .children(children)
+}
+
+/// Separator or group-label decoration outside the keyboard walk.
+pub fn render_menu_decoration(entry: &super::behavior::MenuEntry, cx: &App) -> AnyElement {
+    let p = cx.theme().palette;
+    match entry {
+        super::behavior::MenuEntry::Separator { .. } => div()
+            .h(px(0.5))
+            .my(px(3.0))
+            .mx(px(8.0))
+            .bg(p.alias_border_l2)
+            .into_any_element(),
+        super::behavior::MenuEntry::Label { text, .. } => div()
+            .px(px(8.0))
+            .pt(px(8.0))
+            .pb(px(3.0))
+            .text_size(px(11.0))
+            .line_height(px(15.0))
+            .text_color(p.alias_label_tertiary)
+            .child(text.clone())
+            .into_any_element(),
+        super::behavior::MenuEntry::Item { .. } => div().into_any_element(),
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -731,6 +767,7 @@ pub struct ModalProps {
     pub description: Option<String>,
     pub close_label: Option<String>,
     pub headless: bool,
+    pub width: Option<f32>,
     pub backdrop_blur: bool,
     pub shortcut_modal: Option<String>,
 }
@@ -751,10 +788,13 @@ pub fn modal(
     let mut dialog = div()
         .flex()
         .flex_col()
-        .max_w(px(520.0))
+        .w(px(props.width.unwrap_or(380.0)))
+        .max_w_full()
         .max_h_full()
-        .rounded(px(radius::XL))
-        .bg(p.alias_bg_layer_1)
+        .gap(px(20.0))
+        .pb(px(24.0))
+        .rounded(px(radius::PANEL))
+        .bg(p.alias_bg_layer_2)
         .shadow(cx.theme().elevation_prominent(p.alias_border_l3))
         .text_color(p.alias_label_primary);
     if props.headless {
@@ -770,7 +810,7 @@ pub fn modal(
             .flex_1()
             .text_size(px(16.0))
             .line_height(px(24.0))
-            .font_weight(dsh_ui_prelude::gpui::FontWeight::SEMIBOLD);
+            .font_weight(dsh_ui_prelude::gpui::FontWeight::MEDIUM);
         if props.tone == ModalTone::Warning {
             title = title.child(
                 icon("warning-outline")
@@ -783,7 +823,11 @@ pub fn modal(
             .flex()
             .flex_row()
             .items_center()
-            .gap(px(12.0))
+            .justify_between()
+            .gap(px(8.0))
+            .pt(px(22.0))
+            .px(px(24.0))
+            .pb(px(12.0))
             .child(title);
         if props.close_label.is_some() {
             header = header.child(
@@ -794,6 +838,7 @@ pub fn modal(
                     .justify_center()
                     .size(px(28.0))
                     .rounded(px(radius::SM))
+                    .text_color(p.alias_label_secondary)
                     .cursor_pointer()
                     .focusable()
                     .tab_index(0)
@@ -804,27 +849,33 @@ pub fn modal(
                     .child(icon("close-outline").size(14.0)),
             );
         }
-        let mut content = div()
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
-            .px(px(20.0))
-            .pt(px(16.0))
-            .pb(px(20.0))
-            .child(header);
+        let mut content = div().flex().flex_col().w_full().child(header);
         if let Some(description) = &props.description
             && !description.is_empty()
         {
             content = content.child(
                 div()
-                    .text_size(px(13.0))
-                    .line_height(px(20.0))
-                    .text_color(p.alias_label_secondary)
+                    .px(px(24.0))
+                    .text_size(px(14.0))
+                    .line_height(px(22.0))
+                    .text_color(p.alias_label_primary)
                     .child(description.clone()),
             );
         }
         if let Some(children) = children {
-            content = content.child(div().flex().flex_col().child(children));
+            content = content.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .min_w_0()
+                    .mt(px(if props.tone == ModalTone::Warning {
+                        0.0
+                    } else {
+                        8.0
+                    }))
+                    .px(px(24.0))
+                    .child(children),
+            );
         }
         dialog = dialog.child(content);
         if let Some(footer) = footer {
@@ -834,10 +885,7 @@ pub fn modal(
                     .flex_row()
                     .justify_end()
                     .gap(px(8.0))
-                    .px(px(20.0))
-                    .py(px(12.0))
-                    .border_t(px(0.5))
-                    .border_color(p.alias_border_l2)
+                    .px(px(24.0))
                     .child(footer),
             );
         }
@@ -850,6 +898,7 @@ pub fn modal(
         .flex()
         .items_center()
         .justify_center()
+        .p(px(24.0))
         .child(
             div()
                 .id("modal-mask")
@@ -943,6 +992,7 @@ pub fn risk_confirmation(
             title: props.title.clone(),
             tone: ModalTone::Warning,
             close_label: Some(props.close_label.clone()),
+            width: Some(440.0),
             backdrop_blur: true,
             ..ModalProps::default()
         },
@@ -967,6 +1017,19 @@ pub fn reference_icon(
     } else {
         icon(glyph).size(size)
     }
+}
+/// Regular-weight reference icon.
+pub fn reference_icon_regular(
+    kind: ReferenceIconKind,
+    size: f32,
+    cx: &App,
+) -> dsh_ui_prelude::Icon {
+    reference_icon(kind, false, size, cx)
+}
+
+/// Medium-weight reference icon.
+pub fn reference_icon_medium(kind: ReferenceIconKind, size: f32, cx: &App) -> dsh_ui_prelude::Icon {
+    reference_icon(kind, true, size, cx)
 }
 
 pub fn file_type_icon_color(kind: FileTypeKind, cx: &App) -> dsh_ui_prelude::gpui::Rgba {

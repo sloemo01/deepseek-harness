@@ -226,7 +226,16 @@ pub fn extract_markdown_plain_text(markdown: &str, options: MarkdownPlainTextOpt
         MarkdownPlainTextMode::FirstParagraph => root
             .iter()
             .find_map(find_first_paragraph)
-            .map(|text| decode_raw_html(text, &blocks, &tags))
+            .map(|text| {
+                let decoded = decode_raw_html(text, &blocks, &tags);
+                // A protected raw HTML block is paragraph-shaped in the Markdown
+                // projection but line-oriented in the oracle extraction.
+                if decoded.starts_with('<') && decoded.contains('\n') {
+                    decoded.lines().next().unwrap_or("").to_owned()
+                } else {
+                    decoded
+                }
+            })
             .or_else(|| {
                 all.split('\n')
                     .find(|line| !line.is_empty())
