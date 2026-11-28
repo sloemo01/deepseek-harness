@@ -308,8 +308,15 @@ impl PixelWhaleHandle {
                             .sum()
                     };
                     let code_layout = CodeLayout::new(artwork, layout.scene_width, measure);
-                    let rendered =
-                        rasterize_lettering(&code_layout, artwork, code_ink, layout.scale_factor)?;
+                    let Some(rendered) =
+                        rasterize_lettering(&code_layout, artwork, code_ink, layout.scale_factor)
+                    else {
+                        let error = dsh_prelude::anyhow::anyhow!(
+                            "Home whale code Canvas context is unavailable"
+                        );
+                        runtime.fail(&error);
+                        return None;
+                    };
                     runtime.lettering = Some(LetteringCache {
                         key,
                         width: rendered.0,
