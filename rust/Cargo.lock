@@ -3570,6 +3570,7 @@ dependencies = [
  "chrono",
  "dsh-api-remote-access",
  "dsh-api-session-controller",
+ "dsh-core-session",
  "dsh-experimental-liveshare-protocol",
  "dsh-prelude",
  "dsh-ui-prelude",
