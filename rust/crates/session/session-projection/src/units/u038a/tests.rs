@@ -32,6 +32,7 @@ impl MemorySession {
             seq: events.len() as u64,
             time: events.len() as i64,
             data,
+            surface_op: None,
         };
         events.push(event.clone());
         event
@@ -181,6 +182,7 @@ fn ev(kind: &str, seq: u64, data: Value) -> ProjectionEvent {
         seq,
         time: seq as i64,
         data,
+        surface_op: None,
     }
 }
 

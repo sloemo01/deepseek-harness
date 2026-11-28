@@ -1,58 +1,73 @@
-//! Migration unit `u090b`: token estimates, positional surface folds, route pricing, and usage projections.
+//! Migration unit `u090b`: token estimates, positional surface folds, and route pricing.
+//!
+//! The estimator helpers are thin typed wrappers over [`crate::estimate`], the
+//! oracle-exact JSON-value port of `packages/llm/token-meter/src/estimate.ts`;
+//! the projection folds (`tokenUsage`, `contextPressure`, `contextBreakdown`)
+//! live in the crate-root modules beside it. The sketch-level usage/pressure
+//! accumulator types that predated those units were removed: their blind
+//! additive semantics contradict the oracle's replacement and sampling folds,
+//! and nothing outside this crate consumed them.
 
 use serde::{Deserialize, Serialize};
 
 use dsh_llm_llm::units::u085a::{
-    ContentBlock, LlmImageRequestPrice, Message, RequestMessage, TokenUsage, ToolSchema,
+    ContentBlock, LlmImageRequestPrice, Message, RequestMessage, ToolSchema,
 };
 
-pub const CHARS_PER_TOKEN: u64 = 4;
-pub const BLOCK_OVERHEAD: u64 = 4;
-pub const ROLE_OVERHEAD: u64 = 4;
+pub use crate::estimate::{BLOCK_OVERHEAD, CHARS_PER_TOKEN, ROLE_OVERHEAD, js_len};
 
 fn ceil_div(value: u64, divisor: u64) -> u64 {
     value.div_ceil(divisor)
 }
 fn text_tokens(text: &str) -> u64 {
-    ceil_div(text.len() as u64, CHARS_PER_TOKEN)
+    ceil_div(js_len(text), CHARS_PER_TOKEN)
 }
 
 /// Fixed heuristic price for one content block.
+///
+/// Oracle-exact through [`crate::estimate::estimate_block`]: text and
+/// reasoning blocks price their UTF-16 length; tool calls price name plus
+/// arguments; image references price their structural JSON with the
+/// `offloaded` mark stripped; every other (merge-extended) block prices its
+/// structural JSON.
 pub fn estimate_content(block: &ContentBlock) -> u64 {
-    match block {
-        ContentBlock::Text { text } | ContentBlock::Reasoning { text } => {
-            text_tokens(text) + BLOCK_OVERHEAD
-        }
-        ContentBlock::ToolCall {
-            name, arguments, ..
-        } => text_tokens(name) + text_tokens(arguments) + BLOCK_OVERHEAD,
-        other => serde_json::to_string(other)
-            .map(|json| text_tokens(&json) + BLOCK_OVERHEAD)
-            .unwrap_or(BLOCK_OVERHEAD),
-    }
+    let value = serde_json::to_value(block).unwrap_or(serde_json::Value::Null);
+    crate::estimate::estimate_block(&value)
 }
 
+/// Heuristically price one model-visible message.
+///
+/// Oracle-exact through [`crate::estimate::estimate_message`]: a system-role
+/// message prices trimmed text blocks joined by blank-line separators with no
+/// per-block overhead (0 for empty content), non-text blocks in it keep their
+/// conservative JSON price, and every other role prices its content blocks
+/// plus role framing.
 pub fn estimate_message(message: &RequestMessage) -> u64 {
-    if message.role() == "system" {
-        let text = message
-            .content()
-            .iter()
-            .filter_map(|block| match block {
-                ContentBlock::Text { text } => Some(text.trim()),
-                _ => None,
-            })
-            .filter(|text| !text.is_empty())
-            .collect::<Vec<_>>()
-            .join("\n\n");
-        return text_tokens(&text) + ROLE_OVERHEAD;
-    }
-    message.content().iter().map(estimate_content).sum::<u64>() + ROLE_OVERHEAD
+    let content: Vec<serde_json::Value> = message
+        .content()
+        .iter()
+        .map(|block| serde_json::to_value(block).unwrap_or(serde_json::Value::Null))
+        .collect();
+    let value = serde_json::json!({
+        "role": message.role(),
+        "content": content,
+    });
+    crate::estimate::estimate_message(&value)
 }
 
+/// Price the tool-schema part of a request envelope.
+///
+/// Oracle-exact edge case: an empty tool list prices to 0, matching
+/// `estimateToolsTokens` for an absent or empty envelope field.
 pub fn estimate_tools(tools: &[ToolSchema]) -> u64 {
-    serde_json::to_string(tools)
-        .map(|json| text_tokens(&json) + BLOCK_OVERHEAD)
-        .unwrap_or(BLOCK_OVERHEAD)
+    if tools.is_empty() {
+        return 0;
+    }
+    let value = serde_json::to_value(tools).unwrap_or(serde_json::Value::Null);
+    ceil_div(
+        crate::estimate::js_len(&serde_json::to_string(&value).unwrap_or_default()),
+        CHARS_PER_TOKEN,
+    ) + BLOCK_OVERHEAD
 }
 
 /// Public positional token surface node.
@@ -189,51 +204,6 @@ pub fn route_price_images(
         total += price.visual_tokens + text_tokens(&price.text);
     }
     Ok(total)
-}
-
-/// Fixed-size usage projection state.
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct UsageProjection {
-    pub uncached_input_tokens: u64,
-    pub output_tokens: u64,
-    pub cache_read_tokens: u64,
-    pub cache_write_tokens: u64,
-}
-
-impl UsageProjection {
-    pub fn apply(&mut self, usage: &TokenUsage) {
-        self.uncached_input_tokens += usage.input_tokens;
-        self.output_tokens += usage.output_tokens;
-        self.cache_read_tokens += usage.cache_read_tokens.unwrap_or(0);
-        self.cache_write_tokens += usage.cache_write_tokens.unwrap_or(0);
-    }
-    pub fn prompt_side_tokens(&self) -> u64 {
-        self.uncached_input_tokens + self.cache_read_tokens + self.cache_write_tokens
-    }
-    pub fn total_tokens(&self) -> u64 {
-        self.prompt_side_tokens() + self.output_tokens
-    }
-}
-
-/// Context pressure combines committed prompt usage and projected surface movement.
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct ContextPressureProjection {
-    pub usage: UsageProjection,
-    pub surface_tokens: u64,
-}
-
-impl ContextPressureProjection {
-    pub fn projected_tokens(&self) -> u64 {
-        self.usage.prompt_side_tokens() + self.surface_tokens
-    }
-    pub fn ratio(&self, context_window: u64) -> f64 {
-        if context_window == 0 {
-            return 0.0;
-        }
-        self.projected_tokens() as f64 / context_window as f64
-    }
 }
 
 /// Fixed-size measurement fold. Invalid input is retained so measurement replays validation exactly.
