@@ -18,7 +18,7 @@ use super::super::storage::require_active_vfs;
 // ---------------------------------------------------------------------------
 // node:buffer
 
-pub const BUFFER_MAX_LENGTH: u64 = 4_294_967_296;
+pub const BUFFER_MAX_LENGTH: u64 = 0x7fff_ffff;
 pub const BUFFER_MAX_STRING_LENGTH: u64 = 536_870_888;
 
 /// Whether an omitted or string encoding argument names UTF-8.
@@ -391,19 +391,32 @@ fn percent_decode(text: &str) -> Result<String, NodeError> {
 }
 
 fn percent_encode_url_path(path: &str) -> String {
-    path.bytes()
+    // Mirror the oracle exactly: first preserve literal percent, backslash,
+    // and line whitespace as valid percent escapes, then apply the path
+    // percent-encode set a WHATWG URL pathname setter applies. Valid `%XX`
+    // sequences are not encoded a second time.
+    let escaped = path
+        .replace('%', "%25")
+        .replace('\\', "%5C")
+        .replace('\n', "%0A")
+        .replace('\r', "%0D")
+        .replace('\t', "%09");
+    escaped
+        .bytes()
         .map(|byte| match byte {
-            b'A'..=b'Z'
-            | b'a'..=b'z'
-            | b'0'..=b'9'
-            | b'-'
-            | b'.'
-            | b'_'
-            | b'~'
-            | b'/'
-            | b'@'
-            | b':' => (byte as char).to_string(),
-            _ => format!("%{byte:02X}"),
+            0x00..=0x20
+            | b'"'
+            | b'#'
+            | b'<'
+            | b'>'
+            | b'?'
+            | b'`'
+            | b'{'
+            | b'}'
+            | 0x7f..=u8::MAX => {
+                format!("%{byte:02X}")
+            }
+            _ => (byte as char).to_string(),
         })
         .collect()
 }
@@ -473,15 +486,20 @@ pub fn resolve_url(specifier: &str, base: &str) -> Result<String, NodeError> {
         None => (specifier, ""),
     };
     if specifier_path.is_empty() {
-        let base_query = if specifier_suffix.starts_with('#') {
-            base_rest
-                .split_once('#')
-                .map(|(before_fragment, _)| before_fragment)
-                .unwrap_or(base_rest)
-                .strip_prefix(base_path)
-                .unwrap_or("")
+        // WHATWG empty and fragment-only references keep the base query but
+        // drop/replace the fragment; a query reference replaces the base query.
+        let base_without_fragment = base_rest.split('#').next().unwrap_or(base_rest);
+        let inherited_query = base_without_fragment
+            .strip_prefix(base_path)
+            .unwrap_or("")
+            .split('?')
+            .nth(1)
+            .map(|query| format!("?{query}"))
+            .unwrap_or_default();
+        let base_query = if specifier_suffix.starts_with('?') {
+            String::new()
         } else {
-            ""
+            inherited_query
         };
         return Ok(format!(
             "{scheme}://{authority}{base_path}{base_query}{specifier_suffix}"
@@ -885,10 +903,25 @@ pub fn gunzip_sync() -> Result<Vec<u8>, NodeError> {
     unavailable("node:zlib", "gunzipSync")
 }
 
-/// Handle-less streaming decoder placeholder. The JSONL backend's private-shape
-/// probe must decline this object and use its public one-shot path.
-pub fn create_zstd_decompress() -> BTreeMap<&'static str, Value> {
-    BTreeMap::from([("close", Value::Null)])
+/// Handle-less streaming decoder placeholder. It deliberately has no private
+/// Node stream handle, but `close` is callable and idempotently records the
+/// close exactly like the oracle's no-op method.
+#[derive(Debug, Default)]
+pub struct ZstdDecompressPlaceholder {
+    closed: std::sync::atomic::AtomicBool,
+}
+
+impl ZstdDecompressPlaceholder {
+    pub fn close(&self) {
+        self.closed.store(true, Ordering::SeqCst);
+    }
+    pub fn closed(&self) -> bool {
+        self.closed.load(Ordering::SeqCst)
+    }
+}
+
+pub fn create_zstd_decompress() -> ZstdDecompressPlaceholder {
+    ZstdDecompressPlaceholder::default()
 }
 
 // ---------------------------------------------------------------------------
@@ -1018,9 +1051,19 @@ impl Readable {
             .error
             .is_some()
     }
+    pub fn error(&self) -> Option<NodeError> {
+        self.state
+            .lock()
+            .expect("readable stream poisoned")
+            .error
+            .clone()
+    }
     pub fn is_readable(&self) -> bool {
         let state = self.state.lock().expect("readable stream poisoned");
         !state.destroyed && (!state.ended || !state.chunks.is_empty())
+    }
+    pub fn is_ended(&self) -> bool {
+        self.state.lock().expect("readable stream poisoned").ended
     }
 }
 
@@ -1107,6 +1150,16 @@ impl Writable {
             .error
             .is_some()
     }
+    pub fn error(&self) -> Option<NodeError> {
+        self.state
+            .lock()
+            .expect("writable stream poisoned")
+            .error
+            .clone()
+    }
+    pub fn is_ended(&self) -> bool {
+        self.state.lock().expect("writable stream poisoned").ended
+    }
 }
 
 /// Duplex in-memory stream with independent read and write sides.
@@ -1138,6 +1191,10 @@ impl Transform {
         self.duplex.writable.write(bytes)
     }
 }
+
+/// Base stream namespace in the oracle. In this native implementation the
+/// dynamic handle is the base object statics operate on.
+pub type Stream = StreamHandle;
 
 /// Dynamic handle for the static stream helpers Node exposes.
 #[derive(Clone)]
@@ -1208,28 +1265,74 @@ pub fn stream_destroy(stream: &StreamHandle, error: Option<NodeError>) {
     stream.destroy(error)
 }
 
-/// Promise pipeline over the in-memory streams: propagate read errors, write in
-/// FIFO order, end the destination, and destroy it when the source fails.
+/// Promise pipeline over the in-memory streams: propagate FIFO chunks as they
+/// arrive, wait for source EOF, end the destination, and destroy it when the
+/// source fails.
 pub async fn stream_pipeline(readable: &Readable, writable: &Writable) -> Result<(), NodeError> {
-    if readable.is_errored() {
-        let error =
-            NodeError::new("readable stream errored").with_code("ERR_STREAM_PREMATURE_CLOSE");
-        writable.destroy(Some(error.clone()));
-        return Err(error);
+    loop {
+        if let Some(error) = readable.error() {
+            writable.destroy(Some(error.clone()));
+            return Err(error);
+        }
+        while let Some(chunk) = readable.read(None) {
+            if let Err(error) = writable.write(&chunk) {
+                readable.destroy(Some(error.clone()));
+                return Err(error);
+            }
+        }
+        if readable.is_ended() {
+            while let Some(chunk) = readable.read(None) {
+                writable.write(&chunk)?;
+            }
+            writable.end();
+            return Ok(());
+        }
+        if readable.is_destroyed() {
+            let error = NodeError::new("premature close").with_code("ERR_STREAM_PREMATURE_CLOSE");
+            writable.destroy(Some(error.clone()));
+            return Err(error);
+        }
+        tokio::task::yield_now().await;
     }
-    let bytes = readable.read_to_end();
-    writable.write(&bytes)?;
-    writable.end();
-    Ok(())
 }
 
-/// Promise `finished`: settle with the stream's error state.
+/// Promise `finished`: wait for the terminal state and reject with the stored
+/// stream error when one caused destruction.
 pub async fn stream_finished(stream: &StreamHandle) -> Result<(), NodeError> {
-    if stream.is_errored() == Some(true) {
-        Err(NodeError::new("stream errored").with_code("ERR_STREAM_DESTROYED"))
-    } else {
-        Ok(())
+    loop {
+        let (terminal, error) = match stream {
+            StreamHandle::Readable(readable) => (
+                readable.is_ended() || readable.is_destroyed(),
+                readable.error(),
+            ),
+            StreamHandle::Writable(writable) => (
+                writable.is_ended() || writable.is_destroyed(),
+                writable.error(),
+            ),
+            StreamHandle::Duplex(duplex) => (
+                (duplex.readable.is_ended() || duplex.readable.is_destroyed())
+                    && (duplex.writable.is_ended() || duplex.writable.is_destroyed()),
+                duplex.readable.error().or_else(|| duplex.writable.error()),
+            ),
+        };
+        if let Some(error) = error {
+            return Err(error);
+        }
+        if terminal {
+            return Ok(());
+        }
+        tokio::task::yield_now().await;
     }
+}
+
+/// Node-name alias for the promise pipeline.
+pub async fn pipeline(readable: &Readable, writable: &Writable) -> Result<(), NodeError> {
+    stream_pipeline(readable, writable).await
+}
+
+/// Node-name alias for promise completion.
+pub async fn finished(stream: &StreamHandle) -> Result<(), NodeError> {
+    stream_finished(stream).await
 }
 
 /// Attach abort semantics. An already-aborted signal destroys immediately;
@@ -1247,6 +1350,61 @@ pub fn stream_add_abort_signal(signal: AbortSignal, stream: StreamHandle) -> Str
         }
     });
     stream
+}
+
+/// Node-name alias for abort attachment.
+pub fn add_abort_signal(signal: AbortSignal, stream: StreamHandle) -> StreamHandle {
+    stream_add_abort_signal(signal, stream)
+}
+
+/// Node's `destroy` static over the dynamic in-memory stream handle.
+pub fn destroy(stream: &StreamHandle, error: Option<NodeError>) {
+    stream_destroy(stream, error)
+}
+pub fn is_destroyed(stream: &StreamHandle) -> Option<bool> {
+    stream_is_destroyed(stream)
+}
+pub fn is_writable(stream: &StreamHandle) -> Option<bool> {
+    stream_is_writable(stream)
+}
+pub fn is_disturbed(stream: &StreamHandle) -> bool {
+    stream_is_disturbed(stream)
+}
+pub fn is_errored(stream: &StreamHandle) -> Option<bool> {
+    stream_is_errored(stream)
+}
+pub fn is_readable(stream: &StreamHandle) -> Option<bool> {
+    match stream {
+        StreamHandle::Readable(readable) => Some(readable.is_readable()),
+        StreamHandle::Writable(_) => None,
+        StreamHandle::Duplex(duplex) => Some(duplex.readable.is_readable()),
+    }
+}
+
+/// Compose the currently buffered memory streams into one duplex. Streaming
+/// consumers still use the asynchronous pipeline; this constructor preserves
+/// FIFO bytes for adapters that already hold their complete in-memory input.
+pub fn compose(streams: &[StreamHandle]) -> Result<Duplex, NodeError> {
+    let duplex = Duplex::default();
+    for stream in streams {
+        match stream {
+            StreamHandle::Readable(readable) => {
+                while let Some(chunk) = readable.read(None) {
+                    duplex.readable.push(chunk)?;
+                }
+            }
+            StreamHandle::Duplex(inner) => {
+                while let Some(chunk) = inner.readable.read(None) {
+                    duplex.readable.push(chunk)?;
+                }
+            }
+            StreamHandle::Writable(_) => {
+                return Err(NodeError::new("compose expects a readable input")
+                    .with_code("ERR_STREAM_NULL_VALUES"));
+            }
+        }
+    }
+    Ok(duplex)
 }
 
 /// In-memory byte stream used by native adapters while the generic Node stream
@@ -1471,7 +1629,9 @@ enum OpenKind {
     Read,
     ReadWrite,
     Write,
+    WriteRead,
     Append,
+    AppendRead,
 }
 
 #[derive(Debug)]
@@ -1534,7 +1694,7 @@ impl FileHandle {
         let mut vfs = self.vfs.write().expect("active vfs poisoned");
         let mut contents = vfs.read_file(&self.path).map_err(vfs_error)?;
         let mut state = self.state.lock().expect("file handle poisoned");
-        if self.kind == OpenKind::Append {
+        if matches!(self.kind, OpenKind::Append | OpenKind::AppendRead) {
             state.position = contents.len();
         }
         if contents.len() < state.position {
@@ -1603,7 +1763,9 @@ pub async fn fs_open(
     let kind = match flags.chars().next().unwrap_or('r') {
         'r' if plus => OpenKind::ReadWrite,
         'r' => OpenKind::Read,
+        'w' if plus => OpenKind::WriteRead,
         'w' => OpenKind::Write,
+        'a' if plus => OpenKind::AppendRead,
         'a' => OpenKind::Append,
         other => {
             return Err(
@@ -1629,7 +1791,10 @@ pub async fn fs_open(
         );
     }
     if !exists {
-        if matches!(kind, OpenKind::Write | OpenKind::Append) {
+        if matches!(
+            kind,
+            OpenKind::Write | OpenKind::WriteRead | OpenKind::Append | OpenKind::AppendRead
+        ) {
             let mut vfs = vfs_handle.write().expect("active vfs poisoned");
             vfs.write_file(&target, Vec::new()).map_err(vfs_error)?;
             if let Some(mode) = mode {
@@ -1640,11 +1805,11 @@ pub async fn fs_open(
             let vfs = vfs_handle.read().expect("active vfs poisoned");
             vfs.read_file(&target).map_err(vfs_error)?;
         }
-    } else if kind == OpenKind::Write {
+    } else if matches!(kind, OpenKind::Write | OpenKind::WriteRead) {
         let mut vfs = vfs_handle.write().expect("active vfs poisoned");
         vfs.truncate(&target, 0).map_err(vfs_error)?;
     }
-    if kind != OpenKind::Append {
+    if !matches!(kind, OpenKind::Append | OpenKind::AppendRead) {
         position = 0;
     }
     Ok(FileHandle {
@@ -1723,6 +1888,7 @@ mod tests {
         assert!(is_utf8(Some("utf-8")));
         let buffer = Buffer::from_string("a\u{feff}é", None).unwrap();
         assert_eq!(buffer.to_string_utf8(), "a\u{feff}é");
+        assert_eq!(BUFFER_MAX_LENGTH, 2_147_483_647);
         assert_eq!(BUFFER_MAX_STRING_LENGTH, 536_870_888);
     }
 
@@ -1754,6 +1920,21 @@ mod tests {
         let url = path_to_file_url("/a b/@scope/x:y~");
         assert_eq!(url, "file:///a%20b/@scope/x:y~");
         assert_eq!(file_url_to_path(&url).unwrap(), "/a b/@scope/x:y~");
+        let escaped = path_to_file_url("/100%\\a\nb");
+        assert_eq!(escaped, "file:///100%25%5Ca%0Ab");
+        assert_eq!(file_url_to_path(&escaped).unwrap(), "/100%\\a\nb");
+        assert_eq!(
+            resolve_url("", "https://example.test/a/b?x=1#frag").unwrap(),
+            "https://example.test/a/b?x=1"
+        );
+        assert_eq!(
+            resolve_url("#next", "https://example.test/a/b?x=1#frag").unwrap(),
+            "https://example.test/a/b?x=1#next"
+        );
+        assert_eq!(
+            resolve_url("?y=2", "https://example.test/a/b?x=1#frag").unwrap(),
+            "https://example.test/a/b?y=2"
+        );
     }
 
     #[test]

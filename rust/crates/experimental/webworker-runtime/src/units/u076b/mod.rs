@@ -24,6 +24,7 @@ pub use error::{
     not_available_error, not_implemented_fail, unavailable,
 };
 pub use layout::*;
+pub use node::external::REPLACED_EXTERNAL_PACKAGES;
 pub use process_table::{
     ProcessSignal, RunningProcess, WorkerProcessEntry, process_alive, register_process,
     release_process, signal_process,

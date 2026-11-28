@@ -30,6 +30,20 @@ pub enum ProcessSignal {
     SIGTSTP,
     SIGTTIN,
     SIGTTOU,
+    SIGURG,
+    SIGVTALRM,
+    SIGXCPU,
+    SIGXFSZ,
+    SIGWINCH,
+    SIGIO,
+    SIGIOT,
+    SIGPOLL,
+    SIGPROF,
+    SIGPWR,
+    SIGSTKFLT,
+    SIGSYS,
+    SIGUNUSED,
+    SIGINFO,
 }
 
 /// A running command as the process table can control it.

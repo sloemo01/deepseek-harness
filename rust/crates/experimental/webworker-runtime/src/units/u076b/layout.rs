@@ -30,10 +30,15 @@ pub const WRAPPER_PARAMS: [&str; 7] = [
 ];
 
 /// Config fields the Worker requires on Loader rows, by row id.
-pub fn platform_entry_config() -> Value {
+pub static PLATFORM_ENTRY_CONFIG: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
     json!({
         "session-persistence-jsonl": { "compression": "none" }
     })
+});
+
+/// Owned copy of [`PLATFORM_ENTRY_CONFIG`] for callers that mutate or serialize it.
+pub fn platform_entry_config() -> Value {
+    (*PLATFORM_ENTRY_CONFIG).clone()
 }
 
 /// Virtual filesystem root; `process.cwd()` and every absolute path start here.
