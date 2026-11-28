@@ -483,8 +483,9 @@ impl Render for UpdateDialog {
                             this.respond(view.cancel_id, cx);
                         }
                     }))
-                    .on_key_up(cx.listener(|this, event, window, cx| {
-                        let armed = std::mem::take(&mut this.close_space_armed);
+                    .on_key_up(cx.listener(|this, event: &KeyUpEvent, window, cx| {
+                        let armed = event.keystroke.key == "space"
+                            && std::mem::take(&mut this.close_space_armed);
                         if Self::activation_key_up(event, window, cx)
                             && armed
                             && let Some(view) = this.interaction.view()
@@ -571,8 +572,9 @@ impl Render for UpdateDialog {
                             this.toggle_details(cx);
                         }
                     }))
-                    .on_key_up(cx.listener(|this, event, window, cx| {
-                        let armed = std::mem::take(&mut this.summary_space_armed);
+                    .on_key_up(cx.listener(|this, event: &KeyUpEvent, window, cx| {
+                        let armed = event.keystroke.key == "space"
+                            && std::mem::take(&mut this.summary_space_armed);
                         if Self::activation_key_up(event, window, cx) && armed {
                             this.toggle_details(cx);
                         }
@@ -681,11 +683,12 @@ impl Render for UpdateDialog {
                                 this.respond(index, cx);
                             }
                         }))
-                        .on_key_up(cx.listener(move |this, event, window, cx| {
-                            let armed = this
-                                .action_space_armed
-                                .get_mut(index)
-                                .is_some_and(|armed| std::mem::take(armed));
+                        .on_key_up(cx.listener(move |this, event: &KeyUpEvent, window, cx| {
+                            let armed = event.keystroke.key == "space"
+                                && this
+                                    .action_space_armed
+                                    .get_mut(index)
+                                    .is_some_and(|armed| std::mem::take(armed));
                             if Self::activation_key_up(event, window, cx) && armed {
                                 this.respond(index, cx);
                             }
