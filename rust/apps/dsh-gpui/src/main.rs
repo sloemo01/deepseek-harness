@@ -31,6 +31,7 @@ use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
+use dsh_client_ui_action_cards::units::u142a::lookup as action_cards_copy;
 use dsh_client_ui_agent_preset::units::u154a::{
     AgentPresetCopy, AgentPresetSectionView, SectionActions,
 };
@@ -818,6 +819,7 @@ struct HarnessShell {
     host_bridge: HostBridge,
     host_events: mpsc::Sender<HostEvent>,
     settings_values: BTreeMap<String, Value>,
+    settings_served: BTreeSet<String>,
     settings_loading: bool,
     settings_writable: bool,
     settings_error: Option<String>,
@@ -838,6 +840,7 @@ struct HarnessShell {
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
     session_log_upload: bool,
+    action_cards_enabled: bool,
     sidebar_width: f32,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
@@ -1179,6 +1182,7 @@ impl HarnessShell {
             host_bridge,
             host_events,
             settings_values: BTreeMap::new(),
+            settings_served: BTreeSet::new(),
             settings_loading: false,
             settings_writable: false,
             settings_error: None,
@@ -1198,6 +1202,7 @@ impl HarnessShell {
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
             session_log_upload: false,
+            action_cards_enabled: false,
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
@@ -1451,12 +1456,19 @@ impl HarnessShell {
         self.settings_document
             .apply_describe(value.get("hasDocument").and_then(Value::as_bool), None);
         if let Some(namespaces) = value.get("namespaces").and_then(Value::as_array) {
+            // The describe directory is the complete served-namespace list, so
+            // the served set is replaced rather than accumulated: a namespace
+            // that drops out of the directory ends its `whileServed` lifetime,
+            // exactly as the oracle config-forms mirror disposes its rows.
+            let mut served = BTreeSet::new();
             for namespace in namespaces {
                 if let Some(ns) = namespace.get("ns").and_then(Value::as_str) {
+                    served.insert(ns.to_owned());
                     self.settings_values
                         .insert(ns.to_owned(), namespace.clone());
                 }
             }
+            self.settings_served = served;
         }
         if let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) {
             if let Some(locale) = Locale::ALL
@@ -1492,6 +1504,12 @@ impl HarnessShell {
             .and_then(Value::as_bool)
         {
             self.session_log_upload = enabled;
+        }
+        if let Some(enabled) = self
+            .setting("action-cards", "enabled")
+            .and_then(Value::as_bool)
+        {
+            self.action_cards_enabled = enabled;
         }
         let revision = self
             .settings_values
@@ -4732,42 +4750,99 @@ impl HarnessShell {
             ),
         );
 
-        col = col.child(
-            self.settings_row(
-                session_log_copy(locale, "title").unwrap_or("Session log"),
-                Some(session_log_copy(locale, "description").unwrap_or("").into()),
-                Some(
-                    div()
-                        .id("settings-session-log-upload")
-                        .flex()
-                        .items_center()
-                        .w(px(36.0))
-                        .h(px(20.0))
-                        .p(px(2.0))
-                        .rounded(px(radius::PILL))
-                        .cursor_pointer()
-                        .bg(if self.session_log_upload {
-                            p.alias_brand_primary
-                        } else {
-                            p.alias_border_l1
-                        })
-                        .when(self.session_log_upload, |d| d.justify_end())
-                        .when(!self.session_log_upload, |d| d.justify_start())
-                        .child(
-                            div()
-                                .size(px(16.0))
-                                .rounded(px(radius::PILL))
-                                .bg(p.alias_label_on_color),
-                        )
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.session_log_upload = !this.session_log_upload;
-                            cx.notify();
-                        }))
-                        .into_any_element(),
+        // Oracle `configForms.whileServed` lifetimes: each feature row exists
+        // only while the Host serves its owning settings namespace, so a
+        // composition without the owner plugin shows no trace of the row.
+        if self.settings_served.contains("action-cards") {
+            col = col.child(
+                self.settings_row(
+                    action_cards_copy(locale, "settings.title")
+                        .unwrap_or("Personalized recommendations"),
+                    Some(
+                        action_cards_copy(locale, "settings.description")
+                            .unwrap_or("")
+                            .into(),
+                    ),
+                    Some(
+                        div()
+                            .id("settings-action-cards")
+                            .flex()
+                            .items_center()
+                            .w(px(36.0))
+                            .h(px(20.0))
+                            .p(px(2.0))
+                            .rounded(px(radius::PILL))
+                            .cursor_pointer()
+                            .bg(if self.action_cards_enabled {
+                                p.alias_brand_primary
+                            } else {
+                                p.alias_border_l1
+                            })
+                            .when(self.action_cards_enabled, |d| d.justify_end())
+                            .when(!self.action_cards_enabled, |d| d.justify_start())
+                            .child(
+                                div()
+                                    .size(px(16.0))
+                                    .rounded(px(radius::PILL))
+                                    .bg(p.alias_label_on_color),
+                            )
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let enabled = !this.action_cards_enabled;
+                                this.action_cards_enabled = enabled;
+                                this.persist_setting("action-cards", "enabled", json!(enabled));
+                                cx.notify();
+                            }))
+                            .into_any_element(),
+                    ),
+                    cx,
                 ),
-                cx,
-            ),
-        );
+            );
+        }
+
+        if self.settings_served.contains("session-log-deepseek") {
+            col = col.child(
+                self.settings_row(
+                    session_log_copy(locale, "title").unwrap_or("Session log"),
+                    Some(session_log_copy(locale, "description").unwrap_or("").into()),
+                    Some(
+                        div()
+                            .id("settings-session-log-upload")
+                            .flex()
+                            .items_center()
+                            .w(px(36.0))
+                            .h(px(20.0))
+                            .p(px(2.0))
+                            .rounded(px(radius::PILL))
+                            .cursor_pointer()
+                            .bg(if self.session_log_upload {
+                                p.alias_brand_primary
+                            } else {
+                                p.alias_border_l1
+                            })
+                            .when(self.session_log_upload, |d| d.justify_end())
+                            .when(!self.session_log_upload, |d| d.justify_start())
+                            .child(
+                                div()
+                                    .size(px(16.0))
+                                    .rounded(px(radius::PILL))
+                                    .bg(p.alias_label_on_color),
+                            )
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                let enabled = !this.session_log_upload;
+                                this.session_log_upload = enabled;
+                                this.persist_setting(
+                                    "session-log-deepseek",
+                                    "enabled",
+                                    json!(enabled),
+                                );
+                                cx.notify();
+                            }))
+                            .into_any_element(),
+                    ),
+                    cx,
+                ),
+            );
+        }
 
         col.child(
             self.settings_row(
