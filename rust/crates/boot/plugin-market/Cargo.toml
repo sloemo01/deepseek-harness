@@ -7,3 +7,12 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+semver = "1.0.28"
+url = "2.5.9"
+regex = "1.13.2"
+unicode-normalization = "0.1.26"
+unicode-script = "0.5.9"
+sha2 = "0.10.9"
+hex = "0.4.3"
+percent-encoding = "2.3.2"
+reqwest = "0.12.28"

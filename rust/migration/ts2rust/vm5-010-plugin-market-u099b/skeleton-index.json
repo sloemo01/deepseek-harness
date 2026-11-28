@@ -1,0 +1,146 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/boot/plugin-market/src/detail-files.ts",
+      "lines": 80,
+      "bytes": 4405
+    },
+    {
+      "path": "packages/boot/plugin-market/src/detail.ts",
+      "lines": 222,
+      "bytes": 11812
+    },
+    {
+      "path": "packages/boot/plugin-market/src/error.ts",
+      "lines": 69,
+      "bytes": 3272
+    },
+    {
+      "path": "packages/boot/plugin-market/src/index-url.ts",
+      "lines": 35,
+      "bytes": 1685
+    },
+    {
+      "path": "packages/boot/plugin-market/src/index.ts",
+      "lines": 553,
+      "bytes": 28850
+    },
+    {
+      "path": "packages/boot/plugin-market/src/parse-thread.ts",
+      "lines": 59,
+      "bytes": 3276
+    },
+    {
+      "path": "packages/boot/plugin-market/src/parse.ts",
+      "lines": 44,
+      "bytes": 1815
+    },
+    {
+      "path": "packages/boot/plugin-market/src/repository-cache.ts",
+      "lines": 500,
+      "bytes": 27028
+    },
+    {
+      "path": "packages/boot/plugin-market/src/search.ts",
+      "lines": 156,
+      "bytes": 7081
+    },
+    {
+      "path": "packages/boot/plugin-market/src/tools.ts",
+      "lines": 170,
+      "bytes": 9092
+    },
+    {
+      "path": "packages/boot/plugin-market/src/types.ts",
+      "lines": 177,
+      "bytes": 8507
+    },
+    {
+      "path": "packages/boot/plugin-market/src/worker.ts",
+      "lines": 8,
+      "bytes": 491
+    },
+    {
+      "path": "packages/boot/plugin-market/tsdown.config.ts",
+      "lines": 28,
+      "bytes": 765
+    }
+  ],
+  "interfaces": [
+    "RepositoryRef",
+    "RepositoryFileOptions",
+    "RepositoryLocation",
+    "DetailLocation",
+    "DetailLimits",
+    "DetailDocument",
+    "Config",
+    "IndexDocument",
+    "CachedIndex",
+    "IndexParseRequest",
+    "RepositoryCacheOptions",
+    "GitDirectory",
+    "CachedRepository",
+    "GitResult",
+    "Expiring",
+    "SearchDocument",
+    "Page",
+    "MarketIndexSummary",
+    "MarketInstallation",
+    "MarketListingVersion",
+    "MarketListingEntry",
+    "MarketQuery",
+    "MarketSearchResult"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "FileApi",
+    "CachedRead",
+    "PluginMarketErrorCode",
+    "ToolRemoteCode",
+    "IndexParseResult",
+    "GitRef",
+    "MarketSelection",
+    "MarketInstallationStatus",
+    "MarketCompatibility",
+    "MarketSort",
+    "PluginDetailDocumentId",
+    "PluginDetailOrigin",
+    "PluginDetail"
+  ],
+  "functions": [
+    "apiUrl",
+    "repositoryFiles",
+    "repositoryOf",
+    "manifestRepository",
+    "normalizedDirectory",
+    "pluginMarketToolError",
+    "normalizeIndexUrl",
+    "messageOf",
+    "causeChainOf",
+    "listingOf",
+    "installationOf",
+    "compatibilityOf",
+    "workerSpawn",
+    "isResult",
+    "parseIndexInWorker",
+    "parseIndexBody",
+    "remoteFailureOf",
+    "sshUrlOf",
+    "sizeOf",
+    "gitEnv",
+    "waitForTurn",
+    "searchTerms",
+    "variants",
+    "untilAborted",
+    "marketRead",
+    "english",
+    "versionResult",
+    "pageOf",
+    "paged",
+    "canListIndex",
+    "apply",
+    "registerTool"
+  ],
+  "jsxRoots": 0
+}
