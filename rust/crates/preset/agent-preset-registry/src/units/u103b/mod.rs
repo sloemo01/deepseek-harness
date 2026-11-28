@@ -1,6 +1,6 @@
 //! Declarative agent preset definitions and retained activation revisions.
 
-use dsh_cordis::{Context, Plugin};
+use dsh_cordis::{Context, EVENT_PLANE_SERVICE_KEY, EventPlane, Plugin};
 use dsh_prelude::{
     anyhow::{Result, anyhow, ensure},
     async_trait,
@@ -9,10 +9,11 @@ use dsh_prelude::{
     tokio::sync::watch,
 };
 use std::{
-    collections::BTreeMap,
+    any::Any,
+    collections::{BTreeMap, HashMap},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 
@@ -89,8 +90,22 @@ pub trait PresetMounter: Send + Sync {
 #[async_trait]
 pub trait MountedPreset: Send + Sync {
     async fn diagnostic(&self) -> Option<String>;
-    async fn bind(&self, agent: &Context) -> Result<()>;
+    fn bind(&self, agent: &Context) -> Result<()>;
     async fn dispose(&self);
+
+    /// Type-erased service lookup inside this revision's scoped realm.
+    /// Production loader mounts override this; simple test mounts may not
+    /// publish inspectable services.
+    fn service(&self, _key: &str) -> Option<Arc<dyn Any + Send + Sync>> {
+        None
+    }
+
+    /// Process-global services accidentally published by the revision. The
+    /// oracle refuses such revisions; a mount that cannot inspect its realm
+    /// reports none rather than claiming isolation.
+    fn leaked_services(&self) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 #[derive(Default)]
@@ -100,8 +115,11 @@ struct Usage {
 }
 
 struct Revision {
+    key: u64,
+    preset_id: String,
     mount: Arc<dyn MountedPreset>,
     usage: Mutex<Usage>,
+    owner: std::sync::Weak<Registry>,
 }
 
 impl Revision {
@@ -120,6 +138,16 @@ impl Revision {
         usage.retired && usage.consumers == 0
     }
 
+    fn remove_from_owner(&self) {
+        if let Some(owner) = self.owner.upgrade() {
+            owner
+                .revisions_by_key
+                .lock()
+                .unwrap()
+                .remove(&self.key);
+        }
+    }
+
     async fn retire(&self) {
         let collect = {
             let mut usage = self.usage.lock().unwrap();
@@ -129,6 +157,7 @@ impl Revision {
         };
         if collect {
             self.mount.dispose().await;
+            self.remove_from_owner();
         }
     }
 }
@@ -156,6 +185,7 @@ impl Lease {
     async fn close(&self) {
         if self.can_collect() {
             self.revision.mount.dispose().await;
+            self.revision.remove_from_owner();
         }
     }
 }
@@ -166,6 +196,7 @@ impl Drop for Lease {
             let revision = self.revision.clone();
             dsh_prelude::tokio::spawn(async move {
                 revision.mount.dispose().await;
+                revision.remove_from_owner();
             });
         }
     }
@@ -212,6 +243,12 @@ pub struct Registry {
     entries: Mutex<BTreeMap<String, Arc<Entry>>>,
     deployment_default: String,
     selected_default: Mutex<Option<String>>,
+    next_generation: AtomicU64,
+    /// semantic parent generation keyed by the bound scope's Cordis key.
+    scope_parents: Mutex<HashMap<u64, u64>>,
+    revisions_by_key: Mutex<HashMap<u64, Arc<Revision>>>,
+    event_plane: Mutex<Option<Arc<EventPlane>>>,
+    selection_locks: Mutex<HashMap<String, Arc<dsh_prelude::tokio::sync::Mutex<()>>>>,
 }
 
 impl Registry {
@@ -225,6 +262,11 @@ impl Registry {
             entries: Mutex::default(),
             deployment_default,
             selected_default: Mutex::new(selected),
+            next_generation: AtomicU64::new(1),
+            scope_parents: Mutex::new(HashMap::new()),
+            revisions_by_key: Mutex::new(HashMap::new()),
+            event_plane: Mutex::new(None),
+            selection_locks: Mutex::new(HashMap::new()),
         }
     }
 
@@ -279,10 +321,26 @@ impl Registry {
             Err(error) => Err(error),
         };
         ready.send_replace(Some(match activation {
-            Ok(mount) => Activation::Ready(Arc::new(Revision {
-                mount,
-                usage: Mutex::default(),
-            })),
+            Ok(mount) => {
+                let leaked = mount.leaked_services();
+                if leaked.is_empty() {
+                    let key = self.next_generation.fetch_add(1, Ordering::Relaxed);
+                    let revision = Arc::new(Revision {
+                        key,
+                        preset_id: id.clone(),
+                        mount,
+                        usage: Mutex::default(),
+                        owner: Arc::downgrade(self),
+                    });
+                    self.revisions_by_key.lock().unwrap().insert(key, revision.clone());
+                    Activation::Ready(revision)
+                } else {
+                    Activation::Broken(format!(
+                        "Preset services require isolate realms: {}",
+                        leaked.join(", ")
+                    ))
+                }
+            }
             Err(error) => {
                 dsh_prelude::tracing::warn!(preset = %id, %error, "agent preset activation failed");
                 Activation::Broken(error.to_string())
@@ -366,8 +424,15 @@ impl Registry {
             if let Some(error) = lease.revision.mount.diagnostic().await {
                 return Err(anyhow!("Agent preset {id} is unavailable: {error}"));
             }
-            agent.effect(move || async move { held.close().await })?;
-            lease.revision.mount.bind(agent).await
+            agent.effect(move || async move {
+                held.close().await;
+            })?;
+            lease.revision.mount.bind(agent)?;
+            self.scope_parents
+                .lock()
+                .unwrap()
+                .insert(agent.scope_key(), lease.revision.key);
+            Ok(())
         }
         .await;
         if result.is_err() {
@@ -375,6 +440,325 @@ impl Registry {
         }
         result.map(|()| id)
     }
+
+    /// Exact generation key currently inherited by a scope.
+    pub fn generation_key_of(&self, scope: &Context) -> Option<u64> {
+        self.scope_parents
+            .lock()
+            .unwrap()
+            .get(&scope.scope_key())
+            .copied()
+    }
+
+    /// Preset identity currently inherited by a scope, including retired
+    /// revisions retained for that scope.
+    pub fn composed_preset(&self, scope: &Context) -> Option<String> {
+        let key = self.generation_key_of(scope)?;
+        self.revisions_by_key
+            .lock()
+            .unwrap()
+            .get(&key)
+            .map(|revision| revision.preset_id.clone())
+    }
+
+    fn revision_by_key(&self, key: u64) -> Result<Arc<Revision>> {
+        self.revisions_by_key
+            .lock()
+            .unwrap()
+            .get(&key)
+            .cloned()
+            .ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))
+    }
+
+    fn join_revision(&self, child: &Context, revision: Arc<Revision>) -> Result<()> {
+        let lease = Lease::new(revision).ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))?;
+        let held = lease.clone();
+        let result = (|| {
+            child.effect(move || async move { held.close().await })?;
+            lease.revision.mount.bind(child)?;
+            self.scope_parents
+                .lock()
+                .unwrap()
+                .insert(child.scope_key(), lease.revision.key);
+            Ok(())
+        })();
+        if result.is_err() {
+            drop(lease);
+        }
+        result
+    }
+
+    /// Inherit the exact revision of a parent scope. Returns `None` when the
+    /// parent itself is uncomposed, matching the oracle's quiet fallback.
+    pub fn compose_from(&self, child: &Context, parent: &Context) -> Result<Option<String>> {
+        if child.scope_key() == parent.scope_key() {
+            return Err(anyhow!("A scope cannot inherit its own agent preset"));
+        }
+        if self
+            .scope_parents
+            .lock()
+            .unwrap()
+            .contains_key(&child.scope_key())
+        {
+            return Err(anyhow!("This scope has already joined an agent preset"));
+        }
+        let Some(key) = self.generation_key_of(parent) else {
+            return Ok(None);
+        };
+        let revision = self.revision_by_key(key)?;
+        if !leaseless_revision_is_usable(&revision) {
+            return Err(anyhow!("The inherited agent-preset revision is unavailable"));
+        }
+        let preset = revision.preset_id.clone();
+        self.join_revision(child, revision)?;
+        Ok(Some(preset))
+    }
+
+    /// Async production form of exact-revision inheritance.
+    pub async fn compose_from_async(&self, child: &Context, parent: &Context) -> Result<Option<String>> {
+        if child.scope_key() == parent.scope_key() {
+            return Err(anyhow!("A scope cannot inherit its own agent preset"));
+        }
+        if self
+            .scope_parents
+            .lock()
+            .unwrap()
+            .contains_key(&child.scope_key())
+        {
+            return Err(anyhow!("This scope has already joined an agent preset"));
+        }
+        let Some(key) = self.generation_key_of(parent) else {
+            return Ok(None);
+        };
+        let revision = self.revision_by_key(key)?;
+        let preset = revision.preset_id.clone();
+        self.join_revision(child, revision)?;
+        Ok(Some(preset))
+    }
+
+    /// Replace the exact mounted revision for an already composed scope.
+    pub async fn recompose(&self, scope: &Context, requested: &str) -> Result<String> {
+        let id = self.bind(Some(requested), scope).await?;
+        if let Some(plane) = self.event_plane.lock().unwrap().clone() {
+            let event = plane.event::<ToolsChangeNotice>("tools/change");
+            if let Err(error) = event.emit(&ToolsChangeNotice) {
+                dsh_prelude::tracing::warn!(%error, "tools/change listener failed during preset recomposition");
+            }
+        }
+        Ok(id)
+    }
+
+    /// Type-erased exact service lookup in the revision inherited by `scope`.
+    pub fn service_for(
+        &self,
+        scope: &Context,
+        key: &str,
+    ) -> Result<Option<Arc<dyn Any + Send + Sync>>> {
+        let Some(generation) = self.generation_key_of(scope) else {
+            return Ok(None);
+        };
+        let revision = self.revision_by_key(generation)?;
+        Ok(revision.mount.service(key))
+    }
+
+    /// Temporarily retain the resolved active revision for a cold read. The
+    /// returned lease releases and collects it even when its declaration was
+    /// removed while the read was in flight.
+    pub async fn acquire_scope(&self, requested: Option<&str>) -> Result<PresetScopeLease> {
+        let id = requested
+            .map(str::to_owned)
+            .unwrap_or_else(|| self.default_id());
+        let entry = self.get(&id)?;
+        let revision = match entry.activated().await {
+            Activation::Ready(revision) => revision,
+            Activation::Broken(error) => {
+                return Err(anyhow!("Agent preset {id} is unavailable: {error}"));
+            }
+        };
+        let lease = Lease::new(revision).ok_or_else(|| anyhow!("Agent preset {id} was removed"))?;
+        Ok(PresetScopeLease {
+            id,
+            lease,
+        })
+    }
+
+    /// Remote `agentPresets/list` projection payload.
+    pub async fn remote_export_list(&self) -> crate::units::u103b::types::AgentPresetRoster {
+        use crate::units::u103b::types::{AgentPresetRoster, AgentPresetRow};
+        AgentPresetRoster {
+            presets: self
+                .roster()
+                .await
+                .into_iter()
+                .map(|row| AgentPresetRow {
+                    id: row.id,
+                    is_default: row.is_default,
+                    name: row.name,
+                    description: row.description,
+                    broken: row.broken,
+                })
+                .collect(),
+        }
+    }
+
+    /// Remote `agentPresets/read` payload.
+    pub fn remote_read(&self, id: &str) -> Result<crate::units::u103b::types::AgentPresetDocument> {
+        use crate::units::u103b::types::AgentPresetDocument;
+        let document = self.document(id)?;
+        Ok(AgentPresetDocument {
+            agent_preset: document.agent_preset,
+            content: document.content,
+            name: document.name,
+            description: document.description,
+        })
+    }
+
+    /// Resolve the effective id and report declaration health, as the remote
+    /// resolution path does before session creation.
+    pub async fn resolve(&self, requested: Option<&str>) -> Result<RosterRow> {
+        let id = requested
+            .map(str::to_owned)
+            .unwrap_or_else(|| self.default_id());
+        let entry = self.get(&id)?;
+        let definition = entry.definition.clone();
+        Ok(RosterRow {
+            id: definition.id,
+            name: definition.name,
+            description: definition.description,
+            order: definition.order,
+            broken: entry.diagnostic().await,
+            is_default: id == self.default_id(),
+        })
+    }
+
+    /// Serialized blank-session selection with exact generation comparison,
+    /// durable append, and tool-schema invalidation on recomposition.
+    pub async fn select(
+        &self,
+        agent: &dyn AgentPresetAgent,
+        requested: &str,
+    ) -> std::result::Result<String, crate::units::u103b::types::AgentPresetRemoteError> {
+        use crate::units::u103b::types::AgentPresetRemoteError;
+        let session_id = agent.session_id();
+        let lock = self
+            .selection_locks
+            .lock()
+            .unwrap()
+            .entry(session_id.clone())
+            .or_insert_with(|| Arc::new(dsh_prelude::tokio::sync::Mutex::new(())))
+            .clone();
+        let _selection = lock.lock().await;
+        if agent.open_turn_start_seq().is_some() || agent.last_turn() > 0 {
+            return Err(AgentPresetRemoteError::locked(&session_id, requested));
+        }
+        let current_key = self.generation_key_of(&agent.context());
+        let current = current_key.and_then(|key| {
+            self.revisions_by_key
+                .lock()
+                .unwrap()
+                .get(&key)
+                .map(|revision| (revision.preset_id.clone(), revision.key))
+        });
+        let target_is_current = current
+            .as_ref()
+            .is_some_and(|(id, _)| id == requested)
+            && agent.recorded_agent_preset().as_deref() == Some(requested);
+        // Replaced definitions produce a new generation key even when their id
+        // is unchanged, so this condition must compare the mounted generation.
+        let target_key = match self.acquire_scope(Some(requested)).await {
+            Ok(lease) => {
+                let key = lease.lease.revision.key;
+                lease.close().await;
+                key
+            }
+            Err(error) => {
+                let available = self.entries.lock().unwrap().keys().cloned().collect::<Vec<_>>();
+                if self.entries.lock().unwrap().contains_key(requested) {
+                    return Err(AgentPresetRemoteError::invalid(requested, &error.to_string()));
+                }
+                return Err(AgentPresetRemoteError::not_found(requested, &available));
+            }
+        };
+        if target_is_current && current.is_some_and(|(_, key)| key == target_key) {
+            return Ok(requested.to_owned());
+        }
+        self.recompose(&agent.context(), requested).await.map_err(|error| {
+            AgentPresetRemoteError::invalid(requested, &error.to_string())
+        })?;
+        agent
+            .append_event(SELECTED_EVENT, json!({"agentPreset":requested}))
+            .await
+            .map_err(|error| AgentPresetRemoteError::invalid(requested, &error.to_string()))?;
+        Ok(requested.to_owned())
+    }
+
+    pub fn attach_event_plane(&self, plane: Arc<EventPlane>) {
+        *self.event_plane.lock().unwrap() = Some(plane);
+    }
+}
+
+fn leaseless_revision_is_usable(revision: &Arc<Revision>) -> bool {
+    !revision.usage.lock().unwrap().retired
+}
+
+/// Agent facts needed by blank-session preset selection. Production session
+/// agents implement this narrow port; keeping it here avoids a dependency
+/// cycle with the session-controller crate.
+#[async_trait]
+pub trait AgentPresetAgent: Send + Sync {
+    fn session_id(&self) -> String;
+    fn context(&self) -> Context;
+    fn open_turn_start_seq(&self) -> Option<u64>;
+    fn last_turn(&self) -> u64;
+    fn recorded_agent_preset(&self) -> Option<String>;
+    async fn append_event(&self, kind: &str, data: Value) -> Result<()>;
+}
+
+/// Recomposition notification payload. Rust's event plane is typed and no
+/// shared tools payload type exists yet; this zero-sized domain payload keeps
+/// the emission deterministic without retaining tool schema copies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToolsChangeNotice;
+
+/// Retained preset-generation read lease. Holding it pins the revision's
+/// loader activation; dropping it releases asynchronously if it is the final
+/// consumer of a retired generation.
+pub struct PresetScopeLease {
+    id: String,
+    lease: Arc<Lease>,
+}
+
+impl PresetScopeLease {
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn generation_key(&self) -> u64 {
+        self.lease.revision.key
+    }
+
+    pub async fn close(self) {
+        self.lease.close().await;
+    }
+}
+
+/// Canonical typed input for `session/event` on the Rust Cordis event plane.
+/// The TypeScript event carries the Session object plus envelope. Rust already
+/// has identity-keyed session facades rather than a single Session object type,
+/// so the cross-plugin contract carries the session id and committed envelope
+/// data required by forwarders.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionEventNotice {
+    pub session_id: String,
+    pub event_type: String,
+    pub data: Value,
+}
+
+/// Forwarded preset-selection notification (`agent-preset/selected`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AgentPresetSelectedNotice {
+    pub session_id: String,
+    pub agent_preset: String,
 }
 
 pub struct RegistryPlugin(pub Arc<Registry>);
@@ -387,6 +771,60 @@ impl Plugin for RegistryPlugin {
 
     async fn apply(&self, ctx: &Context) -> Result<()> {
         ctx.provide(SERVICE, self.0.clone())?;
+
+        // Durable projection registration is an activation effect. Keeping the
+        // handle inside the effect preserves the oracle's unregister-without-
+        // invalidating-reader semantics while removing live participation.
+        if let Some(projections) = ctx.get::<dsh_session_session_projection::units::u038a::ProjectionRegistry>(
+            "sessionProjections",
+        ) {
+            let mut handle = projections.register(Arc::new(
+                crate::units::u103b::types::AgentPresetProjection,
+            ))?;
+            ctx.effect(move || async move {
+                handle.dispose();
+            })?;
+        }
+
+        // The registry's own generated Settings page is hidden, while its
+        // volatile selectedDefault field remains editable through the active
+        // profile document.
+        if let Some(settings) = ctx.get::<dsh_settings_settings::units::u041a::SettingsForms>(
+            dsh_settings_settings::units::u041a::SETTINGS_SERVICE_KEY,
+        ) {
+            let disposer = settings.configure(
+                dsh_settings_settings::units::u041a::SettingsPresentation::auto(false),
+                dsh_settings_settings::units::u041a::PresentationOwner::new(
+                    "agent-preset-registry",
+                ),
+            )?;
+            ctx.effect(move || async move {
+                disposer.dispose();
+            })?;
+        }
+
+        if let Some(plane) = ctx.get::<EventPlane>(EVENT_PLANE_SERVICE_KEY) {
+            self.0.attach_event_plane(plane.clone());
+            let selected = plane.event::<AgentPresetSelectedNotice>("agent-preset/selected");
+            let forward = plane.event::<SessionEventNotice>("session/event");
+            forward.on(ctx, false, move |notice: &SessionEventNotice| {
+                if notice.event_type != SELECTED_EVENT {
+                    return Ok(());
+                }
+                let Some(agent_preset) = notice
+                    .data
+                    .get("agentPreset")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+                else {
+                    return Ok(());
+                };
+                selected.emit(&AgentPresetSelectedNotice {
+                    session_id: notice.session_id.clone(),
+                    agent_preset,
+                })
+            })?;
+        }
         Ok(())
     }
 }

@@ -94,6 +94,7 @@ pub struct Context {
     services: Arc<Services>,
     effects: OwnedEffects,
     cancellation: Cancellation,
+    scope: u64,
 }
 
 impl Context {
@@ -132,6 +133,52 @@ impl Context {
 
     pub fn cancellation(&self) -> Cancellation {
         self.cancellation.clone()
+    }
+
+    /// Stable scope identity of this activation. Cordis scopes are allocation
+    /// identities only; semantic parentage belongs to scoped services such as
+    /// agent-preset composition.
+    pub fn scope_key(&self) -> u64 {
+        self.scope
+    }
+
+    /// Type-erased immutable snapshot of currently visible services.
+    ///
+    /// Scoped loader activations use this to seed their private service view
+    /// without sharing the child map back into the parent realm.
+    pub fn erased_service_snapshot(&self) -> Vec<(Cow<'static, str>, Arc<dyn Any + Send + Sync>)> {
+        self.services
+            .lock()
+            .expect("services poisoned")
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect()
+    }
+
+    /// Reinsert one erased service snapshot entry into this activation's view.
+    /// The entry is owned by the same activation effect lifetime as a typed
+    /// `provide` and is removed during teardown.
+    pub fn provide_erased(
+        &self,
+        key: Cow<'static, str>,
+        value: Arc<dyn Any + Send + Sync>,
+    ) -> Result<(), ContextError> {
+        self.install(|effects| {
+            let mut services = self.services.lock().expect("services poisoned");
+            if services.contains_key(key.as_ref()) {
+                return Err(ContextError::ServiceOccupied(key));
+            }
+            services.insert(key.clone(), value);
+            let services = self.services.clone();
+            effects.push(move || async move {
+                let removed = services
+                    .lock()
+                    .expect("services poisoned")
+                    .remove(key.as_ref());
+                drop(removed);
+            });
+            Ok(())
+        })
     }
 
     /// Register a cleanup immediately, before any fallible or async work follows.
@@ -225,10 +272,21 @@ impl Activation {
 
 /// Mount providers before consumers; shutdown unwinds consumers first so their
 /// disposers can still read the provider services.
-#[derive(Default)]
 pub struct Runtime {
     services: Arc<Services>,
     activations: Vec<Activation>,
+    next_scope: u64,
+}
+
+impl Default for Runtime {
+    fn default() -> Self {
+        Self {
+            services: Arc::new(Mutex::new(HashMap::new())),
+            activations: Vec::new(),
+            // Zero is reserved for the host/root fiber in the TypeScript runtime.
+            next_scope: 1,
+        }
+    }
 }
 
 impl Runtime {
@@ -263,10 +321,13 @@ impl Runtime {
     pub async fn mount<P: Plugin + ?Sized>(&mut self, plugin: &P) -> anyhow::Result<()> {
         let (cancel, cancellation) = watch::channel(false);
         let effects = Arc::new(Mutex::new(Some(EffectBag::default())));
+        let scope = self.next_scope;
+        self.next_scope += 1;
         let ctx = Context {
             services: self.services.clone(),
             effects: effects.clone(),
             cancellation: Cancellation(cancellation),
+            scope,
         };
         self.activations.push(Activation { effects, cancel });
         if let Err(error) = plugin.apply(&ctx).await {

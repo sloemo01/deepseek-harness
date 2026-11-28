@@ -8,4 +8,6 @@ publish = false
 [dependencies]
 dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+dsh-session-session-projection = { path = "../../session/session-projection" }
+dsh-settings-settings = { path = "../../settings/settings" }
 serde = { workspace = true }
