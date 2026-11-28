@@ -1,0 +1,351 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:52.931Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/skill/skill-office/src/index.ts",
+      "bytes": 7474,
+      "lines": 140,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "sep",
+                "local": "sep"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-skill",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BUNDLED_SKILL_RANK",
+                "local": "BUNDLED_SKILL_RANK"
+              },
+              {
+                "imported": "SkillCandidate",
+                "local": "SkillCandidate"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "yaml",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parse",
+                "local": "parseYaml"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PythonEnvironment",
+        "Config",
+        "ResolvedConfig",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SKILL_NAMES = ['office'] as const",
+          "variables": [
+            {
+              "name": "SKILL_NAMES",
+              "type": null,
+              "initializer": "['office'] as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PythonEnvironment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PythonEnvironment = 'workspace-dependencies' | 'user'",
+          "aliasType": "'workspace-dependencies' | 'user'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PYTHON_ENVIRONMENT_SECTIONS: Readonly<Record<PythonEnvironment, string>> = {\n  'workspace-dependencies': 'Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise call `load_workspace_dependencies` and run scripts with its Python executable and bundled libraries. Do not install packages or search for a system Python for the default workflow. If the tool is unavailable, use an already configured environment and report a missing dependency only when it prevents the requested operation.',\n  user: 'Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise use the project\\'s or user\\'s existing Python, such as `python3` or `python` on PATH. Before the first script, check that this Python can import the libraries the workflow needs. If Python or a library is missing, tell the user which packages to install; do not install packages into a global environment without the user\\'s agreement.',\n}",
+          "variables": [
+            {
+              "name": "PYTHON_ENVIRONMENT_SECTIONS",
+              "type": "Readonly<Record<PythonEnvironment, string>>",
+              "initializer": "{\n  'workspace-dependencies': 'Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise call `load_workspace_dependencies` and run scripts with its Python executable and bundled libraries. Do not install packages or search for a system Python for the default workflow. If the tool is unavailable, use an already configured environment and report a missing dependency only when it prevents the requested operation.',\n  user: 'Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise use the project\\'s or user\\'s existing Python, such as `python3` or `python` on PATH. Before the first script, check that this Python can import the libraries the workflow needs. If Python or a library is missing, tell the user which packages to install; do not install packages into a global environment without the user\\'s agreement.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Absolute assets directory containing the `office` skill folder; defaults to packaged assets. */\n  assetRoot?: string\n  /** Python environment named at the end of the `office` skill. @default 'workspace-dependencies' */\n  pythonEnvironment?: PythonEnvironment\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "assetRoot",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pythonEnvironment",
+              "modifiers": [],
+              "type": "PythonEnvironment",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolvedConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ResolvedConfig extends Config {\n  /** Python environment named at the end of the `office` skill. */\n  pythonEnvironment: PythonEnvironment\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends Config"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "pythonEnvironment",
+              "modifiers": [],
+              "type": "PythonEnvironment",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config, ResolvedConfig> = z.object({\n  assetRoot: z.string().min(1),\n  pythonEnvironment: z.union([z.const('workspace-dependencies'), z.const('user')]).default('workspace-dependencies'),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config, ResolvedConfig>",
+              "initializer": "z.object({\n  assetRoot: z.string().min(1),\n  pythonEnvironment: z.union([z.const('workspace-dependencies'), z.const('user')]).default('workspace-dependencies'),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'skill-office'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'skill-office'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['skills']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['skills']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseSkill",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseSkill(raw: string, path: string): { description: string; content: string } {\n  const frontmatter = /^---\\r?\\n([\\s\\S]*?)\\r?\\n---(?:\\r?\\n|$)/u.exec(raw)\n  if (frontmatter?.[1] === undefined) throw new Error(`skill-office: ${path} has no YAML frontmatter`)\n  const metadata: unknown = parseYaml(frontmatter[1])\n  const description = typeof metadata === 'object' && metadata !== null && 'description' in metadata\n    ? metadata.description : undefined\n  if (typeof description !== 'string' || description.length === 0) throw new Error(`skill-office: ${path} has no description`)\n  return { description, content: raw.slice(frontmatter[0].length).trim() }\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ description: string; content: string }",
+          "body": "{\n  const frontmatter = /^---\\r?\\n([\\s\\S]*?)\\r?\\n---(?:\\r?\\n|$)/u.exec(raw)\n  if (frontmatter?.[1] === undefined) throw new Error(`skill-office: ${path} has no YAML frontmatter`)\n  const metadata: unknown = parseYaml(frontmatter[1])\n  const description = typeof metadata === 'object' && metadata !== null && 'description' in metadata\n    ? metadata.description : undefined\n  if (typeof description !== 'string' || description.length === 0) throw new Error(`skill-office: ${path} has no description`)\n  return { description, content: raw.slice(frontmatter[0].length).trim() }\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SkillRead",
+          "exported": false,
+          "modifiers": [],
+          "text": "type SkillRead =\n  | { readonly kind: 'loaded'; readonly description: string; readonly content: string }\n  | { readonly kind: 'failed'; readonly error: unknown; readonly persistent: boolean }",
+          "aliasType": "| { readonly kind: 'loaded'; readonly description: string; readonly content: string }\n  | { readonly kind: 'failed'; readonly error: unknown; readonly persistent: boolean }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "persistentReadFailure",
+          "exported": false,
+          "modifiers": [],
+          "text": "function persistentReadFailure(error: unknown): boolean {\n  const code = error instanceof Error && 'code' in error ? error.code : undefined\n  return code === 'ENOENT' || code === 'ENOTDIR'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const code = error instanceof Error && 'code' in error ? error.code : undefined\n  return code === 'ENOENT' || code === 'ENOTDIR'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: ResolvedConfig): void {\n  const assetRoot = config.assetRoot ?? fileURLToPath(new URL('../assets/', import.meta.url))\n  if (!isAbsolute(assetRoot)) throw new Error('skill-office: assetRoot must be an absolute directory')\n  const reportedFailures = new Map<string, string>()\n  async function readSkill(skillName: string, signal: AbortSignal | undefined): Promise<SkillRead> {\n    const path = join(assetRoot, skillName, 'SKILL.md')\n    let raw: string\n    try {\n      raw = await readFile(path, { encoding: 'utf8', signal })\n    } catch (error) {\n      if (signal?.aborted === true) throw error\n      return failed(skillName, error, persistentReadFailure(error))\n    }\n    let skill: { description: string; content: string }\n    try {\n      skill = parseSkill(raw, path)\n    } catch (error) {\n      // Invalid metadata, including YAML errors that carry their own codes, persists until the file changes.\n      return failed(skillName, error, true)\n    }\n    reportedFailures.delete(skillName)\n    return { kind: 'loaded', ...skill }\n  }\n  function failed(skillName: string, error: unknown, persistent: boolean): SkillRead {\n    const failure = String(error)\n    if (reportedFailures.get(skillName) !== failure) {\n      reportedFailures.set(skillName, failure)\n      ctx.logger.warn(`skill-office: skill \"${skillName}\" is unavailable: ${failure}`)\n    }\n    return { kind: 'failed', error, persistent }\n  }\n  ctx.skills.registerProvider(control => ({\n    name: 'dsh-office',\n    async list(options) {\n      const reads = await Promise.all(SKILL_NAMES.map(async skillName => ({ skillName, read: await readSkill(skillName, options.signal) })))\n      const candidates: SkillCandidate[] = []\n      for (const { skillName, read } of reads) {\n        if (read.kind === 'failed') continue\n        const directory = join(assetRoot, skillName)\n        candidates.push({\n          name: skillName, description: read.description,\n          invocation: { modelInvocable: true, userInvocable: true },\n          provider: 'dsh-office', source: 'bundled', rank: BUNDLED_SKILL_RANK,\n          resourceBase: { kind: 'directory', path: directory.split(sep).join('/') }, locator: join(directory, 'SKILL.md'),\n        })\n      }\n      return { candidates, complete: reads.every(({ read }) => read.kind === 'loaded' || read.persistent) }\n    },\n    async get(candidate, options) {\n      const { rank: _rank, locator: _locator, ...summary } = candidate\n      const read = await readSkill(candidate.name, options.signal)\n      if (read.kind === 'failed') {\n        if (!read.persistent) throw read.error\n        control.invalidate()\n        return undefined\n      }\n      const content = `${read.content}\\n\\n## Python environment\\n\\n${PYTHON_ENVIRONMENT_SECTIONS[config.pythonEnvironment]}`\n      return { ...summary, content }\n    },\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "ResolvedConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const assetRoot = config.assetRoot ?? fileURLToPath(new URL('../assets/', import.meta.url))\n  if (!isAbsolute(assetRoot)) throw new Error('skill-office: assetRoot must be an absolute directory')\n  const reportedFailures = new Map<string, string>()\n  async function readSkill(skillName: string, signal: AbortSignal | undefined): Promise<SkillRead> {\n    const path = join(assetRoot, skillName, 'SKILL.md')\n    let raw: string\n    try {\n      raw = await readFile(path, { encoding: 'utf8', signal })\n    } catch (error) {\n      if (signal?.aborted === true) throw error\n      return failed(skillName, error, persistentReadFailure(error))\n    }\n    let skill: { description: string; content: string }\n    try {\n      skill = parseSkill(raw, path)\n    } catch (error) {\n      // Invalid metadata, including YAML errors that carry their own codes, persists until the file changes.\n      return failed(skillName, error, true)\n    }\n    reportedFailures.delete(skillName)\n    return { kind: 'loaded', ...skill }\n  }\n  function failed(skillName: string, error: unknown, persistent: boolean): SkillRead {\n    const failure = String(error)\n    if (reportedFailures.get(skillName) !== failure) {\n      reportedFailures.set(skillName, failure)\n      ctx.logger.warn(`skill-office: skill \"${skillName}\" is unavailable: ${failure}`)\n    }\n    return { kind: 'failed', error, persistent }\n  }\n  ctx.skills.registerProvider(control => ({\n    name: 'dsh-office',\n    async list(options) {\n      const reads = await Promise.all(SKILL_NAMES.map(async skillName => ({ skillName, read: await readSkill(skillName, options.signal) })))\n      const candidates: SkillCandidate[] = []\n      for (const { skillName, read } of reads) {\n        if (read.kind === 'failed') continue\n        const directory = join(assetRoot, skillName)\n        candidates.push({\n          name: skillName, description: read.description,\n          invocation: { modelInvocable: true, userInvocable: true },\n          provider: 'dsh-office', source: 'bundled', rank: BUNDLED_SKILL_RANK,\n          resourceBase: { kind: 'directory', path: directory.split(sep).join('/') }, locator: join(directory, 'SKILL.md'),\n        })\n      }\n      return { candidates, complete: reads.every(({ read }) => read.kind === 'loaded' || read.persistent) }\n    },\n    async get(candidate, options) {\n      const { rank: _rank, locator: _locator, ...summary } = candidate\n      const read = await readSkill(candidate.name, options.signal)\n      if (read.kind === 'failed') {\n        if (!read.persistent) throw read.error\n        control.invalidate()\n        return undefined\n      }\n      const content = `${read.content}\\n\\n## Python environment\\n\\n${PYTHON_ENVIRONMENT_SECTIONS[config.pythonEnvironment]}`\n      return { ...summary, content }\n    },\n  }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
