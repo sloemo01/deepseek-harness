@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_ui_prelude::gpui::{
     Animation, AnimationExt, ClickEvent, Context, EventEmitter, FocusHandle, FontWeight,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle,
+    InteractiveElement, IntoElement, KeyDownEvent, KeyUpEvent, ParentElement, Render, ScrollHandle,
     StatefulInteractiveElement, Styled, Transformation, Window, div, point, px, radians, svg,
 };
 use dsh_ui_prelude::icons::{IconWeight, icon_asset_path};
@@ -201,6 +201,9 @@ pub struct UpdateDialog {
     technical_scroll: ScrollHandle,
     fade: Fade,
     reduced_motion: bool,
+    close_space_armed: bool,
+    summary_space_armed: bool,
+    action_space_armed: Vec<bool>,
 }
 
 impl EventEmitter<UpdateDialogResponse> for UpdateDialog {}
@@ -218,6 +221,9 @@ impl UpdateDialog {
             technical_scroll: ScrollHandle::new(),
             fade: Fade::default(),
             reduced_motion: false,
+            close_space_armed: false,
+            summary_space_armed: false,
+            action_space_armed: Vec::new(),
         }
     }
 
@@ -238,6 +244,10 @@ impl UpdateDialog {
                 while self.action_focus.len() < button_count {
                     self.action_focus.push(cx.focus_handle().tab_stop(true));
                 }
+                self.close_space_armed = false;
+                self.summary_space_armed = false;
+                self.action_space_armed.clear();
+                self.action_space_armed.resize(button_count, false);
                 if let Some(title) = title {
                     window.set_window_title(&title);
                 }
@@ -348,8 +358,27 @@ impl UpdateDialog {
     }
 
     fn activation_key(event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if matches!(event.keystroke.key.as_str(), "enter" | "space") {
-            InputModality::set(cx, InputModality::Keyboard);
+        match event.keystroke.key.as_str() {
+            // HTML buttons activate Enter on key-down, including repeats. Space
+            // is consumed here but activates on key-up.
+            "enter" => {
+                InputModality::set(cx, InputModality::Keyboard);
+                window.prevent_default();
+                cx.stop_propagation();
+                true
+            }
+            "space" => {
+                InputModality::set(cx, InputModality::Keyboard);
+                window.prevent_default();
+                cx.stop_propagation();
+                false
+            }
+            _ => false,
+        }
+    }
+
+    fn activation_key_up(event: &KeyUpEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if event.keystroke.key == "space" {
             window.prevent_default();
             cx.stop_propagation();
             true
@@ -444,8 +473,20 @@ impl Render for UpdateDialog {
                             this.respond(view.cancel_id, cx);
                         }
                     }))
-                    .on_key_down(cx.listener(|this, event, window, cx| {
-                        if Self::activation_key(event, window, cx)
+                    .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                        if event.keystroke.key == "space" {
+                            Self::activation_key(event, window, cx);
+                            this.close_space_armed = true;
+                        } else if Self::activation_key(event, window, cx)
+                            && let Some(view) = this.interaction.view()
+                        {
+                            this.respond(view.cancel_id, cx);
+                        }
+                    }))
+                    .on_key_up(cx.listener(|this, event, window, cx| {
+                        let armed = std::mem::take(&mut this.close_space_armed);
+                        if Self::activation_key_up(event, window, cx)
+                            && armed
                             && let Some(view) = this.interaction.view()
                         {
                             this.respond(view.cancel_id, cx);
@@ -522,8 +563,17 @@ impl Render for UpdateDialog {
                         InputModality::set(cx, InputModality::Pointer);
                         this.toggle_details(cx);
                     }))
-                    .on_key_down(cx.listener(|this, event, window, cx| {
-                        if Self::activation_key(event, window, cx) {
+                    .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                        if event.keystroke.key == "space" {
+                            Self::activation_key(event, window, cx);
+                            this.summary_space_armed = true;
+                        } else if Self::activation_key(event, window, cx) {
+                            this.toggle_details(cx);
+                        }
+                    }))
+                    .on_key_up(cx.listener(|this, event, window, cx| {
+                        let armed = std::mem::take(&mut this.summary_space_armed);
+                        if Self::activation_key_up(event, window, cx) && armed {
                             this.toggle_details(cx);
                         }
                     }));
@@ -621,8 +671,22 @@ impl Render for UpdateDialog {
                             InputModality::set(cx, InputModality::Pointer);
                             this.respond(index, cx);
                         }))
-                        .on_key_down(cx.listener(move |this, event, window, cx| {
-                            if Self::activation_key(event, window, cx) {
+                        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                            if event.keystroke.key == "space" {
+                                Self::activation_key(event, window, cx);
+                                if let Some(armed) = this.action_space_armed.get_mut(index) {
+                                    *armed = true;
+                                }
+                            } else if Self::activation_key(event, window, cx) {
+                                this.respond(index, cx);
+                            }
+                        }))
+                        .on_key_up(cx.listener(move |this, event, window, cx| {
+                            let armed = this
+                                .action_space_armed
+                                .get_mut(index)
+                                .is_some_and(|armed| std::mem::take(armed));
+                            if Self::activation_key_up(event, window, cx) && armed {
                                 this.respond(index, cx);
                             }
                         }));
