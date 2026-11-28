@@ -1,0 +1,63 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:12:43.677Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/util/lazy-require/src/index.ts",
+      "bytes": 942,
+      "lines": 25,
+      "imports": [
+        {
+          "module": "node:module",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRequire",
+                "local": "createRequire"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "createLazyRequire"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createLazyRequire",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createLazyRequire<T>(specifier: string, parentURL: string | URL): () => T {\n  const require = createRequire(parentURL)\n  let loaded = false\n  let value: T\n  return () => {\n    if (!loaded) {\n      value = require(specifier) as T\n      loaded = true\n    }\n    return value\n  }\n}",
+          "params": [
+            {
+              "name": "specifier",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "parentURL",
+              "type": "string | URL",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => T",
+          "body": "{\n  const require = createRequire(parentURL)\n  let loaded = false\n  let value: T\n  return () => {\n    if (!loaded) {\n      value = require(specifier) as T\n      loaded = true\n    }\n    return value\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
