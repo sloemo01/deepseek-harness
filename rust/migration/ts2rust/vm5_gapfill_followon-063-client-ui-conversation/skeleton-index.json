@@ -1,0 +1,130 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-conversation/src/client/input/editor/QuoteNode.tsx",
+      "lines": 174,
+      "bytes": 5279
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/input/editor/chip-node.tsx",
+      "lines": 215,
+      "bytes": 6595
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/input/editor/command-chip-node.tsx",
+      "lines": 158,
+      "bytes": 5398
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/input/editor/projection.ts",
+      "lines": 251,
+      "bytes": 10444
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/input/editor/text-ref.ts",
+      "lines": 133,
+      "bytes": 4980
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/input/editor/view-binding.ts",
+      "lines": 181,
+      "bytes": 7455
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/skeleton/ContextMeter.tsx",
+      "lines": 174,
+      "bytes": 7305
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx",
+      "lines": 225,
+      "bytes": 10485
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+      "lines": 274,
+      "bytes": 12032
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/skeleton/ConversationWidthControls.tsx",
+      "lines": 210,
+      "bytes": 9067
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx",
+      "lines": 169,
+      "bytes": 12293
+    }
+  ],
+  "interfaces": [
+    "QuoteNodeLabels",
+    "ComposerSegment",
+    "ComposerLayout",
+    "EditorProjection",
+    "DraftViewGate",
+    "ContextMeterProps",
+    "Breadcrumb",
+    "HeroShellProps"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SerializedQuoteNode",
+    "SerializedReferenceChipNode",
+    "SerializedCommandChipNode",
+    "SerializedTextRefNode",
+    "TextRefMatch",
+    "ConversationSessionProps",
+    "ConversationSessionHeaderProps",
+    "ViewsMoreMenuProps",
+    "HeroTranslate"
+  ],
+  "functions": [
+    "QuoteNodeView",
+    "$createQuoteNode",
+    "$isQuoteNode",
+    "$createReferenceChipNode",
+    "$isReferenceChipNode",
+    "$createCommandChipNode",
+    "$isCommandChipNode",
+    "$releaseChip",
+    "registerCommandChipSeat",
+    "$composerLayout",
+    "detectOffsetOfClipboardOffset",
+    "$detectOffsetOfPoint",
+    "$projectComposer",
+    "$growTextRef",
+    "registerTextRefDecoration",
+    "rescanTextRefs",
+    "installDraftKeyboardDismissal",
+    "revealDraftSelection",
+    "focusDraftEditor",
+    "installDraftWheel",
+    "installDraftFilePicker",
+    "installDraftKeymap",
+    "keepDraftFocus",
+    "formatTokens",
+    "ContextMeter",
+    "ConversationSessionView",
+    "NoConversationWidthControls",
+    "ConversationContent",
+    "ViewsMoreMenu",
+    "labelNeedsTooltip",
+    "ViewTabLabel",
+    "deriveAncestry",
+    "equalBreadcrumbs",
+    "ConversationSessionHeader",
+    "ConversationSession",
+    "readWidthPreference",
+    "resolveContentWidth",
+    "widthPerPixel",
+    "wheelDeltaY",
+    "WidthHandle",
+    "ConversationWidthControls",
+    "workspaceLabel",
+    "WorkspaceChip",
+    "HeroFish",
+    "HeroShell"
+  ],
+  "jsxRoots": 18
+}

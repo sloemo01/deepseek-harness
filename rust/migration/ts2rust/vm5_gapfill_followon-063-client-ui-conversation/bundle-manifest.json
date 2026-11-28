@@ -1,0 +1,27 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-063-client-ui-conversation",
+  "file_count": 11,
+  "files": [
+    "packages/client/ui-conversation/src/client/input/editor/QuoteNode.tsx",
+    "packages/client/ui-conversation/src/client/input/editor/chip-node.tsx",
+    "packages/client/ui-conversation/src/client/input/editor/command-chip-node.tsx",
+    "packages/client/ui-conversation/src/client/input/editor/projection.ts",
+    "packages/client/ui-conversation/src/client/input/editor/text-ref.ts",
+    "packages/client/ui-conversation/src/client/input/editor/view-binding.ts",
+    "packages/client/ui-conversation/src/client/skeleton/ContextMeter.tsx",
+    "packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx",
+    "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+    "packages/client/ui-conversation/src/client/skeleton/ConversationWidthControls.tsx",
+    "packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ],
+  "consumed_skeletons_removed": [
+    "types.generated.rs",
+    "functions.generated.rs"
+  ]
+}

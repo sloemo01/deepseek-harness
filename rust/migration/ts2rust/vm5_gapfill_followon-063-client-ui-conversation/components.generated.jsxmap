@@ -1,0 +1,548 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-conversation/src/client/input/editor/QuoteNode.tsx
+{
+  "type": "element",
+  "tag": "QuotePreview",
+  "props": {
+    "text": "{text}",
+    "summary": "{summary}",
+    "removal": "{{\n        label: labels.remove,\n        onRemove: () => { editor.dispatchCommand(REMOVE_QUOTE_COMMAND, nodeKey) },\n      }}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-conversation/src/client/input/editor/QuoteNode.tsx
+{
+  "type": "element",
+  "tag": "QuoteNodeView",
+  "props": {
+    "editor": "{editor}",
+    "nodeKey": "{this.__key}",
+    "text": "{this.__text}",
+    "summary": "{this.__summary}",
+    "labels": "{this.__labels}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-conversation/src/client/input/editor/chip-node.tsx
+{
+  "type": "element",
+  "tag": "ReferenceChip",
+  "props": {
+    "label": "{this.__label}",
+    "appearance": "{this.__appearance}",
+    "invalid": "{this.__invalid}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-conversation/src/client/input/editor/command-chip-node.tsx
+{
+  "type": "element",
+  "tag": "CommandChip",
+  "props": {
+    "token": "{this.getTextContent()}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ContextMeter.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "ref": "{rootRef}",
+    "style": "{{ anchorName }}",
+    "className": "{css.root}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{t('context.aria', { percent: reading })}",
+        "side": "\"top\"",
+        "delayMs": "{200}",
+        "disabled": "{open}",
+        "portal": "true"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.trigger}",
+            "aria-label": "{t('context.aria', { percent: reading })}",
+            "aria-haspopup": "\"dialog\"",
+            "aria-expanded": "{open}",
+            "onClick": "{() => { setOpen(!open) }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "svg",
+              "props": {
+                "viewBox": "\"0 0 14 14\"",
+                "width": "\"14\"",
+                "height": "\"14\"",
+                "aria-hidden": "true"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "circle",
+                  "props": {
+                    "className": "{css.track}",
+                    "cx": "\"7\"",
+                    "cy": "\"7\"",
+                    "r": "{RADIUS}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "circle",
+                  "props": {
+                    "className": "{css.fill}",
+                    "cx": "\"7\"",
+                    "cy": "\"7\"",
+                    "r": "{RADIUS}",
+                    "strokeDasharray": "{`${CIRCUMFERENCE * percent / 100} ${CIRCUMFERENCE}`}",
+                    "transform": "\"rotate(-90 7 7)\""
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "reading"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "open && createPortal(\n        <div\n          ref={panelRef}\n          className={css.panel}\n          style={{ positionAnchor: anchorName }}\n          role=\"dialog\"\n          aria-label={t('context.used')}\n        >\n          <div className={css.header}>\n            {/* Empty sides collapse through `.headline:empty` so the locale that\n                needs no leading (or trailing) text spends no header gap. */}\n            <span className={css.headline}>{headBefore}</span>\n            <span className={css.percent}>{reading}</span>\n            <span className={css.headline}>{headAfter}</span>\n            {/* `~`: usedTokens prefers projectedTokens, whose surface delta is\n                heuristically repriced on top of the provider-anchored sample. */}\n            <span className={css.figures}>\n              {`~${formatTokens(context.usedTokens, t)} / ${formatTokens(context.contextWindow, t)}`}\n            </span>\n          </div>\n          <div className={css.bar}>\n            {segments.map(segment => (\n              <div\n                key={segment.key}\n                className={segment.color === undefined ? css.segment : `${css.segment} ${segment.color}`}\n                style={{ width: `${segment.width}%` }}\n              />\n            ))}\n          </div>\n          {breakdown !== undefined && (\n            <dl className={css.rows}>\n              {ROWS.map(row => (\n                <div key={row.key} className={css.row}>\n                  <dt>\n                    <span className={`${css.swatch} ${row.color}`} aria-hidden />\n                    {t(row.label)}\n                  </dt>\n                  <dd>{`~${formatTokens(breakdown[row.key], t)}`}</dd>\n                </div>\n              ))}\n            </dl>\n          )}\n        </div>,\n        document.body,\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.heroWorkspaceRow}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "WorkspaceChip",
+      "props": {
+        "buttonRef": "{pickerAnchor}",
+        "label": "{chipTitle}",
+        "menuOpen": "{pickerOpen}",
+        "onClick": "{() => { setPickerOpen(open => !open) }}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "renderSlot('conversation.hero.workspace', {\n        open: pickerOpen,\n        anchorRef: pickerAnchor,\n        selectedId: pendingWorkspaceId ?? sessionWorkspace?.workspaceId,\n        onPick: (workspaceId) => {\n          setPickerOpen(false)\n          setPendingWorkspaceId(workspaceId)\n          void props.onWorkspaceSelected(workspaceId, moveDraft).catch(() => {\n            setPendingWorkspaceId(current => current === workspaceId ? undefined : current)\n          })\n        },\n        onClose: () => { setPickerOpen(false) },\n      })"
+    },
+    {
+      "type": "expression",
+      "text": "renderSlot('conversation.hero.agentPreset', {})"
+    },
+    {
+      "type": "expression",
+      "text": "sessionId === undefined ? null : <div className={css.heroOptions}>{renderSlot('conversation.hero.options', {})}</div>"
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.composerStack, hero && css.composerHero)}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "hero && <HeroShell t={t} renderSlot={renderSlot} headline={props.headline} />"
+    },
+    {
+      "type": "expression",
+      "text": "hero && heroWorkspaceRow"
+    },
+    {
+      "type": "expression",
+      "text": "zone !== undefined && renderSlot('conversation.input.dock', zone)"
+    },
+    {
+      "type": "expression",
+      "text": "inputBar"
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{seatResizeRef}",
+    "className": "{css.composerSeat}",
+    "data-composer-seat": "\"\"",
+    "data-conversation-region": "\"composer\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "composer"
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{setBody}",
+    "className": "{clsx(css.body, props.variant === 'embedded' && css.embeddedBody)}",
+    "data-conversation-content": "\"\"",
+    "data-conversation-session": "{sessionId}",
+    "data-conversation-region": "\"chat\"",
+    "data-content-phase": "{phase}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "renderSlot('conversation.hero.frame', { hero: hero && props.variant !== 'embedded' }, {\n        children: (\n          <div className={css.scrollBody} data-conversation-scroll=\"\">\n            {sessionId === undefined ? null : <Views />}\n            {composerSeat}\n          </div>\n        ),\n      })"
+    },
+    {
+      "type": "element",
+      "tag": "WidthControls",
+      "props": {
+        "container": "{body}",
+        "phase": "{phase}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{onDismiss}",
+    "portal": "true",
+    "autoFocus": "true",
+    "className": "{css.viewsMoreAnchor}",
+    "listClassName": "{css.viewsMoreMenu}",
+    "anchor": "{(\n        <Tooltip label={label} portal>\n          <Button size=\"sm\" className={clsx(css.viewsMore, current && css.viewsMoreActive)} aria-label={label} aria-haspopup=\"menu\" aria-expanded={open}\n            onClick={() => { setOpen(value => !value) }}>\n            <IconEllipsisOutlineRegular size={13} />\n          </Button>\n        </Tooltip>\n      )}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "renderSlot('conversation.session.header.views.actions', { entries, onOpen, onPinnedChange, onDismiss })"
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{label}",
+    "portal": "true",
+    "disabled": "{!labelNeedsTooltip(label)}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.tabLabel}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "label"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.titleRow}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "!hideChrome && (\n          <>\n            <div className={css.titleCluster}>\n              <nav className={css.crumbs} aria-label={t('session.hierarchy')}>\n                {ancestry.map((summary, index) => {\n                  const last = index === ancestry.length - 1\n                  // The current crumb has no navigation, so it is plain text\n                  // rather than a disabled button: on darwin desktop a button\n                  // would subtract itself from the header's drag row (ui-web\n                  // base.css) and leave the title inert for dragging too.\n                  const title = last\n                    ? (\n                      <span className={clsx(css.crumb, css.crumbCurrent)}>\n                        {summary.displayTitle}\n                      </span>\n                    )\n                    : (\n                      <button\n                        type=\"button\"\n                        className={css.crumb}\n                        onClick={() => { open(summary.id) }}\n                      >\n                        {summary.displayTitle}\n                      </button>\n                    )\n                  const lineage = last || summary.subagent\n                  const lineageOwner = {\n                    lineageSessionId: summary.id,\n                    displayTitle: summary.displayTitle,\n                    ...last ? {} : { openTitle: () => { open(summary.id) } },\n                  }\n                  return (\n                    <span key={summary.id} className={css.crumbSeg} {...getTriggerProps({ kind: 'session', value: { sessionId: summary.id, displayTitle: summary.displayTitle } })}>\n                      {index > 0 && <span className={css.crumbSep}>/</span>}\n                      {lineage\n                        ? summary.subagent\n                          ? renderSlot(\n                            'conversation.session.header.lineage',\n                            lineageOwner,\n                            { fallback: title },\n                          )\n                          : (\n                            <>\n                              {title}\n                              {renderSlot(\n                                'conversation.session.header.lineage',\n                                lineageOwner,\n                                { fallback: null },\n                              )}\n                            </>\n                          )\n                        : title}\n                    </span>\n                  )\n                })}\n                {ancestry.length === 0 && <span className={css.crumbCurrent}>{sessionId}</span>}\n              </nav>\n              <div className={css.headerActions}>\n                {renderSlot('conversation.session.header.actions', {})}\n              </div>\n            </div>\n            <div className={css.headerUtilities}>\n              {renderSlot('conversation.session.header.utilities', {})}\n              {renderFactorySlot('contextMenu.button', {\n                target: { kind: 'sessionHeader', value: { sessionId } },\n                label: t('header.more'), className: css.headerMenuButton, size: 'sm',\n              })}\n            </div>\n          </>\n        )"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.headerCorner}",
+            "data-conversation-header-corner": "\"\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "renderSlot('conversation.session.header.corner', {})"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "showTabs && (\n        // data-conversation-tabs: marks the tab strip, which the window-chrome\n        // geometry and the browser coverage lane anchor on.\n        <div ref={tabRow} className={css.tabs}>\n          <div className={css.viewTabs} role=\"tablist\" data-conversation-tabs=\"\">\n            {visibleTabs.map(viewTab => (\n              <button\n                key={viewTab.id}\n                type=\"button\"\n                role=\"tab\"\n                aria-selected={viewTab.id === active?.id}\n                className={clsx(css.tab, viewTab.id === active?.id && css.tabActive)}\n                onClick={() => { selectView(viewTab.id) }}\n              >\n                <ViewTabLabel label={viewTab.label} />\n              </button>\n            ))}\n          </div>\n          {hasEntryActions && (\n            <ViewsMoreMenu\n              label={t('session.moreViews')}\n              current={currentInMore}\n              entries={moreTabs.map(viewTab => ({\n                id: viewTab.id, label: viewTab.label,\n                pinned: !unpinned.includes(viewTab.id), active: viewTab.id === active?.id,\n              }))}\n              onOpen={selectView}\n              onPinnedChange={setPinned}\n              renderSlot={renderSlot}\n            />\n          )}\n        </div>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx
+{
+  "type": "element",
+  "tag": "DefaultConversationViews",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationWidthControls.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.widthHandle}",
+    "data-side": "{props.side}",
+    "data-width-handle": "{props.side}",
+    "onPointerDown": "{onPointerDown}",
+    "onPointerMove": "{onPointerMove}",
+    "onPointerUp": "{onPointerUp}",
+    "onPointerCancel": "{onPointerCancel}",
+    "onLostPointerCapture": "{onPointerCancel}",
+    "onWheel": "{onWheel}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/ConversationWidthControls.tsx
+{
+  "type": "element",
+  "tag": "WidthHandle",
+  "props": {
+    "key": "{side}",
+    "side": "{side}",
+    "onStart": "{onStart}",
+    "scale": "{() => widthPerPixel(container)}",
+    "onDrag": "{onDrag}",
+    "onCommit": "{onCommit}",
+    "onEnd": "{onEnd}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "ref": "{buttonRef}",
+    "type": "\"button\"",
+    "className": "{css.workspace}",
+    "aria-label": "{t('hero.chooseWorkspace')}",
+    "aria-haspopup": "\"menu\"",
+    "aria-expanded": "{menuOpen}",
+    "onClick": "{onClick}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "label === undefined\n        ? <IconFolderCloseRegular className={css.folder} size={16} />\n        : <IconFolderOpenRegular className={css.folder} size={16} />"
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.workspaceLabel}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "label ?? t('hero.chooseWorkspace')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "IconChevronDownOutlineRegular",
+      "props": {
+        "className": "{css.chevron}",
+        "size": "{12}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "className": "{css.fish}",
+    "width": "{34}",
+    "height": "{(34 * FISH_LOGO_VIEWBOX.height) / FISH_LOGO_VIEWBOX.width}",
+    "viewBox": "{`0 0 ${FISH_LOGO_VIEWBOX.width} ${FISH_LOGO_VIEWBOX.height}`}",
+    "fill": "\"none\"",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "{FISH_LOGO_PATH}",
+        "fill": "\"currentColor\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "hovering && (\n          <animate\n            attributeName=\"d\"\n            values={`${FISH_LOGO_PATH};${HERO_SWIM_UP_PATH};${FISH_LOGO_PATH};${HERO_SWIM_DOWN_PATH};${FISH_LOGO_PATH}`}\n            keyTimes=\"0;0.35;0.55;0.75;1\"\n            calcMode=\"spline\"\n            keySplines=\"0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1\"\n            dur=\"1.6s\"\n            repeatCount=\"indefinite\"\n          />\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.stack}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.headline}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.fishHitbox}",
+                "onPointerEnter": "{(event) => {\n              if (event.pointerType !== 'touch'\n                && window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {\n                setHovering(true)\n              }\n            }}",
+                "onPointerLeave": "{() => { setHovering(false) }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "renderSlot('conversation.hero.brand.mark', { size: 34, className: css.fish }, {\n              fallback: <HeroFish hovering={hovering} />,\n            })"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.titleGroup}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "headline ?? t('hero.headline')"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "headline === undefined && <span className={css.previewBadge}>{t('hero.preview')}</span>"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.body}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "children"
+    }
+  ]
+}
