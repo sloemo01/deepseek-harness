@@ -23,6 +23,7 @@ use dsh_client_ui_settings_models::units::{
         SettingsNamespaceView, SettingsPathOp,
     },
 };
+use dsh_client_ui_workspace::units::u163a::text_search::{SearchKeys, TextSearchIndex};
 use futures::{SinkExt, StreamExt};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -329,40 +330,21 @@ fn editor_candidate(
 }
 
 fn fuzzy_indices(candidates: &[EditorDiscoveredModel], query: &str) -> Vec<usize> {
-    let query = query.to_ascii_lowercase();
-    let mut scored: Vec<(usize, usize, usize)> = candidates
-        .iter()
-        .enumerate()
-        .filter_map(|(index, candidate)| {
-            let haystacks = [
-                candidate.id.to_ascii_lowercase(),
-                candidate
-                    .name
-                    .clone()
-                    .unwrap_or_default()
-                    .to_ascii_lowercase(),
-            ];
-            haystacks
-                .iter()
-                .filter_map(|text| {
-                    if let Some(position) = text.find(&query) {
-                        return Some((position, text.len()));
-                    }
-                    let mut at = 0usize;
-                    let mut first = None;
-                    for ch in query.chars() {
-                        let found = text[at..].find(ch)? + at;
-                        first.get_or_insert(found);
-                        at = found + ch.len_utf8();
-                    }
-                    Some((first.unwrap_or(usize::MAX / 2), text.len() + 1000))
-                })
-                .min()
-                .map(|(position, length)| (position, length, index))
-        })
-        .collect();
-    scored.sort();
-    scored.into_iter().map(|(_, _, index)| index).collect()
+    // Candidate rows are positional indices so the ranked hits still refer to the
+    // caller's original vector. Keys mirror `ModelListEditor`: readable ids and
+    // display names are fuzzy keys, with no opaque substring-only key.
+    let positions: Vec<usize> = (0..candidates.len()).collect();
+    let index = TextSearchIndex::new(positions, |position| {
+        let candidate = &candidates[*position];
+        SearchKeys {
+            fuzzy: vec![
+                candidate.id.clone(),
+                candidate.name.clone().unwrap_or_default(),
+            ],
+            substring: Vec::new(),
+        }
+    });
+    index.search(query)
 }
 
 impl CustomProviderHost for NativeModelsHost {
