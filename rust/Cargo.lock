@@ -3436,6 +3436,7 @@ dependencies = [
  "dsh-experimental-liveshare-protocol",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-official-bundles",
  "futures",
  "libc",
  "rand 0.8.8",
