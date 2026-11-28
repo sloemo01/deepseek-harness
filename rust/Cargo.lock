@@ -4514,10 +4514,12 @@ dependencies = [
  "dsh-prelude",
  "dsh-sdk-protocol",
  "futures",
+ "libc",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
