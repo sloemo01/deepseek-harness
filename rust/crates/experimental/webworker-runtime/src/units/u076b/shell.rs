@@ -15,28 +15,201 @@ use crate::units::u052a::posix_path;
 use super::error::NodeError;
 use super::storage::ActiveVfs;
 
-/// Type boundary corresponding to `@yarnpkg/parsers`' command node.
-///
-/// The parser itself belongs to the shell interpreter unit; these serde shapes
-/// preserve the three distinctions this module publicly names.
+/// Argument segment shape exactly following `@yarnpkg/parsers`' shell grammar.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum Command {
-    CommandChain,
+#[serde(tag = "type")]
+pub enum ArgumentSegment {
+    #[serde(rename = "text")]
+    Text { text: String },
+    #[serde(rename = "glob")]
+    Glob { pattern: String },
+    #[serde(rename = "shell")]
+    Shell { shell: ShellLine, quoted: bool },
+    #[serde(rename = "variable")]
+    Variable {
+        name: String,
+        #[serde(rename = "defaultValue", skip_serializing_if = "Option::is_none")]
+        default_value: Option<Vec<ValueArgument>>,
+        #[serde(rename = "alternativeValue", skip_serializing_if = "Option::is_none")]
+        alternative_value: Option<Vec<ValueArgument>>,
+        quoted: bool,
+    },
+    #[serde(rename = "arithmetic")]
+    Arithmetic { arithmetic: ArithmeticExpression },
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type")]
+pub enum ArithmeticPrimary {
+    #[serde(rename = "number")]
+    Number { value: f64 },
+    #[serde(rename = "variable")]
+    Variable { name: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type")]
+pub enum ArithmeticExpression {
+    #[serde(rename = "number")]
+    Number { value: f64 },
+    #[serde(rename = "variable")]
+    Variable { name: String },
+    #[serde(rename = "multiplication")]
+    Multiplication {
+        left: Box<ArithmeticExpression>,
+        right: Box<ArithmeticExpression>,
+    },
+    #[serde(rename = "division")]
+    Division {
+        left: Box<ArithmeticExpression>,
+        right: Box<ArithmeticExpression>,
+    },
+    #[serde(rename = "addition")]
+    Addition {
+        left: Box<ArithmeticExpression>,
+        right: Box<ArithmeticExpression>,
+    },
+    #[serde(rename = "subtraction")]
+    Subtraction {
+        left: Box<ArithmeticExpression>,
+        right: Box<ArithmeticExpression>,
+    },
+}
+
+/// An argument that becomes argv fields.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename = "argument")]
 pub struct ValueArgument {
-    pub value: String,
+    pub segments: Vec<ArgumentSegment>,
 }
 
+/// An argument that rewires a descriptor instead of becoming argv.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename = "redirection")]
 pub struct RedirectArgument {
-    pub descriptor: Option<u32>,
-    pub target: String,
+    pub subtype: RedirectSubtype,
+    pub fd: Option<u32>,
+    pub args: Vec<ValueArgument>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RedirectSubtype {
+    #[serde(rename = ">")]
+    Output,
+    #[serde(rename = "<")]
+    Input,
+    #[serde(rename = ">&")]
+    OutputDescriptor,
+    #[serde(rename = "<&")]
+    InputDescriptor,
+    #[serde(rename = ">>")]
+    Append,
+    #[serde(rename = "<<<")]
+    HereString,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Argument {
+    Redirect(RedirectArgument),
+    Value(ValueArgument),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EnvSegment {
+    pub name: String,
+    pub args: Vec<ValueArgument>,
+}
+
+/// One command node before its pipeline link.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type")]
+pub enum CommandNode {
+    #[serde(rename = "command")]
+    Command {
+        args: Vec<Argument>,
+        envs: Vec<EnvSegment>,
+    },
+    #[serde(rename = "subshell")]
+    Subshell {
+        subshell: ShellLine,
+        args: Vec<RedirectArgument>,
+    },
+    #[serde(rename = "group")]
+    Group {
+        group: ShellLine,
+        args: Vec<RedirectArgument>,
+    },
+    #[serde(rename = "envs")]
+    Envs { envs: Vec<EnvSegment> },
+}
+
+/// `CommandChain`: one command node plus its optional pipeline link. Serde's
+/// flattening preserves the oracle's object shape rather than wrapping it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandChain {
+    #[serde(flatten)]
+    pub command: CommandNode,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub then: Option<Box<CommandChainThen>>,
+}
+
+/// Public alias used by the oracle: one command node is the chain form.
+pub type Command = CommandChain;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandChainThen {
+    #[serde(rename = "type")]
+    pub kind: PipeOperator,
+    pub chain: Box<CommandChain>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PipeOperator {
+    #[serde(rename = "|")]
+    Pipe,
+    #[serde(rename = "|&")]
+    PipeWithStderr,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandLine {
+    pub chain: CommandChain,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub then: Option<Box<CommandLineThen>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandLineThen {
+    #[serde(rename = "type")]
+    pub kind: ChainOperator,
+    pub line: Box<CommandLine>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChainOperator {
+    #[serde(rename = "&&")]
+    And,
+    #[serde(rename = "||")]
+    Or,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ShellCommandLine {
+    #[serde(rename = "type")]
+    pub kind: ShellLineOperator,
+    pub command: CommandLine,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ShellLineOperator {
+    #[serde(rename = ";")]
+    Sequential,
+    #[serde(rename = "&")]
+    Background,
+}
+
+pub type ShellLine = Vec<ShellCommandLine>;
 
 /// Mutable state of one shell instance.
 #[derive(Debug, Clone)]
@@ -343,30 +516,35 @@ impl VirtualExecutable for XdgOpenExecutable {
     }
 }
 
-/// Registry entry. An enum keeps the executable object `Send + Sync` and static,
-/// while preserving the oracle's lookup-by-basename behavior.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum VirtualExecutableKind {
-    XdgOpen,
+static REGISTERED_EXECUTABLES: OnceLock<RwLock<HashMap<String, Arc<dyn VirtualExecutable>>>> =
+    OnceLock::new();
+
+fn registered_executables() -> &'static RwLock<HashMap<String, Arc<dyn VirtualExecutable>>> {
+    REGISTERED_EXECUTABLES.get_or_init(|| RwLock::new(HashMap::new()))
 }
 
-impl VirtualExecutableKind {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::XdgOpen => "xdg-open",
-        }
-    }
+/// Integration hook for separately owned platform executables such as
+/// `landlock-run`. The built-ins this unit owns retain precedence over a
+/// colliding registration, matching the oracle's fixed table.
+pub fn register_virtual_executable(executable: Arc<dyn VirtualExecutable>) {
+    registered_executables()
+        .write()
+        .expect("virtual executable registry poisoned")
+        .insert(executable.name().to_owned(), executable);
 }
 
-/// Resolve a worker platform executable by logical name.
-///
-/// `landlock-run` belongs to the neighboring launcher unit. When that unit lands,
-/// integration extends this table without changing this lookup semantics.
-pub fn virtual_executable(path: &str) -> Option<VirtualExecutableKind> {
-    match posix_path::basename(path, None).as_str() {
-        "xdg-open" => Some(VirtualExecutableKind::XdgOpen),
-        _ => None,
+/// Resolve a worker platform executable by logical name. Lookup uses the path's
+/// basename exactly as the oracle, independent of package-manager installation.
+pub fn virtual_executable(path: &str) -> Option<Arc<dyn VirtualExecutable>> {
+    let basename = posix_path::basename(path, None);
+    if basename == "xdg-open" {
+        return Some(Arc::new(XdgOpenExecutable));
     }
+    registered_executables()
+        .read()
+        .expect("virtual executable registry poisoned")
+        .get(&basename)
+        .cloned()
 }
 
 /// One executable of the shell command table.
@@ -402,17 +580,42 @@ fn which_program() -> ShellProgram {
     })
 }
 
-fn standard_program_names() -> std::collections::BTreeSet<String> {
-    // The neighboring builtins/files/text units contribute their implementations
-    // during integration. `which` is present in every table and reports itself.
-    ["which".to_owned()].into_iter().collect()
+static REGISTERED_PROGRAMS: OnceLock<RwLock<HashMap<String, ShellProgram>>> = OnceLock::new();
+
+fn registered_programs() -> &'static RwLock<HashMap<String, ShellProgram>> {
+    REGISTERED_PROGRAMS.get_or_init(|| RwLock::new(HashMap::new()))
 }
 
-/// The standard command table. In this ownership slice it contains the program
-/// implemented here (`which`); composition with the separately owned builtin,
-/// file, and text program tables is the integration hook.
+/// Integration hook for the separately owned builtin/file/text program tables.
+/// Registrations are inserted before `which` when the standard table is built,
+/// exactly as the oracle's spread order makes `which` the final fixed row.
+pub fn register_shell_program(name: impl Into<String>, program: ShellProgram) {
+    registered_programs()
+        .write()
+        .expect("shell program registry poisoned")
+        .insert(name.into(), program);
+}
+
+fn standard_program_names() -> std::collections::BTreeSet<String> {
+    let mut names: std::collections::BTreeSet<String> = registered_programs()
+        .read()
+        .expect("shell program registry poisoned")
+        .keys()
+        .cloned()
+        .collect();
+    names.insert("which".to_owned());
+    names
+}
+
+/// The standard command table. Programs owned by neighboring migration units
+/// enter through [`register_shell_program`]; `which` is always present.
 pub fn standard_programs() -> HashMap<String, ShellProgram> {
-    HashMap::from([("which".to_owned(), which_program())])
+    let mut table = registered_programs()
+        .read()
+        .expect("shell program registry poisoned")
+        .clone();
+    table.insert("which".to_owned(), which_program());
+    table
 }
 
 /// Outcome of one interpreted command line.
@@ -435,6 +638,26 @@ mod tests {
 
     use super::*;
     use crate::units::u052b::memory_vfs::MemoryVfs;
+    use serde_json::json;
+
+    #[test]
+    fn shell_ast_wire_shape_is_yarnpkg_shape() {
+        let value = json!({
+            "type":"command",
+            "args":[{"type":"argument","segments":[{"type":"text","text":"echo"}]}],
+            "envs":[{"name":"A","args":[{"type":"argument","segments":[{"type":"text","text":"1"}]}]}],
+            "then":{"type":"|","chain":{"type":"envs","envs":[]}}
+        });
+        let chain: CommandChain = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(serde_json::to_value(chain).unwrap(), value);
+
+        let line: ShellLine = serde_json::from_value(json!([{
+            "type":";",
+            "command":{"chain":{"type":"command","args":[],"envs":[]}}
+        }]))
+        .unwrap();
+        assert_eq!(line[0].kind, ShellLineOperator::Sequential);
+    }
 
     #[test]
     fn xdg_open_reports_viewer_states() {

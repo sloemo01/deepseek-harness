@@ -59,10 +59,16 @@ pub struct IndexInjectionPage {
     pub body_html: Vec<String>,
 }
 
-/// Executes an external script through the page owner's asset transport.
+/// Executes scripts through the page owner's asset/script transport. Inline
+/// rows and external rows share one ordering boundary, as the document does.
 #[async_trait]
 pub trait ScriptLoader: Send + Sync {
     async fn load_script(&self, src: &str) -> Result<(), NodeError>;
+    async fn execute_inline_script(
+        &self,
+        text: &str,
+        placement: IndexInjectionPlacement,
+    ) -> Result<(), NodeError>;
 }
 
 /// Execute every row in table order. Script preload rows are advisory and
@@ -78,10 +84,13 @@ pub async fn apply_index_injections(
             IndexInjection::Global { name, value } => {
                 page.globals.insert(name.clone(), value.clone());
             }
-            IndexInjection::Script { placement, text } => match placement {
-                IndexInjectionPlacement::Head => page.head_scripts.push(text.clone()),
-                IndexInjectionPlacement::Body => page.body_scripts.push(text.clone()),
-            },
+            IndexInjection::Script { placement, text } => {
+                match placement {
+                    IndexInjectionPlacement::Head => page.head_scripts.push(text.clone()),
+                    IndexInjectionPlacement::Body => page.body_scripts.push(text.clone()),
+                }
+                load_script.execute_inline_script(text, *placement).await?;
+            }
             IndexInjection::ScriptSrc { src, .. } => load_script.load_script(src).await?,
             IndexInjection::ScriptPreload { .. } => {}
             IndexInjection::Style { text } => page.head_styles.push(text.clone()),
@@ -163,6 +172,8 @@ pub struct TextViewerState {
     /// Escape/Tab remain in the top-layer dialog rather than reaching app-wide
     /// document listeners.
     pub stops_keydown_propagation: bool,
+    /// Native modal-dialog Escape closes the viewer.
+    pub close_on_escape: bool,
     /// Width formula: min(960px, viewport width - 32px).
     pub max_width: f32,
     /// Height formula: min(720px, viewport height - 32px).
@@ -178,6 +189,7 @@ impl Default for TextViewerState {
             path: String::new(),
             text: String::new(),
             stops_keydown_propagation: true,
+            close_on_escape: true,
             max_width: 960.0,
             max_height: 720.0,
             border_radius: 16.0,
@@ -229,6 +241,13 @@ mod tests {
         async fn load_script(&self, _src: &str) -> Result<(), NodeError> {
             Ok(())
         }
+        async fn execute_inline_script(
+            &self,
+            _text: &str,
+            _placement: IndexInjectionPlacement,
+        ) -> Result<(), NodeError> {
+            Ok(())
+        }
     }
 
     #[test]
@@ -258,6 +277,63 @@ mod tests {
             assert_eq!(page.globals["x"], 1);
             assert_eq!(page.head_styles, ["s"]);
             assert_eq!(page.body_html, ["<b/>"]);
+        });
+    }
+
+    struct RecordingLoader {
+        events: Arc<std::sync::Mutex<Vec<String>>>,
+    }
+    #[async_trait]
+    impl ScriptLoader for RecordingLoader {
+        async fn load_script(&self, src: &str) -> Result<(), NodeError> {
+            self.events.lock().unwrap().push(format!("external:{src}"));
+            Ok(())
+        }
+        async fn execute_inline_script(
+            &self,
+            text: &str,
+            _placement: IndexInjectionPlacement,
+        ) -> Result<(), NodeError> {
+            self.events.lock().unwrap().push(format!("inline:{text}"));
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn scripts_execute_in_table_order() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let events = Arc::new(std::sync::Mutex::new(Vec::new()));
+            let loader: Arc<dyn ScriptLoader> = Arc::new(RecordingLoader {
+                events: events.clone(),
+            });
+            let rows = vec![
+                IndexInjection::Script {
+                    placement: IndexInjectionPlacement::Head,
+                    text: "one".into(),
+                },
+                IndexInjection::ScriptSrc {
+                    placement: IndexInjectionPlacement::Head,
+                    src: "asset.js".into(),
+                },
+                IndexInjection::Script {
+                    placement: IndexInjectionPlacement::Body,
+                    text: "two".into(),
+                },
+            ];
+            let mut page = IndexInjectionPage::default();
+            apply_index_injections(&rows, &mut page, &loader)
+                .await
+                .unwrap();
+            assert_eq!(
+                events.lock().unwrap().as_slice(),
+                ["inline:one", "external:asset.js", "inline:two"]
+            );
+            assert_eq!(page.head_scripts, ["one"]);
+            assert_eq!(page.body_scripts, ["two"]);
         });
     }
 

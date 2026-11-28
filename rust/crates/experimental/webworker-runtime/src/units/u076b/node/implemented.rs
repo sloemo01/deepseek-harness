@@ -12,20 +12,19 @@ use tokio::sync::watch;
 use crate::units::u052a::posix_path;
 use crate::units::u052b::memory_vfs::{MemoryVfs, VfsDirent, VfsStats};
 
-use super::super::error::{NodeError, not_available_error, unavailable};
+use super::super::error::{NodeError, abort_error, not_available_error, unavailable};
 use super::super::storage::require_active_vfs;
 
 // ---------------------------------------------------------------------------
 // node:buffer
 
-pub const BUFFER_MAX_LENGTH: u64 = 4_294_967_296;
+pub const BUFFER_MAX_LENGTH: u64 = 0x7fff_ffff;
 pub const BUFFER_MAX_STRING_LENGTH: u64 = 536_870_888;
 
 /// Whether an omitted or string encoding argument names UTF-8.
 pub fn is_utf8(encoding: Option<&str>) -> bool {
     encoding.is_none_or(|encoding| {
-        encoding.to_ascii_lowercase().replace('_', "-").eq("utf-8")
-            || encoding.eq_ignore_ascii_case("utf8")
+        encoding.eq_ignore_ascii_case("utf8") || encoding.eq_ignore_ascii_case("utf-8")
     })
 }
 
@@ -392,19 +391,32 @@ fn percent_decode(text: &str) -> Result<String, NodeError> {
 }
 
 fn percent_encode_url_path(path: &str) -> String {
-    path.bytes()
+    // Mirror the oracle exactly: first preserve literal percent, backslash,
+    // and line whitespace as valid percent escapes, then apply the path
+    // percent-encode set a WHATWG URL pathname setter applies. Valid `%XX`
+    // sequences are not encoded a second time.
+    let escaped = path
+        .replace('%', "%25")
+        .replace('\\', "%5C")
+        .replace('\n', "%0A")
+        .replace('\r', "%0D")
+        .replace('\t', "%09");
+    escaped
+        .bytes()
         .map(|byte| match byte {
-            b'A'..=b'Z'
-            | b'a'..=b'z'
-            | b'0'..=b'9'
-            | b'-'
-            | b'.'
-            | b'_'
-            | b'~'
-            | b'/'
-            | b'@'
-            | b':' => (byte as char).to_string(),
-            _ => format!("%{byte:02X}"),
+            0x00..=0x20
+            | b'"'
+            | b'#'
+            | b'<'
+            | b'>'
+            | b'?'
+            | b'`'
+            | b'{'
+            | b'}'
+            | 0x7f..=u8::MAX => {
+                format!("%{byte:02X}")
+            }
+            _ => (byte as char).to_string(),
         })
         .collect()
 }
@@ -474,15 +486,20 @@ pub fn resolve_url(specifier: &str, base: &str) -> Result<String, NodeError> {
         None => (specifier, ""),
     };
     if specifier_path.is_empty() {
-        let base_query = if specifier_suffix.starts_with('#') {
-            base_rest
-                .split_once('#')
-                .map(|(before_fragment, _)| before_fragment)
-                .unwrap_or(base_rest)
-                .strip_prefix(base_path)
-                .unwrap_or("")
+        // WHATWG empty and fragment-only references keep the base query but
+        // drop/replace the fragment; a query reference replaces the base query.
+        let base_without_fragment = base_rest.split('#').next().unwrap_or(base_rest);
+        let inherited_query = base_without_fragment
+            .strip_prefix(base_path)
+            .unwrap_or("")
+            .split('?')
+            .nth(1)
+            .map(|query| format!("?{query}"))
+            .unwrap_or_default();
+        let base_query = if specifier_suffix.starts_with('?') {
+            String::new()
         } else {
-            ""
+            inherited_query
         };
         return Ok(format!(
             "{scheme}://{authority}{base_path}{base_query}{specifier_suffix}"
@@ -724,14 +741,111 @@ impl TimerHandle {
 }
 
 static NEXT_TIMER_ID: AtomicU64 = AtomicU64::new(1);
+static ACTIVE_TIMERS: std::sync::Mutex<BTreeMap<u64, Arc<std::sync::atomic::AtomicBool>>> =
+    std::sync::Mutex::new(BTreeMap::new());
+
+fn allocate_timer() -> (TimerHandle, Arc<std::sync::atomic::AtomicBool>) {
+    let handle = TimerHandle::new(NEXT_TIMER_ID.fetch_add(1, Ordering::SeqCst));
+    let cancelled = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    ACTIVE_TIMERS
+        .lock()
+        .expect("timer registry poisoned")
+        .insert(handle.id(), cancelled.clone());
+    (handle, cancelled)
+}
 
 pub fn next_timer_id() -> TimerHandle {
-    TimerHandle::new(NEXT_TIMER_ID.fetch_add(1, Ordering::SeqCst))
+    allocate_timer().0
+}
+
+/// Schedule a one-shot timer. Cancellation removes its registry entry and the
+/// callback fires in the async-context snapshot captured at registration.
+pub fn set_timeout<F>(delay_ms: u64, handler: F) -> TimerHandle
+where
+    F: FnOnce() + Send + 'static,
+{
+    let (handle, cancelled) = allocate_timer();
+    let id = handle.id();
+    let snapshot = super::super::polyfill::capture_async_context();
+    std::thread::spawn(move || {
+        let started = std::time::Instant::now();
+        let delay = std::time::Duration::from_millis(delay_ms);
+        while started.elapsed() < delay {
+            if cancelled.load(Ordering::SeqCst) {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1).min(delay - started.elapsed()));
+        }
+        if cancelled.load(Ordering::SeqCst) {
+            return;
+        }
+        super::super::polyfill::run_with_async_context(snapshot, handler);
+        ACTIVE_TIMERS
+            .lock()
+            .expect("timer registry poisoned")
+            .remove(&id);
+    });
+    handle
+}
+
+/// Schedule a repeating timer until cleared.
+pub fn set_interval<F>(delay_ms: u64, handler: F) -> TimerHandle
+where
+    F: Fn() + Send + 'static,
+{
+    let (handle, cancelled) = allocate_timer();
+    let snapshot = super::super::polyfill::capture_async_context();
+    std::thread::spawn(move || {
+        let delay = std::time::Duration::from_millis(delay_ms);
+        loop {
+            let started = std::time::Instant::now();
+            while started.elapsed() < delay {
+                if cancelled.load(Ordering::SeqCst) {
+                    return;
+                }
+                std::thread::sleep(
+                    std::time::Duration::from_millis(1).min(delay - started.elapsed()),
+                );
+            }
+            if cancelled.load(Ordering::SeqCst) {
+                return;
+            }
+            super::super::polyfill::run_with_async_context(snapshot.clone(), &handler);
+        }
+    });
+    handle
+}
+
+pub fn set_immediate<F>(handler: F) -> TimerHandle
+where
+    F: FnOnce() + Send + 'static,
+{
+    set_timeout(0, handler)
+}
+
+fn clear_timer(handle: &TimerHandle) {
+    if let Some(cancelled) = ACTIVE_TIMERS
+        .lock()
+        .expect("timer registry poisoned")
+        .remove(&handle.id())
+    {
+        cancelled.store(true, Ordering::SeqCst);
+    }
+}
+
+pub fn clear_timeout(handle: &TimerHandle) {
+    clear_timer(handle)
+}
+pub fn clear_interval(handle: &TimerHandle) {
+    clear_timer(handle)
+}
+pub fn clear_immediate(handle: &TimerHandle) {
+    clear_timer(handle)
 }
 
 /// Installation is inherently a browser-global mutation in the oracle. In the
-/// native runtime the typed timer constructors are already Node-shaped, so the
-/// function intentionally has no global side effect.
+/// native runtime the typed constructors above provide the same Node-shaped
+/// behavior without replacing ambient host APIs.
 pub fn install_timer_globals() {}
 
 // ---------------------------------------------------------------------------
@@ -789,10 +903,25 @@ pub fn gunzip_sync() -> Result<Vec<u8>, NodeError> {
     unavailable("node:zlib", "gunzipSync")
 }
 
-/// Handle-less streaming decoder placeholder. The JSONL backend's private-shape
-/// probe must decline this object and use its public one-shot path.
-pub fn create_zstd_decompress() -> BTreeMap<&'static str, Value> {
-    BTreeMap::from([("close", Value::Null)])
+/// Handle-less streaming decoder placeholder. It deliberately has no private
+/// Node stream handle, but `close` is callable and idempotently records the
+/// close exactly like the oracle's no-op method.
+#[derive(Debug, Default)]
+pub struct ZstdDecompressPlaceholder {
+    closed: std::sync::atomic::AtomicBool,
+}
+
+impl ZstdDecompressPlaceholder {
+    pub fn close(&self) {
+        self.closed.store(true, Ordering::SeqCst);
+    }
+    pub fn closed(&self) -> bool {
+        self.closed.load(Ordering::SeqCst)
+    }
+}
+
+pub fn create_zstd_decompress() -> ZstdDecompressPlaceholder {
+    ZstdDecompressPlaceholder::default()
 }
 
 // ---------------------------------------------------------------------------
@@ -825,6 +954,457 @@ pub fn is_array_buffer_view(value: &Value) -> bool {
             .iter()
             .all(|item| item.as_u64().is_some_and(|n| n <= 255))
     })
+}
+
+#[derive(Debug, Default)]
+struct ReadableState {
+    chunks: std::collections::VecDeque<Vec<u8>>,
+    ended: bool,
+    destroyed: bool,
+    error: Option<NodeError>,
+    disturbed: bool,
+}
+
+/// In-memory `Readable` byte stream. It implements the resource state,
+/// backpressure-independent chunk ordering, destruction, and error visibility
+/// that worker platform adapters need; event subscription belongs to the wider
+/// event-emitter integration.
+#[derive(Debug, Clone, Default)]
+pub struct Readable {
+    state: Arc<std::sync::Mutex<ReadableState>>,
+}
+
+impl Readable {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn push(&self, bytes: impl Into<Vec<u8>>) -> Result<(), NodeError> {
+        let mut state = self.state.lock().expect("readable stream poisoned");
+        if state.destroyed {
+            return Err(NodeError::new("push after destroy").with_code("ERR_STREAM_DESTROYED"));
+        }
+        if state.ended {
+            return Err(NodeError::new("push after EOF").with_code("ERR_STREAM_PUSH_AFTER_EOF"));
+        }
+        state.chunks.push_back(bytes.into());
+        Ok(())
+    }
+
+    pub fn end(&self) {
+        self.state.lock().expect("readable stream poisoned").ended = true;
+    }
+
+    pub fn read(&self, length: Option<usize>) -> Option<Vec<u8>> {
+        let mut state = self.state.lock().expect("readable stream poisoned");
+        let mut out = Vec::new();
+        let wanted = length.unwrap_or(usize::MAX);
+        while out.len() < wanted {
+            let Some(mut chunk) = state.chunks.pop_front() else {
+                break;
+            };
+            let remaining = wanted - out.len();
+            if chunk.len() > remaining {
+                let rest = chunk.split_off(remaining);
+                state.chunks.push_front(rest);
+            }
+            out.extend_from_slice(&chunk);
+        }
+        if out.is_empty() {
+            None
+        } else {
+            state.disturbed = true;
+            Some(out)
+        }
+    }
+
+    pub fn read_to_end(&self) -> Vec<u8> {
+        let mut all = Vec::new();
+        while let Some(chunk) = self.read(None) {
+            all.extend_from_slice(&chunk);
+        }
+        all
+    }
+
+    pub fn destroy(&self, error: Option<NodeError>) {
+        let mut state = self.state.lock().expect("readable stream poisoned");
+        state.destroyed = true;
+        state.error = error;
+    }
+
+    pub fn is_destroyed(&self) -> bool {
+        self.state
+            .lock()
+            .expect("readable stream poisoned")
+            .destroyed
+    }
+    pub fn is_disturbed(&self) -> bool {
+        self.state
+            .lock()
+            .expect("readable stream poisoned")
+            .disturbed
+    }
+    pub fn is_errored(&self) -> bool {
+        self.state
+            .lock()
+            .expect("readable stream poisoned")
+            .error
+            .is_some()
+    }
+    pub fn error(&self) -> Option<NodeError> {
+        self.state
+            .lock()
+            .expect("readable stream poisoned")
+            .error
+            .clone()
+    }
+    pub fn is_readable(&self) -> bool {
+        let state = self.state.lock().expect("readable stream poisoned");
+        !state.destroyed && (!state.ended || !state.chunks.is_empty())
+    }
+    pub fn is_ended(&self) -> bool {
+        self.state.lock().expect("readable stream poisoned").ended
+    }
+}
+
+#[derive(Debug)]
+struct WritableState {
+    bytes: Vec<u8>,
+    ended: bool,
+    destroyed: bool,
+    error: Option<NodeError>,
+    high_water_mark: usize,
+}
+
+/// In-memory `Writable` byte stream with Node's write-after-end,
+/// write-after-destroy, high-water-mark boolean, finish, and error state.
+#[derive(Debug, Clone)]
+pub struct Writable {
+    state: Arc<std::sync::Mutex<WritableState>>,
+}
+
+impl Default for Writable {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Writable {
+    pub fn new() -> Self {
+        Self {
+            state: Arc::new(std::sync::Mutex::new(WritableState {
+                bytes: Vec::new(),
+                ended: false,
+                destroyed: false,
+                error: None,
+                high_water_mark: get_default_high_water_mark(false),
+            })),
+        }
+    }
+
+    /// Returns Node's backpressure boolean: false once buffered bytes reach the
+    /// high-water mark, not a write failure.
+    pub fn write(&self, bytes: &[u8]) -> Result<bool, NodeError> {
+        let mut state = self.state.lock().expect("writable stream poisoned");
+        if state.destroyed {
+            return Err(NodeError::new("write after destroy").with_code("ERR_STREAM_DESTROYED"));
+        }
+        if state.ended {
+            return Err(NodeError::new("write after end").with_code("ERR_STREAM_WRITE_AFTER_END"));
+        }
+        state.bytes.extend_from_slice(bytes);
+        Ok(state.bytes.len() < state.high_water_mark)
+    }
+
+    pub fn end(&self) {
+        self.state.lock().expect("writable stream poisoned").ended = true;
+    }
+
+    pub fn destroy(&self, error: Option<NodeError>) {
+        let mut state = self.state.lock().expect("writable stream poisoned");
+        state.destroyed = true;
+        state.error = error;
+    }
+
+    pub fn bytes(&self) -> Vec<u8> {
+        self.state
+            .lock()
+            .expect("writable stream poisoned")
+            .bytes
+            .clone()
+    }
+    pub fn is_destroyed(&self) -> bool {
+        self.state
+            .lock()
+            .expect("writable stream poisoned")
+            .destroyed
+    }
+    pub fn is_writable(&self) -> bool {
+        let state = self.state.lock().expect("writable stream poisoned");
+        !state.destroyed && !state.ended
+    }
+    pub fn is_errored(&self) -> bool {
+        self.state
+            .lock()
+            .expect("writable stream poisoned")
+            .error
+            .is_some()
+    }
+    pub fn error(&self) -> Option<NodeError> {
+        self.state
+            .lock()
+            .expect("writable stream poisoned")
+            .error
+            .clone()
+    }
+    pub fn is_ended(&self) -> bool {
+        self.state.lock().expect("writable stream poisoned").ended
+    }
+}
+
+/// Duplex in-memory stream with independent read and write sides.
+#[derive(Debug, Clone, Default)]
+pub struct Duplex {
+    pub readable: Readable,
+    pub writable: Writable,
+}
+
+pub type PassThrough = Duplex;
+
+/// Transform applying one synchronous byte transform as chunks pass through.
+pub struct Transform {
+    pub duplex: Duplex,
+    transform: Arc<dyn Fn(Vec<u8>) -> Vec<u8> + Send + Sync>,
+}
+
+impl Transform {
+    pub fn new(transform: impl Fn(Vec<u8>) -> Vec<u8> + Send + Sync + 'static) -> Self {
+        Self {
+            duplex: Duplex::default(),
+            transform: Arc::new(transform),
+        }
+    }
+
+    pub fn write(&self, bytes: &[u8]) -> Result<bool, NodeError> {
+        let transformed = (self.transform)(bytes.to_vec());
+        self.duplex.readable.push(transformed)?;
+        self.duplex.writable.write(bytes)
+    }
+}
+
+/// Base stream namespace in the oracle. In this native implementation the
+/// dynamic handle is the base object statics operate on.
+pub type Stream = StreamHandle;
+
+/// Dynamic handle for the static stream helpers Node exposes.
+#[derive(Clone)]
+pub enum StreamHandle {
+    Readable(Readable),
+    Writable(Writable),
+    Duplex(Duplex),
+}
+
+impl StreamHandle {
+    pub fn is_destroyed(&self) -> bool {
+        match self {
+            Self::Readable(stream) => stream.is_destroyed(),
+            Self::Writable(stream) => stream.is_destroyed(),
+            Self::Duplex(stream) => {
+                stream.readable.is_destroyed() || stream.writable.is_destroyed()
+            }
+        }
+    }
+    pub fn is_writable(&self) -> Option<bool> {
+        match self {
+            Self::Readable(_) => None,
+            Self::Writable(stream) => Some(stream.is_writable()),
+            Self::Duplex(stream) => Some(stream.writable.is_writable()),
+        }
+    }
+    pub fn is_errored(&self) -> Option<bool> {
+        match self {
+            Self::Readable(stream) => Some(stream.is_errored()),
+            Self::Writable(stream) => Some(stream.is_errored()),
+            Self::Duplex(stream) => {
+                Some(stream.readable.is_errored() || stream.writable.is_errored())
+            }
+        }
+    }
+    pub fn is_disturbed(&self) -> bool {
+        match self {
+            Self::Readable(stream) => stream.is_disturbed(),
+            Self::Writable(_) => false,
+            Self::Duplex(stream) => stream.readable.is_disturbed(),
+        }
+    }
+    pub fn destroy(&self, error: Option<NodeError>) {
+        match self {
+            Self::Readable(stream) => stream.destroy(error),
+            Self::Writable(stream) => stream.destroy(error),
+            Self::Duplex(stream) => {
+                stream.readable.destroy(error.clone());
+                stream.writable.destroy(error);
+            }
+        }
+    }
+}
+
+pub fn stream_is_destroyed(stream: &StreamHandle) -> Option<bool> {
+    Some(stream.is_destroyed())
+}
+pub fn stream_is_writable(stream: &StreamHandle) -> Option<bool> {
+    stream.is_writable()
+}
+pub fn stream_is_disturbed(stream: &StreamHandle) -> bool {
+    stream.is_disturbed()
+}
+pub fn stream_is_errored(stream: &StreamHandle) -> Option<bool> {
+    stream.is_errored()
+}
+pub fn stream_destroy(stream: &StreamHandle, error: Option<NodeError>) {
+    stream.destroy(error)
+}
+
+/// Promise pipeline over the in-memory streams: propagate FIFO chunks as they
+/// arrive, wait for source EOF, end the destination, and destroy it when the
+/// source fails.
+pub async fn stream_pipeline(readable: &Readable, writable: &Writable) -> Result<(), NodeError> {
+    loop {
+        if let Some(error) = readable.error() {
+            writable.destroy(Some(error.clone()));
+            return Err(error);
+        }
+        while let Some(chunk) = readable.read(None) {
+            if let Err(error) = writable.write(&chunk) {
+                readable.destroy(Some(error.clone()));
+                return Err(error);
+            }
+        }
+        if readable.is_ended() {
+            while let Some(chunk) = readable.read(None) {
+                writable.write(&chunk)?;
+            }
+            writable.end();
+            return Ok(());
+        }
+        if readable.is_destroyed() {
+            let error = NodeError::new("premature close").with_code("ERR_STREAM_PREMATURE_CLOSE");
+            writable.destroy(Some(error.clone()));
+            return Err(error);
+        }
+        tokio::task::yield_now().await;
+    }
+}
+
+/// Promise `finished`: wait for the terminal state and reject with the stored
+/// stream error when one caused destruction.
+pub async fn stream_finished(stream: &StreamHandle) -> Result<(), NodeError> {
+    loop {
+        let (terminal, error) = match stream {
+            StreamHandle::Readable(readable) => (
+                readable.is_ended() || readable.is_destroyed(),
+                readable.error(),
+            ),
+            StreamHandle::Writable(writable) => (
+                writable.is_ended() || writable.is_destroyed(),
+                writable.error(),
+            ),
+            StreamHandle::Duplex(duplex) => (
+                (duplex.readable.is_ended() || duplex.readable.is_destroyed())
+                    && (duplex.writable.is_ended() || duplex.writable.is_destroyed()),
+                duplex.readable.error().or_else(|| duplex.writable.error()),
+            ),
+        };
+        if let Some(error) = error {
+            return Err(error);
+        }
+        if terminal {
+            return Ok(());
+        }
+        tokio::task::yield_now().await;
+    }
+}
+
+/// Node-name alias for the promise pipeline.
+pub async fn pipeline(readable: &Readable, writable: &Writable) -> Result<(), NodeError> {
+    stream_pipeline(readable, writable).await
+}
+
+/// Node-name alias for promise completion.
+pub async fn finished(stream: &StreamHandle) -> Result<(), NodeError> {
+    stream_finished(stream).await
+}
+
+/// Attach abort semantics. An already-aborted signal destroys immediately;
+/// otherwise a runtime task observes the signal and destroys on transition.
+pub fn stream_add_abort_signal(signal: AbortSignal, stream: StreamHandle) -> StreamHandle {
+    if signal.aborted() {
+        stream.destroy(Some(abort_error(None)));
+        return stream;
+    }
+    let mut receiver = signal.receiver.clone();
+    let target = stream.clone();
+    tokio::spawn(async move {
+        if receiver.changed().await.is_ok() && *receiver.borrow() {
+            target.destroy(Some(abort_error(None)));
+        }
+    });
+    stream
+}
+
+/// Node-name alias for abort attachment.
+pub fn add_abort_signal(signal: AbortSignal, stream: StreamHandle) -> StreamHandle {
+    stream_add_abort_signal(signal, stream)
+}
+
+/// Node's `destroy` static over the dynamic in-memory stream handle.
+pub fn destroy(stream: &StreamHandle, error: Option<NodeError>) {
+    stream_destroy(stream, error)
+}
+pub fn is_destroyed(stream: &StreamHandle) -> Option<bool> {
+    stream_is_destroyed(stream)
+}
+pub fn is_writable(stream: &StreamHandle) -> Option<bool> {
+    stream_is_writable(stream)
+}
+pub fn is_disturbed(stream: &StreamHandle) -> bool {
+    stream_is_disturbed(stream)
+}
+pub fn is_errored(stream: &StreamHandle) -> Option<bool> {
+    stream_is_errored(stream)
+}
+pub fn is_readable(stream: &StreamHandle) -> Option<bool> {
+    match stream {
+        StreamHandle::Readable(readable) => Some(readable.is_readable()),
+        StreamHandle::Writable(_) => None,
+        StreamHandle::Duplex(duplex) => Some(duplex.readable.is_readable()),
+    }
+}
+
+/// Compose the currently buffered memory streams into one duplex. Streaming
+/// consumers still use the asynchronous pipeline; this constructor preserves
+/// FIFO bytes for adapters that already hold their complete in-memory input.
+pub fn compose(streams: &[StreamHandle]) -> Result<Duplex, NodeError> {
+    let duplex = Duplex::default();
+    for stream in streams {
+        match stream {
+            StreamHandle::Readable(readable) => {
+                while let Some(chunk) = readable.read(None) {
+                    duplex.readable.push(chunk)?;
+                }
+            }
+            StreamHandle::Duplex(inner) => {
+                while let Some(chunk) = inner.readable.read(None) {
+                    duplex.readable.push(chunk)?;
+                }
+            }
+            StreamHandle::Writable(_) => {
+                return Err(NodeError::new("compose expects a readable input")
+                    .with_code("ERR_STREAM_NULL_VALUES"));
+            }
+        }
+    }
+    Ok(duplex)
 }
 
 /// In-memory byte stream used by native adapters while the generic Node stream
@@ -1044,66 +1624,202 @@ pub async fn fs_cp(from: &str, to: &str) -> Result<(), NodeError> {
     vfs_write(|vfs| cp_recursive(vfs, from, to))
 }
 
-/// Promise file-handle face over the mounted VFS. Descriptors are an internal
-/// implementation detail in the worker, so `close` releases the handle object
-/// rather than a kernel resource.
-pub struct FileHandle {
-    path: String,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OpenKind {
+    Read,
+    ReadWrite,
+    Write,
+    WriteRead,
+    Append,
+    AppendRead,
+}
+
+#[derive(Debug)]
+struct FileHandleState {
+    position: usize,
     closed: bool,
+}
+
+/// Promise file-handle face over the mounted VFS. It preserves descriptor
+/// position, write permission, append behavior, truncate-on-open, exclusive
+/// creation, and idempotent close from the oracle's `openHandleSync`.
+pub struct FileHandle {
+    vfs: super::super::storage::ActiveVfs,
+    path: String,
+    kind: OpenKind,
+    state: std::sync::Mutex<FileHandleState>,
 }
 
 impl FileHandle {
     pub fn path(&self) -> &str {
         &self.path
     }
-    pub async fn read_file(&self) -> Result<Vec<u8>, NodeError> {
-        self.ensure_open()?;
-        fs_read_file(&self.path).await
-    }
-    pub async fn write_file(&mut self, bytes: &[u8]) -> Result<(), NodeError> {
-        self.ensure_open()?;
-        fs_write_file(&self.path, bytes).await
-    }
-    pub async fn append_file(&mut self, bytes: &[u8]) -> Result<(), NodeError> {
-        self.ensure_open()?;
-        fs_append_file(&self.path, bytes).await
-    }
-    pub async fn stat(&self) -> Result<VfsStats, NodeError> {
-        self.ensure_open()?;
-        fs_stat(&self.path).await
-    }
-    pub async fn truncate(&mut self, length: usize) -> Result<(), NodeError> {
-        self.ensure_open()?;
-        fs_truncate(&self.path, length).await
-    }
-    pub async fn chmod(&mut self, mode: u32) -> Result<(), NodeError> {
-        self.ensure_open()?;
-        fs_chmod(&self.path, mode).await
-    }
-    pub async fn close(&mut self) -> Result<(), NodeError> {
-        self.closed = true;
-        Ok(())
-    }
+
     fn ensure_open(&self) -> Result<(), NodeError> {
-        if self.closed {
+        if self.state.lock().expect("file handle poisoned").closed {
             Err(NodeError::new("filehandle closed").with_code("EBADF"))
         } else {
             Ok(())
         }
     }
+
+    fn ensure_writable(&self) -> Result<(), NodeError> {
+        if self.kind == OpenKind::Read {
+            Err(NodeError::new("EBADF: bad file descriptor, write").with_code("EBADF"))
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Read from the current descriptor position to EOF and advance the position.
+    pub async fn read_file(&self) -> Result<Vec<u8>, NodeError> {
+        self.ensure_open()?;
+        if matches!(self.kind, OpenKind::Write | OpenKind::Append) {
+            return Err(NodeError::new("EBADF: bad file descriptor, read").with_code("EBADF"));
+        }
+        let bytes = {
+            let vfs = self.vfs.read().expect("active vfs poisoned");
+            vfs.read_file(&self.path).map_err(vfs_error)?
+        };
+        let mut state = self.state.lock().expect("file handle poisoned");
+        let start = state.position.min(bytes.len());
+        state.position = bytes.len();
+        Ok(bytes[start..].to_vec())
+    }
+
+    /// Write at the current descriptor position, extending holes with zero bytes.
+    pub async fn write_file(&mut self, bytes: &[u8]) -> Result<(), NodeError> {
+        self.ensure_open()?;
+        self.ensure_writable()?;
+        let mut vfs = self.vfs.write().expect("active vfs poisoned");
+        let mut contents = vfs.read_file(&self.path).map_err(vfs_error)?;
+        let mut state = self.state.lock().expect("file handle poisoned");
+        if matches!(self.kind, OpenKind::Append | OpenKind::AppendRead) {
+            state.position = contents.len();
+        }
+        if contents.len() < state.position {
+            contents.resize(state.position, 0);
+        }
+        let end = state.position.saturating_add(bytes.len());
+        if contents.len() < end {
+            contents.resize(end, 0);
+        }
+        contents[state.position..end].copy_from_slice(bytes);
+        state.position = end;
+        vfs.write_file(&self.path, contents).map_err(vfs_error)
+    }
+
+    pub async fn append_file(&mut self, bytes: &[u8]) -> Result<(), NodeError> {
+        self.ensure_open()?;
+        self.ensure_writable()?;
+        {
+            let mut state = self.state.lock().expect("file handle poisoned");
+            let size = {
+                let vfs = self.vfs.read().expect("active vfs poisoned");
+                vfs.stat(&self.path).map_err(vfs_error)?.size as usize
+            };
+            state.position = size;
+        }
+        self.write_file(bytes).await
+    }
+
+    pub async fn stat(&self) -> Result<VfsStats, NodeError> {
+        self.ensure_open()?;
+        let vfs = self.vfs.read().expect("active vfs poisoned");
+        vfs.stat(&self.path).map_err(vfs_error)
+    }
+
+    pub async fn truncate(&mut self, length: usize) -> Result<(), NodeError> {
+        self.ensure_open()?;
+        self.ensure_writable()?;
+        let mut vfs = self.vfs.write().expect("active vfs poisoned");
+        vfs.truncate(&self.path, length).map_err(vfs_error)
+    }
+
+    pub async fn chmod(&mut self, mode: u32) -> Result<(), NodeError> {
+        self.ensure_open()?;
+        let mut vfs = self.vfs.write().expect("active vfs poisoned");
+        vfs.chmod(&self.path, mode).map_err(vfs_error)
+    }
+
+    /// Close is idempotent exactly as the oracle handle.
+    pub async fn close(&mut self) -> Result<(), NodeError> {
+        self.state.lock().expect("file handle poisoned").closed = true;
+        Ok(())
+    }
 }
 
-/// Open one file. `flags` is accepted for surface compatibility; the backing
-/// MemoryVfs owns flag enforcement in the neighboring full `node:fs` unit.
+/// Open one file with Node's common flag letters (`r`, `r+`, `w`, `wx`, `a`,
+/// `ax`, and `+` variants). Unsupported flag spellings fail loudly instead of
+/// being silently reinterpreted.
 pub async fn fs_open(
     path: &str,
-    _flags: Option<&str>,
-    _mode: Option<u32>,
+    flags: Option<&str>,
+    mode: Option<u32>,
 ) -> Result<FileHandle, NodeError> {
-    fs_stat(path).await?;
+    let flags = flags.unwrap_or("r");
+    let plus = flags.contains('+');
+    let exclusive = flags.contains('x');
+    let kind = match flags.chars().next().unwrap_or('r') {
+        'r' if plus => OpenKind::ReadWrite,
+        'r' => OpenKind::Read,
+        'w' if plus => OpenKind::WriteRead,
+        'w' => OpenKind::Write,
+        'a' if plus => OpenKind::AppendRead,
+        'a' => OpenKind::Append,
+        other => {
+            return Err(
+                NodeError::new(format!("Unknown file open flag: {other}")).with_code("EINVAL")
+            );
+        }
+    };
+    let target = posix_path::resolve(&[path]);
+    let vfs_handle = require_active_vfs()?;
+    let (exists, mut position) = {
+        let vfs = vfs_handle.read().expect("active vfs poisoned");
+        (
+            vfs.exists(&target),
+            vfs.stat(&target)
+                .map(|stats| stats.size as usize)
+                .unwrap_or(0),
+        )
+    };
+    if exists && exclusive {
+        return Err(
+            NodeError::new(format!("EEXIST: file already exists, open '{target}'"))
+                .with_code("EEXIST"),
+        );
+    }
+    if !exists {
+        if matches!(
+            kind,
+            OpenKind::Write | OpenKind::WriteRead | OpenKind::Append | OpenKind::AppendRead
+        ) {
+            let mut vfs = vfs_handle.write().expect("active vfs poisoned");
+            vfs.write_file(&target, Vec::new()).map_err(vfs_error)?;
+            if let Some(mode) = mode {
+                vfs.chmod(&target, mode).map_err(vfs_error)?;
+            }
+        } else {
+            // Read the path once so MemoryVfs produces its exact ENOENT shape.
+            let vfs = vfs_handle.read().expect("active vfs poisoned");
+            vfs.read_file(&target).map_err(vfs_error)?;
+        }
+    } else if matches!(kind, OpenKind::Write | OpenKind::WriteRead) {
+        let mut vfs = vfs_handle.write().expect("active vfs poisoned");
+        vfs.truncate(&target, 0).map_err(vfs_error)?;
+    }
+    if !matches!(kind, OpenKind::Append | OpenKind::AppendRead) {
+        position = 0;
+    }
     Ok(FileHandle {
-        path: posix_path::resolve(&[path]),
-        closed: false,
+        vfs: vfs_handle,
+        path: target,
+        kind,
+        state: std::sync::Mutex::new(FileHandleState {
+            position,
+            closed: false,
+        }),
     })
 }
 
@@ -1172,6 +1888,7 @@ mod tests {
         assert!(is_utf8(Some("utf-8")));
         let buffer = Buffer::from_string("a\u{feff}é", None).unwrap();
         assert_eq!(buffer.to_string_utf8(), "a\u{feff}é");
+        assert_eq!(BUFFER_MAX_LENGTH, 2_147_483_647);
         assert_eq!(BUFFER_MAX_STRING_LENGTH, 536_870_888);
     }
 
@@ -1203,6 +1920,21 @@ mod tests {
         let url = path_to_file_url("/a b/@scope/x:y~");
         assert_eq!(url, "file:///a%20b/@scope/x:y~");
         assert_eq!(file_url_to_path(&url).unwrap(), "/a b/@scope/x:y~");
+        let escaped = path_to_file_url("/100%\\a\nb");
+        assert_eq!(escaped, "file:///100%25%5Ca%0Ab");
+        assert_eq!(file_url_to_path(&escaped).unwrap(), "/100%\\a\nb");
+        assert_eq!(
+            resolve_url("", "https://example.test/a/b?x=1#frag").unwrap(),
+            "https://example.test/a/b?x=1"
+        );
+        assert_eq!(
+            resolve_url("#next", "https://example.test/a/b?x=1#frag").unwrap(),
+            "https://example.test/a/b?x=1#next"
+        );
+        assert_eq!(
+            resolve_url("?y=2", "https://example.test/a/b?x=1#frag").unwrap(),
+            "https://example.test/a/b?y=2"
+        );
     }
 
     #[test]
@@ -1225,5 +1957,41 @@ mod tests {
             assert_eq!(error.name, "AbortError");
             assert_eq!(error.message, "The operation was aborted.");
         });
+    }
+
+    #[test]
+    fn node_timer_fires_and_clear_cancels() {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let handle = set_timeout(1, move || sender.send(()).unwrap());
+        receiver
+            .recv_timeout(std::time::Duration::from_millis(500))
+            .unwrap();
+        assert!(handle.has_ref());
+
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let handle = set_timeout(50, move || sender.send(()).unwrap());
+        clear_timeout(&handle);
+        assert!(
+            receiver
+                .recv_timeout(std::time::Duration::from_millis(100))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn memory_streams_apply_order_and_end_errors() {
+        let readable = Readable::new();
+        readable.push(b"he".to_vec()).unwrap();
+        readable.push(b"llo".to_vec()).unwrap();
+        readable.end();
+        assert_eq!(readable.read(Some(3)).unwrap(), b"hel");
+        assert_eq!(readable.read_to_end(), b"lo");
+        assert!(readable.push(b"x".to_vec()).is_err());
+
+        let writable = Writable::new();
+        writable.write(b"abc").unwrap();
+        writable.end();
+        let error = writable.write(b"x").unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("ERR_STREAM_WRITE_AFTER_END"));
     }
 }
