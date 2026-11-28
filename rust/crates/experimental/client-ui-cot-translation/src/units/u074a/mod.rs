@@ -1,97 +1,54 @@
-//! Reasoning-translation preferences, route resolution, and native GPUI state model.
+//! Rust implementation of `packages/experimental/client-ui-cot-translation`.
+//!
+//! The unit covers both product faces in the assigned package: the Host routing
+//! controller, cancellation and failure redaction, UTF-16 paragraph
+//! fragmentation, sequential disclosure-owned translation, staged Plugins-page
+//! preferences, the Remote metadata mirror, all eight locale dictionaries, and
+//! native GPUI presentation. Browser/Cordis registry objects are represented as
+//! narrow traits and injected callbacks because those integration crates are
+//! outside this unit's ownership boundary.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
+pub mod abort;
+pub mod client;
+pub mod form;
+pub mod host;
+pub mod locales;
+pub mod translation;
+pub mod types;
+pub mod view;
 
-pub const LANGUAGE_PREFERENCE_PATTERN: &str = r"^(auto|[a-z]{2,3}(-[A-Za-z0-9]{2,8})*)$";
-pub const PROVIDER_PREFERENCES: &[&str] =
-    &["google", "bing", "deepseek-account", "deepseek-official"];
+pub use abort::{AbortController, AbortError, AbortSignal};
+pub use client::{
+    CotClientError, CotTranslationClient, CotTranslationRemote, InvalidationCallback,
+};
+pub use form::{
+    SettingsFieldState, SettingsFormPathOp, SettingsFormScope, SettingsFormScopeSnapshot,
+    SettingsFormShell, SettingsFormStatus, SnapshotStore, TranslationFormInjected,
+    TranslationFormState, TranslationPreferencesForm,
+};
+pub use host::{
+    CotBackendError, CotTranslationConfig, CotTranslationController, CotTranslationError,
+    CotTranslationRemoteError, CotTranslatorBackend, SessionActivator,
+};
+pub use locales::{COT_TRANSLATION_KEYS, NS, form_labels, interpolate, lookup};
+pub use translation::{
+    Fragment, PublishTranslation, ReasoningTranslation, TranslateText, TranslationSelection,
+    TranslationState, reasoning_fragments,
+};
+pub use types::{
+    CotProvider, CotTranslationPreferences, CotTranslationSnapshot, LANGUAGE_PREFERENCE_PATTERN,
+    PROVIDER_PREFERENCE_NAMES, PROVIDER_PREFERENCES, TranslationProvider, parse_provider,
+    utf16_len, valid_language_preference, valid_provider,
+};
+pub use view::{
+    ReasoningContentLabels, ReasoningContentRenderer, ReasoningContentRequest, TranslationBodyView,
+    TranslationInputRenderer, TranslationInputSpec, TranslationSettingsActions,
+    TranslationSettingsView, provider_label,
+};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum CotProvider {
-    Google,
-    Bing,
-    DeepseekAccount,
-    DeepseekOfficial,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CotTranslationPreferences {
-    pub provider: CotProvider,
-    pub target_language: String,
-}
-impl Default for CotTranslationPreferences {
-    fn default() -> Self {
-        Self {
-            provider: CotProvider::Bing,
-            target_language: "auto".into(),
-        }
-    }
-}
-
-pub fn valid_language_preference(value: &str) -> bool {
-    if value == "auto" {
-        return true;
-    }
-    let parts = value.split('-');
-    let mut count = 0;
-    for part in parts {
-        count += 1;
-        if count == 1 && !(2..=3).contains(&part.len()) {
-            return false;
-        }
-        if part.is_empty() || part.len() > 8 || !part.chars().all(|c| c.is_ascii_alphanumeric()) {
-            return false;
-        }
-    }
-    count <= 8
-}
-pub fn valid_provider(value: &str) -> bool {
-    PROVIDER_PREFERENCES.contains(&value)
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CotTranslationSnapshot {
-    pub max_text_chars: usize,
-    pub preferences: CotTranslationPreferences,
-    pub available_providers: Vec<CotProvider>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CotTranslationRequest {
-    pub session_id: Option<String>,
-    pub text: String,
-    pub provider: CotProvider,
-    pub target_language: String,
-}
-
-/// Resolve displayed UI preferences into the exact provider request: `auto` follows
-/// the browser locale; explicit values must already be accepted preferences.
-pub fn resolve_selected(
-    text: String,
-    session_id: Option<String>,
-    preferences: &CotTranslationPreferences,
-    ui_locale: &str,
-) -> Result<CotTranslationRequest, String> {
-    if text.encode_utf16().count() == 0 {
-        return Err("translation text must not be empty".into());
-    }
-    if !valid_language_preference(&preferences.target_language) {
-        return Err("targetLanguage preference is invalid".into());
-    }
-    let target = if preferences.target_language == "auto" {
-        ui_locale.to_owned()
-    } else {
-        preferences.target_language.clone()
-    };
-    Ok(CotTranslationRequest {
-        session_id,
-        text,
-        provider: preferences.provider,
-        target_language: target,
-    })
-}
-
+/// Compatibility view state from the first shallow migration. The production
+/// state machine is [`ReasoningTranslation`] plus [`TranslationBodyView`]; this
+/// small type remains useful to integrators that only need display projection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CotTranslationStatus {
     Original,
@@ -100,6 +57,7 @@ pub enum CotTranslationStatus {
     Failed,
     Cancelled,
 }
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CotTranslationViewState {
     pub status: CotTranslationStatus,
@@ -108,6 +66,7 @@ pub struct CotTranslationViewState {
     pub error: Option<String>,
     pub expanded: bool,
 }
+
 impl CotTranslationViewState {
     pub fn new(original: String) -> Self {
         Self {
@@ -120,32 +79,22 @@ impl CotTranslationViewState {
     }
     pub fn begin(&mut self) {
         self.status = CotTranslationStatus::Loading;
-        self.error = None
+        self.error = None;
     }
     pub fn succeed(&mut self, text: String) {
         self.status = CotTranslationStatus::Translated;
-        self.translated = Some(text)
+        self.translated = Some(text);
     }
     pub fn fail(&mut self, error: String) {
         self.status = CotTranslationStatus::Failed;
-        self.error = Some(error)
+        self.error = Some(error);
     }
+    /// Failure deliberately reveals no provider details and displays original text.
     pub fn visible_text(&self) -> &str {
         if self.status == CotTranslationStatus::Translated {
             self.translated.as_deref().unwrap_or(&self.original)
         } else {
             &self.original
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn language_pattern() {
-        assert!(valid_language_preference("auto"));
-        assert!(valid_language_preference("zh-CN"));
-        assert!(!valid_language_preference("bad_"));
     }
 }

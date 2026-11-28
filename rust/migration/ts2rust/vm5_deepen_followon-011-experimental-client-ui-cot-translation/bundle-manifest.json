@@ -1,0 +1,28 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "vm5_deepen_followon-011-experimental-client-ui-cot-translation",
+  "file_count": 12,
+  "files": [
+    "packages/experimental/client-ui-cot-translation/src/client/TranslationBody.tsx",
+    "packages/experimental/client-ui-cot-translation/src/client/TranslationSettings.tsx",
+    "packages/experimental/client-ui-cot-translation/src/client/index.ts",
+    "packages/experimental/client-ui-cot-translation/src/client/locales.ts",
+    "packages/experimental/client-ui-cot-translation/src/client/mount.ts",
+    "packages/experimental/client-ui-cot-translation/src/client/preferences-form.ts",
+    "packages/experimental/client-ui-cot-translation/src/client/translation.ts",
+    "packages/experimental/client-ui-cot-translation/src/css-modules.d.ts",
+    "packages/experimental/client-ui-cot-translation/src/index.ts",
+    "packages/experimental/client-ui-cot-translation/src/preferences.ts",
+    "packages/experimental/client-ui-cot-translation/src/types.ts",
+    "packages/experimental/client-ui-cot-translation/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
