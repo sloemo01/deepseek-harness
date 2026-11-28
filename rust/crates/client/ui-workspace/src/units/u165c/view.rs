@@ -66,7 +66,7 @@ use crate::units::u165c::watermark::{
 
 /// Everything the integrator publishes into the region. The projection mirrors
 /// the owner/share/store/inject props of the TypeScript component.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct BrowserSnapshot {
     /// Wide shell state; `false` is the collapsed rail.
     pub wide: bool,
@@ -128,6 +128,9 @@ pub enum WorkspaceBrowserEvent {
     /// The debounce fired; run the Host content search for this query.
     RemoteSearchRequested(String),
     UnarchiveSession(SessionId),
+    ArchiveSession(SessionId),
+    PinSession(SessionId),
+    UnpinSession(SessionId),
     RenameSessionRequest {
         session_id: SessionId,
         current_title: String,
@@ -1004,6 +1007,69 @@ impl WorkspaceBrowser {
                 .flex_1()
                 .mr(px(6.0)),
         );
+        if !node.blank {
+            let action_id = node.id.clone();
+            let archived = node.archived;
+            row = row.child(
+                div()
+                    .id(SharedString::from(format!("archive:{}", node.id)))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
+                    .size(px(20.0))
+                    .rounded(px(radius::XS))
+                    .cursor_pointer()
+                    .text_color(p.alias_label_tertiary)
+                    .hover(move |s| s.text_color(p.alias_label_primary))
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        cx.stop_propagation();
+                        if archived {
+                            cx.emit(WorkspaceBrowserEvent::UnarchiveSession(action_id.clone()));
+                        } else {
+                            cx.emit(WorkspaceBrowserEvent::ArchiveSession(action_id.clone()));
+                        }
+                    }))
+                    .child(
+                        icon(if node.archived {
+                            "unarchive-outline"
+                        } else {
+                            "archive-outline"
+                        })
+                        .size(14.0),
+                    ),
+            );
+        }
+        if !node.blank && !node.archived {
+            let pin_id = node.id.clone();
+            let pinned = node.pinned;
+            row = row.child(
+                div()
+                    .id(SharedString::from(format!("pin:{}", node.id)))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_center()
+                    .size(px(20.0))
+                    .rounded(px(radius::XS))
+                    .cursor_pointer()
+                    .text_color(if pinned {
+                        p.alias_label_primary_bluish
+                    } else {
+                        p.alias_label_tertiary
+                    })
+                    .hover(move |s| s.text_color(p.alias_label_primary))
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        cx.stop_propagation();
+                        if pinned {
+                            cx.emit(WorkspaceBrowserEvent::UnpinSession(pin_id.clone()));
+                        } else {
+                            cx.emit(WorkspaceBrowserEvent::PinSession(pin_id.clone()));
+                        }
+                    }))
+                    .child(icon(if pinned { "pin-fill" } else { "pin-outline" }).size(14.0)),
+            );
+        }
         if !node.blank && node.pinned && !node.archived {
             row = row.child(
                 div()

@@ -35,6 +35,7 @@ dsh-host = { path = "../../crates/host", default-features = false }
 dsh-prelude = { path = "../../crates/prelude" }
 tokio = { workspace = true }
 dsh-api-session-controller = { path = "../../crates/api/session-controller" }
+dsh-api-workspace-controller = { path = "../../crates/api/workspace-controller" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 async-trait = { workspace = true }
