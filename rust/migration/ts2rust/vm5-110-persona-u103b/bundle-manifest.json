@@ -1,0 +1,15 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-110-persona-u103b",
+  "file_count": 1,
+  "files": [
+    "packages/preset/persona/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

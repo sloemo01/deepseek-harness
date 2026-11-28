@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/preset/persona/src/index.ts",
+      "lines": 68,
+      "bytes": 2513
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}
