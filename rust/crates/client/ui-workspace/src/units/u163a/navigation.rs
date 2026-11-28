@@ -439,7 +439,7 @@ pub fn recent_workspace(
         let mut latest = workspace
             .session_ids
             .iter()
-            .filter_map(|id| sessions.by_id.get(id).map(|s| s.updated_at as i64))
+            .filter_map(|id| sessions.by_id.get(id).map(|s| s.updated_at))
             .max();
         if latest.is_none() {
             latest = dsh_prelude::chrono::DateTime::parse_from_rfc3339(&workspace.created_at)

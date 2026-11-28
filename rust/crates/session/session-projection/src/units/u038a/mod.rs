@@ -14,6 +14,8 @@
 //! and `session/event` into [`SessionProjectionRegistry::session_created`]
 //! and [`SessionProjectionRegistry::drive`].
 
+pub mod core_session;
+
 use dsh_prelude::serde_json::{self, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -338,6 +340,19 @@ impl SessionProjectionRegistry {
             .cells
             .get(&session.token())
             .map(|cell| cell.state.clone())
+    }
+
+    /// View one persisted checkpoint row through the currently registered
+    /// unit when its state version matches. Unknown, released, host-only, and
+    /// stale-version rows have no client value and are dropped.
+    pub fn view_checkpoint_row(&self, key: &str, row: &ProjectionCheckpointRow) -> Option<Value> {
+        let registrations = self.registrations.lock().expect("poisoned");
+        let registration = registrations.get(key)?;
+        if registration.refs == 0 || row.ver != registration.def.state_version {
+            return None;
+        }
+        let wire = registration.def.wire.as_ref()?;
+        Some((wire.view)(&row.val))
     }
 
     /// Persisted-cache rows of one session across every unit that has a

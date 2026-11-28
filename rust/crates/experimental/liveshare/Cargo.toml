@@ -6,6 +6,8 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-api-session-controller = { path = "../../api/session-controller" }
+dsh-core-session = { path = "../../core/session" }
 tracing = "0.1"
 dsh-prelude = { path = "../../prelude" }
 dsh-experimental-liveshare-protocol = { path = "../liveshare-protocol" }

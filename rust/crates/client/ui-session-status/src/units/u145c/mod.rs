@@ -8,6 +8,7 @@
 //! so the native adapter can connect them without depending on another
 //! migration lane's unfinished internals.
 
+pub mod controller;
 pub mod feed;
 pub mod model;
 pub mod observable;
@@ -23,6 +24,8 @@ pub use status::{SessionStatus, SessionStatusRow, SessionStatusSnapshot, UiSessi
 pub use types::{
     SessionId, SessionReadAction, SessionReadFrame, SessionReadRecord, SessionReadState,
 };
+
+pub use controller::CoreSessionStatusConnector;
 
 #[cfg(test)]
 mod tests;

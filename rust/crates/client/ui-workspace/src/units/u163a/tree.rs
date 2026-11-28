@@ -38,7 +38,7 @@ pub struct SessionNode {
     pub failed: bool,
     pub pinned: bool,
     pub archived: bool,
-    pub updated_at: u64,
+    pub updated_at: i64,
     pub cwd: Option<String>,
 }
 

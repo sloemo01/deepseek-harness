@@ -1,10 +1,5 @@
 //! Public configuration and typed failures for the combined session-query service.
 
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
-
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -99,20 +94,34 @@ impl SessionQueryError {
 
 pub type SessionQueryResult<T> = Result<T, SessionQueryError>;
 
-/// Cancellation token used by the Rust query seams.  Query providers receive
-/// clones so caller waiting and provider work interrupt together.
+/// Cancellation token used by the Rust query seams. Query providers receive
+/// clones so caller waiting and provider work interrupt together. The inner
+/// token is the same tokio-util token used by tool callers, so adapters can
+/// forward cancellation without a lossy polling bridge.
 #[derive(Clone, Debug, Default)]
 pub struct CancellationToken {
-    cancelled: Arc<AtomicBool>,
+    inner: tokio_util::sync::CancellationToken,
 }
 
 impl CancellationToken {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn from_tokio(inner: tokio_util::sync::CancellationToken) -> Self {
+        Self { inner }
+    }
+
+    pub fn as_tokio(&self) -> &tokio_util::sync::CancellationToken {
+        &self.inner
+    }
+
     pub fn cancel(&self) {
-        self.cancelled.store(true, Ordering::SeqCst);
+        self.inner.cancel()
     }
 
     pub fn is_cancelled(&self) -> bool {
-        self.cancelled.load(Ordering::SeqCst)
+        self.inner.is_cancelled()
     }
 
     pub fn throw_if_aborted(&self) -> SessionQueryResult<()> {
