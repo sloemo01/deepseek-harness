@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use dsh_prelude::serde_json::{json, Value};
+use dsh_prelude::serde_json::{Value, json};
 
 /// Default model-facing tool name.
 pub const DEFAULT_TOOL_NAME: &str = "subagent_oar";
@@ -23,7 +23,8 @@ pub const DESCRIPTION_DESCRIPTION: &str = "A short description of the delegated 
 /// Description of the `name` parameter.
 pub const NAME_DESCRIPTION: &str = "Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on.";
 /// Description of the `prompt` parameter.
-pub const PROMPT_DESCRIPTION: &str = "The complete, self-contained task. Include all context the external agent needs.";
+pub const PROMPT_DESCRIPTION: &str =
+    "The complete, self-contained task. Include all context the external agent needs.";
 
 /// Deployment-owned runtime choices exposed by the external delegation tool.
 #[derive(Debug, Clone)]
@@ -39,7 +40,9 @@ pub struct Config {
 pub fn validate_config(config: &Config) -> Result<HashMap<String, String>, String> {
     let providers = config.providers.clone();
     if providers.is_empty() || providers.keys().any(|runtime| runtime.trim().is_empty()) {
-        return Err("subagent_oar: providers must contain at least one non-empty runtime alias".to_string());
+        return Err(
+            "subagent_oar: providers must contain at least one non-empty runtime alias".to_string(),
+        );
     }
     Ok(providers)
 }
@@ -125,7 +128,8 @@ pub const UNSUPPORTED_CAPABILITY_MESSAGE: &str =
 /// one-shot provider with independent conversation context: a provider that
 /// prepares continuable sessions or inherits parent context is rejected.
 pub fn check_provider(capabilities: ProviderCapabilities) -> Result<(), (String, String)> {
-    if capabilities.exists && (capabilities.prepare_continuable || capabilities.inherits_parent_context)
+    if capabilities.exists
+        && (capabilities.prepare_continuable || capabilities.inherits_parent_context)
     {
         return Err((
             UNSUPPORTED_CAPABILITY.to_string(),
@@ -169,12 +173,20 @@ pub async fn execute(
     args: &SubagentOarArgs,
 ) -> Result<Activation, (String, String)> {
     // The parameter enum admits only keys from the immutable configuration.
-    let provider_name = providers
-        .get(&args.runtime)
-        .ok_or_else(|| ("INVALID_ARGS".to_string(), format!("unknown runtime {}", args.runtime)))?;
+    let provider_name = providers.get(&args.runtime).ok_or_else(|| {
+        (
+            "INVALID_ARGS".to_string(),
+            format!("unknown runtime {}", args.runtime),
+        )
+    })?;
     check_provider(subagents.provider_capabilities(provider_name))?;
     let name = subagents
-        .start_activation(provider_name, &args.description, args.name.as_deref(), &args.prompt)
+        .start_activation(
+            provider_name,
+            &args.description,
+            args.name.as_deref(),
+            &args.prompt,
+        )
         .await
         .map_err(|message| ("SUBAGENT_ERROR".to_string(), message))?;
     Ok(Activation {
@@ -229,22 +241,43 @@ mod tests {
     #[test]
     fn continuable_providers_are_rejected() {
         for capabilities in [
-            ProviderCapabilities { exists: true, prepare_continuable: true, inherits_parent_context: false },
-            ProviderCapabilities { exists: true, prepare_continuable: false, inherits_parent_context: true },
+            ProviderCapabilities {
+                exists: true,
+                prepare_continuable: true,
+                inherits_parent_context: false,
+            },
+            ProviderCapabilities {
+                exists: true,
+                prepare_continuable: false,
+                inherits_parent_context: true,
+            },
         ] {
             let (code, message) = check_provider(capabilities).expect_err("rejected");
             assert_eq!(code, "UNSUPPORTED_CAPABILITY");
             assert_eq!(message, UNSUPPORTED_CAPABILITY_MESSAGE);
         }
         // One-shot providers and unregistered names (deferred failure) pass.
-        assert!(check_provider(ProviderCapabilities { exists: true, prepare_continuable: false, inherits_parent_context: false }).is_ok());
+        assert!(
+            check_provider(ProviderCapabilities {
+                exists: true,
+                prepare_continuable: false,
+                inherits_parent_context: false
+            })
+            .is_ok()
+        );
         assert!(check_provider(ProviderCapabilities::default()).is_ok());
     }
 
     #[test]
     fn render_matches_the_acknowledgement_text() {
         assert_eq!(render_output("agent-1"), "started subagent agent-1");
-        let activation = Activation { kind: "activation", name: "agent-1".into() };
-        assert_eq!(presentation_meta(&activation), json!({"kind": "activation", "name": "agent-1"}));
+        let activation = Activation {
+            kind: "activation",
+            name: "agent-1".into(),
+        };
+        assert_eq!(
+            presentation_meta(&activation),
+            json!({"kind": "activation", "name": "agent-1"})
+        );
     }
 }

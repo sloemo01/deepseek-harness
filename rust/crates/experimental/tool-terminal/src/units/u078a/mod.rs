@@ -133,7 +133,11 @@ fn fit_with_suffix(content: &str, suffix: &str, max_bytes: usize) -> String {
     if fixed_bytes >= max_bytes {
         return retain(suffix, max_bytes, RetainKind::Tail);
     }
-    format!("{}{}", retain(content, max_bytes - fixed_bytes, RetainKind::Tail), suffix)
+    format!(
+        "{}{}",
+        retain(content, max_bytes - fixed_bytes, RetainKind::Tail),
+        suffix
+    )
 }
 
 fn fit_with_prefix(prefix: &str, content: &str, max_bytes: usize) -> String {
@@ -177,7 +181,11 @@ pub fn bound_terminal_text(text: &str, max_bytes: usize) -> String {
     if marker_bytes >= max_bytes {
         return retain(TRUNCATED, max_bytes, RetainKind::Tail);
     }
-    format!("{}{}", retain(text, max_bytes - marker_bytes, RetainKind::Head), TRUNCATED)
+    format!(
+        "{}{}",
+        retain(text, max_bytes - marker_bytes, RetainKind::Head),
+        TRUNCATED
+    )
 }
 
 /// A session's lifecycle status as the backend reports it.
@@ -214,20 +222,32 @@ fn render_status(status: &SessionStatus) -> String {
         SessionStatus::Running => "running".to_string(),
         SessionStatus::Exited { exit_code, signal } => format!(
             "exited code={} signal={}",
-            exit_code.map(|c| c.to_string()).unwrap_or_else(|| "null".into()),
+            exit_code
+                .map(|c| c.to_string())
+                .unwrap_or_else(|| "null".into()),
             signal.clone().unwrap_or_else(|| "null".into()),
         ),
     }
 }
 
 /// Render one created session and its bounded MOTD.
-pub fn render_spawn(session_id: &str, name: Option<&str>, type_: &str, motd: &str, max_bytes: usize) -> String {
+pub fn render_spawn(
+    session_id: &str,
+    name: Option<&str>,
+    type_: &str,
+    motd: &str,
+    max_bytes: usize,
+) -> String {
     let label = match name {
         None => session_id.to_string(),
         Some(name) => format!("{session_id} ({name})"),
     };
     let prefix = format!("started terminal session {label} [type: {type_}]\n");
-    let motd = if motd.is_empty() { "(no startup output)" } else { motd };
+    let motd = if motd.is_empty() {
+        "(no startup output)"
+    } else {
+        motd
+    };
     let complete = format!("{prefix}{motd}");
     if byte_length(&complete) <= max_bytes {
         complete
@@ -244,10 +264,17 @@ pub fn render_send(
     truncated: bool,
     max_bytes: usize,
 ) -> String {
-    let output = if viewport.is_empty() { "(no new output)" } else { viewport };
+    let output = if viewport.is_empty() {
+        "(no new output)"
+    } else {
+        viewport
+    };
     bound_body_with_suffix(
         output,
-        &format!("\n[wait: {wait_reason}]\n[session: {}]", render_status(status)),
+        &format!(
+            "\n[wait: {wait_reason}]\n[session: {}]",
+            render_status(status)
+        ),
         truncated,
         max_bytes,
     )
@@ -255,7 +282,11 @@ pub fn render_send(
 
 /// Render one incremental background operation read.
 pub fn render_send_read(delta: &str, truncated: bool) -> String {
-    let separator = if delta.ends_with('\n') || delta.is_empty() { "" } else { "\n" };
+    let separator = if delta.ends_with('\n') || delta.is_empty() {
+        ""
+    } else {
+        "\n"
+    };
     if truncated {
         format!("{delta}{separator}[output truncated]")
     } else {
@@ -272,7 +303,11 @@ pub fn render_read(
     truncated: bool,
     max_bytes: usize,
 ) -> String {
-    let output = if text.is_empty() { "(no retained output)" } else { text };
+    let output = if text.is_empty() {
+        "(no retained output)"
+    } else {
+        text
+    };
     bound_body_with_suffix(
         output,
         &format!("\n[lines: {line_begin}-{line_end} of {total_lines}]"),
@@ -289,7 +324,11 @@ pub fn render_list(sessions: &[SessionSnapshot], max_bytes: usize) -> String {
     let text = sessions
         .iter()
         .map(|session| {
-            let name = session.name.as_ref().map(|n| format!(" ({n})")).unwrap_or_default();
+            let name = session
+                .name
+                .as_ref()
+                .map(|n| format!(" ({n})"))
+                .unwrap_or_default();
             let pid = session.pid.map(|p| format!(" pid={p}")).unwrap_or_default();
             format!(
                 "{}{} [{}] {}{}",
@@ -341,7 +380,11 @@ pub fn send_detail(wait_reason: &str, status: &SessionStatus) -> String {
 
 /// The job label of a background send.
 pub fn job_label(session_id: &str, text: &str) -> String {
-    format!("{}: {}", session_id, if text.is_empty() { "(input)" } else { text })
+    format!(
+        "{}: {}",
+        session_id,
+        if text.is_empty() { "(input)" } else { text }
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -367,7 +410,10 @@ mod tests {
     fn constants_match_the_package_contract() {
         assert_eq!(DEFAULT_MAX_RESULT_BYTES, 262144);
         assert_eq!(MIN_MAX_RESULT_BYTES, 64);
-        assert_eq!(ALLOWED_SIGNALS, ["SIGINT", "SIGTERM", "SIGKILL", "SIGTSTP", "SIGHUP"]);
+        assert_eq!(
+            ALLOWED_SIGNALS,
+            ["SIGINT", "SIGTERM", "SIGKILL", "SIGTSTP", "SIGHUP"]
+        );
         assert!(terminal_send_description(true).ends_with("job_output/job_kill."));
         assert!(!terminal_send_description(false).contains("Background mode"));
     }
@@ -412,7 +458,10 @@ mod tests {
     #[test]
     fn render_spawn_labels_and_motd() {
         let rendered = render_spawn("pty-1", Some("main"), "shell", "welcome", 1024);
-        assert_eq!(rendered, "started terminal session pty-1 (main) [type: shell]\nwelcome");
+        assert_eq!(
+            rendered,
+            "started terminal session pty-1 (main) [type: shell]\nwelcome"
+        );
         let empty = render_spawn("pty-2", None, "shell", "", 1024);
         assert!(empty.contains("(no startup output)"));
         assert!(empty.contains("started terminal session pty-2 [type: shell]"));
@@ -420,9 +469,27 @@ mod tests {
 
     #[test]
     fn render_send_includes_wait_and_session_markers() {
-        let rendered = render_send("output text", "inferred_idle", &SessionStatus::Running, false, 4096);
-        assert_eq!(rendered, "output text\n[wait: inferred_idle]\n[session: running]");
-        let exited = render_send("", "session_exit", &SessionStatus::Exited { exit_code: Some(1), signal: None }, true, 4096);
+        let rendered = render_send(
+            "output text",
+            "inferred_idle",
+            &SessionStatus::Running,
+            false,
+            4096,
+        );
+        assert_eq!(
+            rendered,
+            "output text\n[wait: inferred_idle]\n[session: running]"
+        );
+        let exited = render_send(
+            "",
+            "session_exit",
+            &SessionStatus::Exited {
+                exit_code: Some(1),
+                signal: None,
+            },
+            true,
+            4096,
+        );
         assert!(exited.starts_with("(no new output)"));
         assert!(exited.contains("[session: exited code=1 signal=null]"));
         assert!(exited.ends_with("[output truncated]"));
@@ -432,7 +499,10 @@ mod tests {
     fn render_send_read_marks_upstream_truncation() {
         assert_eq!(render_send_read("delta\n", false), "delta\n");
         assert_eq!(render_send_read("delta", true), "delta\n[output truncated]");
-        assert_eq!(render_send_read("delta\n", true), "delta\n[output truncated]");
+        assert_eq!(
+            render_send_read("delta\n", true),
+            "delta\n[output truncated]"
+        );
     }
 
     #[test]
@@ -458,7 +528,10 @@ mod tests {
                 name: None,
                 type_: "shell".into(),
                 pid: None,
-                status: SessionStatus::Exited { exit_code: None, signal: Some("SIGKILL".into()) },
+                status: SessionStatus::Exited {
+                    exit_code: None,
+                    signal: Some("SIGKILL".into()),
+                },
             },
         ];
         let rendered = render_list(&sessions, 4096);
@@ -468,21 +541,42 @@ mod tests {
 
     #[test]
     fn signal_close_and_background_rendering_is_verbatim() {
-        assert_eq!(render_signal("SIGINT", 777), "delivered SIGINT to foreground process group 777");
+        assert_eq!(
+            render_signal("SIGINT", 777),
+            "delivered SIGINT to foreground process group 777"
+        );
         assert_eq!(render_close("pty-1", true), "closed terminal session pty-1");
-        assert_eq!(render_close("pty-1", false), "terminal session pty-1 was already closing");
+        assert_eq!(
+            render_close("pty-1", false),
+            "terminal session pty-1 was already closing"
+        );
         assert_eq!(render_background("job-9"), "started background job job-9");
     }
 
     #[test]
     fn send_detail_reflects_status() {
-        assert_eq!(send_detail("timeout", &SessionStatus::Running), "wait: timeout");
         assert_eq!(
-            send_detail("session_exit", &SessionStatus::Exited { exit_code: Some(0), signal: None }),
+            send_detail("timeout", &SessionStatus::Running),
+            "wait: timeout"
+        );
+        assert_eq!(
+            send_detail(
+                "session_exit",
+                &SessionStatus::Exited {
+                    exit_code: Some(0),
+                    signal: None
+                }
+            ),
             "session exited: 0"
         );
         assert_eq!(
-            send_detail("session_exit", &SessionStatus::Exited { exit_code: None, signal: None }),
+            send_detail(
+                "session_exit",
+                &SessionStatus::Exited {
+                    exit_code: None,
+                    signal: None
+                }
+            ),
             "session exited: unknown"
         );
     }

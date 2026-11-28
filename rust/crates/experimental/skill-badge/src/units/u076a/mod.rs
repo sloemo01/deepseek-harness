@@ -11,7 +11,8 @@ pub const PROVIDER_NAME: &str = "dsh-badge";
 pub const BUNDLED_SKILL_RANK: u32 = 600;
 
 /// The skill body markdown, embedded verbatim from the package assets.
-pub const SKILL_BODY: &str = include_str!("../../../../../../../packages/experimental/skill-badge/assets/dsh-badge.md");
+pub const SKILL_BODY: &str =
+    include_str!("../../../../../../../packages/experimental/skill-badge/assets/dsh-badge.md");
 
 /// Model- and user-facing invocation flags of the bundled skill.
 pub const MODEL_INVOCABLE: bool = true;

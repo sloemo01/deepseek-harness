@@ -6,7 +6,7 @@
 //! this crate implements the complete tool contracts (exact model-visible
 //! text, schemas, routing logic) behind narrow facades.
 
-use dsh_prelude::serde_json::{self, json, Value};
+use dsh_prelude::serde_json::{self, Value, json};
 
 /// Exact model-visible description of `enter_worktree`.
 pub const ENTER_WORKTREE_DESCRIPTION: &str = "Change this session's working directory to a Git worktree of the checkout it is in. An existing worktree named name is entered as it is. Otherwise a new branch and worktree are created from a local commit, branch, or tag, and uncommitted files stay in the source checkout. exit_worktree returns to the source checkout.";
@@ -103,7 +103,11 @@ pub trait WorktreeRuntime: Send + Sync {
     async fn enter(&self, name: &str) -> Result<WorktreeReport, WorktreeRuntimeError>;
     /// Create a new worktree, optionally named, optionally from a start
     /// revision; never fetches for this tool.
-    async fn create(&self, name: Option<&str>, from: Option<&str>) -> Result<WorktreeReport, WorktreeRuntimeError>;
+    async fn create(
+        &self,
+        name: Option<&str>,
+        from: Option<&str>,
+    ) -> Result<WorktreeReport, WorktreeRuntimeError>;
     /// Return to the source checkout, reporting the worktree left.
     async fn exit(&self) -> Result<WorktreeReport, WorktreeRuntimeError>;
 }
@@ -177,7 +181,11 @@ mod tests {
                 }),
             }
         }
-        async fn create(&self, _name: Option<&str>, _from: Option<&str>) -> Result<WorktreeReport, WorktreeRuntimeError> {
+        async fn create(
+            &self,
+            _name: Option<&str>,
+            _from: Option<&str>,
+        ) -> Result<WorktreeReport, WorktreeRuntimeError> {
             Ok(report())
         }
         async fn exit(&self) -> Result<WorktreeReport, WorktreeRuntimeError> {
@@ -240,7 +248,11 @@ mod tests {
     #[test]
     fn schemas_match_the_wire_contract() {
         let entered = entered_schema();
-        assert!(entered["properties"]["created"]["required"].as_bool().unwrap());
+        assert!(
+            entered["properties"]["created"]["required"]
+                .as_bool()
+                .unwrap()
+        );
         assert!(exited_schema()["properties"].get("created").is_none());
     }
 }

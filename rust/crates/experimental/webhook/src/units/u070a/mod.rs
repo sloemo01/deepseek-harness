@@ -49,8 +49,14 @@ macro_rules! branded_id {
 }
 
 branded_id!(WebhookRuleId, "Identifies one programmatic webhook rule.");
-branded_id!(WebhookSourceId, "Identifies one configured webhook adapter instance.");
-branded_id!(WebhookDeliveryId, "Identifies one provider delivery. The runtime assigns no deduplication semantics.");
+branded_id!(
+    WebhookSourceId,
+    "Identifies one configured webhook adapter instance."
+);
+branded_id!(
+    WebhookDeliveryId,
+    "Identifies one provider delivery. The runtime assigns no deduplication semantics."
+);
 
 // ---------------------------------------------------------------------------
 // types.ts — provider-neutral deliveries, rules, and Session requests.
@@ -132,7 +138,10 @@ pub trait WebhookRule: Send + Sync {
     /// Provider kind this rule receives.
     fn kind(&self) -> &str;
     /// Run arbitrary trusted code and optionally request one Session.
-    async fn run(&self, delivery: &VerifiedWebhookDelivery) -> Result<Option<WebhookSessionRequest>, String>;
+    async fn run(
+        &self,
+        delivery: &VerifiedWebhookDelivery,
+    ) -> Result<Option<WebhookSessionRequest>, String>;
 }
 
 // ---------------------------------------------------------------------------
@@ -295,11 +304,18 @@ impl WebhookRuntime {
         let snapshot = delivery
             .validated()
             .map_err(|message| WebhookError::InvalidDelivery(message.into_owned()))?;
-        let targets: Vec<(Arc<dyn WebhookRule>, Arc<AtomicBool>, Arc<Mutex<usize>>, Arc<Notify>)> = {
+        let targets: Vec<(
+            Arc<dyn WebhookRule>,
+            Arc<AtomicBool>,
+            Arc<Mutex<usize>>,
+            Arc<Notify>,
+        )> = {
             let rules = self.rules.lock().await;
             rules
                 .values()
-                .filter(|registration| !registration.closing && registration.rule.kind() == snapshot.kind)
+                .filter(|registration| {
+                    !registration.closing && registration.rule.kind() == snapshot.kind
+                })
                 .map(|registration| {
                     (
                         registration.rule.clone(),
@@ -332,13 +348,17 @@ impl WebhookRuntime {
                             if !cancelled.load(AtomicOrdering::SeqCst) {
                                 match validate_session_request(&request) {
                                     Ok(validated) => {
-                                        if let Err(error) =
-                                            factory.create_session(&delivery, rule.id(), validated).await
+                                        if let Err(error) = factory
+                                            .create_session(&delivery, rule.id(), validated)
+                                            .await
                                         {
                                             if cancelled.load(AtomicOrdering::SeqCst) {
-                                                logger.debug(&format!("{invocation} stopped after disposal: {error}"));
+                                                logger.debug(&format!(
+                                                    "{invocation} stopped after disposal: {error}"
+                                                ));
                                             } else {
-                                                logger.warn(&format!("{invocation} failed: {error}"));
+                                                logger
+                                                    .warn(&format!("{invocation} failed: {error}"));
                                             }
                                         }
                                     }
@@ -353,7 +373,9 @@ impl WebhookRuntime {
                         Ok(None) => {}
                         Err(error) => {
                             if cancelled.load(AtomicOrdering::SeqCst) {
-                                logger.debug(&format!("{invocation} stopped after disposal: {error}"));
+                                logger.debug(&format!(
+                                    "{invocation} stopped after disposal: {error}"
+                                ));
                             } else {
                                 logger.warn(&format!("{invocation} failed: {error}"));
                             }
@@ -399,7 +421,9 @@ pub struct ValidatedSessionRequest {
 
 fn required_non_empty<'a>(value: &'a str, field: &str) -> Result<&'a str, String> {
     if value.trim().is_empty() {
-        Err(format!("webhook Session request {field} must be a non-empty string"))
+        Err(format!(
+            "webhook Session request {field} must be a non-empty string"
+        ))
     } else {
         Ok(value)
     }
@@ -431,7 +455,9 @@ pub fn validate_session_request(
         None => None,
         Some(selection) => {
             if selection.provider.trim().is_empty() {
-                return Err("webhook Session request provider must be a non-empty string".to_string());
+                return Err(
+                    "webhook Session request provider must be a non-empty string".to_string(),
+                );
             }
             if selection.model.trim().is_empty() {
                 return Err("webhook Session request model must be a non-empty string".to_string());
@@ -521,7 +547,10 @@ mod tests {
         fn kind(&self) -> &str {
             &self.kind
         }
-        async fn run(&self, _delivery: &VerifiedWebhookDelivery) -> Result<Option<WebhookSessionRequest>, String> {
+        async fn run(
+            &self,
+            _delivery: &VerifiedWebhookDelivery,
+        ) -> Result<Option<WebhookSessionRequest>, String> {
             self.calls.fetch_add(1, AtomicOrdering::SeqCst);
             Ok(self.request.clone())
         }

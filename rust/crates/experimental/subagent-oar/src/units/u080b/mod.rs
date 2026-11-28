@@ -116,12 +116,8 @@ impl FailureStage {
     /// The recovery advice for this stage, verbatim.
     pub fn advice(self) -> &'static str {
         match self {
-            Self::Installation => {
-                "Install and authenticate the selected runtime before retrying."
-            }
-            Self::Startup => {
-                "Check the runtime installation, authentication, and launch settings."
-            }
+            Self::Installation => "Install and authenticate the selected runtime before retrying.",
+            Self::Startup => "Check the runtime installation, authentication, and launch settings.",
             Self::Turn => "Check the selected runtime and its account before retrying.",
             Self::Abort => {
                 "The runtime did not accept interruption; session disposal was requested."
@@ -319,7 +315,11 @@ pub fn collect_output(streamed_text: &str, messages: &[(String, String)]) -> Opt
             answer = text.clone();
         }
     }
-    if answer.is_empty() { None } else { Some(answer) }
+    if answer.is_empty() {
+        None
+    } else {
+        Some(answer)
+    }
 }
 
 /// The interrupt decision: cancellation maps to `aborted`; timeout maps to
@@ -387,7 +387,11 @@ impl RunPhase {
 
     /// Settle after the turn completes; only `running` becomes `settled`.
     pub fn settle(self) -> Self {
-        if self == Self::Running { Self::Settled } else { self }
+        if self == Self::Running {
+            Self::Settled
+        } else {
+            self
+        }
     }
 
     /// Whether the run counts as cancelled for `settleRunResult`.
@@ -410,7 +414,10 @@ mod tests {
     #[test]
     fn failure_codes_and_stage_mapping_are_exact() {
         assert_eq!(OAR_FAILURE_CODES.len(), 6);
-        assert_eq!(FailureStage::Installation.code().as_str(), "OAR_RUNTIME_UNAVAILABLE");
+        assert_eq!(
+            FailureStage::Installation.code().as_str(),
+            "OAR_RUNTIME_UNAVAILABLE"
+        );
         assert_eq!(FailureStage::Startup.code().as_str(), "OAR_START_FAILED");
         assert_eq!(FailureStage::Turn.code().as_str(), "OAR_TURN_FAILED");
         assert_eq!(FailureStage::Abort.code().as_str(), "OAR_ABORT_FAILED");
@@ -491,9 +498,18 @@ mod tests {
 
     #[test]
     fn interrupts_only_apply_while_running() {
-        assert_eq!(RunPhase::Running.interrupt(InterruptReason::Cancelled), RunPhase::Cancelled);
-        assert_eq!(RunPhase::Running.interrupt(InterruptReason::Timeout), RunPhase::Timeout);
-        assert_eq!(RunPhase::Settled.interrupt(InterruptReason::Cancelled), RunPhase::Settled);
+        assert_eq!(
+            RunPhase::Running.interrupt(InterruptReason::Cancelled),
+            RunPhase::Cancelled
+        );
+        assert_eq!(
+            RunPhase::Running.interrupt(InterruptReason::Timeout),
+            RunPhase::Timeout
+        );
+        assert_eq!(
+            RunPhase::Settled.interrupt(InterruptReason::Cancelled),
+            RunPhase::Settled
+        );
         assert!(RunPhase::Cancelled.is_cancelled());
         assert!(!RunPhase::Timeout.is_cancelled());
         assert_eq!(RunPhase::Cancelled.settle(), RunPhase::Cancelled);
