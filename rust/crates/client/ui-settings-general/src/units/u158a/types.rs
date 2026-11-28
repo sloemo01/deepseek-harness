@@ -137,23 +137,12 @@ pub enum DesktopChannelChangeResult {
     },
 }
 
-/// Transport or carrier failure without updater diagnostics. Classified operation
-/// failures remain values inside [`DesktopChannelChangeResult`]; this error is only
-/// the unreliable-call case the TypeScript preload represents as a rejected Promise.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DesktopBridgeFailure {
-    Unavailable,
-}
-
 /// UI choices persist in the shell configuration, independently of Host settings.
 pub trait DesktopChannelBridge {
     /// Current shell selection and application status, without reading disk again.
-    fn get(&self) -> BridgeReply<Result<DesktopChannelState, DesktopBridgeFailure>>;
+    fn get(&self) -> BridgeReply<DesktopChannelState>;
     /// Persist and apply one explicit user choice. This does not authorize installation.
-    fn set(
-        &self,
-        channel: DesktopUpdateChannel,
-    ) -> BridgeReply<Result<DesktopChannelChangeResult, DesktopBridgeFailure>>;
+    fn set(&self, channel: DesktopUpdateChannel) -> BridgeReply<DesktopChannelChangeResult>;
     /// Receives changes made from any Desktop window; the result removes this window's subscription.
     fn subscribe(&self, listener: Box<dyn Fn(DesktopChannelState) + 'static>) -> Unsubscribe;
 }
@@ -161,8 +150,8 @@ pub trait DesktopChannelBridge {
 /// Optional carrier API; it cannot select artifacts or authorize installation.
 pub trait DesktopUpdateBridge {
     fn channels(&self) -> Option<Rc<dyn DesktopChannelBridge>>;
-    fn status(&self) -> BridgeReply<Result<DesktopUpdatePresentation, DesktopBridgeFailure>>;
-    fn open(&self) -> BridgeReply<Result<(), DesktopBridgeFailure>>;
+    fn status(&self) -> BridgeReply<DesktopUpdatePresentation>;
+    fn open(&self) -> BridgeReply<()>;
     fn subscribe(&self, listener: Box<dyn Fn(DesktopUpdatePresentation) + 'static>) -> Unsubscribe;
 }
 

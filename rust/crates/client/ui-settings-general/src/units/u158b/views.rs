@@ -418,7 +418,7 @@ pub fn render_desktop_channel_toast(
     locale: Locale,
     dispatch: &Dispatch,
     cx: &App,
-) -> Option<Div> {
+) -> Option<Stateful<Div>> {
     let notice = snapshot.notice?;
     let p = cx.theme().palette;
     let success = notice.outcome == super::desktop_channel_source::ChannelNoticeOutcome::Applied;

@@ -7,7 +7,7 @@ mod settings_integrations;
 mod terminal;
 mod workspace_files;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
@@ -68,7 +68,7 @@ use dsh_client_ui_settings_account::units::u152b::{
 };
 use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
 use dsh_client_ui_settings_general::units::u158a::types::{
-    DesktopBridgeFailure, DesktopChannelBridge, DesktopChannelState, DesktopUpdateBridge,
+    BridgeReply, DesktopChannelBridge, DesktopChannelState, DesktopUpdateBridge,
     DesktopUpdatePresentation, Unsubscribe,
 };
 use dsh_client_ui_settings_general::units::u158a::{
@@ -77,8 +77,7 @@ use dsh_client_ui_settings_general::units::u158a::{
 };
 use dsh_client_ui_settings_general::units::u158b::{
     self as desktop_shell, ChannelNoticeOutcome, DesktopChannelFileBridge, DesktopChannelSource,
-    DesktopUpdateSource, LocalDesktopUpdateBridge, client_build_version,
-    present_with_channel_configuration,
+    DesktopUpdateSource, client_build_version,
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
@@ -813,6 +812,83 @@ struct DesktopCarrierSlots {
     update: Option<DesktopUpdatePresentation>,
 }
 
+type DesktopUpdateListener = Box<dyn Fn(DesktopUpdatePresentation) + 'static>;
+type DesktopOpenAction = Rc<dyn Fn() -> futures::future::LocalBoxFuture<'static, bool> + 'static>;
+
+/// Shell-owned carrier fanout. It stores only the newest fixed-size update
+/// presentation; listener ownership is bounded by live Desktop windows and
+/// released through the subscription disposer.
+struct ShellDesktopUpdateBridge {
+    channels: Option<Rc<dyn DesktopChannelBridge>>,
+    presentation: RefCell<DesktopUpdatePresentation>,
+    listeners: Rc<RefCell<Vec<(u64, DesktopUpdateListener)>>>,
+    next_listener: Cell<u64>,
+    open_action: DesktopOpenAction,
+}
+
+impl ShellDesktopUpdateBridge {
+    fn new(
+        channels: Option<Rc<dyn DesktopChannelBridge>>,
+        initial: DesktopUpdatePresentation,
+        open_action: DesktopOpenAction,
+    ) -> Self {
+        Self {
+            channels,
+            presentation: RefCell::new(initial),
+            listeners: Rc::new(RefCell::new(Vec::new())),
+            next_listener: Cell::new(0),
+            open_action,
+        }
+    }
+
+    fn publish(&self, presentation: DesktopUpdatePresentation) {
+        *self.presentation.borrow_mut() = presentation.clone();
+        for (_, listener) in self.listeners.borrow().iter() {
+            listener(presentation.clone());
+        }
+    }
+
+    fn publish_channel_configuration(&self, channel: &DesktopChannelState) {
+        let mut presentation = self.presentation.borrow().clone();
+        presentation.configuration_error = channel.error;
+        self.publish(presentation);
+    }
+
+    fn open_result(&self) -> futures::future::LocalBoxFuture<'static, bool> {
+        (self.open_action)()
+    }
+}
+
+impl DesktopUpdateBridge for ShellDesktopUpdateBridge {
+    fn channels(&self) -> Option<Rc<dyn DesktopChannelBridge>> {
+        self.channels.clone()
+    }
+
+    fn status(&self) -> BridgeReply<DesktopUpdatePresentation> {
+        let presentation = self.presentation.borrow().clone();
+        Box::pin(async move { presentation })
+    }
+
+    fn open(&self) -> BridgeReply<()> {
+        let open = self.open_result();
+        Box::pin(async move {
+            let _ = open.await;
+        })
+    }
+
+    fn subscribe(&self, listener: DesktopUpdateListener) -> Unsubscribe {
+        let id = self.next_listener.get().saturating_add(1);
+        self.next_listener.set(id);
+        self.listeners.borrow_mut().push((id, listener));
+        let listeners = self.listeners.clone();
+        Box::new(move || {
+            listeners
+                .borrow_mut()
+                .retain(|(candidate, _)| *candidate != id);
+        })
+    }
+}
+
 struct DesktopCarrierSubscriptions {
     channel: Option<Unsubscribe>,
     update: Option<Unsubscribe>,
@@ -845,7 +921,7 @@ struct HarnessShell {
     settings_desktop_update: DesktopUpdateView,
     settings_desktop_channel: DesktopChannelSource,
     desktop_channel_bridge: Rc<DesktopChannelFileBridge>,
-    desktop_update_bridge: Rc<LocalDesktopUpdateBridge>,
+    desktop_update_bridge: Rc<ShellDesktopUpdateBridge>,
     desktop_channel_menu_open: bool,
     desktop_channel_notice_timer: Option<u64>,
     desktop_update_source: DesktopUpdateSource,
@@ -1218,10 +1294,8 @@ impl HarnessShell {
         ));
         let channel_carrier: Rc<dyn DesktopChannelBridge> = desktop_channel_bridge.clone();
         let initial_channel = desktop_channel_bridge.state();
-        let initial_update = present_with_channel_configuration(
-            &DesktopUpdatePresentation::idle(),
-            &initial_channel,
-        );
+        let mut initial_update = DesktopUpdatePresentation::idle();
+        initial_update.configuration_error = initial_channel.error;
         let update_open_bridge = desktop_channel_bridge.clone();
         let update_open_runtime = runtime_handle.clone();
         let update_open_action = Rc::new(move || {
@@ -1233,21 +1307,17 @@ impl HarnessShell {
                 // implemented carrier open action must still expose configuration
                 // failures, so it reveals the durable settings document it reads.
                 if bridge.state().error.is_none() {
-                    return Err(DesktopBridgeFailure::Unavailable);
+                    return false;
                 }
                 let (tx, rx) = tokio::sync::oneshot::channel();
                 handle.spawn(async move {
                     let outcome = open_target_path(&path, OpenTargetOperation::Reveal).await;
                     let _ = tx.send(matches!(outcome, OpenInAppOutcome::Revealed));
                 });
-                match rx.await {
-                    Ok(true) => Ok(()),
-                    Ok(false) | Err(_) => Err(DesktopBridgeFailure::Unavailable),
-                }
-            })
-                as futures::future::LocalBoxFuture<'static, Result<(), DesktopBridgeFailure>>
+                matches!(rx.await, Ok(true))
+            }) as futures::future::LocalBoxFuture<'static, bool>
         });
-        let desktop_update_bridge = Rc::new(LocalDesktopUpdateBridge::new(
+        let desktop_update_bridge = Rc::new(ShellDesktopUpdateBridge::new(
             Some(channel_carrier),
             initial_update,
             update_open_action,
@@ -1390,27 +1460,21 @@ impl HarnessShell {
             ],
         };
         this.start_desktop_carrier_listener(desktop_carrier_slots, cx);
-        let update_status_read = this.desktop_update_bridge.status();
+        let update_status_read = DesktopUpdateBridge::status(this.desktop_update_bridge.as_ref());
         cx.spawn(async move |entity, cx| {
-            let result = update_status_read.await;
+            let presentation = update_status_read.await;
             let _ = entity.update(cx, |this, cx| {
-                match result {
-                    Ok(presentation) => this.desktop_update_source.finish_status_read(presentation),
-                    Err(_) => this.desktop_update_source.fail_status_read(),
-                }
+                this.desktop_update_source.finish_status_read(presentation);
                 this.settings_desktop_update = this.desktop_update_source.view().clone();
                 cx.notify();
             });
         })
         .detach();
-        let channel_read = this.desktop_channel_bridge.get();
+        let channel_read = DesktopChannelBridge::get(this.desktop_channel_bridge.as_ref());
         cx.spawn(async move |entity, cx| {
-            let result = channel_read.await;
+            let state = channel_read.await;
             let _ = entity.update(cx, |this, cx| {
-                match result {
-                    Ok(state) => this.settings_desktop_channel.finish_initial_read(state),
-                    Err(_) => this.settings_desktop_channel.fail_initial_read(),
-                }
+                this.settings_desktop_channel.finish_initial_read(state);
                 cx.notify();
             });
         })
@@ -2094,10 +2158,10 @@ impl HarnessShell {
                 if let Some(revision) = self.settings_desktop_channel.begin_select(channel) {
                     let bridge = self.desktop_channel_bridge.clone();
                     cx.spawn(async move |entity, cx| {
-                        let result = bridge.set(channel).await;
+                        let result = DesktopChannelBridge::set(bridge.as_ref(), channel).await;
                         let _ = entity.update(cx, |this, cx| {
                             this.settings_desktop_channel
-                                .finish_select(revision, result.ok());
+                                .finish_select(revision, Some(result));
                             cx.notify();
                         });
                     })
@@ -2115,10 +2179,9 @@ impl HarnessShell {
                     self.settings_desktop_update = self.desktop_update_source.view().clone();
                     let bridge = self.desktop_update_bridge.clone();
                     cx.spawn(async move |entity, cx| {
-                        let result = bridge.open().await;
+                        let opened = bridge.open_result().await;
                         let _ = entity.update(cx, |this, cx| {
-                            this.desktop_update_source
-                                .finish_open(operation, result.is_err());
+                            this.desktop_update_source.finish_open(operation, !opened);
                             this.settings_desktop_update =
                                 this.desktop_update_source.view().clone();
                             cx.notify();

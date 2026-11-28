@@ -243,22 +243,14 @@ impl DesktopChannelFileBridge {
 }
 
 impl DesktopChannelBridge for DesktopChannelFileBridge {
-    fn get(
-        &self,
-    ) -> BridgeReply<Result<DesktopChannelState, crate::units::u158a::types::DesktopBridgeFailure>>
-    {
+    fn get(&self) -> BridgeReply<DesktopChannelState> {
         let state = self.state();
-        Box::pin(async move { Ok(state) })
+        Box::pin(async move { state })
     }
 
-    fn set(
-        &self,
-        channel: DesktopUpdateChannel,
-    ) -> BridgeReply<
-        Result<DesktopChannelChangeResult, crate::units::u158a::types::DesktopBridgeFailure>,
-    > {
+    fn set(&self, channel: DesktopUpdateChannel) -> BridgeReply<DesktopChannelChangeResult> {
         let result = self.set_now(channel);
-        Box::pin(async move { Ok(result) })
+        Box::pin(async move { result })
     }
 
     fn subscribe(&self, listener: Listener) -> Unsubscribe {
