@@ -26,6 +26,108 @@ pub const BRAND_FONTS: &[(&str, &[u8])] = &[
     ),
 ];
 
+/// Raster/vector product artwork whose bytes must survive the Rust rewrite exactly.
+/// Paths are stable native asset keys; values are the oracle files from the
+/// TypeScript client packages.
+pub const STATIC_ASSETS: &[(&str, &[u8])] = &[
+    (
+        "assets/ui-brand-official/breach-atlas.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-brand-official/src/client/assets/breach-atlas.webp"
+        ),
+    ),
+    (
+        "assets/ui-chat/running-whale@2x.png",
+        include_bytes!(
+            "../../../../packages/client/ui-chat/src/client/assets/running-whale@2x.png"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-back.svg",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-back.svg"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-code.svg",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-code.svg"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-compact.svg",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-compact.svg"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-detailed.svg",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-detailed.svg"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-office.svg",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-office.svg"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-recharge.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-recharge.webp"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-recharge-dark.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-recharge-dark.webp"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-recharge-zh.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-recharge-zh.webp"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-recharge-zh-dark.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-recharge-zh-dark.webp"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-standard.svg",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-standard.svg"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-welcome.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-welcome.webp"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-welcome-dark.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-welcome-dark.webp"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-welcome-zh.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-welcome-zh.webp"
+        ),
+    ),
+    (
+        "assets/ui-settings-account/onboarding-welcome-zh-dark.webp",
+        include_bytes!(
+            "../../../../packages/client/ui-settings-account/src/client/assets/onboarding-welcome-zh-dark.webp"
+        ),
+    ),
+];
+
 /// Theme-plugin icon overrides keyed by symbol id (`IconReplacements`).
 pub type IconReplacements = HashMap<String, String>;
 
@@ -86,7 +188,13 @@ impl AssetSource for DshAssets {
         Ok(BRAND_FONTS
             .iter()
             .find(|(p, _)| *p == path)
-            .map(|(_, bytes)| Cow::Borrowed(*bytes)))
+            .map(|(_, bytes)| Cow::Borrowed(*bytes))
+            .or_else(|| {
+                STATIC_ASSETS
+                    .iter()
+                    .find(|(p, _)| *p == path)
+                    .map(|(_, bytes)| Cow::Borrowed(*bytes))
+            }))
     }
 
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
@@ -101,6 +209,7 @@ impl AssetSource for DshAssets {
             .collect();
         all.push(FISH_LOGO_ASSET.into());
         all.extend(BRAND_FONTS.iter().map(|(p, _)| SharedString::from(*p)));
+        all.extend(STATIC_ASSETS.iter().map(|(p, _)| SharedString::from(*p)));
         Ok(all.into_iter().filter(|p| p.starts_with(path)).collect())
     }
 }
@@ -148,5 +257,15 @@ mod tests {
         );
         assert!(assets.load(FISH_LOGO_ASSET).unwrap().is_some());
         assert_eq!(assets.list("fonts/").unwrap().len(), 3);
+        assert_eq!(
+            assets.list("assets/ui-settings-account/").unwrap().len(),
+            14
+        );
+        assert!(
+            assets
+                .load("assets/ui-brand-official/breach-atlas.webp")
+                .unwrap()
+                .is_some()
+        );
     }
 }

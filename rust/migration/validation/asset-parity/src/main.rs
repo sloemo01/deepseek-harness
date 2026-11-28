@@ -309,7 +309,7 @@ fn inventory(root: &Path) -> Result<Manifest> {
     }
 
     let assets_rs = format!("{PRELUDE}/src/assets.rs");
-    let includes = Regex::new(r#"include_bytes!\("([^"]+)"\)"#)?;
+    let includes = Regex::new(r#"include_bytes!\(\s*"([^"]+)"\s*\)"#)?;
     let binding = fs::read_to_string(root.join(&assets_rs))?;
     native.push(NativeAsset {
         path: assets_rs.clone(),
