@@ -2086,6 +2086,7 @@ dependencies = [
 name = "dsh-client-ui-commands"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-input-trigger",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -2199,6 +2200,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "futures",
 ]
 
 [[package]]
@@ -2233,6 +2235,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -2503,6 +2506,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -2527,6 +2531,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
