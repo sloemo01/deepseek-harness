@@ -352,7 +352,7 @@ pub async fn resolve_locator(
             resolve_executable(name, internals).await.map(|command| argv_with_path(command, args, PATH_TOKEN))
         }
         OpenInAppLocator::File { candidates, args } => {
-            candidates.iter().filter_map(|c| expand_candidate(c, internals)).find(is_file)
+            candidates.iter().filter_map(|c| expand_candidate(c, internals)).find(|candidate| is_file(candidate))
                 .map(|command| argv_with_path(command, args, PATH_TOKEN))
         }
         OpenInAppLocator::Scan { root, name_prefix, relative_launcher, args } => {
@@ -361,7 +361,7 @@ pub async fn resolve_locator(
         }
         OpenInAppLocator::AppPaths { exe, args } => {
             app_paths.get(&exe.to_ascii_lowercase()).and_then(|value| expand_registry_value(value, internals))
-                .filter(is_file).map(|command| argv_with_path(command, args, PATH_TOKEN))
+                .filter(|candidate| is_file(candidate)).map(|command| argv_with_path(command, args, PATH_TOKEN))
         }
         OpenInAppLocator::InstallRecord { display_name_prefix, relative_launcher, args } => {
             for (display, location, icon) in install_records {
