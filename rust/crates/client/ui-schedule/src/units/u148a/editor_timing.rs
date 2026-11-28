@@ -88,7 +88,9 @@ pub fn system_time_zone() -> String {
 
 /// ISO weekday (Monday 1 .. Sunday 7) of one `YYYY-MM-DD` date.
 fn iso_weekday_of(date: &str) -> u32 {
-    let Ok(parsed) = date.parse::<jiff::civil::Date>() else { return 1 };
+    let Ok(parsed) = date.parse::<jiff::civil::Date>() else {
+        return 1;
+    };
     u32::try_from(parsed.weekday().to_monday_zero_offset()).unwrap_or(0) + 1
 }
 
@@ -131,8 +133,10 @@ pub fn rrule_from_draft(draft: &TimingDraft, interval_from_now: bool) -> String 
     }
     let now = now_ms();
     let anchor = if interval_from_now
-        && matches!(draft.frequency, FrequencyPreset::Minutely | FrequencyPreset::Hourly)
-    {
+        && matches!(
+            draft.frequency,
+            FrequencyPreset::Minutely | FrequencyPreset::Hourly
+        ) {
         start_in_zone(&draft.time_zone, now / 60_000 * 60_000)
     } else {
         draft.start.clone()
@@ -159,7 +163,10 @@ pub fn rrule_from_draft(draft: &TimingDraft, interval_from_now: bool) -> String 
         FrequencyPreset::Daily => {
             let hour: u32 = draft.daily_time[..2].parse().unwrap_or(0);
             let minute: u32 = draft.daily_time[3..5].parse().unwrap_or(0);
-            format!("FREQ=DAILY;INTERVAL={};BYHOUR={hour};BYMINUTE={minute}", draft.interval)
+            format!(
+                "FREQ=DAILY;INTERVAL={};BYHOUR={hour};BYMINUTE={minute}",
+                draft.interval
+            )
         }
         FrequencyPreset::Weekly => {
             let days = draft
@@ -234,16 +241,23 @@ pub fn timing_from_record_at(
         let scheduled_at_ms = super::cron::parse_instant_ms_lenient(record.scheduled_at());
         let (retained_timing, stored_zone): (ScheduleTiming, Option<String>) = match record {
             ScheduleRecord::After(_) | ScheduleRecord::At(_) => (
-                ScheduleTiming::At { at: AtInput::Instant(record.scheduled_at().to_owned()) },
+                ScheduleTiming::At {
+                    at: AtInput::Instant(record.scheduled_at().to_owned()),
+                },
                 None,
             ),
             ScheduleRecord::Every(every) => (
-                ScheduleTiming::Every { every_seconds: every.every_seconds },
+                ScheduleTiming::Every {
+                    every_seconds: every.every_seconds,
+                },
                 Some("UTC".to_owned()),
             ),
             ScheduleRecord::Daily(daily) => (
                 ScheduleTiming::Daily {
-                    daily: DailyInput { time: daily.time.clone(), time_zone: daily.time_zone.clone() },
+                    daily: DailyInput {
+                        time: daily.time.clone(),
+                        time_zone: daily.time_zone.clone(),
+                    },
                 },
                 Some(daily.time_zone.clone()),
             ),
@@ -284,14 +298,22 @@ pub fn timing_from_record_at(
         };
         match record {
             ScheduleRecord::After(_) | ScheduleRecord::At(_) => {
-                return TimingDraft { frequency: FrequencyPreset::Once, ..guided };
+                return TimingDraft {
+                    frequency: FrequencyPreset::Once,
+                    ..guided
+                };
             }
             ScheduleRecord::Every(every) => {
                 if every.every_seconds % 60 == 0 {
                     let hourly = every.every_seconds % 3_600 == 0;
                     return TimingDraft {
-                        frequency: if hourly { FrequencyPreset::Hourly } else { FrequencyPreset::Minutely },
-                        interval: (every.every_seconds / if hourly { 3_600 } else { 60 }).to_string(),
+                        frequency: if hourly {
+                            FrequencyPreset::Hourly
+                        } else {
+                            FrequencyPreset::Minutely
+                        },
+                        interval: (every.every_seconds / if hourly { 3_600 } else { 60 })
+                            .to_string(),
                         ..guided
                     };
                 }
@@ -323,7 +345,9 @@ pub fn timing_from_record_at(
             ..guided
         };
     }
-    let ScheduleRecord::RRule(rrule_record) = record else { unreachable!() };
+    let ScheduleRecord::RRule(rrule_record) = record else {
+        unreachable!()
+    };
     let kind = host_frequency_kind(&rrule_record.rrule);
     let fields = rrule_rule_fields(&rrule_record.rrule);
     let start_match = parse_dtstart(&rrule_record.rrule);
@@ -331,7 +355,12 @@ pub fn timing_from_record_at(
         None => initial.start.clone(),
         Some((_, digits)) => format!(
             "{}-{}-{}T{}:{}:{}",
-            &digits[0..4], &digits[4..6], &digits[6..8], &digits[9..11], &digits[11..13], &digits[13..15]
+            &digits[0..4],
+            &digits[4..6],
+            &digits[6..8],
+            &digits[9..11],
+            &digits[11..13],
+            &digits[13..15]
         ),
     };
     let by_day: Vec<u32> = fields
@@ -345,10 +374,18 @@ pub fn timing_from_record_at(
         .unwrap_or_default();
     // A guided daily rule names one hour and one minute, or neither and keeps
     // the DTSTART clock.
-    let hour = fields.get("BYHOUR").cloned().unwrap_or_else(|| start[11..13].to_owned());
-    let minute = fields.get("BYMINUTE").cloned().unwrap_or_else(|| start[14..16].to_owned());
+    let hour = fields
+        .get("BYHOUR")
+        .cloned()
+        .unwrap_or_else(|| start[11..13].to_owned());
+    let minute = fields
+        .get("BYMINUTE")
+        .cloned()
+        .unwrap_or_else(|| start[14..16].to_owned());
     let month_day = if kind == HostFrequencyKind::Monthly {
-        fields.get("BYMONTHDAY").and_then(|v| v.split(',').next().and_then(|d| d.parse().ok()))
+        fields
+            .get("BYMONTHDAY")
+            .and_then(|v| v.split(',').next().and_then(|d| d.parse().ok()))
     } else {
         None
     };
@@ -367,12 +404,21 @@ pub fn timing_from_record_at(
                 HostFrequencyKind::Custom => unreachable!(),
             }
         },
-        interval: fields.get("INTERVAL").cloned().unwrap_or_else(|| "1".to_owned()),
+        interval: fields
+            .get("INTERVAL")
+            .cloned()
+            .unwrap_or_else(|| "1".to_owned()),
         start: start.clone(),
-        time_zone: start_match.and_then(|(zone, _)| zone).unwrap_or_else(|| "UTC".to_owned()),
+        time_zone: start_match
+            .and_then(|(zone, _)| zone)
+            .unwrap_or_else(|| "UTC".to_owned()),
         rrule: rrule_record.rrule.clone(),
         retained_timing: None,
-        weekdays: if by_day.is_empty() { vec![start_weekday] } else { by_day },
+        weekdays: if by_day.is_empty() {
+            vec![start_weekday]
+        } else {
+            by_day
+        },
         month_day: month_day.unwrap_or_else(|| start[8..10].parse().unwrap_or(1)),
         daily_time: if kind == HostFrequencyKind::Daily {
             let hour_num: u32 = hour.parse().unwrap_or(0);
@@ -424,7 +470,9 @@ fn is_integral_clock(time: &str) -> bool {
     match time.get(8..) {
         None => true,
         Some(fraction) => {
-            fraction.starts_with('.') && fraction[1..].chars().all(|c| c == '0') && fraction.len() > 1
+            fraction.starts_with('.')
+                && fraction[1..].chars().all(|c| c == '0')
+                && fraction.len() > 1
         }
     }
 }
@@ -446,7 +494,9 @@ fn is_clock_with_seconds(time: &str) -> bool {
         None => true,
         Some(fraction) => {
             fraction.is_empty()
-                || fraction.starts_with('.') && fraction[1..].chars().all(|c| c == '0') && fraction.len() > 1
+                || fraction.starts_with('.')
+                    && fraction[1..].chars().all(|c| c == '0')
+                    && fraction.len() > 1
         }
     }
 }
@@ -471,17 +521,24 @@ pub fn timing_from_draft(draft: &TimingDraft, interval_from_now: bool) -> Schedu
                 .map(|cron| cron.expression().to_owned())
                 .unwrap_or_else(|_| expression.to_owned());
             return ScheduleTiming::Cron {
-                cron: CronInput { expression: canonical, time_zone: draft.time_zone.clone() },
+                cron: CronInput {
+                    expression: canonical,
+                    time_zone: draft.time_zone.clone(),
+                },
             };
         }
     }
     let rrule = rrule_from_draft(draft, interval_from_now);
     let canonical = if draft.frequency == FrequencyPreset::Advanced {
-        RRule::parse(&rrule).ok().map(|rule| rule.expression().to_owned())
+        RRule::parse(&rrule)
+            .ok()
+            .map(|rule| rule.expression().to_owned())
     } else {
         None
     };
-    ScheduleTiming::RRule { rrule: canonical.unwrap_or(rrule) }
+    ScheduleTiming::RRule {
+        rrule: canonical.unwrap_or(rrule),
+    }
 }
 
 #[cfg(test)]
@@ -529,7 +586,10 @@ mod tests {
         assert_eq!(
             timing,
             ScheduleTiming::Cron {
-                cron: CronInput { expression: "0 9 * * 1-5".to_owned(), time_zone: "Europe/Berlin".to_owned() }
+                cron: CronInput {
+                    expression: "0 9 * * 1-5".to_owned(),
+                    time_zone: "Europe/Berlin".to_owned()
+                }
             }
         );
     }
@@ -551,7 +611,9 @@ mod tests {
                 rrule: text.clone(),
                 scheduled_at: "2026-07-15T09:00:00.000Z".into(),
             }),
-            target: super::super::model::ScheduleTarget::Session { session_id: "s".into() },
+            target: super::super::model::ScheduleTarget::Session {
+                session_id: "s".into(),
+            },
             involved_session_ids: vec![],
             status: super::super::model::CatalogStatus::Active,
             created_at: None,

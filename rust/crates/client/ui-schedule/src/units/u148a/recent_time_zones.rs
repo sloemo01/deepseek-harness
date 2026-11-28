@@ -19,7 +19,11 @@ pub fn push_recent_zone(recent: &[String], zone: &str) -> Vec<String> {
 
 /// Recent zones that still resolve in the runtime inventory, in stored order.
 pub fn valid_recent_zones(recent: &[String], inventory: &[String]) -> Vec<String> {
-    recent.iter().filter(|zone| inventory.iter().any(|z| z == *zone)).cloned().collect()
+    recent
+        .iter()
+        .filter(|zone| inventory.iter().any(|z| z == *zone))
+        .cloned()
+        .collect()
 }
 
 #[cfg(test)]

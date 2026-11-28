@@ -162,7 +162,11 @@ pub struct PreparedRRule {
 }
 
 fn gcd(left: i64, right: i64) -> i64 {
-    if right == 0 { left } else { gcd(right, left % right) }
+    if right == 0 {
+        left
+    } else {
+        gcd(right, left % right)
+    }
 }
 
 /// Split the input into its trimmed DTSTART and RRULE lines.
@@ -175,7 +179,9 @@ fn recurrence_lines(value: &str) -> Result<(String, String), RRuleRejection> {
         .filter(|line| !line.is_empty())
         .collect();
     if lines.len() != 2 || !lines[0].starts_with("DTSTART") || !lines[1].starts_with("RRULE:") {
-        return Err(syntax("rrule must contain one DTSTART line followed by one RRULE line."));
+        return Err(syntax(
+            "rrule must contain one DTSTART line followed by one RRULE line.",
+        ));
     }
     Ok((lines[0].to_owned(), lines[1].to_owned()))
 }
@@ -225,7 +231,9 @@ fn parse_start(line: &str) -> Result<(String, i64), RRuleRejection> {
     let bytes = line.as_bytes();
     let is_digits8 = |text: &str| text.len() == 8 && text.bytes().all(|b| b.is_ascii_digit());
     let time_shape = |text: &str| {
-        text.len() == 15 && is_digits8(&text[..8]) && text.as_bytes()[8] == b'T'
+        text.len() == 15
+            && is_digits8(&text[..8])
+            && text.as_bytes()[8] == b'T'
             && text[9..].bytes().all(|b| b.is_ascii_digit())
     };
     if let Some(rest) = line.strip_prefix("DTSTART:") {
@@ -248,12 +256,26 @@ fn parse_start(line: &str) -> Result<(String, i64), RRuleRejection> {
         }
     }
     let _ = bytes;
-    Err(syntax("DTSTART must use UTC with Z or a local date-time with an explicit TZID."))
+    Err(syntax(
+        "DTSTART must use UTC with Z or a local date-time with an explicit TZID.",
+    ))
 }
 
 const SUPPORTED_PARTS: [&str; 14] = [
-    "FREQ", "INTERVAL", "COUNT", "UNTIL", "WKST", "BYSECOND", "BYMINUTE", "BYHOUR", "BYDAY",
-    "BYMONTHDAY", "BYYEARDAY", "BYWEEKNO", "BYMONTH", "BYSETPOS",
+    "FREQ",
+    "INTERVAL",
+    "COUNT",
+    "UNTIL",
+    "WKST",
+    "BYSECOND",
+    "BYMINUTE",
+    "BYHOUR",
+    "BYDAY",
+    "BYMONTHDAY",
+    "BYYEARDAY",
+    "BYWEEKNO",
+    "BYMONTH",
+    "BYSETPOS",
 ];
 
 /// Split the RRULE line into its parts in input order.
@@ -269,7 +291,10 @@ fn rule_parts(line: &str) -> Result<Vec<(String, String)>, RRuleRejection> {
             return Err(syntax("RRULE fields must be non-empty and unique."));
         }
         if !SUPPORTED_PARTS.contains(&key) {
-            return Err(syntax(format!("RRULE supports only {}.", SUPPORTED_PARTS.join(", "))));
+            return Err(syntax(format!(
+                "RRULE supports only {}.",
+                SUPPORTED_PARTS.join(", ")
+            )));
         }
         parts.push((key.to_owned(), text.to_owned()));
     }
@@ -298,7 +323,11 @@ fn list_values(key: &str, text: &str, min: i32, max: i32) -> Result<Vec<i32>, RR
     let signed_range = min < 0;
     let mut values = Vec::new();
     for item in text.split(',') {
-        let value = if signed_range { signed(item) } else { unsigned(item).map(|v| v as i64) };
+        let value = if signed_range {
+            signed(item)
+        } else {
+            unsigned(item).map(|v| v as i64)
+        };
         let Some(value) = value else {
             return Err(syntax(format!(
                 "{key} values must be integers from {min} to {max}{}.",
@@ -313,7 +342,12 @@ fn list_values(key: &str, text: &str, min: i32, max: i32) -> Result<Vec<i32>, RR
         }
         values.push(value as i32);
     }
-    if values.iter().collect::<std::collections::BTreeSet<_>>().len() != values.len() {
+    if values
+        .iter()
+        .collect::<std::collections::BTreeSet<_>>()
+        .len()
+        != values.len()
+    {
         return Err(syntax(format!("{key} values must be unique.")));
     }
     Ok(values)
@@ -343,7 +377,10 @@ fn byday_entries(text: &str) -> Result<Vec<ByDayEntry>, RRuleRejection> {
         if !seen.insert((ordinal, weekday as i32)) {
             return Err(syntax("BYDAY values must be unique."));
         }
-        entries.push(ByDayEntry { ordinal, weekday: weekday as i32 });
+        entries.push(ByDayEntry {
+            ordinal,
+            weekday: weekday as i32,
+        });
     }
     Ok(entries)
 }
@@ -366,7 +403,12 @@ struct RuleValues {
 }
 
 fn decode_values(parts: &[(String, String)]) -> Result<RuleValues, RRuleRejection> {
-    let get = |key: &str| parts.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str());
+    let get = |key: &str| {
+        parts
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    };
     let freq_text = get("FREQ").ok_or_else(|| syntax("RRULE must contain FREQ."))?;
     if freq_text == "SECONDLY" {
         return Err(density(
@@ -374,7 +416,9 @@ fn decode_values(parts: &[(String, String)]) -> Result<RuleValues, RRuleRejectio
         ));
     }
     let Some(frequency) = Frequency::from_text(freq_text) else {
-        return Err(syntax("FREQ must be MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY, or YEARLY."));
+        return Err(syntax(
+            "FREQ must be MINUTELY, HOURLY, DAILY, WEEKLY, MONTHLY, or YEARLY.",
+        ));
     };
     let positive = |key: &str, max: u64, message: &str| -> Result<Option<u64>, RRuleRejection> {
         match get(key) {
@@ -385,7 +429,11 @@ fn decode_values(parts: &[(String, String)]) -> Result<RuleValues, RRuleRejectio
             },
         }
     };
-    let interval = positive("INTERVAL", u32::MAX as u64, "INTERVAL must be a positive safe integer.")?;
+    let interval = positive(
+        "INTERVAL",
+        u32::MAX as u64,
+        "INTERVAL must be a positive safe integer.",
+    )?;
     let count = positive(
         "COUNT",
         MAX_RRULE_COUNT,
@@ -395,7 +443,9 @@ fn decode_values(parts: &[(String, String)]) -> Result<RuleValues, RRuleRejectio
         None => None,
         Some(text) => {
             let Some(basic) = text.strip_suffix('Z') else {
-                return Err(syntax("UNTIL must be an absolute UTC date-time ending in Z."));
+                return Err(syntax(
+                    "UNTIL must be an absolute UTC date-time ending in Z.",
+                ));
             };
             Some(basic_time("UNTIL", basic)?)
         }
@@ -437,7 +487,11 @@ fn decode_values(parts: &[(String, String)]) -> Result<RuleValues, RRuleRejectio
 /// Reject a part combination that RFC 5545 forbids or that breaks the
 /// 60-second occurrence spacing.
 fn check_combination(values: &RuleValues) -> Result<(), RRuleRejection> {
-    let ordinals = values.byday.iter().filter(|entry| entry.ordinal.is_some()).count();
+    let ordinals = values
+        .byday
+        .iter()
+        .filter(|entry| entry.ordinal.is_some())
+        .count();
     if values.count.is_some() && values.until.is_some() {
         return Err(syntax("RRULE must not contain both COUNT and UNTIL."));
     }
@@ -459,7 +513,11 @@ fn check_combination(values: &RuleValues) -> Result<(), RRuleRejection> {
     {
         return Err(syntax(format!(
             "FREQ={} does not support BY rule parts; use FREQ=DAILY or FREQ=WEEKLY with BYHOUR and BYMINUTE.",
-            if values.frequency == Frequency::Minutely { "MINUTELY" } else { "HOURLY" }
+            if values.frequency == Frequency::Minutely {
+                "MINUTELY"
+            } else {
+                "HOURLY"
+            }
         )));
     }
     if !values.byweekno.is_empty() && values.frequency != Frequency::Yearly {
@@ -474,7 +532,9 @@ fn check_combination(values: &RuleValues) -> Result<(), RRuleRejection> {
         return Err(syntax("BYMONTHDAY requires FREQ=MONTHLY or FREQ=YEARLY."));
     }
     if ordinals > 0 && !matches!(values.frequency, Frequency::Monthly | Frequency::Yearly) {
-        return Err(syntax("BYDAY ordinals require FREQ=MONTHLY or FREQ=YEARLY."));
+        return Err(syntax(
+            "BYDAY ordinals require FREQ=MONTHLY or FREQ=YEARLY.",
+        ));
     }
     if ordinals > 0 && !values.byweekno.is_empty() {
         return Err(syntax("BYDAY ordinals cannot be combined with BYWEEKNO."));
@@ -611,7 +671,14 @@ fn period_start(prepared: &PreparedRRule, wall: i64) -> i64 {
         }
         Frequency::Monthly => {
             let month = floor_step(month_of(start), month_of(wall), interval);
-            utc_ms((month.div_euclid(12)) as i32, (month.rem_euclid(12) + 1) as i32, 1, 0, 0, 0)
+            utc_ms(
+                (month.div_euclid(12)) as i32,
+                (month.rem_euclid(12) + 1) as i32,
+                1,
+                0,
+                0,
+                0,
+            )
         }
         Frequency::Yearly => {
             let year = floor_step(year_of(start), year_of(wall), interval);
@@ -721,7 +788,11 @@ fn week_number(date: Date, week_start: i32) -> (i32, i32) {
     };
     let week = (doy - week1_start_doy).div_euclid(7) + 1;
     let total_weeks = weeks_in(year);
-    if week > total_weeks { (year + 1, 1) } else { (year, week) }
+    if week > total_weeks {
+        (year + 1, 1)
+    } else {
+        (year, week)
+    }
 }
 
 /// The candidate days one FREQ period selects, as wall-clock dates ascending.
@@ -741,7 +812,10 @@ fn period_days(prepared: &PreparedRRule, period: i64) -> Vec<Date> {
             (0..prepared.interval)
                 .map(|k| {
                     let month = first + k;
-                    ((month.div_euclid(12)) as i32, (month.rem_euclid(12) + 1) as i32)
+                    (
+                        (month.div_euclid(12)) as i32,
+                        (month.rem_euclid(12) + 1) as i32,
+                    )
                 })
                 .collect()
         }
@@ -775,8 +849,9 @@ fn period_days(prepared: &PreparedRRule, period: i64) -> Vec<Date> {
             for entry in &prepared.byday {
                 // `week_start` relative offset of the entry's weekday.
                 let offset = (entry.weekday - prepared.week_start + 7) % 7;
-                if let Some(date) =
-                    week_first.checked_add(jiff::Span::new().days(i64::from(offset))).ok()
+                if let Some(date) = week_first
+                    .checked_add(jiff::Span::new().days(i64::from(offset)))
+                    .ok()
                 {
                     days.push(date);
                 }
@@ -884,7 +959,9 @@ fn period_days(prepared: &PreparedRRule, period: i64) -> Vec<Date> {
                                         matching.len() as i32 + ordinal
                                     };
                                     if index >= 0 && (index as usize) < matching.len() {
-                                        if let Some(date) = date_from_ydoy(y, matching[index as usize]) {
+                                        if let Some(date) =
+                                            date_from_ydoy(y, matching[index as usize])
+                                        {
                                             expanded.insert(date);
                                         }
                                     }
@@ -962,7 +1039,8 @@ fn period_days(prepared: &PreparedRRule, period: i64) -> Vec<Date> {
         // applies BYDAY as an expander in its own right, already unioned above.
     }
     if prepared.frequency == Frequency::Monthly || prepared.frequency == Frequency::Yearly {
-        if !prepared.byweekno.is_empty() && prepared.frequency == Frequency::Yearly
+        if !prepared.byweekno.is_empty()
+            && prepared.frequency == Frequency::Yearly
             && !prepared.byyearday.is_empty()
         {
             // Both present: the union stands; nothing further to limit.
@@ -995,7 +1073,11 @@ fn period_candidates(prepared: &PreparedRRule, period: i64) -> Vec<i64> {
     let length = times.len() as i32;
     let mut selected: Vec<i64> = Vec::new();
     for &position in &prepared.bysetpos {
-        let index = if position > 0 { position - 1 } else { length + position };
+        let index = if position > 0 {
+            position - 1
+        } else {
+            length + position
+        };
         if index >= 0 && index < length {
             let value = times[index as usize];
             if !selected.contains(&value) {
@@ -1023,7 +1105,14 @@ fn enumerate_from(prepared: &PreparedRRule, wall: i64, visit: &mut dyn FnMut(i64
             Frequency::Weekly => period + prepared.interval * 7 * DAY_MS,
             Frequency::Monthly => {
                 let month = month_of(period) + prepared.interval;
-                utc_ms((month.div_euclid(12)) as i32, (month.rem_euclid(12) + 1) as i32, 1, 0, 0, 0)
+                utc_ms(
+                    (month.div_euclid(12)) as i32,
+                    (month.rem_euclid(12) + 1) as i32,
+                    1,
+                    0,
+                    0,
+                    0,
+                )
             }
             Frequency::Yearly => {
                 utc_ms((year_of(period) + prepared.interval) as i32, 1, 1, 0, 0, 0)
@@ -1069,7 +1158,8 @@ fn has_candidate(prepared: &PreparedRRule) -> bool {
     let first = period_start(prepared, prepared.start);
     let first_year = year_of(first);
     let years = Frequency::Yearly.cycle_periods();
-    let cycle_years = years * prepared.interval / gcd(prepared.interval, prepared.frequency.cycle_periods());
+    let cycle_years =
+        years * prepared.interval / gcd(prepared.interval, prepared.frequency.cycle_periods());
     let cycles = if first_year < MIN_RRULE_YEAR as i64 {
         1
     } else {
@@ -1197,13 +1287,19 @@ fn count_window(prepared: &PreparedRRule, decision: i64, count: u64) -> Occurren
 }
 
 /// Validate a rule completely, then derive its enumeration inputs.
-pub fn prepare_rrule(value: &str, reject_ineffective_set_positions: bool) -> Result<PreparedRRule, RRuleRejection> {
+pub fn prepare_rrule(
+    value: &str,
+    reject_ineffective_set_positions: bool,
+) -> Result<PreparedRRule, RRuleRejection> {
     let (start_line, rule_line) = recurrence_lines(value)?;
     let (time_zone, start) = parse_start(&start_line)?;
-    let zone = TimeZone::get(&time_zone)
-        .map_err(|_| RRuleRejection::TimeZone("TZID must be UTC or a valid IANA Area/Location name.".into()))?;
+    let zone = TimeZone::get(&time_zone).map_err(|_| {
+        RRuleRejection::TimeZone("TZID must be UTC or a valid IANA Area/Location name.".into())
+    })?;
     if instant_of(start, &zone).is_none() {
-        return Err(syntax("DTSTART must be a real local date and time in its time zone."));
+        return Err(syntax(
+            "DTSTART must be a real local date and time in its time zone.",
+        ));
     }
     let parts = rule_parts(&rule_line)?;
     let values = decode_values(&parts)?;
@@ -1235,7 +1331,10 @@ pub fn prepare_rrule(value: &str, reject_ineffective_set_positions: bool) -> Res
             || !values.byweekno.is_empty();
         if !has_day_part {
             if values.frequency == Frequency::Weekly {
-                byday = vec![ByDayEntry { ordinal: None, weekday: weekday_index(start_date) }];
+                byday = vec![ByDayEntry {
+                    ordinal: None,
+                    weekday: weekday_index(start_date),
+                }];
             }
             if matches!(values.frequency, Frequency::Monthly | Frequency::Yearly) {
                 bymonthday = vec![i32::from(start_date.day())];
@@ -1266,8 +1365,12 @@ pub fn prepare_rrule(value: &str, reject_ineffective_set_positions: bool) -> Res
         Frequency::Monthly => 31.min(size(&bymonthday).max(1) as u64).min(byday_days(5)),
         Frequency::Yearly => {
             if bymonth.is_empty() {
-                366.min(size(&values.byyearday).max(1) as u64 * u64::from(!values.byyearday.is_empty()) + u64::from(values.byyearday.is_empty()) as u64 * 0 + if values.byyearday.is_empty() { 366 } else { 0 })
-                    .min(366)
+                366.min(
+                    size(&values.byyearday).max(1) as u64 * u64::from(!values.byyearday.is_empty())
+                        + u64::from(values.byyearday.is_empty()) as u64 * 0
+                        + if values.byyearday.is_empty() { 366 } else { 0 },
+                )
+                .min(366)
             } else {
                 366
             }
@@ -1275,7 +1378,13 @@ pub fn prepare_rrule(value: &str, reject_ineffective_set_positions: bool) -> Res
     };
     // The oracle computes the bound with Infinity semantics; replicate with saturating math.
     let inf = u64::MAX / 4;
-    let size_or_inf = |list: &Vec<i32>| if list.is_empty() { inf } else { list.len() as u64 };
+    let size_or_inf = |list: &Vec<i32>| {
+        if list.is_empty() {
+            inf
+        } else {
+            list.len() as u64
+        }
+    };
     let byday_days_or_inf = |per_weekday: u64| -> u64 {
         if values.byday.is_empty() {
             inf
@@ -1287,7 +1396,9 @@ pub fn prepare_rrule(value: &str, reject_ineffective_set_positions: bool) -> Res
     let period_days_bound: u64 = match values.frequency {
         Frequency::Minutely | Frequency::Hourly | Frequency::Daily => 1,
         Frequency::Weekly => 7.min(byday_days_or_inf(1)),
-        Frequency::Monthly => 31.min(size_or_inf(&values.bymonthday)).min(byday_days_or_inf(5)),
+        Frequency::Monthly => 31
+            .min(size_or_inf(&values.bymonthday))
+            .min(byday_days_or_inf(5)),
         Frequency::Yearly => {
             if values.bymonth.is_empty() {
                 366.min(size_or_inf(&values.byyearday))
@@ -1326,9 +1437,15 @@ pub fn prepare_rrule(value: &str, reject_ineffective_set_positions: bool) -> Res
         )));
     }
     if values.bysetpos.len() > MAX_SET_POSITIONS {
-        return Err(syntax(format!("BYSETPOS must contain at most {MAX_SET_POSITIONS} values.")));
+        return Err(syntax(format!(
+            "BYSETPOS must contain at most {MAX_SET_POSITIONS} values."
+        )));
     }
-    if values.bysetpos.iter().any(|position| position.unsigned_abs() as u64 > candidates) {
+    if values
+        .bysetpos
+        .iter()
+        .any(|position| position.unsigned_abs() as u64 > candidates)
+    {
         return Err(syntax(format!(
             "BYSETPOS values must be from 1 to {candidates} or from -{candidates} to -1; \
              one FREQ period of this RRULE contains at most {candidates} occurrences."
@@ -1384,8 +1501,13 @@ impl RRule {
     }
 
     /// Validate with optional stricter BYSETPOS authoring checks.
-    pub fn parse_with(expression: &str, reject_ineffective_set_positions: bool) -> Result<RRule, RRuleRejection> {
-        Ok(RRule { prepared: prepare_rrule(expression, reject_ineffective_set_positions)? })
+    pub fn parse_with(
+        expression: &str,
+        reject_ineffective_set_positions: bool,
+    ) -> Result<RRule, RRuleRejection> {
+        Ok(RRule {
+            prepared: prepare_rrule(expression, reject_ineffective_set_positions)?,
+        })
     }
 
     /// First occurrence strictly after the explicit lower bound, or exhaustion.
@@ -1394,8 +1516,7 @@ impl RRule {
             is_four_digit_year_instant(after),
             "RRULE lower bound must be a four-digit-year instant"
         );
-        self.next_ms(after)
-            .and_then(format_four_digit_year_instant)
+        self.next_ms(after).and_then(format_four_digit_year_instant)
     }
 
     /// First occurrence strictly after the bound, as epoch milliseconds.
@@ -1432,14 +1553,18 @@ mod tests {
 
     #[test]
     fn parses_guided_daily_rule() {
-        let rule = RRule::parse("DTSTART;TZID=Europe/Berlin:20260701T090000\nRRULE:FREQ=DAILY;INTERVAL=1").unwrap();
+        let rule =
+            RRule::parse("DTSTART;TZID=Europe/Berlin:20260701T090000\nRRULE:FREQ=DAILY;INTERVAL=1")
+                .unwrap();
         assert_eq!(rule.time_zone(), "Europe/Berlin");
     }
 
     #[test]
     fn rejects_count_and_until_together() {
         assert!(matches!(
-            RRule::parse("DTSTART:20260701T090000Z\nRRULE:FREQ=DAILY;COUNT=1;UNTIL=20260702T000000Z"),
+            RRule::parse(
+                "DTSTART:20260701T090000Z\nRRULE:FREQ=DAILY;COUNT=1;UNTIL=20260702T000000Z"
+            ),
             Err(RRuleRejection::Syntax(_))
         ));
     }
@@ -1470,8 +1595,8 @@ mod tests {
 
     #[test]
     fn weekly_byday_expands_within_week() {
-        let rule =
-            RRule::parse("DTSTART:20260629T090000Z\nRRULE:FREQ=WEEKLY;BYDAY=TU,TH;WKST=MO").unwrap();
+        let rule = RRule::parse("DTSTART:20260629T090000Z\nRRULE:FREQ=WEEKLY;BYDAY=TU,TH;WKST=MO")
+            .unwrap();
         // 2026-06-29 is a Monday; TU is 06-30, TH 07-02.
         let after = super::super::cron::parse_instant_ms("2026-06-29T09:00:00.000Z").unwrap();
         assert_eq!(rule.next(after).unwrap(), "2026-06-30T09:00:00.000Z");
@@ -1503,8 +1628,8 @@ mod tests {
 
     #[test]
     fn zoned_rule_resolves_in_zone() {
-        let rule =
-            RRule::parse("DTSTART;TZID=America/New_York:20260701T090000\nRRULE:FREQ=DAILY").unwrap();
+        let rule = RRule::parse("DTSTART;TZID=America/New_York:20260701T090000\nRRULE:FREQ=DAILY")
+            .unwrap();
         let after = super::super::cron::parse_instant_ms("2026-07-01T00:00:00.000Z").unwrap();
         // 09:00 EDT is 13:00 UTC.
         assert_eq!(rule.next(after).unwrap(), "2026-07-01T13:00:00.000Z");
@@ -1512,7 +1637,8 @@ mod tests {
 
     #[test]
     fn minutely_is_arithmetic() {
-        let rule = RRule::parse("DTSTART:20260701T090000Z\nRRULE:FREQ=MINUTELY;INTERVAL=15").unwrap();
+        let rule =
+            RRule::parse("DTSTART:20260701T090000Z\nRRULE:FREQ=MINUTELY;INTERVAL=15").unwrap();
         let after = super::super::cron::parse_instant_ms("2026-07-01T09:00:00.000Z").unwrap();
         assert_eq!(rule.next(after).unwrap(), "2026-07-01T09:15:00.000Z");
     }

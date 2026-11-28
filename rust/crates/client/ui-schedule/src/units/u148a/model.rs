@@ -204,33 +204,19 @@ pub enum AtInput {
 #[serde(tag = "kind")]
 pub enum ScheduleTiming {
     #[serde(rename = "after")]
-    After {
-        after_seconds: u64,
-    },
+    After { after_seconds: u64 },
     #[serde(rename = "at")]
-    At {
-        at: AtInput,
-    },
+    At { at: AtInput },
     #[serde(rename = "every")]
-    Every {
-        every_seconds: u64,
-    },
+    Every { every_seconds: u64 },
     #[serde(rename = "daily")]
-    Daily {
-        daily: DailyInput,
-    },
+    Daily { daily: DailyInput },
     #[serde(rename = "weekly")]
-    Weekly {
-        weekly: WeeklyInput,
-    },
+    Weekly { weekly: WeeklyInput },
     #[serde(rename = "cron")]
-    Cron {
-        cron: CronInput,
-    },
+    Cron { cron: CronInput },
     #[serde(rename = "rrule")]
-    RRule {
-        rrule: String,
-    },
+    RRule { rrule: String },
 }
 
 /// Values used when a target creates a Session.
@@ -331,7 +317,10 @@ pub struct ScheduleCatalogEntry {
     #[serde(rename = "executionActive", skip_serializing_if = "Option::is_none")]
     pub execution_active: Option<bool>,
     /// The delivery floor this task holds back its actions until, when set.
-    #[serde(rename = "deliveryFloorEndsAt", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "deliveryFloorEndsAt",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub delivery_floor_ends_at: Option<String>,
     /// Latest durable delivery receipt, when the task has delivered.
     #[serde(rename = "lastDelivery", skip_serializing_if = "Option::is_none")]

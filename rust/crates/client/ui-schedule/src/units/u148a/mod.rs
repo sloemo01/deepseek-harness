@@ -6,8 +6,8 @@
 pub mod catalog_source;
 pub mod clear_ended;
 pub mod copy;
-pub mod editor_timing;
 pub mod cron;
+pub mod editor_timing;
 #[rustfmt::skip]
 pub mod locales_data;
 pub mod model;

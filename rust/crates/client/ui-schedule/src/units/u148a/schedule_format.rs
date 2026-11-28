@@ -73,7 +73,11 @@ pub fn zone_label_with(zone: &str, t: &dyn Translate, at: i64, names: &dyn ZoneN
     let name = names.long_generic(zone, &locale, at);
     match (offset, name) {
         (Some(offset), Some(name)) => {
-            if name.starts_with("GMT") { offset } else { format!("{offset} · {name}") }
+            if name.starts_with("GMT") {
+                offset
+            } else {
+                format!("{offset} · {name}")
+            }
         }
         (Some(offset), None) => format!("{offset} · {zone}"),
         (None, Some(name)) => name,
@@ -89,13 +93,22 @@ pub fn zone_label(zone: &str, t: &dyn Translate, at: i64) -> String {
 /// Name one zone and mark it when it is the host's own zone.
 pub fn zone_name(zone: &str, system: &str, t: &dyn Translate, at: i64) -> String {
     let name = zone_label(zone, t, at);
-    if zone == system { format!("{name}{}", t.t0("rule.zone.system")) } else { name }
+    if zone == system {
+        format!("{name}{}", t.t0("rule.zone.system"))
+    } else {
+        name
+    }
 }
 
 /// Zones the time-zone menu offers, in menu order: the host's current zone,
 /// followed by the inventory ordered by current UTC offset and canonical id,
 /// including a stored alias the inventory omits.
-pub fn zone_choices(stored: &str, system: &str, at: i64, inventory: Option<&[String]>) -> Vec<String> {
+pub fn zone_choices(
+    stored: &str,
+    system: &str,
+    at: i64,
+    inventory: Option<&[String]>,
+) -> Vec<String> {
     let mut seen = std::collections::BTreeSet::new();
     let mut zones: Vec<String> = Vec::new();
     for zone in FALLBACK_ZONES {
@@ -130,8 +143,13 @@ pub fn zone_choices(stored: &str, system: &str, at: i64, inventory: Option<&[Str
 /// Render the stored ISO weekday set with localized names joined in locale order.
 pub fn format_weekdays(weekdays: &[u32], t: &dyn Translate) -> String {
     const WEEKDAY_KEYS: [&str; 7] = [
-        "frequency.weekday.1", "frequency.weekday.2", "frequency.weekday.3", "frequency.weekday.4",
-        "frequency.weekday.5", "frequency.weekday.6", "frequency.weekday.7",
+        "frequency.weekday.1",
+        "frequency.weekday.2",
+        "frequency.weekday.3",
+        "frequency.weekday.4",
+        "frequency.weekday.5",
+        "frequency.weekday.6",
+        "frequency.weekday.7",
     ];
     weekdays
         .iter()
@@ -187,7 +205,10 @@ pub fn format_schedule_frequency(
             .unwrap_or_else(|| clock[2..4].parse().unwrap_or(0));
         let time = clock_label(&format!("{hour_num:02}:{minute_num:02}:{}", &clock[4..6]));
         let time_zone = record_time_zone(record).unwrap_or_else(|| "UTC".to_owned());
-        let interval: u64 = fields.get("INTERVAL").and_then(|v| v.parse().ok()).unwrap_or(1);
+        let interval: u64 = fields
+            .get("INTERVAL")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1);
         let with_zone = |text: String| -> String {
             if zone.is_some_and(|z| z.system == time_zone) {
                 text
@@ -205,7 +226,9 @@ pub fn format_schedule_frequency(
                     .get("BYDAY")
                     .map(|v| {
                         v.split(',')
-                            .filter_map(|day| DAYS.iter().position(|d| *d == day).map(|i| i as u32 + 1))
+                            .filter_map(|day| {
+                                DAYS.iter().position(|d| *d == day).map(|i| i as u32 + 1)
+                            })
                             .collect()
                     })
                     .unwrap_or_default();
@@ -215,19 +238,31 @@ pub fn format_schedule_frequency(
                     ("interval", interval.to_string()),
                 ];
                 return with_zone(t.t(
-                    if interval == 1 { "frequency.weeklyLocal" } else { "frequency.hostWeeklyInterval" },
+                    if interval == 1 {
+                        "frequency.weeklyLocal"
+                    } else {
+                        "frequency.hostWeeklyInterval"
+                    },
                     &params,
                 ));
             }
             HostFrequencyKind::Daily => {
                 let params = [("time", time), ("interval", interval.to_string())];
                 return with_zone(t.t(
-                    if interval == 1 { "frequency.dailyLocal" } else { "frequency.hostDailyInterval" },
+                    if interval == 1 {
+                        "frequency.dailyLocal"
+                    } else {
+                        "frequency.hostDailyInterval"
+                    },
                     &params,
                 ));
             }
             HostFrequencyKind::Minutely | HostFrequencyKind::Hourly => {
-                let unit = if kind == HostFrequencyKind::Minutely { "minute" } else { "hour" };
+                let unit = if kind == HostFrequencyKind::Minutely {
+                    "minute"
+                } else {
+                    "hour"
+                };
                 return t.t(
                     "frequency.every",
                     &[
@@ -248,7 +283,11 @@ pub fn format_schedule_frequency(
                     ("interval", interval.to_string()),
                 ];
                 return with_zone(t.t(
-                    if interval == 1 { "frequency.hostMonthly" } else { "frequency.hostMonthlyInterval" },
+                    if interval == 1 {
+                        "frequency.hostMonthly"
+                    } else {
+                        "frequency.hostMonthlyInterval"
+                    },
                     &params,
                 ));
             }
@@ -263,19 +302,37 @@ pub fn format_schedule_frequency(
                 return match zone {
                     None => t.t(
                         "frequency.cronRule",
-                        &[("rule", rule), ("timeZone", zone_label(&cron_record.time_zone, t, crate_now_ms()))],
+                        &[
+                            ("rule", rule),
+                            (
+                                "timeZone",
+                                zone_label(&cron_record.time_zone, t, crate_now_ms()),
+                            ),
+                        ],
                     ),
                     Some(z) if z.system == cron_record.time_zone => rule,
                     Some(z) => t.t(
                         "frequency.cronRule",
-                        &[("rule", rule), ("timeZone", (z.label)(&cron_record.time_zone))],
+                        &[
+                            ("rule", rule),
+                            ("timeZone", (z.label)(&cron_record.time_zone)),
+                        ],
                     ),
                 };
             }
             match zone {
-                None => t.t("frequency.cron", &[("timeZone", zone_label(&cron_record.time_zone, t, crate_now_ms()))]),
+                None => t.t(
+                    "frequency.cron",
+                    &[(
+                        "timeZone",
+                        zone_label(&cron_record.time_zone, t, crate_now_ms()),
+                    )],
+                ),
                 Some(z) if z.system == cron_record.time_zone => t.t0("frequency.cronLocal"),
-                Some(z) => t.t("frequency.cron", &[("timeZone", (z.label)(&cron_record.time_zone))]),
+                Some(z) => t.t(
+                    "frequency.cron",
+                    &[("timeZone", (z.label)(&cron_record.time_zone))],
+                ),
             }
         }
         ScheduleRecord::Daily(daily) => {
@@ -283,9 +340,14 @@ pub fn format_schedule_frequency(
             match zone {
                 None => t.t(
                     "frequency.daily",
-                    &[("time", time), ("timeZone", zone_label(&daily.time_zone, t, crate_now_ms()))],
+                    &[
+                        ("time", time),
+                        ("timeZone", zone_label(&daily.time_zone, t, crate_now_ms())),
+                    ],
                 ),
-                Some(z) if z.system == daily.time_zone => t.t("frequency.dailyLocal", &[("time", time)]),
+                Some(z) if z.system == daily.time_zone => {
+                    t.t("frequency.dailyLocal", &[("time", time)])
+                }
                 Some(z) => t.t(
                     "frequency.daily",
                     &[("time", time), ("timeZone", (z.label)(&daily.time_zone))],
@@ -310,12 +372,21 @@ pub fn format_schedule_frequency(
                 ),
                 Some(z) => t.t(
                     "frequency.weekly",
-                    &[("weekdays", weekday_text), ("time", time), ("timeZone", (z.label)(&weekly.time_zone))],
+                    &[
+                        ("weekdays", weekday_text),
+                        ("time", time),
+                        ("timeZone", (z.label)(&weekly.time_zone)),
+                    ],
                 ),
             }
         }
         ScheduleRecord::Every(every) => {
-            const UNITS: [(&str, u64); 4] = [("day", 86_400), ("hour", 3_600), ("minute", 60), ("second", 1)];
+            const UNITS: [(&str, u64); 4] = [
+                ("day", 86_400),
+                ("hour", 3_600),
+                ("minute", 60),
+                ("second", 1),
+            ];
             let mut selected = ("second", 1u64);
             for candidate in UNITS {
                 if every.every_seconds % candidate.1 == 0 {
@@ -326,7 +397,10 @@ pub fn format_schedule_frequency(
             let value = every.every_seconds / selected.1;
             t.t(
                 "frequency.every",
-                &[("value", value.to_string()), ("unit", unit_label(selected.0, value, t))],
+                &[
+                    ("value", value.to_string()),
+                    ("unit", unit_label(selected.0, value, t)),
+                ],
             )
         }
         ScheduleRecord::RRule(_) => unreachable!("handled above"),
@@ -338,7 +412,10 @@ fn dtstart_clock(rrule_text: &str) -> Option<String> {
     for line in rrule_text.lines() {
         if line.starts_with("DTSTART") {
             if let Some(pos) = line.find('T') {
-                let clock: String = line[pos + 1..].chars().take_while(|c| c.is_ascii_digit()).collect();
+                let clock: String = line[pos + 1..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect();
                 if clock.len() == 6 {
                     return Some(clock);
                 }
@@ -355,7 +432,12 @@ pub fn crate_now_ms() -> i64 {
     jiff::Timestamp::now().as_millisecond()
 }
 
-const UNIT_SECONDS: [(&str, u64); 4] = [("day", 86_400), ("hour", 3_600), ("minute", 60), ("second", 1)];
+const UNIT_SECONDS: [(&str, u64); 4] = [
+    ("day", 86_400),
+    ("hour", 3_600),
+    ("minute", 60),
+    ("second", 1),
+];
 
 /// Format a relative target using the largest natural clock unit.
 pub fn format_schedule_relative(scheduled_at: &str, now: i64, t: &dyn Translate) -> String {
@@ -373,16 +455,30 @@ pub fn format_schedule_relative(scheduled_at: &str, now: i64, t: &dyn Translate)
         }
     }
     let raw = absolute_seconds / selected.1 as f64;
-    let value = if difference > 0 { raw.ceil() } else { raw.floor() }.max(1.0) as u64;
+    let value = if difference > 0 {
+        raw.ceil()
+    } else {
+        raw.floor()
+    }
+    .max(1.0) as u64;
     let unit = unit_label(selected.0, value, t);
     t.t(
-        if difference > 0 { "relative.future" } else { "relative.overdue" },
+        if difference > 0 {
+            "relative.future"
+        } else {
+            "relative.overdue"
+        },
         &[("value", value.to_string()), ("unit", unit)],
     )
 }
 
 /// One next-run line as its two texts: the device-zone stamp and the distance.
-pub fn next_run_parts(scheduled_at: &str, locale: &str, now: i64, t: &dyn Translate) -> (String, String) {
+pub fn next_run_parts(
+    scheduled_at: &str,
+    locale: &str,
+    now: i64,
+    t: &dyn Translate,
+) -> (String, String) {
     (
         format_schedule_absolute(scheduled_at, locale),
         format!("({})", format_schedule_relative(scheduled_at, now, t)),
@@ -401,8 +497,12 @@ fn states_year(locale: &str) -> bool {
 pub fn month_name_short(locale: &str, month: u32) -> &'static str {
     let language = locale.split(['-', '_']).next().unwrap_or("en");
     let table: [&'static str; 12] = match language {
-        "zh" | "ja" => ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
-        _ => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        "zh" | "ja" => [
+            "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月",
+        ],
+        _ => [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        ],
     };
     table[(month.clamp(1, 12) - 1) as usize]
 }
@@ -422,18 +522,28 @@ fn civil_of(ms: i64, zone: Option<&str>) -> Option<jiff::civil::DateTime> {
 /// the displayed zone. `en` renders `Dec 31, 9:00 AM`; `zh-CN` renders
 /// `12月31日 09:00`. Other built-in languages follow the English field order,
 /// which ICU replaces once the integration binds CLDR patterns.
-pub fn format_schedule_next_run(scheduled_at: &str, locale: &str, time_zone: Option<&str>) -> String {
+pub fn format_schedule_next_run(
+    scheduled_at: &str,
+    locale: &str,
+    time_zone: Option<&str>,
+) -> String {
     let at = match super::cron::parse_instant_ms(scheduled_at) {
         Some(at) => at,
         None => return scheduled_at.to_owned(),
     };
     let now = crate_now_ms();
-    let Some(dt) = civil_of(at, time_zone) else { return scheduled_at.to_owned() };
+    let Some(dt) = civil_of(at, time_zone) else {
+        return scheduled_at.to_owned();
+    };
     let same_year = civil_of(now, time_zone).is_some_and(|now_dt| now_dt.year() == dt.year());
     let month = month_name_short(locale, dt.month() as u32);
     let language = locale.split(['-', '_']).next().unwrap_or("en");
     if language == "zh" || language == "ja" {
-        let year_part = if same_year { String::new() } else { format!("{}年", dt.year()) };
+        let year_part = if same_year {
+            String::new()
+        } else {
+            format!("{}年", dt.year())
+        };
         format!(
             "{year_part}{}月{}日 {:02}:{:02}",
             dt.month(),
@@ -448,9 +558,18 @@ pub fn format_schedule_next_run(scheduled_at: &str, locale: &str, time_zone: Opt
         };
         let meridiem = if dt.hour() < 12 { "AM" } else { "PM" };
         if same_year {
-            format!("{month} {}, {hour12}:{:02} {meridiem}", dt.day(), dt.minute())
+            format!(
+                "{month} {}, {hour12}:{:02} {meridiem}",
+                dt.day(),
+                dt.minute()
+            )
         } else {
-            format!("{month} {}, {}, {hour12}:{:02} {meridiem}", dt.day(), dt.year(), dt.minute())
+            format!(
+                "{month} {}, {}, {hour12}:{:02} {meridiem}",
+                dt.day(),
+                dt.year(),
+                dt.minute()
+            )
         }
     }
 }
@@ -464,14 +583,32 @@ pub fn format_schedule_absolute(scheduled_at: &str, locale: &str) -> String {
         Some(at) => at,
         None => return scheduled_at.to_owned(),
     };
-    let Some(dt) = civil_of(at, None) else { return scheduled_at.to_owned() };
+    let Some(dt) = civil_of(at, None) else {
+        return scheduled_at.to_owned();
+    };
     let month = month_name_short(locale, dt.month() as u32);
     let language = locale.split(['-', '_']).next().unwrap_or("en");
     if language == "zh" || language == "ja" {
-        let year_part = if states_year(locale) { format!("{}年", dt.year()) } else { String::new() };
-        format!("{year_part}{}月{}日 {:02}:{:02}", dt.month(), dt.day(), dt.hour(), dt.minute())
+        let year_part = if states_year(locale) {
+            format!("{}年", dt.year())
+        } else {
+            String::new()
+        };
+        format!(
+            "{year_part}{}月{}日 {:02}:{:02}",
+            dt.month(),
+            dt.day(),
+            dt.hour(),
+            dt.minute()
+        )
     } else if states_year(locale) {
-        format!("{month} {}, {}, {:02}:{:02}", dt.day(), dt.year(), dt.hour(), dt.minute())
+        format!(
+            "{month} {}, {}, {:02}:{:02}",
+            dt.day(),
+            dt.year(),
+            dt.hour(),
+            dt.minute()
+        )
     } else {
         format!("{month} {}, {:02}:{:02}", dt.day(), dt.hour(), dt.minute())
     }
@@ -481,7 +618,9 @@ pub fn format_schedule_absolute(scheduled_at: &str, locale: &str) -> String {
 ///
 /// The clock reads to the second, and the month and day appear only for another day.
 pub fn format_available_at(at: i64, locale: &str, now: i64) -> String {
-    let Some(dt) = civil_of(at, None) else { return String::new() };
+    let Some(dt) = civil_of(at, None) else {
+        return String::new();
+    };
     let today = civil_of(now, None).is_some_and(|now_dt| {
         (now_dt.year(), now_dt.month(), now_dt.day()) == (dt.year(), dt.month(), dt.day())
     });
@@ -520,9 +659,9 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::copy::ScheduleCopy;
     use super::super::model::*;
+    use super::*;
 
     fn t_en() -> ScheduleCopy {
         ScheduleCopy::manager("en")
@@ -550,7 +689,10 @@ mod tests {
 
     #[test]
     fn weekly_local_omits_system_zone() {
-        let zone = FrequencyZone { system: "Asia/Shanghai", label: &|z| z.to_owned() };
+        let zone = FrequencyZone {
+            system: "Asia/Shanghai",
+            label: &|z| z.to_owned(),
+        };
         let text = format_schedule_frequency(&weekly_record(), &t_en(), Some(&zone));
         assert!(!text.contains("Shanghai"), "{text}");
     }
@@ -564,7 +706,10 @@ mod tests {
             every_seconds: 301,
             scheduled_at: "2026-10-01T15:00:00.000Z".into(),
         });
-        assert_eq!(format_schedule_frequency(&record, &t_en(), None), "Every 301 seconds");
+        assert_eq!(
+            format_schedule_frequency(&record, &t_en(), None),
+            "Every 301 seconds"
+        );
         let record = ScheduleRecord::Every(EveryScheduleRecord {
             id: "task".into(),
             title: "t".into(),
@@ -572,14 +717,20 @@ mod tests {
             every_seconds: 7200,
             scheduled_at: "2026-10-01T15:00:00.000Z".into(),
         });
-        assert_eq!(format_schedule_frequency(&record, &t_en(), None), "Every 2 hours");
+        assert_eq!(
+            format_schedule_frequency(&record, &t_en(), None),
+            "Every 2 hours"
+        );
     }
 
     #[test]
     fn relative_formatting() {
         let t = t_en();
         let now = super::super::cron::parse_instant_ms("2026-10-01T15:00:00.000Z").unwrap();
-        assert_eq!(format_schedule_relative("2026-10-01T15:00:00.000Z", now, &t), "Due now");
+        assert_eq!(
+            format_schedule_relative("2026-10-01T15:00:00.000Z", now, &t),
+            "Due now"
+        );
         let future = format_schedule_relative("2026-10-01T16:00:00.000Z", now, &t);
         assert!(future.contains('1'), "{future}");
     }
@@ -593,7 +744,10 @@ mod tests {
         let at = super::super::cron::parse_instant_ms("2026-01-15T00:00:00.000Z").unwrap();
         let choices = zone_choices("Asia/Shanghai", "Asia/Shanghai", at, Some(&inventory));
         assert_eq!(choices[0], "Asia/Shanghai");
-        let la = choices.iter().position(|z| z == "America/Los_Angeles").unwrap();
+        let la = choices
+            .iter()
+            .position(|z| z == "America/Los_Angeles")
+            .unwrap();
         let utc = choices.iter().position(|z| z == "UTC").unwrap();
         let tokyo = choices.iter().position(|z| z == "Asia/Tokyo").unwrap();
         assert!(la < utc && utc < tokyo, "{choices:?}");

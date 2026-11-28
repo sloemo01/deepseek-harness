@@ -25,7 +25,8 @@ pub fn tick_interval_ms(scheduled_at: &str, now: i64) -> u64 {
 /// Whether the rendered text changed between two ticks — the only reason a
 /// ticker republishes.
 pub fn rendered_changed(scheduled_at: &str, before: i64, after: i64, t: &dyn Translate) -> bool {
-    format_schedule_relative(scheduled_at, before, t) != format_schedule_relative(scheduled_at, after, t)
+    format_schedule_relative(scheduled_at, before, t)
+        != format_schedule_relative(scheduled_at, after, t)
 }
 
 #[cfg(test)]

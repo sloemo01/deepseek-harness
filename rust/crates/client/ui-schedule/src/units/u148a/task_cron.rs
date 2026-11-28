@@ -35,7 +35,12 @@ pub fn parse_cron_expression(expression: &str) -> Option<ParsedCronView> {
     let field = |values: &[i32], count: i32, index: usize| -> CronFieldView {
         let starred = fields[index].starts_with('*');
         let full = values.len() as i32 == count;
-        CronFieldView { values: values.to_vec(), starred, full, unrestricted: starred && full }
+        CronFieldView {
+            values: values.to_vec(),
+            starred,
+            full,
+            unrestricted: starred && full,
+        }
     };
     Some(ParsedCronView {
         minutes: field(&parsed.minutes, 60, 0),
@@ -50,8 +55,13 @@ pub fn parse_cron_expression(expression: &str) -> Option<ParsedCronView> {
 const CRON_TIME_LIST_LIMIT: usize = 6;
 
 const CRON_WEEKDAY_KEYS: [&str; 7] = [
-    "frequency.weekday.1", "frequency.weekday.2", "frequency.weekday.3", "frequency.weekday.4",
-    "frequency.weekday.5", "frequency.weekday.6", "frequency.weekday.7",
+    "frequency.weekday.1",
+    "frequency.weekday.2",
+    "frequency.weekday.3",
+    "frequency.weekday.4",
+    "frequency.weekday.5",
+    "frequency.weekday.6",
+    "frequency.weekday.7",
 ];
 
 fn two_digits(value: i32) -> String {
@@ -103,7 +113,10 @@ fn cron_weekday_text(values: &[i32], t: &dyn Translate) -> String {
                     &[("from", name(run[0])), ("to", name(run[run.len() - 1]))],
                 )
             } else {
-                run.iter().map(|&day| name(day)).collect::<Vec<_>>().join(&join)
+                run.iter()
+                    .map(|&day| name(day))
+                    .collect::<Vec<_>>()
+                    .join(&join)
             }
         })
         .collect::<Vec<_>>()
@@ -120,14 +133,107 @@ pub fn month_name_long(locale: &str, month: i32) -> String {
         .unwrap_or("en")
         .to_ascii_lowercase();
     let table: [&str; 12] = match language.as_str() {
-        "zh" => ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"],
-        "ja" => ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
-        "es" => ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
-        "fr" => ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
-        "de" => ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
-        "ru" => ["", "", "", "", "", "", "", "", "", "", "", ""],
-        "pt" => ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
-        _ => ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+        "zh" => [
+            "一月",
+            "二月",
+            "三月",
+            "四月",
+            "五月",
+            "六月",
+            "七月",
+            "八月",
+            "九月",
+            "十月",
+            "十一月",
+            "十二月",
+        ],
+        "ja" => [
+            "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月",
+        ],
+        "es" => [
+            "enero",
+            "febrero",
+            "marzo",
+            "abril",
+            "mayo",
+            "junio",
+            "julio",
+            "agosto",
+            "septiembre",
+            "octubre",
+            "noviembre",
+            "diciembre",
+        ],
+        "fr" => [
+            "janvier",
+            "février",
+            "mars",
+            "avril",
+            "mai",
+            "juin",
+            "juillet",
+            "août",
+            "septembre",
+            "octobre",
+            "novembre",
+            "décembre",
+        ],
+        "de" => [
+            "Januar",
+            "Februar",
+            "März",
+            "April",
+            "Mai",
+            "Juni",
+            "Juli",
+            "August",
+            "September",
+            "Oktober",
+            "November",
+            "Dezember",
+        ],
+        "ru" => [
+            "января",
+            "февраля",
+            "марта",
+            "апреля",
+            "мая",
+            "июня",
+            "июля",
+            "августа",
+            "сентября",
+            "октября",
+            "ноября",
+            "декабря",
+        ],
+        "pt" => [
+            "janeiro",
+            "fevereiro",
+            "março",
+            "abril",
+            "maio",
+            "junho",
+            "julho",
+            "agosto",
+            "setembro",
+            "outubro",
+            "novembro",
+            "dezembro",
+        ],
+        _ => [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ],
     };
     table[(month - 1).clamp(0, 11) as usize].to_owned()
 }
@@ -150,12 +256,19 @@ fn cron_day_text(parsed: &ParsedCronView, locale: &str, t: &dyn Translate) -> (b
     let months = cron_month_suffix(&parsed.months.values, locale, t);
     let weekdays = cron_weekday_text(&parsed.days_of_week.values, t);
     let days = number_list(&parsed.days_of_month.values, t);
-    let params: Vec<(&str, String)> = vec![("days", days), ("weekdays", weekdays), ("months", months.clone())];
+    let params: Vec<(&str, String)> = vec![
+        ("days", days),
+        ("weekdays", weekdays),
+        ("months", months.clone()),
+    ];
     let dom = &parsed.days_of_month;
     let dow = &parsed.days_of_week;
     if dom.starred || dow.starred {
         if dom.full && dow.full {
-            return (months.is_empty(), t.t("cron.day.every", &[("months", months)]));
+            return (
+                months.is_empty(),
+                t.t("cron.day.every", &[("months", months)]),
+            );
         }
         if dom.full {
             return (false, t.t("cron.day.weekdays", &params));
@@ -166,7 +279,10 @@ fn cron_day_text(parsed: &ParsedCronView, locale: &str, t: &dyn Translate) -> (b
         return (false, t.t("cron.day.bothStarred", &params));
     }
     if dom.full || dow.full {
-        return (months.is_empty(), t.t("cron.day.every", &[("months", months)]));
+        return (
+            months.is_empty(),
+            t.t("cron.day.every", &[("months", months)]),
+        );
     }
     (false, t.t("cron.day.both", &params))
 }
@@ -174,15 +290,21 @@ fn cron_day_text(parsed: &ParsedCronView, locale: &str, t: &dyn Translate) -> (b
 /// Name a restricted hour set as a contiguous range or an explicit list.
 fn cron_hour_text(values: &[i32], t: &dyn Translate) -> String {
     let hours: Vec<String> = values.iter().map(|&hour| two_digits(hour)).collect();
-    let contiguous = hours.len() >= 2
-        && values[values.len() - 1] - values[0] == values.len() as i32 - 1;
+    let contiguous =
+        hours.len() >= 2 && values[values.len() - 1] - values[0] == values.len() as i32 - 1;
     if contiguous {
         t.t(
             "cron.hours.range",
-            &[("from", hours[0].clone()), ("to", hours[hours.len() - 1].clone())],
+            &[
+                ("from", hours[0].clone()),
+                ("to", hours[hours.len() - 1].clone()),
+            ],
         )
     } else {
-        t.t("cron.hours.list", &[("hours", hours.join(&t.t0("cron.list.join")))])
+        t.t(
+            "cron.hours.list",
+            &[("hours", hours.join(&t.t0("cron.list.join")))],
+        )
     }
 }
 
@@ -201,7 +323,11 @@ fn cron_full_range_step(values: &[i32], min: i32, max: i32) -> Option<i32> {
             return None;
         }
     }
-    if values[values.len() - 1] + step > max { Some(step) } else { None }
+    if values[values.len() - 1] + step > max {
+        Some(step)
+    } else {
+        None
+    }
 }
 
 /// Describe the times of day one parsed rule matches.
@@ -217,7 +343,11 @@ fn cron_time_text(parsed: &ParsedCronView, t: &dyn Translate) -> (bool, String, 
     };
     if parsed.hours.unrestricted {
         if parsed.minutes.unrestricted {
-            return (true, t.t0("cron.time.everyMinute"), t.t0("cron.time.joinedEveryMinute"));
+            return (
+                true,
+                t.t0("cron.time.everyMinute"),
+                t.t0("cron.time.joinedEveryMinute"),
+            );
         }
         if let Some(step) = step {
             if step >= 2 {
@@ -231,7 +361,11 @@ fn cron_time_text(parsed: &ParsedCronView, t: &dyn Translate) -> (bool, String, 
         }
         // One minute past every hour is the hour itself when that minute is zero.
         if parsed.minutes.values.len() == 1 && parsed.minutes.values[0] == 0 {
-            return (true, t.t0("cron.time.everyHour"), t.t0("cron.time.joinedEveryHour"));
+            return (
+                true,
+                t.t0("cron.time.everyHour"),
+                t.t0("cron.time.joinedEveryHour"),
+            );
         }
         let minutes = number_list(&parsed.minutes.values, t);
         return (
@@ -247,7 +381,10 @@ fn cron_time_text(parsed: &ParsedCronView, t: &dyn Translate) -> (bool, String, 
     }
     if let Some(step) = step {
         if step >= 2 {
-            let text = t.t("cron.time.hoursEveryMinutes", &[("hours", hours), ("step", step.to_string())]);
+            let text = t.t(
+                "cron.time.hoursEveryMinutes",
+                &[("hours", hours), ("step", step.to_string())],
+            );
             return (false, text.clone(), text);
         }
     }
@@ -271,11 +408,17 @@ fn cron_time_text(parsed: &ParsedCronView, t: &dyn Translate) -> (bool, String, 
         }
     }
     let text = if times.len() <= CRON_TIME_LIST_LIMIT {
-        t.t("cron.time.at", &[("times", times.join(&t.t0("cron.list.join")))])
+        t.t(
+            "cron.time.at",
+            &[("times", times.join(&t.t0("cron.list.join")))],
+        )
     } else {
         t.t(
             "cron.time.hoursAt",
-            &[("hours", hours), ("minutes", number_list(&parsed.minutes.values, t))],
+            &[
+                ("hours", hours),
+                ("minutes", number_list(&parsed.minutes.values, t)),
+            ],
         )
     };
     (false, text.clone(), text)
@@ -294,8 +437,8 @@ pub fn cron_preview(parsed: &ParsedCronView, t: &dyn Translate, locale: &str) ->
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::copy::ScheduleCopy;
+    use super::*;
 
     fn t_en() -> ScheduleCopy {
         ScheduleCopy::manager("en")
@@ -318,30 +461,93 @@ mod tests {
             ("*/15 * * * *", "Every 15 minutes", "每 15 分钟"),
             ("* * * * *", "Every minute", "每分钟"),
             ("0 9 * * 1,3", "Mon, Wed at 09:00", "周一、周三 09:00"),
-            ("0 9 * * 1-3,6", "Mon–Wed, Sat at 09:00", "周一至周三、周六 09:00"),
+            (
+                "0 9 * * 1-3,6",
+                "Mon–Wed, Sat at 09:00",
+                "周一至周三、周六 09:00",
+            ),
             ("0 9 * * 0", "Sun at 09:00", "周日 09:00"),
             ("0 9 * * 6,7", "Sat, Sun at 09:00", "周六、周日 09:00"),
-            ("30 8 1 * *", "Day 1 of every month at 08:30", "每月 1 日 08:30"),
-            ("0 9 1,15 * *", "Day 1, 15 of every month at 09:00", "每月 1、15 日 09:00"),
-            ("0 9 1 3 *", "Day 1 of every month in March at 09:00", "每月 1 日（三月） 09:00"),
-            ("0 9 1 * 1", "Day 1 of every month or Mon at 09:00", "每月 1 日或周一 09:00"),
-            ("0 9 * 1,12 *", "Every day in January, December at 09:00", "每天（一月、十二月） 09:00"),
-            ("* 9-17 * * *", "Every day every minute during hours 09–17", "每天 09 至 17 点的每分钟"),
-            ("*/15 9-17 * * *", "Every day every 15 minutes during hours 09–17", "每天 09 至 17 点内每 15 分钟"),
-            ("0 9,15 * * *", "Every day at 09:00, 15:00", "每天 09:00、15:00"),
+            (
+                "30 8 1 * *",
+                "Day 1 of every month at 08:30",
+                "每月 1 日 08:30",
+            ),
+            (
+                "0 9 1,15 * *",
+                "Day 1, 15 of every month at 09:00",
+                "每月 1、15 日 09:00",
+            ),
+            (
+                "0 9 1 3 *",
+                "Day 1 of every month in March at 09:00",
+                "每月 1 日（三月） 09:00",
+            ),
+            (
+                "0 9 1 * 1",
+                "Day 1 of every month or Mon at 09:00",
+                "每月 1 日或周一 09:00",
+            ),
+            (
+                "0 9 * 1,12 *",
+                "Every day in January, December at 09:00",
+                "每天（一月、十二月） 09:00",
+            ),
+            (
+                "* 9-17 * * *",
+                "Every day every minute during hours 09–17",
+                "每天 09 至 17 点的每分钟",
+            ),
+            (
+                "*/15 9-17 * * *",
+                "Every day every 15 minutes during hours 09–17",
+                "每天 09 至 17 点内每 15 分钟",
+            ),
+            (
+                "0 9,15 * * *",
+                "Every day at 09:00, 15:00",
+                "每天 09:00、15:00",
+            ),
             ("0,30 * * * *", "Every 30 minutes", "每 30 分钟"),
             ("0 * * * *", "Every hour", "每小时"),
             ("0 */2 * * *", "Every 2 hours", "每 2 小时"),
             ("0 * * * 1", "Mon every hour", "周一 每小时"),
             ("0 */2 * * 1", "Mon every 2 hours", "周一 每 2 小时"),
-            ("0-30/15 * * * *", "Every day every hour at minute 0, 15, 30", "每天 每小时的第 0、15、30 分钟"),
-            ("5,20,35,50 * * * *", "Every day every hour at minute 5, 20, 35, 50", "每天 每小时的第 5、20、35、50 分钟"),
-            ("0,15,40 * * * *", "Every day every hour at minute 0, 15, 40", "每天 每小时的第 0、15、40 分钟"),
-            ("* 9 * * *", "Every day every minute during hours 09", "每天 09 点的每分钟"),
-            ("5,10,25,40,50 1,7,13 * * *", "Every day at minute 5, 10, 25, 40, 50 of hours 01, 07, 13",
-             "每天 01、07、13 点的第 5、10、25、40、50 分钟"),
-            ("*/15 * * 3 *", "Every day in March every 15 minutes", "每天（三月） 每 15 分钟"),
-            ("0 9 1,2 * 1,3", "Day 1, 2 of every month or Mon, Wed at 09:00", "每月 1、2 日或周一、周三 09:00"),
+            (
+                "0-30/15 * * * *",
+                "Every day every hour at minute 0, 15, 30",
+                "每天 每小时的第 0、15、30 分钟",
+            ),
+            (
+                "5,20,35,50 * * * *",
+                "Every day every hour at minute 5, 20, 35, 50",
+                "每天 每小时的第 5、20、35、50 分钟",
+            ),
+            (
+                "0,15,40 * * * *",
+                "Every day every hour at minute 0, 15, 40",
+                "每天 每小时的第 0、15、40 分钟",
+            ),
+            (
+                "* 9 * * *",
+                "Every day every minute during hours 09",
+                "每天 09 点的每分钟",
+            ),
+            (
+                "5,10,25,40,50 1,7,13 * * *",
+                "Every day at minute 5, 10, 25, 40, 50 of hours 01, 07, 13",
+                "每天 01、07、13 点的第 5、10、25、40、50 分钟",
+            ),
+            (
+                "*/15 * * 3 *",
+                "Every day in March every 15 minutes",
+                "每天（三月） 每 15 分钟",
+            ),
+            (
+                "0 9 1,2 * 1,3",
+                "Day 1, 2 of every month or Mon, Wed at 09:00",
+                "每月 1、2 日或周一、周三 09:00",
+            ),
             ("0 9 1-31 * 1", "Every day at 09:00", "每天 09:00"),
         ];
         for (expression, english, chinese) in cases {
@@ -405,12 +611,32 @@ mod tests {
     #[test]
     fn rejects_invalid_expressions() {
         for expression in [
-            "", " 0 9 * * *", "0 9 * *", "0 9 * * * *", "0,,1 * * * *", "a * * * *", "1-2-3 * * * *",
-            "*5 * * * *", "*/0 * * * *", "*/99999999999999999999 * * * *", "99999999999999999999 * * * *",
-            "5/2 * * * *", "10-20/0 * * * *", "60 * * * *", "10-70 * * * *", "0 24 * * *", "0 0 0 * *",
-            "0 0 * 13 *", "0 0 * * 8", "30-10 * * * *", "0 20-9 * * *",
+            "",
+            " 0 9 * * *",
+            "0 9 * *",
+            "0 9 * * * *",
+            "0,,1 * * * *",
+            "a * * * *",
+            "1-2-3 * * * *",
+            "*5 * * * *",
+            "*/0 * * * *",
+            "*/99999999999999999999 * * * *",
+            "99999999999999999999 * * * *",
+            "5/2 * * * *",
+            "10-20/0 * * * *",
+            "60 * * * *",
+            "10-70 * * * *",
+            "0 24 * * *",
+            "0 0 0 * *",
+            "0 0 * 13 *",
+            "0 0 * * 8",
+            "30-10 * * * *",
+            "0 20-9 * * *",
         ] {
-            assert!(parse_cron_expression(expression).is_none(), "{expression} must be rejected");
+            assert!(
+                parse_cron_expression(expression).is_none(),
+                "{expression} must be rejected"
+            );
         }
     }
 
@@ -419,7 +645,10 @@ mod tests {
         assert_eq!(parsed("1,20,45 * * * *").minutes.values, vec![1, 20, 45]);
         assert_eq!(parsed("0 9-11 * * *").hours.values, vec![9, 10, 11]);
         assert_eq!(parsed("*/15 * * * *").minutes.values, vec![0, 15, 30, 45]);
-        assert_eq!(parsed("0 0 1-15/7 * *").days_of_month.values, vec![1, 8, 15]);
+        assert_eq!(
+            parsed("0 0 1-15/7 * *").days_of_month.values,
+            vec![1, 8, 15]
+        );
         assert_eq!(parsed("0 0 * 1,12 *").months.values, vec![1, 12]);
         assert_eq!(parsed("0 0 * * 7").days_of_week.values, vec![0]);
     }

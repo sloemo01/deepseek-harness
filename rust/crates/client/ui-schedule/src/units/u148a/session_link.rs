@@ -7,7 +7,11 @@ use super::model::{ScheduleCatalogEntry, ScheduleTarget};
 /// Session ids one catalog entry involves: its owning session plus every
 /// session a delivery ran in.
 pub fn involved_sessions(entry: &ScheduleCatalogEntry) -> Vec<&str> {
-    entry.involved_session_ids.iter().map(|id| id.as_str()).collect()
+    entry
+        .involved_session_ids
+        .iter()
+        .map(|id| id.as_str())
+        .collect()
 }
 
 /// Whether one session may read this entry in its own catalog view.

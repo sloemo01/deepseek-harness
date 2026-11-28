@@ -23,7 +23,9 @@ pub fn task_session_id<'a>(
     last_delivery: Option<&'a super::model::ScheduleDeliveryReceipt>,
 ) -> Option<&'a str> {
     match target {
-        ScheduleTarget::New { .. } => last_delivery.map(|delivery| delivery.target_session_id.as_str()),
+        ScheduleTarget::New { .. } => {
+            last_delivery.map(|delivery| delivery.target_session_id.as_str())
+        }
         ScheduleTarget::Session { session_id } | ScheduleTarget::NewOnce { session_id, .. } => {
             Some(session_id)
         }
@@ -69,12 +71,17 @@ pub fn host_frequency_kind(rrule_text: &str) -> HostFrequencyKind {
     if get("COUNT") == Some("1") && fields.len() == 2 && freq == Some("DAILY") {
         return HostFrequencyKind::Once;
     }
-    if fields.contains_key("COUNT") || fields.contains_key("UNTIL") || fields.contains_key("BYSECOND") {
+    if fields.contains_key("COUNT")
+        || fields.contains_key("UNTIL")
+        || fields.contains_key("BYSECOND")
+    {
         return HostFrequencyKind::Custom;
     }
     let keys: Vec<&str> = fields.keys().map(String::as_str).collect();
     let allowed = |names: &[&str]| keys.iter().all(|key| names.contains(key));
-    let one_or_two_digits = |text: &str| !text.is_empty() && text.len() <= 2 && text.bytes().all(|b| b.is_ascii_digit());
+    let one_or_two_digits = |text: &str| {
+        !text.is_empty() && text.len() <= 2 && text.bytes().all(|b| b.is_ascii_digit())
+    };
     if freq == Some("MINUTELY") && allowed(&["FREQ", "INTERVAL"]) {
         return HostFrequencyKind::Minutely;
     }
@@ -84,7 +91,9 @@ pub fn host_frequency_kind(rrule_text: &str) -> HostFrequencyKind {
     if freq == Some("DAILY")
         && anchor_seconds == "00"
         && allowed(&["FREQ", "INTERVAL", "BYHOUR", "BYMINUTE", "BYSETPOS"])
-        && ((!fields.contains_key("BYHOUR") && !fields.contains_key("BYMINUTE") && !fields.contains_key("BYSETPOS"))
+        && ((!fields.contains_key("BYHOUR")
+            && !fields.contains_key("BYMINUTE")
+            && !fields.contains_key("BYSETPOS"))
             || (one_or_two_digits(get("BYHOUR").unwrap_or(""))
                 && one_or_two_digits(get("BYMINUTE").unwrap_or(""))
                 && (!fields.contains_key("BYSETPOS") || get("BYSETPOS") == Some("1"))))
@@ -112,8 +121,13 @@ pub fn host_frequency_kind(rrule_text: &str) -> HostFrequencyKind {
 
 fn is_monthday_pair(text: &str) -> bool {
     // /^\d{1,2},-1$/
-    let Some((first, second)) = text.split_once(',') else { return false };
-    second == "-1" && !first.is_empty() && first.len() <= 2 && first.bytes().all(|b| b.is_ascii_digit())
+    let Some((first, second)) = text.split_once(',') else {
+        return false;
+    };
+    second == "-1"
+        && !first.is_empty()
+        && first.len() <= 2
+        && first.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// The two seconds digits captured from the DTSTART anchor, validating its shape.

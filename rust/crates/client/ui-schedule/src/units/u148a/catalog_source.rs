@@ -47,11 +47,17 @@ pub enum CatalogEvent<Item> {
     Retry { since: u64 },
     /// The remote list call resolved. `ordinal` is the read's own number; a
     /// resolution out of order is dropped.
-    ListResolved { ordinal: u64, result: Result<Vec<Item>, ()> },
+    ListResolved {
+        ordinal: u64,
+        result: Result<Vec<Item>, ()>,
+    },
     /// A consumer asked to delete one reminder.
     Delete { id: String },
     /// The remote deletion call resolved.
-    DeleteResolved { id: String, result: Result<ScheduleDeleteResult, ()> },
+    DeleteResolved {
+        id: String,
+        result: Result<ScheduleDeleteResult, ()>,
+    },
 }
 
 /// Effects the wiring performs: the only asynchronous work in the catalog.
@@ -178,7 +184,11 @@ impl<Item: Clone + PartialEq> CatalogSource<Item> {
                 }
             }
         }
-        Reduction { effects, delete_outcome, marker: std::marker::PhantomData }
+        Reduction {
+            effects,
+            delete_outcome,
+            marker: std::marker::PhantomData,
+        }
     }
 }
 
@@ -196,7 +206,10 @@ mod tests {
     fn first_read_settles() {
         let mut source: CatalogSource<String> = CatalogSource::new();
         let reduction = source.reduce(CatalogEvent::Start);
-        assert_eq!(reduction.effects, vec![CatalogEffect::RunList { ordinal: 1 }]);
+        assert_eq!(
+            reduction.effects,
+            vec![CatalogEffect::RunList { ordinal: 1 }]
+        );
         assert_eq!(source.snapshot().status, CatalogStatus::Loading);
         let reduction = source.reduce(CatalogEvent::ListResolved {
             ordinal: 1,
@@ -214,9 +227,15 @@ mod tests {
         let mut source: CatalogSource<String> = CatalogSource::new();
         source.reduce(CatalogEvent::Start);
         source.reduce(CatalogEvent::Invalidated);
-        source.reduce(CatalogEvent::ListResolved { ordinal: 1, result: Ok(vec![]) });
+        source.reduce(CatalogEvent::ListResolved {
+            ordinal: 1,
+            result: Ok(vec![]),
+        });
         assert_eq!(source.snapshot().status, CatalogStatus::Loading);
-        source.reduce(CatalogEvent::ListResolved { ordinal: 2, result: Err(()) });
+        source.reduce(CatalogEvent::ListResolved {
+            ordinal: 2,
+            result: Err(()),
+        });
         assert_eq!(source.snapshot().status, CatalogStatus::Error);
     }
 
@@ -229,25 +248,46 @@ mod tests {
         assert!(reduction.effects.is_empty());
         // since=1 requires a read requested later than ordinal 1: a fresh one.
         let reduction = source.reduce(CatalogEvent::Retry { since: 1 });
-        assert_eq!(reduction.effects, vec![CatalogEffect::RunList { ordinal: 2 }]);
+        assert_eq!(
+            reduction.effects,
+            vec![CatalogEffect::RunList { ordinal: 2 }]
+        );
     }
 
     #[test]
     fn delete_pending_then_confirms() {
         let mut source: CatalogSource<String> = CatalogSource::new();
         source.reduce(CatalogEvent::Start);
-        source.reduce(CatalogEvent::ListResolved { ordinal: 1, result: Ok(vec![]) });
+        source.reduce(CatalogEvent::ListResolved {
+            ordinal: 1,
+            result: Ok(vec![]),
+        });
         let reduction = source.reduce(CatalogEvent::Delete { id: "s1".into() });
-        assert_eq!(reduction.effects, vec![CatalogEffect::RunDelete { id: "s1".into() }]);
+        assert_eq!(
+            reduction.effects,
+            vec![CatalogEffect::RunDelete { id: "s1".into() }]
+        );
         let reduction = source.reduce(CatalogEvent::Delete { id: "s1".into() });
-        assert_eq!(reduction.delete_outcome, Some(CatalogDeleteOutcome::Pending));
+        assert_eq!(
+            reduction.delete_outcome,
+            Some(CatalogDeleteOutcome::Pending)
+        );
         let reduction = source.reduce(CatalogEvent::DeleteResolved {
             id: "s1".into(),
             result: Ok(ScheduleDeleteResult::Deleted { id: "s1".into() }),
         });
-        assert_eq!(reduction.delete_outcome, Some(CatalogDeleteOutcome::Deleted));
-        assert_eq!(reduction.effects, vec![CatalogEffect::RunList { ordinal: 2 }]);
-        source.reduce(CatalogEvent::ListResolved { ordinal: 2, result: Ok(vec![]) });
+        assert_eq!(
+            reduction.delete_outcome,
+            Some(CatalogDeleteOutcome::Deleted)
+        );
+        assert_eq!(
+            reduction.effects,
+            vec![CatalogEffect::RunList { ordinal: 2 }]
+        );
+        source.reduce(CatalogEvent::ListResolved {
+            ordinal: 2,
+            result: Ok(vec![]),
+        });
         assert!(source.snapshot().deleting.is_empty());
     }
 
@@ -255,9 +295,15 @@ mod tests {
     fn failed_delete_recovers_entry() {
         let mut source: CatalogSource<String> = CatalogSource::new();
         source.reduce(CatalogEvent::Start);
-        source.reduce(CatalogEvent::ListResolved { ordinal: 1, result: Ok(vec![]) });
+        source.reduce(CatalogEvent::ListResolved {
+            ordinal: 1,
+            result: Ok(vec![]),
+        });
         source.reduce(CatalogEvent::Delete { id: "s1".into() });
-        let reduction = source.reduce(CatalogEvent::DeleteResolved { id: "s1".into(), result: Err(()) });
+        let reduction = source.reduce(CatalogEvent::DeleteResolved {
+            id: "s1".into(),
+            result: Err(()),
+        });
         assert_eq!(reduction.delete_outcome, Some(CatalogDeleteOutcome::Failed));
         assert!(source.snapshot().deleting.is_empty());
     }

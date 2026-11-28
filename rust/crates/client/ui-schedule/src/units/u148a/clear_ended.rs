@@ -17,7 +17,10 @@ pub struct EndedPartition<'a> {
 /// Ended records separate into those nothing retains — no floor, no delivery
 /// in flight — and those the delivery view still reads.
 pub fn partition_ended(entries: &[ScheduleCatalogEntry]) -> EndedPartition<'_> {
-    let mut partition = EndedPartition { clearable: Vec::new(), retained: Vec::new() };
+    let mut partition = EndedPartition {
+        clearable: Vec::new(),
+        retained: Vec::new(),
+    };
     for entry in entries {
         if entry.status == super::model::CatalogStatus::Ended
             && entry.delivery_floor_ends_at.is_none()
@@ -33,7 +36,10 @@ pub fn partition_ended(entries: &[ScheduleCatalogEntry]) -> EndedPartition<'_> {
 
 /// Confirmation copy for the clear-ended action; states the count.
 pub fn clear_ended_confirmation(count: u64, t: &dyn Translate) -> String {
-    t.t("manager.ended.clear.confirm", &[("count", count.to_string())])
+    t.t(
+        "manager.ended.clear.confirm",
+        &[("count", count.to_string())],
+    )
 }
 
 #[cfg(test)]
@@ -41,7 +47,11 @@ mod tests {
     use super::*;
     use crate::units::u148a::model::*;
 
-    fn entry(status: CatalogStatus, floor: Option<&str>, active: Option<bool>) -> ScheduleCatalogEntry {
+    fn entry(
+        status: CatalogStatus,
+        floor: Option<&str>,
+        active: Option<bool>,
+    ) -> ScheduleCatalogEntry {
         ScheduleCatalogEntry {
             record: ScheduleRecord::At(AtScheduleRecord {
                 id: "t".into(),
@@ -49,7 +59,9 @@ mod tests {
                 prompt: "p".into(),
                 scheduled_at: "2026-07-01T09:00:00.000Z".into(),
             }),
-            target: ScheduleTarget::Session { session_id: "s".into() },
+            target: ScheduleTarget::Session {
+                session_id: "s".into(),
+            },
             involved_session_ids: vec![],
             status,
             created_at: None,

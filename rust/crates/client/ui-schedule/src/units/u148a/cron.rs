@@ -201,11 +201,36 @@ struct CronFieldSpec {
 }
 
 const CRON_FIELDS: [CronFieldSpec; 5] = [
-    CronFieldSpec { name: "minute", min: 0, max: 59, canonical_max: 59 },
-    CronFieldSpec { name: "hour", min: 0, max: 23, canonical_max: 23 },
-    CronFieldSpec { name: "day-of-month", min: 1, max: 31, canonical_max: 31 },
-    CronFieldSpec { name: "month", min: 1, max: 12, canonical_max: 12 },
-    CronFieldSpec { name: "day-of-week", min: 0, max: 7, canonical_max: 6 },
+    CronFieldSpec {
+        name: "minute",
+        min: 0,
+        max: 59,
+        canonical_max: 59,
+    },
+    CronFieldSpec {
+        name: "hour",
+        min: 0,
+        max: 23,
+        canonical_max: 23,
+    },
+    CronFieldSpec {
+        name: "day-of-month",
+        min: 1,
+        max: 31,
+        canonical_max: 31,
+    },
+    CronFieldSpec {
+        name: "month",
+        min: 1,
+        max: 12,
+        canonical_max: 12,
+    },
+    CronFieldSpec {
+        name: "day-of-week",
+        min: 0,
+        max: 7,
+        canonical_max: 6,
+    },
 ];
 
 fn invalid_cron_field(spec: &CronFieldSpec, element: &str) -> RecurrenceInputError {
@@ -277,7 +302,8 @@ fn cron_field_values(raw: &str, spec: &CronFieldSpec) -> Result<Vec<i32>, Recurr
             continue;
         }
         // `a`, `a-b`, `a-b/n`
-        let bytes_are_digits = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+        let bytes_are_digits =
+            |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
         let (range_part, step_part) = match element.split_once('/') {
             Some((range, step)) => (range, Some(step)),
             None => (element, None),
@@ -352,9 +378,7 @@ fn encode_cron_field(values: &[i32]) -> String {
     }
     let last = values[values.len() - 1];
     let step = values[1] - first;
-    let uniform = values
-        .windows(2)
-        .all(|pair| pair[1] - pair[0] == step);
+    let uniform = values.windows(2).all(|pair| pair[1] - pair[0] == step);
     if uniform {
         if step == 1 {
             return format!("{first}-{last}");
@@ -437,7 +461,10 @@ struct ParsedCronField {
     star: bool,
 }
 
-fn parse_cron_field(raw: &str, spec: &CronFieldSpec) -> Result<ParsedCronField, RecurrenceInputError> {
+fn parse_cron_field(
+    raw: &str,
+    spec: &CronFieldSpec,
+) -> Result<ParsedCronField, RecurrenceInputError> {
     let values = cron_field_values(raw, spec)?;
     let star = raw.starts_with('*');
     let canonical = if star {
@@ -445,7 +472,11 @@ fn parse_cron_field(raw: &str, spec: &CronFieldSpec) -> Result<ParsedCronField, 
     } else {
         encode_cron_field(&values)
     };
-    Ok(ParsedCronField { values, canonical, star })
+    Ok(ParsedCronField {
+        values,
+        canonical,
+        star,
+    })
 }
 
 /// Parsed five-field cron rule: canonical text plus every field's matched values.
@@ -472,7 +503,9 @@ pub struct CronFields {
 /// Parse and canonicalize one strict five-field cron expression.
 pub fn parse_cron_fields(expression: &str) -> Result<CronFields, RecurrenceInputError> {
     if expression.is_empty() || expression.trim() != expression {
-        return Err(syntax("cron.expression must be a non-empty trimmed string."));
+        return Err(syntax(
+            "cron.expression must be a non-empty trimmed string.",
+        ));
     }
     let fields: Vec<&str> = expression.split_whitespace().collect();
     if fields.len() != 5 {
@@ -624,7 +657,12 @@ fn next_cron_target(parsed: &CronFields, zone: &TimeZone, floor: i64) -> Option<
 
 /// Find the latest matching cron occurrence at or before a decision without
 /// leaving the committed floor.
-fn latest_cron_occurrence(parsed: &CronFields, zone: &TimeZone, decision: i64, saved_target: i64) -> i64 {
+fn latest_cron_occurrence(
+    parsed: &CronFields,
+    zone: &TimeZone,
+    decision: i64,
+    saved_target: i64,
+) -> i64 {
     let months: std::collections::BTreeSet<i32> = parsed.months.iter().copied().collect();
     let utc = TimeZone::UTC;
     let mut date = date_in_zone(decision, &utc)
@@ -634,7 +672,11 @@ fn latest_cron_occurrence(parsed: &CronFields, zone: &TimeZone, decision: i64, s
     let horizon = date
         .checked_sub(jiff::Span::new().years(CRON_SEARCH_HORIZON_YEARS as i64))
         .unwrap_or(floor_date);
-    let first_date = if horizon > floor_date { horizon } else { floor_date };
+    let first_date = if horizon > floor_date {
+        horizon
+    } else {
+        floor_date
+    };
     let times = cron_times(parsed, false);
     let times_reverse = cron_times(parsed, true);
     while date >= first_date {
@@ -662,14 +704,14 @@ fn latest_cron_occurrence(parsed: &CronFields, zone: &TimeZone, decision: i64, s
             }
             if let Some(earliest) = earliest {
                 if earliest > decision {
-                    date = date
-                        .checked_sub(jiff::Span::new().days(1))
-                        .unwrap_or(date);
+                    date = date.checked_sub(jiff::Span::new().days(1)).unwrap_or(date);
                     continue;
                 }
             }
             for &minute in &times_reverse {
-                let Some(local) = local_datetime(date, minute) else { continue };
+                let Some(local) = local_datetime(date, minute) else {
+                    continue;
+                };
                 let candidate = resolve_local_instant(local, zone);
                 let Some(candidate) = candidate else { continue };
                 if candidate > decision || candidate < MIN_FOUR_DIGIT_YEAR_MS {
@@ -722,11 +764,15 @@ impl Cron {
 
     /// Parse one five-field expression and its explicit IANA zone.
     pub fn parse(expression: &str, time_zone: &str) -> Result<Cron, CronRejection> {
-        let parsed = parse_cron_fields(expression).map_err(|error| CronRejection::Syntax(error.message))?;
-        let zone_name =
-            canonicalize_time_zone(time_zone).map_err(|_| CronRejection::TimeZone)?;
+        let parsed =
+            parse_cron_fields(expression).map_err(|error| CronRejection::Syntax(error.message))?;
+        let zone_name = canonicalize_time_zone(time_zone).map_err(|_| CronRejection::TimeZone)?;
         let zone = TimeZone::get(&zone_name).map_err(|_| CronRejection::TimeZone)?;
-        Ok(Cron { parsed, zone, zone_name })
+        Ok(Cron {
+            parsed,
+            zone,
+            zone_name,
+        })
     }
 
     /// First strictly future occurrence, skipping gaps and choosing the earlier overlap.
@@ -735,8 +781,7 @@ impl Cron {
             is_four_digit_year_instant(after),
             "Cron lower bound must be a four-digit-year instant"
         );
-        next_cron_target(&self.parsed, &self.zone, after)
-            .and_then(format_four_digit_year_instant)
+        next_cron_target(&self.parsed, &self.zone, after).and_then(format_four_digit_year_instant)
     }
 
     /// First strictly future occurrence as epoch milliseconds.
@@ -749,7 +794,8 @@ impl Cron {
     /// Returns `(occurrence_at_ms, next_scheduled_at_ms)`.
     pub fn resolve(&self, scheduled_at: &str, accepted_at: i64) -> (i64, Option<i64>) {
         let saved_target = recurrence_decision(scheduled_at, accepted_at);
-        let occurrence = latest_cron_occurrence(&self.parsed, &self.zone, accepted_at, saved_target);
+        let occurrence =
+            latest_cron_occurrence(&self.parsed, &self.zone, accepted_at, saved_target);
         (occurrence, self.next_ms(accepted_at))
     }
 }

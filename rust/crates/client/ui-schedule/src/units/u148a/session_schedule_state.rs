@@ -49,7 +49,9 @@ mod tests {
                 prompt: "p".into(),
                 scheduled_at: "2026-07-01T09:00:00.000Z".into(),
             }),
-            target: ScheduleTarget::Session { session_id: "s1".into() },
+            target: ScheduleTarget::Session {
+                session_id: "s1".into(),
+            },
             involved_session_ids: vec!["s1".into(), "s2".into()],
             status: CatalogStatus::Active,
             created_at: None,

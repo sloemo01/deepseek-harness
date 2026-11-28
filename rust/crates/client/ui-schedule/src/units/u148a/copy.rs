@@ -10,7 +10,11 @@ fn lookup(table: &[(&'static str, &'static str)], key: &str) -> Option<&'static 
     table.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
 }
 
-fn chain(table: &[(&'static str, &'static str)], fallback: &[(&'static str, &'static str)], key: &str) -> Option<&'static str> {
+fn chain(
+    table: &[(&'static str, &'static str)],
+    fallback: &[(&'static str, &'static str)],
+    key: &str,
+) -> Option<&'static str> {
     lookup(table, key).or_else(|| lookup(fallback, key))
 }
 
@@ -65,7 +69,10 @@ pub struct ScheduleCopy {
 
 impl ScheduleCopy {
     /// Bind one language's table; English is the fallback for every built-in language.
-    pub fn new(table: &'static [(&'static str, &'static str)], fallback: &'static [(&'static str, &'static str)]) -> Self {
+    pub fn new(
+        table: &'static [(&'static str, &'static str)],
+        fallback: &'static [(&'static str, &'static str)],
+    ) -> Self {
         Self { table, fallback }
     }
 
@@ -98,15 +105,17 @@ mod tests {
     #[test]
     fn tables_are_complete() {
         // zh is the key-set source of truth; every language is key-identical.
-        let zh_keys: std::collections::BTreeSet<_> =
-            CATALOG_ZH.iter().map(|(k, _)| *k).collect();
-        for table in [CATALOG_EN, CATALOG_JA, CATALOG_ES, CATALOG_FR, CATALOG_DE, CATALOG_RU, CATALOG_PT] {
+        let zh_keys: std::collections::BTreeSet<_> = CATALOG_ZH.iter().map(|(k, _)| *k).collect();
+        for table in [
+            CATALOG_EN, CATALOG_JA, CATALOG_ES, CATALOG_FR, CATALOG_DE, CATALOG_RU, CATALOG_PT,
+        ] {
             let keys: std::collections::BTreeSet<_> = table.iter().map(|(k, _)| *k).collect();
             assert_eq!(keys, zh_keys, "catalog tables must be key-identical");
         }
-        let zh_keys: std::collections::BTreeSet<_> =
-            MANAGER_ZH.iter().map(|(k, _)| *k).collect();
-        for table in [MANAGER_EN, MANAGER_JA, MANAGER_ES, MANAGER_FR, MANAGER_DE, MANAGER_RU, MANAGER_PT] {
+        let zh_keys: std::collections::BTreeSet<_> = MANAGER_ZH.iter().map(|(k, _)| *k).collect();
+        for table in [
+            MANAGER_EN, MANAGER_JA, MANAGER_ES, MANAGER_FR, MANAGER_DE, MANAGER_RU, MANAGER_PT,
+        ] {
             let keys: std::collections::BTreeSet<_> = table.iter().map(|(k, _)| *k).collect();
             assert_eq!(keys, zh_keys, "manager tables must be key-identical");
         }
