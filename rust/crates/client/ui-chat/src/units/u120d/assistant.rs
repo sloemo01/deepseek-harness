@@ -184,10 +184,8 @@ pub fn update_chunk(
             ensure_block_slot(&mut blocks, *index);
             previous_visible = state.visible_by_index.get(*index).copied().unwrap_or(false);
             let previous_block = blocks.get(*index).and_then(Option::as_ref);
-            let previous_is_reasoning = matches!(
-                previous_block,
-                Some(AssistantBlock::Reasoning { .. })
-            );
+            let previous_is_reasoning =
+                matches!(previous_block, Some(AssistantBlock::Reasoning { .. }));
             let prior = match previous_block {
                 Some(AssistantBlock::Reasoning { text }) => text.clone(),
                 _ => String::new(),
@@ -620,8 +618,9 @@ pub fn build_view_node(context: &ConversationNodeContext<AssistantState>) -> Opt
     if settled.is_none() && !visible && current.is_none() {
         return None;
     }
+    let settled_interrupted = settled.is_some_and(|node| node.interrupted);
     // A successful message retains its live anchor alongside pending Tool calls.
-    let anchor_seq = if settled.is_some_and(|node| node.interrupted) {
+    let anchor_seq = if settled_interrupted {
         settled.map(|node| node.seq)
     } else {
         state
@@ -636,7 +635,7 @@ pub fn build_view_node(context: &ConversationNodeContext<AssistantState>) -> Opt
         anchor_seq,
         ChatNodeData::AssistantStep(data),
         None,
-        Some(if settled.is_some_and(|node| node.interrupted) || visible {
+        Some(if settled_interrupted || visible {
             ChatVisibility::Visible
         } else {
             ChatVisibility::Hidden

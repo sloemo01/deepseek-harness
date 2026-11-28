@@ -15,19 +15,22 @@ pub use assistant::{
     AssistantTiming,
 };
 pub use events::{
-    CHAT_SYNTHETIC_SEQ_OFFSETS, AssistantBlock, ChatGroupTree, ChatNode, ChatNodeData,
+    AssistantBlock, CHAT_SYNTHETIC_SEQ_OFFSETS, ChatGroupTree, ChatNode, ChatNodeData,
     ChatSyntheticSeqOffsets, ChatVisibility, ConversationEvent, ConversationLocation,
     ConversationLocationData, ConversationLocationDataStore, ConversationMatch,
     ConversationMatchResult, ConversationMatchRole, ConversationNodeContext,
     ConversationNodeRegistration, ConversationNodeRegistry, ConversationPublication,
-    LocationStatus, LocationValue, StepLocation, StreamChunk, TurnLocation,
-    chat_node, context_location, empty_assistant_block, is_token_delta, json_id,
-    to_assistant_block, to_assistant_blocks,
+    LocationStatus, LocationValue, StepLocation, StreamChunk, TurnLocation, chat_node,
+    context_location, empty_assistant_block, is_token_delta, json_id, to_assistant_block,
+    to_assistant_blocks,
 };
 pub use tool::{
-    DispatchData, PreparingToolCall, StartedToolCall, ToolCallBlock, ToolCallHead,
-    ToolCallSummary, ToolChatData, ToolError, ToolResultNode, ToolState,
+    DispatchData, PreparingToolCall, StartedToolCall, ToolCallBlock, ToolCallHead, ToolCallSummary,
+    ToolChatData, ToolError, ToolResultNode, ToolState,
 };
 pub use turn_process::{
     ProcessEvidence, ProcessEvidenceState, TurnProcessChatData, TurnProcessSpec, TurnProcessState,
 };
+
+#[cfg(test)]
+mod tests;
