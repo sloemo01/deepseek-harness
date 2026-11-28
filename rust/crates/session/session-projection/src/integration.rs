@@ -44,7 +44,7 @@ use dsh_todo_tool_todo::units::u026c::types::TODOS_PROJECTION_KEY;
 
 use crate::units::u038a::{
     ProjectionDefinition, ProjectionEvent, ProjectionRegistration, ProjectionSession,
-    ProjectionWire, SessionProjectionRegistry,
+    ProjectionWire, SessionProjection, SessionProjectionRegistry,
 };
 
 /// Convert one committed session-log envelope into the registry's reduced
@@ -119,6 +119,7 @@ pub struct AttachedSession {
     facade: Arc<LiveProjectionSession>,
     session: LiveSession,
     observer_id: u64,
+    registry: Arc<SessionProjectionRegistry>,
 }
 
 impl AttachedSession {
@@ -131,6 +132,7 @@ impl AttachedSession {
 impl Drop for AttachedSession {
     fn drop(&mut self) {
         self.session.unobserve(self.observer_id);
+        self.registry.drop_session(self.facade.as_ref());
     }
 }
 
@@ -140,6 +142,7 @@ pub struct SessionProjectionRuntime {
     registry: Arc<SessionProjectionRegistry>,
     next_token: AtomicU64,
     sessions: Mutex<HashMap<SessionId, Weak<LiveProjectionSession>>>,
+    attachments: Mutex<HashMap<SessionId, AttachedSession>>,
     registrations: Mutex<Vec<ProjectionRegistration>>,
 }
 
@@ -150,6 +153,7 @@ impl SessionProjectionRuntime {
             registry: SessionProjectionRegistry::new(),
             next_token: AtomicU64::new(1),
             sessions: Mutex::new(HashMap::new()),
+            attachments: Mutex::new(HashMap::new()),
             registrations: Mutex::new(Vec::new()),
         })
     }
@@ -166,6 +170,22 @@ impl SessionProjectionRuntime {
         definition: ProjectionDefinition,
     ) -> Result<ProjectionRegistration, String> {
         let registration = self.registry.register(definition)?;
+        self.registrations
+            .lock()
+            .expect("poisoned")
+            .push(registration.clone());
+        Ok(registration)
+    }
+
+    /// Register one canonical trait-implementing unit. This is the host
+    /// composition path for owner crates whose folds implement
+    /// `SessionProjection` directly; their validation predicates survive
+    /// registration unchanged.
+    pub fn register_projection(
+        &self,
+        definition: Arc<dyn SessionProjection>,
+    ) -> Result<ProjectionRegistration, String> {
+        let registration = self.registry.register_projection(definition)?;
         self.registrations
             .lock()
             .expect("poisoned")
@@ -220,7 +240,46 @@ impl SessionProjectionRuntime {
             facade,
             session: session.clone(),
             observer_id,
+            registry: Arc::clone(&self.registry),
         }
+    }
+
+    /// Attach a session and retain the attachment on this runtime. Production
+    /// composition uses this path; tests that need explicit ownership can still
+    /// use [`Self::attach`] and hold the returned handle themselves.
+    pub fn attach_retained(self: &Arc<Self>, session: &LiveSession) {
+        let attachment = self.attach(session);
+        self.attachments
+            .lock()
+            .expect("poisoned")
+            .insert(session.id(), attachment);
+        self.sessions
+            .lock()
+            .expect("poisoned")
+            .retain(|_, facade| facade.upgrade().is_some());
+    }
+
+    /// Detach one retained session, removing its observer, facade index entry,
+    /// and every per-unit projection cell. This keeps registry memory bounded
+    /// by live sessions rather than process lifetime.
+    pub fn detach(&self, id: &SessionId) {
+        let attachment = self.attachments.lock().expect("poisoned").remove(id);
+        if let Some(attachment) = attachment {
+            self.sessions.lock().expect("poisoned").remove(id);
+            self.registry.drop_session(attachment.facade.as_ref());
+        }
+    }
+
+    /// Facades of every currently attached live session, with dead weak entries
+    /// reaped opportunistically. The result is one allocation per baseline or
+    /// reconciliation pass and retains no session data itself.
+    pub fn attached_facades(&self) -> Vec<Arc<LiveProjectionSession>> {
+        let mut sessions = self.sessions.lock().expect("poisoned");
+        sessions.retain(|_, facade| facade.upgrade().is_some());
+        sessions
+            .values()
+            .filter_map(Weak::upgrade)
+            .collect::<Vec<_>>()
     }
 
     /// The live projection facade for one attached session id, when the
@@ -643,7 +702,10 @@ mod tests {
             ))
             .expect("append");
         session
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
 
         let snapshot = runtime
@@ -682,7 +744,10 @@ mod tests {
             ))
             .expect("append");
         session
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
         // Next turn start clears the standing todo list.
         session
@@ -714,7 +779,10 @@ mod tests {
             ))
             .expect("append");
         source
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
 
         let fork = source
@@ -756,7 +824,10 @@ mod tests {
             .append(input("turn/start", json!({ "turn": 1 })))
             .expect("append");
         session
-            .append(input("tool/call", json!({ "callId": "c1" })))
+            .append(input(
+                "tool/call",
+                json!({ "turn": 1, "step": 0, "callId": "c1", "name": "tool", "arguments": "{}" }),
+            ))
             .expect("append");
 
         let state = reader.state_of(id);
@@ -779,13 +850,18 @@ mod tests {
             .append(surface_input(
                 "user/message",
                 json!({
+                    "id": "u-outline",
+                    "role": "user",
                     "source": { "kind": "user" },
                     "content": [{ "type": "text", "text": "hello outline" }],
                 }),
             ))
             .expect("append");
         session
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
 
         let snapshot = runtime
@@ -846,7 +922,10 @@ mod tests {
 
         cordis.shutdown().await;
         session
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
         let snapshot = runtime
             .registry()

@@ -10,9 +10,13 @@ dsh-prelude = { path = "../../prelude" }
 dsh-core = { path = "../../core" }
 dsh-core-agent = { path = "../../core/agent" }
 dsh-core-session = { path = "../../core/session" }
+dsh-session-session-projection = { path = "../../session/session-projection" }
 dsh-core-agent-loop = { path = "../../core/agent-loop" }
 dsh-core-tools = { path = "../../core/tools" }
 dsh-llm-llm = { path = "../../llm/llm" }
+dsh-session-session-persistence = { path = "../../session/session-persistence" }
+dsh-session-query-session-query = { path = "../../session-query/session-query" }
+dsh-llm-token-meter = { path = "../../llm/token-meter" }
 tokio-util = "0.7"
 dsh-fs-fs = { path = "../../fs/fs" }
 serde.workspace = true

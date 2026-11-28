@@ -20,7 +20,10 @@ pub mod turn_rail;
 pub mod turn_tail;
 pub mod turn_trigger;
 
-pub use chat_nodes::*;
+// `chat_nodes` is the pre-canonical renderer-internal model. It remains available
+// to the sibling state machines that still migrate through it, but is deliberately
+// not re-exported: public chat-node wire consumers use the canonical `u115a`/ui-core
+// representation re-exported by `u126a::contracts`.
 pub use common::*;
 pub use compaction::*;
 pub use framework::*;
