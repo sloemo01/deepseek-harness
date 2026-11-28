@@ -41,7 +41,7 @@ pub use state::{
     AgentInstructionSource, BaselineInstructionState, InstructionContextMessage,
     InstructionVersionState, InstructionVersionStates, InstructionVersionUpdate, NAME,
     ReconcileOptions, ReconciledInstructionContext, apply_instruction_version_updates,
-    baseline_instruction_state, reconcile_instruction_context,
+    baseline_instruction_state, parse_instruction_changes, reconcile_instruction_context,
     retained_instruction_version_updates, visible_instruction_changes,
 };
 pub use types::{

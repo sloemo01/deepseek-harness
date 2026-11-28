@@ -636,9 +636,12 @@ pub fn render_instruction_changes(
     let style = RenderStyle {
         intro: String::new(),
         section: std::rc::Rc::new(move |file: &LoadedInstructionFile| {
+            // The oracle's `new Map(items.map(...))` keeps the last entry per
+            // absolute path, so duplicate paths resolve to the latest item.
             match captured
                 .iter()
-                .find(|item| item.file.absolute_path == file.absolute_path)
+                .filter(|item| item.file.absolute_path == file.absolute_path)
+                .next_back()
             {
                 None => String::new(),
                 Some(item) => {

@@ -752,3 +752,43 @@ mod tests {
         assert!(retained_instruction_version_updates(&[update], &[different]).is_empty());
     }
 }
+
+/// Validate untyped durable change records, mirroring the oracle's
+/// `workspaceInstructionChanges` runtime boundary parse. Invalid entries are
+/// dropped one by one, exactly like the oracle.
+pub fn parse_instruction_changes(
+    values: &[dsh_prelude::serde_json::Value],
+) -> Vec<AgentInstructionChange> {
+    let mut changes = Vec::new();
+    for value in values {
+        let Some(record) = value.as_object() else {
+            continue;
+        };
+        let action = match record.get("action").and_then(|action| action.as_str()) {
+            Some("set") => AgentInstructionAction::Set,
+            Some("replace") => AgentInstructionAction::Replace,
+            Some("remove") => AgentInstructionAction::Remove,
+            _ => continue,
+        };
+        let (Some(scope), Some(path)) = (
+            record.get("scope").and_then(|scope| scope.as_str()),
+            record.get("path").and_then(|path| path.as_str()),
+        ) else {
+            continue;
+        };
+        let digest = match record.get("digest") {
+            None | Some(dsh_prelude::serde_json::Value::Null) => None,
+            Some(value) => match value.as_str() {
+                Some(digest) => Some(digest.to_string()),
+                None => continue,
+            },
+        };
+        changes.push(AgentInstructionChange {
+            action,
+            scope: scope.to_string(),
+            path: path.to_string(),
+            digest,
+        });
+    }
+    changes
+}

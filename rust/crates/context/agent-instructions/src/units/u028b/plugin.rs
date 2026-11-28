@@ -424,3 +424,175 @@ pub enum StepBoundaryKind {
     Start,
     End,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u028b::config::{Config, resolve_config};
+    use crate::units::u028b::testkit::MemoryIo;
+
+    fn test_config() -> crate::units::u028b::config::ResolvedConfig {
+        let mut config = resolve_config(&Config {
+            max_bytes: 65536.0,
+            ..Config::default()
+        });
+        config.discovery.dsh_home = "/home/user/.dsh".to_string();
+        config.discovery.agents_home = "/home/user/.agents".to_string();
+        config
+    }
+
+    fn inputs<'a>() -> ComposeInputs<'a> {
+        ComposeInputs {
+            cwd: "/repo",
+            claimed_sources: &[],
+            surface_sources: &[],
+            pending: &[],
+            visible_baseline: None,
+            preparation: None,
+            touched_paths: &[],
+            project_root: Some("/repo".to_string()),
+        }
+    }
+
+    #[test]
+    fn compose_emits_framed_baseline_then_nothing_when_prepared() {
+        let resolved = test_config();
+        let mut io = MemoryIo::new();
+        io.write("/repo/AGENTS.md", "root rules");
+        let mut versions = HashMap::new();
+        let outcome = dsh_prelude::futures::executor::block_on(compose_instruction_context(
+            &resolved,
+            Some(&io),
+            &mut versions,
+            inputs(),
+        ))
+        .unwrap();
+        let desired = outcome.desired.expect("first compose renders the baseline");
+        assert_eq!(desired.source.baseline, Some(true));
+        assert!(desired.source.baseline_identity.is_some());
+        assert!(desired.content[0].text.contains("<system-reminder>"));
+        assert!(desired.content[0].text.contains("root rules"));
+        assert!(outcome.next_preparation.is_some());
+
+        // A second compose with the same preparation and a pending message
+        // reuses the pending entry, exactly like the oracle.
+        let preparation = outcome.next_preparation.clone();
+        let pending = vec![desired.clone()];
+        let second_inputs = ComposeInputs {
+            preparation: preparation.as_ref(),
+            pending: &pending,
+            ..inputs()
+        };
+        let second = dsh_prelude::futures::executor::block_on(compose_instruction_context(
+            &resolved,
+            Some(&io),
+            &mut versions,
+            second_inputs,
+        ))
+        .unwrap();
+        assert_eq!(second.desired, Some(desired));
+    }
+
+    #[test]
+    fn compose_disabled_without_provider_or_budget() {
+        let resolved = test_config();
+        let io = MemoryIo::new();
+        let mut versions = HashMap::new();
+        let outcome = dsh_prelude::futures::executor::block_on(compose_instruction_context(
+            &resolved,
+            None,
+            &mut versions,
+            inputs(),
+        ))
+        .unwrap();
+        assert!(outcome.desired.is_none());
+
+        let mut zero = test_config();
+        zero.max_bytes = 0.0;
+        let outcome = dsh_prelude::futures::executor::block_on(compose_instruction_context(
+            &zero,
+            Some(&io),
+            &mut versions,
+            inputs(),
+        ))
+        .unwrap();
+        assert!(outcome.desired.is_none());
+    }
+
+    #[test]
+    fn sync_inbox_decision_tree() {
+        let desired = agent_instructions_message("text");
+        assert_eq!(
+            sync_inbox_decision(&[], None, false),
+            InboxSync::RemoveAllPending
+        );
+        assert_eq!(
+            sync_inbox_decision(&[], Some(&desired), true),
+            InboxSync::RemoveAllPending
+        );
+        assert_eq!(
+            sync_inbox_decision(&[], Some(&desired), false),
+            InboxSync::PrependDesired
+        );
+        assert_eq!(
+            sync_inbox_decision(std::slice::from_ref(&desired), Some(&desired), false),
+            InboxSync::KeepOnly(0)
+        );
+        let other = agent_instructions_message("other");
+        assert_eq!(
+            sync_inbox_decision(std::slice::from_ref(&other), Some(&desired), false),
+            InboxSync::ReplaceFirstRemoveRest
+        );
+    }
+
+    #[test]
+    fn file_path_extraction_matches_tool_names() {
+        let mut args = dsh_prelude::serde_json::Map::new();
+        args.insert(
+            "file_path".to_string(),
+            dsh_prelude::serde_json::Value::String("  /repo/AGENTS.md  ".to_string()),
+        );
+        assert_eq!(
+            file_path_from_execution("read", Some(&args)),
+            Some("/repo/AGENTS.md".to_string())
+        );
+        assert_eq!(file_path_from_execution("ls", Some(&args)), None);
+        assert_eq!(file_path_from_execution("read", None), None);
+        args.insert(
+            "file_path".to_string(),
+            dsh_prelude::serde_json::Value::String("   ".to_string()),
+        );
+        assert_eq!(file_path_from_execution("edit", Some(&args)), None);
+    }
+
+    #[test]
+    fn visible_baseline_prefers_latest_authority_then_surface() {
+        let baseline = AgentInstructionSource {
+            baseline: Some(true),
+            baseline_identity: Some("id".to_string()),
+            changes: Vec::new(),
+        };
+        let delta = AgentInstructionSource {
+            baseline: None,
+            baseline_identity: None,
+            changes: Vec::new(),
+        };
+        assert_eq!(
+            visible_baseline_source([delta.clone(), baseline.clone()].iter(), [].iter()),
+            Some(baseline.clone())
+        );
+        assert_eq!(
+            visible_baseline_source([delta.clone()].iter(), [baseline.clone()].iter()),
+            Some(baseline.clone())
+        );
+        assert_eq!(visible_baseline_source([delta].iter(), [].iter()), None);
+    }
+
+    #[test]
+    fn step_open_requires_start_after_turn_start() {
+        assert!(step_is_open(Some(3), Some((5, StepBoundaryKind::Start))));
+        assert!(!step_is_open(Some(3), Some((2, StepBoundaryKind::Start))));
+        assert!(!step_is_open(Some(3), Some((5, StepBoundaryKind::End))));
+        assert!(!step_is_open(None, Some((5, StepBoundaryKind::Start))));
+    }
+}
