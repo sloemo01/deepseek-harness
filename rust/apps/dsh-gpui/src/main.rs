@@ -23,7 +23,7 @@ use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
-use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows, render_row};
+use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_within, render_row};
 use dsh_client_ui_conversation::units::u117a::records::content_text;
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
@@ -3933,7 +3933,14 @@ impl HarnessShell {
             let width = conv::chat_content_width(column);
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in browser_rows(&snapshot, chat_language).into_iter().rev() {
+            for row in browser_rows_within(
+                &snapshot,
+                chat_language,
+                self.transcript_limits.max_item_bytes,
+            )
+            .into_iter()
+            .rev()
+            {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes

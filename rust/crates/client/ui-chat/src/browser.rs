@@ -559,7 +559,25 @@ impl BrowserTranscriptAssembler {
             .get("argumentsDelta")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        self.preparing_args.entry(id).or_default().push_str(delta);
+        if self.preparing_total_bytes + delta.len() > MAX_PREPARING_TOTAL_BYTES {
+            self.push_diagnostic(format!(
+                "preparing tool argument budget exhausted after {MAX_PREPARING_TOTAL_BYTES} bytes"
+            ));
+            return;
+        }
+        let args = self.preparing_args.entry(id).or_default();
+        let remaining = MAX_PREPARING_ARGUMENT_BYTES.saturating_sub(args.len());
+        let mut accepted = delta.len().min(remaining);
+        while !delta.is_char_boundary(accepted) {
+            accepted -= 1;
+        }
+        args.push_str(&delta[..accepted]);
+        self.preparing_total_bytes += accepted;
+        if accepted < delta.len() {
+            self.push_diagnostic(format!(
+                "preparing tool arguments truncated at {MAX_PREPARING_ARGUMENT_BYTES} bytes"
+            ));
+        }
     }
 
     fn fold_assistant(&mut self, event: &BrowserEvent) {
@@ -1234,5 +1252,36 @@ mod tests {
         let rows = attachment_rows(&content);
         assert_eq!(rows[0].name.as_deref(), Some("a.png"));
         assert_eq!(rows[0].raw["custom"]["x"], 1);
+    }
+
+    #[test]
+    fn transcript_memory_indexes_and_streaming_arguments_are_bounded() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        for seq in 0..80 {
+            assembler.apply(BrowserEvent::durable(
+                "request/header",
+                seq as f64,
+                seq as f64,
+                json!({"header":{"config":{"n":seq}}}),
+            ));
+        }
+        assert_eq!(assembler.request_configs.len(), MAX_REQUEST_CONFIGS);
+        let delta = "x".repeat(MAX_PREPARING_ARGUMENT_BYTES + 128);
+        assembler.apply(BrowserEvent::transient(
+            "assistant/live-chunk",
+            100.5,
+            1005.0,
+            json!({"turn":1,"step":1,"chunk":{"type":"tool-call-delta","index":0,"id":"root","name":"tool","argumentsDelta":delta}}),
+        ));
+        assert_eq!(
+            assembler.preparing_args.get("root").map(String::len),
+            Some(MAX_PREPARING_ARGUMENT_BYTES)
+        );
+        assert!(
+            assembler
+                .diagnostics
+                .iter()
+                .any(|row| row.contains("truncated"))
+        );
     }
 }

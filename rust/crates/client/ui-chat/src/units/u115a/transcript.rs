@@ -273,7 +273,7 @@ fn surface_display_text(row: &BrowserSurfaceRow) -> String {
 /// Project the lossless browser transcript into native display rows. Unlike
 /// [`rows`], this path does not collapse tool calls into process summaries and
 /// carries attachment/request/provider/tool metadata through to the renderer.
-pub fn browser_rows(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
+fn browser_rows_uncapped(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
     let mut out = Vec::new();
     for row in &snapshot.rows {
         match row {
@@ -319,6 +319,7 @@ pub fn browser_rows(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row
                         attachments: row
                             .attachments
                             .iter()
+                            .take(32)
                             .map(|attachment| {
                                 let label = attachment
                                     .name
@@ -351,6 +352,73 @@ pub fn browser_rows(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row
         }
     }
     out
+}
+
+fn clip_budget(text: &mut String, max_bytes: usize) {
+    if text.len() <= max_bytes {
+        return;
+    }
+    let mut end = max_bytes.saturating_sub(1);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+    text.push('…');
+}
+
+fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
+    let field_budget = (max_item_bytes / 4).max(256);
+    match row {
+        Row::User {
+            text, attachments, ..
+        } => {
+            clip_budget(text, field_budget);
+            for attachment in attachments {
+                clip_budget(attachment, field_budget);
+            }
+        }
+        Row::Assistant { text, metadata, .. } => {
+            clip_budget(text, field_budget);
+            if let Some(metadata) = metadata {
+                clip_budget(metadata, field_budget);
+            }
+        }
+        Row::Tool {
+            args_raw,
+            result_text,
+            metadata,
+            ..
+        } => {
+            clip_budget(args_raw, field_budget);
+            clip_budget(result_text, field_budget);
+            if let Some(metadata) = metadata {
+                clip_budget(metadata, field_budget);
+            }
+        }
+        Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
+            clip_budget(text, field_budget);
+        }
+        Row::Process { .. } => {}
+    }
+}
+
+/// Project rows with a hard per-item byte ceiling. The shell combines this
+/// with count and total-byte residency limits so transcript memory cannot grow
+/// with unbounded result or metadata payloads.
+pub fn browser_rows(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
+    browser_rows_within(snapshot, lang, 64 * 1024)
+}
+
+pub fn browser_rows_within(
+    snapshot: &BrowserTranscriptSnapshot,
+    lang: &str,
+    max_item_bytes: usize,
+) -> Vec<Row> {
+    let mut rows = browser_rows_uncapped(snapshot, lang);
+    for row in &mut rows {
+        enforce_row_budget(row, max_item_bytes);
+    }
+    rows
 }
 
 /// Render one row with the chat column geometry (16px gaps, 12px bubble padding).

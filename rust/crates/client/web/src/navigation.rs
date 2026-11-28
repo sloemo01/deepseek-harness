@@ -1169,6 +1169,57 @@ impl NavigationController {
     }
 }
 
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+/// Render the accessible rename dialog as browser markup. The host adapter
+/// binds input/submit/cancel events to [`NavigationAction`]; this function owns
+/// the invariant accessibility wiring and escaped value presentation.
+pub fn render_rename_dialog(dialog: &RenameDialogState) -> String {
+    let noun = match dialog.target {
+        RenameTarget::Workspace { .. } => "workspace",
+        RenameTarget::Session { .. } => "session",
+    };
+    let error = dialog.error.clone().unwrap_or_else(|| {
+        if dialog.validation.duplicate {
+            "A workspace with this name already exists".into()
+        } else {
+            String::new()
+        }
+    });
+    let described_by = if error.is_empty() {
+        dialog.description_id.clone()
+    } else {
+        format!("{} {}", dialog.description_id, dialog.error_id)
+    };
+    format!(
+        "<div class=\"dsh-rename-dialog-backdrop\"><section id=\"{}\" class=\"dsh-rename-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"{}\"><h2 id=\"{}\">Rename {}</h2><p id=\"{}\">Choose a new display name.</p><label for=\"{}\">Name</label><input id=\"{}\" value=\"{}\" aria-describedby=\"{}\" aria-invalid=\"{}\"{} /><div id=\"{}\" class=\"dsh-rename-error\" role=\"alert\">{}</div><div class=\"dsh-rename-actions\"><button type=\"button\" data-action=\"cancel\">Cancel</button><button type=\"submit\" data-action=\"submit\"{}>Rename</button></div></section></div>",
+        escape_html(&dialog.dialog_id),
+        escape_html(&dialog.label_id),
+        escape_html(&dialog.label_id),
+        noun,
+        escape_html(&dialog.description_id),
+        escape_html(&dialog.input_id),
+        escape_html(&dialog.input_id),
+        escape_html(&dialog.draft),
+        escape_html(&described_by),
+        (!error.is_empty()).to_string(),
+        if dialog.busy { " disabled" } else { "" },
+        escape_html(&dialog.error_id),
+        escape_html(&error),
+        if dialog.busy || dialog.validation.blocked {
+            " disabled"
+        } else {
+            ""
+        },
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1357,5 +1408,24 @@ mod tests {
                 session_id: "forked".into()
             }
         );
+    }
+
+    #[test]
+    fn rename_dialog_markup_binds_accessibility_ids_and_escapes_draft() {
+        let mut controller = NavigationController::new();
+        controller.replace_baseline(SidebarBaseline {
+            workspaces: vec![workspace("a", "Alpha")],
+            workspace_order: vec!["a".into()],
+            sessions: vec![],
+        });
+        controller.dispatch(NavigationAction::OpenRename(RenameTarget::Workspace {
+            workspace_id: "a".into(),
+        }));
+        controller.dispatch(NavigationAction::RenameDraftChanged("<x>".into()));
+        let html = render_rename_dialog(controller.rename_dialog().unwrap());
+        assert!(html.contains("role=\"dialog\""));
+        assert!(html.contains("aria-labelledby=\"dsh-rename-label-a\""));
+        assert!(html.contains("aria-describedby=\"dsh-rename-description-a\""));
+        assert!(html.contains("value=\"&lt;x&gt;\""));
     }
 }
