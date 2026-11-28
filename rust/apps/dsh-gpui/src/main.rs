@@ -1,6 +1,7 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod plugin_manager;
 mod remote;
 mod resilience;
 mod settings_integrations;
@@ -136,7 +137,8 @@ use dsh_ui_prelude::{
     ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
-use futures::future::{FutureExt, LocalBoxFuture};
+use futures::future::{FutureExt, LocalBoxFuture, join};
+use futures::{SinkExt, StreamExt};
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
 use settings_integrations::{
@@ -671,6 +673,124 @@ impl HostBridge {
         });
     }
 
+    /// Object-shaped generated-Remote call used by namespaces whose public
+    /// parameters are named, as Typert serializes them in the oracle client.
+    pub(crate) fn rpc_local_object(
+        &self,
+        method: &'static str,
+        args: Value,
+    ) -> LocalBoxFuture<'static, Result<Value, HostRpcError>> {
+        let Some(backend) = self.backend.clone() else {
+            return async move { Err(HostRpcError::transport("desktop backend is unavailable")) }
+                .boxed_local();
+        };
+        let task = self
+            .runtime
+            .spawn(async move { host_rpc_typed_value(&backend, method, args).await });
+        async move {
+            task.await
+                .map_err(|error| HostRpcError::transport(format!("Host task failed: {error}")))?
+        }
+        .boxed_local()
+    }
+
+    /// Subscribe to the Host `$events` stream and republish each emit frame on
+    /// the shell's local event channel. The stream reconnects with bounded
+    /// backoff so restart/sync notices survive Host reloads.
+    pub(crate) fn spawn_events_stream(&self, events: mpsc::Sender<HostEvent>) {
+        let Some(backend) = self.backend.clone() else {
+            return;
+        };
+        self.runtime.spawn(async move {
+            let mut failures = 0_u32;
+            loop {
+                let connected: Result<(), String> = async {
+                    let (_, process_backend) = backend
+                        .host()
+                        .map_err(|error| format!("desktop backend is not ready: {error}"))?;
+                    let process = process_backend
+                        .process()
+                        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+                    let mut ready_receiver = process.ready_receiver();
+                    let ready = ready_receiver
+                        .wait_for(Option::is_some)
+                        .await
+                        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+                        .clone()
+                        .expect("ready receiver settled")
+                        .map_err(|error| error.to_string())?;
+                    let mut url = format!("{}/api/remote.mux", ready.url.trim_end_matches('/'));
+                    if let Some(rest) = url.strip_prefix("https://") {
+                        url = format!("wss://{rest}");
+                    } else if let Some(rest) = url.strip_prefix("http://") {
+                        url = format!("ws://{rest}");
+                    }
+                    let request = tokio_tungstenite::tungstenite::http::Request::builder()
+                        .uri(url)
+                        .header("cookie", ready.authentication_cookie)
+                        .header("origin", ready.url)
+                        .body(())
+                        .map_err(|error| error.to_string())?;
+                    let (socket, _) = tokio_tungstenite::connect_async(request)
+                        .await
+                        .map_err(|error| error.to_string())?;
+                    let (mut writer, mut reader) = socket.split();
+                    let open = json!({
+                        "type": "open",
+                        "streamId": uuid::Uuid::new_v4().to_string(),
+                        "endpoint": "$events",
+                        "payload": { "args": {} },
+                    });
+                    writer
+                        .send(tokio_tungstenite::tungstenite::Message::Text(
+                            open.to_string().into(),
+                        ))
+                        .await
+                        .map_err(|error| error.to_string())?;
+                    while let Some(message) = reader.next().await {
+                        let Ok(tokio_tungstenite::tungstenite::Message::Text(text)) = message
+                        else {
+                            continue;
+                        };
+                        let Ok(frame) = serde_json::from_str::<Value>(&text) else {
+                            continue;
+                        };
+                        if frame.get("type").and_then(Value::as_str) != Some("item") {
+                            continue;
+                        }
+                        let value = frame.get("value").cloned().unwrap_or(Value::Null);
+                        if value.get("type").and_then(Value::as_str) != Some("emit") {
+                            continue;
+                        }
+                        if events
+                            .send(HostEvent {
+                                method: "$events",
+                                result: Ok(json!({
+                                    "event": value.get("event").cloned().unwrap_or(Value::Null),
+                                    "args": value.get("args").cloned().unwrap_or(Value::Null),
+                                })),
+                            })
+                            .is_err()
+                        {
+                            return Err("shell event receiver closed".to_owned());
+                        }
+                    }
+                    Err("Host events stream closed".to_owned())
+                }
+                .await;
+                if connected
+                    .as_ref()
+                    .err()
+                    .is_some_and(|error| error == "shell event receiver closed")
+                {
+                    break;
+                }
+                failures = failures.saturating_add(1).min(6);
+                tokio::time::sleep(Duration::from_millis(250 * u64::from(failures))).await;
+            }
+        });
+    }
+
     /// Positional generated-Remote call bridged from the Host Tokio runtime
     /// into a local future. GPUI feature controllers may await it without a
     /// Tokio reactor in their own executor context.
@@ -730,6 +850,14 @@ pub(crate) async fn host_rpc_typed(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Vec<Value>,
+) -> Result<Value, HostRpcError> {
+    host_rpc_typed_value(backend, method, Value::Array(args)).await
+}
+
+pub(crate) async fn host_rpc_typed_value(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Value,
 ) -> Result<Value, HostRpcError> {
     let (_, process_backend) = backend
         .host()
@@ -835,6 +963,7 @@ struct HarnessShell {
     _agent_preset_section_observation:
         dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
     plugin_bundles: Option<Value>,
+    plugin_manager_surface: Entity<plugin_manager::PluginManagerSurface>,
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
     session_log_upload: bool,
@@ -1165,6 +1294,15 @@ impl HarnessShell {
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
         let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
+        let plugin_manager_surface = cx.new(|cx| {
+            plugin_manager::PluginManagerSurface::new(
+                host_bridge.clone(),
+                locale,
+                f32::from(window.viewport_size().width),
+                window,
+                cx,
+            )
+        });
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -1195,6 +1333,7 @@ impl HarnessShell {
             agent_preset_form,
             _agent_preset_section_observation: agent_preset_section_observation,
             plugin_bundles: None,
+            plugin_manager_surface,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
             session_log_upload: false,
@@ -1283,6 +1422,8 @@ impl HarnessShell {
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
+        this.host_bridge
+            .spawn_events_stream(this.host_events.clone());
         this.refresh_account_data(cx);
         this.request_settings_describe();
         this
@@ -1346,6 +1487,18 @@ impl HarnessShell {
     }
 
     fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
+        if event.method == "$events" {
+            if let Ok(value) = event.result {
+                let name = value.get("event").and_then(Value::as_str).unwrap_or("");
+                let args = value.get("args").cloned().unwrap_or(Value::Null);
+                if name.starts_with("plugin-manager/") {
+                    self.plugin_manager_surface.update(cx, |surface, cx| {
+                        surface.host_event(name, &args, cx);
+                    });
+                }
+            }
+            return;
+        }
         match event.method {
             "settings/describe" => {
                 self.settings_loading = false;
@@ -1797,11 +1950,6 @@ impl HarnessShell {
             "models" => self.ensure_models_loaded(cx),
             "agent-presets" if self.agent_presets.is_none() => self.host_bridge.spawn_rpc(
                 "agentPresets/list",
-                Vec::new(),
-                self.host_events.clone(),
-            ),
-            "plugins" if self.plugin_bundles.is_none() => self.host_bridge.spawn_rpc(
-                "pluginManager/listBundles",
                 Vec::new(),
                 self.host_events.clone(),
             ),
@@ -5143,6 +5291,7 @@ impl HarnessShell {
             "account" => self
                 .account_ui
                 .update(cx, |ui, cx| ui.render_section(window, cx)),
+            "plugins" => self.plugin_manager_surface.clone().into_any_element(),
             "agent-presets" => {
                 let state = Self::agent_preset_view_state(
                     &self.agent_preset_section_controller.store().snapshot(),
