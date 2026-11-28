@@ -5256,8 +5256,15 @@ dependencies = [
 name = "dsh-subprocess-subprocess"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
  "dsh-prelude",
+ "dsh-util-error",
+ "regex",
+ "serde",
+ "serde_json",
  "tokio",
+ "tokio-util",
+ "url",
 ]
 
 [[package]]
