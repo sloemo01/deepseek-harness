@@ -132,6 +132,52 @@ impl ComposerDraft {
     }
 }
 
+/// Parse one syntactically valid slash-command line using the Host command
+/// grammar: lowercase command name followed by whitespace or end of line.
+/// The returned input preserves its exact separator and trailing text.
+pub fn parse_command_line(line: &str) -> Option<(&str, &str)> {
+    let rest = line.strip_prefix('/')?;
+    let mut end = 0usize;
+    for (index, ch) in rest.char_indices() {
+        let valid = if index == 0 {
+            ch.is_ascii_lowercase()
+        } else {
+            ch.is_ascii_lowercase() || ch.is_ascii_digit() || matches!(ch, '_' | '-')
+        };
+        if !valid {
+            break;
+        }
+        end = index + ch.len_utf8();
+    }
+    if end == 0 {
+        return None;
+    }
+    if !rest[..end].chars().next()?.is_ascii_lowercase() {
+        return None;
+    }
+    let following = &rest[end..];
+    if !following.is_empty() && !following.chars().next()?.is_whitespace() {
+        return None;
+    }
+    Some((&rest[..end], following))
+}
+
+/// Extract simple whitespace-delimited `@`/`#` reference tokens for display.
+/// Resolution remains the owning reference pipeline's job; these chips make
+/// typed references visible without trusting them as file paths or markup.
+pub fn reference_tokens(text: &str) -> Vec<String> {
+    text.split_whitespace()
+        .filter_map(|token| {
+            let valid = token.len() > 1
+                && matches!(token.chars().next(), Some('@' | '#'))
+                && token[1..]
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.' | '/'));
+            valid.then(|| token.to_owned())
+        })
+        .collect()
+}
+
 /// Browser key policy: Enter submits, Shift+Enter inserts a newline, and an
 /// active IME composition never submits.
 pub fn enter_submits(key: &str, shift_key: bool, composing: bool) -> bool {
@@ -158,5 +204,25 @@ mod tests {
         assert!(!enter_submits("Enter", false, true));
         assert!(enter_submits("Enter", false, false));
         assert!(!enter_submits("Enter", true, false));
+    }
+
+    #[test]
+    fn slash_command_parse_matches_host_grammar() {
+        assert_eq!(
+            parse_command_line("/plan build it"),
+            Some(("plan", " build it"))
+        );
+        assert_eq!(parse_command_line("/compact"), Some(("compact", "")));
+        assert_eq!(parse_command_line("/Plan"), None);
+        assert_eq!(parse_command_line("text /plan"), None);
+    }
+
+    #[test]
+    fn reference_tokens_are_plain_text() {
+        assert_eq!(
+            reference_tokens("see @src/main.rs and #issue-1"),
+            vec!["@src/main.rs", "#issue-1"]
+        );
+        assert!(reference_tokens("<script>@x</script>").is_empty());
     }
 }

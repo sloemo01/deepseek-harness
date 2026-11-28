@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use dsh_client_ui_core::composer::{
     AttachmentUploadState, ComposerAttachment, ComposerDraft, SubmitMachine, SubmitOutcome,
+    parse_command_line,
 };
 use dsh_client_ui_core::conversation::{
     SessionFollowFrame, SessionSummary, TranscriptProjection, TranscriptRow,
@@ -669,8 +670,70 @@ fn submit_prompt(store: AppStore) {
             content.push(json!({"type":"file","receiptId":receipt_id}));
         }
     }
+    let command_line = parse_command_line(&draft.text).map(|_| draft.text.clone());
     let prompt_store = store.clone();
     leptos::task::spawn_local(async move {
+        if let Some(line) = command_line {
+            let submitted_attachments = draft
+                .attachments
+                .iter()
+                .filter(|attachment| attachment.is_ready())
+                .filter_map(|attachment| {
+                    attachment
+                        .receipt_id
+                        .as_ref()
+                        .map(|receipt_id| json!({"type":"file","receiptId":receipt_id}))
+                })
+                .collect::<Vec<_>>();
+            let result = unary(
+                "commands/execute",
+                json!({
+                    "agentId": session_id,
+                    "line": line,
+                    "submittedAttachments": submitted_attachments,
+                }),
+            )
+            .await;
+            match result {
+                Ok(value) if !value.is_null() => {
+                    let outcome = value.pointer("/result/kind").and_then(Value::as_str);
+                    if outcome == Some("error") {
+                        let message = value
+                            .pointer("/result/text")
+                            .and_then(Value::as_str)
+                            .unwrap_or("command failed")
+                            .to_owned();
+                        prompt_store.set_error(&message);
+                        prompt_store
+                            .submit_machine
+                            .update(|machine| machine.finish(SubmitOutcome::Rejected(message)));
+                    } else {
+                        prompt_store
+                            .submit_machine
+                            .update(|machine| machine.finish(SubmitOutcome::Finished));
+                        prompt_store.composer_text.set(String::new());
+                        prompt_store.attachments.update(|attachments| {
+                            attachments.retain(|attachment| !attachment.is_ready())
+                        });
+                    }
+                }
+                Ok(_) => {
+                    let message = format!("unknown or malformed command: {line}");
+                    prompt_store.set_error(&message);
+                    prompt_store
+                        .submit_machine
+                        .update(|machine| machine.finish(SubmitOutcome::Rejected(message)));
+                }
+                Err(error) => {
+                    prompt_store.set_error(&error);
+                    prompt_store
+                        .submit_machine
+                        .update(|machine| machine.finish(SubmitOutcome::Rejected(error)));
+                }
+            }
+            return;
+        }
+
         let result = unary(
             "session/prompt",
             json!({
@@ -796,7 +859,7 @@ fn shell_styles() -> &'static str {
     .dsh-transcript{overflow-y:auto;padding:22px min(5vw,48px);scroll-behavior:smooth}.dsh-empty-transcript{margin:20vh auto;color:#68707c}.dsh-transcript-window-control{text-align:center;margin-bottom:12px}.dsh-row{max-width:840px;margin:0 auto 14px;padding:12px 14px;border-radius:12px;box-shadow:0 1px 2px #0001;content-visibility:auto;contain-intrinsic-size:120px}.dsh-row header{display:flex;gap:8px;font-size:12px;color:#68707c;margin-bottom:5px}.dsh-row-user{background:#dceafe;margin-left:max(8vw,80px)}.dsh-row-assistant{background:#fff}.dsh-row-reasoning{background:#f0eefc;color:#474168}.dsh-row-process{background:#edf6ef;color:#28543a;font-size:13px}.dsh-row-notice{background:transparent;color:#68707c;text-align:center;padding:4px}.dsh-row-error{background:#f8e2e5;color:#84232f}
     .dsh-markdown p{white-space:pre-wrap;line-height:1.45;margin:0 0 .7em}.dsh-markdown p:last-child{margin-bottom:0}.dsh-md-code{white-space:pre-wrap;background:#20242a;color:#edf2f7;border-radius:8px;padding:10px;overflow:auto}
     .dsh-composer{border-top:1px solid #d9dde3;background:#fff;padding:12px min(5vw,48px) 16px}.dsh-composer textarea{display:block;width:100%;resize:vertical;min-height:76px}.dsh-composer-actions{display:flex;align-items:center;gap:10px;margin-top:8px}.dsh-primary{background:#245fce;border-color:#245fce;color:white;margin-left:auto}.dsh-danger{background:#b4232f;border-color:#b4232f;color:white;margin-left:auto}.dsh-composer-hint{font-size:12px;color:#68707c}.dsh-visually-hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-    .dsh-attachments{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.dsh-attachment{display:flex;align-items:center;gap:6px;border:1px solid #ccd2db;border-radius:999px;padding:4px 7px;background:#f4f6f9;font-size:12px}.dsh-attachment-state{color:#68707c}
+    .dsh-attachments,.dsh-reference-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0;list-style:none}.dsh-reference-chips li{border:1px solid #b9c9e6;border-radius:999px;padding:3px 8px;background:#edf4ff;color:#24538f;font-size:12px}.dsh-command-claim{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#5d4a13;font-size:12px}.dsh-command-chip{border-radius:999px;background:#fff0bf;padding:4px 8px;font-weight:700;color:#5d4a13}.dsh-attachment{display:flex;align-items:center;gap:6px;border:1px solid #ccd2db;border-radius:999px;padding:4px 7px;background:#f4f6f9;font-size:12px}.dsh-attachment-state{color:#68707c}
     @media (max-width:760px){.dsh-app{grid-template-columns:1fr}.dsh-workspace-nav{max-height:36vh;border-right:0;border-bottom:1px solid #d9dde3}.dsh-conversation-column{height:64vh}.dsh-row-user{margin-left:24px}}
     @media (prefers-color-scheme:dark){:root{background:#111318;color:#e8ebef}.dsh-app{background:#111318}.dsh-workspace-nav,.dsh-topbar,.dsh-composer{background:#191c21;border-color:#343941}button,input,textarea{background:#20242a;color:inherit;border-color:#454c57}.dsh-row-assistant{background:#20242a}.dsh-row-user{background:#173a68}.dsh-row-reasoning{background:#272543;color:#c9c3ed}.dsh-row-process{background:#183326;color:#aad8bb}.dsh-attachment{background:#242932;border-color:#454c57}}
     "

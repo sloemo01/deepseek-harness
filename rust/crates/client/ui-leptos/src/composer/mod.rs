@@ -1,6 +1,8 @@
 //! Browser composer, attachment chips, picker, paste, and drag-drop surface.
 
-use dsh_client_ui_core::composer::{AttachmentUploadState, ComposerAttachment, enter_submits};
+use dsh_client_ui_core::composer::{
+    AttachmentUploadState, ComposerAttachment, enter_submits, parse_command_line, reference_tokens,
+};
 use leptos::prelude::*;
 use web_sys::{DragEvent, HtmlInputElement};
 
@@ -58,6 +60,10 @@ pub fn ComposerPanel(
     on_remove_attachment: UnsyncCallback<String>,
 ) -> impl IntoView {
     let file_input = NodeRef::<leptos::html::Input>::new();
+    let command_name =
+        move || text.with(|value| parse_command_line(value).map(|(name, _)| name.to_owned()));
+    let has_command = move || command_name().is_some();
+    let references = move || text.with(|value| reference_tokens(value));
     let choose_files = move |_| {
         if let Some(input) = file_input.get() {
             input.click();
@@ -76,6 +82,21 @@ pub fn ComposerPanel(
                 }
             }
         >
+            <Show when=has_command>
+                <div class="dsh-command-claim" aria-live="polite">
+                    <span class="dsh-command-chip">{move || format!("/{}", command_name().unwrap_or_default())}</span>
+                    <span>"Host command claim"</span>
+                </div>
+            </Show>
+            <Show when=move || !references().is_empty()>
+                <ul class="dsh-reference-chips" aria-label="References">
+                    <For
+                        each=references
+                        key=|token| token.clone()
+                        children=|token| view! { <li>{token}</li> }
+                    />
+                </ul>
+            </Show>
             <Show when=move || !attachments.with(Vec::is_empty)>
                 <ul class="dsh-attachments">
                     <For
