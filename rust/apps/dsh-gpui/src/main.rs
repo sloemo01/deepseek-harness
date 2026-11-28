@@ -8839,6 +8839,7 @@ impl HarnessShell {
         let mut list = div()
             .flex()
             .flex_col()
+            .w_full()
             .gap(px(if wide { 2.0 } else { 12.0 }))
             .mb(px(if wide { 8.0 } else { 12.0 }));
         if !wide {
@@ -8919,6 +8920,7 @@ impl HarnessShell {
             if wide {
                 list = list.child(
                     row.h(px(32.0))
+                        .w_full()
                         .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
                         .justify_start()
                         .gap(px(sb::LABEL_GAP))
@@ -8965,6 +8967,7 @@ impl HarnessShell {
                 );
             list = list.child(if wide {
                 more.h(px(32.0))
+                    .w_full()
                     .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
                     .justify_start()
                     .gap(px(sb::LABEL_GAP))
@@ -9312,7 +9315,7 @@ impl HarnessShell {
                                 .flex_col()
                                 .flex_1()
                                 .min_h_0()
-                                .w_full()
+                                .w(px((width - 22.0).max(0.0)))
                                 .when_some(workspace_notice, |column, notice| column.child(notice))
                                 .child(self.workspace_browser.clone()),
                         ),
