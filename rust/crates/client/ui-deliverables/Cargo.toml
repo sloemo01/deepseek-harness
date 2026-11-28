@@ -7,4 +7,4 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
-dsh-ui-prelude = { path = "../../ui-prelude" }
+gpui = { workspace = true }
