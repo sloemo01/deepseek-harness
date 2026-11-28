@@ -19,11 +19,16 @@ pub mod service;
 pub mod tools;
 pub mod types;
 
-pub use error::{HarnessError, PLUGIN_MARKET_ERROR_CODES, PluginMarketError, PluginMarketErrorCode, plugin_market_tool_error};
-pub use index_format::{IndexParseResult, MarketIndexError, market_install_target, parse_index_body, parse_market_index};
+pub use error::{
+    HarnessError, PLUGIN_MARKET_ERROR_CODES, PluginMarketError, PluginMarketErrorCode,
+    plugin_market_tool_error,
+};
+pub use index_format::{
+    IndexParseResult, MarketIndexError, market_install_target, parse_index_body, parse_market_index,
+};
 pub use index_url::{
-    GitMarketIndexSource, RemoteError, git_market_index_source, is_git_market_index_source_address, normalize_index_url,
-    parse_git_market_index_source,
+    GitMarketIndexSource, RemoteError, git_market_index_source, is_git_market_index_source_address,
+    normalize_index_url, parse_git_market_index_source,
 };
 pub use listing::{BundleInfo, listing_of, pinned_git_origin};
 pub use search::{MarketSearch, search_terms};
