@@ -3363,9 +3363,13 @@ dependencies = [
 name = "dsh-experimental-timeline"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "dsh-prelude",
+ "dsh-ui-prelude",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]
@@ -3450,17 +3454,25 @@ dependencies = [
 name = "dsh-experimental-webworker-packer"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "dsh-experimental-webworker-runtime",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
 name = "dsh-experimental-webworker-runtime"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "dsh-prelude",
  "flate2",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]
@@ -5057,6 +5069,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "libc",
+ "sha2 0.10.9",
  "tokio",
 ]
 
@@ -5154,6 +5167,7 @@ name = "dsh-util-official-bundles"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-util-package-manifest",
 ]
 
 [[package]]
@@ -5170,6 +5184,8 @@ name = "dsh-util-package-manifest"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -5184,6 +5200,9 @@ name = "dsh-util-plugin-market-index"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-util-package-manifest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -5207,6 +5226,7 @@ dependencies = [
 name = "dsh-util-time"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "dsh-prelude",
  "serde",
 ]
