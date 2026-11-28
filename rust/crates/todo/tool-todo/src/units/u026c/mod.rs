@@ -1,77 +1,45 @@
-//! `todo_write` tool contract and durable session todo projection.
+//! Migration unit `u026c`: the `todo_write` tool and `todos` session
+//! projection of `packages/todo/tool-todo` (`client.ts`, `index.ts`,
+//! `types.ts`), ported to native Rust.
 //!
-//! Ported from `packages/todo/tool-todo/src/index.ts`.
+//! Model-facing whole-list replacement. Each call appends a `todo/write`
+//! snapshot to the calling agent's session; replay is last-write-wins, and UIs
+//! render from session events. A non-agent caller has no owning list and is
+//! rejected.
+//!
+//! The oracle's `./client` half-entry is a pure re-export of `./types`; in
+//! Rust both host and client consumers share [`types`] directly, which keeps
+//! the same zero-duplication single-source projection.
+//!
+//! Layout:
+//! - [`types`] — `TodoItem`/`TodoStatus`, the `todo/write` payload, and the
+//!   projection key constants.
+//! - [`tool`] — the `todo_write` definition: configuration, model-facing
+//!   description, authored schema specs, value validation, execution, Native
+//!   render, and call presentation.
+//! - [`projection`] — the `todos` projection fold, wire validation, and
+//!   registration constants.
+//! - [`errors`] — the exact `ToolArgsError`/`ToolContextUnavailableError`
+//!   contract (cross-lane facade; see module docs).
+//! - [`facade`] — the narrow registry seams and the plugin activation.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
+pub mod errors;
+pub mod facade;
+pub mod projection;
+pub mod tool;
+pub mod types;
 
-pub const TOOL_TODO_WRITE_NAME: &str = "todo_write";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "snake_case")]
-pub enum TodoStatus {
-    Pending,
-    InProgress,
-    Completed,
-    Cancelled,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct TodoItem {
-    pub id: String,
-    pub content: String,
-    pub status: TodoStatus,
-}
-
-/// Validate todo list invariants (nonempty unique IDs, nonempty content).
-pub fn validate_todo_items(items: &[TodoItem]) -> Result<(), String> {
-    let mut seen = std::collections::HashSet::new();
-    for item in items {
-        if item.id.trim().is_empty() {
-            return Err("todo item id must be nonempty".into());
-        }
-        if !seen.insert(item.id.as_str()) {
-            return Err(format!("duplicate todo item id `{}`", item.id));
-        }
-        if item.content.trim().is_empty() {
-            return Err(format!("todo item `{}` content must be nonempty", item.id));
-        }
-    }
-    Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn validates_unique_ids_and_nonempty_content() {
-        let ok = vec![
-            TodoItem {
-                id: "1".into(),
-                content: "Build".into(),
-                status: TodoStatus::InProgress,
-            },
-            TodoItem {
-                id: "2".into(),
-                content: "Test".into(),
-                status: TodoStatus::Pending,
-            },
-        ];
-        assert!(validate_todo_items(&ok).is_ok());
-
-        let dup = vec![
-            TodoItem {
-                id: "1".into(),
-                content: "A".into(),
-                status: TodoStatus::Pending,
-            },
-            TodoItem {
-                id: "1".into(),
-                content: "B".into(),
-                status: TodoStatus::Pending,
-            },
-        ];
-        assert!(validate_todo_items(&dup).is_err());
-    }
-}
+pub use errors::{
+    INVALID_ARGS_CODE, TOOL_CONTEXT_UNAVAILABLE_CODE, TodoWriteError, ToolArgsError,
+    ToolContextUnavailableError,
+};
+pub use facade::{
+    SessionProjectionsFacade, TodoToolDefinition, TodosProjectionRegistration, ToolsRegistryFacade,
+    apply,
+};
+pub use tool::{
+    Config, INJECT, PLUGIN_NAME, TOOL_NAME, TodoArgItem, TodoCounts, TodoWriteArgs,
+    TodoWriteOutput, TodoWriteSession, describe, execute, output_schema_spec,
+    parameter_schema_spec, present_call, to_todo_list,
+};
+pub use types::{TODO_WRITE_EVENT, TODOS_PROJECTION_KEY, TodoItem, TodoStatus, TodoWriteData};
