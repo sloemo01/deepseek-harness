@@ -2385,6 +2385,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-text-search",
  "jiff",
  "serde",
  "serde_json",
