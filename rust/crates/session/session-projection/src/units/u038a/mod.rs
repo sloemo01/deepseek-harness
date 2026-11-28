@@ -334,6 +334,19 @@ impl SessionProjectionRegistry {
             .map(|cell| cell.state.clone())
     }
 
+    /// View one persisted checkpoint row through the currently registered
+    /// unit when its state version matches. Unknown, released, host-only, and
+    /// stale-version rows have no client value and are dropped.
+    pub fn view_checkpoint_row(&self, key: &str, row: &ProjectionCheckpointRow) -> Option<Value> {
+        let registrations = self.registrations.lock().expect("poisoned");
+        let registration = registrations.get(key)?;
+        if registration.refs == 0 || row.ver != registration.def.state_version {
+            return None;
+        }
+        let wire = registration.def.wire.as_ref()?;
+        Some((wire.view)(&row.val))
+    }
+
     /// Persisted-cache rows of one session across every unit that has a
     /// cell, including released predecessors.
     pub fn checkpoint(&self, session: &dyn ProjectionSession) -> ProjectionCheckpoint {
