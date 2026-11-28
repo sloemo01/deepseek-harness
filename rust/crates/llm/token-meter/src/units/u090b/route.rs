@@ -113,8 +113,21 @@ mod tests {
     use super::*;
     use crate::units::u090b::surface::analyze_node;
     use dsh_llm_llm::units::u085a::{
-        FileAttachmentRef, ImageAttachmentRef, Message, MessageSource,
+        AttachmentId, FileAttachmentRef, ImageAttachmentRef, ImageMediaType, Message,
+        MessageSource,
     };
+
+    fn image_attachment() -> ImageAttachmentRef {
+        ImageAttachmentRef {
+            attachment_id: AttachmentId::new("sha256:abcdefgh").expect("valid attachment id"),
+            width: 10,
+            height: 10,
+            bytes: 10,
+            media_type: ImageMediaType::Png,
+            name: None,
+            original_dimensions: None,
+        }
+    }
 
     fn message(content: Vec<ContentBlock>) -> Message {
         Message::User {
@@ -127,22 +140,14 @@ mod tests {
     #[test]
     fn replaces_file_and_image_structural_prices() {
         let image = ContentBlock::Image {
-            attachment: ImageAttachmentRef {
-                attachment_id: "sha256:abcdefgh".into(),
-                width: 10,
-                height: 10,
-                bytes: 10,
-                media_type: "image/png".into(),
-                name: None,
-            },
+            attachment: image_attachment(),
             offloaded: None,
         };
         let file = ContentBlock::File {
             attachment: FileAttachmentRef {
-                attachment_id: "sha256:abcdefgh".into(),
+                attachment_id: AttachmentId::new("sha256:abcdefgh").expect("valid attachment id"),
                 bytes: 10,
                 name: "a.txt".into(),
-                media_type: None,
             },
         };
         let node = analyze_node(0, Some(&message(vec![image, file])));
@@ -163,14 +168,7 @@ mod tests {
     fn mismatched_route_prices_fail_loudly() {
         let pricing = |_images: &[MeterImageBlock]| Vec::new();
         let image = ContentBlock::Image {
-            attachment: ImageAttachmentRef {
-                attachment_id: "sha256:abcdefgh".into(),
-                width: 10,
-                height: 10,
-                bytes: 10,
-                media_type: "image/png".into(),
-                name: None,
-            },
+            attachment: image_attachment(),
             offloaded: None,
         };
         let node = analyze_node(0, Some(&message(vec![image])));
