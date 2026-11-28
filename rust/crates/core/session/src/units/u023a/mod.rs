@@ -8,13 +8,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 use dsh_core::events::{
-    EventEnvelope, EventError, SESSION_FORMAT_VERSION, is_surface_event_type,
-    validate_event_sequence,
+    EventEnvelope, EventError, SESSION_FORMAT_VERSION, is_experimental_plugin_event_type,
+    is_surface_event_type, validate_event_sequence,
 };
 use dsh_core::ids::{SessionId, SessionLogOffset, SessionSeq};
-use dsh_core::session_header::{
-    SessionHeader, find_inherited_event_count, is_inherited_seed_marker,
-};
+use dsh_core::session_header::{SessionHeader, find_inherited_event_count};
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{Map, Value, json};
 
@@ -200,6 +198,63 @@ pub struct SessionEventInput {
     pub time: Option<i64>,
 }
 
+/// One committed experimental plugin record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct PluginRecord {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub seq: SessionSeq,
+    pub time: i64,
+    pub data: Value,
+}
+
+/// Append one experimental plugin record as an ignorable log-only event.
+///
+/// Records use the `plugin:` namespace, never enter the model-visible surface,
+/// and are carried through restore and fork exactly like the oracle's
+/// `appendPluginRecord`. The normal append path performs atomic validation and
+/// observer publication, including reentrancy containment.
+pub fn append_plugin_record(
+    session: &LiveSession,
+    kind: &str,
+    data: Value,
+) -> Result<SessionSeq, SessionRuntimeError> {
+    if validate_lossless_json(&data).is_err() {
+        return Err(SessionRuntimeError::Validation(format!(
+            "plugin record \"{kind}\" carries non-JSON-serializable data"
+        )));
+    }
+    if !is_experimental_plugin_event_type(kind) {
+        return Err(SessionRuntimeError::Validation(format!(
+            "plugin record type \"{kind}\" must be \"plugin:\" followed by lowercase slash-separated segments"
+        )));
+    }
+    session
+        .append(SessionEventInput {
+            kind: kind.to_owned(),
+            data,
+            surface_op: None,
+            source_event_seqs: None,
+            ignorable: Some(true),
+            time: None,
+        })
+        .map(|event| event.seq)
+}
+
+/// Read one committed event as an experimental plugin record.
+pub fn plugin_record_of(event: &EventEnvelope) -> Option<PluginRecord> {
+    if event.ignorable != Some(true) || !is_experimental_plugin_event_type(&event.kind) {
+        return None;
+    }
+    Some(PluginRecord {
+        kind: event.kind.clone(),
+        seq: event.seq,
+        time: event.time,
+        data: event.data.clone(),
+    })
+}
+
 /// Canonical check for `request/header` payloads: forbids `system`, empty `tools: []`,
 /// and empty `adapterDefaults: {}`.
 pub fn validate_request_header_data(data: &Value) -> Result<(), SessionRuntimeError> {
@@ -367,24 +422,37 @@ pub fn build_fork_seed(
     let inclusive = boundary
         .map(|value| value as u64)
         .or_else(|| source_events.len().checked_sub(1).map(|last| last as u64));
-    let Some(inclusive) = inclusive else {
-        return Err(SessionRuntimeError::ForkOutOfRange {
-            boundary: 0,
-            len: 0,
-        });
+    let seeded = match inclusive {
+        Some(inclusive) => build_fork_seed_events(source_events, inclusive)?,
+        None => {
+            // `SessionStore.fork` passes an explicit empty seed for an empty
+            // source; snapshot construction then appends the tagged inherited
+            // marker as child-owned lifecycle work at seq 0.
+            vec![EventEnvelope {
+                kind: "session/end-seed".into(),
+                seq: SessionSeq::try_from(0).expect("0 is valid seq"),
+                time: now_ms,
+                data: json!({ "inherited": true }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+            }]
+        }
     };
-    let seeded = build_fork_seed_events(source_events, inclusive)?;
 
+    // The oracle fork passes only cwd/isSeeded in construction metadata:
+    // ordinary forks are lineage-related through the inherited log cut, not
+    // subagent children, and do not clone origin/delegation/preset fields.
     let child_header = SessionHeader {
         version: SESSION_FORMAT_VERSION,
         id: child_id,
         created_at: now_ms.max(0) as u64,
         is_seeded: true,
         cwd: source_header.cwd.clone(),
-        parent_session: Some(source_header.id.clone()),
-        origin: source_header.origin,
-        delegation_depth: source_header.delegation_depth,
-        agent_preset: source_header.agent_preset.clone(),
+        parent_session: None,
+        origin: None,
+        delegation_depth: None,
+        agent_preset: None,
     };
     Ok((child_header, seeded))
 }
@@ -751,11 +819,15 @@ impl SessionStore {
         boundary: Option<usize>,
         child_id: SessionId,
     ) -> Result<LiveSession, SessionRuntimeError> {
+        // The duplicate-child transaction is checked before resolving or
+        // validating the source, exactly as `SessionStore.fork` does.
+        if self.get(&child_id).is_some() {
+            return Err(SessionRuntimeError::SessionAlreadyExists(child_id.0));
+        }
         let src = self
             .get(source_id)
             .ok_or_else(|| SessionRuntimeError::SessionNotFound(source_id.0.clone()))?;
         let child = src.fork(boundary, child_id)?;
-        let _ = is_inherited_seed_marker(&child.events()[child.len() - 1]);
         self.register(child.clone())?;
         Ok(child)
     }
@@ -930,5 +1002,103 @@ mod tests {
         let forked = sess.fork(None, SessionId::from("child")).unwrap();
         assert!(forked.header().is_seeded);
         assert_eq!(forked.inherited_event_count().get(), 7);
+        assert_eq!(forked.header().parent_session, None);
+    }
+
+    #[test]
+    fn fork_empty_source_creates_independent_seeded_child() {
+        let mut header = test_header("empty-parent");
+        header.cwd = Some("/workspace".into());
+        let source = LiveSession::new(header, vec![]).unwrap();
+
+        let child = source.fork(None, SessionId::from("empty-child")).unwrap();
+
+        assert_eq!(child.inherited_event_count().get(), 0);
+        assert_eq!(child.header().parent_session, None);
+        assert_eq!(child.header().cwd.as_deref(), Some("/workspace"));
+        assert!(child.header().is_seeded);
+        let events = child.events();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].kind, "session/end-seed");
+        assert_eq!(events[0].seq.get(), 0);
+        assert_eq!(events[0].data, json!({ "inherited": true }));
+    }
+
+    #[test]
+    fn store_fork_rejects_duplicate_child_before_source_resolution() {
+        let store = SessionStore::new();
+        store
+            .register(LiveSession::new(test_header("child"), vec![]).unwrap())
+            .unwrap();
+
+        let error = match store.fork(
+            &SessionId::from("missing-source"),
+            Some(99),
+            SessionId::from("child"),
+        ) {
+            Ok(_) => panic!("duplicate child id must reject before source resolution"),
+            Err(error) => error,
+        };
+
+        assert_eq!(
+            error,
+            SessionRuntimeError::SessionAlreadyExists("child".into())
+        );
+    }
+
+    #[test]
+    fn plugin_records_commit_ignorably_without_joining_surface() {
+        let session = LiveSession::new(test_header("record"), vec![]).unwrap();
+        session
+            .append(SessionEventInput {
+                kind: "user/message".into(),
+                data: json!({ "id": "u1", "role": "user", "source": { "kind": "user" }, "content": [{ "type": "text", "text": "hello" }] }),
+                surface_op: Some(json!("append")),
+                source_event_seqs: None,
+                ignorable: None,
+                time: None,
+            })
+            .unwrap();
+        let before_nodes = fold_surface(&session.events()).unwrap().nodes;
+
+        let seq =
+            append_plugin_record(&session, "plugin:test/state", json!({ "count": 1 })).unwrap();
+
+        assert_eq!(seq.get(), 1);
+        let event = &session.events()[1];
+        assert_eq!(event.kind, "plugin:test/state");
+        assert_eq!(event.ignorable, Some(true));
+        assert_eq!(event.data, json!({ "count": 1 }));
+        assert_eq!(event.surface_op, None);
+        assert_eq!(fold_surface(&session.events()).unwrap().nodes, before_nodes);
+        assert_eq!(session.derive_messages().unwrap().len(), 1);
+        assert_eq!(
+            plugin_record_of(event).map(|record| record.kind),
+            Some("plugin:test/state".to_owned())
+        );
+    }
+
+    #[test]
+    fn plugin_records_reject_invalid_type_without_changing_log() {
+        let session = LiveSession::new(test_header("grammar"), vec![]).unwrap();
+
+        let error = append_plugin_record(&session, "plugin:Test/state", json!({})).unwrap_err();
+
+        assert!(
+            error
+                .to_string()
+                .contains("plugin record type \"plugin:Test/state\" must be")
+        );
+        assert_eq!(session.len(), 0);
+        let known = EventEnvelope {
+            kind: "turn/start".into(),
+            seq: SessionSeq::try_from(0).unwrap(),
+            time: 1,
+            data: json!({ "turn": 1 }),
+            surface_op: None,
+            source_event_seqs: None,
+            ignorable: Some(true),
+        };
+        assert!(plugin_record_of(&known).is_none());
     }
 }
