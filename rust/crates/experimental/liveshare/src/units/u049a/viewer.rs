@@ -70,6 +70,11 @@ fn same_actor(left: &ShareRpcActor, right: &ShareRpcActor) -> bool {
     })
 }
 
+/// Public identity comparison for dispatch layers; actor keys are canonical identity keys.
+pub fn same_actor_public(left: &ShareRpcActor, right: &ShareRpcActor) -> bool {
+    same_actor(left, right)
+}
+
 /// The refusal one share's own lifecycle applies, whatever a viewer asks through it.
 pub fn share_lifecycle_refusal(share: Option<&ForkShareState>) -> Option<ViewerAnswer> {
     let share = share?;
