@@ -1,0 +1,634 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/extensions/ui-cordis/src/client/CordisActionRow.tsx
+{
+  "type": "element",
+  "tag": "CordisPreparingRow",
+  "props": {
+    "...props": "spread",
+    "icon": "{remove ? <IconTrashOutlineRegular size={14} /> : <IconStopFillRegular size={14} />}",
+    "title": "{props.t(remove ? 'row.removeTitle' : 'row.stopTitle')}",
+    "className": "{css.card}",
+    "rowClassName": "{css.row}",
+    "titleClassName": "{css.title}"
+  },
+  "children": []
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisActionRow.tsx
+{
+  "type": "element",
+  "tag": "StartedCordisActionRow",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisActionRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.card}",
+    "data-tool": "{toolName}",
+    "data-state": "{card.state}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.row}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.icon}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "remove ? <IconTrashOutlineRegular size={14} /> : <IconStopFillRegular size={14} />"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.title}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t(remove ? 'row.removeTitle' : 'row.stopTitle')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.separator}",
+            "aria-hidden": "true"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{card.errorSummary === null ? css.summary : css.error}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "summary"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "inspect !== undefined && (\n          <button type=\"button\" className={css.inspect} aria-label={t('action.inspect')} onClick={inspect}>\n            <IconInspectOutlineRegular />\n          </button>\n        )"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "card.output !== null && <pre className={css.output}>{card.output}</pre>"
+    }
+  ]
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisDefineRow.tsx
+{
+  "type": "element",
+  "tag": "CordisPreparingRow",
+  "props": {
+    "...props": "spread",
+    "icon": "{<IconCodeOutlineRegular size={14} />}",
+    "title": "{props.t('row.defineTitle')}",
+    "className": "{css.card}",
+    "rowClassName": "{css.row}",
+    "titleClassName": "{css.title}"
+  },
+  "children": []
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisDefineRow.tsx
+{
+  "type": "element",
+  "tag": "StartedCordisDefineRow",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisDefineRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.card}",
+    "data-tool": "\"cordis_define\"",
+    "data-state": "{card.state}",
+    "data-terminal": "{reading === 'removed' || undefined}",
+    "data-cordis-plugin-id": "{card.pluginId ?? undefined}",
+    "data-cordis-package-id": "{card.packageId ?? undefined}",
+    "data-cordis-status": "{reading}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "a11yState !== null && <span className={css.visuallyHidden}>{t(a11yState)}</span>"
+    },
+    {
+      "type": "element",
+      "tag": "DisclosureRow",
+      "props": {
+        "rowClassName": "{css.row}",
+        "titleClassName": "{css.title}",
+        "chevronClassName": "{css.chevron}",
+        "icon": "{<IconCodeOutlineRegular size={14} />}",
+        "title": "{t('row.defineTitle')}",
+        "open": "{open}",
+        "expandable": "{expandable}",
+        "expandOnRowClick": "true",
+        "keepContentWhenOpen": "true",
+        "onToggle": "{() => { setExpanded(value => !value) }}",
+        "collapsedContent": "{(\n          <>\n            <span className={css.separator} aria-hidden />\n            <span className={card.errorSummary === null ? css.name : css.errorSummary}>\n              {card.errorSummary ?? name}\n            </span>\n            {card.errorSummary === null && (\n              <span className={css.purpose}>{card.purpose ?? t('purpose.missing')}</span>\n            )}\n            {card.pluginId !== null && (\n              <span className={css.readout}>\n                <span className={css.statusLabel}>{t(READING_LABELS[reading])}</span>\n              </span>\n            )}\n          </>\n        )}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.bodyWrap}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "hasSource && activeCode !== null && (\n            <section className={css.sourceCard}>\n              <div className={css.sourceTabs} role=\"tablist\" aria-label={t('body.source')}>\n                {(['client', 'host'] as const).map((source) => {\n                  const available = source === 'client' ? card.clientCode !== null : card.hostCode !== null\n                  return (\n                    <button\n                      key={source}\n                      id={`${sourcePanelId}-${source}`}\n                      type=\"button\"\n                      role=\"tab\"\n                      aria-controls={sourcePanelId}\n                      aria-selected={activeSource === source}\n                      className={activeSource === source ? `${css.sourceTab} ${css.sourceTabActive}` : css.sourceTab}\n                      disabled={!available}\n                      onClick={() => { setSelectedSource(source) }}\n                    >\n                      {t(source === 'client' ? 'body.clientCode' : 'body.hostCode')}\n                    </button>\n                  )\n                })}\n              </div>\n              <div\n                id={sourcePanelId}\n                className={css.sourcePanel}\n                role=\"tabpanel\"\n                aria-labelledby={`${sourcePanelId}-${activeSource}`}\n              >\n                <CodeBlock\n                  toolbarLabels={{ codeLabel: t('codeBlock.title'), wrapLabel: t('codeBlock.wrap'), unwrapLabel: t('codeBlock.unwrap') }}\n                  code={activeCode}\n                  lang=\"javascript\"\n                  copyLabel={t('body.copy')}\n                  copiedLabel={t('body.copied')}\n                  className={css.sourceCode}\n                />\n              </div>\n            </section>\n          )"
+            },
+            {
+              "type": "expression",
+              "text": "card.output !== null && (\n            <section className={css.codeSection}>\n              <div className={css.sectionLabel}>{t('body.output')}</div>\n              <pre className={css.output} data-error={card.state === 'error' || undefined}>{card.output}</pre>\n            </section>\n          )"
+            },
+            {
+              "type": "expression",
+              "text": "card.pluginId !== null && <div className={css.panelHint}>{t('panel.hint')}</div>"
+            },
+            {
+              "type": "expression",
+              "text": "inspect !== undefined && (\n            <button type=\"button\" className={css.inspectButton} onClick={inspect}>\n              <IconInspectOutlineRegular />\n              {t('action.inspect')}\n            </button>\n          )"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisPanel.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{label}",
+    "side": "\"bottom\"",
+    "delayMs": "{500}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.actionButton}",
+        "aria-label": "{label}",
+        "...props": "spread"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "children"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisPanel.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.doubleCheck}",
+    "aria-hidden": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "IconCheckOutlineRegular",
+      "props": {
+        "size": "{12}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "IconCheckOutlineRegular",
+      "props": {
+        "size": "{12}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisPanel.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "key": "{pluginId}",
+    "className": "{css.row}",
+    "data-cordis-row": "{pluginId}",
+    "data-cordis-status": "{status}",
+    "data-cordis-awaiting": "{awaiting !== undefined || undefined}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.rowHead}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.rowId}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "pluginId"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.rowName}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "name"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.rowStatus}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "StateDot",
+              "props": {
+                "state": "{panelDotState(status, busy)}"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t(STATUS_LABELS[status])"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "listed !== undefined && listed.packages.length > 1 && selectedPackageId !== undefined && (\n          <label className={css.versionPicker}>\n            <span>{t('panel.version')}</span>\n            <select\n              value={selectedPackageId}\n              disabled={busy}\n              onChange={(event) => {\n                setSelected(currentSelected => ({\n                  ...currentSelected,\n                  [pluginId]: event.target.value as CordisDynamicPackageId,\n                }))\n              }}\n            >\n              {listed.packages.map(pkg => (\n                <option key={pkg.packageId} value={pkg.packageId}>{`${pkg.name} · ${pkg.packageId}`}</option>\n              ))}\n            </select>\n          </label>\n        )"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.rowDetail}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.rowPurpose}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "purpose"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.rowActions}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "awaiting !== undefined && (\n              <>\n                <RowAction\n                  label={t('action.approveOnce')}\n                  data-cordis-approve={awaiting}\n                  disabled={busy}\n                  onClick={() => { void runAction(pluginId, async () => {\n                    await onApprove(awaiting, false)\n                    setOpen(false)\n                  }) }}\n                >\n                  <IconCheckOutlineRegular size={14} />\n                </RowAction>\n                <RowAction\n                  label={t('action.approvePlugin')}\n                  data-cordis-approve-plugin={awaiting}\n                  disabled={busy}\n                  onClick={() => { void runAction(pluginId, async () => {\n                    await onApprove(awaiting, true)\n                    setOpen(false)\n                  }) }}\n                >\n                  <DoubleCheckIcon />\n                </RowAction>\n                <RowAction\n                  label={t('action.decline')}\n                  data-cordis-decline={awaiting}\n                  disabled={busy}\n                  onClick={() => { void runAction(pluginId, async () => {\n                    await onDecline(awaiting)\n                    setOpen(false)\n                  }) }}\n                >\n                  <IconCloseOutlineRegular size={14} />\n                </RowAction>\n              </>\n            )"
+            },
+            {
+              "type": "expression",
+              "text": "awaiting === undefined && listed !== undefined\n              && selectedPackageId !== undefined && listed.activeRun === undefined && (\n              <RowAction\n                label={t('action.run')}\n                data-cordis-switch=\"run\"\n                disabled={busy}\n                onClick={() => { void runAction(pluginId, () => onRun({\n                  agentId: listed.agentId,\n                  pluginId,\n                  packageId: selectedPackageId,\n                  mode: runMode,\n                  hasClientHalf: selectedPackage?.hasClientHalf === true,\n                })) }}\n              >\n                <IconPlayOutlineRegular size={14} />\n              </RowAction>\n            )"
+            },
+            {
+              "type": "expression",
+              "text": "awaiting === undefined && listed !== undefined && listed.activeRun !== undefined\n              && selectedPackageId !== listed.activeRun.packageId && selectedPackage !== undefined && (\n              <RowAction\n                label={t('action.run')}\n                data-cordis-switch=\"run\"\n                disabled={busy}\n                onClick={() => { void runAction(pluginId, () => onRun({\n                  agentId: listed.agentId,\n                  pluginId,\n                  packageId: selectedPackage.packageId,\n                  mode: runMode,\n                  hasClientHalf: selectedPackage.hasClientHalf,\n                })) }}\n              >\n                <IconPlayOutlineRegular size={14} />\n              </RowAction>\n            )"
+            },
+            {
+              "type": "expression",
+              "text": "awaiting === undefined && listed !== undefined && listed.activeRun !== undefined && status === 'client-pending'\n              && activePackage !== undefined && selectedPackageId === listed.activeRun.packageId && (\n              <RowAction\n                label={t('action.run')}\n                data-cordis-switch=\"run\"\n                disabled={busy}\n                onClick={() => { void runAction(pluginId, () => onRun({\n                  agentId: listed.agentId,\n                  pluginId,\n                  packageId: activePackage.packageId,\n                  mode: 'run',\n                  hasClientHalf: true,\n                })) }}\n              >\n                <IconPlayOutlineRegular size={14} />\n              </RowAction>\n            )"
+            },
+            {
+              "type": "expression",
+              "text": "awaiting === undefined && listed !== undefined && listed.activeRun !== undefined && (\n              <RowAction\n                label={t('action.stop')}\n                data-cordis-switch=\"stop\"\n                disabled={busy}\n                onClick={() => { void runAction(pluginId, () => onStop(listed.agentId, pluginId)) }}\n              >\n                <IconStopFillRegular size={14} />\n              </RowAction>\n            )"
+            },
+            {
+              "type": "expression",
+              "text": "awaiting === undefined && listed !== undefined && (\n              <RowAction\n                label={t('action.remove')}\n                data-cordis-remove={pluginId}\n                disabled={busy}\n                onClick={() => { void runAction(pluginId, () => onRemove(listed.agentId, pluginId)) }}\n              >\n                <IconTrashOutlineRegular size={14} />\n              </RowAction>\n            )"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "awaiting === undefined && nextPackageId !== undefined && listed !== undefined && (\n          <div className={css.transition}>\n            <span>{currentPackageId === undefined ? '' : t('panel.current', { packageId: currentPackageId })}</span>\n            <span>{t('panel.next', { packageId: nextPackageId })}</span>\n            <div className={css.transitionActions}>\n              <button\n                type=\"button\"\n                disabled={busy}\n                onClick={() => { void runAction(pluginId, () => onRun({\n                  agentId: listed.agentId,\n                  pluginId,\n                  packageId: nextPackageId,\n                  mode: currentPackageId === undefined ? 'run' : 'update',\n                  hasClientHalf: packageOf(listed, nextPackageId)?.hasClientHalf === true,\n                })) }}\n              >{t('action.retry')}</button>\n              {currentPackageId !== undefined && (\n                <button\n                  type=\"button\"\n                  disabled={busy}\n                  onClick={() => { void runAction(pluginId, () => onRun({\n                    agentId: listed.agentId,\n                    pluginId,\n                    packageId: currentPackageId,\n                    mode: 'run',\n                    hasClientHalf: packageOf(listed, currentPackageId)?.hasClientHalf === true,\n                  })) }}\n                >{t('action.rollback')}</button>\n              )}\n            </div>\n          </div>\n        )"
+    },
+    {
+      "type": "expression",
+      "text": "failure !== undefined && (\n          <div className={css.rowError} role=\"alert\">{`${failure.message} (${failure.reason})`}</div>\n        )"
+    },
+    {
+      "type": "expression",
+      "text": "failure === undefined && hostFailure !== undefined && (\n          <div className={css.rowError} role=\"alert\">{`${hostFailure.message} (${hostFailure.phase})`}</div>\n        )"
+    },
+    {
+      "type": "expression",
+      "text": "actionError !== undefined && <div className={css.rowError} role=\"alert\">{actionError}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "renderFailure !== undefined && (\n          <div\n            className={css.rowError}\n            role=\"alert\"\n            data-cordis-render-failure={renderFailure.slot}\n            data-cordis-render-abdicated={renderFailure.abdicated || undefined}\n          >\n            {`${t(RENDER_FAILURE_LABELS[renderFailure.abdicated ? 'abdicated' : 'held'], {\n              slot: renderFailure.slot,\n            })} ${renderFailure.message}`}\n          </div>\n        )"
+    },
+    {
+      "type": "expression",
+      "text": "activePackage !== undefined && activePackage.packageId !== selectedPackageId && (\n          <span className={css.activeVersion}>{`${t('status.running')}: ${activePackage.name} · ${activePackage.packageId}`}</span>\n        )"
+    }
+  ]
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisPanel.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{rootRef}",
+    "className": "{wide ? css.layer : `${css.layer} ${css.rail}`}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "open && anchor !== undefined && (\n        <section className={css.panel} style={anchor} data-cordis-panel aria-label={t('panel.title')}>\n          <header className={css.header}>\n            <span className={css.title}>{t('panel.title')}</span>\n          </header>\n          <div className={css.body}>\n            {inventory.error !== undefined && (\n              <p className={css.readError} role=\"alert\">{t('panel.readFailed', { message: inventory.error })}</p>\n            )}\n            {!inventory.read && inventory.error === undefined && <p className={css.note}>{t('panel.loading')}</p>}\n            {inventory.read && all.length === 0 && <p className={css.note}>{t('panel.empty')}</p>}\n            {mine.length > 0 && (\n              <section>\n                <h3 className={css.group}>{t('panel.group.current')}</h3>\n                <ul className={css.rows}>{mine.map(renderRow)}</ul>\n              </section>\n            )}\n            {theirs.length > 0 && (\n              <section>\n                <h3 className={css.group}>{t('panel.group.others')}</h3>\n                <ul className={css.rows}>{theirs.map(renderRow)}</ul>\n              </section>\n            )}\n          </div>\n        </section>\n      )"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.footerButtons}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.badge}",
+            "data-cordis-badge": "{all.length}",
+            "data-cordis-approval-badge": "{approvals}",
+            "data-active": "{approvals > 0 || undefined}",
+            "aria-label": "{t('panel.plugins.aria')}",
+            "aria-expanded": "{open}",
+            "onClick": "{() => { setOpen(value => !value) }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconCordisPluginOutlineRegular",
+              "props": {
+                "size": "{wide ? 16 : 18}"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "wide && (\n            <>\n              <span className={css.badgeLabel}>{t('panel.trigger')}</span>\n              <span className={css.badgeCount}>{t('panel.runningCount', { count: running })}</span>\n            </>\n          )"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisPreparingRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "data-tool": "{toolName}",
+    "data-state": "\"preparing\"",
+    "aria-label": "{t('a11y.preparing')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "DisclosureRow",
+      "props": {
+        "icon": "{icon}",
+        "title": "{title}",
+        "className": "{className}",
+        "rowClassName": "{rowClassName}",
+        "titleClassName": "{titleClassName}",
+        "open": "{false}",
+        "expandable": "{false}",
+        "onToggle": "{noop}",
+        "running": "true"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisRunRow.tsx
+{
+  "type": "element",
+  "tag": "CordisPreparingRow",
+  "props": {
+    "...props": "spread",
+    "icon": "{<IconCodeOutlineRegular size={14} />}",
+    "title": "{props.t('row.runTitle')}",
+    "className": "{css.card}",
+    "rowClassName": "{css.row}",
+    "titleClassName": "{css.title}"
+  },
+  "children": []
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisRunRow.tsx
+{
+  "type": "element",
+  "tag": "StartedCordisRunRow",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
+
+// source: packages/extensions/ui-cordis/src/client/CordisRunRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.card}",
+    "data-tool": "\"cordis_run\"",
+    "data-state": "{card.state}",
+    "data-cordis-plugin-id": "{card.pluginId ?? undefined}",
+    "data-cordis-package-id": "{card.packageId ?? undefined}",
+    "data-cordis-run-id": "{card.pluginRunId ?? undefined}",
+    "data-cordis-status": "{reading}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.row}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.icon}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconCodeOutlineRegular",
+              "props": {
+                "size": "{14}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.title}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t(card.mode === 'update' ? 'row.updateTitle' : 'row.runTitle')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.separator}",
+            "aria-hidden": "true"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{card.errorSummary === null ? css.summary : css.error}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "summary"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.status}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "status"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "inspect !== undefined && (\n          <button type=\"button\" className={css.inspect} aria-label={t('action.inspect')} onClick={inspect}>\n            <IconInspectOutlineRegular />\n          </button>\n        )"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "reading === 'removed' && <div className={css.message}>{t('run.removed')}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "reading === 'superseded' && <div className={css.message}>{t('run.superseded')}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "reading === 'failed' && attempt?.error !== undefined && (\n        <div className={css.message}>{attempt.error.message}</div>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "showBusiness && card.pluginId !== null && card.packageId !== null && card.pluginRunId !== null && (\n        <div className={css.business} data-cordis-business-view={key}>\n          {renderSlot('tool.view.cordis', {\n            pluginId: card.pluginId,\n            packageId: card.packageId,\n            pluginRunId: card.pluginRunId,\n          }, {\n            entryKey: key,\n            fallback: card.output === null ? null : <pre className={css.output}>{card.output}</pre>,\n          })}\n        </div>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "!showBusiness && reading !== 'removed' && reading !== 'superseded' && card.output !== null && (\n        <pre className={css.output}>{card.output}</pre>\n      )"
+    }
+  ]
+}

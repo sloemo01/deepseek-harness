@@ -1,0 +1,159 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/extensions/ui-cordis/src/client/CordisActionRow.tsx",
+      "lines": 51,
+      "bytes": 2329
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/CordisDefineRow.tsx",
+      "lines": 173,
+      "bytes": 7245
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/CordisPanel.tsx",
+      "lines": 508,
+      "bytes": 20937
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/CordisPreparingRow.tsx",
+      "lines": 31,
+      "bytes": 1330
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/CordisRunRow.tsx",
+      "lines": 137,
+      "bytes": 6194
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/card-model.ts",
+      "lines": 162,
+      "bytes": 6376
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/dynamic-port.ts",
+      "lines": 25,
+      "bytes": 1008
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/events.ts",
+      "lines": 18,
+      "bytes": 552
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/index.ts",
+      "lines": 149,
+      "bytes": 6567
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/inventory.ts",
+      "lines": 114,
+      "bytes": 4689
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/locales.ts",
+      "lines": 454,
+      "bytes": 20480
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/run-card-index.ts",
+      "lines": 77,
+      "bytes": 2787
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/slots.ts",
+      "lines": 73,
+      "bytes": 3021
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/status.ts",
+      "lines": 46,
+      "bytes": 1678
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/index.ts",
+      "lines": 10,
+      "bytes": 369
+    },
+    {
+      "path": "packages/extensions/ui-cordis/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 135
+    }
+  ],
+  "interfaces": [
+    "RowView",
+    "CordisDefineCard",
+    "CordisRunCard",
+    "CordisActionCard",
+    "CordisDynamicPort",
+    "CordisInventorySnapshot",
+    "CordisInventory",
+    "CordisRunCardPointer",
+    "CordisRunCardStore",
+    "CordisToolViewOwnerProps",
+    "CordisCardFace",
+    "CordisRunCardFace",
+    "CordisPanelFace"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "CordisActionRowProps",
+    "CordisDefineRowProps",
+    "CardReading",
+    "SourceTab",
+    "CordisPanelProps",
+    "PanelStatus",
+    "CordisPreparingRowProps",
+    "CordisRunRowProps",
+    "RunReading",
+    "Block",
+    "CordisToolState",
+    "CordisActionResult",
+    "CordisInventoryRow",
+    "CordisKey",
+    "CordisToolViewKey",
+    "CordisVisibleStatus"
+  ],
+  "functions": [
+    "CordisActionRow",
+    "StartedCordisActionRow",
+    "stateStatus",
+    "CordisDefineRow",
+    "StartedCordisDefineRow",
+    "selectedPackageIdOf",
+    "visiblePanelStatus",
+    "panelDotState",
+    "blockingFirst",
+    "RowAction",
+    "DoubleCheckIcon",
+    "CordisPanel",
+    "CordisPreparingRow",
+    "CordisRunRow",
+    "StartedCordisRunRow",
+    "firstLine",
+    "stringAt",
+    "objectAt",
+    "parseArgs",
+    "resultText",
+    "stateOf",
+    "metaObject",
+    "cordisDefineCard",
+    "cordisRunCard",
+    "cordisActionCard",
+    "apply",
+    "createCordisInventory",
+    "createStore",
+    "cordisToolViewKey",
+    "packageOf",
+    "cordisVisibleStatus",
+    "apply"
+  ],
+  "jsxRoots": 14
+}
