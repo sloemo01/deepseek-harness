@@ -5,6 +5,8 @@
 //! ownership stay outside this value type; callers supply the live running and
 //! ownership facts with each operation.
 
+use std::rc::Rc;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -119,15 +121,18 @@ fn queued_message_bytes(message: &QueuedMessage) -> usize {
             .sum::<usize>()
 }
 
-fn lane_bytes(messages: &[QueuedMessage]) -> usize {
-    messages.iter().map(queued_message_bytes).sum()
+fn lane_bytes(messages: &[Rc<QueuedMessage>]) -> usize {
+    messages
+        .iter()
+        .map(|message| queued_message_bytes(message))
+        .sum()
 }
 
 /// Client projection of both pending inbox lanes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PendingQueueProjection {
-    pub next_step: Vec<QueuedMessage>,
-    pub next_turn: Vec<QueuedMessage>,
+    pub next_step: Vec<Rc<QueuedMessage>>,
+    pub next_turn: Vec<Rc<QueuedMessage>>,
     pub budget: QueueMemoryBudget,
     dropped_messages: usize,
 }
@@ -191,6 +196,7 @@ impl PendingQueueProjection {
                 items
                     .iter()
                     .filter_map(QueuedMessage::from_value)
+                    .map(Rc::new)
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
@@ -318,10 +324,10 @@ pub enum QueueMutationEffect {
     },
     Removed {
         lane: QueueLane,
-        message: QueuedMessage,
+        message: Rc<QueuedMessage>,
     },
     Steered {
-        message: QueuedMessage,
+        message: Rc<QueuedMessage>,
     },
 }
 
@@ -334,7 +340,10 @@ pub fn has_prompt_content(content: &[ContentBlock]) -> bool {
     })
 }
 
-fn lane_items_mut(queue: &mut PendingQueueProjection, lane: QueueLane) -> &mut Vec<QueuedMessage> {
+fn lane_items_mut(
+    queue: &mut PendingQueueProjection,
+    lane: QueueLane,
+) -> &mut Vec<Rc<QueuedMessage>> {
     match lane {
         QueueLane::NextStep => &mut queue.next_step,
         QueueLane::NextTurn => &mut queue.next_turn,
@@ -389,7 +398,12 @@ pub fn apply_queue_action(
     }
     match action {
         QueueAction::Edit { content } => {
-            lane_items_mut(queue, lane)[index].content = content;
+            let items = lane_items_mut(queue, lane);
+            let existing = items[index].as_ref().clone();
+            items[index] = Rc::new(QueuedMessage {
+                content,
+                ..existing
+            });
             Ok(QueueMutationEffect::Edited {
                 lane,
                 item_id: item_id.into(),
@@ -505,7 +519,7 @@ mod tests {
     #[test]
     fn edit_is_text_only_nonblank_and_preserves_source() {
         let mut queue = PendingQueueProjection {
-            next_turn: vec![message("q", "old")],
+            next_turn: vec![Rc::new(message("q", "old"))],
             next_step: Vec::new(),
             ..PendingQueueProjection::default()
         };
@@ -536,8 +550,8 @@ mod tests {
     #[test]
     fn steer_requires_next_turn_and_running() {
         let mut queue = PendingQueueProjection {
-            next_turn: vec![message("turn", "turn")],
-            next_step: vec![message("step", "step")],
+            next_turn: vec![Rc::new(message("turn", "turn"))],
+            next_step: vec![Rc::new(message("step", "step"))],
             ..PendingQueueProjection::default()
         };
         assert!(
@@ -591,7 +605,7 @@ mod tests {
             ..PendingQueueProjection::default()
         };
         for id in ["a", "b", "c"] {
-            queue.next_turn.push(message(id, id));
+            queue.next_turn.push(Rc::new(message(id, id)));
             queue.enforce_memory_budget();
         }
         let report = queue.memory_report();
