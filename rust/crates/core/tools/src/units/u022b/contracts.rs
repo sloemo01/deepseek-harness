@@ -11,16 +11,20 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use dsh_core_agent::Agent;
+use dsh_core_scope::units::u041a::ScopeKey;
 use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::serde_json::Value;
+use dsh_prelude::serde_json::{Map, Value};
 use dsh_prelude::tokio::sync::watch;
 
 use super::presentation::{ToolCallView, ToolResultView};
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type JsonValue = Value;
-pub type ContentBlock = Value;
-pub type UserMessage = Value;
+pub use dsh_llm_llm::{ContentBlock, ToolSchema};
+
+/// A durable user-role conversation message, owned by the LLM vocabulary crate.
+pub type UserMessage = dsh_llm_llm::units::u085a::Message;
 
 pub const RUN_CODE_NAME: &str = "run_code";
 pub const TOOL_ABORTED: &str = "ABORTED";
@@ -151,17 +155,6 @@ pub struct ToolFailure {
     pub info: Option<ToolErrorInfo>,
 }
 
-/// Model-facing JSON schema declaration of a tool.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct ToolSchema {
-    pub name: String,
-    pub description: String,
-    pub parameters: Value,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub defer_loading: Option<bool>,
-}
-
 /// Cooperative cancellation signal analogous to `AbortSignal`.
 #[derive(Clone)]
 pub struct ToolSignal {
@@ -262,7 +255,7 @@ pub enum ToolExecutionMode {
 #[derive(Clone, Default)]
 pub struct ResolvedToolSet {
     tools: Arc<HashMap<String, Arc<ToolDefinition>>>,
-    owner: Option<Value>,
+    owner: Option<ScopeKey>,
     closed: Arc<AtomicBool>,
 }
 
@@ -273,7 +266,7 @@ impl ResolvedToolSet {
 
     pub fn for_owner(
         tools: impl IntoIterator<Item = Arc<ToolDefinition>>,
-        owner: Option<Value>,
+        owner: Option<ScopeKey>,
     ) -> Self {
         Self {
             tools: Arc::new(
@@ -295,7 +288,7 @@ impl ResolvedToolSet {
         self.closed.store(true, Ordering::SeqCst);
     }
 
-    pub fn get_for(&self, name: &str, owner: Option<&Value>) -> Option<Arc<ToolDefinition>> {
+    pub fn get_for(&self, name: &str, owner: Option<&ScopeKey>) -> Option<Arc<ToolDefinition>> {
         if self.closed.load(Ordering::SeqCst) || self.owner.as_ref() != owner {
             return None;
         }
@@ -323,7 +316,7 @@ pub struct ToolExecutionInput {
     pub name: String,
     pub schema: Option<ToolSchema>,
     pub arguments: Value,
-    pub agent: Option<Value>,
+    pub agent: Option<Arc<Agent>>,
     pub tool_set: Option<ResolvedToolSet>,
     pub parent: Option<ToolExecutionToken>,
     pub signal: ToolSignal,
@@ -366,7 +359,7 @@ pub struct ToolRunContext {
     pub name: String,
     pub schema: Option<ToolSchema>,
     pub arguments: Value,
-    pub agent: Option<Value>,
+    pub agent: Option<Arc<Agent>>,
     pub tool_set: Option<ResolvedToolSet>,
     pub parent: Option<ToolExecutionToken>,
     signal: Arc<Mutex<ToolSignal>>,
@@ -484,10 +477,9 @@ impl ToolExecutionResult {
                 message: message.clone(),
                 info,
             }),
-            content: vec![dsh_prelude::serde_json::json!({
-                "type": "text",
-                "text": format!("Error: {message}"),
-            })],
+            content: vec![ContentBlock::Text {
+                text: format!("Error: {message}"),
+            }],
             meta: None,
             additional_contexts: Vec::new(),
             concludes_turn: None,
@@ -580,7 +572,7 @@ pub struct ToolOutputDefinition {
 pub struct ToolDefinition {
     pub name: String,
     pub description: String,
-    pub parameters: Value,
+    pub parameters: Map<String, Value>,
     pub defer_loading: Option<bool>,
     pub timeout_ms: Option<f64>,
     pub output: ToolOutputDefinition,

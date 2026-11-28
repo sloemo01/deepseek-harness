@@ -1,690 +1,462 @@
-//! Core tool registry, schema projection, execution pipeline, guards,
-//! approval integration, and batch scheduler.
+//! JSON Schema primitives and the canonical tool-registration adapter.
 //!
-//! Ported from `packages/core/tools/src/{contracts,error-codes,events,executor,json-schema,pipeline,batch,presentation,schema,index}.ts`.
+//! The registry adapter binds authored [`ToolDefinition`] values to the staged
+//! execution pipeline implemented in sibling unit `u022b`. It owns scoped
+//! registration visibility, duplicate/reserved-name validation, disposal, and
+//! admission snapshots; it deliberately does not define a second tool wire or
+//! execution vocabulary.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 
-use dsh_prelude::async_trait;
-use dsh_prelude::futures::StreamExt;
-use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::serde_json::{self, Value, json};
+use dsh_core_agent::Agent;
+use dsh_core_scope::units::u041a::ScopeKey;
+
+use super::u022b::{
+    HarnessError, RUN_CODE_NAME, ResolvedToolSet, ScheduledToolDispatch, ScheduledToolPreparation,
+    ToolDefinition, ToolExecutionInput, ToolExecutionPipeline, ToolExecutionResult,
+    ToolExecutionSource, ToolSchema,
+};
 
 pub mod json_schema;
-pub mod presentation;
-pub mod schema;
 
 pub use json_schema::{
     JsonSchemaError, UNSUPPORTED_SCHEMA, assert_object_json_schema, assert_supported_json_schema,
     validate_json_schema_value,
 };
-pub use presentation::{
-    DiffCallView, DiffResultView, FileDiff, FileLocation, GenericCallView, GenericResultView,
-    ReadFileLine, ReadResultView, SearchFileMatches, SearchLineMatch, SearchMatchesResultView,
-    SearchPathsResultView, SearchResultView, TerminalCallView, TerminalResultView, ToolCallKind,
-    ToolCallView, ToolResultView, WebFetchResultView, WebResultView, WebSearchResultView,
-    WebSource,
-};
-pub use schema::{
-    ToolArgsError, parameter_schema_spec_to_json_schema, project_tool_schema, validate_args,
-    validate_args_or_error, value_schema_spec_to_json_schema,
-};
 
-/// Canonical tool error codes (`packages/core/tools/src/error-codes.ts`).
-pub mod error_codes {
-    pub const UNKNOWN_TOOL: &str = "UNKNOWN_TOOL";
-    pub const INVALID_ARGUMENTS: &str = "INVALID_ARGUMENTS";
-    pub const TOOL_DENIED: &str = "TOOL_DENIED";
-    pub const TOOL_CANCELLED: &str = "TOOL_CANCELLED";
-    pub const ABORTED_BEFORE_DISPATCH: &str = "ABORTED_BEFORE_DISPATCH";
-    pub const TOOL_EXECUTION_FAILED: &str = "TOOL_EXECUTION_FAILED";
-    pub const TOOL_ACTIVATION_FAILED: &str = "TOOL_ACTIVATION_FAILED";
-    pub const TOOL_BLOCKED_POST_EXECUTE: &str = "TOOL_BLOCKED_POST_EXECUTE";
-    pub const TOOL_NOT_STARTED: &str = "TOOL_NOT_STARTED";
-    pub const TOOL_OUTCOME_UNKNOWN: &str = "TOOL_OUTCOME_UNKNOWN";
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct RegistrationKey {
+    scope: Option<ScopeKey>,
+    name: String,
 }
 
-/// Scheduling mode for a tool call within a batch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
-pub enum ToolExecutionMode {
-    #[default]
-    Parallel,
-    Exclusive,
+#[derive(Default)]
+struct RegistryState {
+    entries: HashMap<RegistrationKey, Arc<ToolDefinition>>,
+    order: Vec<RegistrationKey>,
 }
 
-/// Model-facing JSON schema declaration of a tool.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct ToolSchema {
-    pub name: String,
-    pub description: String,
-    pub parameters: Value,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub defer_loading: Option<bool>,
-}
-
-/// Closed union returned by `tools/pre-execute` waterfall listeners.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", tag = "kind", rename_all = "kebab-case")]
-pub enum PreToolDecision {
-    Allow,
-    Deny {
-        reason: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        info: Option<Value>,
-    },
-    Cancel,
-    Ask {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        reason: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        display_reason: Option<String>,
-    },
-}
-
-/// Closed union returned by `tools/post-execute` waterfall listeners.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", tag = "kind", rename_all = "kebab-case")]
-pub enum PostToolDecision {
-    Accept {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        content: Option<Value>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        value: Option<Value>,
-    },
-    Block {
-        feedback: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        info: Option<Value>,
-    },
-}
-
-/// Approval resolution outcome from `ctx.approval`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
-pub enum ApprovalOutcome {
-    AllowedOnce,
-    Rejected,
-    Cancelled,
-}
-
-/// Structured tool error metadata attached to a failed `ToolExecutionOutcome`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct ToolFailure {
-    pub message: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub code: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason: Option<String>,
-}
-
-/// Final settled outcome of executing one tool call.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct ToolExecutionOutcome {
-    pub call_id: String,
-    pub tool_name: String,
-    pub is_error: bool,
-    pub content: Value,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub error: Option<ToolFailure>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub meta: Option<Value>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub additional_contexts: Vec<String>,
-    #[serde(default)]
-    pub conclude_turn: bool,
-}
-
-impl ToolExecutionOutcome {
-    pub fn ok(call_id: impl Into<String>, tool_name: impl Into<String>, content: Value) -> Self {
-        Self {
-            call_id: call_id.into(),
-            tool_name: tool_name.into(),
-            is_error: false,
-            content,
-            error: None,
-            meta: None,
-            additional_contexts: Vec::new(),
-            conclude_turn: false,
+impl RegistryState {
+    fn insert(
+        &mut self,
+        key: RegistrationKey,
+        definition: Arc<ToolDefinition>,
+    ) -> Result<(), HarnessError> {
+        if self.entries.contains_key(&key) {
+            let message = if key.scope.is_some() {
+                format!("tool \"{}\" is already registered in this scope", key.name)
+            } else {
+                format!(
+                    "tool \"{}\" is already registered (for a per-agent variant, register through that agent's `agent.ctx` instead)",
+                    key.name
+                )
+            };
+            return Err(HarnessError::type_error(message));
         }
+        self.order.push(key.clone());
+        self.entries.insert(key, definition);
+        Ok(())
     }
 
-    pub fn err(
-        call_id: impl Into<String>,
-        tool_name: impl Into<String>,
-        code: &str,
-        message: impl Into<String>,
-    ) -> Self {
-        let message = message.into();
-        Self {
-            call_id: call_id.into(),
-            tool_name: tool_name.into(),
-            is_error: true,
-            content: json!([{ "type": "text", "text": message }]),
-            error: Some(ToolFailure {
-                message,
-                code: Some(code.to_owned()),
-                reason: None,
-            }),
-            meta: None,
-            additional_contexts: Vec::new(),
-            conclude_turn: false,
+    fn remove(&mut self, key: &RegistrationKey, definition: &Arc<ToolDefinition>) -> bool {
+        let Some(existing) = self.entries.get(key) else {
+            return false;
+        };
+        if !Arc::ptr_eq(existing, definition) {
+            return false;
         }
+        self.entries.remove(key);
+        self.order.retain(|candidate| candidate != key);
+        true
     }
 
-    pub fn aborted_before_dispatch(
-        call_id: impl Into<String>,
-        tool_name: impl Into<String>,
-    ) -> Self {
-        Self::err(
-            call_id,
-            tool_name,
-            error_codes::ABORTED_BEFORE_DISPATCH,
-            "Error: tool call aborted before dispatch",
-        )
-    }
-}
-
-/// Incoming model tool call request.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct ToolCallRequest {
-    pub call_id: String,
-    pub name: String,
-    pub raw_arguments: String,
-}
-
-/// Execution handler for a registered tool.
-#[async_trait]
-pub trait ToolHandler: Send + Sync {
-    fn schema(&self) -> ToolSchema;
-
-    /// Pure classifier for overlap with sibling tool calls. Only an exact
-    /// `true` opts in; omission, invalid arguments, and panics are exclusive,
-    /// mirroring `ToolDefinition.isConcurrencySafe` in the TypeScript oracle.
-    fn is_concurrency_safe(&self, _args: &Value) -> bool {
-        false
+    fn get(&self, name: &str, scope: Option<ScopeKey>) -> Option<Arc<ToolDefinition>> {
+        if let Some(scope) = scope {
+            let scoped = RegistrationKey {
+                scope: Some(scope),
+                name: name.to_owned(),
+            };
+            if let Some(definition) = self.entries.get(&scoped) {
+                return Some(definition.clone());
+            }
+        }
+        self.entries
+            .get(&RegistrationKey {
+                scope: None,
+                name: name.to_owned(),
+            })
+            .cloned()
     }
 
-    async fn execute(&self, call_id: &str, args: Value) -> ToolExecutionOutcome;
-}
-
-/// Monotonic deny-only guard evaluated after pre-execute and approval.
-#[async_trait]
-pub trait ToolGuard: Send + Sync {
-    async fn check(&self, tool_name: &str, args: &Value) -> Option<String>;
-}
-
-/// Narrow facade for `ctx.approval`.
-#[async_trait]
-pub trait ApprovalFacade: Send + Sync {
-    async fn request_approval(
-        &self,
-        tool_name: &str,
-        call_id: &str,
-        reason: Option<&str>,
-    ) -> ApprovalOutcome;
-}
-
-/// Narrow facade for pre-execute policy hooks.
-#[async_trait]
-pub trait PreExecuteHook: Send + Sync {
-    async fn pre_execute(&self, tool_name: &str, call_id: &str, args: &Value) -> PreToolDecision;
-}
-
-/// Narrow facade for post-execute hooks.
-#[async_trait]
-pub trait PostExecuteHook: Send + Sync {
-    async fn post_execute(
-        &self,
-        tool_name: &str,
-        call_id: &str,
-        outcome: &ToolExecutionOutcome,
-    ) -> PostToolDecision;
-}
-
-/// Frozen per-step resolved tool set.
-#[derive(Clone)]
-pub struct ResolvedToolSet {
-    tools: HashMap<String, Arc<dyn ToolHandler>>,
-    order: Vec<String>,
-}
-
-impl ResolvedToolSet {
-    pub fn schemas(&self) -> Vec<ToolSchema> {
-        self.order
-            .iter()
-            .filter_map(|name| self.tools.get(name).map(|t| t.schema()))
+    fn visible(&self, scope: Option<ScopeKey>) -> Vec<Arc<ToolDefinition>> {
+        let mut visible = HashMap::<String, Arc<ToolDefinition>>::new();
+        let mut order = Vec::<String>::new();
+        for key in &self.order {
+            if key.scope.is_none()
+                && let Some(definition) = self.entries.get(key)
+            {
+                if !visible.contains_key(&key.name) {
+                    order.push(key.name.clone());
+                }
+                visible.insert(key.name.clone(), definition.clone());
+            }
+        }
+        if scope.is_some() {
+            for key in &self.order {
+                if key.scope == scope
+                    && let Some(definition) = self.entries.get(key)
+                {
+                    if !visible.contains_key(&key.name) {
+                        order.push(key.name.clone());
+                    }
+                    visible.insert(key.name.clone(), definition.clone());
+                }
+            }
+        }
+        order
+            .into_iter()
+            .filter_map(|name| visible.get(&name).cloned())
             .collect()
     }
+}
 
-    pub fn known_names(&self) -> Vec<String> {
-        self.order.clone()
+fn validate_registration(definition: &ToolDefinition) -> Result<(), HarnessError> {
+    if definition.name == RUN_CODE_NAME {
+        return Err(HarnessError::type_error(format!(
+            "tool name \"{RUN_CODE_NAME}\" is reserved for the PTC mode presentation transport and cannot be registered or shadowed"
+        )));
     }
+    if let Some(timeout_ms) = definition.timeout_ms
+        && (!timeout_ms.is_finite() || timeout_ms <= 0.0)
+    {
+        return Err(HarnessError::type_error(format!(
+            "tool \"{}\" timeoutMs must be a positive finite number",
+            definition.name
+        )));
+    }
+    assert_supported_json_schema(&definition.output.schema).map_err(|error| HarnessError {
+        message: error.to_string(),
+        code: Some(UNSUPPORTED_SCHEMA.to_owned()),
+        name: Some("JsonSchemaError".to_owned()),
+        reason: None,
+    })?;
+    Ok(())
+}
 
-    pub fn get(&self, name: &str) -> Option<Arc<dyn ToolHandler>> {
-        self.tools.get(name).cloned()
+/// Exact owner of one registration. Dropping the value unregisters the tool;
+/// explicit [`ToolRegistration::dispose`] is available when the caller needs
+/// the commit point before drop order.
+pub struct ToolRegistration {
+    state: Arc<RwLock<RegistryState>>,
+    key: RegistrationKey,
+    definition: Arc<ToolDefinition>,
+    active: Arc<AtomicBool>,
+}
+
+impl ToolRegistration {
+    pub fn dispose(&mut self) {
+        if self.active.swap(false, Ordering::SeqCst) {
+            self.state
+                .write()
+                .expect("tool registry lock poisoned")
+                .remove(&self.key, &self.definition);
+        }
     }
 }
 
-/// Tool registry owning registered tools, guards, and pipeline hooks.
-#[derive(Clone, Default)]
+impl Drop for ToolRegistration {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
+impl std::fmt::Debug for ToolRegistration {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ToolRegistration")
+            .field("name", &self.key.name)
+            .field("scope", &self.key.scope)
+            .finish()
+    }
+}
+
+struct RegistryExecutionSource {
+    state: Arc<RwLock<RegistryState>>,
+}
+
+impl ToolExecutionSource for RegistryExecutionSource {
+    fn get(
+        &self,
+        name: &str,
+        agent: Option<&Agent>,
+        tool_set: Option<&ResolvedToolSet>,
+    ) -> Option<Arc<ToolDefinition>> {
+        let scope = agent.map(Agent::scope_key);
+        if let Some(tool_set) = tool_set {
+            return tool_set.get_for(name, scope.as_ref());
+        }
+        self.state
+            .read()
+            .expect("tool registry lock poisoned")
+            .get(name, scope)
+    }
+}
+
+/// Canonical registry adapter consumed by tool plugins.
+///
+/// Global registrations are visible everywhere. A scoped registration shadows
+/// a global registration of the same name only for that exact scope; admission
+/// snapshots remain owned by the scope they were resolved for and become
+/// inert after [`ResolvedToolSet::dispose`].
 pub struct ToolRegistry {
-    tools: Arc<RwLock<Vec<(String, Arc<dyn ToolHandler>)>>>,
-    guards: Arc<RwLock<Vec<Arc<dyn ToolGuard>>>>,
-    pre_hooks: Arc<RwLock<Vec<Arc<dyn PreExecuteHook>>>>,
-    post_hooks: Arc<RwLock<Vec<Arc<dyn PostExecuteHook>>>>,
-    approval: Arc<RwLock<Option<Arc<dyn ApprovalFacade>>>>,
+    state: Arc<RwLock<RegistryState>>,
+}
+
+impl Default for ToolRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ToolRegistry {
     pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn register(&self, handler: Arc<dyn ToolHandler>) -> Result<(), String> {
-        let name = handler.schema().name;
-        let mut guard = self.tools.write().expect("tool registry lock poisoned");
-        if guard.iter().any(|(n, _)| n == &name) {
-            return Err(format!("duplicate tool registration: {name}"));
+        Self {
+            state: Arc::new(RwLock::new(RegistryState::default())),
         }
-        guard.push((name, handler));
-        Ok(())
     }
 
-    pub fn unregister(&self, name: &str) -> bool {
-        let mut guard = self.tools.write().expect("tool registry lock poisoned");
-        let before = guard.len();
-        guard.retain(|(n, _)| n != name);
-        guard.len() != before
-    }
-
-    pub fn add_guard(&self, guard_impl: Arc<dyn ToolGuard>) {
-        self.guards
-            .write()
-            .expect("guards lock poisoned")
-            .push(guard_impl);
-    }
-
-    pub fn add_pre_hook(&self, hook: Arc<dyn PreExecuteHook>) {
-        self.pre_hooks
-            .write()
-            .expect("pre_hooks lock poisoned")
-            .push(hook);
-    }
-
-    pub fn add_post_hook(&self, hook: Arc<dyn PostExecuteHook>) {
-        self.post_hooks
-            .write()
-            .expect("post_hooks lock poisoned")
-            .push(hook);
-    }
-
-    pub fn set_approval(&self, approval: Option<Arc<dyn ApprovalFacade>>) {
-        *self.approval.write().expect("approval lock poisoned") = approval;
-    }
-
-    /// Resolve a frozen tool set for one proposed step.
-    pub fn resolve(&self, allowed_names: Option<&HashSet<String>>) -> ResolvedToolSet {
-        let guard = self.tools.read().expect("tool registry lock poisoned");
-        let mut tools = HashMap::new();
-        let mut order = Vec::new();
-        for (name, handler) in guard.iter() {
-            if let Some(filter) = allowed_names
-                && !filter.contains(name)
-            {
-                continue;
-            }
-            order.push(name.clone());
-            tools.insert(name.clone(), handler.clone());
-        }
-        ResolvedToolSet { tools, order }
-    }
-
-    /// Execute one tool call through the full pipeline:
-    /// parse args -> pre-execute -> approval -> guards -> body -> post-execute.
-    pub async fn execute_one(
+    /// Register one canonical definition globally.
+    pub fn register(
         &self,
-        tool_set: &ResolvedToolSet,
-        call: &ToolCallRequest,
-        aborted: bool,
-    ) -> ToolExecutionOutcome {
-        if aborted {
-            return ToolExecutionOutcome::aborted_before_dispatch(&call.call_id, &call.name);
-        }
-        let Some(handler) = tool_set.get(&call.name) else {
-            return ToolExecutionOutcome::err(
-                &call.call_id,
-                &call.name,
-                error_codes::UNKNOWN_TOOL,
-                format!("Unknown tool: {}", call.name),
-            );
-        };
-        let parsed: Value = match serde_json::from_str(&call.raw_arguments) {
-            Ok(v) => v,
-            Err(err) => {
-                return ToolExecutionOutcome::err(
-                    &call.call_id,
-                    &call.name,
-                    error_codes::INVALID_ARGUMENTS,
-                    format!("Invalid tool arguments JSON: {err}"),
-                );
-            }
-        };
-
-        let pre_hooks = self.pre_hooks.read().expect("pre_hooks poisoned").clone();
-        for hook in pre_hooks {
-            match hook.pre_execute(&call.name, &call.call_id, &parsed).await {
-                PreToolDecision::Allow => {}
-                PreToolDecision::Deny { reason, .. } => {
-                    return ToolExecutionOutcome::err(
-                        &call.call_id,
-                        &call.name,
-                        error_codes::TOOL_DENIED,
-                        reason,
-                    );
-                }
-                PreToolDecision::Cancel => {
-                    return ToolExecutionOutcome::err(
-                        &call.call_id,
-                        &call.name,
-                        error_codes::TOOL_CANCELLED,
-                        "Tool call cancelled",
-                    );
-                }
-                PreToolDecision::Ask { reason, .. } => {
-                    let approval = self.approval.read().expect("approval poisoned").clone();
-                    let Some(approval) = approval else {
-                        return ToolExecutionOutcome::err(
-                            &call.call_id,
-                            &call.name,
-                            error_codes::TOOL_DENIED,
-                            "Approval required but no approval service is available",
-                        );
-                    };
-                    match approval
-                        .request_approval(&call.name, &call.call_id, reason.as_deref())
-                        .await
-                    {
-                        ApprovalOutcome::AllowedOnce => {}
-                        ApprovalOutcome::Rejected => {
-                            return ToolExecutionOutcome::err(
-                                &call.call_id,
-                                &call.name,
-                                error_codes::TOOL_DENIED,
-                                "Tool call rejected by user",
-                            );
-                        }
-                        ApprovalOutcome::Cancelled => {
-                            return ToolExecutionOutcome::err(
-                                &call.call_id,
-                                &call.name,
-                                error_codes::TOOL_CANCELLED,
-                                "Tool approval cancelled",
-                            );
-                        }
-                    }
-                }
-            }
-        }
-
-        let guards = self.guards.read().expect("guards poisoned").clone();
-        for g in guards {
-            if let Some(reason) = g.check(&call.name, &parsed).await {
-                return ToolExecutionOutcome::err(
-                    &call.call_id,
-                    &call.name,
-                    error_codes::TOOL_DENIED,
-                    reason,
-                );
-            }
-        }
-
-        let mut outcome = handler.execute(&call.call_id, parsed).await;
-
-        let post_hooks = self.post_hooks.read().expect("post_hooks poisoned").clone();
-        for hook in post_hooks {
-            match hook.post_execute(&call.name, &call.call_id, &outcome).await {
-                PostToolDecision::Accept { content, .. } => {
-                    if let Some(c) = content {
-                        outcome.content = c;
-                    }
-                }
-                PostToolDecision::Block { feedback, .. } => {
-                    outcome = ToolExecutionOutcome::err(
-                        &call.call_id,
-                        &call.name,
-                        error_codes::TOOL_BLOCKED_POST_EXECUTE,
-                        feedback,
-                    );
-                    break;
-                }
-            }
-        }
-
-        outcome
+        definition: Arc<ToolDefinition>,
+    ) -> Result<ToolRegistration, HarnessError> {
+        self.register_inner(None, definition)
     }
 
-    fn execution_mode_for(
+    /// Register one canonical definition for one exact execution scope.
+    pub fn register_scoped(
         &self,
-        tool_set: &ResolvedToolSet,
-        call: &ToolCallRequest,
-    ) -> ToolExecutionMode {
-        let Ok(args) = serde_json::from_str::<Value>(&call.raw_arguments) else {
-            return ToolExecutionMode::Exclusive;
-        };
-        let Some(handler) = tool_set.get(&call.name) else {
-            return ToolExecutionMode::Exclusive;
-        };
-        let safe = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            handler.is_concurrency_safe(&args)
-        }))
-        .unwrap_or(false);
-        if safe {
-            ToolExecutionMode::Parallel
-        } else {
-            ToolExecutionMode::Exclusive
-        }
+        scope: ScopeKey,
+        definition: Arc<ToolDefinition>,
+    ) -> Result<ToolRegistration, HarnessError> {
+        self.register_inner(Some(scope), definition)
     }
 
-    /// Execute a batch of tool calls in model order, collecting FIFO
-    /// `additional_contexts` and tracking whether any successful call requested
-    /// `conclude_turn`. Contiguous calls whose handlers explicitly opt in through
-    /// `is_concurrency_safe` overlap up to `max_parallel`; all other calls are
-    /// exclusive ordering barriers. Results always commit in model order.
-    pub async fn execute_batch_with_limit(
+    fn register_inner(
         &self,
-        tool_set: &ResolvedToolSet,
-        calls: &[ToolCallRequest],
-        is_aborted: impl Fn() -> bool,
-        max_parallel: usize,
-    ) -> ToolBatchResult {
-        let mut results = Vec::with_capacity(calls.len());
-        let mut additional_contexts = Vec::new();
-        let mut concluded = false;
-        let max_parallel = max_parallel.max(1);
-
-        let record = |outcome: ToolExecutionOutcome,
-                      results: &mut Vec<ToolExecutionOutcome>,
-                      additional_contexts: &mut Vec<String>,
-                      concluded: &mut bool| {
-            if !outcome.is_error && outcome.conclude_turn {
-                *concluded = true;
-            }
-            additional_contexts.extend(outcome.additional_contexts.clone());
-            results.push(outcome);
+        scope: Option<ScopeKey>,
+        definition: Arc<ToolDefinition>,
+    ) -> Result<ToolRegistration, HarnessError> {
+        validate_registration(&definition)?;
+        let key = RegistrationKey {
+            scope,
+            name: definition.name.clone(),
         };
+        self.state
+            .write()
+            .expect("tool registry lock poisoned")
+            .insert(key.clone(), definition.clone())?;
+        Ok(ToolRegistration {
+            state: self.state.clone(),
+            key,
+            definition,
+            active: Arc::new(AtomicBool::new(true)),
+        })
+    }
 
-        let mut index = 0;
-        while index < calls.len() {
-            let mode = self.execution_mode_for(tool_set, &calls[index]);
-            if mode == ToolExecutionMode::Exclusive {
-                let outcome = self
-                    .execute_one(tool_set, &calls[index], is_aborted())
-                    .await;
-                record(
-                    outcome,
-                    &mut results,
-                    &mut additional_contexts,
-                    &mut concluded,
-                );
-                index += 1;
-                continue;
-            }
+    /// Read the currently visible definition for one exact scope.
+    pub fn get(&self, name: &str, scope: Option<ScopeKey>) -> Option<Arc<ToolDefinition>> {
+        self.state
+            .read()
+            .expect("tool registry lock poisoned")
+            .get(name, scope)
+    }
 
-            let start = index;
-            index += 1;
-            while index < calls.len()
-                && self.execution_mode_for(tool_set, &calls[index]) == ToolExecutionMode::Parallel
-            {
-                index += 1;
-            }
-            let group = &calls[start..index];
-            let outcomes: Vec<ToolExecutionOutcome> = dsh_prelude::futures::stream::iter(
-                group
-                    .iter()
-                    .map(|call| self.execute_one(tool_set, call, is_aborted())),
-            )
-            .buffered(max_parallel)
+    /// The visible definitions for one exact scope, with scoped shadowing applied.
+    pub fn definitions(&self, scope: Option<ScopeKey>) -> Vec<Arc<ToolDefinition>> {
+        self.state
+            .read()
+            .expect("tool registry lock poisoned")
+            .visible(scope)
+    }
+
+    /// Model-facing schemas for the visible definitions, already stripped of
+    /// execution callbacks and execution-only metadata by [`ToolDefinition::schema`].
+    pub fn schemas(&self, scope: Option<ScopeKey>) -> Vec<ToolSchema> {
+        self.definitions(scope)
+            .iter()
+            .map(|definition| definition.schema())
             .collect()
-            .await;
-            for outcome in outcomes {
-                record(
-                    outcome,
-                    &mut results,
-                    &mut additional_contexts,
-                    &mut concluded,
-                );
+    }
+
+    /// Capture admission for one exact scope. The snapshot is closed with the
+    /// owning step or batch through [`ResolvedToolSet::dispose`].
+    pub fn resolve(&self, scope: Option<ScopeKey>) -> ResolvedToolSet {
+        ResolvedToolSet::for_owner(self.definitions(scope), scope)
+    }
+
+    /// Capture admission for the agent's exact execution scope.
+    pub fn resolve_for_agent(&self, agent: &Agent) -> ResolvedToolSet {
+        self.resolve(Some(agent.scope_key()))
+    }
+
+    /// Construct the canonical staged pipeline bound to this registry's live
+    /// execution source. Policy listeners and guards are intentionally owned
+    /// by the returned pipeline value.
+    pub fn execution_pipeline(&self) -> ToolExecutionPipeline {
+        ToolExecutionPipeline::with_source(
+            ResolvedToolSet::empty(),
+            Arc::new(RegistryExecutionSource {
+                state: self.state.clone(),
+            }),
+        )
+    }
+
+    /// Execute one input through a fresh policy-empty canonical pipeline.
+    /// Hosts that install pre/execute/post listeners or guards should create
+    /// one [`Self::execution_pipeline`] and drive the same three stages.
+    pub async fn execute_input(&self, input: ToolExecutionInput) -> ToolExecutionResult {
+        let pipeline = self.execution_pipeline();
+        match pipeline.prepare(input).await {
+            ScheduledToolPreparation::Dispatch { exec } => {
+                let outcome = pipeline.dispatch(exec.clone()).await;
+                pipeline.complete(exec, outcome).await
+            }
+            ScheduledToolPreparation::PostResult { exec, result } => {
+                pipeline
+                    .complete(exec, ScheduledToolDispatch::PostResult { result })
+                    .await
+            }
+            ScheduledToolPreparation::FinalResult { exec, result } => {
+                pipeline
+                    .complete(exec, ScheduledToolDispatch::FinalResult { result })
+                    .await
             }
         }
-
-        ToolBatchResult {
-            results,
-            additional_contexts,
-            concluded,
-        }
     }
-
-    /// Execute a batch with the executor default parallel budget.
-    pub async fn execute_batch(
-        &self,
-        tool_set: &ResolvedToolSet,
-        calls: &[ToolCallRequest],
-        is_aborted: impl Fn() -> bool,
-    ) -> ToolBatchResult {
-        self.execute_batch_with_limit(tool_set, calls, is_aborted, 10)
-            .await
-    }
-}
-
-/// Settled result of one tool batch.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ToolBatchResult {
-    pub results: Vec<ToolExecutionOutcome>,
-    pub additional_contexts: Vec<String>,
-    pub concluded: bool,
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::units::u022b::{ContentBlock, DefineToolOptions, ToolSignal, define_tool};
+    use dsh_core::events::SESSION_FORMAT_VERSION;
+    use dsh_core::ids::SessionId;
+    use dsh_core::session_header::SessionHeader;
+    use dsh_core_agent::units::u031b::AgentOptions;
+    use dsh_core_session::units::u023a::LiveSession;
+    use dsh_prelude::serde_json::{Value, json};
 
-    struct AddTool;
-
-    #[async_trait]
-    impl ToolHandler for AddTool {
-        fn schema(&self) -> ToolSchema {
-            ToolSchema {
-                name: "add".into(),
-                description: "Add two numbers".into(),
-                parameters: json!({ "type": "object" }),
+    fn echo_definition() -> Arc<ToolDefinition> {
+        Arc::new(
+            define_tool(DefineToolOptions {
+                name: "echo".into(),
+                description: "Echo text".into(),
+                parameters: json!({
+                    "text": { "type": "string", "required": true }
+                }),
+                output_schema: json!({ "type": "string" }),
+                render: Arc::new(|_args, value| {
+                    Ok(vec![ContentBlock::Text {
+                        text: value.as_str().expect("validated string").to_owned(),
+                    }])
+                }),
+                presentation_meta: None,
                 defer_loading: None,
-            }
-        }
-
-        async fn execute(&self, call_id: &str, args: Value) -> ToolExecutionOutcome {
-            let a = args["a"].as_i64().unwrap_or(0);
-            let b = args["b"].as_i64().unwrap_or(0);
-            ToolExecutionOutcome::ok(call_id, "add", json!(a + b))
-        }
+                timeout_ms: None,
+                is_concurrency_safe: None,
+                execute: Arc::new(|args, _exec| {
+                    Box::pin(async move { Ok(args.get("text").cloned().expect("validated text")) })
+                }),
+                project_content: None,
+                finalize_content: None,
+                present_call: None,
+                present_result: None,
+            })
+            .expect("echo definition"),
+        )
     }
 
-    struct DenyNegativeGuard;
-
-    #[async_trait]
-    impl ToolGuard for DenyNegativeGuard {
-        async fn check(&self, _tool_name: &str, args: &Value) -> Option<String> {
-            if args["a"].as_i64().unwrap_or(0) < 0 {
-                Some("negative inputs denied".into())
-            } else {
-                None
-            }
-        }
+    fn agent(id: &str) -> Arc<Agent> {
+        let header = SessionHeader {
+            version: SESSION_FORMAT_VERSION,
+            id: SessionId::from(id),
+            created_at: 1_700_000_000_000,
+            is_seeded: false,
+            cwd: Some("/tmp".into()),
+            parent_session: None,
+            origin: None,
+            delegation_depth: Some(0),
+            agent_preset: None,
+        };
+        let session = LiveSession::new(header, vec![]).expect("live session");
+        Agent::compose(session, AgentOptions::default()).expect("agent")
     }
 
     #[test]
-    fn pipeline_executes_guards_and_aborted_before_dispatch() {
-        let rt = dsh_prelude::tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap();
-        rt.block_on(async {
-            let reg = ToolRegistry::new();
-            reg.register(Arc::new(AddTool)).unwrap();
-            reg.add_guard(Arc::new(DenyNegativeGuard));
-            let set = reg.resolve(None);
+    fn registration_validates_reserved_names_and_disposes_exact_owner() {
+        let registry = ToolRegistry::new();
+        let echo = echo_definition();
+        let registration = registry.register(echo.clone()).expect("register echo");
+        let duplicate = registry.register(echo).expect_err("duplicate rejected");
+        assert_eq!(
+            duplicate.message,
+            "tool \"echo\" is already registered (for a per-agent variant, register through that agent's `agent.ctx` instead)"
+        );
+        assert!(registry.get("echo", None).is_some());
+        drop(registration);
+        assert!(registry.get("echo", None).is_none());
+    }
 
-            let ok = reg
-                .execute_one(
-                    &set,
-                    &ToolCallRequest {
-                        call_id: "1".into(),
-                        name: "add".into(),
-                        raw_arguments: r#"{"a":2,"b":3}"#.into(),
-                    },
-                    false,
-                )
-                .await;
-            assert!(!ok.is_error);
-            assert_eq!(ok.content, json!(5));
+    #[test]
+    fn schema_projection_uses_the_canonical_llm_wire_shape() {
+        let registry = ToolRegistry::new();
+        let _registration = registry.register(echo_definition()).expect("register");
+        let schemas = registry.schemas(None);
+        assert_eq!(schemas.len(), 1);
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(&schemas[0]).expect("serialize schema"),
+            json!({
+                "name": "echo",
+                "description": "Echo text",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "text": { "type": "string" } },
+                    "required": ["text"]
+                }
+            })
+        );
+    }
 
-            let denied = reg
-                .execute_one(
-                    &set,
-                    &ToolCallRequest {
-                        call_id: "2".into(),
-                        name: "add".into(),
-                        raw_arguments: r#"{"a":-1,"b":3}"#.into(),
-                    },
-                    false,
-                )
-                .await;
-            assert!(denied.is_error);
-            assert_eq!(
-                denied.error.as_ref().and_then(|e| e.code.as_deref()),
-                Some(error_codes::TOOL_DENIED)
-            );
+    #[dsh_prelude::tokio::test]
+    async fn registered_tool_executes_through_real_agent_scoped_pipeline() {
+        let registry = ToolRegistry::new();
+        let _registration = registry.register(echo_definition()).expect("register");
+        let agent = agent("tool-contract-agent");
+        let admission = registry.resolve_for_agent(&agent);
+        let pipeline = registry.execution_pipeline();
+        let mut input = ToolExecutionInput::root(
+            "call-1",
+            "echo",
+            json!({ "text": "hello" }),
+            ToolSignal::new(),
+        );
+        input.agent = Some(agent);
+        input.tool_set = Some(admission);
 
-            let aborted = reg
-                .execute_one(
-                    &set,
-                    &ToolCallRequest {
-                        call_id: "3".into(),
-                        name: "add".into(),
-                        raw_arguments: "{}".into(),
-                    },
-                    true,
-                )
-                .await;
-            assert!(aborted.is_error);
-            assert_eq!(
-                aborted.error.as_ref().and_then(|e| e.code.as_deref()),
-                Some(error_codes::ABORTED_BEFORE_DISPATCH)
-            );
-        });
+        let result = pipeline.prepare(input).await;
+        let ScheduledToolPreparation::Dispatch { exec } = result else {
+            panic!("expected dispatch")
+        };
+        let outcome = pipeline.dispatch(exec.clone()).await;
+        let result = pipeline.complete(exec, outcome).await;
+
+        assert!(!result.is_error);
+        assert_eq!(result.value, Some(Value::String("hello".into())));
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(&result.content).expect("serialize content"),
+            json!([{ "type": "text", "text": "hello" }])
+        );
     }
 }

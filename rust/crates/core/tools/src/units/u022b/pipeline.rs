@@ -11,6 +11,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
+use dsh_core_agent::Agent;
 use dsh_prelude::serde_json::Value;
 use dsh_prelude::tokio::task::JoinHandle;
 
@@ -81,7 +82,7 @@ pub trait ToolExecutionSource: Send + Sync {
     fn get(
         &self,
         name: &str,
-        agent: Option<&Value>,
+        agent: Option<&Agent>,
         tool_set: Option<&ResolvedToolSet>,
     ) -> Option<Arc<ToolDefinition>>;
 
@@ -98,7 +99,7 @@ pub trait ToolGuard: Send + Sync {
 /// Approval request passed to the approval service seam.
 #[derive(Clone)]
 pub struct ApprovalRequest {
-    pub agent: Value,
+    pub agent: Arc<Agent>,
     pub tool_name: String,
     pub call_id: String,
     pub reason: Option<String>,
@@ -231,14 +232,15 @@ impl ToolExecutionPipeline {
     fn get(
         &self,
         name: &str,
-        agent: Option<&Value>,
+        agent: Option<&Agent>,
         tool_set: Option<&ResolvedToolSet>,
     ) -> Option<Arc<ToolDefinition>> {
         if let Some(source) = &self.source {
             return source.get(name, agent, tool_set);
         }
         if let Some(set) = tool_set {
-            return set.get_for(name, agent);
+            let scope = agent.map(Agent::scope_key);
+            return set.get_for(name, scope.as_ref());
         }
         self.tools.get(name)
     }
@@ -246,7 +248,7 @@ impl ToolExecutionPipeline {
     fn resolve_execution(
         &self,
         name: &str,
-        agent: Option<&Value>,
+        agent: Option<&Agent>,
         nested: bool,
         tool_set: Option<&ResolvedToolSet>,
     ) -> Option<Arc<ToolDefinition>> {
@@ -267,7 +269,7 @@ impl ToolExecutionPipeline {
     pub fn execution_mode(&self, exec: &ToolExecutionInput) -> ToolExecutionMode {
         let Some(tool) = self.resolve_execution(
             &exec.name,
-            exec.agent.as_ref(),
+            exec.agent.as_deref(),
             exec.parent.is_some(),
             exec.tool_set.as_ref(),
         ) else {
@@ -287,7 +289,7 @@ impl ToolExecutionPipeline {
     fn create_execution(&self, input: &ToolExecutionInput) -> CreateExecution {
         let token = create_execution_token();
         let exec = ToolRunContext::from_input(input, token);
-        let visible = self.get(&input.name, input.agent.as_ref(), input.tool_set.as_ref());
+        let visible = self.get(&input.name, input.agent.as_deref(), input.tool_set.as_ref());
         let rejection = if visible.is_some() {
             self.source
                 .as_ref()
@@ -488,7 +490,7 @@ impl ToolExecutionPipeline {
     async fn invoke_tool_body(&self, exec: &ToolRunContext, signal: &ToolSignal) -> ExecuteOutput {
         let result = match self.resolve_execution(
             &exec.name,
-            exec.agent.as_ref(),
+            exec.agent.as_deref(),
             exec.parent.is_some(),
             exec.tool_set.as_ref(),
         ) {
@@ -697,7 +699,7 @@ impl ToolExecutionPipeline {
                     }
                     let Some(tool) = self.resolve_execution(
                         &exec.name,
-                        exec.agent.as_ref(),
+                        exec.agent.as_deref(),
                         exec.parent.is_some(),
                         exec.tool_set.as_ref(),
                     ) else {
@@ -934,7 +936,7 @@ impl ToolExecutionPipeline {
         }
         let Some(tool) = self.resolve_execution(
             &exec.name,
-            exec.agent.as_ref(),
+            exec.agent.as_deref(),
             exec.parent.is_some(),
             exec.tool_set.as_ref(),
         ) else {
@@ -989,22 +991,21 @@ pub fn tool_error_message(error: &HarnessError) -> String {
 fn failure_message_from_content(content: &[ContentBlock]) -> String {
     let text = content
         .iter()
-        .map(|block| {
-            if block.get("type").and_then(Value::as_str) == Some("text") {
-                block
-                    .get("text")
+        .map(|block| match block {
+            ContentBlock::Text { text } => text.clone(),
+            ContentBlock::Reasoning { .. } => "[reasoning content]".to_owned(),
+            ContentBlock::Image { .. } => "[image content]".to_owned(),
+            ContentBlock::File { .. } => "[file content]".to_owned(),
+            ContentBlock::ToolCall { .. } => "[tool-call content]".to_owned(),
+            ContentBlock::ToolAddition { .. } => "[tool-addition content]".to_owned(),
+            ContentBlock::ToolRemoval { .. } => "[tool-removal content]".to_owned(),
+            ContentBlock::Other(value) => format!(
+                "[{} content]",
+                value
+                    .get("type")
                     .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned()
-            } else {
-                format!(
-                    "[{} content]",
-                    block
-                        .get("type")
-                        .and_then(Value::as_str)
-                        .unwrap_or("unknown")
-                )
-            }
+                    .unwrap_or("unknown")
+            ),
         })
         .collect::<Vec<_>>()
         .join("\n");
@@ -1137,6 +1138,7 @@ fn fuse_tool_signals(caller: &ToolSignal, wrapper: &ToolSignal) -> FusedToolSign
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::units::u022b::contracts::ToolOutputDefinition;
     use dsh_prelude::serde_json::json;
 
     struct DenyGuard;
@@ -1153,15 +1155,18 @@ mod tests {
         Arc::new(ToolDefinition {
             name: "echo".into(),
             description: "Echo".into(),
-            parameters: json!({"type":"object"}),
+            parameters: json!({"type":"object"})
+                .as_object()
+                .expect("parameters object")
+                .clone(),
             defer_loading: None,
             timeout_ms: None,
-            output: super::contracts::ToolOutputDefinition {
+            output: ToolOutputDefinition {
                 schema: json!({"type":"string"}),
                 render: Arc::new(|_args, value| {
-                    Ok(vec![
-                        json!({"type":"text","text": value.as_str().unwrap_or_default()}),
-                    ])
+                    Ok(vec![ContentBlock::Text {
+                        text: value.as_str().unwrap_or_default().to_owned(),
+                    }])
                 }),
                 presentation_meta: None,
             },
@@ -1193,7 +1198,10 @@ mod tests {
         let result = pipeline.complete(exec, dispatched).await;
         assert!(!result.is_error);
         assert_eq!(result.value, Some(json!("hello")));
-        assert_eq!(result.content[0]["text"], "hello");
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(&result.content[0]).unwrap(),
+            json!({"type":"text","text":"hello"})
+        );
     }
 
     #[dsh_prelude::tokio::test]
@@ -1211,7 +1219,10 @@ mod tests {
             .await;
         assert!(result.is_error);
         assert_eq!(result.error.unwrap().message, "denied by guard");
-        assert_eq!(result.content[0]["text"], "Error: denied by guard");
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(&result.content[0]).unwrap(),
+            json!({"type":"text","text":"Error: denied by guard"})
+        );
     }
 
     #[dsh_prelude::tokio::test]
@@ -1232,8 +1243,8 @@ mod tests {
             TOOL_ABORTED_BEFORE_DISPATCH
         );
         assert_eq!(
-            result.content[0]["text"],
-            "Error: tool call aborted before dispatch"
+            dsh_prelude::serde_json::to_value(&result.content[0]).unwrap(),
+            json!({"type":"text","text":"Error: tool call aborted before dispatch"})
         );
     }
 }

@@ -3488,7 +3488,13 @@ dependencies = [
 name = "dsh-core-tools"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-scope",
+ "dsh-core-session",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]
