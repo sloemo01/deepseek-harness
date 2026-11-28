@@ -34,6 +34,79 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
+/// Insertion-ordered object-member relations. JavaScript object key order is
+/// observable in schema envelopes, projected form order, and redaction order.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SchemaDict(Vec<(String, SchemaNode)>);
+
+impl SchemaDict {
+    pub fn insert(&mut self, key: String, node: SchemaNode) {
+        if let Some((_, existing)) = self.0.iter_mut().find(|(name, _)| *name == key) {
+            *existing = node;
+        } else {
+            self.0.push((key, node));
+        }
+    }
+
+    pub fn get(&self, key: &str) -> Option<&SchemaNode> {
+        self.0
+            .iter()
+            .find(|(name, _)| name == key)
+            .map(|(_, node)| node)
+    }
+
+    pub fn contains_key(&self, key: &str) -> bool {
+        self.get(key).is_some()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut SchemaNode> {
+        self.0.iter_mut().map(|(_, node)| node)
+    }
+}
+
+impl<'a> IntoIterator for &'a SchemaDict {
+    type Item = &'a (String, SchemaNode);
+    type IntoIter = std::slice::Iter<'a, (String, SchemaNode)>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
+impl std::ops::Index<&str> for SchemaDict {
+    type Output = SchemaNode;
+
+    fn index(&self, key: &str) -> &Self::Output {
+        self.get(key).expect("schema dict member exists")
+    }
+}
+
+impl From<BTreeMap<String, SchemaNode>> for SchemaDict {
+    fn from(value: BTreeMap<String, SchemaNode>) -> Self {
+        Self(value.into_iter().collect())
+    }
+}
+
+impl From<Vec<(String, SchemaNode)>> for SchemaDict {
+    fn from(value: Vec<(String, SchemaNode)>) -> Self {
+        Self(value)
+    }
+}
+
+impl FromIterator<(String, SchemaNode)> for SchemaDict {
+    fn from_iter<T: IntoIterator<Item = (String, SchemaNode)>>(iter: T) -> Self {
+        let mut result = Self::default();
+        for (key, node) in iter {
+            result.insert(key, node);
+        }
+        result
+    }
+}
+
 /// Serializable structural view of the schemastery nodes the settings walker uses.
 ///
 /// Unknown schemastery envelope fields are preserved verbatim. `has_dict` and
@@ -43,7 +116,7 @@ fn is_false(value: &bool) -> bool {
 pub struct SchemaNode {
     pub node_type: String,
     pub meta: SchemaMeta,
-    pub dict: BTreeMap<String, SchemaNode>,
+    pub dict: SchemaDict,
     pub inner: Option<Box<SchemaNode>>,
     pub list: Vec<SchemaNode>,
     pub extra: Map<String, Value>,
@@ -103,13 +176,13 @@ impl<'de> Deserialize<'de> for SchemaNode {
                         .map(|node| (key, node))
                         .map_err(serde::de::Error::custom)
                 })
-                .collect::<Result<BTreeMap<_, _>, D::Error>>()?,
+                .collect::<Result<Vec<_>, D::Error>>()?,
             Some(value) => {
                 return Err(serde::de::Error::custom(format!(
                     "schema dict must be an object, got {value}"
                 )));
             }
-            None => BTreeMap::new(),
+            None => Vec::new(),
         };
         let inner = match object.remove("inner") {
             Some(Value::Null) | None => None,
@@ -134,7 +207,7 @@ impl<'de> Deserialize<'de> for SchemaNode {
         Ok(Self {
             node_type,
             meta,
-            dict,
+            dict: dict.into_iter().collect(),
             inner,
             list,
             extra: object,
@@ -291,13 +364,13 @@ fn encode_schema_envelope(root: &SchemaNode) -> Value {
 }
 
 impl SchemaNode {
-    pub fn object(dict: BTreeMap<String, SchemaNode>) -> Self {
+    pub fn object(dict: impl Into<SchemaDict>) -> Self {
         let mut meta = SchemaMeta::default();
         meta.default = Some(Value::Object(Map::new()));
         Self {
             node_type: "object".into(),
             meta,
-            dict,
+            dict: dict.into(),
             has_dict: true,
             ..Default::default()
         }
@@ -489,7 +562,10 @@ fn walk_redaction(
             let mut rebuilt = Map::new();
             for (key, entry) in source {
                 path.push(key.clone());
-                let stripped = walk_redaction(node.inner.as_deref()?, Some(entry), path, secrets);
+                let stripped = match node.inner.as_deref() {
+                    Some(inner) => walk_redaction(inner, Some(entry), path, secrets),
+                    None => Some(entry.clone()),
+                };
                 path.pop();
                 if let Some(stripped) = stripped {
                     rebuilt.insert(key.clone(), stripped);
@@ -502,7 +578,10 @@ fn walk_redaction(
             let mut rebuilt = Vec::new();
             for (index, entry) in source.iter().enumerate() {
                 path.push(index.to_string());
-                let stripped = walk_redaction(node.inner.as_deref()?, Some(entry), path, secrets);
+                let stripped = match node.inner.as_deref() {
+                    Some(inner) => walk_redaction(inner, Some(entry), path, secrets),
+                    None => Some(entry.clone()),
+                };
                 path.pop();
                 // JavaScript preserves the array length with an `undefined` hole.
                 // JSON has no hole value; null is the closest wire-safe occupant.
@@ -588,7 +667,7 @@ pub fn volatile_form(schema: &SchemaNode) -> Option<SchemaNode> {
     if schema.node_type != "object" {
         return None;
     }
-    let mut dict = BTreeMap::new();
+    let mut dict = SchemaDict::default();
     for (key, child) in &schema.dict {
         if let Some(field) = volatile_form(child) {
             dict.insert(key.clone(), field);
@@ -1952,6 +2031,100 @@ mod tests {
         assert!(encoded["refs"]["1"].get("list").is_none());
         let decoded = SchemaNode::from_json_value(encoded.clone()).unwrap();
         assert_eq!(decoded.to_json_value(), encoded);
+    }
+
+    #[test]
+    fn schema_member_order_and_redaction_order_follow_declaration_order() {
+        let decoded = SchemaNode::from_json_value(json!({
+            "type":"object",
+            "meta":{},
+            "dict":{
+                "zSecret":{"type":"string","meta":{"role":"secret"}},
+                "aSecret":{"type":"string","meta":{"role":"secret"}}
+            }
+        }))
+        .unwrap();
+        assert_eq!(
+            decoded
+                .dict
+                .into_iter()
+                .map(|(key, _)| key.as_str())
+                .collect::<Vec<_>>(),
+            vec!["zSecret", "aSecret"]
+        );
+        let redacted = redact_secrets(&decoded, Some(&json!({"zSecret":"z","aSecret":"a"})));
+        assert_eq!(
+            redacted.secrets,
+            vec![
+                RedactedSecret {
+                    path: vec!["zSecret".into()],
+                    set: true
+                },
+                RedactedSecret {
+                    path: vec!["aSecret".into()],
+                    set: true
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn malformed_container_nodes_passthrough_and_union_branches_redact() {
+        let mut malformed_dict = SchemaNode::scalar("dict");
+        malformed_dict.has_dict = false;
+        assert_eq!(
+            redact_secrets(&malformed_dict, Some(&json!({"k":"v"}))).value,
+            Some(json!({"k":"v"}))
+        );
+        let malformed_array = SchemaNode::scalar("array");
+        assert_eq!(
+            redact_secrets(&malformed_array, Some(&json!(["v"]))).value,
+            Some(json!(["v"]))
+        );
+
+        let mut union = SchemaNode::scalar("union");
+        let mut branch = BTreeMap::new();
+        branch.insert("token".into(), SchemaNode::secret("string"));
+        union.list = vec![
+            SchemaNode::object(branch.clone()),
+            SchemaNode::object(branch),
+        ];
+        union.has_list = true;
+        let mut root = BTreeMap::new();
+        root.insert("union".into(), union);
+        let root = SchemaNode::object(root);
+        let redacted = redact_secrets(&root, Some(&json!({"union":{"token":"secret"}})));
+        assert_eq!(redacted.value, Some(json!({"union":{}})));
+        assert_eq!(
+            redacted.secrets,
+            vec![RedactedSecret {
+                path: vec!["union".into(), "token".into()],
+                set: true
+            }]
+        );
+    }
+
+    #[test]
+    fn oracle_reference_envelopes_rehydrate_into_structural_nodes() {
+        let decoded = SchemaNode::from_json_value(json!({
+            "uid": 5,
+            "refs": {
+                "5":{"type":"object","meta":{},"dict":{"models":6}},
+                "6":{"type":"array","meta":{},"inner":7},
+                "7":{"type":"object","meta":{},"dict":{"id":8}},
+                "8":{"type":"string","meta":{"required":true}}
+            }
+        }))
+        .unwrap();
+        assert_eq!(decoded.node_type, "object");
+        assert_eq!(decoded.dict["models"].node_type, "array");
+        assert_eq!(
+            decoded.dict["models"].inner.as_deref().unwrap().dict["id"].node_type,
+            "string"
+        );
+        let encoded = decoded.to_json_value();
+        assert!(encoded["refs"].as_object().unwrap().len() == 4);
+        assert!(encoded["refs"][encoded["uid"].to_string()]["dict"]["models"].is_number());
     }
 
     #[test]
