@@ -27,7 +27,7 @@ impl<T> Clone for SnapshotStore<T> {
     }
 }
 
-impl<T: 'static> SnapshotStore<T> {
+impl<T: PartialEq + 'static> SnapshotStore<T> {
     pub fn new(init: T) -> Self {
         Self {
             inner: Rc::new(Inner {
@@ -43,8 +43,24 @@ impl<T: 'static> SnapshotStore<T> {
         self.inner.state.borrow().clone()
     }
 
+    /// Mutate a cloned draft and commit it through [`Self::set`], matching the
+    /// snapshot store's `update(mutator)` face for value-shaped state.
+    pub fn update(&self, mutator: impl FnOnce(&mut T))
+    where
+        T: Clone,
+    {
+        let mut draft = (**self.inner.state.borrow()).clone();
+        mutator(&mut draft);
+        self.set(draft);
+    }
+
     /// Replace the snapshot and synchronously notify subscribers in subscription order.
+    /// Like the underlying JavaScript store, an equal value is not a state change:
+    /// snapshot identity stays stable and no subscriber runs.
     pub fn set(&self, next: T) {
+        if **self.inner.state.borrow() == next {
+            return;
+        }
         *self.inner.state.borrow_mut() = Rc::new(next);
         let listeners: Vec<Listener> = self
             .inner
@@ -91,6 +107,13 @@ mod tests {
         store.set(true);
         assert!(*store.snapshot());
         assert_eq!(notifications.get(), 1);
-        assert!(!Rc::ptr_eq(&first, &store.snapshot()));
+        let changed = store.snapshot();
+        assert!(!Rc::ptr_eq(&first, &changed));
+        store.set(true);
+        assert!(Rc::ptr_eq(&changed, &store.snapshot()));
+        assert_eq!(notifications.get(), 1);
+        store.update(|present| *present = false);
+        assert!(!*store.snapshot());
+        assert_eq!(notifications.get(), 2);
     }
 }

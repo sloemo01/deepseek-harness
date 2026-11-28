@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use dsh_ui_prelude::{
-    ActiveTheme, InputModality, Locale,
+    ActiveTheme, FocusRing, InputModality, Locale,
     components::truncated,
     gpui::{
         AnyElement, App, Context, Div, ElementId, FocusHandle, IntoElement, Render, SharedString,
@@ -13,7 +13,17 @@ use dsh_ui_prelude::{
 
 use super::{Action, Entry, Region, Row, copy::message, rows};
 
-pub type EntryIcon = dyn Fn(&Entry<'_>) -> AnyElement;
+/// Exact `sidebar.panel.icon` factory arguments for one menu row. The browser
+/// caller always passes `size: 16`; the shared menu-row stylesheet then normalizes
+/// direct SVG output to the 14px icon column, which native adapters reproduce when
+/// constructing the returned icon element.
+pub struct EntryIconRequest<'a> {
+    pub id: &'a str,
+    pub size: u32,
+    pub active: bool,
+}
+
+pub type EntryIcon = dyn for<'a> Fn(EntryIconRequest<'a>) -> AnyElement;
 pub type MenuAction = Rc<dyn Fn(Region, Action<'_>, &mut Window, &mut App)>;
 
 /// Stable focus handles for one sidebar entry row and its pin button.
@@ -33,6 +43,7 @@ pub type EntryFocusLookup = dyn Fn(&str) -> EntryFocusHandles;
 struct EntryFocusState {
     handles: EntryFocusHandles,
     within: bool,
+    pin_focused: bool,
 }
 
 /// Render the fragment rows for a hover-capable desktop pointer environment.
@@ -134,7 +145,12 @@ fn render_rows(
                         let focus = focus_lookup.map(|(lookup, window)| {
                             let handles = lookup(entry.id);
                             let within = handles.row.contains_focused(window, cx);
-                            EntryFocusState { handles, within }
+                            let pin_focused = handles.pin.is_focused(window);
+                            EntryFocusState {
+                                handles,
+                                within,
+                                pin_focused,
+                            }
                         });
                         entry_row(
                             region,
@@ -184,17 +200,22 @@ fn entry_row(
     let id: SharedString = entry.id.to_owned().into();
     let open_entry_id = id.clone();
     let key_entry_id = id.clone();
+    let key_up_entry_id = id.clone();
     let pinned_entry_id = id.clone();
     let key_pinned_entry_id = id.clone();
+    let key_up_pinned_entry_id = id.clone();
     let hover_fill = p.alias_interactive_bg_hover;
     let keyboard = InputModality::current(cx) == InputModality::Keyboard;
     let focus_within = focus_state.as_ref().is_some_and(|focus| focus.within);
+    let pin_focused = focus_state.as_ref().is_some_and(|focus| focus.pin_focused);
     let reveal_for_focus = hover_capable && keyboard && focus_within;
 
     let pin_button = can_pin.then(|| {
         let pin = action.clone();
         let key_pin = action.clone();
+        let key_up_pin = action.clone();
         let pin_tooltip: SharedString = message(locale, "pinTooltip").into();
+        let focus_tooltip = pin_tooltip.clone();
         let mut button = div()
             .id(pin_id)
             .flex()
@@ -205,6 +226,7 @@ fn entry_row(
             .rounded(px(radius::SM))
             .text_color(p.alias_label_tertiary)
             .cursor_pointer()
+            .focus_ring(cx)
             .focusable()
             .tab_index(0)
             .opacity(if hover_capable {
@@ -212,24 +234,47 @@ fn entry_row(
             } else {
                 1.
             })
-            .hover(move |pin| pin.text_color(p.alias_label_primary))
-            .tooltip(move |_, cx| cx.new(|_| Tooltip(pin_tooltip.clone())).into())
+            .when(hover_capable, |pin| {
+                pin.hover(move |pin| pin.text_color(p.alias_label_primary))
+            })
             .child(icon("pin-outline").size(14.))
             .on_click(move |_, window, cx| {
                 cx.stop_propagation();
                 pin(region, Action::Pin(pinned_entry_id.as_ref()), window, cx)
             })
             .on_key_down(move |event, window, cx| {
-                if !event.is_held && matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                match event.keystroke.key.as_str() {
+                    // HTML buttons activate on Enter keydown, including key repeat.
+                    "enter" => {
+                        cx.stop_propagation();
+                        key_pin(
+                            region,
+                            Action::Pin(key_pinned_entry_id.as_ref()),
+                            window,
+                            cx,
+                        );
+                    }
+                    // Space only prevents scrolling on keydown; activation is on keyup.
+                    "space" => cx.stop_propagation(),
+                    _ => {}
+                }
+            })
+            .on_key_up(move |event, window, cx| {
+                if event.keystroke.key.as_str() == "space" {
                     cx.stop_propagation();
-                    key_pin(
+                    key_up_pin(
                         region,
-                        Action::Pin(key_pinned_entry_id.as_ref()),
+                        Action::Pin(key_up_pinned_entry_id.as_ref()),
                         window,
                         cx,
                     );
                 }
             });
+        if pin_focused {
+            button = button.child(focus_tooltip_bubble(focus_tooltip, cx));
+        } else {
+            button = button.tooltip(move |_, cx| cx.new(|_| Tooltip(pin_tooltip.clone())).into());
+        }
         if let Some(focus) = focus_state.as_ref() {
             button = button.track_focus(&focus.handles.pin);
         }
@@ -246,9 +291,20 @@ fn entry_row(
 
     let open = action.clone();
     let key_open = action.clone();
+    let key_up_open = action.clone();
     let mut row = menu_button(open_id, hover_capable, cx)
         .group_hover(group.clone(), move |row| row.bg(hover_fill))
-        .when(can_pin, |row| row.child(item_icon(entry_icon(entry), cx)))
+        .when(can_pin, |row| {
+            row.child(item_icon(
+                entry_icon_shell(entry_icon(EntryIconRequest {
+                    id: entry.id,
+                    size: 16,
+                    active: entry.active,
+                }))
+                .into_any_element(),
+                cx,
+            ))
+        })
         .child(entry_label(entry, can_pin, cx));
 
     if entry.active && can_pin {
@@ -293,10 +349,20 @@ fn entry_row(
         .on_click(move |_, window, cx| {
             open(region, Action::Open(open_entry_id.as_ref()), window, cx)
         })
-        .on_key_down(move |event, window, cx| {
-            if !event.is_held && matches!(event.keystroke.key.as_str(), "enter" | "space") {
+        .on_key_down(
+            move |event, window, cx| match event.keystroke.key.as_str() {
+                "enter" => {
+                    cx.stop_propagation();
+                    key_open(region, Action::Open(key_entry_id.as_ref()), window, cx);
+                }
+                "space" => cx.stop_propagation(),
+                _ => {}
+            },
+        )
+        .on_key_up(move |event, window, cx| {
+            if event.keystroke.key.as_str() == "space" {
                 cx.stop_propagation();
-                key_open(region, Action::Open(key_entry_id.as_ref()), window, cx);
+                key_up_open(region, Action::Open(key_up_entry_id.as_ref()), window, cx);
             }
         });
 
@@ -342,6 +408,41 @@ fn entry_label(entry: &Entry<'_>, can_pin: bool, cx: &App) -> Div {
         .child(name)
 }
 
+/// Anchored focus-triggered pin tooltip (`side="bottom" align="end"`, 8px gap).
+/// GPUI's native tooltip is mouse-positioned, so keyboard focus uses this anchored
+/// bubble; it is mutually exclusive with the mouse tooltip because the native
+/// builder is not registered while the pin is focused.
+fn focus_tooltip_bubble(label: SharedString, cx: &App) -> Div {
+    let p = cx.theme().palette;
+    div()
+        .absolute()
+        .right(px(0.))
+        .top(px(30.))
+        .flex()
+        .rounded(px(radius::SM))
+        .px(px(7.))
+        .py(px(3.))
+        .text_size(px(13.))
+        .line_height(px(20.))
+        .bg(p.alias_tooltip_bg)
+        .text_color(p.alias_tooltip_label)
+        .whitespace_normal()
+        .child(label)
+}
+
+/// The 16px `entryIcon` shell nested inside the menu row's 14px icon column.
+/// The browser stylesheet sizes direct SVG descendants to the column; native
+/// factory adapters perform that normalization for their concrete icon output.
+fn entry_icon_shell(content: AnyElement) -> Div {
+    div()
+        .flex_none()
+        .size(px(16.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(content)
+}
+
 fn item_icon(content: AnyElement, cx: &App) -> Div {
     let p = cx.theme().palette;
     div()
@@ -371,6 +472,7 @@ fn footer_row(
     };
     let callback = action.clone();
     let key_callback = action.clone();
+    let key_up_callback = action.clone();
     let row = menu_button(id, hover_capable, cx)
         .child(item_icon(
             icon(if browse {
@@ -399,10 +501,29 @@ fn footer_row(
                 cx,
             )
         })
-        .on_key_down(move |event, window, cx| {
-            if !event.is_held && matches!(event.keystroke.key.as_str(), "enter" | "space") {
+        .on_key_down(
+            move |event, window, cx| match event.keystroke.key.as_str() {
+                "enter" => {
+                    cx.stop_propagation();
+                    key_callback(
+                        region,
+                        if browse {
+                            Action::Browse
+                        } else {
+                            Action::Create
+                        },
+                        window,
+                        cx,
+                    );
+                }
+                "space" => cx.stop_propagation(),
+                _ => {}
+            },
+        )
+        .on_key_up(move |event, window, cx| {
+            if event.keystroke.key.as_str() == "space" {
                 cx.stop_propagation();
-                key_callback(
+                key_up_callback(
                     region,
                     if browse {
                         Action::Browse
@@ -466,13 +587,21 @@ impl Render for Tooltip {
         let p = cx.theme().palette;
         div()
             .rounded(px(radius::SM))
-            .px(px(8.))
-            .py(px(4.))
-            .text_size(px(12.))
+            .px(px(7.))
+            .py(px(3.))
+            .text_size(px(13.))
+            .line_height(px(20.))
             .bg(p.alias_tooltip_bg)
             .text_color(p.alias_tooltip_label)
             .child(self.0.clone())
     }
+}
+
+/// Exact interpolated `aria-label` template for the pin button. GPUI's current
+/// element API has no accessibility-label channel in this crate; the native shell
+/// adapter consumes this value when that boundary is available.
+pub fn pin_accessibility_label(locale: Locale, entry_name: &str) -> String {
+    message(locale, "pin").replace("{name}", entry_name)
 }
 
 pub fn creator_prompt(region: Region, locale: Locale) -> &'static str {
@@ -482,6 +611,18 @@ pub fn creator_prompt(region: Region, locale: Locale) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pin_accessibility_label_interpolates_the_entry_name() {
+        assert_eq!(
+            pin_accessibility_label(Locale::En, "Build tools"),
+            "Pin Build tools to sidebar"
+        );
+        assert_eq!(
+            pin_accessibility_label(Locale::Zh, "构建"),
+            "将构建固定到侧边栏"
+        );
+    }
 
     #[test]
     fn each_region_has_a_distinct_creator_prompt_in_every_locale() {

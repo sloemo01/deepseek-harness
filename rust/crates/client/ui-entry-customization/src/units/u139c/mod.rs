@@ -12,8 +12,9 @@ pub use plugin::{
 };
 pub use store::{Disposer, SnapshotStore};
 pub use view::{
-    EntryFocusHandles, EntryFocusLookup, EntryIcon, MenuAction, creator_prompt, menu_content,
-    menu_content_with_focus, menu_content_with_hover_capability,
+    EntryFocusHandles, EntryFocusLookup, EntryIcon, EntryIconRequest, MenuAction, creator_prompt,
+    menu_content, menu_content_with_focus, menu_content_with_hover_capability,
+    pin_accessibility_label,
 };
 
 /// Exact namespace dictionary lookup, without fallback.
