@@ -176,6 +176,9 @@ struct ChatRuntime {
     active_session_id: Option<api::SessionId>,
     reference: Option<SessionReference>,
     terminals: Option<Arc<ClientTerminals>>,
+    session_runtime_generation: u64,
+    session_install_task: Option<gpui::Task<()>>,
+    session_poll_task: Option<gpui::Task<()>>,
     error: Option<String>,
     revision: u64,
 }
@@ -281,54 +284,88 @@ fn install_session_runtime(
         return;
     };
     let entity = runtime_entity.clone();
-    let _ = entity.update(cx, |runtime, cx| {
+    let generation = entity.update(cx, |runtime, cx| {
+        runtime.session_runtime_generation = runtime.session_runtime_generation.saturating_add(1);
+        let generation = runtime.session_runtime_generation;
+        runtime.session_install_task = None;
+        runtime.session_poll_task = None;
         runtime.active_session_id = Some(session_id.clone());
         cx.notify();
+        generation
     });
-    cx.spawn(async move |cx| match reference.ready().await {
+    let weak = runtime_entity.downgrade();
+    let install_task = cx.spawn(async move |cx| match reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
-            let initial = source.snapshot().entries.clone();
-            let _ = entity.update(cx, |runtime, cx| {
-                runtime.reference = Some(reference);
-                runtime.session = Some(binding.session.clone());
-                runtime.sessions = Some(sessions.clone());
-                runtime.terminals = Some(terminals.clone());
-                runtime.replace_entries(initial);
-                cx.notify();
-            });
+            let initial = source.snapshot();
+            let initial_revision = initial.revision;
+            let initial_entries = initial.entries;
+            let committed = weak
+                .update(cx, |runtime, cx| {
+                    if runtime.session_runtime_generation != generation {
+                        return false;
+                    }
+                    runtime.reference = Some(reference);
+                    runtime.session = Some(binding.session.clone());
+                    runtime.sessions = Some(sessions.clone());
+                    runtime.terminals = Some(terminals.clone());
+                    runtime.replace_entries(initial_entries);
+                    cx.notify();
+                    true
+                })
+                .unwrap_or(false);
+            if !committed {
+                return;
+            }
             let source = binding.event_source.clone();
-            cx.spawn(async move |cx| {
-                let mut revision = 0;
+            let weak_poll = weak.clone();
+            let poll_task = cx.spawn(async move |cx| {
+                let mut revision = initial_revision;
                 loop {
-                    gpui::Timer::after(std::time::Duration::from_millis(100)).await;
+                    cx.background_executor()
+                        .timer(std::time::Duration::from_millis(100))
+                        .await;
                     let window = source.snapshot();
                     if window.revision == revision {
                         continue;
                     }
                     revision = window.revision;
-                    let entries = window.entries.clone();
-                    if entity
+                    let entries = window.entries;
+                    let current = weak_poll
                         .update(cx, |runtime, cx| {
+                            if runtime.session_runtime_generation != generation {
+                                return false;
+                            }
                             runtime.replace_entries(entries);
                             cx.notify();
+                            true
                         })
-                        .is_err()
-                    {
+                        .unwrap_or(false);
+                    if !current {
                         break;
                     }
                 }
-            })
-            .detach();
-        }
-        Err(error) => {
-            let _ = entity.update(cx, |runtime, cx| {
-                runtime.error = Some(error);
-                cx.notify();
+            });
+            let _ = weak.update(cx, |runtime, _| {
+                if runtime.session_runtime_generation == generation {
+                    runtime.session_poll_task = Some(poll_task);
+                }
             });
         }
-    })
-    .detach();
+        Err(error) => {
+            let _ = weak.update(cx, |runtime, cx| {
+                if runtime.session_runtime_generation == generation {
+                    runtime.error = Some(error);
+                    cx.notify();
+                }
+            });
+        }
+    });
+    entity.update(cx, |runtime, _| {
+        if runtime.session_runtime_generation == generation {
+            runtime.session_install_task = Some(install_task);
+        }
+    });
 }
 
 fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionListState {
@@ -6150,4 +6187,410 @@ fn main() {
         open_main_window(runtime.clone(), host_bridge.clone(), cx);
         cx.activate(true);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_api_terminal_controller::units::u004b::types::{
+        TerminalCreateRequest, TerminalEnvironment, TerminalFrame, TerminalInput,
+        TerminalRetentionFrame,
+    };
+    use dsh_api_terminal_controller::units::u004c::{
+        MemoryKeyValueStorage, TerminalAttachmentStream, TerminalRemote,
+    };
+
+    struct FakeSessionNamespace;
+
+    fn unavailable<T>() -> api::RemoteResult<T> {
+        Err(api::RemoteFailure::internal(
+            "test remote operation unavailable",
+        ))
+    }
+
+    #[async_trait::async_trait]
+    impl api::SessionNamespace for FakeSessionNamespace {
+        async fn prompt(
+            &self,
+            _request: api::SessionPromptRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<api::SessionPromptValue> {
+            unavailable()
+        }
+
+        async fn attachment(
+            &self,
+            _request: api::SessionAttachmentRequest,
+        ) -> api::RemoteResult<api::SessionAttachmentValue> {
+            unavailable()
+        }
+
+        async fn update_queue(
+            &self,
+            _request: api::SessionUpdateQueueRequest,
+        ) -> api::RemoteResult<api::SessionUpdateQueueValue> {
+            unavailable()
+        }
+
+        async fn cancel(
+            &self,
+            _request: api::SessionCancelRequest,
+        ) -> api::RemoteResult<api::SessionCancelValue> {
+            unavailable()
+        }
+
+        async fn rename(
+            &self,
+            _request: api::SessionRenameRequest,
+        ) -> api::RemoteResult<api::SessionRenameValue> {
+            unavailable()
+        }
+
+        async fn list(
+            &self,
+            _request: api::SessionListRequest,
+        ) -> api::RemoteResult<api::SessionListValue> {
+            unavailable()
+        }
+
+        async fn search(
+            &self,
+            _request: api::SessionSearchRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<api::SessionSearchValue> {
+            unavailable()
+        }
+
+        async fn create(
+            &self,
+            _request: api::SessionCreateRequest,
+        ) -> api::RemoteResult<api::SessionCreateValue> {
+            unavailable()
+        }
+
+        async fn fork(
+            &self,
+            _request: api::SessionForkRequest,
+        ) -> api::RemoteResult<api::SessionForkValue> {
+            unavailable()
+        }
+
+        async fn projections(
+            &self,
+            _request: api::SessionProjectionsRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<Option<api::SessionProjectionsValue>> {
+            unavailable()
+        }
+    }
+
+    struct FakeSubagentsNamespace;
+
+    #[async_trait::async_trait]
+    impl api::SubagentsNamespace for FakeSubagentsNamespace {
+        async fn prompt(
+            &self,
+            _request: api::remote::SubagentPromptRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<()> {
+            unavailable()
+        }
+
+        async fn interrupt_by_user(
+            &self,
+            _child_session_id: api::SessionId,
+        ) -> api::RemoteResult<()> {
+            unavailable()
+        }
+    }
+
+    struct FakeCommandsNamespace;
+
+    #[async_trait::async_trait]
+    impl api::CommandsNamespace for FakeCommandsNamespace {
+        async fn execute(
+            &self,
+            _session_id: api::SessionId,
+            _line: String,
+            _args: Vec<Value>,
+        ) -> api::RemoteResult<Option<Value>> {
+            Ok(None)
+        }
+    }
+
+    struct FakeEventStream;
+
+    #[async_trait::async_trait]
+    impl api::SessionEventStream for FakeEventStream {
+        async fn open(&self, _options: api::remote::SessionPageOptions) -> api::RemoteResult<()> {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            Ok(())
+        }
+
+        async fn prepend(
+            &self,
+            _options: api::remote::SessionPrependOptions,
+        ) -> api::RemoteResult<()> {
+            Ok(())
+        }
+
+        fn buffer_older(
+            &self,
+            _entries: Vec<api::SessionEventLikeEntry>,
+            _first_seq: i64,
+            _has_more: bool,
+        ) {
+        }
+
+        fn restart(&self) {}
+
+        async fn dispose(&self) {}
+    }
+
+    struct FakeEventStreamFactory;
+
+    impl api::SessionEventStreamFactory for FakeEventStreamFactory {
+        fn create(
+            &self,
+            _address: api::SessionAddress,
+            _publish: api::remote::JournalListener,
+            _failed: api::remote::StreamFailureListener,
+        ) -> Arc<dyn api::SessionEventStream> {
+            Arc::new(FakeEventStream)
+        }
+    }
+
+    struct FakeTerminalRemote;
+
+    #[async_trait::async_trait]
+    impl TerminalRemote for FakeTerminalRemote {
+        async fn environment(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _cancellation: &TerminalCancelToken,
+        ) -> Result<TerminalEnvironment, String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+
+        async fn shells(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _cancellation: &TerminalCancelToken,
+        ) -> Result<Vec<HostTerminalShell>, String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+
+        async fn list(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+        ) -> Result<Vec<WebTerminalInfo>, String> {
+            Ok(Vec::new())
+        }
+
+        async fn create(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _request: TerminalCreateRequest,
+            _cancellation: &TerminalCancelToken,
+        ) -> Result<WebTerminalInfo, String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+
+        fn attach(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _id: &dsh_api_terminal_controller::units::u004b::types::WebTerminalId,
+            _cancellation: TerminalCancelToken,
+        ) -> TerminalAttachmentStream {
+            let (_frames, receiver) =
+                tokio::sync::mpsc::unbounded_channel::<Result<TerminalFrame, String>>();
+            let (sender, _inputs) = tokio::sync::mpsc::unbounded_channel::<TerminalInput>();
+            TerminalAttachmentStream::new(receiver, sender)
+        }
+
+        fn retain(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _id: &dsh_api_terminal_controller::units::u004b::types::WebTerminalId,
+            _cancellation: TerminalCancelToken,
+        ) -> dsh_api_terminal_controller::units::u004c::remote::RemoteOutput<TerminalRetentionFrame>
+        {
+            let (_sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+            receiver
+        }
+
+        fn watch(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _cancellation: TerminalCancelToken,
+        ) -> dsh_api_terminal_controller::units::u004c::remote::RemoteOutput<Vec<WebTerminalInfo>>
+        {
+            let (_sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+            receiver
+        }
+
+        async fn rename(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _id: &dsh_api_terminal_controller::units::u004b::types::WebTerminalId,
+            _title: &str,
+        ) -> Result<(), String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+
+        async fn close(
+            &self,
+            _session: &dsh_api_terminal_controller::units::u004b::types::SessionId,
+            _id: &dsh_api_terminal_controller::units::u004b::types::WebTerminalId,
+        ) -> Result<(), String> {
+            Err("test terminal remote operation unavailable".into())
+        }
+    }
+
+    fn session_summary(id: &str) -> api::SessionSummary {
+        api::SessionSummary {
+            agent_available: true,
+            format_status: None,
+            session_id: api::SessionId::new(id),
+            updated_at: 0,
+            running: false,
+            blank: false,
+            parent_session_id: None,
+            origin: None,
+            cwd: None,
+            projections: None,
+        }
+    }
+
+    fn test_sessions() -> Arc<ClientSessions> {
+        let sessions = ClientSessions::new(api::SessionRemotes {
+            session: Arc::new(FakeSessionNamespace),
+            subagents: Arc::new(FakeSubagentsNamespace),
+            commands: Arc::new(FakeCommandsNamespace),
+            event_streams: Arc::new(FakeEventStreamFactory),
+        });
+        sessions.handle_session_added(session_summary("session-a"));
+        sessions.handle_session_added(session_summary("session-b"));
+        sessions
+    }
+
+    fn append_marker(source: &api::MutableSessionEventSource, marker: &str, seq: i64) {
+        source.append(api::SessionEventLikeEntry::Event(api::SessionWireEvent {
+            event_type: "test/marker".into(),
+            seq,
+            time: seq,
+            data: json!({ "marker": marker }),
+            ignorable: None,
+            source_event_seqs: None,
+            surface_op: None,
+        }));
+    }
+
+    fn markers(runtime: &Entity<ChatRuntime>, cx: &mut gpui::TestAppContext) -> Vec<String> {
+        runtime.update(cx, |runtime, _| {
+            runtime
+                .entries
+                .iter()
+                .filter_map(|entry| {
+                    entry
+                        .as_event()
+                        .and_then(|event| event.data.get("marker"))
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                })
+                .collect()
+        })
+    }
+
+    fn advance_poll(cx: &mut gpui::TestAppContext) {
+        cx.executor().advance_clock(Duration::from_millis(150));
+        cx.run_until_parked();
+    }
+
+    fn wait_for_reference(
+        cx: &mut gpui::TestAppContext,
+        runtime: &Entity<ChatRuntime>,
+        id: api::SessionId,
+    ) {
+        for _ in 0..100 {
+            cx.run_until_parked();
+            if runtime.update(cx, |runtime, _| {
+                runtime
+                    .reference
+                    .as_ref()
+                    .is_some_and(|reference| reference.session_id() == &id)
+            }) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let state = runtime.update(cx, |runtime, _| {
+            (
+                runtime.active_session_id.as_ref().map(ToString::to_string),
+                runtime.error.clone(),
+                runtime.entries.len(),
+            )
+        });
+        panic!("timed out waiting for session reference {id}: {state:?}");
+    }
+
+    #[gpui::test]
+    async fn session_switch_cancels_stale_transcript_poller(cx: &mut gpui::TestAppContext) {
+        let tokio_runtime = tokio::runtime::Runtime::new().expect("tokio runtime");
+        let _tokio_guard = tokio_runtime.enter();
+        let sessions = test_sessions();
+        let terminals = ClientTerminals::start(
+            Arc::new(FakeTerminalRemote),
+            Arc::new(MemoryKeyValueStorage::new()),
+        );
+        let runtime = cx.update(|cx| cx.new(|_| ChatRuntime::default()));
+        let session_a = api::SessionId::new("session-a");
+        let session_b = api::SessionId::new("session-b");
+
+        cx.update(|cx| {
+            install_session_runtime(
+                runtime.clone(),
+                sessions.clone(),
+                terminals.clone(),
+                session_a.clone(),
+                cx,
+            )
+        });
+        wait_for_reference(cx, &runtime, session_a.clone());
+        let events_a = sessions
+            .binding(&session_a)
+            .expect("session-a binding")
+            .event_source;
+        append_marker(&events_a, "a1", 1);
+        advance_poll(cx);
+        assert_eq!(markers(&runtime, cx), vec!["a1"]);
+
+        cx.update(|cx| {
+            install_session_runtime(
+                runtime.clone(),
+                sessions.clone(),
+                terminals.clone(),
+                session_b.clone(),
+                cx,
+            )
+        });
+        wait_for_reference(cx, &runtime, session_b.clone());
+        let events_b = sessions
+            .binding(&session_b)
+            .expect("session-b binding")
+            .event_source;
+        append_marker(&events_b, "b1", 1);
+        advance_poll(cx);
+        assert_eq!(markers(&runtime, cx), vec!["b1"]);
+
+        append_marker(&events_a, "stale-a", 2);
+        advance_poll(cx);
+        assert_eq!(markers(&runtime, cx), vec!["b1"]);
+        runtime.update(cx, |runtime, _| {
+            runtime.reference = None;
+            runtime.session = None;
+            runtime.session_install_task = None;
+            runtime.session_poll_task = None;
+        });
+    }
 }
