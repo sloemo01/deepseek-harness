@@ -2433,7 +2433,11 @@ dependencies = [
 name = "dsh-compaction-compaction-image-offload"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
