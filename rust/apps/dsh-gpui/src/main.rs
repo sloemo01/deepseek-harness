@@ -13,6 +13,7 @@ mod workspace_files;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
@@ -123,7 +124,10 @@ use dsh_client_ui_open_in_app::units::u169a::{
         OpenTargetSpec, Report, toast::OpenInAppToast,
     },
 };
-use dsh_client_ui_permission_presets::units::u147b::copy as permission_copy;
+use dsh_client_ui_permission_presets::units::u147b::{
+    self as permission_domain, Directory as PermissionDirectory, Mutation as PermissionMutation,
+    Picker as PermissionPicker, Preset as PermissionPreset, Surface as PermissionSurface,
+};
 use dsh_client_ui_plugin_manager::units::u153b::presentation::translate as plugin_copy;
 use dsh_client_ui_reference::units::u147c::{Kind as ReferenceKind, format_mention, next_mention};
 use dsh_client_ui_schedule::units::u148a::copy::ScheduleCopy;
@@ -1420,6 +1424,247 @@ impl HostBridge {
     }
 }
 
+fn permission_catalog_text(
+    preset: &Value,
+    key: &str,
+    budget: usize,
+    total_text: &mut usize,
+) -> Result<String, String> {
+    const TOTAL_TEXT_BUDGET: usize = 64 * 1024;
+
+    let text = preset
+        .get(key)
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("permission preset missing {key}"))?;
+    if text.len() > budget {
+        return Err("permission catalog exceeded the shell text memory budget".into());
+    }
+    *total_text = total_text.saturating_add(text.len());
+    if *total_text > TOTAL_TEXT_BUDGET {
+        return Err("permission catalog exceeded the shell catalog memory budget".into());
+    }
+    Ok(text.to_owned())
+}
+
+fn parse_permission_catalog(value: Value) -> Result<permission_domain::Catalog, String> {
+    const OPTION_BUDGET: usize = 64;
+    const TEXT_BUDGET: usize = 4 * 1024;
+    const DESCRIPTION_BUDGET: usize = 8 * 1024;
+    const TOTAL_TEXT_BUDGET: usize = 64 * 1024;
+
+    let mut total_text = 0usize;
+    let mut presets = |key: &str| -> Result<Vec<PermissionPreset>, String> {
+        let rows = value
+            .get(key)
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("permission catalog missing {key}"))?;
+        if rows.len() > OPTION_BUDGET {
+            return Err(format!(
+                "permission catalog exceeded the {OPTION_BUDGET}-option shell memory budget"
+            ));
+        }
+        rows.iter()
+            .map(|preset| {
+                let description = preset.get("description").and_then(Value::as_str);
+                if let Some(description) = description {
+                    if description.len() > DESCRIPTION_BUDGET {
+                        return Err(
+                            "permission catalog exceeded the shell description memory budget"
+                                .into(),
+                        );
+                    }
+                    total_text = total_text.saturating_add(description.len());
+                    if total_text > TOTAL_TEXT_BUDGET {
+                        return Err(
+                            "permission catalog exceeded the shell catalog memory budget".into(),
+                        );
+                    }
+                }
+                Ok(PermissionPreset {
+                    value: permission_catalog_text(preset, "value", TEXT_BUDGET, &mut total_text)?,
+                    name: permission_catalog_text(preset, "name", TEXT_BUDGET, &mut total_text)?,
+                    description: description.map(str::to_owned),
+                })
+            })
+            .collect()
+    };
+    let catalog = permission_domain::Catalog {
+        session_options: presets("options")?,
+        default_options: presets("defaultOptions")?,
+        default_preset: {
+            let default = value
+                .get("defaultPreset")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "permission catalog missing defaultPreset".to_owned())?;
+            if default.len() > TEXT_BUDGET {
+                return Err("permission catalog exceeded the shell text memory budget".into());
+            }
+            default.to_owned()
+        },
+    };
+    Ok(catalog)
+}
+
+fn permission_mutation_args(mutation: &PermissionMutation) -> Vec<Value> {
+    let ops = json!([{ "op": "set", "path": ["defaultPreset"], "value": mutation.preset.clone() }]);
+    let mut args = vec![json!("permission"), ops];
+    if let Some(revision) = mutation.settings_revision {
+        args.push(json!(revision));
+    }
+    args
+}
+
+async fn permission_event_generation(
+    bridge: &HostBridge,
+    events: &mpsc::Sender<HostEvent>,
+    invalidation_pending: &Arc<AtomicBool>,
+    settings_invalidation_pending: &Arc<AtomicBool>,
+) -> Result<(), HostRpcError> {
+    use tokio_tungstenite::tungstenite::Message;
+
+    let backend = bridge
+        .backend
+        .clone()
+        .ok_or_else(|| HostRpcError::transport("desktop backend is unavailable"))?;
+    let (base_url, cookie) = host_ready_metadata(&backend).await?;
+    let mut url = format!("{}/api/remote.mux", base_url.trim_end_matches('/'));
+    if let Some(rest) = url.strip_prefix("https://") {
+        url = format!("wss://{rest}");
+    } else if let Some(rest) = url.strip_prefix("http://") {
+        url = format!("ws://{rest}");
+    }
+    let request = tokio_tungstenite::tungstenite::http::Request::builder()
+        .uri(url)
+        .header("cookie", cookie)
+        .header("origin", base_url)
+        .body(())
+        .map_err(|error| {
+            HostRpcError::transport(format!("Remote event request failed: {error}"))
+        })?;
+    let socket_config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
+        .read_buffer_size(16 * 1024)
+        .write_buffer_size(8 * 1024)
+        .max_write_buffer_size(64 * 1024)
+        .max_message_size(Some(64 * 1024))
+        .max_frame_size(Some(16 * 1024));
+    let (socket, _) =
+        tokio_tungstenite::connect_async_with_config(request, Some(socket_config), false)
+            .await
+            .map_err(|error| {
+                HostRpcError::transport(format!("Remote event socket failed: {error}"))
+            })?;
+    let (mut writer, mut reader) = socket.split();
+    let stream_id = uuid::Uuid::new_v4().to_string();
+    let open = json!({
+        "type": "open",
+        "streamId": stream_id.clone(),
+        "endpoint": "$events",
+        "payload": { "args": {} },
+    });
+    writer
+        .send(Message::Text(open.to_string().into()))
+        .await
+        .map_err(|error| HostRpcError::transport(format!("Remote event open failed: {error}")))?;
+    let mut ready = false;
+    while let Some(message) = reader.next().await {
+        let message = message.map_err(|error| {
+            HostRpcError::transport(format!("Remote event read failed: {error}"))
+        })?;
+        let Message::Text(text) = message else {
+            if matches!(message, Message::Close(_)) {
+                break;
+            }
+            continue;
+        };
+        let frame: Value = serde_json::from_str(&text).map_err(|error| {
+            HostRpcError::transport(format!("Remote event frame was invalid JSON: {error}"))
+        })?;
+        if frame.get("streamId").and_then(Value::as_str) != Some(stream_id.as_str()) {
+            continue;
+        }
+        match frame.get("type").and_then(Value::as_str) {
+            Some("item") => {
+                let value = frame.get("value").cloned().unwrap_or(Value::Null);
+                if !ready {
+                    if value.get("type").and_then(Value::as_str) != Some("ready") {
+                        return Err(HostRpcError::transport(
+                            "Remote event stream did not begin with ready",
+                        ));
+                    }
+                    ready = true;
+                    let _ = events.send(HostEvent {
+                        method: "permissionPresets/events-ready",
+                        result: Ok(Value::Null),
+                    });
+                    continue;
+                }
+                if value.get("type").and_then(Value::as_str) == Some("emit") {
+                    let (method, pending) = match value.get("event").and_then(Value::as_str) {
+                        Some("permission-presets/catalog-changed") => {
+                            ("permission-presets/catalog-changed", invalidation_pending)
+                        }
+                        Some("settings/document-updated") => {
+                            ("settings/document-updated", settings_invalidation_pending)
+                        }
+                        _ => continue,
+                    };
+                    if !pending.swap(true, Ordering::SeqCst)
+                        && events
+                            .send(HostEvent {
+                                method,
+                                result: Ok(Value::Null),
+                            })
+                            .is_err()
+                    {
+                        pending.store(false, Ordering::SeqCst);
+                        return Err(HostRpcError::transport(
+                            "Remote event listener receiver is closed",
+                        ));
+                    }
+                }
+            }
+            Some("error") => {
+                let message = frame
+                    .get("error")
+                    .and_then(|error| error.get("message"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("Remote event stream failed");
+                return Err(HostRpcError::transport(message.to_owned()));
+            }
+            Some("end") => {
+                return Err(HostRpcError::transport(
+                    "Remote event stream ended unexpectedly",
+                ));
+            }
+            _ => {}
+        }
+    }
+    Err(HostRpcError::transport(
+        "Remote event stream carrier disconnected",
+    ))
+}
+
+fn start_permission_event_listener(
+    bridge: HostBridge,
+    events: mpsc::Sender<HostEvent>,
+    invalidation_pending: Arc<AtomicBool>,
+    settings_invalidation_pending: Arc<AtomicBool>,
+) {
+    let runtime = bridge.runtime.clone();
+    runtime.spawn(async move {
+        loop {
+            let _ = permission_event_generation(
+                &bridge,
+                &events,
+                &invalidation_pending,
+                &settings_invalidation_pending,
+            )
+            .await;
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    });
+}
+
 async fn host_origin(
     backend: &Arc<BackendController<ProcessBackend>>,
 ) -> Result<String, HostRpcError> {
@@ -1456,6 +1701,7 @@ async fn host_rpc(
 /// Account methods follow the public gateway contract rather than the legacy
 /// positional compatibility shape still used by older shell settings calls.
 async fn host_rpc_named(
+async fn host_ready_metadata(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Value,
@@ -1541,6 +1787,7 @@ async fn host_rpc_args_typed(
     method: &str,
     args: Value,
 ) -> Result<Value, HostRpcError> {
+) -> Result<(String, String), HostRpcError> {
     let (_, process_backend) = backend
         .host()
         .ok_or_else(|| HostRpcError::transport("desktop backend is not ready"))?;
@@ -1555,9 +1802,18 @@ async fn host_rpc_args_typed(
         .clone()
         .expect("ready receiver settled")
         .map_err(|error| HostRpcError::transport(error.to_string()))?;
+    Ok((ready.url, ready.authentication_cookie))
+}
+
+pub(crate) async fn host_rpc_typed(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, HostRpcError> {
+    let (base_url, authentication_cookie) = host_ready_metadata(backend).await?;
     let url = format!(
         "{}/api/{method}",
-        ready.url.trim_end_matches('/'),
+        base_url.trim_end_matches('/'),
         method = method
     );
     let body = json!({
@@ -1568,7 +1824,7 @@ async fn host_rpc_args_typed(
     });
     let response = reqwest::Client::new()
         .post(url)
-        .header(reqwest::header::COOKIE, ready.authentication_cookie)
+        .header(reqwest::header::COOKIE, authentication_cookie)
         .header(reqwest::header::CONTENT_TYPE, "application/json")
         .json(&body)
         .send()
@@ -1784,6 +2040,8 @@ struct HarnessShell {
     host_events: mpsc::Sender<HostEvent>,
     settings_values: BTreeMap<String, Value>,
     settings_loading: bool,
+    settings_describe_rerun: bool,
+    settings_describe_generation: u64,
     settings_writable: bool,
     settings_error: Option<String>,
     language_menu_open: bool,
@@ -1793,6 +2051,15 @@ struct HarnessShell {
     theme_snapshot: ThemeSnapshot,
     default_text_family: String,
     default_code_family: String,
+    settings_descriptor_ready: bool,
+    permission_directory: PermissionDirectory<String>,
+    permission_connection_generation: u64,
+    permission_picker: Entity<PermissionPicker>,
+    permission_error: Option<String>,
+    permission_descriptor_error: Option<String>,
+    permission_refresh_after_pending: bool,
+    permission_invalidation_pending: Arc<AtomicBool>,
+    settings_invalidation_pending: Arc<AtomicBool>,
     models_store: Arc<ModelsSettingsStore>,
     settings_sections: SettingsSectionRegistry,
     settings_account_section: Option<SettingsSectionRegistration>,
@@ -2747,6 +3014,28 @@ impl HarnessShell {
         let theme_snapshot = theme_runtime.snapshot();
         let default_text_family = cx.theme().typography.text_family.to_string();
         let default_code_family = cx.theme().typography.code_family.to_string();
+        let permission_invalidation_pending = Arc::new(AtomicBool::new(false));
+        let settings_invalidation_pending = Arc::new(AtomicBool::new(false));
+        start_permission_event_listener(
+            host_bridge.clone(),
+            host_events.clone(),
+            permission_invalidation_pending.clone(),
+            settings_invalidation_pending.clone(),
+        );
+        let permission_picker = cx.new(|cx| {
+            PermissionPicker::new(
+                PermissionSurface::Settings {
+                    configured: None,
+                    revision: 0,
+                    writable: false,
+                },
+                locale,
+                cx,
+            )
+        });
+        let permission_events = cx.subscribe(&permission_picker, |this, _, mutation, cx| {
+            this.select_permission_preset(mutation.clone(), cx);
+        });
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -2768,6 +3057,8 @@ impl HarnessShell {
             host_events,
             settings_values: BTreeMap::new(),
             settings_loading: false,
+            settings_describe_rerun: false,
+            settings_describe_generation: 0,
             settings_writable: false,
             settings_error: None,
             language_menu_open: false,
@@ -2777,6 +3068,15 @@ impl HarnessShell {
             theme_snapshot,
             default_text_family,
             default_code_family,
+            settings_descriptor_ready: false,
+            permission_directory: PermissionDirectory::default(),
+            permission_connection_generation: 1,
+            permission_picker,
+            permission_error: None,
+            permission_descriptor_error: None,
+            permission_refresh_after_pending: false,
+            permission_invalidation_pending,
+            settings_invalidation_pending,
             models_store,
             settings_sections,
             settings_account_section: None,
@@ -2923,8 +3223,10 @@ impl HarnessShell {
                 appearance_events,
                 font_events,
                 shortcut_write_events,
+                permission_events,
             ],
         };
+        this.request_permission_catalog(cx);
         this.refresh_workspace(cx);
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
@@ -2934,7 +3236,7 @@ impl HarnessShell {
         this.host_bridge
             .spawn_events_stream(this.host_events.clone());
         this.refresh_account_data(cx);
-        this.request_settings_describe();
+        this.request_settings_describe(cx);
         this
     }
 
@@ -2977,13 +3279,227 @@ impl HarnessShell {
         .detach();
     }
 
-    fn request_settings_describe(&mut self) {
+    fn request_settings_describe(&mut self, cx: &mut Context<Self>) {
         if self.settings_loading {
+            self.settings_describe_rerun = true;
             return;
         }
         self.settings_loading = true;
-        self.host_bridge
-            .spawn_rpc("settings/describe", Vec::new(), self.host_events.clone());
+        self.settings_describe_rerun = false;
+        self.settings_describe_generation = self.settings_describe_generation.saturating_add(1);
+        let generation = self.settings_describe_generation;
+        let bridge = self.host_bridge.clone();
+        cx.spawn(async move |entity, cx| {
+            let result = bridge
+                .rpc_local("settings/describe", Vec::new())
+                .await
+                .map_err(|error| HarnessShell::bounded_text(&error.message, 4 * 1024));
+            let _ = entity.update(cx, |this, cx| {
+                if generation == this.settings_describe_generation {
+                    this.finish_settings_describe(result, cx);
+                } else {
+                    this.settings_loading = false;
+                }
+                if this.settings_describe_rerun {
+                    this.request_settings_describe(cx);
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn finish_settings_describe(&mut self, result: Result<Value, String>, cx: &mut Context<Self>) {
+        self.settings_loading = false;
+        match result {
+            Ok(value) => {
+                self.connection_indicator = None;
+                if Self::wire_json_allowed(&value) {
+                    self.apply_settings_describe(&value, cx);
+                } else {
+                    let error = "settings/describe exceeded the shell memory budget".to_owned();
+                    self.settings_error = Some(error.clone());
+                    if !self.settings_descriptor_ready {
+                        self.permission_descriptor_error = Some(error);
+                    }
+                }
+            }
+            Err(error) => {
+                self.connection_indicator = Some(ConnectionIndicatorState::Disconnected);
+                self.settings_error = Some(error.clone());
+                if !self.settings_descriptor_ready {
+                    self.permission_descriptor_error = Some(error.clone());
+                }
+                self.settings_document.apply_describe(None, Some(error));
+            }
+        }
+    }
+
+    fn accept_settings_namespace(&mut self, value: Value, cx: &mut Context<Self>) {
+        self.settings_describe_generation = self.settings_describe_generation.saturating_add(1);
+        if self.settings_loading {
+            self.settings_describe_rerun = true;
+        }
+        if !self.settings_descriptor_ready {
+            return;
+        }
+        let Some(ns) = value.get("ns").and_then(Value::as_str).map(str::to_owned) else {
+            return;
+        };
+        let Some((new_nodes, new_text)) = Self::wire_json_measure(&value) else {
+            return;
+        };
+        if !self.settings_values.contains_key(&ns) && self.settings_values.len() >= 128 {
+            return;
+        }
+        let mut retained_nodes = 0usize;
+        let mut retained_text = 0usize;
+        for (retained_ns, retained) in &self.settings_values {
+            if retained_ns == &ns {
+                continue;
+            }
+            let Some((nodes, text)) = Self::wire_json_measure(retained) else {
+                return;
+            };
+            retained_nodes = retained_nodes.saturating_add(nodes);
+            retained_text = retained_text.saturating_add(text);
+        }
+        if retained_nodes.saturating_add(new_nodes) > 20_000
+            || retained_text.saturating_add(new_text) > 2 * 1024 * 1024
+        {
+            return;
+        }
+        self.settings_values.insert(ns, value);
+        self.project_permission_picker(cx);
+    }
+
+    fn spawn_permission_read(&mut self, read: permission_domain::Read, cx: &mut Context<Self>) {
+        let bridge = self.host_bridge.clone();
+        cx.spawn(async move |entity, cx| {
+            let result = bridge
+                .rpc_local("permissionPresets/catalog", Vec::new())
+                .await
+                .map_err(|error| {
+                    HarnessShell::bounded_text(
+                        &format!("{}: {}", error.code, error.message),
+                        4 * 1024,
+                    )
+                })
+                .and_then(parse_permission_catalog);
+            let _ = entity.update(cx, |this, cx| {
+                if this.permission_directory.settle(read, result) {
+                    if this.permission_directory.value().is_some() {
+                        this.permission_error = None;
+                    }
+                    this.project_permission_picker(cx);
+                    if this.permission_refresh_after_pending {
+                        this.permission_refresh_after_pending = false;
+                        this.refresh_permission_catalog(cx);
+                    }
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn request_permission_catalog(&mut self, cx: &mut Context<Self>) {
+        self.permission_refresh_after_pending = false;
+        if let Some(read) = self
+            .permission_directory
+            .connect(Some(self.permission_connection_generation))
+        {
+            self.spawn_permission_read(read, cx);
+        }
+    }
+
+    fn refresh_permission_catalog(&mut self, cx: &mut Context<Self>) {
+        if self.permission_directory.pending() {
+            self.permission_refresh_after_pending = true;
+            return;
+        }
+        if let Some(read) = self.permission_directory.changed() {
+            self.spawn_permission_read(read, cx);
+        }
+    }
+
+    fn project_permission_picker(&mut self, cx: &mut Context<Self>) {
+        let configured = self
+            .setting("permission", "defaultPreset")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let revision = self
+            .settings_values
+            .get("permission")
+            .and_then(|namespace| namespace.get("revision"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let catalog = self.permission_directory.value().cloned().or_else(|| {
+            self.permission_directory
+                .failure()
+                .map(|_| permission_domain::Catalog {
+                    session_options: Vec::new(),
+                    default_options: Vec::new(),
+                    default_preset: String::new(),
+                })
+        });
+        let locale = cx.global::<Catalog>().locale();
+        let writable = self.settings_writable;
+        self.permission_picker.update(cx, |picker, cx| {
+            picker.project(
+                catalog,
+                PermissionSurface::Settings {
+                    configured,
+                    revision,
+                    writable,
+                },
+                locale,
+                cx,
+            );
+        });
+    }
+
+    fn select_permission_preset(&mut self, mutation: PermissionMutation, cx: &mut Context<Self>) {
+        if !self.settings_writable {
+            self.permission_picker.update(cx, |picker, cx| {
+                picker.settle(&mutation, cx);
+            });
+            return;
+        }
+        self.permission_error = None;
+        let args = permission_mutation_args(&mutation);
+        let bridge = self.host_bridge.clone();
+        cx.spawn(async move |entity, cx| {
+            let result = bridge.rpc_local("settings/mutate", args).await;
+            let _ = entity.update(cx, |this, cx| {
+                this.permission_picker.update(cx, |picker, cx| {
+                    picker.settle(&mutation, cx);
+                });
+                match result {
+                    Ok(value)
+                        if value.get("ns").and_then(Value::as_str) == Some("permission")
+                            && Self::wire_json_allowed(&value) =>
+                    {
+                        this.permission_error = None;
+                        this.settings_error = None;
+                        this.accept_settings_namespace(value, cx);
+                    }
+                    Ok(value) => {
+                        this.permission_error = Some(if Self::wire_json_allowed(&value) {
+                            "settings/mutate returned the wrong settings namespace".into()
+                        } else {
+                            "settings/mutate exceeded the shell memory budget".into()
+                        });
+                    }
+                    Err(error) => {
+                        this.permission_error =
+                            Some(HarnessShell::bounded_text(&error.message, 4 * 1024));
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn wire_json_within_budget(value: &Value, nodes: &mut usize, text: &mut usize) -> bool {
@@ -3078,6 +3594,10 @@ impl HarnessShell {
             });
         });
         cx.notify();
+    fn wire_json_measure(value: &Value) -> Option<(usize, usize)> {
+        let mut nodes = 0usize;
+        let mut text = 0usize;
+        Self::wire_json_within_budget(value, &mut nodes, &mut text).then_some((nodes, text))
     }
 
     fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
@@ -3094,25 +3614,7 @@ impl HarnessShell {
             return;
         }
         match event.method {
-            "settings/describe" => {
-                self.settings_loading = false;
-                match event.result {
-                    Ok(value) => {
-                        self.connection_indicator = None;
-                        if Self::wire_json_allowed(&value) {
-                            self.apply_settings_describe(&value, cx);
-                        } else {
-                            self.settings_error =
-                                Some("settings/describe exceeded the shell memory budget".into());
-                        }
-                    }
-                    Err(error) => {
-                        self.connection_indicator = Some(ConnectionIndicatorState::Disconnected);
-                        self.settings_error = Some(error.clone());
-                        self.settings_document.apply_describe(None, Some(error));
-                    }
-                }
-            }
+            "settings/describe" => self.finish_settings_describe(event.result, cx),
             "settings/mutate" => match event.result {
                 Ok(value) => {
                     self.settings_error = None;
@@ -3151,12 +3653,29 @@ impl HarnessShell {
                             dsh_client_ui_chat::units::u115a::stats_pills::StatsPillGesture::CloseAll,
                         );
                     }
+                    self.accept_settings_namespace(value, cx);
                 }
                 Err(error) => {
                     self.settings_error = Some(error);
-                    self.request_settings_describe();
+                    self.request_settings_describe(cx);
                 }
             },
+            "permissionPresets/events-ready" => {
+                self.permission_connection_generation =
+                    self.permission_connection_generation.saturating_add(1);
+                self.request_permission_catalog(cx);
+                self.request_settings_describe(cx);
+            }
+            "permission-presets/catalog-changed" => {
+                self.permission_invalidation_pending
+                    .store(false, Ordering::SeqCst);
+                self.refresh_permission_catalog(cx);
+            }
+            "settings/document-updated" => {
+                self.settings_invalidation_pending
+                    .store(false, Ordering::SeqCst);
+                self.request_settings_describe(cx);
+            }
             "settings/openSettingsDocument" => {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
@@ -3345,20 +3864,24 @@ impl HarnessShell {
     fn apply_settings_describe(&mut self, value: &Value, cx: &mut Context<Self>) {
         let previous_performance_mode = self.performance_usage_mode();
         self.settings_error = None;
+        self.permission_descriptor_error = None;
+        self.settings_descriptor_ready = true;
         self.settings_writable = value
             .get("writable")
             .and_then(Value::as_bool)
             .unwrap_or(false);
         self.settings_document
             .apply_describe(value.get("hasDocument").and_then(Value::as_bool), None);
+        let mut namespaces_retained = BTreeMap::new();
         if let Some(namespaces) = value.get("namespaces").and_then(Value::as_array) {
-            for namespace in namespaces {
+            for namespace in namespaces.iter().take(128) {
                 if let Some(ns) = namespace.get("ns").and_then(Value::as_str) {
-                    self.settings_values
-                        .insert(ns.to_owned(), namespace.clone());
+                    namespaces_retained.insert(ns.to_owned(), namespace.clone());
                 }
             }
         }
+        self.settings_values = namespaces_retained;
+        self.project_permission_picker(cx);
         if let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) {
             if let Some(locale) = Locale::ALL
                 .iter()
@@ -4757,6 +5280,38 @@ impl HarnessShell {
                     .detach();
                 }
                 self.reconcile_agent_preset_coding_tools(cx);
+    fn handle_settings_gesture(
+        &mut self,
+        gesture: settings_shell::Gesture,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use settings_shell::Gesture as G;
+        match gesture {
+            G::Open => {
+                self.settings_state.open();
+                self.request_settings_describe(cx);
+            }
+            G::Close => {
+                self.unmount_agent_preset_section(window, cx);
+                self.settings_state.close()
+            }
+            G::SelectSection(id) => {
+                if self.settings_state.active_id.as_deref() == Some("agent-presets")
+                    && id != "agent-presets"
+                {
+                    self.unmount_agent_preset_section(window, cx);
+                }
+                self.settings_state.select(id.clone());
+                self.request_section_data(&id, cx);
+            }
+            G::OpenSection(id) => {
+                self.settings_state.open();
+                self.request_section_data(&id, cx);
+                self.settings_state.select(id);
+            }
+            G::ToggleDeveloperTools(enabled) => {
+                self.developer_tools = enabled;
                 self.persist_setting("ui-settings", "enabled", json!(enabled));
             }
             G::OpenSettingsDocument => {
@@ -4777,6 +5332,7 @@ impl HarnessShell {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
                 self.reload_agent_preset_surfaces(cx);
                 self.request_settings_describe();
+                self.request_settings_describe(cx);
             }
             G::OpenOnboarding(id) => {
                 self.unmount_agent_preset_section(window, cx);
@@ -4917,6 +5473,9 @@ impl HarnessShell {
         self.shortcut_system
             .registry
             .invoke(&ShortcutCommandId::from("settings.open"), &context);
+    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
+        self.settings_state.open();
+        self.request_settings_describe(cx);
         cx.notify();
     }
 
@@ -9049,15 +9608,46 @@ impl HarnessShell {
                 permission_copy::settings(locale, "title"),
                 Some(permission_copy::settings(locale, "description").into()),
                 Some(
+        let permission_unavailable =
+            self.settings_descriptor_ready && !self.settings_values.contains_key("permission");
+        if !permission_unavailable {
+            col = col.child(self.permission_picker.clone());
+            let mut permission_error = self
+                .permission_descriptor_error
+                .clone()
+                .or_else(|| self.permission_directory.failure().cloned())
+                .or_else(|| self.permission_error.clone());
+            if permission_error.is_none()
+                && let Some(catalog) = self.permission_directory.value()
+            {
+                let configured = self
+                    .setting("permission", "defaultPreset")
+                    .and_then(Value::as_str);
+                let revision = self
+                    .settings_values
+                    .get("permission")
+                    .and_then(|namespace| namespace.get("revision"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                if catalog
+                    .default_choices(configured, revision, self.settings_writable)
+                    .is_err()
+                {
+                    permission_error =
+                        Some("permission catalog does not advertise its current default".into());
+                }
+            }
+            if let Some(error) = permission_error {
+                col = col.child(
                     div()
-                        .text_size(px(13.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(permission_copy::settings(locale, "preset.workspaceWrite"))
-                        .into_any_element(),
-                ),
-                cx,
-            ),
-        );
+                        .py(px(6.0))
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_label_tertiary)
+                        .child(Self::bounded_text(&error, 240)),
+                );
+            }
+        }
 
         col = col.child(
             self.settings_row(
@@ -11033,4 +11623,76 @@ fn main() {
         open_main_window(runtime.clone(), host_bridge.clone(), cx);
         cx.activate(true);
     });
+}
+
+#[cfg(test)]
+mod permission_settings_tests {
+    use super::*;
+
+    fn preset(value: &str) -> Value {
+        json!({
+            "value": value,
+            "name": value,
+            "description": format!("{value} preset"),
+        })
+    }
+
+    #[test]
+    fn permission_catalog_parse_preserves_host_options_and_default() {
+        let catalog = parse_permission_catalog(json!({
+            "options": [preset("read-only"), preset("workspace-write"), preset("danger-full-access"), preset("auto")],
+            "defaultOptions": [preset("read-only"), preset("workspace-write"), preset("danger-full-access")],
+            "defaultPreset": "workspace-write",
+        }))
+        .expect("valid permission catalog");
+        assert_eq!(catalog.session_options.len(), 4);
+        assert_eq!(catalog.default_options.len(), 3);
+        assert_eq!(catalog.default_preset, "workspace-write");
+        assert_eq!(
+            catalog.default_options[2].label(|key| match key {
+                "preset.fullAccess" => Some("Full access".into()),
+                _ => None,
+            }),
+            "Full access"
+        );
+    }
+
+    #[test]
+    fn permission_catalog_parse_enforces_count_and_text_budgets() {
+        let mut options = Vec::new();
+        for index in 0..65 {
+            options.push(preset(&format!("preset-{index}")));
+        }
+        let error = parse_permission_catalog(json!({
+            "options": options,
+            "defaultOptions": [preset("read-only")],
+            "defaultPreset": "read-only",
+        }))
+        .expect_err("option count is bounded");
+        assert!(error.contains("memory budget"));
+
+        let mut long = preset("read-only");
+        long["name"] = json!("x".repeat(4097));
+        let error = parse_permission_catalog(json!({
+            "options": [long.clone()],
+            "defaultOptions": [long],
+            "defaultPreset": "read-only",
+        }))
+        .expect_err("long preset text is bounded");
+        assert!(error.contains("memory budget"));
+    }
+
+    #[test]
+    fn permission_mutation_write_carries_namespace_path_value_and_revision() {
+        let args = permission_mutation_args(&PermissionMutation {
+            preset: "danger-full-access".into(),
+            settings_revision: Some(17),
+        });
+        assert_eq!(args[0], json!("permission"));
+        assert_eq!(
+            args[1],
+            json!([{ "op": "set", "path": ["defaultPreset"], "value": "danger-full-access" }])
+        );
+        assert_eq!(args[2], json!(17));
+    }
 }
