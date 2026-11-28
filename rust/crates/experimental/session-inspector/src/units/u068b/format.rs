@@ -168,3 +168,14 @@ impl InspectorObjectValue {
         }
     }
 }
+
+/// Format epoch milliseconds exactly like `new Date(time).toISOString().slice(11, 23)`.
+/// Invalid or out-of-range timestamps render as an empty cell, matching the table's absent-time cell.
+pub fn inspector_time_utc_millis(time: Option<f64>) -> String {
+    let Some(time) = time.filter(|time| time.is_finite()) else {
+        return String::new();
+    };
+    let milliseconds = time as i64;
+    chrono::DateTime::from_timestamp_millis(milliseconds)
+        .map_or_else(String::new, |time| time.format("%H:%M:%S%.3f").to_string())
+}

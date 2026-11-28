@@ -369,3 +369,39 @@ pub fn expand_assistant_stream(stream: &[AssistantStreamRecord]) -> Vec<TimedStr
     }
     chunks
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compact_stream_expands_with_original_offsets() {
+        let expanded = expand_assistant_stream(&[AssistantStreamRecord::TextChunks {
+            time0: 100.0,
+            index: 2,
+            dt: vec![25.0, 50.0],
+            texts: vec!["a".into(), "b".into(), "c".into()],
+        }]);
+        assert_eq!(expanded.len(), 3);
+        assert_eq!(expanded[2].time, 175.0);
+        assert!(
+            matches!(&expanded[1].chunk, StreamChunk::TextDelta { index: 2, text } if text == "b")
+        );
+    }
+
+    #[test]
+    fn durable_groups_retain_end_records_in_turn() {
+        let mut groups = SessionLogGroups::new();
+        let row = |key: &str| InspectorRow {
+            key: key.into(),
+            parent: None,
+            depth: 0,
+            disclosure: None,
+        };
+        let turn = groups.append(&row("turn"), "turn/start");
+        let step = groups.append(&row("step"), "step/start");
+        let end = groups.append(&row("end"), "step/end");
+        assert_eq!(end.parent.as_deref(), Some(step.key.as_str()));
+        assert_eq!(step.parent.as_deref(), Some(turn.key.as_str()));
+    }
+}

@@ -10,3 +10,4 @@ dsh-prelude = { path = "../../prelude" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+chrono = { workspace = true }

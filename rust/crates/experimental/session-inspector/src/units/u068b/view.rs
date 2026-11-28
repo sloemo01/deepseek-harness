@@ -4,18 +4,18 @@ use dsh_ui_prelude::FluentBuilder;
 use dsh_ui_prelude::components::scroll_area;
 use dsh_ui_prelude::gpui::{
     App, Div, InteractiveElement, IntoElement, MouseButton, ParentElement, Render, ScrollHandle,
-    SharedString, Stateful, Styled, Window, div, px,
+    SharedString, Stateful, Styled, Window, div, px, relative,
 };
 use dsh_ui_prelude::theme::{ActiveTheme, Elevation};
 
-use super::format::{inspector_json, inspector_preview};
+use super::format::{inspector_json, inspector_preview, inspector_time_utc_millis};
 use super::table::{InspectorRecord, InspectorRow, InspectorTableHierarchy, InspectorTypeFilter};
 use crate::units::u068a::localize;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum InspectorDetailsMode {
-    RawJson,
     #[default]
+    RawJson,
     Table,
 }
 
@@ -76,7 +76,7 @@ fn gpui_point_bottom() -> dsh_ui_prelude::gpui::Point<dsh_ui_prelude::gpui::Pixe
     dsh_ui_prelude::gpui::point(px(0.0), dsh_ui_prelude::gpui::px(-1_000_000.0))
 }
 
-fn header(label: &'static str, width: f32, cx: &App) -> Div {
+fn header(label: &str, width: f32, cx: &App) -> Div {
     div()
         .flex_none()
         .w(px(width))
@@ -86,7 +86,7 @@ fn header(label: &'static str, width: f32, cx: &App) -> Div {
         .px(px(8.0))
         .text_size(px(12.0))
         .text_color(cx.theme().palette.alias_label_primary)
-        .child(SharedString::from(label))
+        .child(SharedString::from(label.to_owned()))
 }
 
 fn row_element(
@@ -94,7 +94,6 @@ fn row_element(
     record: &InspectorRecord,
     depth: usize,
     selected: bool,
-    open: bool,
     disclosure: Option<super::table::InspectorDisclosureState>,
     cx: &App,
 ) -> Stateful<Div> {
@@ -110,24 +109,36 @@ fn row_element(
         .h(px(super::table::INSPECTOR_ROW_HEIGHT))
         .flex()
         .items_center()
-        .pl(px(8.0 + depth as f32 * 14.0))
+        .pl(px(4.0 + depth as f32 * 20.0))
         .pr(px(8.0))
-        .gap(px(5.0))
-        .text_size(px(12.0))
+        .gap(px(0.0))
+        .text_size(px(11.0))
         .text_color(palette.alias_label_primary)
         .when(selected, |row| row.bg(selected_bg))
         .hover(move |row| row.bg(selected_bg))
         .child(
             div()
-                .w(px(14.0))
+                .w(px(190.0))
                 .flex_none()
-                .text_center()
-                .when(!open, |text| text.opacity(1.0))
-                .child(SharedString::from(arrow)),
+                .overflow_hidden()
+                .text_ellipsis()
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .child(
+                            div()
+                                .w(px(16.0))
+                                .flex_none()
+                                .text_center()
+                                .child(SharedString::from(arrow)),
+                        )
+                        .child(SharedString::from(record.kind.clone())),
+                ),
         )
         .child(
             div()
-                .w(px(62.0))
+                .w(px(65.0))
                 .flex_none()
                 .overflow_hidden()
                 .text_ellipsis()
@@ -135,26 +146,25 @@ fn row_element(
         )
         .child(
             div()
-                .w(px(76.0))
+                .w(px(100.0))
                 .flex_none()
                 .overflow_hidden()
                 .text_ellipsis()
-                .child(SharedString::from(record.kind.clone())),
-        )
-        .child(
-            div()
-                .w(px(102.0))
-                .flex_none()
-                .overflow_hidden()
-                .text_ellipsis()
-                .child(SharedString::from(record.identity.clone())),
+                .child(SharedString::from(inspector_time_utc_millis(record.time))),
         )
         .child(
             div()
                 .flex_1()
                 .overflow_hidden()
                 .text_ellipsis()
-                .child(SharedString::from(inspector_preview(&record.value, &[]))),
+                .child(SharedString::from(
+                    record
+                        .collapsed_summary
+                        .as_ref()
+                        .or(record.summary.as_ref())
+                        .cloned()
+                        .unwrap_or_else(|| inspector_preview(&record.value, &[])),
+                )),
         )
 }
 
@@ -182,42 +192,31 @@ impl Render for SessionInspectorView {
             let selected = self.selected.as_deref() == Some(row.key.as_str());
             let key = row.key.clone();
             let disclosure_state = row.disclosure;
-            let element = row_element(
-                &row.key,
-                record,
-                row.depth,
-                selected,
-                matches!(
-                    row.disclosure,
-                    Some(super::table::InspectorDisclosureState::Open)
-                ),
-                row.disclosure,
-                cx,
-            )
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |view, _event, _window, cx| {
-                    view.selected = Some(key.clone());
-                    if let Some(disclosure) = disclosure_state {
-                        if let Some(choice) = view.disclosure.get_mut(&key) {
-                            if choice.state == Some(disclosure) {
-                                choice.collapsed = !choice.collapsed;
+            let element = row_element(&row.key, record, row.depth, selected, row.disclosure, cx)
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |view, _event, _window, cx| {
+                        view.selected = Some(key.clone());
+                        if let Some(disclosure) = disclosure_state {
+                            if let Some(choice) = view.disclosure.get_mut(&key) {
+                                if choice.state == Some(disclosure) {
+                                    choice.collapsed = !choice.collapsed;
+                                }
+                            } else {
+                                view.disclosure.insert(
+                                    key.clone(),
+                                    super::table::InspectorDisclosure {
+                                        state: Some(disclosure),
+                                        collapsed: disclosure
+                                            != super::table::InspectorDisclosureState::Open,
+                                    },
+                                );
                             }
-                        } else {
-                            view.disclosure.insert(
-                                key.clone(),
-                                super::table::InspectorDisclosure {
-                                    state: Some(disclosure),
-                                    collapsed: disclosure
-                                        != super::table::InspectorDisclosureState::Open,
-                                },
-                            );
                         }
-                    }
-                    cx.notify();
-                }),
-            )
-            .into_any_element();
+                        cx.notify();
+                    }),
+                )
+                .into_any_element();
             rows.push(element);
         }
         let selected_record = self
@@ -226,7 +225,7 @@ impl Render for SessionInspectorView {
             .and_then(|key| records.get(key.as_str()).copied());
         let details: dsh_ui_prelude::gpui::AnyElement = match selected_record {
             None => div()
-                .child(SharedString::from(self.label("empty")))
+                .child(SharedString::from(self.label("table.empty")))
                 .into_any_element(),
             Some(record) if self.details_mode == InspectorDetailsMode::RawJson => {
                 let result = inspector_json(&record.value);
@@ -263,7 +262,7 @@ impl Render for SessionInspectorView {
                     .border_color(palette.alias_border_l2)
                     .child(SharedString::from(self.label("filter.placeholder")))
                     .child(div().flex_1())
-                    .child(SharedString::from(self.label("follow"))),
+                    .child(SharedString::from(self.label("table.latest"))),
             )
             .child(
                 div()
@@ -274,32 +273,32 @@ impl Render for SessionInspectorView {
                     .border_b(px(1.0))
                     .border_color(palette.alias_border_l2)
                     .children([
-                        header("Seq", 62.0, cx).into_any_element(),
-                        header("Type", 76.0, cx).into_any_element(),
-                        header("Id", 102.0, cx).into_any_element(),
-                        header("Data", 400.0, cx).into_any_element(),
+                        header(self.label("table.id"), 64.0, cx).into_any_element(),
+                        header(self.label("table.type"), 190.0, cx).into_any_element(),
+                        header(self.label("table.location"), 65.0, cx).into_any_element(),
+                        header(self.label("table.time"), 100.0, cx).into_any_element(),
+                        header(self.label("table.data"), 400.0, cx).into_any_element(),
                     ]),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .min_h(px(0.0))
-                    .child(div().flex_1().min_w(px(0.0)).child(scroll_area(
-                        "session-inspector-table",
-                        &self.scroll,
-                        Elevation::L1,
-                        table,
-                        cx,
-                    )))
-                    .child(
-                        div()
-                            .w(px(320.0))
-                            .flex_none()
-                            .border_l(px(1.0))
-                            .border_color(palette.alias_border_l2)
-                            .child(details),
-                    ),
-            )
+            .child(div().flex_1().min_h(px(0.0)).child(scroll_area(
+                "session-inspector-table",
+                &self.scroll,
+                Elevation::L1,
+                table,
+                cx,
+            )))
+            .when(selected_record.is_some(), |root| {
+                root.child(
+                    div()
+                        .flex_none()
+                        .h(relative(0.4))
+                        .max_h(relative(0.8))
+                        .min_h(px(0.0))
+                        .overflow_hidden()
+                        .border_t(px(0.5))
+                        .border_color(palette.alias_border_l2)
+                        .child(details),
+                )
+            })
     }
 }
