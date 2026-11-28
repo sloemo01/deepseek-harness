@@ -1706,6 +1706,40 @@ mod tests {
         assert_eq!(converted.failure.status, Some(429.0));
     }
 
+    #[test]
+    fn canonical_request_fixture_enters_deepseek_serializer() {
+        let canonical = canonical_types::GenerateOptions {
+            provider: PROVIDER_ID.into(),
+            model: "deepseek-flash".into(),
+            reasoning_effort: None,
+            messages: vec![dsh_llm_llm::units::u085b::message::RequestMessage::UserInput(
+                dsh_llm_llm::units::u085b::message::RequestUserInput::new(vec![
+                    canonical_types::ContentBlock::text_block("hello from the canonical plane"),
+                ]),
+            )],
+            system: None,
+            tools: None,
+            tool_history: None,
+            temperature: Some(0.25),
+            max_tokens: Some(128.0),
+            stop: None,
+            signal: None,
+            session_id: Some("session-fixture".into()),
+            purpose: Some("fixture".into()),
+        };
+        let legacy = legacy_generate_options(&canonical).unwrap();
+        assert_eq!(legacy.max_tokens, Some(128));
+        assert_eq!(legacy.session_id.as_deref(), Some("session-fixture"));
+        let body = serialize_request_body(&legacy).unwrap();
+        let wire = serde_json::to_value(body).unwrap();
+        assert_eq!(wire["model"], serde_json::json!("deepseek-flash"));
+        assert_eq!(wire["max_tokens"], serde_json::json!(128));
+        assert_eq!(
+            wire["messages"][0]["content"][0]["text"],
+            serde_json::json!("hello from the canonical plane")
+        );
+    }
+
     #[tokio::test]
     async fn cordis_registration_mounts_runtime_adapter_and_catalog_directory() {
         let llm_runtime = canonical_runtime::LlmRuntime::new();

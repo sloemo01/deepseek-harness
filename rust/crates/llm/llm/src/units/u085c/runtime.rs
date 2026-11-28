@@ -1,5 +1,12 @@
 //! Provider adapter registry, exact-route validation, streaming preparation, and topology events.
 //!
+//! Contract decision: this module is the single production LLM runtime
+//! ownership plane. It owns adapter registration, configurable-provider topology,
+//! call preparation, canonical stream projection, replay stripping, and terminal
+//! stream-error normalization, matching oracle `index.ts`. The canonical data
+//! vocabulary is `u085b`, matching oracle `types.ts` and `message.ts`; legacy
+//! `u085a` serializer internals are not a second public runtime plane.
+//!
 //! The Cordis waterfall and attachment/filesystem services are represented by
 //! narrow native facades (`LlmStreamInterceptor` and `FileReadPathResolver`)
 //! until the integrating host wires the cross-lane services.
