@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use serde_json::Value;
+use dsh_prelude::serde_json::{self, Value};
 
 use super::types::{ObjectJsonSchema, SubagentError, SubagentErrorCode, SubagentResult};
 

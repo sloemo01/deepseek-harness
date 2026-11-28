@@ -5,7 +5,9 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use serde::{Deserialize, Serialize};
+use dsh_prelude::async_trait;
+use dsh_prelude::serde::{Deserialize, Serialize};
+use dsh_prelude::serde_json;
 
 use super::lifecycle::{LifecycleEmitter, SubagentLifecycleEvent};
 use super::list_children::{
@@ -49,6 +51,7 @@ pub fn assert_subagent_max_depth(depth: Option<u64>) -> SubagentResult<()> {
 
 /// One human message addressed to a continuable subagent.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentPromptRequest {
     pub request_id: String,
@@ -61,6 +64,7 @@ pub struct SubagentPromptRequest {
 
 /// Inbox identity returned once the continuation accepts one human message.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentPromptReceipt {
     pub message_id: MessageId,
@@ -68,12 +72,13 @@ pub struct SubagentPromptReceipt {
 
 /// Uniform acknowledgement that one interrupt request was admitted.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct SubagentInterruptReceipt {
     pub accepted: bool,
 }
 
 /// Attachment/image admission hook supplied by the attachment-store integration.
-#[async_trait::async_trait]
+#[async_trait]
 pub trait PromptContentAdmission: Send + Sync {
     async fn admit_prompt_content(
         &self,
@@ -440,7 +445,7 @@ impl SubagentRuntime {
         let name = provider.name().to_owned();
         if !provider.supports_start() && !provider.supports_local() {
             return Err(SubagentError::new(
-                format!("subagent provider "{name}" must implement start or prepareContinuable"),
+                format!("subagent provider \"{name}\" must implement start or prepareContinuable"),
                 SubagentErrorCode::UnsupportedCapability,
             ));
         }

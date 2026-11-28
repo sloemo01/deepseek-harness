@@ -1,11 +1,12 @@
 //! Pure client-safe subagent projection vocabulary.
 
-use serde::{Deserialize, Serialize};
+use dsh_prelude::serde::{Deserialize, Serialize};
 
 use super::types::{SessionId, SessionSeq};
 
 /// One current direct-child discovery row materialized from parent facts.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(tag = "mode", rename_all = "camelCase")]
 pub enum SubagentCatalogEntry {
     /// A terminal one-shot child.
@@ -96,6 +97,7 @@ impl SubagentCatalogEntry {
 
 /// Same-cut bounds of the currently open turn.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct SubagentActiveTiming {
     pub since: i64,
     pub through: i64,
@@ -103,6 +105,7 @@ pub struct SubagentActiveTiming {
 
 /// Durable active-turn timing for one descriptor-backed child session.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentTimingProjection {
     pub settled_ms: i64,
@@ -114,6 +117,7 @@ pub struct SubagentTimingProjection {
 
 /// Durable identity of one descriptor-backed subagent session.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(tag = "mode")]
 pub enum SubagentIdentityProjection {
     #[serde(rename = "one-shot")]

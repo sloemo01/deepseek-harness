@@ -10,10 +10,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use async_trait::async_trait;
-use futures::future::{BoxFuture, FutureExt};
-use serde_json::Value;
-use tokio::sync::{Mutex, Notify};
+use dsh_prelude::async_trait;
+use dsh_prelude::futures;
+use dsh_prelude::futures::future::{BoxFuture, FutureExt};
+use dsh_prelude::serde_json::{self, Value};
+use dsh_prelude::tokio::{
+    self,
+    sync::{Mutex, Notify},
+};
+use dsh_prelude::uuid;
 
 use super::names::{
     ROOT_AGENT_NAME, SiblingNameReservations, agent_address, join_agent_path, parent_agent_path,
@@ -1456,7 +1461,9 @@ impl SubagentManager {
         }
         let Some(root) = root else {
             return Err(SubagentError::new(
-                format!("subagent "{child_id}" has no supported continuation state and cannot be resumed; choose a different target"),
+                format!(
+                    "subagent \"{child_id}\" has no supported continuation state and cannot be resumed; choose a different target"
+                ),
                 SubagentErrorCode::NotResumable,
             ));
         };
@@ -1476,7 +1483,7 @@ impl SubagentManager {
                     }
                     let Some(activation) = self.resident.lock().await.get(child_id).cloned() else {
                         return Err(SubagentError::new(
-                            format!("subagent "{child_id}" has no supported continuation state and cannot be resumed; choose a different target"),
+                            format!("subagent \"{child_id}\" has no supported continuation state and cannot be resumed; choose a different target"),
                             SubagentErrorCode::NotResumable,
                         ));
                     };
