@@ -14,7 +14,10 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fmt, io,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Duration,
 };
 
@@ -799,6 +802,12 @@ pub fn apply_patches(data: &Value, patches: &[Value]) -> PatchResult {
                 .unwrap_or_default();
             let mut owned_config = config_entries;
             ensure_ids(&mut owned_config);
+            if let Some(root) = data.as_array_mut()
+                && let Some(target) = find_entry_mut(root, &id)
+                && let Some(object) = target.as_object_mut()
+            {
+                object.insert("config".into(), Value::Array(owned_config.clone()));
+            }
             mount_index(
                 &owned_config,
                 EntryOwner::Embedded {
@@ -861,17 +870,26 @@ pub fn route_journal(
                     .map(|flat| flat.options.clone())
                     .unwrap_or_else(|| json!({"id": id}));
                 apply_changes(&mut options, changes, |_| true);
+                let existed =
+                    flatten(data.as_array().map(Vec::as_slice).unwrap_or(&[])).contains_key(id);
                 if let Some(target_parent) = parent {
+                    if existed {
+                        detach_value(data, id);
+                    }
                     if !place(data, options.clone(), target_parent.as_deref(), *position) {
                         warn(format!(
                             "cannot place entry {id}: group {:?} not found",
                             target_parent
                         ));
                     }
-                } else if let Some(root) = data.as_array_mut()
-                    && let Some(target) = find_entry_mut(root, id)
-                {
-                    *target = options.clone();
+                } else if existed {
+                    if let Some(root) = data.as_array_mut()
+                        && let Some(target) = find_entry_mut(root, id)
+                    {
+                        *target = options.clone();
+                    }
+                } else if !place(data, options.clone(), None, *position) {
+                    warn(format!("cannot place entry {id}: group None not found"));
                 }
                 if matches!(owner, EntryOwner::Embedded { .. }) {
                     for patch in patches.iter_mut() {
@@ -908,6 +926,87 @@ pub fn route_journal(
         }
     }
     patched
+}
+
+type AnonymousMap = BTreeMap<String, (Option<String>, Value)>;
+
+fn collect_explicit_ids(entries: &[Value], used: &mut BTreeSet<String>) {
+    for options in entries {
+        if let Some(id) = entry_id(options) {
+            used.insert(id.to_owned());
+        }
+        if is_group(options)
+            && let Some(children) = config_array(options)
+        {
+            collect_explicit_ids(children, used);
+        }
+    }
+}
+
+/// Assign stable in-memory ids to entries the file leaves anonymous. An exact
+/// same options object under the same parent keeps its previous id; anything
+/// else receives a fresh collision-free eight-digit hex id.
+pub fn assign_anonymous_ids(data: &mut Value, patches: &[Value], anonymous: &mut AnonymousMap) {
+    let mut used = BTreeSet::new();
+    if let Some(entries) = data.as_array() {
+        collect_explicit_ids(entries, &mut used);
+    }
+    for patch in patches {
+        if let Some(entries) = patch.get("insert").and_then(Value::as_array) {
+            collect_explicit_ids(entries, &mut used);
+        }
+    }
+    let mut previous = std::mem::take(anonymous);
+    fn assign(
+        entries: &mut [Value],
+        parent: Option<String>,
+        used: &mut BTreeSet<String>,
+        previous: &mut AnonymousMap,
+        anonymous: &mut AnonymousMap,
+    ) {
+        for options in entries.iter_mut() {
+            let mut assigned = None;
+            if entry_id(options).is_none() {
+                let without_id = options.clone();
+                for (candidate, (candidate_parent, candidate_options)) in previous.clone().iter() {
+                    if *candidate_parent == parent
+                        && !used.contains(candidate)
+                        && *candidate_options == without_id
+                    {
+                        assigned = Some(candidate.clone());
+                        previous.remove(candidate);
+                        break;
+                    }
+                }
+                let id = assigned.unwrap_or_else(|| {
+                    loop {
+                        let candidate = generate_anonymous_id();
+                        if !used.contains(&candidate) {
+                            break candidate;
+                        }
+                    }
+                });
+                used.insert(id.clone());
+                if let Some(object) = options.as_object_mut() {
+                    object.insert("id".into(), json!(id.clone()));
+                }
+                anonymous.insert(id.clone(), (parent.clone(), without_id));
+                assigned = Some(id);
+            }
+            let group_id = entry_id(options).map(str::to_owned).or(assigned);
+            if is_group(options)
+                && let Some(children) = options
+                    .as_object_mut()
+                    .and_then(|object| object.get_mut("config"))
+                    .and_then(Value::as_array_mut)
+            {
+                assign(children, group_id, used, previous, anonymous);
+            }
+        }
+    }
+    if let Some(entries) = data.as_array_mut() {
+        assign(entries, None, &mut used, &mut previous, anonymous);
+    }
 }
 
 #[derive(Debug)]
@@ -971,6 +1070,7 @@ struct IncludeInner {
     raw_content: String,
     journal: Journal,
     patch_index: PatchIndex,
+    anonymous: AnonymousMap,
     writing: bool,
 }
 
@@ -989,6 +1089,9 @@ impl Include {
         let cache = match document {
             IncludeDocument::Json(value) | IncludeDocument::Yaml(value) => value,
         };
+        let mut anonymous = AnonymousMap::new();
+        let mut cache = cache;
+        assign_anonymous_ids(&mut cache, &[], &mut anonymous);
         let result = apply_patches(&cache, &[]);
         Ok(Self {
             path,
@@ -998,13 +1101,18 @@ impl Include {
                 raw_content: content,
                 journal: Journal::default(),
                 patch_index: result.index,
+                anonymous,
                 writing: false,
             })),
         })
     }
 
     pub fn entries(&self) -> Value {
-        self.inner.lock().expect("include poisoned").cache.clone()
+        let inner = self.inner.lock().expect("include poisoned");
+        let patched = apply_patches(&inner.cache, &inner.patches);
+        let mut data = patched.data;
+        apply_journal(&mut data, &inner.journal, |_, _| true, |_| {});
+        data
     }
     pub fn journal(&self) -> Journal {
         self.inner.lock().expect("include poisoned").journal.clone()
@@ -1030,10 +1138,12 @@ impl Include {
         let conflicts = reconcile_journal(&mut inner.journal, &base, &theirs, |id, key| {
             index.file_owned(id, key)
         });
+        let mut theirs_value = theirs_value;
+        let patches_for_ids = inner.patches.clone();
+        assign_anonymous_ids(&mut theirs_value, &patches_for_ids, &mut inner.anonymous);
         inner.cache = theirs_value;
         inner.raw_content = content;
         let result = apply_patches(&inner.cache, &inner.patches);
-        inner.cache = result.data;
         inner.patch_index = result.index;
         Ok(conflicts)
     }
@@ -1043,7 +1153,6 @@ impl Include {
         ensure_insert_ids(&mut patches);
         let mut inner = self.inner.lock().expect("include poisoned");
         let result = apply_patches(&inner.cache, &patches);
-        inner.cache = result.data;
         inner.patch_index = result.index;
         inner.patches = patches;
         result.warnings
@@ -1074,35 +1183,46 @@ impl Include {
         let mut file_data = file_data;
         let mut patches = patches;
         route_journal(&journal, &mut file_data, &mut patches, |_| {});
-        let patched = apply_patches(&file_data, &patches);
-        let text = serialize_document(&self.path, &patched.data)?;
+        let text = serialize_document(&self.path, &file_data)?;
+        static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
         let temp = self.path.with_file_name(format!(
-            ".{}.tmp",
+            ".{}.{}.{}.tmp",
             self.path
                 .file_name()
                 .and_then(|s| s.to_str())
-                .unwrap_or("cordis")
+                .unwrap_or("cordis"),
+            std::process::id(),
+            WRITE_SEQ.fetch_add(1, Ordering::Relaxed),
         ));
         std::fs::write(&temp, text)?;
         let mut last = None;
-        for attempt in 0..10 {
+        for attempt in 0..=10 {
+            let current = std::fs::read_to_string(&self.path).unwrap_or_default();
+            if current != expected {
+                let _ = std::fs::remove_file(&temp);
+                return Err(IncludeError::StaleWrite);
+            }
             match std::fs::rename(&temp, &self.path) {
                 Ok(()) => {
                     let mut inner = self.inner.lock().expect("include poisoned");
                     inner.raw_content = std::fs::read_to_string(&self.path).unwrap_or_default();
+                    inner.cache = file_data.clone();
                     inner.journal = Journal::default();
                     inner.patches = patches;
                     inner.writing = false;
                     return Ok(());
                 }
                 Err(error) => {
+                    let transient = matches!(error.raw_os_error(), Some(1 | 13 | 16));
                     last = Some(error);
-                    if attempt + 1 < 10 {
-                        std::thread::sleep(Duration::from_millis(20));
+                    if attempt >= 10 || !transient {
+                        break;
                     }
+                    std::thread::sleep(Duration::from_millis(20 * (attempt as u64 + 1)));
                 }
             }
         }
+        let _ = std::fs::remove_file(&temp);
         Err(IncludeError::Io(last.expect("rename attempted")))
     }
 

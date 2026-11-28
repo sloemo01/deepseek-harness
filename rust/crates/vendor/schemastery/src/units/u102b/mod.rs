@@ -331,7 +331,7 @@ pub type TransformCallback =
 type LazyBuilder = Arc<dyn Fn() -> Schema + Send + Sync>;
 
 #[derive(Clone)]
-enum SchemaKind {
+pub enum SchemaKind {
     Any,
     Never,
     Const(SchemaValue),
@@ -387,7 +387,7 @@ impl fmt::Debug for SchemaKind {
 #[derive(Debug, Clone)]
 pub struct Schema {
     pub uid: u64,
-    kind: SchemaKind,
+    pub kind: SchemaKind,
     pub meta: Meta,
 }
 

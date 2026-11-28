@@ -575,6 +575,192 @@ pub fn resolve_isolate_realms(entry_local_id: &str, isolate: Option<&Value>) -> 
         .collect()
 }
 
+/// Return true when a value is a serialized loader JavaScript expression.
+pub fn is_loader_js_expr(value: &Value) -> bool {
+    value
+        .as_object()
+        .is_some_and(|object| object.get("__jsExpr").is_some_and(Value::is_string))
+}
+
+fn interpolate_boxed<'a>(
+    bridge: &'a dyn dsh_cordis::js_bridge::JsBridge,
+    scope: &'a dsh_cordis::js_bridge::EvalScope,
+    value: Value,
+) -> std::pin::Pin<
+    Box<
+        dyn std::future::Future<Output = Result<Value, dsh_cordis::js_bridge::JsBridgeError>>
+            + Send
+            + 'a,
+    >,
+> {
+    Box::pin(async move {
+        if let Some(expr) = value
+            .as_object()
+            .and_then(|object| object.get("__jsExpr"))
+            .and_then(Value::as_str)
+        {
+            return Ok(bridge.eval_expression(expr, scope).await?.into_json());
+        }
+        match value {
+            Value::Array(items) => {
+                let mut output = Vec::with_capacity(items.len());
+                for item in items {
+                    output.push(interpolate_boxed(bridge, scope, item).await?);
+                }
+                Ok(Value::Array(output))
+            }
+            Value::Object(map) => {
+                let mut output = Map::new();
+                for (key, item) in map {
+                    output.insert(key, interpolate_boxed(bridge, scope, item).await?);
+                }
+                Ok(Value::Object(output))
+            }
+            value => Ok(value),
+        }
+    })
+}
+
+/// Recursively replace YAML `!!js` expression nodes through the narrow JS
+/// compatibility bridge. Literal data is returned unchanged.
+pub async fn interpolate_js(
+    bridge: &dyn dsh_cordis::js_bridge::JsBridge,
+    scope: &dsh_cordis::js_bridge::EvalScope,
+    value: Value,
+) -> Result<Value, dsh_cordis::js_bridge::JsBridgeError> {
+    interpolate_boxed(bridge, scope, value).await
+}
+
+/// Resolve an entry `disabled` value, evaluating only the expression form and
+/// preserving ordinary boolean/null semantics.
+pub async fn resolve_disabled(
+    bridge: &dyn dsh_cordis::js_bridge::JsBridge,
+    scope: &dsh_cordis::js_bridge::EvalScope,
+    disabled: Option<&Value>,
+) -> Result<bool, dsh_cordis::js_bridge::JsBridgeError> {
+    match disabled {
+        Some(value) if is_loader_js_expr(value) => {
+            let expr = value
+                .get("__jsExpr")
+                .and_then(Value::as_str)
+                .expect("checked js expr");
+            Ok(bridge.eval_expression(expr, scope).await?.is_truthy())
+        }
+        Some(Value::Bool(value)) => Ok(*value),
+        Some(Value::Null) | None => Ok(false),
+        Some(_) => Ok(false),
+    }
+}
+
+fn json_deep_equal_strict(a: Option<&Value>, b: Option<&Value>) -> bool {
+    a == b
+}
+
+fn is_plain_config_record(value: &Value) -> bool {
+    value.is_object() && !is_loader_js_expr(value)
+}
+
+fn equal_except_volatile_inner(
+    previous: Option<&Value>,
+    next: Option<&Value>,
+    schema: Option<&dsh_vendor_schemastery::units::u102b::Schema>,
+    ancestors: &mut HashSet<u64>,
+) -> bool {
+    use dsh_vendor_schemastery::units::u102b::SchemaKind;
+    let Some(schema) = schema else {
+        return json_deep_equal_strict(previous, next);
+    };
+    if schema.meta.volatile {
+        return true;
+    }
+    let SchemaKind::Object(dict) = &schema.kind else {
+        return json_deep_equal_strict(previous, next);
+    };
+    if !ancestors.insert(schema.uid) {
+        return json_deep_equal_strict(previous, next);
+    }
+    let default = schema
+        .meta
+        .default
+        .as_ref()
+        .map(|value| value.snapshot_json());
+    let left = previous.or(default.as_ref());
+    let right = next.or(default.as_ref());
+    let result = match (left, right) {
+        (Some(left), Some(right))
+            if is_plain_config_record(left) && is_plain_config_record(right) =>
+        {
+            let keys: HashSet<&String> = left
+                .as_object()
+                .unwrap()
+                .keys()
+                .chain(right.as_object().unwrap().keys())
+                .collect();
+            keys.into_iter().all(|key| {
+                equal_except_volatile_inner(left.get(key), right.get(key), dict.get(key), ancestors)
+            })
+        }
+        _ => json_deep_equal_strict(left, right),
+    };
+    ancestors.remove(&schema.uid);
+    result
+}
+
+/// Compare raw configs while treating schema-declared volatile fields at fixed
+/// object paths as equal. Unknown fields, expressions, schema back-edges, and
+/// opaque values retain strict raw equality.
+pub fn equal_except_volatile(
+    previous: &Value,
+    next: &Value,
+    schema: &dsh_vendor_schemastery::units::u102b::Schema,
+) -> bool {
+    equal_except_volatile_inner(
+        Some(previous),
+        Some(next),
+        Some(schema),
+        &mut HashSet::new(),
+    )
+}
+
+fn schema_value_at<'a>(
+    mut value: &'a dsh_vendor_schemastery::units::u102b::SchemaValue,
+    path: &[String],
+) -> Option<&'a dsh_vendor_schemastery::units::u102b::SchemaValue> {
+    use dsh_vendor_schemastery::units::u102b::SchemaValue;
+    for segment in path {
+        value = match value {
+            SchemaValue::Object(map) => map.get(segment)?,
+            SchemaValue::Array(items) => items.get(segment.parse::<usize>().ok()?)?,
+            _ => return None,
+        };
+    }
+    Some(value)
+}
+
+/// Commit volatile values from an already validated candidate into the running
+/// effective config references. Returns changed fixed paths. Non-volatile changes
+/// are the caller's cue to use the ordinary restart lifecycle instead.
+pub fn commit_volatile_refs(
+    effective: &dsh_vendor_schemastery::units::u102b::SchemaValue,
+    candidate: &dsh_vendor_schemastery::units::u102b::SchemaValue,
+) -> Vec<Vec<String>> {
+    use dsh_vendor_schemastery::units::u102b::{
+        SchemaValue, schema_deep_equal, update_schema_volatile, volatile_entries,
+    };
+    let mut changed = Vec::new();
+    for entry in volatile_entries(effective) {
+        let Some(SchemaValue::Volatile(source)) = schema_value_at(candidate, &entry.path) else {
+            continue;
+        };
+        if schema_deep_equal(&entry.reference.get(), &source.get(), true) {
+            continue;
+        }
+        update_schema_volatile(&entry.reference, source);
+        changed.push(entry.path);
+    }
+    changed
+}
+
 /// Dependency keys used by HMR and deterministic disposal ordering.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ModuleKey(pub String);

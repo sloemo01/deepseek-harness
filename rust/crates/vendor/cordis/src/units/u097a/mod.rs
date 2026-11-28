@@ -238,12 +238,14 @@ struct FiberInner {
 /// Runtime instance of one plugin application.
 pub struct Fiber {
     inner: Arc<Mutex<FiberInner>>,
+    lifecycle: Arc<dsh_prelude::tokio::sync::Mutex<()>>,
 }
 
 impl Clone for Fiber {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
+            lifecycle: self.lifecycle.clone(),
         }
     }
 }
@@ -269,6 +271,7 @@ impl Fiber {
                 revision: 0,
                 config_revision: 0,
             })),
+            lifecycle: Arc::new(dsh_prelude::tokio::sync::Mutex::new(())),
         }
     }
 
@@ -363,7 +366,11 @@ impl Fiber {
 
     /// Load a plugin runtime, validating config before user code and retaining
     /// partial effects for rollback on failure.
-    pub async fn load(&self, ctx: &Context, runtime: Arc<dyn PluginRuntime>) -> anyhow::Result<()> {
+    async fn load_inner(
+        &self,
+        ctx: &Context,
+        runtime: Arc<dyn PluginRuntime>,
+    ) -> anyhow::Result<()> {
         self.assert_active()?;
         let old = self.transition(FiberState::Loading);
         if let Some((old, new)) = old {
@@ -409,9 +416,14 @@ impl Fiber {
         }
     }
 
-    /// Unload effects in reverse order. Dependent-service retention belongs to
-    /// the reflect/registry unit; this method is the local effect primitive it uses.
-    pub async fn unload(&self) {
+    /// Serialized plugin load transition. Concurrent restart/update/dispose calls
+    /// join behind the same lifecycle mutex, matching upstream fiber inertia.
+    pub async fn load(&self, ctx: &Context, runtime: Arc<dyn PluginRuntime>) -> anyhow::Result<()> {
+        let _inertia = self.lifecycle.lock().await;
+        self.load_inner(ctx, runtime).await
+    }
+
+    async fn unload_inner(&self) {
         let old = self.transition(FiberState::Unloading);
         if let Some((old, new)) = old {
             // state transition observers are emitted by callers that own a Context
@@ -422,14 +434,19 @@ impl Fiber {
         self.transition(FiberState::Pending);
     }
 
-    /// Dispose this fiber permanently and settle once cleanup finishes.
-    pub async fn dispose(&self) {
+    async fn dispose_inner(&self) {
         self.transition(FiberState::Unloading);
         let effects = self.inner.lock().expect("fiber poisoned").effects.clone();
         let _ = effects.dispose().await;
         let mut inner = self.inner.lock().expect("fiber poisoned");
         inner.uid = None;
         inner.state = FiberState::Disposed;
+    }
+
+    /// Dispose this fiber permanently and settle once cleanup finishes.
+    pub async fn dispose(&self) {
+        let _inertia = self.lifecycle.lock().await;
+        self.dispose_inner().await;
     }
 
     /// Dispose and immediately reload with current config.
@@ -439,9 +456,10 @@ impl Fiber {
         runtime: Arc<dyn PluginRuntime>,
     ) -> anyhow::Result<()> {
         self.assert_active()?;
+        let _inertia = self.lifecycle.lock().await;
         self.inner.lock().expect("fiber poisoned").revision += 1;
-        self.unload().await;
-        self.load(ctx, runtime).await
+        self.unload_inner().await;
+        self.load_inner(ctx, runtime).await
     }
 
     /// Resolve a candidate, retain raw config, and restart when loaded. Listeners
@@ -479,6 +497,7 @@ pub struct Context {
     isolate: Arc<BTreeMap<String, String>>,
     intercept: Arc<BTreeMap<String, Value>>,
     pub base_url: Option<String>,
+    event_filter: Option<EventFilter>,
     fiber: Fiber,
 }
 
@@ -503,6 +522,7 @@ impl Context {
             isolate: Arc::new(BTreeMap::new()),
             intercept: Arc::new(BTreeMap::new()),
             base_url: None,
+            event_filter: None,
             fiber: Fiber::root(),
         }
     }
@@ -514,6 +534,7 @@ impl Context {
             isolate: self.isolate.clone(),
             intercept: self.intercept.clone(),
             base_url: base_url.or_else(|| self.base_url.clone()),
+            event_filter: self.event_filter.clone(),
             fiber: fiber.unwrap_or_else(|| self.fiber.clone()),
         }
     }
@@ -539,6 +560,13 @@ impl Context {
         map.insert(name.into(), config);
         let mut child = self.clone();
         child.intercept = Arc::new(map);
+        child
+    }
+
+    /// Restrict non-global event delivery below this context.
+    pub fn with_event_filter(&self, filter: EventFilter) -> Self {
+        let mut child = self.clone();
+        child.event_filter = Some(filter);
         child
     }
 
@@ -641,11 +669,56 @@ impl Context {
         options: EventOptions,
     ) -> Result<EventRegistration, CordisError> {
         self.fiber().assert_active()?;
-        self.events().on(name, listener, options)
+        let registration =
+            self.events()
+                .on_with_context(name, listener, options, Some(self.clone()))?;
+        // Registrations are effects: listener ownership follows the current fiber
+        // even if the caller drops the returned handle.
+        let cleanup = EventRegistration {
+            hooks: registration.hooks.clone(),
+            name: registration.name.clone(),
+            id: registration.id,
+            active: registration.active.clone(),
+        };
+        self.fiber().effect(
+            disposable(move || {
+                let cleanup = cleanup.clone();
+                async move {
+                    cleanup.dispose();
+                }
+            }),
+            format!("ctx.on(\"{name}\")"),
+        )?;
+        Ok(registration)
+    }
+
+    /// Register a self-disposing listener owned by this fiber.
+    pub fn once(
+        &self,
+        name: &str,
+        listener: EventListener,
+        options: EventOptions,
+    ) -> Result<EventRegistration, CordisError> {
+        self.fiber().assert_active()?;
+        let registration =
+            self.events()
+                .once_with_context(name, listener, options, Some(self.clone()))?;
+        let cleanup = registration.clone();
+        self.fiber().effect(
+            disposable(move || {
+                let cleanup = cleanup.clone();
+                async move {
+                    cleanup.dispose();
+                }
+            }),
+            format!("ctx.once(\"{name}\")"),
+        )?;
+        Ok(registration)
     }
 
     pub fn emit(&self, name: &str, args: Vec<Value>) {
-        self.events().emit(name, args)
+        self.events()
+            .emit_filtered(name, args, self.event_filter.as_ref())
     }
 
     pub async fn parallel(
@@ -653,15 +726,21 @@ impl Context {
         name: &str,
         args: Vec<Value>,
     ) -> Result<(), AggregateListenerError> {
-        self.events().parallel(name, args).await
+        self.events()
+            .parallel_filtered(name, args, self.event_filter.as_ref())
+            .await
     }
 
     pub async fn serial(&self, name: &str, args: Vec<Value>) -> Option<Value> {
-        self.events().serial(name, args).await
+        self.events()
+            .serial_filtered(name, args, self.event_filter.as_ref())
+            .await
     }
 
     pub async fn bail(&self, name: &str, args: Vec<Value>) -> Option<Value> {
-        self.events().bail(name, args).await
+        self.events()
+            .bail_filtered(name, args, self.event_filter.as_ref())
+            .await
     }
 
     pub async fn waterfall(
@@ -670,7 +749,9 @@ impl Context {
         args: Vec<Value>,
         terminal: WaterfallTerminal,
     ) -> Value {
-        self.events().waterfall(name, args, terminal).await
+        self.events()
+            .waterfall_filtered(name, args, terminal, self.event_filter.as_ref())
+            .await
     }
 }
 
@@ -731,11 +812,14 @@ pub struct Invocation {
 }
 
 pub type EventListener = Arc<dyn Fn(Invocation) -> BoxFuture<'static, Value> + Send + Sync>;
+/// Context containment predicate used by filtered event dispatch.
+pub type EventFilter = Arc<dyn Fn(&Context) -> bool + Send + Sync>;
 
 #[derive(Clone)]
 struct Hook {
     listener: EventListener,
-    _global: bool,
+    global: bool,
+    owner: Option<Context>,
     id: u64,
 }
 
@@ -744,6 +828,7 @@ static NEXT_HOOK: AtomicU64 = AtomicU64::new(0);
 type HookStore = Arc<RwLock<HashMap<String, Vec<Hook>>>>;
 
 /// Disposer returned by event registration; `true` means it was still registered.
+#[derive(Clone)]
 pub struct EventRegistration {
     hooks: HookStore,
     name: String,
@@ -799,6 +884,22 @@ impl EventsService {
             .unwrap_or_default()
     }
 
+    fn snapshot_filtered(&self, name: &str, filter: Option<&EventFilter>) -> Vec<Hook> {
+        self.snapshot(name)
+            .into_iter()
+            .filter(|hook| {
+                hook.global
+                    || filter
+                        .is_none_or(|filter| hook.owner.as_ref().is_none_or(|owner| filter(owner)))
+            })
+            .collect()
+    }
+
+    /// Enumerate matching callbacks for diagnostics and containment tests.
+    pub fn dispatch_len(&self, name: &str, filter: Option<&EventFilter>) -> usize {
+        self.snapshot_filtered(name, filter).len()
+    }
+
     /// Register an event listener. Callers normally tie the returned registration
     /// into their fiber with `ctx.effect`.
     pub fn on(
@@ -807,10 +908,22 @@ impl EventsService {
         listener: EventListener,
         options: EventOptions,
     ) -> Result<EventRegistration, CordisError> {
+        self.on_with_context(name, listener, options, None)
+    }
+
+    /// Register a listener whose owner participates in context containment checks.
+    pub fn on_with_context(
+        &self,
+        name: &str,
+        listener: EventListener,
+        options: EventOptions,
+        owner: Option<Context>,
+    ) -> Result<EventRegistration, CordisError> {
         let id = NEXT_HOOK.fetch_add(1, Ordering::Relaxed);
         let hook = Hook {
             listener,
-            _global: options.global,
+            global: options.global,
+            owner,
             id,
         };
         let mut hooks = self.hooks.write().expect("hooks poisoned");
@@ -836,6 +949,17 @@ impl EventsService {
         listener: EventListener,
         options: EventOptions,
     ) -> Result<EventRegistration, CordisError> {
+        self.once_with_context(name, listener, options, None)
+    }
+
+    /// Self-disposing registration with owner metadata for containment filtering.
+    pub fn once_with_context(
+        &self,
+        name: &str,
+        listener: EventListener,
+        options: EventOptions,
+        owner: Option<Context>,
+    ) -> Result<EventRegistration, CordisError> {
         let registration = Arc::new(Mutex::new(None::<EventRegistration>));
         let registration2 = registration.clone();
         let wrapped: EventListener = Arc::new(move |invocation| {
@@ -848,7 +972,7 @@ impl EventsService {
                 listener(invocation).await
             })
         });
-        let result = self.on(name, wrapped, options)?;
+        let result = self.on_with_context(name, wrapped, options, owner)?;
         *registration.lock().expect("once poisoned") = Some(EventRegistration {
             hooks: result.hooks.clone(),
             name: result.name.clone(),
@@ -871,7 +995,12 @@ impl EventsService {
     /// Fire-and-forget dispatch. Listener failures are detached exactly like an
     /// unawaited emit; use `parallel` when errors must be observed.
     pub fn emit(&self, name: &str, args: Vec<Value>) {
-        for hook in self.snapshot(name) {
+        self.emit_filtered(name, args, None)
+    }
+
+    /// Fire-and-forget dispatch with context containment.
+    pub fn emit_filtered(&self, name: &str, args: Vec<Value>, filter: Option<&EventFilter>) {
+        for hook in self.snapshot_filtered(name, filter) {
             let args = args.clone();
             dsh_prelude::tokio::spawn(async move {
                 let _ = Self::invoke(hook, args).await;
@@ -885,8 +1014,18 @@ impl EventsService {
         name: &str,
         args: Vec<Value>,
     ) -> Result<(), AggregateListenerError> {
+        self.parallel_filtered(name, args, None).await
+    }
+
+    /// Concurrent dispatch with context containment.
+    pub async fn parallel_filtered(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+        filter: Option<&EventFilter>,
+    ) -> Result<(), AggregateListenerError> {
         let futures = self
-            .snapshot(name)
+            .snapshot_filtered(name, filter)
             .into_iter()
             .map(|hook| Self::invoke(hook, args.clone()));
         let results = join_all(futures).await;
@@ -907,7 +1046,17 @@ impl EventsService {
 
     /// Await listeners in order until one returns a bail value.
     pub async fn serial(&self, name: &str, args: Vec<Value>) -> Option<Value> {
-        for hook in self.snapshot(name) {
+        self.serial_filtered(name, args, None).await
+    }
+
+    /// Serial dispatch with context containment.
+    pub async fn serial_filtered(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+        filter: Option<&EventFilter>,
+    ) -> Option<Value> {
+        for hook in self.snapshot_filtered(name, filter) {
             if let Ok(value) = Self::invoke(hook, args.clone()).await
                 && is_bailed(&value)
             {
@@ -922,6 +1071,17 @@ impl EventsService {
         self.serial(name, args).await
     }
 
+    /// Bail dispatch with context containment. Rust listeners are async, so this
+    /// shares the serial implementation rather than pretending to be synchronous.
+    pub async fn bail_filtered(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+        filter: Option<&EventFilter>,
+    ) -> Option<Value> {
+        self.serial_filtered(name, args, filter).await
+    }
+
     /// Compose listeners around the final `next` callback.
     pub async fn waterfall(
         &self,
@@ -929,7 +1089,18 @@ impl EventsService {
         args: Vec<Value>,
         terminal: WaterfallTerminal,
     ) -> Value {
-        dispatch_waterfall(self.snapshot(name), args, 0, terminal).await
+        self.waterfall_filtered(name, args, terminal, None).await
+    }
+
+    /// Waterfall dispatch with context containment.
+    pub async fn waterfall_filtered(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+        terminal: WaterfallTerminal,
+        filter: Option<&EventFilter>,
+    ) -> Value {
+        dispatch_waterfall(self.snapshot_filtered(name, filter), args, 0, terminal).await
     }
 
     /// Enumerate bound callbacks for diagnostics and containment.
@@ -1438,5 +1609,46 @@ mod tests {
             fiber: None,
         };
         assert_eq!(LoggerFormat::format(&Capture, &message), "x 1");
+    }
+
+    #[tokio::test]
+    async fn once_removes_itself_and_context_filter_excludes_owner() {
+        let events = EventsService::new();
+        let count = Arc::new(AtomicU64::new(0));
+        let count2 = count.clone();
+        events
+            .once(
+                "once",
+                Arc::new(move |_| {
+                    let count = count2.clone();
+                    Box::pin(async move {
+                        count.fetch_add(1, Ordering::SeqCst);
+                        Value::Null
+                    })
+                }),
+                EventOptions::default(),
+            )
+            .unwrap();
+        events.parallel("once", vec![]).await.unwrap();
+        events.parallel("once", vec![]).await.unwrap();
+        assert_eq!(count.load(Ordering::SeqCst), 1);
+
+        let ctx = Context::new();
+        let owner = ctx.extend(None, None);
+        events
+            .on_with_context(
+                "filtered",
+                Arc::new(|_| Box::pin(async { json!("hit") })),
+                EventOptions::default(),
+                Some(owner),
+            )
+            .unwrap();
+        let filter: EventFilter = Arc::new(|_| false);
+        assert_eq!(
+            events
+                .serial_filtered("filtered", vec![], Some(&filter))
+                .await,
+            None
+        );
     }
 }
