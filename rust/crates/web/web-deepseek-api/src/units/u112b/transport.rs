@@ -547,13 +547,7 @@ pub async fn dispatch_deepseek_web<T>(
     if token.is_cancelled() {
         return Err(search_aborted());
     }
-    decode(payload).map_err(|error| {
-        if error.code == ABORTED {
-            error
-        } else {
-            search_endpoint_error(&guidance, &endpoint, &error.message)
-        }
-    })
+    decode(payload).map_err(|error| search_endpoint_error(&guidance, &endpoint, &error.message))
 }
 
 fn json_bytes(bytes: &[u8]) -> &[u8] {
