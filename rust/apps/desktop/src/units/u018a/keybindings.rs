@@ -53,17 +53,6 @@ impl DesktopKeybindingStorage {
     }
 }
 
-#[cfg(unix)]
-fn set_mode(path: &Path, mode: u32) -> io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    fs::set_permissions(path, fs::Permissions::from_mode(mode))
-}
-
-#[cfg(not(unix))]
-fn set_mode(_path: &Path, _mode: u32) -> io::Result<()> {
-    Ok(())
-}
-
 async fn write_file_atomic(path: &Path, raw: &str) -> io::Result<()> {
     let directory = path.parent().ok_or_else(|| {
         io::Error::new(
@@ -71,21 +60,32 @@ async fn write_file_atomic(path: &Path, raw: &str) -> io::Result<()> {
             "keybindings path has no parent",
         )
     })?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        let mut builder = fs::DirBuilder::new();
+        builder.recursive(true).mode(0o700);
+        builder.create(directory)?;
+    }
+    #[cfg(not(unix))]
     dsh_prelude::tokio::fs::create_dir_all(directory).await?;
-    set_mode(directory, 0o700)?;
     let file_name = path
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or_else(|| {
             io::Error::new(io::ErrorKind::InvalidInput, "keybindings path is invalid")
         })?;
-    let temporary = directory.join(format!(".{file_name}.{}.tmp", std::process::id()));
+    let random = dsh_prelude::uuid::Uuid::new_v4().simple().to_string();
+    let temporary = directory.join(format!("{file_name}.{}.tmp", &random[..12]));
     let write_result = (|| -> io::Result<()> {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temporary)?;
-        set_mode(&temporary, 0o600)?;
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&temporary)?;
         file.write_all(raw.as_bytes())?;
         file.sync_all()
     })();
