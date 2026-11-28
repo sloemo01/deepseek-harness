@@ -1,4 +1,4 @@
-//! WASM entry, boot configuration, and the initial Leptos mount.
+//! WASM entry, boot configuration, and the browser product mount.
 //!
 //! The host injects JSON into `<script id="dsh-boot-config" type="application/json">`.
 //! `asset_manifest` names the generated wasm-bindgen artifacts; the JavaScript
@@ -86,8 +86,10 @@ pub fn validate_boot_config(config: BootConfig) -> Result<BootConfig, BootConfig
 #[cfg(target_arch = "wasm32")]
 mod browser {
     use super::{BOOT_CONFIG_ELEMENT_ID, BootConfig, parse_boot_config};
-    use leptos::prelude::*;
-    use wasm_bindgen::prelude::*;
+    use leptos::prelude::mount_to_body;
+    use wasm_bindgen::prelude::wasm_bindgen;
+
+    use crate::webclient::app::BrowserApp;
 
     /// Read the host-supplied boot document. An absent document selects the
     /// fixed generated-artifact contract used by the development host.
@@ -100,22 +102,10 @@ mod browser {
         }
     }
 
-    #[component]
-    fn BootApp(config: BootConfig) -> impl IntoView {
-        let asset_count = 2 + config.asset_manifest.css.len();
-        view! {
-            <main class="dsh-web-boot" data-api-base=config.api_base>
-                <h1>"Harness"</h1>
-                <p>"Loading Harness…"</p>
-                <output hidden>{asset_count.to_string()}</output>
-            </main>
-        }
-    }
-
-    /// Mount the initial browser shell. Product feature adapters replace this
-    /// boot surface after their shared UI-core slices land.
-    pub fn mount_boot(config: BootConfig) {
-        leptos::mount::mount_to_body(move || view! { <BootApp config=config /> });
+    /// Mount the Rust/Leptos browser product. The config is validated before
+    /// mounting; transport adapters resolve the same canonical document origin.
+    pub fn mount_boot(_config: BootConfig) {
+        mount_to_body(|| BrowserApp());
     }
 
     /// wasm-bindgen start entry generated into the browser glue artifact.

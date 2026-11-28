@@ -57,6 +57,8 @@ members = [
     "crates/client/ui-attachment",
     "crates/client/ui-brand-official",
     "crates/client/ui-chat",
+    "crates/client/ui-core",
+    "crates/client/ui-leptos",
     "crates/client/ui-commands",
     "crates/client/ui-connector-account",
     "crates/client/ui-context-menu",
