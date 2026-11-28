@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Render deterministic Rust porting skeletons from dsh-ts2rust-ir-v2.
+// Render deterministic Rust porting skeletons from dsh-ts2rust-ir-v2/v3.
 // The output is a migration aid, not final production code: exact bodies are
 // carried as references and must be completed/validated by the owning lane.
 import fs from 'node:fs'
@@ -341,7 +341,7 @@ function renderClass(decl) {
 
 let typesOut = '// GENERATED MIGRATION SKELETON — complete exact behavior from IR.\n#![allow(dead_code)]\n\n'
 let functionsOut = '// GENERATED MIGRATION SKELETON — complete exact behavior from IR.\n#![allow(dead_code, unused_variables)]\n\n'
-const componentMap = { schema: 'dsh-ts2rust-jsxmap-v2', sources: [] }
+const componentMap = { schema: ir.schema === 'dsh-ts2rust-ir-v3' ? 'dsh-ts2rust-jsxmap-v3' : 'dsh-ts2rust-jsxmap-v2', sources: [] }
 const index = { schema: 'dsh-ts2rust-skeleton-index-v2', sources: [], interfaces: [], enums: [], typeAliases: [], classes: [], functions: [], jsxRoots: 0, typeConversionNotes: 0 }
 
 for (const file of ir.files) {
