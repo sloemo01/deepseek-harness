@@ -238,8 +238,12 @@ impl CreatorCard {
             Location::Slot(Slot::LeftSidebar),
             Location::Custom,
         ];
+        let modifiers = key.keystroke.modifiers;
+        if modifiers.control || modifiers.alt || modifiers.platform {
+            return;
+        }
         let name = key.keystroke.key.as_str();
-        if name == "escape" || (name == "tab" && key.keystroke.modifiers.shift) {
+        if name == "escape" || (name == "tab" && modifiers.shift) {
             self.close_locations(true, window, cx);
             cx.stop_propagation();
             return;
@@ -393,6 +397,7 @@ fn button(id: &'static str, primary: bool, disabled: bool, cx: &App) -> Stateful
         .rounded(px(radius::SM))
         .text_size(px(12.))
         .line_height(px(18.))
+        .text_color(p.alias_label_primary)
         .when(primary, |button| {
             button
                 .bg(p.alias_button_primary_fill)
@@ -823,6 +828,7 @@ impl Render for CreatorCard {
                 .child(location_row);
 
             if location == Location::Custom {
+                let custom_editor = self.editor.as_ref().map(|(editor, _)| editor.clone());
                 controls = controls.child(
                     div()
                         .w_full()
@@ -832,10 +838,17 @@ impl Render for CreatorCard {
                         .gap(px(6.))
                         .child(
                             div()
+                                .id("creator-custom-label")
                                 .text_size(px(12.))
                                 .line_height(px(19.2))
                                 .text_color(p.alias_label_secondary)
-                                .child(text("customLabel")),
+                                .child(text("customLabel"))
+                                .when_some(custom_editor.clone(), |label, editor| {
+                                    label.on_click(cx.listener(move |_, _, window, cx| {
+                                        let focus = editor.read(cx).focus_handle(cx);
+                                        window.focus(&focus);
+                                    }))
+                                }),
                         )
                         .child(
                             div()
@@ -850,12 +863,7 @@ impl Render for CreatorCard {
                                 .text_color(p.alias_label_primary)
                                 .text_size(px(13.))
                                 .line_height(px(22.1))
-                                .children(
-                                    self.editor
-                                        .as_ref()
-                                        .filter(|_| !busy)
-                                        .map(|(editor, _)| editor.clone()),
-                                )
+                                .children(custom_editor.clone().filter(|_| !busy))
                                 .when(busy, |field| {
                                     field.children(
                                         self.form.custom().map(str::to_owned).or(receipt

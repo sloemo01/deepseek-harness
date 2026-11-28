@@ -273,7 +273,7 @@ pub fn refusal_key(reason: &str) -> &'static str {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Placement {
     pub slot: Slot,
     pub custom_location: Option<String>,
@@ -291,7 +291,7 @@ impl Placement {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Command {
     pub verb: Verb,
     pub placement: Option<Placement>,
