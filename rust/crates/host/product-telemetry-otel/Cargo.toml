@@ -7,3 +7,12 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+# WHATWG URL parsing matching the TypeScript `new URL(...)` constructor
+# validation of the collector endpoint.
+url = "2"
