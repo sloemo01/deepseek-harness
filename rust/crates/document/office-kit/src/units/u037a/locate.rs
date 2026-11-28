@@ -25,14 +25,14 @@ pub enum KitModuleResolution {
 /// Node-style package resolution failure.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EnginePackageError {
-    pub code: Option<&'static str>,
+    pub code: Option<String>,
     pub message: String,
 }
 
 impl EnginePackageError {
     fn module_not_found(name: &str) -> Self {
         Self {
-            code: Some("MODULE_NOT_FOUND"),
+            code: Some("MODULE_NOT_FOUND".to_owned()),
             message: format!("Cannot find module '{name}/package.json'"),
         }
     }
@@ -41,6 +41,13 @@ impl EnginePackageError {
         Self {
             code: None,
             message: format!("The LibreOffice Kit entry cannot be used for resolution: {entry}"),
+        }
+    }
+
+    fn invalid_package_config(cause: &str) -> Self {
+        Self {
+            code: Some("ERR_INVALID_PACKAGE_CONFIG".to_owned()),
+            message: format!("Invalid package config: {cause}"),
         }
     }
 
@@ -177,6 +184,16 @@ pub fn create_engine_package_resolver(kit_entry: impl Into<String>) -> EnginePac
             if package_exists(root, name) {
                 installed = true;
                 if let Some(manifest) = package_manifest(root, name) {
+                    // Node validates the nearest package configuration while resolving any package
+                    // subpath. Invalid JSON is a resolution error, not an incomplete installation.
+                    let text = std::fs::read_to_string(&manifest).map_err(|error| {
+                        EnginePackageError::invalid_package_config(&error.to_string())
+                    })?;
+                    dsh_prelude::serde_json::from_str::<dsh_prelude::serde_json::Value>(&text)
+                        .map_err(|error| {
+                            EnginePackageError::invalid_package_config(&error.to_string())
+                        })?;
+                    let manifest = manifest.canonicalize().unwrap_or(manifest);
                     let manifest = manifest.to_string_lossy().into_owned();
                     return Ok(if name == "@deepseek-ai/libreoffice-kit-wasm" {
                         manifest
@@ -237,5 +254,31 @@ mod tests {
     fn lookup_failures_are_missing_kit() {
         let resolved = super::resolve_kit_module(Box::new(|| Err("no kit".to_owned())));
         assert!(matches!(resolved, KitModuleResolution::Missing { .. }));
+    }
+
+    #[test]
+    fn package_resolution_distinguishes_absent_incomplete_and_invalid_manifests() {
+        let root = std::env::temp_dir().join(format!(
+            "office-kit-locate-test-{}",
+            dsh_prelude::uuid::Uuid::new_v4()
+        ));
+        let kit = root.join("node_modules/@deepseek-ai/libreoffice-kit/lib/index.js");
+        std::fs::create_dir_all(kit.parent().unwrap()).unwrap();
+        std::fs::write(&kit, "").unwrap();
+        let resolver = super::create_engine_package_resolver(kit.to_string_lossy().into_owned());
+        let missing = resolver("@example/absent").unwrap_err();
+        assert_eq!(missing.code.as_deref(), Some("MODULE_NOT_FOUND"));
+
+        let incomplete = root.join("node_modules/@example/incomplete");
+        std::fs::create_dir_all(&incomplete).unwrap();
+        let error = resolver("@example/incomplete").unwrap_err();
+        assert!(error.message.contains("incomplete"));
+
+        let invalid = root.join("node_modules/@example/invalid");
+        std::fs::create_dir_all(&invalid).unwrap();
+        std::fs::write(invalid.join("package.json"), "{invalid").unwrap();
+        let error = resolver("@example/invalid").unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("ERR_INVALID_PACKAGE_CONFIG"));
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
