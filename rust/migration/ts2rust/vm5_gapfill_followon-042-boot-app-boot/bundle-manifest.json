@@ -1,0 +1,27 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-042-boot-app-boot",
+  "file_count": 13,
+  "files": [
+    "packages/boot/app-boot/src/config-schema/collect.ts",
+    "packages/boot/app-boot/src/config-schema/document.ts",
+    "packages/boot/app-boot/src/config-schema/index.ts",
+    "packages/boot/app-boot/src/config-schema/native.ts",
+    "packages/boot/app-boot/src/config-schema/pattern.ts",
+    "packages/boot/app-boot/src/config-schema/projector.ts",
+    "packages/boot/app-boot/src/config-schema/types.ts",
+    "packages/boot/app-boot/src/profile-compatibility.ts",
+    "packages/boot/app-boot/src/profile-context.ts",
+    "packages/boot/app-boot/src/profile-plugins.ts",
+    "packages/boot/app-boot/src/profile-sanitize.ts",
+    "packages/boot/app-boot/src/profile.ts",
+    "packages/boot/app-boot/src/startup-diagnostics.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
