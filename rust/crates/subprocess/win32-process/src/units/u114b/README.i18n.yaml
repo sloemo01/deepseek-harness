@@ -1,0 +1,7 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write rust/crates/subprocess/win32-process/src/units/u114b/README.md
+/windows-process-primitives:
+  en: d926030f17b23a43
+  zh: f58a1da1d0a24d20
