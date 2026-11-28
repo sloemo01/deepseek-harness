@@ -351,6 +351,35 @@ impl ControllerInner {
     }
 }
 
+/// Session-bound adapter produced by the application scope resolver.  It
+/// preserves the oracle's scoped public face while keeping service construction
+/// independent of any dependency-injection runtime.
+pub struct ScopedConversation {
+    pub controller: ConversationController,
+    pub session: Arc<dyn ConversationSessionFace>,
+}
+
+#[async_trait]
+impl IConversation for ScopedConversation {
+    async fn send(&self, text: &str) -> Result<(), String> {
+        self.controller.send(self.session.as_ref(), text).await
+    }
+
+    async fn update_queue(&self, item_id: &str, action: QueueAction) -> Result<(), String> {
+        self.controller
+            .update_queue(self.session.as_ref(), item_id, action)
+            .await
+    }
+
+    async fn cancel(&self) -> Result<(), String> {
+        self.controller.cancel(self.session.as_ref()).await
+    }
+
+    async fn load_older(&self) -> Result<(), String> {
+        self.controller.load_older(self.session.as_ref()).await
+    }
+}
+
 /// Scope-addressed conversation controller.  Scope resolution itself belongs
 /// to the embedding application; methods that operate on a Session accept the
 /// resolved native session face explicitly rather than hiding that boundary.
