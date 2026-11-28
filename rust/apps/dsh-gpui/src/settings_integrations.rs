@@ -1,6 +1,6 @@
 //! Host Remote adapters for settings-owned feature controllers.
 //!
-//! These adapters preserve generated positional arguments and Remote error
+//! These adapters preserve generated wire arguments and Remote error
 //! codes/details. Secret values are never represented here; credential writes
 //! and redacted account/model metadata use the owning endpoints directly.
 
@@ -42,7 +42,7 @@ fn decode<T: DeserializeOwned>(value: Value, method: &str) -> Result<T, RemoteEr
     })
 }
 
-/// `remote.agentPresets` over the authenticated positional Host transport.
+/// `remote.agentPresets` over the authenticated object-shaped Host transport.
 #[derive(Clone)]
 pub(crate) struct NativeAgentPresetsRemote {
     bridge: HostBridge,
@@ -56,11 +56,11 @@ impl NativeAgentPresetsRemote {
     async fn call<T: DeserializeOwned>(
         &self,
         method: &'static str,
-        args: Vec<Value>,
+        args: Value,
     ) -> Result<T, RemoteError> {
         let value = self
             .bridge
-            .rpc_local(method, args)
+            .rpc_local_object(method, args)
             .await
             .map_err(remote_error)?;
         decode(value, method)
@@ -70,7 +70,7 @@ impl NativeAgentPresetsRemote {
 #[async_trait(?Send)]
 impl AgentPresetsRemote for NativeAgentPresetsRemote {
     async fn list(&self) -> Result<AgentPresetRoster, RemoteError> {
-        let roster: AgentPresetRoster = self.call("agentPresets/list", Vec::new()).await?;
+        let roster: AgentPresetRoster = self.call("agentPresets/list", json!({})).await?;
         if roster.presets.len() > 256 {
             return Err(wire_result_invalid(
                 "agentPresets/list exceeded the shell roster memory budget",
@@ -93,7 +93,9 @@ impl AgentPresetsRemote for NativeAgentPresetsRemote {
     }
 
     async fn read(&self, id: &str) -> Result<AgentPresetDocument, RemoteError> {
-        let document: AgentPresetDocument = self.call("agentPresets/read", vec![json!(id)]).await?;
+        let document: AgentPresetDocument = self
+            .call("agentPresets/read", json!({ "agentPreset": id }))
+            .await?;
         if document.content.len() > 256 * 1024 {
             return Err(wire_result_invalid(
                 "agentPresets/read exceeded the shell composition memory budget",
@@ -109,14 +111,14 @@ impl AgentPresetsRemote for NativeAgentPresetsRemote {
     ) -> Result<String, RemoteError> {
         self.call(
             "agentPresets/select",
-            vec![json!(session_id.as_str()), json!(agent_preset)],
+            json!({ "agent": session_id.as_str(), "agentPreset": agent_preset }),
         )
         .await
     }
 }
 
-/// `remote.settings.update` for the preset registry. Revisions are positional
-/// and omitted only when unfenced, matching the generated client wire.
+/// `remote.settings.update` for the preset registry. The generated wire is an
+/// object; `expectedRevision` is omitted only when unfenced.
 #[derive(Clone)]
 pub(crate) struct NativeSettingsUpdateRemote {
     bridge: HostBridge,
@@ -136,13 +138,13 @@ impl AgentPresetSettingsRemote for NativeSettingsUpdateRemote {
         patch: Value,
         expected_revision: Option<u64>,
     ) -> Result<Value, RemoteError> {
-        let mut args = vec![json!(namespace), patch];
+        let mut args = json!({ "ns": namespace, "patch": patch });
         if let Some(revision) = expected_revision {
-            args.push(json!(revision));
+            args["expectedRevision"] = json!(revision);
         }
         let value = self
             .bridge
-            .rpc_local("settings/update", args)
+            .rpc_local_object("settings/update", args)
             .await
             .map_err(remote_error)?;
         Ok(value)

@@ -189,17 +189,37 @@ impl PluginManagerSurface {
             }
             "pluginManager/installBundle" => match result {
                 Ok(value) => {
-                    if let Some(error) = result_error(&value) {
-                        self.install_lines.push(error);
-                    } else {
-                        self.install_lines.push(tr(cx, "installApplying"));
+                    self.pending_builds = value
+                        .get("pendingBuilds")
+                        .and_then(Value::as_array)
+                        .map(|builds| {
+                            builds
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .map(str::to_owned)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    match text(&value, "application") {
+                        Some("failed") => {
+                            self.install_lines.push(
+                                result_error(&value)
+                                    .unwrap_or_else(|| tr(cx, "installFailedTitle")),
+                            );
+                        }
+                        Some("cancelled") => {
+                            self.install_lines.push(tr(cx, "installCancelled"));
+                        }
+                        Some("restart-required") => {
+                            self.install_lines.push(tr(cx, "installDoneRestart"));
+                        }
+                        _ => {
+                            self.install_lines.push(tr(cx, "installedTitle"));
+                        }
                     }
-                    if let Some(request) = self.install_request.clone() {
-                        self.call(
-                            "pluginManager/waitForInstall",
-                            json!({ "requestId": request }),
-                        );
-                    }
+                    self.install_request = None;
+                    self.refresh(cx);
+                    return;
                 }
                 Err(error) => self.install_lines.push(error),
             },

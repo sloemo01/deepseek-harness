@@ -2,6 +2,7 @@
 
 mod launch;
 mod models_host;
+mod plugin_manager;
 mod remote;
 mod resilience;
 mod settings_integrations;
@@ -35,6 +36,7 @@ use dsh_client_central_workflows::{
 use dsh_client_ui_agent_preset::units::u154a::{
     AgentPresetCopy, AgentPresetSectionView, SectionActions,
 };
+use dsh_client_ui_agent_preset::units::u154b::remote::AgentPresetsRemote as _;
 use dsh_client_ui_agent_preset::units::u154b::{
     AgentPresetSectionController, ConfigFormStatus, PresetFormSnapshot,
     SnapshotStore as AgentPresetSnapshotStore,
@@ -170,6 +172,7 @@ use dsh_ui_prelude::{
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
 use futures::future::{FutureExt, LocalBoxFuture};
+use futures::{SinkExt, StreamExt};
 use models_host::NativeModelsHost;
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
@@ -745,6 +748,129 @@ struct HostEvent {
 }
 
 impl HostBridge {
+    /// Forward Host Remote events over the multiplexed websocket. The plugin
+    /// lifecycle surface depends on change and install-progress notifications;
+    /// without this stream it can only render the initial snapshot.
+    fn spawn_events_stream(&self, events: mpsc::Sender<HostEvent>) {
+        let Some(backend) = self.backend.clone() else {
+            return;
+        };
+        self.runtime.spawn(async move {
+            let Some((_, process_backend)) = backend.host() else {
+                return;
+            };
+            let Some(process) = process_backend.process() else {
+                return;
+            };
+            let mut ready_receiver = process.ready_receiver();
+            let ready = match ready_receiver.wait_for(Option::is_some).await {
+                Ok(guard) => match guard.clone() {
+                    Some(Ok(ready)) => ready,
+                    _ => return,
+                },
+                Err(_) => return,
+            };
+            let mut url = format!("{}/api/remote.mux", ready.url.trim_end_matches('/'));
+            if let Some(rest) = url.strip_prefix("https://") {
+                url = format!("wss://{rest}");
+            } else if let Some(rest) = url.strip_prefix("http://") {
+                url = format!("ws://{rest}");
+            }
+            let request = tokio_tungstenite::tungstenite::http::Request::builder()
+                .uri(url)
+                .header("cookie", ready.authentication_cookie)
+                .header("origin", ready.url)
+                .body(());
+            let Ok(request) = request else {
+                return;
+            };
+            let Ok((socket, _)) = tokio_tungstenite::connect_async(request).await else {
+                return;
+            };
+            let (mut writer, mut reader) = socket.split();
+            let open = json!({
+                "type": "open",
+                "streamId": uuid::Uuid::new_v4().to_string(),
+                "endpoint": "$events",
+                "payload": { "args": {} },
+            });
+            if writer
+                .send(tokio_tungstenite::tungstenite::Message::Text(
+                    open.to_string().into(),
+                ))
+                .await
+                .is_err()
+            {
+                return;
+            }
+            while let Some(message) = reader.next().await {
+                let Ok(tokio_tungstenite::tungstenite::Message::Text(text)) = message else {
+                    continue;
+                };
+                let Ok(frame) = serde_json::from_str::<Value>(&text) else {
+                    continue;
+                };
+                if frame.get("type").and_then(Value::as_str) != Some("item") {
+                    continue;
+                }
+                let value = frame.get("value").cloned().unwrap_or(Value::Null);
+                if value.get("type").and_then(Value::as_str) != Some("emit") {
+                    continue;
+                }
+                let _ = events.send(HostEvent {
+                    method: "$events",
+                    result: Ok(json!({
+                        "event": value.get("event").cloned().unwrap_or(Value::Null),
+                        "args": value.get("args").cloned().unwrap_or(Value::Null),
+                    })),
+                });
+            }
+        });
+    }
+
+    /// Invoke one generated Remote whose wire arguments are already the exact
+    /// plain-object `args` payload required by the gateway.
+    pub(crate) fn spawn_rpc_object(
+        &self,
+        method: &'static str,
+        args: Value,
+        events: mpsc::Sender<HostEvent>,
+    ) {
+        let Some(backend) = self.backend.clone() else {
+            let _ = events.send(HostEvent {
+                method,
+                result: Err("desktop backend is unavailable".into()),
+            });
+            return;
+        };
+        self.runtime.spawn(async move {
+            let result = host_rpc_object_typed(&backend, method, args)
+                .await
+                .map_err(|error| error.message);
+            let _ = events.send(HostEvent { method, result });
+        });
+    }
+
+    /// Object-shaped generated-Remote call bridged into a local future.
+    pub(crate) fn rpc_local_object(
+        &self,
+        method: &'static str,
+        args: Value,
+    ) -> LocalBoxFuture<'static, Result<Value, HostRpcError>> {
+        let Some(backend) = self.backend.clone() else {
+            return async move { Err(HostRpcError::transport("desktop backend is unavailable")) }
+                .boxed_local();
+        };
+        let task = self
+            .runtime
+            .spawn(async move { host_rpc_object_typed(&backend, method, args).await });
+        async move {
+            task.await
+                .map_err(|error| HostRpcError::transport(format!("Host task failed: {error}")))?
+        }
+        .boxed_local()
+    }
+
     fn spawn_rpc(&self, method: &'static str, args: Vec<Value>, events: mpsc::Sender<HostEvent>) {
         let Some(backend) = self.backend.clone() else {
             let _ = events.send(HostEvent {
@@ -837,6 +963,15 @@ pub(crate) async fn host_rpc_typed(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Vec<Value>,
+) -> Result<Value, HostRpcError> {
+    host_rpc_object_typed(backend, method, json!(args)).await
+}
+
+/// Invoke one generated Remote with its exact object-shaped wire arguments.
+pub(crate) async fn host_rpc_object_typed(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Value,
 ) -> Result<Value, HostRpcError> {
     let ready = host_ready(backend).await?;
     let url = format!(
@@ -934,6 +1069,7 @@ struct HarnessShell {
     _agent_preset_section_observation:
         dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
     plugin_bundles: Option<Value>,
+    plugin_manager_surface: Entity<plugin_manager::PluginManagerSurface>,
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
     session_log_upload: bool,
@@ -1221,6 +1357,7 @@ impl HarnessShell {
         });
         let agent_preset_copy =
             Rc::new(dsh_client_ui_agent_preset::units::u154b::AgentPresetCopy { locale });
+        let agent_preset_section_remote = agent_preset_remote.clone();
         let agent_preset_section_controller = AgentPresetSectionController::new(
             agent_preset_remote,
             agent_preset_settings,
@@ -1258,11 +1395,46 @@ impl HarnessShell {
             };
             let make_default = {
                 let controller = controller.clone();
+                let remote = agent_preset_section_remote.clone();
+                let runtime = runtime.clone();
                 Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
                     let id = id.to_owned();
+                    let sync = {
+                        let state = runtime.read(cx);
+                        let active_session = state.active_session_id.clone();
+                        active_session.and_then(|session_id| {
+                            let blank = state.sessions.as_ref().is_some_and(|sessions| {
+                                sessions
+                                    .list_snapshot()
+                                    .by_id
+                                    .get(&session_id)
+                                    .is_some_and(|snapshot| snapshot.blank)
+                            });
+                            blank.then(|| {
+                                let session_id =
+                                    dsh_client_ui_agent_preset::units::u154b::types::SessionId(
+                                        session_id.as_str().to_owned(),
+                                    );
+                                let remote = remote.clone();
+                                Rc::new(move |agent_preset: String| {
+                                    let remote = remote.clone();
+                                    let session_id = session_id.clone();
+                                    async move {
+                                        remote
+                                            .select(&session_id, &agent_preset)
+                                            .await
+                                            .err()
+                                            .map(|error| error.message)
+                                    }
+                                    .boxed_local()
+                                })
+                                    as dsh_client_ui_agent_preset::units::u154b::section_store::BlankSessionSync
+                            })
+                        })
+                    };
                     cx.spawn(async move |_| {
-                        controller.make_default(&id, None).await;
+                        controller.make_default(&id, sync).await;
                     })
                     .detach();
                 }) as dsh_client_ui_agent_preset::units::u154a::IdAction
@@ -1392,6 +1564,14 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
+        let plugin_manager_surface = cx.new(|cx| {
+            plugin_manager::PluginManagerSurface::new(
+                host_bridge.clone(),
+                host_events.clone(),
+                window,
+                cx,
+            )
+        });
         let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
         let mut settings_onboarding_registry = SettingsOnboardingRegistry::default();
         settings_onboarding_registry.register("deepseek-official", 0);
@@ -1430,6 +1610,7 @@ impl HarnessShell {
             agent_preset_form,
             _agent_preset_section_observation: agent_preset_section_observation,
             plugin_bundles: None,
+            plugin_manager_surface,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
             session_log_upload: false,
@@ -1532,6 +1713,8 @@ impl HarnessShell {
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
         this.start_run_clock(cx);
+        this.host_bridge
+            .spawn_events_stream(this.host_events.clone());
         this.refresh_account_data(cx);
         this.request_settings_describe();
         this
@@ -1630,6 +1813,39 @@ impl HarnessShell {
     }
 
     fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
+        if event.method == "$events" {
+            if let Ok(value) = event.result {
+                let name = value
+                    .get("event")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned();
+                let args = value.get("args").cloned().unwrap_or(Value::Null);
+                self.plugin_manager_surface.update(cx, |surface, cx| {
+                    surface.handle_host_event(&name, &args, cx);
+                });
+                let updated_ns = args
+                    .as_array()
+                    .and_then(|args| args.first())
+                    .and_then(|ns| ns.as_str().or_else(|| ns.get("ns").and_then(Value::as_str)));
+                if name == "settings/document-updated"
+                    && updated_ns == Some("agent-preset-registry")
+                {
+                    let section = self.agent_preset_section_controller.clone();
+                    cx.spawn(async move |_, _| {
+                        section.load().await;
+                    })
+                    .detach();
+                }
+            }
+            return;
+        }
+        if event.method.starts_with("pluginManager/") || event.method == "pluginInventory/list" {
+            self.plugin_manager_surface.update(cx, |surface, cx| {
+                surface.handle_rpc(event.method, event.result, cx);
+            });
+            return;
+        }
         match event.method {
             "settings/describe" => {
                 self.settings_loading = false;
@@ -2105,6 +2321,9 @@ impl HarnessShell {
             SidebarAction::StartSession(_) => self.reset_session(cx),
             SidebarAction::SelectPanel(id) => {
                 self.sidebar_state.select_panel(id.clone());
+                if id == "plugins" {
+                    self.refresh_plugin_manager(cx);
+                }
             }
             SidebarAction::SetPinned { id, pinned } => {
                 self.sidebar_state.pins.set_pinned(&id, pinned);
@@ -2153,6 +2372,12 @@ impl HarnessShell {
         }
     }
 
+    fn refresh_plugin_manager(&mut self, cx: &mut Context<Self>) {
+        self.plugin_manager_surface.update(cx, |surface, cx| {
+            surface.refresh(cx);
+        });
+    }
+
     fn unmount_agent_preset_section(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.agent_preset_section.update(cx, |view, cx| {
             view.unmount(window, cx);
@@ -2176,18 +2401,37 @@ impl HarnessShell {
                 self.settings_state.close()
             }
             G::SelectSection(id) => {
-                if self.settings_state.active_id.as_deref() == Some("agent-presets")
-                    && id != "agent-presets"
-                {
-                    self.unmount_agent_preset_section(window, cx);
+                if id == "plugins" {
+                    if self.settings_state.active_id.as_deref() == Some("agent-presets") {
+                        self.unmount_agent_preset_section(window, cx);
+                    }
+                    self.settings_state.close();
+                    self.sidebar_open = true;
+                    self.sidebar_state.collapsed = false;
+                    self.sidebar_state.select_panel("plugins");
+                    self.refresh_plugin_manager(cx);
+                } else {
+                    if self.settings_state.active_id.as_deref() == Some("agent-presets")
+                        && id != "agent-presets"
+                    {
+                        self.unmount_agent_preset_section(window, cx);
+                    }
+                    self.settings_state.select(id.clone());
+                    self.request_section_data(&id, cx);
                 }
-                self.settings_state.select(id.clone());
-                self.request_section_data(&id, cx);
             }
             G::OpenSection(id) => {
-                self.settings_state.open();
-                self.request_section_data(&id, cx);
-                self.settings_state.select(id);
+                if id == "plugins" {
+                    self.settings_state.close();
+                    self.sidebar_open = true;
+                    self.sidebar_state.collapsed = false;
+                    self.sidebar_state.select_panel("plugins");
+                    self.refresh_plugin_manager(cx);
+                } else {
+                    self.settings_state.open();
+                    self.request_section_data(&id, cx);
+                    self.settings_state.select(id);
+                }
             }
             G::OpenOnboarding(id) => {
                 self.settings_state.request_onboarding(id);
@@ -5973,6 +6217,16 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
+        if self.sidebar_state.active_panel_id.as_deref() == Some("plugins") {
+            return div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .bg(p.alias_bg_base)
+                .child(self.plugin_manager_surface.clone());
+        }
         let runtime_state = self.runtime.read(cx);
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
