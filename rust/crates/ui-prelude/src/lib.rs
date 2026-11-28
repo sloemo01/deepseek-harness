@@ -49,3 +49,16 @@ pub fn init(cx: &mut gpui::App, system: Appearance, locale: Locale) {
         eprintln!("dsh-ui-prelude: brand fonts unavailable: {error:#}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn generated_locale_catalog_is_not_duplicated_into_prelude() {
+        assert!(
+            !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("src/generated/locales.rs")
+                .exists(),
+            "generated locale catalog must remain canonical in dsh-client-ui-core"
+        );
+    }
+}

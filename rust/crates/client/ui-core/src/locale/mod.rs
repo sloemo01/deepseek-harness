@@ -270,6 +270,7 @@ mod tests {
         let third = MessageCatalog::new(Locale::Zh);
         assert!(std::ptr::eq(first.table, second.table));
         assert!(std::ptr::eq(first.table, third.table));
+        assert_eq!(first.table.len(), generated::MESSAGES.len());
     }
 
     #[test]
