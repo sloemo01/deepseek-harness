@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "44b3780c8261bae7a3b281eb02786dce030dc96d",
+  "baselineBranch": "gpui-rust-rewrite",
   "surfaces": {
     "more": {
       "sources": ["ui-sidebar", "ui-entry-customization", "ui-conversation", "ui-sidebar-right", "ui-schedule"],
