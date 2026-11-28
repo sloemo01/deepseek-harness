@@ -699,7 +699,7 @@ fn decode_v2_event(
     Ok(event)
 }
 
-fn decode_seq_ranges(value: &Value, max_entries: u64) -> Result<Value, SessionFormatError> {
+pub fn decode_seq_ranges(value: &Value, max_entries: u64) -> Result<Value, SessionFormatError> {
     let Some(entries) = value.as_array() else {
         return Err(format_error("sourceEventSeqs must be an array"));
     };

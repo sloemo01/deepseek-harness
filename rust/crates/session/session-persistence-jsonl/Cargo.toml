@@ -6,6 +6,8 @@ license = "MIT"
 publish = false
 
 [dependencies]
+async-trait = { workspace = true }
+zstd = "0.13"
 dsh-core = { path = "../../core" }
 dsh-prelude = { path = "../../prelude" }
 dsh-session-session-format = { path = "../session-format" }
@@ -13,3 +15,6 @@ dsh-session-session-persistence = { path = "../session-persistence" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
