@@ -1,5 +1,9 @@
 //! Immutable plan previews derived from logged tool calls.
 
+pub mod copy;
+mod view;
+pub use view::*;
+
 use dsh_prelude::serde_json::{self, Value};
 
 const PREFIX: &str = "dsh-resource://plan/";

@@ -1,5 +1,9 @@
 //! Goal activation and composer strip state.
 
+pub mod copy;
+mod view;
+pub use view::GoalStrip;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GoalRef {
     pub id: String,
@@ -135,6 +139,10 @@ pub struct Strip {
 }
 
 impl Strip {
+    pub fn pending(&self) -> bool {
+        self.pending.is_some()
+    }
+
     pub fn new() -> Self {
         Self {
             draft: None,

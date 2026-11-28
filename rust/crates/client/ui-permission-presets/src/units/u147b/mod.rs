@@ -1,5 +1,9 @@
 //! Permission preset catalog, presentation, and selection gates.
 
+pub mod copy;
+mod view;
+pub use view::{Picker, Surface};
+
 pub const FULL_ACCESS: &str = "danger-full-access";
 pub const AUTO_REVIEW: &str = "auto";
 pub const SETTINGS_NAMESPACE: &str = "permission";
