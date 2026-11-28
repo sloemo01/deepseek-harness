@@ -152,6 +152,24 @@ pub struct ShellProcessRead {
     pub stderr_spill_path: Option<PathBuf>,
 }
 
+/** Non-consuming offset reader over one captured process stream. */
+pub struct ShellObservedStream<'a> {
+    process: &'a dyn RunningProcess,
+    stream: OutputStream,
+}
+
+impl ShellObservedStream<'_> {
+    pub fn read_from(&self, offset: u64) -> OutputRead {
+        self.process.read_output(self.stream, offset)
+    }
+}
+
+/** Independent observed readers over captured stdout and stderr. */
+pub struct ShellObservedStreams<'a> {
+    pub stdout: ShellObservedStream<'a>,
+    pub stderr: ShellObservedStream<'a>,
+}
+
 /** Fully resolved per-call sandbox policy, including the optional session identity
  * that the TypeScript policy carries for backends with per-session state.
  */
@@ -235,7 +253,7 @@ pub trait AsyncSandboxProvider: Send + Sync {
     async fn confine(
         &self,
         argv: Vec<OsString>,
-        policy: &Policy,
+        policy: &SandboxExecutionPolicy,
         cancellation: CancellationToken,
     ) -> Result<PwshConfinedArgv, SandboxError>;
 }
@@ -393,6 +411,20 @@ impl SandboxedProcess {
     /** Non-consuming offset read over one captured stream. */
     pub fn read_stream(&self, stream: OutputStream, offset: u64) -> OutputRead {
         self.process.read_output(stream, offset)
+    }
+
+    /** Independent non-consuming readers over the same captured streams. */
+    pub fn observed(&self) -> ShellObservedStreams<'_> {
+        ShellObservedStreams {
+            stdout: ShellObservedStream {
+                process: &*self.process,
+                stream: OutputStream::Stdout,
+            },
+            stderr: ShellObservedStream {
+                process: &*self.process,
+                stream: OutputStream::Stderr,
+            },
+        }
     }
 
     /**
@@ -683,7 +715,7 @@ impl SandboxedPwsh {
         self.local.resolve(request)
     }
 
-    fn effective_policy(&self, selector: Option<&str>) -> io::Result<Policy> {
+    fn effective_policy(&self, selector: Option<&str>) -> io::Result<SandboxExecutionPolicy> {
         let mode = match selector {
             None => self.policy.mode,
             Some("read-only") => SandboxMode::ReadOnly,
@@ -696,12 +728,12 @@ impl SandboxedPwsh {
                 ));
             }
         };
-        let mut policy = self.policy.clone();
+        let mut policy = SandboxExecutionPolicy::from(self.policy.clone());
         policy.mode = mode;
         Ok(policy)
     }
 
-    fn prepare_launch(&self, spec: Spec) -> io::Result<(Policy, LaunchParts)> {
+    fn prepare_launch(&self, spec: Spec) -> io::Result<(SandboxExecutionPolicy, LaunchParts)> {
         let policy = self.effective_policy(spec.sandbox_policy.as_deref())?;
         self.prepare_launch_with_policy(spec, policy)
     }
@@ -709,8 +741,8 @@ impl SandboxedPwsh {
     fn prepare_launch_with_policy(
         &self,
         spec: Spec,
-        policy: Policy,
-    ) -> io::Result<(Policy, LaunchParts)> {
+        policy: SandboxExecutionPolicy,
+    ) -> io::Result<(SandboxExecutionPolicy, LaunchParts)> {
         let mode = policy.mode;
         let timeout = spec.timeout();
         let spawn = spec.into_spawn()?;
@@ -828,8 +860,7 @@ impl SandboxedPwsh {
     /** Launch a fully resolved execution spec through the synchronous migration provider. */
     pub fn spawn_execution(&self, spec: SandboxExecutionSpec) -> io::Result<SandboxedProcess> {
         let SandboxExecutionSpec { spec, policy } = spec;
-        let provider_policy = policy.provider_policy();
-        let (policy, parts) = self.prepare_launch_with_policy(spec, provider_policy)?;
+        let (policy, parts) = self.prepare_launch_with_policy(spec, policy)?;
         if policy.mode == SandboxMode::DangerFullAccess {
             return self.launch_unconfined(parts);
         }
@@ -839,7 +870,8 @@ impl SandboxedPwsh {
                 "asynchronous sandbox provider requires execute_execution",
             ));
         };
-        let launch = self.confine_sync(sandbox, &parts, &policy)?;
+        let provider_policy = policy.provider_policy();
+        let launch = self.confine_sync(sandbox, &parts, &provider_policy)?;
         self.launch_confined(parts, launch)
     }
 
@@ -849,8 +881,7 @@ impl SandboxedPwsh {
         spec: SandboxExecutionSpec,
     ) -> io::Result<SandboxedProcess> {
         let SandboxExecutionSpec { spec, policy } = spec;
-        self.execute_async_with_policy(spec, policy.provider_policy())
-            .await
+        self.execute_async_with_policy(spec, policy).await
     }
 
     /**
@@ -871,7 +902,8 @@ impl SandboxedPwsh {
                 "asynchronous sandbox provider requires execute_async",
             ));
         };
-        let launch = self.confine_sync(sandbox, &parts, &policy)?;
+        let provider_policy = policy.provider_policy();
+        let launch = self.confine_sync(sandbox, &parts, &provider_policy)?;
         self.launch_confined(parts, launch)
     }
 
@@ -890,7 +922,7 @@ impl SandboxedPwsh {
     async fn execute_async_with_policy(
         &self,
         spec: Spec,
-        policy: Policy,
+        policy: SandboxExecutionPolicy,
     ) -> io::Result<SandboxedProcess> {
         let (policy, parts) = self.prepare_launch_with_policy(spec, policy)?;
         if policy.mode == SandboxMode::DangerFullAccess {
@@ -898,7 +930,8 @@ impl SandboxedPwsh {
         }
         match &self.backend {
             SandboxBackend::Sync(sandbox) => {
-                let launch = self.confine_sync(sandbox, &parts, &policy)?;
+                let provider_policy = policy.provider_policy();
+                let launch = self.confine_sync(sandbox, &parts, &provider_policy)?;
                 self.launch_confined(parts, launch)
             }
             SandboxBackend::Async(sandbox) => {
@@ -913,10 +946,15 @@ impl SandboxedPwsh {
                 let deadline = parts.spawn.deadline;
                 let cancellation = parts.cancellation.clone();
                 let prepared = if let Some(deadline) = deadline {
-                    let deadline = dsh_prelude::tokio::time::Instant::from_std(deadline);
-                    let timed = dsh_prelude::tokio::time::timeout_at(deadline, confine);
+                    let tokio_deadline = dsh_prelude::tokio::time::Instant::from_std(deadline);
+                    let timed = dsh_prelude::tokio::time::timeout_at(tokio_deadline, confine);
                     dsh_prelude::tokio::select! {
-                        _ = cancellation.cancelled() => return Err(caller_cancelled()),
+                        _ = cancellation.cancelled() => {
+                            if cancellation.cancelled_at().is_some_and(|cancelled| deadline <= cancelled) {
+                                return Ok(preparation_timed_out(parts));
+                            }
+                            return Err(caller_cancelled());
+                        },
                         outcome = timed => match outcome {
                             Ok(prepared) => prepared,
                             Err(_) => return Ok(preparation_timed_out(parts)),
@@ -1295,7 +1333,7 @@ mod tests {
         async fn confine(
             &self,
             _: Vec<OsString>,
-            _: &Policy,
+            _: &SandboxExecutionPolicy,
             _: CancellationToken,
         ) -> Result<PwshConfinedArgv, SandboxError> {
             dsh_prelude::futures::future::pending::<()>().await;
