@@ -1,0 +1,628 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-sidebar-right/src/client/shell/ExpandButton.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{t('chrome.expand')}",
+    "shortcutKeys": "{shortcut?.keys}",
+    "side": "\"bottom\"",
+    "delayMs": "{500}",
+    "disabled": "{expanded}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "className": "{clsx(css.button, expanded && css.expanded)}",
+        "disabled": "{expanded}",
+        "aria-label": "{t('chrome.expandAria')}",
+        "aria-keyshortcuts": "{shortcut?.aria}",
+        "data-sidebar-right-expand": "true",
+        "onClick": "{() => { actions.setExpanded(sessionId, true) }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconPanelLeftOutlineRegular",
+          "props": {
+            "className": "{css.icon}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/RightbarRoot.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.session}",
+    "hidden": "{!active}",
+    "data-sidebar-right-session": "{view.sessionId}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "SessionProvider",
+      "props": {
+        "session": "{view.reference}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "renderSlot('rightbar.session', { width, viewportWidth, canShow, active, retainTab: view.retainTab })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/RightbarRoot.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "views.map(view => <SessionView key={view.sessionId} {...props} view={view} visible={visible} />)"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "key": "{id}",
+    "className": "{css.tabTitle}",
+    "data-sidebar-right-tab": "{tab.id}",
+    "data-sidebar-right-occurrence": "{id}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "content"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{id}",
+    "className": "{css.tabBody}",
+    "data-sidebar-right-tab": "{tab.id}",
+    "data-sidebar-right-occurrence": "{id}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "content"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "element",
+  "tag": "TabSlot",
+  "props": {
+    "key": "{tab.id}",
+    "...rest": "spread",
+    "tab": "{tab}",
+    "seat": "\"sidebar.right.pane.tab\"",
+    "fallback": "{<p className={css.unavailable} data-sidebar-right-unavailable>{t('tab.unavailable')}</p>}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "element",
+  "tag": "TabSlot",
+  "props": {
+    "key": "{tab.id}",
+    "...panel": "spread",
+    "tab": "{tab}",
+    "seat": "\"sidebar.right.pane.tab.title\"",
+    "fallback": "{tab.title}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "\"16\"",
+    "height": "\"16\"",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M2.33203 10.4054V13.1681C2.33229 13.444 2.55605 13.6681 2.83203 13.6681H5.49512V14.6681H2.83203C2.00376 14.6681 1.33229 13.9963 1.33203 13.1681V10.4054H2.33203ZM14.6689 13.1681C14.6687 13.996 13.9968 14.6676 13.1689 14.6681H10.4951V13.6681H13.1689C13.4445 13.6676 13.6687 13.4437 13.6689 13.1681V10.4054H14.6689V13.1681ZM13.1689 1.33118C13.9969 1.33163 14.6688 2.00315 14.6689 2.83118V5.4054H13.6689V2.83118C13.6688 2.55544 13.4446 2.33162 13.1689 2.33118H10.4951V1.33118H13.1689ZM5.49512 2.33118H2.83203C2.55598 2.33118 2.33218 2.55516 2.33203 2.83118V5.4054H1.33203V2.83118C1.33218 2.00288 2.00369 1.33118 2.83203 1.33118H5.49512V2.33118Z\"",
+        "fill": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "\"16\"",
+    "height": "\"16\"",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M9 2.5V6C9 6.26522 9.10536 6.51957 9.29289 6.70711C9.48043 6.89464 9.73478 7 10 7H13.5\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M7 13.5V10C7 9.73478 6.89464 9.48043 6.70711 9.29289C6.51957 9.10536 6.26522 9 6 9H2.5\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{modeLabel}",
+        "shortcutKeys": "{mode?.keys}",
+        "side": "\"bottom\"",
+        "delayMs": "{500}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.iconButton}",
+            "aria-label": "{modeLabel}",
+            "aria-keyshortcuts": "{mode?.aria}",
+            "data-sidebar-right-mode": "{next}",
+            "onClick": "{toggleFullscreen}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "fullscreen ? <ExitFullscreenGlyph /> : <FullscreenGlyph />"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{t('chrome.collapse')}",
+        "shortcutKeys": "{toggle?.keys}",
+        "side": "\"bottom\"",
+        "delayMs": "{500}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.iconButton}",
+            "aria-label": "{t('chrome.collapseAria')}",
+            "aria-keyshortcuts": "{toggle?.aria}",
+            "data-sidebar-right-toggle": "true",
+            "onClick": "{() => { actions.toggleExpanded(sessionId) }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconPanelLeftOutlineRegular",
+              "props": {
+                "className": "{css.collapseGlyph}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{panelRef}",
+    "className": "{css.panel}",
+    "style": "{{ '--dsh-sidebar-right-panel-width': fullscreen ? 'calc(100vw + 1px)' : `${width}px` } as CSSProperties}",
+    "data-sidebar-right-session": "{sessionId}",
+    "data-sidebar-right-panel": "{fullscreen ? 'fullscreen' : 'push'}",
+    "data-sidebar-right-open": "{expanded || undefined}",
+    "data-sidebar-right-opening": "{opening || undefined}",
+    "onTransitionEnd": "{opening ? () => { setOpening(false) } : undefined}",
+    "aria-hidden": "{(!expanded && surface.layout.floats.length === 0) || undefined}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.panelBody}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "DockLayout",
+          "props": {
+            "state": "{surface.layout}",
+            "canSplit": "{canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2}",
+            "dropZones": "\"horizontal\"",
+            "minPaneFraction": "{0.2}",
+            "canAddTab": "{paneId => guideIn(surface.layout, paneId) === undefined}",
+            "canCloseTab": "{tabId => canCloseTab(surface, tabId)}",
+            "intents": "{intentsFor(sessionId, actions, openTab, panel.closeTab, panel.splitPane)}",
+            "labels": "{dockLabels(t, panel.shortcuts.find(entry => entry.id === 'pane.split'), panel.shortcuts.find(entry => entry.id === 'page.close'))}",
+            "renderTab": "{bodiesFor(panel)}",
+            "renderTabTitle": "{titlesFor(panel)}",
+            "active": "{panel.active}",
+            "keepMounted": "{tab => retainsBody(tab, types.find(type => type.kind === tab.kind))}",
+            "getTabTriggerProps": "{panel.getTabTriggerProps}",
+            "tabMenuOpen": "{panel.tabMenuOpen}",
+            "chrome": "{<PanelChrome\n            sessionId={sessionId} fullscreen={fullscreen} actions={actions} t={t}\n            shortcuts={panel.shortcuts} toggleFullscreen={panel.toggleFullscreen}\n          />}",
+            "onRoom": "{reportRoom}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+{
+  "type": "element",
+  "tag": "SidebarPanel",
+  "props": {
+    "...panel": "spread",
+    "width": "{width}",
+    "panelRef": "{panelRef}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-right/src/client/shell/TabMenuContent.tsx
+{
+  "type": "element",
+  "tag": "SessionProvider",
+  "props": {
+    "session": "{view.reference}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "renderSlot('sidebar.right.tab.menu.item', { tab, dismiss })"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/tabs/guide/GuideBody.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{css.entry}",
+    "data-sidebar-right-guide-entry": "{entry.kind}",
+    "aria-keyshortcuts": "{shortcut?.aria}",
+    "onClick": "{() => { onPick(entry) }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.entryIcon}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Icon",
+          "props": {
+            "size": "{description === undefined ? 22 : 26}",
+            "className": "{entry.icon === undefined ? css.placeholderInk : undefined}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.entryText}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.entryTitle}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "entry.title()"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "description !== undefined && <span className={css.entryDescription}>{description}</span>"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "shortcut !== undefined && shortcut.keys.length > 0 && <ShortcutKeys keys={shortcut.keys} />"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/tabs/guide/GuideBody.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{onDismiss}",
+    "portal": "true",
+    "autoFocus": "true",
+    "minWidthFromAnchor": "true",
+    "align": "\"end\"",
+    "className": "{css.moreAnchor}",
+    "listClassName": "{css.moreMenu}",
+    "anchor": "{(\n        <button type=\"button\" className={css.entry} aria-label={label} aria-haspopup=\"menu\" aria-expanded={open}\n          onClick={() => { setOpen(value => !value) }}>\n          <span className={css.entryIcon}><GuideMoreIcon /></span>\n          <span className={css.entryText}><span className={css.entryTitle}>{label}</span></span>\n        </button>\n      )}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "renderSlot('sidebar.right.tab.guide.actions', { entries, onOpen, onPinnedChange, onDismiss })"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/tabs/guide/GuideBody.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.guide}",
+    "data-sidebar-right-guide": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.hero}",
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "CompassGlyph",
+          "props": {
+            "size": "{56}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "children"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/tabs/guide/GuideBody.tsx
+{
+  "type": "element",
+  "tag": "ShippedGuide",
+  "props": {},
+  "children": [
+    {
+      "type": "expression",
+      "text": "visibleEntries.map((entry) => {\n        const described = visibleEntries.length <= MAX_DESCRIBED_ENTRIES\n        const description = described ? entry.description?.() : undefined\n        return <div key={JSON.stringify([entry.providerId, entry.id])} className={css.entryCell}>\n          {renderSlot('sidebar.right.tab.guide.entry', {\n            entryId: entry.id, kind: entry.kind, title: entry.title(),\n            ...description === undefined ? {} : { description },\n          }, {\n            entryKey: entry.providerId, hookContext: useTabInfo,\n            fallback: <EntryBox entry={entry} described={described} shortcut={shortcuts.find(shortcut => shortcut.id === entry.commandId)}\n              onPick={(selected) => { open(selected.kind) }} />,\n          })}\n        </div>\n      })"
+    },
+    {
+      "type": "expression",
+      "text": "hasEntryActions && (\n        <GuideMoreMenu\n          label={t('tab.guide.more')}\n          entries={entries.filter(entry => entry.kind !== FIXED_GUIDE_KIND)\n            .map(entry => ({ id: guideEntryId(entry), label: entry.title(), pinned: !unpinned.includes(guideEntryId(entry)) }))}\n          onOpen={(id) => {\n            const entry = entries.find(candidate => guideEntryId(candidate) === id)\n            if (entry !== undefined) open(entry.kind)\n          }}\n          onPinnedChange={setPinned}\n          renderSlot={renderSlot}\n        />\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/tabs/guide/GuideMoreIcon.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "\"22\"",
+    "height": "\"22\"",
+    "viewBox": "\"0 0 22 22\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\"",
+    "stroke": "\"#A6B2C7\"",
+    "strokeWidth": "\"1.38181\"",
+    "aria-hidden": "\"true\"",
+    "focusable": "\"false\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M5.45873 5.04102H7.90157C8.57615 5.04102 9.123 5.58787 9.123 6.26244V8.70528C9.123 9.37986 8.57615 9.92671 7.90157 9.92671H5.45873C4.78415 9.92671 4.2373 9.37986 4.2373 8.70528V6.26244C4.2373 5.58787 4.78415 5.04102 5.45873 5.04102Z\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M5.45873 12.9805H7.90157C8.57615 12.9805 9.123 13.5273 9.123 14.2019V16.6447C9.123 17.3193 8.57615 17.8662 7.90157 17.8662H5.45873C4.78415 17.8662 4.2373 17.3193 4.2373 16.6447V14.2019C4.2373 13.5273 4.78415 12.9805 5.45873 12.9805Z\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M13.3992 12.9805H15.842C16.5166 12.9805 17.0634 13.5273 17.0634 14.2019V16.6447C17.0634 17.3193 16.5166 17.8662 15.842 17.8662H13.3992C12.7246 17.8662 12.1777 17.3193 12.1777 16.6447V14.2019C12.1777 13.5273 12.7246 12.9805 13.3992 12.9805Z\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M15.0692 3.86523V6.91879M15.0692 6.91879V9.97235M15.0692 6.91879H12.0156M15.0692 6.91879H18.1227\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/tabs/guide/GuideTitle.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "aria-hidden": "\"true\"",
+    "className": "{className}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M8 14C11.3137 14 14 11.3137 14 8C14 4.68629 11.3137 2 8 2C4.68629 2 2 4.68629 2 8C2 11.3137 4.68629 14 8 14Z\"",
+        "stroke": "\"currentColor\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M10.6101 5.39014L8.99014 8.99014L5.39014 10.6101L7.01014 7.01014L10.6101 5.39014Z\"",
+        "fill": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/tabs/guide/GuideTitle.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "aria-hidden": "\"true\"",
+    "className": "{className}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M7.99998 2.5L12.9 5.2V10.8L7.99998 13.5L3.09998 10.8V5.2L7.99998 2.5Z\"",
+        "stroke": "\"currentColor\"",
+        "strokeLinejoin": "\"round\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M3.09998 5.19995L7.99998 7.89995M7.99998 7.89995L12.9 5.19995M7.99998 7.89995V13.5\"",
+        "stroke": "\"currentColor\"",
+        "strokeLinecap": "\"round\"",
+        "strokeLinejoin": "\"round\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-right/src/client/tabs/guide/GuideTitle.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "CompassGlyph",
+      "props": {
+        "className": "{css.titleIcon}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "tab.title"
+    }
+  ]
+}
