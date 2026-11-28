@@ -323,6 +323,40 @@ pub struct ExcelPreview {
     pub unsupported_features: Vec<String>,
 }
 
+/// Validate a parser worker's wire shape before trusting it. This intentionally
+/// checks only the boundary contract the TypeScript worker checks; detailed
+/// cell schema ownership remains with the converter.
+pub fn valid_preview(value: &Value) -> bool {
+    let Some(object) = value.as_object() else {
+        return false;
+    };
+    let missing = object
+        .get("missingResults")
+        .and_then(Value::as_u64)
+        .is_some();
+    let features = object
+        .get("unsupportedFeatures")
+        .and_then(Value::as_array)
+        .is_some_and(|features| {
+            features.iter().all(|feature| {
+                feature
+                    .as_str()
+                    .is_some_and(|feature| EXCEL_UNSUPPORTED_FEATURES.contains(&feature))
+            })
+        });
+    let sheets = object
+        .get("sheets")
+        .and_then(Value::as_array)
+        .is_some_and(|sheets| {
+            !sheets.is_empty()
+                && sheets.iter().all(|sheet| {
+                    sheet.get("name").is_some_and(Value::is_string)
+                        && sheet.get("celldata").is_some_and(Value::is_array)
+                })
+        });
+    missing && features && sheets
+}
+
 /// Decode UTF-8 or BOM-marked UTF-16, rejecting malformed input like fatal
 /// `TextDecoder`.
 pub fn decode_spreadsheet_text(bytes: &[u8]) -> Result<String, ExcelPreviewError> {
@@ -605,5 +639,20 @@ mod tests {
                 column_focus: 0,
             }]
         );
+    }
+
+    #[test]
+    fn worker_preview_validation_requires_safe_counts_features_and_nonempty_sheets() {
+        assert!(valid_preview(&json!({
+            "missingResults": 0,
+            "unsupportedFeatures": ["charts"],
+            "sheets": [{"name":"S","celldata":[]}]
+        })));
+        assert!(!valid_preview(
+            &json!({"missingResults":0,"unsupportedFeatures":["evil"],"sheets":[{"name":"S","celldata":[]}]})
+        ));
+        assert!(!valid_preview(
+            &json!({"missingResults":0,"unsupportedFeatures":[],"sheets":[]})
+        ));
     }
 }

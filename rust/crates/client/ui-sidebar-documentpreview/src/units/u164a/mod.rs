@@ -16,6 +16,7 @@ pub mod image;
 pub mod locales;
 pub mod markdown;
 pub mod office;
+pub mod orchestration;
 pub mod pdf;
 pub mod renderers;
 pub mod resource_group;
@@ -23,6 +24,7 @@ pub mod resource_group;
 pub mod retention;
 pub mod store;
 pub mod text;
+pub mod views;
 pub mod xlsx;
 pub mod zoom;
 
@@ -204,113 +206,96 @@ pub fn render_document_preview(
                 ),
         );
 
-    let header = div()
-        .flex()
-        .items_center()
-        .justify_between()
-        .h(px(36.0))
-        .px(px(12.0))
-        .border_b_1()
-        .border_color(p.alias_border_l1)
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(6.0))
-                .min_w_0()
-                .child(
-                    icon("deliver-doc")
-                        .size(14.0)
-                        .color(p.alias_label_secondary),
-                )
-                .child(
-                    div()
-                        .text_size(px(12.0))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(p.alias_label_primary)
-                        .truncate()
-                        .child(SharedString::from(filename.to_string())),
-                ),
-        )
-        .child(actions);
-
-    let mut body = div()
-        .flex()
-        .flex_col()
-        .flex_1()
-        .min_h_0()
-        .p(px(14.0))
-        .bg(p.alias_bg_document_preview)
-        .text_color(p.alias_label_document_preview)
-        .overflow_hidden();
-
-    match &state.content {
-        DocumentContent::Loading => {
-            body = body.items_center().justify_center().child(
-                div()
-                    .text_size(px(13.0))
-                    .text_color(p.alias_label_tertiary)
-                    .child(t(locale, "loading")),
-            );
-        }
-        DocumentContent::Error(err) => {
-            body = body.items_center().justify_center().child(
+    let body = match &state.content {
+        DocumentContent::Loading => views::loading_indicator(locale, true, cx),
+        DocumentContent::Error(err) => div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .size_full()
+            .gap(px(8.0))
+            .child(views::loading_indicator(locale, false, cx))
+            .child(
                 div()
                     .text_size(px(13.0))
                     .text_color(p.alias_interactive_bg_hover_danger)
                     .child(SharedString::from(err.clone())),
-            );
-        }
-        DocumentContent::Binary { size_bytes, mime } => {
-            body = body.items_center().justify_center().gap(px(6.0)).child(
+            ),
+        DocumentContent::Binary { size_bytes, mime } => div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .size_full()
+            .gap(px(8.0))
+            .child(icon("deliver-doc").size(32.0).color(p.alias_label_tertiary))
+            .child(
                 div()
                     .text_size(px(13.0))
                     .text_color(p.alias_label_secondary)
                     .child(SharedString::from(format!("{mime} ({size_bytes} B)"))),
-            );
-        }
+            ),
         DocumentContent::TooLarge {
             size_bytes,
             limit_bytes,
-        } => {
-            body = body.items_center().justify_center().child(
+        } => div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .size_full()
+            .child(
                 div()
                     .text_size(px(13.0))
                     .text_color(p.alias_label_secondary)
                     .child(SharedString::from(format!(
                         "{size_bytes} B > {limit_bytes} B"
                     ))),
-            );
-        }
-        DocumentContent::Text(text) => {
-            for (idx, line) in text.lines().take(500).enumerate() {
-                let mut row = div().flex().items_start().gap(px(10.0));
-                if state.show_line_numbers && matches!(state.kind, DocumentKind::Code) {
-                    row = row.child(
-                        div()
-                            .w(px(36.0))
-                            .text_size(px(11.0))
-                            .text_color(p.alias_label_dimmed)
-                            .child(SharedString::from(format!("{}", idx + 1))),
-                    );
-                }
-                row = row.child(
-                    div()
-                        .text_size(px(12.0))
-                        .text_color(p.alias_label_primary)
-                        .child(SharedString::from(line.to_string())),
-                );
-                body = body.child(row);
+            ),
+        DocumentContent::Text(text) => match state.kind {
+            DocumentKind::Markdown if !state.show_source => {
+                views::render_markdown_document(text, true, cx)
             }
-        }
-    }
+            DocumentKind::Code if !state.show_source => views::render_code_document(
+                &state.path,
+                text,
+                true,
+                state.word_wrap,
+                locale,
+                dispatch,
+                cx,
+            ),
+            DocumentKind::Html if !state.show_source => {
+                views::render_html_static_document(text, cx)
+            }
+            DocumentKind::Image => views::render_image_document(&state.path, filename, locale, cx),
+            DocumentKind::Pdf => views::render_pdf_status(
+                "PDF rendering requires the document engine",
+                locale,
+                dispatch,
+                cx,
+            ),
+            _ => div().size_full().child(views::render_text_pages(
+                &[(
+                    1,
+                    crate::units::u164a::store::TextPage {
+                        text: text.clone(),
+                        lines: text.split('\n').count() as u32,
+                    },
+                )],
+                state.word_wrap,
+                None,
+                cx,
+            )),
+        },
+    };
 
-    div()
-        .flex()
-        .flex_col()
-        .size_full()
-        .child(header)
-        .child(body)
+    let banner = if state.dirty {
+        Some(views::changed_banner(locale, cx))
+    } else {
+        None
+    };
+    views::preview_frame(&state.path, banner, Some(actions), body, None, cx)
 }
 
 #[cfg(test)]

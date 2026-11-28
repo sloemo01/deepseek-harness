@@ -296,6 +296,36 @@ pub fn plan_html_dependencies(document: &str) -> Result<Vec<HtmlDependency>, Str
     Ok(dependencies)
 }
 
+/// Pack an HTML document using a caller-supplied document-relative byte read.
+/// The closure is synchronous in this platform-neutral seam; host integration
+/// can bridge cancellation and workspace IO, while ordering, dedupe, UTF-8
+/// validation, and finite byte/count limits stay exactly here.
+pub fn pack_html_with<F>(data: Vec<u8>, mut read_relative: F) -> Result<HtmlBundle, String>
+where
+    F: FnMut(&str) -> Result<Vec<u8>, String>,
+{
+    let document = decode_text(&data).map_err(|_| "HTML document is not valid UTF-8".to_owned())?;
+    let mut assets = Vec::new();
+    // A base element leaves resolution to the browser; no dependencies are
+    // resolved against the parent application URL.
+    if !lower_html_contains_base_href(&document) {
+        for dependency in plan_html_dependencies(&document)? {
+            let bytes = read_relative(&dependency.reference)?;
+            assets.push(HtmlAsset {
+                kind: dependency.kind,
+                reference: dependency.reference,
+                data: bytes,
+            });
+        }
+    }
+    assemble_html_bundle(data, assets)
+}
+
+fn lower_html_contains_base_href(document: &str) -> bool {
+    let lower = document.to_lowercase();
+    lower.contains("<base") && lower[lower.find("<base").unwrap_or(0)..].contains("href")
+}
+
 /// Validate and assemble a bundle after dependencies have been read.
 pub fn assemble_html_bundle(data: Vec<u8>, assets: Vec<HtmlAsset>) -> Result<HtmlBundle, String> {
     if data.len() > MAX_HTML_TOTAL_BYTES {
@@ -494,5 +524,27 @@ mod tests {
             "<!doctype html><html><head><meta http-equiv=\"Content-Security-Policy\""
         ));
         assert!(!html.contains("alert(1)"));
+    }
+
+    #[test]
+    fn synchronous_relative_reads_are_planned_deduped_validated_and_assembled() {
+        let html = br#"<html><head><link rel="stylesheet" href="a.css"><script src="x.js"></script><script src="x.js"></script></head></html>"#.to_vec();
+        let bundle = pack_html_with(html, |reference| match reference {
+            "a.css" => Ok(b"body{}".to_vec()),
+            "x.js" => Ok(b"console.log(1)".to_vec()),
+            _ => Err("missing".into()),
+        })
+        .unwrap();
+        assert_eq!(bundle.assets.len(), 2);
+        assert_eq!(bundle.assets[0].reference, "a.css");
+        assert_eq!(bundle.assets[1].reference, "x.js");
+    }
+
+    #[test]
+    fn base_href_disables_dependency_resolution() {
+        let html =
+            br#"<html><head><base href="x/"><script src="x.js"></script></head></html>"#.to_vec();
+        let bundle = pack_html_with(html, |_| panic!("must not read")).unwrap();
+        assert!(bundle.assets.is_empty());
     }
 }
