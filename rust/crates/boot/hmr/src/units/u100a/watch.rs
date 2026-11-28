@@ -13,9 +13,12 @@ use dsh_prelude::{
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs, io,
+    fs,
+    future::Future,
+    io,
     path::{Component, Path, PathBuf},
     sync::Arc,
+    time::Duration,
 };
 use walkdir::WalkDir;
 
@@ -105,9 +108,13 @@ impl Inputs {
         }
         Ok(files)
     }
+
+    pub fn exact(&self) -> &BTreeSet<PathBuf> {
+        &self.exact
+    }
 }
 
-fn canonical_missing(path: &Path) -> io::Result<PathBuf> {
+pub(super) fn canonical_missing(path: &Path) -> io::Result<PathBuf> {
     let mut normalized = PathBuf::new();
     for part in path.components() {
         match part {
@@ -194,6 +201,49 @@ fn report(result: Reconciliation) {
     }
     for item in result.pending {
         tracing::warn!(file = %item.file.display(), reason = ?item.reason, "changed module keeps its previous code until restart");
+    }
+}
+
+pub(super) async fn run_exact<F, Fut>(
+    path: PathBuf,
+    interval: Duration,
+    refresh: F,
+    hmr: Arc<Hmr>,
+    mut closed: watch::Receiver<bool>,
+    mut stop: watch::Receiver<bool>,
+) where
+    F: Fn() -> Fut,
+    Fut: Future<Output = Result<()>>,
+{
+    let mut previous = None;
+    let mut interval = time::interval(interval);
+    interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    loop {
+        tokio::select! {
+            biased;
+            _ = stopping(&mut closed, &mut stop) => return,
+            _ = interval.tick() => {}
+        }
+        let filename = path.clone();
+        let result = hmr
+            .run_exclusive(async {
+                if *stop.borrow() {
+                    return Ok(());
+                }
+                let state = tokio::task::spawn_blocking(move || read_optional(&filename)).await??;
+                if previous != state {
+                    previous = state;
+                    refresh().await?;
+                }
+                Ok(())
+            })
+            .await;
+        if let Err(error) = result {
+            if error.is::<TransactionError>() {
+                return;
+            }
+            tracing::warn!(%error, path = %path.display(), "config reload failed");
+        }
     }
 }
 

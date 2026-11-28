@@ -143,3 +143,74 @@ pub fn parse<T>(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_cordis::Runtime;
+    use std::sync::Mutex;
+    use tokio::{sync::oneshot, time::timeout};
+
+    struct Stdio {
+        eof: Mutex<Option<oneshot::Receiver<()>>>,
+    }
+
+    #[async_trait]
+    impl Plugin for Stdio {
+        fn name(&self) -> &'static str {
+            "test-stdio"
+        }
+
+        async fn apply(&self, ctx: &Context) -> Result<()> {
+            let eof = self.eof.lock().unwrap().take().unwrap();
+            exit_on_stdin_end(ctx, async {
+                let _ = eof.await;
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn buffered_transport_eof_requests_exit_only_after_successful_startup() {
+        for startup_succeeds in [false, true] {
+            let (send_eof, eof) = oneshot::channel();
+            let (exited, mut exits) = watch::channel(None);
+            let ready = Arc::new(AppReady::default());
+            let mut app = Runtime::new();
+            app.mount(&Launcher {
+                args: vec!["--resume".into(), "an id".into()],
+                exit: Arc::new(AppExit(Arc::new(move |code| {
+                    exited.send_replace(Some(code));
+                }))),
+                ready: Some(ready.clone()),
+            })
+            .await
+            .unwrap();
+            assert_eq!(
+                app.get::<CmdlineArgs>("cmdlineArgs").unwrap().0,
+                ["--resume", "an id"]
+            );
+            send_eof.send(()).unwrap();
+            app.mount(&Stdio {
+                eof: Mutex::new(Some(eof)),
+            })
+            .await
+            .unwrap();
+            assert_eq!(*exits.borrow(), None);
+            ready.settle(startup_succeeds);
+            if startup_succeeds {
+                assert_eq!(
+                    *timeout(
+                        std::time::Duration::from_secs(5),
+                        exits.wait_for(Option::is_some)
+                    )
+                    .await
+                    .unwrap()
+                    .unwrap(),
+                    Some(0)
+                );
+            }
+            app.shutdown().await;
+            assert_eq!(*exits.borrow(), startup_succeeds.then_some(0));
+        }
+    }
+}

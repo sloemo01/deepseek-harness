@@ -6,6 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-boot-hmr = { path = "../hmr" }
 dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
 dsh-vendor-include = { path = "../../vendor/include" }

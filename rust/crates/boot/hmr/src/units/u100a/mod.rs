@@ -17,9 +17,10 @@ use dsh_prelude::{
 };
 pub use modules::{LoadedModule, ModuleGraph, PendingModule, PendingReason, Replacement};
 use std::{
+    collections::BTreeSet,
     future::Future,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex as PathLock},
     time::Duration,
 };
 
@@ -78,6 +79,7 @@ pub struct Hmr {
     closed: signal::Sender<bool>,
     runtime: Arc<dyn Runtime>,
     identities: Mutex<modules::Identities>,
+    watch_paths: PathLock<BTreeSet<PathBuf>>,
 }
 
 impl Hmr {
@@ -91,18 +93,28 @@ impl Hmr {
             closed: signal::Sender::new(false),
             runtime,
             identities: Mutex::new(modules::Identities::default()),
+            watch_paths: PathLock::default(),
         }
     }
 
     pub async fn run_exclusive<T>(&self, operation: impl Future<Output = Result<T>>) -> Result<T> {
-        if TRANSACTION.try_with(|_| ()).is_ok() {
-            return Err(TransactionError::Nested.into());
-        }
+        self.check_transaction_entry()?;
         let _transaction = self.gate.lock().await;
         if *self.closed.borrow() {
             return Err(TransactionError::Disposed.into());
         }
         TRANSACTION.scope(self.transaction_id(), operation).await
+    }
+
+    /// Validate the caller's context before spawning work that will enter this coordinator.
+    pub fn check_transaction_entry(&self) -> Result<(), TransactionError> {
+        if TRANSACTION.try_with(|_| ()).is_ok() {
+            Err(TransactionError::Nested)
+        } else if *self.closed.borrow() {
+            Err(TransactionError::Disposed)
+        } else {
+            Ok(())
+        }
     }
 
     /// Watch loaded modules and profile inputs after the process readiness barrier.
@@ -112,15 +124,67 @@ impl Hmr {
         ready: Option<Arc<AppReady>>,
     ) -> Result<Watcher> {
         let input = tokio::task::spawn_blocking(move || watch::Inputs::new(config)).await??;
-        let service = self.clone();
-        let closed = self.closed.subscribe();
+        let registration = self.register_paths(input.exact().clone())?;
+        Ok(self.spawn_watcher(move |service, closed, stop| async move {
+            let _registration = registration;
+            watch::run(input, service, ready, closed, stop).await;
+        }))
+    }
+
+    /// Watch a single configuration file, including creation and deletion.
+    pub async fn watch_config<F, Fut>(
+        self: &Arc<Self>,
+        path: PathBuf,
+        interval: Duration,
+        refresh: F,
+    ) -> Result<Watcher>
+    where
+        F: Fn() -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<()>> + Send + 'static,
+    {
+        dsh_prelude::anyhow::ensure!(!interval.is_zero(), "HMR watch interval must be positive");
+        dsh_prelude::anyhow::ensure!(
+            path.is_absolute(),
+            "HMR configuration file path must be absolute"
+        );
+        let path = tokio::task::spawn_blocking(move || watch::canonical_missing(&path)).await??;
+        let registration = self.register_paths(BTreeSet::from([path.clone()]))?;
+        Ok(self.spawn_watcher(move |service, closed, stop| async move {
+            let _registration = registration;
+            watch::run_exact(path, interval, refresh, service, closed, stop).await;
+        }))
+    }
+
+    fn register_paths(self: &Arc<Self>, paths: BTreeSet<PathBuf>) -> Result<RegisteredPaths> {
+        let mut registered = self.watch_paths.lock().expect("configuration paths");
+        if *self.closed.borrow() {
+            return Err(TransactionError::Disposed.into());
+        }
+        if let Some(duplicate) = paths.intersection(&registered).next() {
+            return Err(anyhow!(
+                "config path already registered: {}",
+                duplicate.display()
+            ));
+        }
+        registered.extend(paths.iter().cloned());
+        Ok(RegisteredPaths {
+            service: self.clone(),
+            paths,
+        })
+    }
+
+    fn spawn_watcher<F, Fut>(self: &Arc<Self>, run: F) -> Watcher
+    where
+        F: FnOnce(Arc<Self>, signal::Receiver<bool>, signal::Receiver<bool>) -> Fut,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
         let stop = signal::Sender::new(false);
-        let task = tokio::spawn(watch::run(input, service, ready, closed, stop.subscribe()));
-        Ok(Watcher {
+        let task = tokio::spawn(run(self.clone(), self.closed.subscribe(), stop.subscribe()));
+        Watcher {
             stop,
             task: Some(task),
             owner: self.transaction_id(),
-        })
+        }
     }
 
     /// Recompose a profile with the same serialization used by automatic file reloads.
@@ -198,6 +262,14 @@ impl Hmr {
         let mut changed = Vec::new();
         let mut unclaimed = Vec::new();
         for path in paths {
+            if self
+                .watch_paths
+                .lock()
+                .expect("configuration paths")
+                .contains(&path)
+            {
+                continue;
+            }
             let is_manifest = path.file_name().is_some_and(|name| name == "package.json")
                 && !path
                     .components()
@@ -247,6 +319,24 @@ impl Hmr {
         self.closed.send_replace(true);
         if TRANSACTION.try_with(|id| *id) != Ok(self.transaction_id()) {
             let _transaction = self.gate.lock().await;
+        }
+    }
+}
+
+struct RegisteredPaths {
+    service: Arc<Hmr>,
+    paths: BTreeSet<PathBuf>,
+}
+
+impl Drop for RegisteredPaths {
+    fn drop(&mut self) {
+        let mut registered = self
+            .service
+            .watch_paths
+            .lock()
+            .expect("configuration paths");
+        for path in &self.paths {
+            registered.remove(path);
         }
     }
 }

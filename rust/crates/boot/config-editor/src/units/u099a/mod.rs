@@ -1,6 +1,7 @@
 //! Profile configuration edits using raw Cordis YAML and transactional reconciliation.
 
-use dsh_cordis::js_bridge::stringify_entry_yaml;
+use dsh_boot_hmr::units::u100a::{HMR_SERVICE, Hmr};
+use dsh_cordis::{Context as CordisContext, Plugin, js_bridge::stringify_entry_yaml};
 use dsh_prelude::{
     anyhow::{Context, Result, anyhow, ensure},
     async_trait,
@@ -18,6 +19,7 @@ use std::{
 use yaml_edit::{Document, Mapping, YamlFile};
 
 pub type Config = Map<String, Value>;
+pub const SERVICE: &str = "configEditor";
 
 /// Holds the bundle and overlay layers surrounding the editable profile patch.
 pub struct ProfileLayers {
@@ -64,7 +66,13 @@ pub trait LiveProfile: Send + Sync {
 pub struct Editor {
     document: PathBuf,
     profile: Arc<dyn LiveProfile>,
-    gate: Arc<Mutex<()>>,
+    gate: Gate,
+}
+
+#[derive(Clone)]
+enum Gate {
+    Local(Arc<Mutex<()>>),
+    Hmr(Arc<Hmr>),
 }
 
 impl Editor {
@@ -72,7 +80,15 @@ impl Editor {
         Self {
             document,
             profile,
-            gate,
+            gate: Gate::Local(gate),
+        }
+    }
+
+    pub fn with_hmr(document: PathBuf, profile: Arc<dyn LiveProfile>, hmr: Arc<Hmr>) -> Self {
+        Self {
+            document,
+            profile,
+            gate: Gate::Hmr(hmr),
         }
     }
 
@@ -111,14 +127,26 @@ impl Editor {
         entry: &Entry,
         change: impl FnOnce(Config, Config) -> Result<Config> + Send + 'static,
     ) -> Result<()> {
-        let gate = self.gate.clone().lock_owned().await;
         let editor = self.clone();
         let entry = entry.clone();
-        tokio::spawn(async move {
-            let _gate = gate;
-            editor.apply_edit(&entry, change).await
-        })
-        .await?
+        match &self.gate {
+            Gate::Local(gate) => {
+                let gate = gate.clone().lock_owned().await;
+                tokio::spawn(async move {
+                    let _gate = gate;
+                    editor.apply_edit(&entry, change).await
+                })
+                .await?
+            }
+            Gate::Hmr(hmr) => {
+                hmr.check_transaction_entry()?;
+                let hmr = hmr.clone();
+                tokio::spawn(
+                    async move { hmr.run_exclusive(editor.apply_edit(&entry, change)).await },
+                )
+                .await?
+            }
+        }
     }
 
     async fn apply_edit(
@@ -174,6 +202,33 @@ impl Editor {
                 })?;
             return Err(error);
         }
+        Ok(())
+    }
+}
+
+pub struct ConfigEditorPlugin {
+    pub document: PathBuf,
+    pub profile: Arc<dyn LiveProfile>,
+    pub gate: Arc<Mutex<()>>,
+}
+
+#[async_trait]
+impl Plugin for ConfigEditorPlugin {
+    fn name(&self) -> &'static str {
+        "config-editor"
+    }
+
+    async fn apply(&self, ctx: &CordisContext) -> Result<()> {
+        let editor = if let Some(hmr) = ctx.get::<Hmr>(HMR_SERVICE) {
+            Editor::with_hmr(self.document.clone(), self.profile.clone(), hmr)
+        } else {
+            Editor::new(
+                self.document.clone(),
+                self.profile.clone(),
+                self.gate.clone(),
+            )
+        };
+        ctx.provide(SERVICE, Arc::new(editor))?;
         Ok(())
     }
 }

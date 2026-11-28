@@ -58,6 +58,9 @@ fn patch_entries(contents: &str, name: &str) -> Result<Vec<String>> {
     loop {
         match parser.next_token()?.0 {
             Event::StreamEnd => break,
+            Event::Scalar(key, _, _, _) if key == "__jsExpr" => {
+                dsh_prelude::anyhow::bail!("Generated patches cannot evaluate JavaScript.");
+            }
             Event::Alias(_)
             | Event::Scalar(_, _, _, Some(_))
             | Event::SequenceStart(_, Some(_))
@@ -260,6 +263,9 @@ mod tests {
         for rejected in [
             format!("- insert: [{{id: '{name}:one', name: external/plugin}}]"),
             format!("- insert: [{{id: '{name}:one', name: '{name}', config: !!js false}}]"),
+            format!(
+                "- insert: [{{id: '{name}:one', name: '{name}', config: {{nested: {{__jsExpr: 'false'}}}}}}]"
+            ),
             format!("- insert: [&row {{id: '{name}:one', name: '{name}'}}, *row]"),
             format!("- insert: [{{id: '{name}:one', name: '{name}'}}]\n  remove: [unrelated]"),
         ] {
