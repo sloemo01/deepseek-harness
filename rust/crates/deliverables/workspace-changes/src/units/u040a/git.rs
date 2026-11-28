@@ -65,6 +65,9 @@ impl Cancellation {
     /// token stops the small forwarding task when the operation finishes.
     pub fn combine(a: &Cancellation, b: &Cancellation) -> (Cancellation, Cancellation) {
         let combined = Cancellation::default();
+        if a.is_cancelled() || b.is_cancelled() {
+            combined.cancel();
+        }
         let done = Cancellation::default();
         let forward = combined.clone();
         let stop = done.clone();
@@ -240,7 +243,9 @@ impl GitRunner {
         if let Some(env) = &options.env {
             command.envs(env);
         }
-        let mut child = command.spawn()?;
+        let mut child = command.spawn().map_err(|error| {
+            GitError::Failed(format!("spawn {} failed: {error}", self.executable))
+        })?;
         if let Some(input) = options.stdin
             && let Some(mut stdin) = child.stdin.take()
         {
@@ -274,6 +279,18 @@ impl GitRunner {
             ChildOutcome::Exited(result) => result?,
             ChildOutcome::TimedOut | ChildOutcome::Aborted => {
                 let timed_out = matches!(outcome, ChildOutcome::TimedOut);
+                // The subprocess runtime terminates politely first, then uses the
+                // grace window before force-killing. On Unix there is no standard
+                // SIGTERM primitive, so use the platform `kill` utility rather than
+                // skipping straight to SIGKILL.
+                #[cfg(unix)]
+                if let Some(pid) = child.id() {
+                    let _ = std::process::Command::new("kill")
+                        .arg("-TERM")
+                        .arg(pid.to_string())
+                        .status();
+                }
+                #[cfg(not(unix))]
                 let _ = child.start_kill();
                 let grace =
                     tokio::time::timeout(Duration::from_millis(TERMINATE_GRACE_MS), child.wait())

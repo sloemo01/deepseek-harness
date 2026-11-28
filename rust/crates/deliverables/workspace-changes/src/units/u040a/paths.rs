@@ -196,4 +196,34 @@ mod tests {
         displays.sort_by(|a, b| compare_display(a, b));
         assert_eq!(displays, vec!["../a", "/etc/h", "src/a", "src/b", "~/x"]);
     }
+    #[tokio::test]
+    async fn canonical_path_resolves_missing_files_through_nearest_existing_ancestor() {
+        let root = std::env::temp_dir().join(format!("dsh-canonical-test-{}", std::process::id()));
+        let _ = tokio::fs::remove_dir_all(&root).await;
+        tokio::fs::create_dir_all(root.join("real/nested"))
+            .await
+            .unwrap();
+        #[cfg(unix)]
+        tokio::fs::symlink(root.join("real"), root.join("link"))
+            .await
+            .unwrap();
+        #[cfg(windows)]
+        tokio::fs::symlink_dir(root.join("real"), root.join("link"))
+            .await
+            .unwrap();
+        let real = tokio::fs::canonicalize(root.join("real")).await.unwrap();
+        let canonical = canonical_path(&root.join("link/nested/new.txt").to_string_lossy()).await;
+        assert_eq!(canonical, real.join("nested/new.txt").to_string_lossy());
+        let canonical =
+            canonical_path(&root.join("link/missing/deeper/new.txt").to_string_lossy()).await;
+        assert_eq!(
+            canonical,
+            real.join("missing/deeper/new.txt").to_string_lossy()
+        );
+        assert_eq!(
+            canonical_path("/definitely/missing/root/file").await,
+            "/definitely/missing/root/file"
+        );
+        let _ = tokio::fs::remove_dir_all(&root).await;
+    }
 }

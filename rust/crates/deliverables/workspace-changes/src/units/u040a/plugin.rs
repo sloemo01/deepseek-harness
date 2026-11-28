@@ -15,7 +15,10 @@ use dsh_prelude::tokio;
 use dsh_prelude::tokio::process::Command;
 
 use super::git::{Cancellation, GitLimits, GitRunner};
-use super::recorder::{RecorderEnvironment, RecorderError, TurnRecorder, WorkspaceChangeEmitter};
+use super::recorder::{
+    GitResolver, GitSource, RecorderEnvironment, RecorderError, TurnRecorder,
+    WorkspaceChangeEmitter,
+};
 use super::types::{WorkspaceChangesSummary, WorkspaceFileDiff};
 
 /// Stable Loader identity.
@@ -218,6 +221,87 @@ pub fn git_runner(executable: impl Into<String>, config: &Config) -> GitRunner {
             output_max_bytes: config.output_max_bytes,
         },
     )
+}
+
+/// Native dependencies needed to construct the plugin recorder environment.
+pub struct ApplyDependencies {
+    /// Directory that receives each session's temporary directory.
+    pub temp_root: String,
+    /// Failure reporter corresponding to the host logger warning sink.
+    pub warn: Arc<dyn Fn(String) + Send + Sync>,
+    /// Informational reporter used once when git is unavailable.
+    pub info: Arc<dyn Fn(String) + Send + Sync>,
+}
+
+/// Lazily resolves and caches the plugin's git runner on first repository use.
+struct NativeGitResolver {
+    config: Config,
+    signal: Cancellation,
+    info: Arc<dyn Fn(String) + Send + Sync>,
+    cell: tokio::sync::OnceCell<Option<Arc<GitRunner>>>,
+}
+
+#[async_trait]
+impl GitResolver for NativeGitResolver {
+    async fn resolve(&self) -> Option<Arc<GitRunner>> {
+        self.cell
+            .get_or_init(|| async {
+                let Some(executable) = resolve_git(&self.signal).await else {
+                    (self.info)("workspace-changes: git is unavailable; only file-tool edits are summarized".to_string());
+                    return None;
+                };
+                Some(Arc::new(git_runner(executable, &self.config)))
+            })
+            .await
+            .clone()
+    }
+}
+
+/// Construct the plugin service registry after validating configuration.
+///
+/// Git resolution is lazy and cached exactly like the TypeScript plugin's shared
+/// promise. The returned registry is the service object plus the event-wiring
+/// surface: host integration calls its turn/session/fs methods at the same
+/// commit points as the TypeScript cordis listeners documented on each method.
+pub async fn apply(
+    config: &Config,
+    dependencies: ApplyDependencies,
+    signal: &Cancellation,
+) -> Result<WorkspaceChangesRegistry, String> {
+    validate_config(config)?;
+    let resolver = NativeGitResolver {
+        config: *config,
+        signal: signal.clone(),
+        info: dependencies.info,
+        cell: tokio::sync::OnceCell::new(),
+    };
+    Ok(WorkspaceChangesRegistry::new(RecorderEnvironment {
+        git: GitSource::Lazy(Arc::new(resolver)),
+        temp_root: dependencies.temp_root,
+        max_files: config.max_files,
+        max_file_bytes: config.max_file_bytes,
+        diff_timeout_ms: config.diff_timeout_ms,
+        warn: dependencies.warn,
+    }))
+}
+
+/// Construct the registry around an already resolved runner, useful for tests
+/// and for an integration that owns executable resolution itself.
+pub fn apply_with_git(
+    config: &Config,
+    git: Option<Arc<GitRunner>>,
+    temp_root: String,
+    warn: Arc<dyn Fn(String) + Send + Sync>,
+) -> Result<WorkspaceChangesRegistry, String> {
+    validate_config(config)?;
+    Ok(WorkspaceChangesRegistry::new(RecorderEnvironment {
+        git: GitSource::Ready(git),
+        temp_root,
+        max_files: config.max_files,
+        max_file_bytes: config.max_file_bytes,
+        diff_timeout_ms: config.diff_timeout_ms,
+        warn,
+    }))
 }
 
 /// Service contract serving summaries and file comparisons for live sessions.

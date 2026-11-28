@@ -28,10 +28,13 @@ pub use paths::{
 };
 pub use plugin::{
     Config, INJECT, PLUGIN_NAME, PluginLocaleMeta, SessionHeaderFacts, WorkspaceChanges,
-    WorkspaceChangesRegistry, eligible, git_runner, locale_meta, resolve_executable, resolve_git,
-    validate_config,
+    WorkspaceChangesRegistry, apply, apply_with_git, eligible, git_runner, locale_meta,
+    resolve_executable, resolve_git, validate_config,
 };
-pub use recorder::{RecorderEnvironment, RecorderError, TurnRecorder, WorkspaceChangeEmitter};
+pub use recorder::{
+    GitResolver, GitSource, RecorderEnvironment, RecorderError, TurnRecorder,
+    WorkspaceChangeEmitter,
+};
 pub use types::{
     WORKSPACE_CHANGES_EVENT, WorkspaceChangedFile, WorkspaceChangesEventData,
     WorkspaceChangesSummary, WorkspaceDiffHunk, WorkspaceFileDiff, WorkspaceSnapshot,

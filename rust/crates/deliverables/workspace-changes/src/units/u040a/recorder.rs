@@ -39,10 +39,35 @@ pub trait WorkspaceChangeEmitter: Send + Sync {
     async fn append_workspace_changes(&self, turn: u64) -> u64;
 }
 
+/// Resolves the git runner lazily. Resolution is part of the recorder path so
+/// plugin startup does not probe git before the first eligible turn.
+#[async_trait]
+pub trait GitResolver: Send + Sync {
+    async fn resolve(&self) -> Option<Arc<GitRunner>>;
+}
+
+/// Git availability supplied to recorders.
+#[derive(Clone)]
+pub enum GitSource {
+    /// A pre-resolved runner, or `None` when git is unavailable.
+    Ready(Option<Arc<GitRunner>>),
+    /// A lazy resolver shared by every recorder of one plugin instance.
+    Lazy(Arc<dyn GitResolver>),
+}
+
+impl GitSource {
+    async fn resolve(&self) -> Option<Arc<GitRunner>> {
+        match self {
+            Self::Ready(git) => git.clone(),
+            Self::Lazy(resolver) => resolver.resolve().await,
+        }
+    }
+}
+
 /// Facts shared by every recorder of one plugin instance.
 pub struct RecorderEnvironment {
-    /// Resolved runner, or `None` when git is unavailable and no snapshot is taken.
-    pub git: Option<Arc<GitRunner>>,
+    /// Resolves to the runner, or no snapshot is taken when it resolves to `None`.
+    pub git: GitSource,
     /// Directory that receives each session's temporary directory.
     pub temp_root: String,
     /// Maximum files carried by one summary.
@@ -330,7 +355,7 @@ impl Worker {
         if let Some(located) = self.repositories.get(cwd) {
             return Ok(Some(located.clone()));
         }
-        let Some(git) = self.env.git.clone() else {
+        let Some(git) = self.env.git.resolve().await else {
             return Ok(None);
         };
         let temp = self.scratch_dir().await?;
@@ -936,6 +961,10 @@ impl TurnRecorder {
     /// Abort queued work, forget every record, and remove the temporary directory.
     pub async fn dispose(&self) {
         self.lifetime.cancel();
+        self.records
+            .write()
+            .expect("workspace records lock poisoned")
+            .clear();
         let (sender, receiver) = oneshot::channel();
         if self
             .commands
@@ -962,6 +991,11 @@ async fn read_file_cancellable(
     path: &str,
     signal: &Cancellation,
 ) -> Result<Vec<u8>, RecorderError> {
+    if signal.is_cancelled() {
+        return Err(RecorderError::Worker(
+            "The operation was aborted".to_string(),
+        ));
+    }
     let read = tokio::fs::read(path);
     tokio::pin!(read);
     tokio::select! {
@@ -1039,7 +1073,7 @@ mod tests {
         let warnings = Arc::new(std::sync::Mutex::new(Vec::new()));
         let warnings_clone = warnings.clone();
         let env = RecorderEnvironment {
-            git: None,
+            git: GitSource::Ready(None),
             temp_root: root.join("tmp").to_string_lossy().into_owned(),
             max_files: 10,
             max_file_bytes: 1024,
@@ -1108,7 +1142,7 @@ mod tests {
         warnings: Arc<std::sync::Mutex<Vec<String>>>,
     ) -> RecorderEnvironment {
         RecorderEnvironment {
-            git,
+            git: GitSource::Ready(git),
             temp_root: root.join("tmp").to_string_lossy().into_owned(),
             max_files: 10,
             max_file_bytes: 1024,
@@ -1206,7 +1240,19 @@ mod tests {
             "warnings: {:?}",
             warnings.lock().unwrap()
         );
+        let aborted = Cancellation::default();
+        aborted.cancel();
+        assert!(
+            recorder
+                .diff(1, 0, &aborted)
+                .await
+                .unwrap_err()
+                .to_string()
+                .contains("aborted"),
+            "an externally aborted live read must fail rather than disappear"
+        );
         recorder.dispose().await;
+        assert!(recorder.summary(1).is_none());
         let _ = std::fs::remove_dir_all(&base);
     }
 }
