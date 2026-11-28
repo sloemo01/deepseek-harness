@@ -1791,7 +1791,7 @@ impl HarnessShell {
                 title: summary.display_title.clone(),
                 blank: summary.blank,
                 running: summary.running,
-                updated_at: summary.updated_at.max(0) as u64,
+                updated_at: summary.updated_at.max(0),
                 cwd: summary.cwd.clone(),
                 ..SessionNode::default()
             });

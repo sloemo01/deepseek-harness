@@ -31,6 +31,7 @@ impl ProjectionSession for LiveSession {
                 event_type: event.kind.clone(),
                 data: event.data.clone(),
                 seq: event.seq.get() as i64,
+                time: event.time,
             })
             .collect()
     }
