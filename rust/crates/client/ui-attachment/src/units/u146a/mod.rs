@@ -1,5 +1,9 @@
 //! Attachment drop intake and preview state for the conversation adapter.
 
+mod copy;
+mod view;
+pub use view::{Attachment, AttachmentEvent, AttachmentView, Presentation, Upload};
+
 pub const COMPOSER_SLOT: &str = "conversation.input.attachments";
 pub const IMAGE_FACTORY: &str = "conversation.images.content";
 pub const IMAGE_SLOTS: [&str; 4] = [
