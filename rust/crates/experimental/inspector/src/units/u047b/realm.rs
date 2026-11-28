@@ -29,7 +29,7 @@ pub type RealmBackendResult<T> = Result<T, String>;
 
 /// Validate and brand a string id allocated or accepted by the CDP adapter.
 pub fn validate_cdp_string_id(value: &str, label: &str) -> Result<(), String> {
-    if value.is_empty() || value.len() > 16_384 {
+    if value.is_empty() || value.encode_utf16().count() > 16_384 {
         return Err(format!(
             "inspector CDP: {label} must contain 1 to 16384 characters"
         ));

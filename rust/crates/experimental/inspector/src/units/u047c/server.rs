@@ -35,13 +35,13 @@ pub struct InspectorWorkerBoot<Port> {
 
 /// One idempotent asynchronous resource close operation.
 pub type WorkerCloseOperation =
-    Box<dyn FnOnce() -> Pin<Box<dyn Future<Output = ()> + Send>> + Send>;
+    Box<dyn FnOnce() -> Pin<Box<dyn Future<Output = Result<(), String>> + Send>> + Send>;
 
 /// Memoized Worker shutdown transaction. All concurrent callers share the same close
 /// operation, matching the cached Promise in the TypeScript implementation.
 pub struct InspectorWorkerCloseSequence {
     operations: Mutex<Option<Vec<WorkerCloseOperation>>>,
-    completed: dsh_prelude::tokio::sync::OnceCell<()>,
+    completed: dsh_prelude::tokio::sync::OnceCell<Result<(), String>>,
 }
 
 impl InspectorWorkerCloseSequence {
@@ -55,7 +55,7 @@ impl InspectorWorkerCloseSequence {
     /// Execute operations sequentially in the exact registered order at most once.
     /// Concurrent callers wait for the same terminal operation rather than returning
     /// before shutdown has actually quiesced.
-    pub async fn close(&self) {
+    pub async fn close(&self) -> Result<(), String> {
         self.completed
             .get_or_init(|| async {
                 let operations = self
@@ -65,10 +65,12 @@ impl InspectorWorkerCloseSequence {
                     .take()
                     .unwrap_or_default();
                 for operation in operations {
-                    operation().await;
+                    operation().await?;
                 }
+                Ok(())
             })
-            .await;
+            .await
+            .clone()
     }
 
     pub fn started(&self) -> bool {
@@ -103,8 +105,8 @@ impl InspectorWorkerRuntime {
 
     /// Close every Worker owner. Repeating the call is a no-op, matching the memoized
     /// Promise in the TypeScript implementation.
-    pub async fn close(&self) {
-        self.close_sequence.close().await;
+    pub async fn close(&self) -> Result<(), String> {
+        self.close_sequence.close().await
     }
 }
 
@@ -141,6 +143,7 @@ mod tests {
             operations.push(Box::new(move || {
                 Box::pin(async move {
                     order.lock().expect("order").push(value);
+                    Ok(())
                 })
             }));
         }
@@ -153,9 +156,36 @@ mod tests {
             let sequence = sequence.clone();
             dsh_prelude::tokio::spawn(async move { sequence.close().await })
         };
-        first.await.expect("first close task");
-        second.await.expect("second close task");
-        sequence.close().await;
+        first.await.expect("first close task").expect("first close");
+        second
+            .await
+            .expect("second close task")
+            .expect("second close");
+        sequence.close().await.expect("memoized close");
         assert_eq!(*order.lock().expect("order"), vec![0, 1, 2]);
+    }
+    #[dsh_prelude::tokio::test]
+    async fn close_failure_is_memoized_and_stops_the_transaction() {
+        let second_ran = Arc::new(StdMutex::new(false));
+        let second_flag = second_ran.clone();
+        let operations: Vec<WorkerCloseOperation> = vec![
+            Box::new(|| Box::pin(async { Err("endpoint failed".to_owned()) })),
+            Box::new(move || {
+                Box::pin(async move {
+                    *second_flag.lock().expect("flag") = true;
+                    Ok(())
+                })
+            }),
+        ];
+        let sequence = InspectorWorkerCloseSequence::new(operations);
+        assert_eq!(
+            sequence.close().await.expect_err("close failure"),
+            "endpoint failed"
+        );
+        assert_eq!(
+            sequence.close().await.expect_err("memoized failure"),
+            "endpoint failed"
+        );
+        assert!(!*second_ran.lock().expect("flag"));
     }
 }

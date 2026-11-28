@@ -408,4 +408,217 @@ mod tests {
             "Client Runtime does not support disableBreaks"
         );
     }
+    use crate::units::u046a::cdp::ClientRuntimeCapability;
+    use crate::units::u046a::cdp::{
+        ClientRuntimeCompletion, RuntimeRemoteObjectDescriptor, RuntimeRemoteObjectType,
+    };
+    use crate::units::u046a::cordis::CordisRuntimeSourceKind;
+    use crate::units::u046a::ids::{InspectorSourceGeneration, InspectorSourceId};
+    use crate::units::u046a::protocol::InspectorSourceDescriptor;
+    use crate::units::u047b::debugger_types::RuntimeConsoleBackendEvent;
+    use crate::units::u047b::realm::BackendDisposer;
+    use dsh_prelude::async_trait;
+
+    fn number_completion(value: f64) -> ClientRuntimeCompletion {
+        ClientRuntimeCompletion {
+            result: crate::units::u046a::cdp::RuntimeRemoteObject {
+                descriptor: RuntimeRemoteObjectDescriptor {
+                    kind: RuntimeRemoteObjectType::Number,
+                    subtype: None,
+                    class_name: None,
+                    value: Some(dsh_prelude::serde_json::Value::from(value)),
+                    unserializable_value: None,
+                    description: None,
+                    preview: None,
+                },
+                object: None,
+                semantic_reference: None,
+            },
+            exception_details: None,
+        }
+    }
+
+    fn source() -> InspectorSourceDescriptor {
+        InspectorSourceDescriptor {
+            source_id: InspectorSourceId::new("client").expect("id"),
+            generation: InspectorSourceGeneration::new("generation").expect("id"),
+            kind: CordisRuntimeSourceKind::Client,
+            label: "Client".to_owned(),
+            time_origin_ms: 0.0,
+            capabilities: Vec::new(),
+        }
+    }
+
+    fn target() -> ClientRuntimeTarget {
+        ClientRuntimeTarget {
+            context_id: -3,
+            unique_context_id: "client:-3".to_owned(),
+            source: source(),
+            capability: ClientRuntimeCapability {
+                origin: "https://client.test".to_owned(),
+            },
+        }
+    }
+
+    struct RecordingRouter {
+        commands: Mutex<Vec<ClientRuntimeCommand>>,
+        close_calls: Mutex<usize>,
+    }
+
+    impl RecordingRouter {
+        fn new() -> Self {
+            Self {
+                commands: Mutex::new(Vec::new()),
+                close_calls: Mutex::new(0),
+            }
+        }
+    }
+
+    #[async_trait]
+    impl ClientRuntimeRouterFacade for RecordingRouter {
+        fn targets(&self) -> Vec<ClientRuntimeTarget> {
+            vec![target()]
+        }
+
+        fn subscribe_targets(
+            &self,
+            _listener: Arc<
+                dyn Fn(crate::units::u047c::realm_model::ClientRuntimeTargetEvent) + Send + Sync,
+            >,
+        ) -> BackendDisposer {
+            Box::new(|| {})
+        }
+
+        async fn request(
+            &self,
+            _target: &ClientRuntimeTarget,
+            _session_id: &ClientRuntimeSessionId,
+            command: ClientRuntimeCommand,
+        ) -> RealmBackendResult<ClientRuntimeResult> {
+            self.commands
+                .lock()
+                .expect("recorded commands")
+                .push(command.clone());
+            match command {
+                ClientRuntimeCommand::Evaluate { .. } => Ok(ClientRuntimeResult::Evaluate {
+                    completion: number_completion(1.0),
+                }),
+                ClientRuntimeCommand::CallFunction { .. } => {
+                    Ok(ClientRuntimeResult::CallFunction {
+                        completion: number_completion(1.0),
+                    })
+                }
+                ClientRuntimeCommand::AwaitPromise { .. } => {
+                    Ok(ClientRuntimeResult::AwaitPromise {
+                        completion: number_completion(1.0),
+                    })
+                }
+                ClientRuntimeCommand::GetProperties { .. } => {
+                    Ok(ClientRuntimeResult::GetProperties {
+                        properties: Vec::new(),
+                        internal_properties: None,
+                        exception_details: None,
+                    })
+                }
+                ClientRuntimeCommand::ReleaseObject { .. } => {
+                    Ok(ClientRuntimeResult::ReleaseObject)
+                }
+                ClientRuntimeCommand::ReleaseObjectGroup { .. } => {
+                    Ok(ClientRuntimeResult::ReleaseObjectGroup)
+                }
+                ClientRuntimeCommand::GlobalLexicalScopeNames => {
+                    Ok(ClientRuntimeResult::GlobalLexicalScopeNames { names: Vec::new() })
+                }
+            }
+        }
+
+        fn close_target_session(
+            &self,
+            _target: &ClientRuntimeTarget,
+            _session_id: &ClientRuntimeSessionId,
+        ) {
+            *self.close_calls.lock().expect("close calls") += 1;
+        }
+
+        fn subscribe_console(
+            &self,
+            _target: &ClientRuntimeTarget,
+            _session_id: &ClientRuntimeSessionId,
+            _listener: Box<
+                dyn Fn(RuntimeConsoleBackendEvent<ClientRemoteObjectHandle>) + Send + Sync,
+            >,
+        ) -> RealmBackendResult<BackendDisposer> {
+            Err("unsupported".to_owned())
+        }
+    }
+
+    fn evaluation_request() -> RuntimeEvaluateRequest {
+        RuntimeEvaluateRequest {
+            expression: "1".to_owned(),
+            context: None,
+            object_group: Some("group".to_owned()),
+            include_command_line_api: Some(false),
+            silent: Some(false),
+            return_by_value: Some(true),
+            generate_preview: Some(false),
+            user_gesture: Some(true),
+            await_promise: Some(true),
+            disable_breaks: Some(false),
+            repl_mode: Some(false),
+            allow_unsafe_eval_blocked_by_csp: Some(false),
+            throw_on_side_effect: Some(false),
+            serialization_options: None,
+            timeout_ms: Some(4.0),
+        }
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn evaluate_preserves_supported_wire_options_and_strips_rejected_shapes() {
+        let router = Arc::new(RecordingRouter::new());
+        let backend = ClientRuntimeBackend::new(
+            target(),
+            ClientRuntimeSessionId::new("runtime-session").expect("id"),
+            router.clone(),
+            Arc::new(ClientScriptIdentity::new(-3)),
+        );
+        backend
+            .evaluate(&evaluation_request())
+            .await
+            .expect("supported evaluation");
+        let commands = router.commands.lock().expect("recorded commands");
+        let Some(ClientRuntimeCommand::Evaluate { request }) = commands.first() else {
+            panic!("expected evaluate command");
+        };
+        assert_eq!(request.user_gesture, Some(true));
+        assert_eq!(request.timeout_ms, Some(4.0));
+        assert_eq!(request.await_promise, Some(true));
+        assert_eq!(request.throw_on_side_effect, None);
+        assert_eq!(request.serialization_options, None);
+        assert_eq!(request.context, None);
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn disable_closes_transport_without_marking_backend_closed() {
+        let router = Arc::new(RecordingRouter::new());
+        let backend = ClientRuntimeBackend::new(
+            target(),
+            ClientRuntimeSessionId::new("runtime-session").expect("id"),
+            router.clone(),
+            Arc::new(ClientScriptIdentity::new(-3)),
+        );
+        backend.disable().await.expect("disable");
+        backend
+            .evaluate(&evaluation_request())
+            .await
+            .expect("the oracle leaves post-disable requests open until close");
+        backend.close();
+        assert_eq!(
+            backend
+                .evaluate(&evaluation_request())
+                .await
+                .expect_err("closed"),
+            "Client realm session is closed"
+        );
+        assert_eq!(*router.close_calls.lock().expect("close calls"), 2);
+    }
 }

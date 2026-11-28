@@ -36,11 +36,19 @@ pub enum RealmObjectKey {
 }
 
 /// Narrow JavaScript-object facade needed by the exact registry algorithm.
+///
+/// The engine adapter must return one canonical `Arc` allocation for one JavaScript
+/// object identity; allocating independent Rust wrappers for the same object is not a
+/// valid implementation because JavaScript `WeakMap` identity has no direct Rust value
+/// equivalent. The adapter also owns hostile-proxy failure behavior for the two engine
+/// operations below.
 pub trait RealmObject: Send + Sync {
     /// Own keys exactly as `Reflect.ownKeys` reports them, in engine order.
-    fn own_keys(&self) -> Vec<RealmObjectKey>;
+    /// `Err` represents a hostile-proxy trap failure and is treated as unidentifiable.
+    fn own_keys(&self) -> Result<Vec<RealmObjectKey>, ()>;
     /// Prototype exactly as `Object.getPrototypeOf` reports it.
-    fn prototype(&self) -> Option<Arc<dyn RealmObject>>;
+    /// `Err` represents a hostile-proxy trap failure and is treated as unidentifiable.
+    fn prototype(&self) -> Result<Option<Arc<dyn RealmObject>>, ()>;
 }
 
 struct RegistryTable {
@@ -155,11 +163,16 @@ impl RealmObjectRegistry {
                 }
             }
             drop(inner);
-            let keys = current.own_keys();
+            let Ok(keys) = current.own_keys() else {
+                return None;
+            };
             if keys.len() != 1 || keys[0] != RealmObjectKey::String("then".to_owned()) {
                 return None;
             }
-            candidate = current.prototype();
+            let Ok(prototype) = current.prototype() else {
+                return None;
+            };
+            candidate = prototype;
             if candidate.is_none() {
                 return None;
             }
@@ -324,12 +337,12 @@ mod tests {
     }
 
     impl RealmObject for TestObject {
-        fn own_keys(&self) -> Vec<RealmObjectKey> {
-            self.keys.clone()
+        fn own_keys(&self) -> Result<Vec<RealmObjectKey>, ()> {
+            Ok(self.keys.clone())
         }
 
-        fn prototype(&self) -> Option<Arc<dyn RealmObject>> {
-            self.prototype.lock().expect("test object").clone()
+        fn prototype(&self) -> Result<Option<Arc<dyn RealmObject>>, ()> {
+            Ok(self.prototype.lock().expect("test object").clone())
         }
     }
 

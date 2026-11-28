@@ -399,10 +399,10 @@ impl InspectorRealm for ClientInspectorRealm {
                 "Client realm has no native CDP transport",
             ),
             move || {
-                if let Some(console) = console_close {
+                if let Some(console) = &console_close {
                     console.close();
                 }
-                if let Some(sources) = sources_close {
+                if let Some(sources) = &sources_close {
                     sources.close();
                 }
                 runtime_close.close();

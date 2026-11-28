@@ -318,7 +318,7 @@ fn parse_script(value: &Value) -> ProtocolResult<ClientScriptDescriptor> {
     )?;
     let url = record.get("url").and_then(Value::as_str);
     let hash = record.get("hash").and_then(Value::as_str);
-    if url.is_none_or(|url| url.len() > 8_192) || hash.is_none() {
+    if url.is_none_or(|url| url.encode_utf16().count() > 8_192) || hash.is_none() {
         return Err("inspector protocol: invalid Client script identity".to_owned());
     }
     Ok(ClientScriptDescriptor {

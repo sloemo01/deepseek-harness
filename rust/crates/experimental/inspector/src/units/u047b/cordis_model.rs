@@ -72,7 +72,7 @@ fn parse_realm(value: &Value, kind: CordisRuntimeSourceKind) -> ProtocolResult<C
     };
     let label = source.get("label").and_then(Value::as_str);
     if source.get("kind").and_then(Value::as_str) != Some(expected_kind)
-        || label.is_none_or(|label| label.is_empty() || label.len() > 256)
+        || label.is_none_or(|label| label.is_empty() || label.encode_utf16().count() > 256)
     {
         return Err(format!(
             "inspector protocol: invalid {expected_kind} Cordis runtime source"
@@ -263,6 +263,32 @@ mod tests {
             parse_cordis_runtime_tree(&value)
                 .expect_err("too deep")
                 .contains("depth limit")
+        );
+    }
+    #[test]
+    fn rejects_ecmascript_unsafe_integers() {
+        let mut unsafe_revision = json!({
+            "schemaVersion": 0,
+            "host": realm("host-1", "host"),
+            "clients": []
+        });
+        unsafe_revision["host"]["revision"] = json!(9_007_199_254_740_992_u64);
+        assert!(
+            parse_cordis_runtime_tree(&unsafe_revision)
+                .expect_err("unsafe revision")
+                .contains("invalid Cordis runtime realm header")
+        );
+
+        let mut unsafe_uid = json!({
+            "schemaVersion": 0,
+            "host": realm("host-1", "host"),
+            "clients": []
+        });
+        unsafe_uid["host"]["root"]["children"][0]["uid"] = json!(9_007_199_254_740_992_u64);
+        assert!(
+            parse_cordis_runtime_tree(&unsafe_uid)
+                .expect_err("unsafe uid")
+                .contains("invalid Cordis runtime Fiber")
         );
     }
 }

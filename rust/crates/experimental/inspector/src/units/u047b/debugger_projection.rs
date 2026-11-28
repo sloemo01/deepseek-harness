@@ -47,7 +47,10 @@ pub fn cdp_script_id(script_key: &RuntimeScriptKey) -> Result<CdpScriptId, Strin
     CdpScriptId::new(script_key.as_str(), "scriptId")
 }
 
-fn insert_number(object: &mut Map<String, Value>, key: &str, value: u64) {
+fn insert_number<T>(object: &mut Map<String, Value>, key: &str, value: T)
+where
+    Value: From<T>,
+{
     object.insert(key.to_owned(), Value::from(value));
 }
 

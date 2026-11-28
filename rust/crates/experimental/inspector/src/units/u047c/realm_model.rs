@@ -75,7 +75,7 @@ pub struct InspectorRealmCapabilities {
 
 static NEXT_SESSION_INSTANCE: AtomicU64 = AtomicU64::new(1);
 
-type SessionCloseHandler = Mutex<Option<Box<dyn FnOnce() + Send>>>;
+type SessionCloseHandler = Box<dyn Fn() + Send + Sync>;
 
 /// Capabilities bound to one realm and one DevTools connection.
 pub struct InspectorRealmSession {
@@ -99,7 +99,7 @@ impl InspectorRealmSession {
         sources: RealmCapability<Box<dyn SourceBackend>>,
         debugger: RealmCapability<Box<dyn DebuggerBackend>>,
         native_domains: RealmCapability<Box<dyn NativeDomainBackend>>,
-        close: impl FnOnce() + Send + 'static,
+        close: impl Fn() + Send + Sync + 'static,
     ) -> Self {
         Self {
             descriptor,
@@ -110,20 +110,14 @@ impl InspectorRealmSession {
             debugger,
             native_domains,
             instance_id: NEXT_SESSION_INSTANCE.fetch_add(1, Ordering::Relaxed),
-            close_handler: Mutex::new(Some(Box::new(close))),
+            close_handler: Box::new(close),
         }
     }
 
-    /// Release every connection-owned backend resource.
+    /// Release every connection-owned backend resource. Backend close methods own
+    /// idempotence; the session close surface remains callable like the TypeScript closure.
     pub fn close(&self) {
-        if let Some(close) = self
-            .close_handler
-            .lock()
-            .expect("realm session close handler poisoned")
-            .take()
-        {
-            close();
-        }
+        (self.close_handler)();
     }
 }
 

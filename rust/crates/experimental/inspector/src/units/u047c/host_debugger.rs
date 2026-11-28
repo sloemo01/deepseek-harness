@@ -291,20 +291,14 @@ pub fn breakpoint_resolved(
 pub fn parse_location(value: &Value) -> RealmBackendResult<RuntimeDebuggerLocation> {
     let record = require_native_record(value, "Host Debugger location")?;
     let script_id = record.get("scriptId").and_then(Value::as_str);
-    let line_number = record
-        .get("lineNumber")
-        .and_then(Value::as_u64)
-        .filter(|line| *line <= 9_007_199_254_740_991);
+    let line_number = record.get("lineNumber").and_then(ecmascript_safe_integer);
     if script_id.is_none() || line_number.is_none() {
         return Err("Host Debugger returned an invalid location".to_owned());
     }
     let column_number = match record.get("columnNumber") {
         None => None,
         Some(value) => {
-            let Some(column) = value
-                .as_u64()
-                .filter(|column| *column <= 9_007_199_254_740_991)
-            else {
+            let Some(column) = ecmascript_safe_integer(value) else {
                 return Err("Host Debugger returned an invalid location column".to_owned());
             };
             Some(column)
@@ -315,6 +309,12 @@ pub fn parse_location(value: &Value) -> RealmBackendResult<RuntimeDebuggerLocati
         line_number: line_number.unwrap_or_default(),
         column_number,
     })
+}
+
+fn ecmascript_safe_integer(value: &Value) -> Option<i64> {
+    value
+        .as_i64()
+        .filter(|number| (-9_007_199_254_740_991..=9_007_199_254_740_991).contains(number))
 }
 
 /// Convert a Node inspector script id into the realm backend identity namespace.
@@ -360,6 +360,11 @@ mod tests {
         assert_eq!(location.script_key.as_str(), "12");
         assert_eq!(location.line_number, 4);
         assert_eq!(location.column_number, Some(8));
+        let negative =
+            parse_location(&json!({"scriptId": "12", "lineNumber": -1, "columnNumber": -2}))
+                .expect("ECMAScript safe negative location");
+        assert_eq!(negative.line_number, -1);
+        assert_eq!(negative.column_number, Some(-2));
         assert!(is_string_array(&json!(["a", "b"])));
         assert!(!is_string_array(&json!(["a", 1])));
         assert_eq!(

@@ -504,6 +504,10 @@ mod tests {
         assert!(request.params.is_empty());
         assert!(parse_cdp_request(&json!({"id": -1, "method": "x"})).is_err());
         assert!(parse_cdp_request(&json!({"id": 1, "method": ""})).is_err());
+        assert!(
+            parse_cdp_request(&json!({"id": 9_007_199_254_740_992_u64, "method": "x"})).is_err()
+        );
+        assert!(parse_cdp_request(&json!({"id": 1, "method": "x", "params": null})).is_err());
     }
 
     #[test]

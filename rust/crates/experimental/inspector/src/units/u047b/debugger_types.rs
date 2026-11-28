@@ -17,9 +17,9 @@ use crate::units::u046a::ids::RuntimeScriptKey;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeDebuggerLocation {
     pub script_key: RuntimeScriptKey,
-    pub line_number: u64,
+    pub line_number: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub column_number: Option<u64>,
+    pub column_number: Option<i64>,
 }
 
 /// One lexical scope attached to a paused call frame.

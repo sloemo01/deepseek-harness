@@ -262,7 +262,10 @@ impl<Event: Send + 'static> HostNotificationChannel<Event> {
         let worker_listeners = channel.listeners.clone();
         let worker = dsh_prelude::tokio::spawn(async move {
             while let Some(message) = receiver.recv().await {
-                let Some(event) = project(message).await else {
+                use dsh_prelude::futures::FutureExt;
+                let projected = AssertUnwindSafe(project(message)).catch_unwind().await;
+                let Ok(Some(event)) = projected else {
+                    // Malformed optional native notifications do not interrupt request handling.
                     continue;
                 };
                 let event = Arc::new(event);

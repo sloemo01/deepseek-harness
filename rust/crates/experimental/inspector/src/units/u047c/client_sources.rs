@@ -281,4 +281,141 @@ mod tests {
         assert_eq!(decode_base64(""), Some(Vec::new()));
         assert_eq!(decode_base64("!!!!"), None);
     }
+    use crate::units::u046a::cdp::ClientRuntimeCapability;
+    use crate::units::u046a::cordis::CordisRuntimeSourceKind;
+    use crate::units::u046a::ids::{InspectorSourceGeneration, InspectorSourceId};
+    use crate::units::u046a::protocol::InspectorSourceDescriptor;
+    use crate::units::u047b::sources::ClientSourceCommand;
+    use dsh_prelude::async_trait;
+
+    fn descriptor() -> InspectorSourceDescriptor {
+        InspectorSourceDescriptor {
+            source_id: InspectorSourceId::new("client").expect("id"),
+            generation: InspectorSourceGeneration::new("generation").expect("id"),
+            kind: CordisRuntimeSourceKind::Client,
+            label: "Client".to_owned(),
+            time_origin_ms: 0.0,
+            capabilities: Vec::new(),
+        }
+    }
+
+    fn target() -> ClientRuntimeTarget {
+        ClientRuntimeTarget {
+            context_id: -1,
+            unique_context_id: "client:-1".to_owned(),
+            source: descriptor(),
+            capability: ClientRuntimeCapability {
+                origin: "https://client.test".to_owned(),
+            },
+        }
+    }
+
+    fn local_script() -> ClientScriptDescriptor {
+        ClientScriptDescriptor {
+            script_key: RuntimeScriptKey::new("local").expect("id"),
+            url: "https://client.test/app.js".to_owned(),
+            hash: "hash".to_owned(),
+            build_id: None,
+            source_map_url: None,
+            start_line: 0,
+            start_column: 0,
+            end_line: 1,
+            end_column: 0,
+            is_module: None,
+            length: None,
+        }
+    }
+
+    struct ChunkRouter {
+        offset: u64,
+        data: &'static str,
+        next_offset: u64,
+    }
+
+    #[async_trait]
+    impl ClientSourceRouterFacade for ChunkRouter {
+        async fn request(
+            &self,
+            _source: &InspectorSourceDescriptor,
+            _session_id: &ClientSourceSessionId,
+            command: ClientSourceCommand,
+        ) -> RealmBackendResult<ClientSourceResult> {
+            match command {
+                ClientSourceCommand::ListScripts => Ok(ClientSourceResult::ListScripts {
+                    scripts: vec![local_script()],
+                }),
+                ClientSourceCommand::GetContentChunk {
+                    script_key,
+                    content,
+                    ..
+                } => Ok(ClientSourceResult::GetContentChunk {
+                    script_key,
+                    content,
+                    offset: self.offset,
+                    next_offset: self.next_offset,
+                    data: self.data.to_owned(),
+                    eof: true,
+                }),
+            }
+        }
+
+        fn close_session(
+            &self,
+            _source: &InspectorSourceDescriptor,
+            _session_id: &ClientSourceSessionId,
+        ) {
+        }
+
+        fn chunk_bytes(&self) -> usize {
+            16
+        }
+
+        fn max_content_bytes(&self) -> usize {
+            64
+        }
+    }
+
+    fn backend(router: Arc<ChunkRouter>) -> ClientSourceBackend {
+        ClientSourceBackend::new(
+            target(),
+            ClientSourceSessionId::new("source-session").expect("id"),
+            router,
+            Arc::new(ClientScriptIdentity::new(-1)),
+        )
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn chunk_offset_field_is_not_used_as_progress_authority() {
+        // The oracle validates offsets at the wire codec but the read loop's progress
+        // invariant is `nextOffset === offset + byteLength`; it does not reject a
+        // contradictory echoed `offset` field.
+        let backend = backend(Arc::new(ChunkRouter {
+            offset: 999,
+            data: "YWJj",
+            next_offset: 3,
+        }));
+        let catalog = backend.list_scripts().await.expect("catalog");
+        let source = backend
+            .get_script_source(&catalog[0].script_key)
+            .await
+            .expect("exact oracle progress semantics");
+        assert_eq!(source, "abc");
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn invalid_utf8_uses_native_decoder_error_text() {
+        let backend = backend(Arc::new(ChunkRouter {
+            offset: 0,
+            data: "/w==",
+            next_offset: 1,
+        }));
+        let catalog = backend.list_scripts().await.expect("catalog");
+        assert_eq!(
+            backend
+                .get_script_source(&catalog[0].script_key)
+                .await
+                .expect_err("invalid utf8"),
+            "The encoded data was not valid."
+        );
+    }
 }
