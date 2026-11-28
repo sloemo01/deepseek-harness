@@ -7,9 +7,16 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-cordis = { path = "../../cordis" }
+dsh-credentials-credentials = { path = "../../credentials/credentials" }
+dsh-util-launch-environment = { path = "../../util/launch-environment" }
 dsh-llm-llm = { path = "../llm" }
 serde.workspace = true
 serde_json.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+tokio.workspace = true
+indexmap = { version = "2", features = ["serde"] }
 sha2 = "0.10"
 thiserror.workspace = true
 regex = "1"
