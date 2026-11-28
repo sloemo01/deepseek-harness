@@ -7,6 +7,7 @@ pub mod units;
 
 pub mod codec;
 pub mod generation;
+pub mod migration_generation;
 pub mod paths;
 
 pub use codec::{

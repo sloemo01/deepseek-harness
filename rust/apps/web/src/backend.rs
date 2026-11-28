@@ -87,7 +87,7 @@ fn workspace_header(header: &CoreSessionHeader) -> WorkspaceSessionHeader {
             .map(|id| WorkspaceSessionId::from(id.as_str())),
         is_seeded: header.is_seeded,
         origin: header.origin.map(|_| "subagent".to_owned()),
-        delegation_depth: header.delegation_depth.map(|depth| depth as u32),
+        delegation_depth: header.delegation_depth.map(|depth| depth as u64),
         agent_preset: header.agent_preset.clone(),
     }
 }

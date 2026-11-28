@@ -153,7 +153,7 @@ impl MutableSessionEventSource {
     }
 
     /// Subscribe to synchronous window publication.
-    pub fn subscribe(&self, listener: Listener) -> impl Fn() {
+    pub fn subscribe(&self, listener: Listener) -> impl Fn() + use<> {
         self.inner
             .write()
             .expect("event source lock poisoned")

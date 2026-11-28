@@ -160,7 +160,7 @@ use dsh_boot_app_boot::units::u093a::{
 };
 use dsh_util_atomic_write::{WriteFileAtomicOptions, write_file_atomic};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// Runtime locations needed to edit one profile patch file.
 #[derive(Debug, Clone, PartialEq, Eq)]

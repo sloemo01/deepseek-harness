@@ -1790,6 +1790,7 @@ dependencies = [
  "anyhow",
  "dsh-boot-app-boot",
  "dsh-boot-cmdline",
+ "dsh-boot-plugin-manager",
  "dsh-bundle-web-app",
  "dsh-cordis",
  "dsh-host",
@@ -2208,8 +2209,14 @@ name = "dsh-boot-plugin-manager"
 version = "0.0.0"
 dependencies = [
  "dsh-boot-app-boot",
+ "dsh-boot-hmr",
+ "dsh-cordis",
+ "dsh-core-tools",
  "dsh-prelude",
+ "dsh-typert-protocol",
  "dsh-util-atomic-write",
+ "dsh-util-official-bundles",
+ "dsh-vendor-loader",
  "libc",
  "regex",
  "semver",
@@ -4885,6 +4892,7 @@ dependencies = [
  "futures",
  "regex",
  "reqwest",
+ "semver",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -4898,21 +4906,37 @@ dependencies = [
 name = "dsh-llm-llm-deepseek-account"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "async-trait",
+ "dsh-account-deepseek-auth",
+ "dsh-cordis",
  "dsh-llm-llm",
+ "dsh-llm-llm-deepseek",
  "dsh-prelude",
+ "dsh-util-launch-environment",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
 name = "dsh-llm-llm-deepseek-api-key"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "async-trait",
+ "dsh-account-deepseek-auth",
+ "dsh-cordis",
  "dsh-llm-llm",
+ "dsh-llm-llm-deepseek",
  "dsh-prelude",
+ "dsh-util-launch-environment",
  "serde",
  "serde_json",
+ "tokio",
+ "tokio-util",
+ "url",
 ]
 
 [[package]]
@@ -5377,6 +5401,10 @@ dependencies = [
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-format",
+ "dsh-session-session-format-v0-to-v1",
+ "dsh-session-session-format-v1-to-v2",
+ "dsh-session-session-format-v2-to-v3",
+ "dsh-session-session-format-v3-to-v4",
  "serde_json",
 ]
 
@@ -5403,6 +5431,8 @@ name = "dsh-session-session-format-v2-to-v3"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-session-session-format",
+ "dsh-session-session-format-v1-to-v2",
  "hex",
  "serde",
  "serde_json",
@@ -5452,6 +5482,9 @@ dependencies = [
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-format",
+ "dsh-session-session-format-catalog",
+ "dsh-session-session-format-v2-to-v3",
+ "dsh-session-session-format-v3-to-v4",
  "dsh-session-session-persistence",
  "serde",
  "serde_json",
@@ -6068,6 +6101,7 @@ name = "dsh-subprocess-win32-process"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "tokio",
  "windows-sys 0.61.2",
 ]
 
@@ -6672,7 +6706,13 @@ dependencies = [
 name = "dsh-workspace-workspace"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core-session",
  "dsh-prelude",
+ "dsh-session-session-persistence",
+ "dsh-storage-storage",
+ "dsh-storage-storage-domain",
+ "dsh-storage-storage-json",
  "serde",
  "serde_json",
 ]

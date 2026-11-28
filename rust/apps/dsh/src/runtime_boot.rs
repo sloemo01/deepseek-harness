@@ -13,6 +13,10 @@ use dsh_boot_app_boot::units::u093a::{
     load_overlay_patches, report_skipped_bundles, required_startup_entry_ids,
 };
 use dsh_boot_cmdline::units::u100a::{AppExit, AppReady, Launcher};
+use dsh_boot_plugin_manager::units::u094b::manager::{
+    PluginManagerNativeFactory, PluginManagerProfileContext, PluginManagerProfileContextProvider,
+};
+use dsh_boot_plugin_manager::units::u094c::tools::PluginManagerToolNativeFactory;
 use dsh_cordis::js_bridge::{NodeJsBridge, NodeJsBridgeConfig};
 use dsh_prelude::anyhow::{Context as _, Result, anyhow, ensure};
 use dsh_vendor_include::units::u102a as include;
@@ -431,6 +435,14 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         .collect();
 
     let mut registry = Registry::default();
+    registry.register_default(
+        "@deepseek-ai/dsh-plugin-manager",
+        Arc::new(PluginManagerNativeFactory::default()),
+    );
+    registry.register_default(
+        "@deepseek-ai/dsh-plugin-manager/tools",
+        Arc::new(PluginManagerToolNativeFactory::default()),
+    );
     let profile_directory = composition.directory.clone();
     registry.set_legacy_resolver(Arc::new(RuntimeLegacyResolver {
         install_directory: options.install_directory.clone(),
@@ -454,6 +466,18 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
             .map(str::to_owned)
             .collect()
     });
+    let profile_context_provider = PluginManagerProfileContextProvider {
+        context: PluginManagerProfileContext {
+            name: options.profile_name.clone(),
+            dir: composition.directory.clone(),
+            install_anchor: install_anchor.clone(),
+            started_bundles: resolution_profile
+                .layers
+                .iter()
+                .map(|layer| layer.package_name.clone())
+                .collect(),
+        },
+    };
     let booted = boot_with(
         composition,
         &registry,
@@ -462,7 +486,7 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         &options.cwd,
         &options.home,
         &required,
-        &[&launcher],
+        &[&launcher, &profile_context_provider],
     )
     .await;
     let booted = match booted {
