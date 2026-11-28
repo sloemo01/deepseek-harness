@@ -3277,6 +3277,118 @@ mod tests {
         assert_eq!(service.list().await.unwrap().len(), 1);
     }
 
+    /// Build a physical v3 generation through the released V3 encoder.
+    fn write_v3_generation(root: &Path, id: &SessionId, compression: JsonlCompression) -> PathBuf {
+        use dsh_session_session_format::units::u034a::SessionFormatCurrentEncoder;
+        use dsh_session_session_format_v2_to_v3::units::u027a::catalog::ReleasedV3SessionFormatCodec;
+        let dir = session_dir(root, None, id).expect("session dir");
+        std::fs::create_dir_all(&dir).expect("create session dir");
+        let codec = ReleasedV3SessionFormatCodec;
+        let mut header = serde_json::Map::new();
+        header.insert("version".into(), json!(3));
+        header.insert("id".into(), json!(id.as_str()));
+        header.insert("createdAt".into(), json!(100));
+        header.insert("isSeeded".into(), json!(false));
+        header.insert("delegationDepth".into(), json!(0));
+        let encoded = codec
+            .encode_header(&header, 0)
+            .expect("encode v3 header");
+        let header_line = format!("{}\n", serde_json::to_string(&Value::Object(encoded)).unwrap());
+        let path = dir
+            .join(generation_log_filename(3, compression).expect("v3 filename"));
+        let bytes = if compression == JsonlCompression::Zstd {
+            crate::units::u020c::zstd::compress_zstd_frame_sync(header_line.as_bytes())
+                .expect("compress header frame")
+        } else {
+            header_line.into_bytes()
+        };
+        std::fs::write(&path, bytes).expect("write v3 generation");
+        path
+    }
+
+    #[tokio::test]
+    async fn historical_v3_generation_migrates_on_read_and_publishes_on_write() {
+        for compression in [JsonlCompression::None, JsonlCompression::Zstd] {
+            let root = tempdir(if compression == JsonlCompression::Zstd {
+                "migrate-v3-zstd"
+            } else {
+                "migrate-v3-none"
+            });
+            let service = JsonlSessionPersistence::open_root(&root, compression).unwrap();
+            let id = SessionId::from("historical1");
+            let v3_path = write_v3_generation(&root, &id, compression);
+
+            // Format classification surfaces migration-required in listings.
+            let snapshot = service.stat(&id).await.unwrap().expect("stat");
+            assert_eq!(
+                snapshot.format_status,
+                Some(SessionFormatStatus::MigrationRequired)
+            );
+
+            // Read access migrates in memory without publishing a successor.
+            let reader = service.open(&id, SessionAccess::Read).await.unwrap();
+            let read = reader.read(0, None).await.unwrap();
+            assert_eq!(read.events.len(), 0);
+            reader.close().await.unwrap();
+            assert!(v3_path.exists(), "historical generation is immutable");
+            let v4_path = generation_log_path(&root, None, &id, 4, compression).unwrap();
+            assert!(
+                !v4_path.exists(),
+                "read access must not publish the successor"
+            );
+
+            // Write access publishes the immutable current successor.
+            let writer = service.open(&id, SessionAccess::Write).await.unwrap();
+            assert!(v4_path.exists(), "write open publishes the successor");
+            assert!(v3_path.exists(), "the historical source is never rewritten");
+            writer.close().await.unwrap();
+
+            // The published generation is a complete current artifact.
+            let bytes = if compression == JsonlCompression::Zstd {
+                let raw = std::fs::read(&v4_path).unwrap();
+                crate::units::u020c::zstd::decompress_zstd_frame_sync(&raw)
+                    .expect("published v4 frame decodes")
+            } else {
+                std::fs::read(&v4_path).unwrap()
+            };
+            let text = String::from_utf8(bytes).unwrap();
+            let header_line = text.lines().next().expect("header line");
+            let header: Value = serde_json::from_str(header_line).unwrap();
+            assert_eq!(header["version"], json!(4));
+            assert_eq!(header["id"], json!(id.as_str()));
+
+            // Reopening uses the published current generation.
+            let reopened = service.open(&id, SessionAccess::Read).await.unwrap();
+            assert_eq!(reopened.read(0, None).await.unwrap().events.len(), 0);
+            reopened.close().await.unwrap();
+            let snapshot = service.stat(&id).await.unwrap().expect("stat");
+            assert_eq!(snapshot.format_status, Some(SessionFormatStatus::Current));
+        }
+    }
+
+    #[tokio::test]
+    async fn future_generation_still_refuses_fail_closed() {
+        let root = tempdir("future-refusal");
+        let service = JsonlSessionPersistence::open_root(&root, JsonlCompression::None).unwrap();
+        let id = SessionId::from("future1");
+        let dir = session_dir(&root, None, &id).expect("session dir");
+        std::fs::create_dir_all(&dir).expect("create session dir");
+        let path = dir.join("session.v5.jsonl");
+        std::fs::write(
+            &path,
+            "{\"version\":5,\"id\":\"future1\",\"createdAt\":1,\"isSeeded\":false,\"delegationDepth\":0}\n",
+        )
+        .unwrap();
+        let error = match service.open(&id, SessionAccess::Read).await {
+            Ok(_) => panic!("future generation must refuse"),
+            Err(error) => error,
+        };
+        assert!(
+            matches!(error, SessionPersistenceError::FormatUnsupported { .. }),
+            "future versions refuse unsupported, got {error}"
+        );
+    }
+
     #[tokio::test]
     async fn zstd_append_uses_independent_frames_and_decodes_events() {
         let root = tempdir("zstd-roundtrip");
