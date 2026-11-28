@@ -1903,14 +1903,19 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "chrono",
+ "dsh-api-gateway",
+ "dsh-cordis",
  "dsh-core",
  "dsh-core-agent",
  "dsh-core-agent-loop",
+ "dsh-core-scope",
  "dsh-core-session",
  "dsh-core-tools",
  "dsh-fs-fs",
  "dsh-llm-llm",
  "dsh-prelude",
+ "dsh-preset-agent-preset-registry",
+ "dsh-session-session-projection",
  "futures",
  "serde",
  "serde_json",
@@ -2165,6 +2170,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "tokio",
  "url",
 ]
 
@@ -5145,9 +5151,13 @@ dependencies = [
 name = "dsh-preset-agent-preset-registry"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-gateway",
  "dsh-cordis",
  "dsh-prelude",
+ "dsh-session-session-projection",
+ "dsh-settings-settings",
  "serde",
+ "tokio",
 ]
 
 [[package]]

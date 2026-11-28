@@ -147,6 +147,12 @@ pub trait AgentFacade: Send + Sync {
     fn events(&self) -> Vec<SessionWireEvent>;
     fn inherited_event_count(&self) -> usize;
     fn status(&self) -> String;
+    /// Immutable execution-scope key used by exact agent-preset revision
+    /// inheritance. Facades over the production core Agent override it; test
+    /// and foreign facades may have no composable scope.
+    fn preset_scope_key(&self) -> Option<u64> {
+        None
+    }
     async fn append_event(&self, event_type: &str, data: Value) -> Result<(), String>;
 }
 

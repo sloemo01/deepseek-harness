@@ -30,3 +30,4 @@ dsh-session-session-persistence-sqlite = { path = "../../session/session-persist
 
 [dev-dependencies]
 tempfile = "3"
+tokio = { workspace = true }
