@@ -2080,6 +2080,8 @@ dependencies = [
  "dsh-client-ui-conversation",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
