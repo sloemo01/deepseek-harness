@@ -26,6 +26,28 @@ pub const WORKSPACE_DOMAIN_NAME: &str = "workspace";
 pub const WORKSPACE_DOMAIN_VERSION: u32 = 2;
 pub const WORKSPACE_TABLE_NAME: &str = "workspaces";
 
+/// Rust projection of `defineDomain({ name: "workspace", version: 2, ... })`.
+/// Schemas are represented by the serde/validator functions below because the
+/// zod runtime itself is TypeScript-only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceDomainSpec {
+    pub name: &'static str,
+    pub version: u32,
+    pub tables: &'static [&'static str],
+    pub initial_global: WorkspaceDomainState,
+}
+
+/// The single source of the workspace domain identity, version, tables, and
+/// initial global value.
+pub fn workspace_domain_spec() -> WorkspaceDomainSpec {
+    WorkspaceDomainSpec {
+        name: WORKSPACE_DOMAIN_NAME,
+        version: WORKSPACE_DOMAIN_VERSION,
+        tables: &[WORKSPACE_TABLE_NAME],
+        initial_global: WorkspaceDomainState::default(),
+    }
+}
+
 macro_rules! branded_id {
     ($name:ident, $factory:ident) => {
         #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -78,7 +100,21 @@ macro_rules! branded_id {
 branded_id!(WorkspaceId, workspace_id);
 branded_id!(SessionId, session_id);
 
+/// Merge-extensible TypeScript activity-key map. Rust providers use strings
+/// for unknown merged keys; this marker preserves the public vocabulary type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SessionActivityKindMap;
+
 pub type SessionActivityKind = String;
+
+/// Internal bootstrap grouping projection retained for parity with the
+/// TypeScript registry implementation.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BootstrapGroup {
+    pub path: String,
+    pub headers: Vec<SessionHeader>,
+    pub newest_at: i64,
+}
 
 /// Durable shape of one row in the `workspaces` table. The row key carries the
 /// workspace id; the value intentionally does not repeat it.
@@ -158,6 +194,36 @@ impl Default for WorkspaceDomainState {
 pub struct WorkspaceRegistrySnapshot {
     pub state: WorkspaceDomainState,
     pub records: BTreeMap<WorkspaceId, WorkspaceRecord>,
+}
+
+/// Validate one durable workspace row at the storage/wire boundary.
+pub fn parse_workspace_record(
+    value: dsh_prelude::serde_json::Value,
+) -> Result<WorkspaceRecord, WorkspaceError> {
+    dsh_prelude::serde_json::from_value(value)
+        .map_err(|error| WorkspaceError::storage(format!("invalid workspace record: {error}")))
+}
+
+/// Validate durable registry global state, including schema defaults for
+/// archive/pin fields absent from pre-field media.
+pub fn parse_workspace_domain_state(
+    value: dsh_prelude::serde_json::Value,
+) -> Result<WorkspaceDomainState, WorkspaceError> {
+    // zod `.optional()` accepts an absent key but rejects an explicit null;
+    // serde's `Option` alone would treat both as absence.
+    for key in ["defaultWorkspaceId", "pendingMutation"] {
+        if value
+            .get(key)
+            .is_some_and(dsh_prelude::serde_json::Value::is_null)
+        {
+            return Err(WorkspaceError::storage(format!(
+                "invalid workspace domain state: `{key}` must not be null"
+            )));
+        }
+    }
+    dsh_prelude::serde_json::from_value(value).map_err(|error| {
+        WorkspaceError::storage(format!("invalid workspace domain state: {error}"))
+    })
 }
 
 /// The immutable session metadata needed by workspace membership validation.
@@ -598,6 +664,12 @@ pub trait SessionCatalog: Send + Sync {
     fn live_headers(&self) -> Vec<SessionHeader> {
         Vec::new()
     }
+
+    /// Whether the live Session store peer exists. Session persistence is a
+    /// mandatory part of this catalog; only the live store is optional.
+    fn live_session_store_available(&self) -> bool {
+        true
+    }
 }
 
 /// In-memory catalog useful for tests and for the first native bootstrap.
@@ -605,6 +677,7 @@ pub trait SessionCatalog: Send + Sync {
 pub struct MemorySessionCatalog {
     stored: RwLock<Vec<SessionHeader>>,
     live: RwLock<HashMap<SessionId, SessionHeader>>,
+    live_store_available: RwLock<bool>,
 }
 
 impl MemorySessionCatalog {
@@ -612,6 +685,7 @@ impl MemorySessionCatalog {
         Self {
             stored: RwLock::new(stored),
             live: RwLock::new(HashMap::new()),
+            live_store_available: RwLock::new(true),
         }
     }
 
@@ -624,6 +698,13 @@ impl MemorySessionCatalog {
             .write()
             .expect("session catalog lock poisoned")
             .insert(header.id.clone(), header);
+    }
+
+    pub fn set_live_store_available(&self, available: bool) {
+        *self
+            .live_store_available
+            .write()
+            .expect("session catalog lock poisoned") = available;
     }
 }
 
@@ -646,12 +727,22 @@ impl SessionCatalog for MemorySessionCatalog {
     }
 
     fn live_headers(&self) -> Vec<SessionHeader> {
+        if !self.live_session_store_available() {
+            return Vec::new();
+        }
         self.live
             .read()
             .expect("session catalog lock poisoned")
             .values()
             .cloned()
             .collect()
+    }
+
+    fn live_session_store_available(&self) -> bool {
+        *self
+            .live_store_available
+            .read()
+            .expect("session catalog lock poisoned")
     }
 }
 
@@ -680,6 +771,37 @@ pub trait WorkspaceActivityProvider: Send + Sync {
     }
 }
 
+/// Durable-write seam for the storage-domain integration. The registry keeps
+/// its hot cache in memory, but every state transition calls the matching
+/// barrier before publishing that transition. Implementations can forward the
+/// write to real storage or inject failures while exercising recovery; a
+/// failed barrier leaves the cache unpublished, exactly like a failed domain
+/// write in the TypeScript implementation.
+#[async_trait]
+pub trait WorkspacePersistence: Send + Sync {
+    async fn write_global(&self, _state: &WorkspaceDomainState) -> Result<(), WorkspaceError> {
+        Ok(())
+    }
+
+    async fn put_record(
+        &self,
+        _id: &WorkspaceId,
+        _record: &WorkspaceRecord,
+    ) -> Result<(), WorkspaceError> {
+        Ok(())
+    }
+
+    async fn delete_record(&self, _id: &WorkspaceId) -> Result<(), WorkspaceError> {
+        Ok(())
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct NoopWorkspacePersistence;
+
+#[async_trait]
+impl WorkspacePersistence for NoopWorkspacePersistence {}
+
 #[derive(Debug, Default)]
 struct SessionPathIndex {
     headers: HashMap<SessionId, SessionHeader>,
@@ -691,9 +813,12 @@ struct SessionPathIndex {
 struct RegistryInner {
     state: RwLock<WorkspaceDomainState>,
     records: RwLock<HashMap<WorkspaceId, WorkspaceRecord>>,
+    entity_snapshots: RwLock<HashMap<WorkspaceId, Arc<RwLock<WorkspaceRecord>>>>,
     index: RwLock<SessionPathIndex>,
     operation: AsyncMutex<()>,
+    started: RwLock<bool>,
     catalog: Arc<dyn SessionCatalog>,
+    persistence: Arc<dyn WorkspacePersistence>,
     activity_providers: RwLock<Vec<Arc<dyn WorkspaceActivityProvider>>>,
 }
 
@@ -707,6 +832,19 @@ impl RegistryInner {
 
     fn set_state(&self, state: WorkspaceDomainState) {
         *self.state.write().expect("workspace state lock poisoned") = state;
+    }
+
+    fn entity_snapshot(
+        &self,
+        id: &WorkspaceId,
+        record: WorkspaceRecord,
+    ) -> Arc<RwLock<WorkspaceRecord>> {
+        self.entity_snapshots
+            .write()
+            .expect("workspace entity cache lock poisoned")
+            .entry(id.clone())
+            .or_insert_with(|| Arc::new(RwLock::new(record)))
+            .clone()
     }
 
     fn candidate_matches(&self, id: &SessionId, path: &str) -> bool {
@@ -740,6 +878,50 @@ impl RegistryInner {
     }
 }
 
+async fn durable_set_state(
+    inner: &RegistryInner,
+    state: WorkspaceDomainState,
+) -> Result<(), WorkspaceError> {
+    inner.persistence.write_global(&state).await?;
+    inner.set_state(state);
+    Ok(())
+}
+
+async fn durable_put_record(
+    inner: &RegistryInner,
+    id: WorkspaceId,
+    record: WorkspaceRecord,
+) -> Result<(), WorkspaceError> {
+    inner.persistence.put_record(&id, &record).await?;
+    inner
+        .records
+        .write()
+        .expect("workspace records lock poisoned")
+        .insert(id, record);
+    Ok(())
+}
+
+async fn durable_delete_record(
+    inner: &RegistryInner,
+    id: &WorkspaceId,
+) -> Result<(), WorkspaceError> {
+    inner.persistence.delete_record(id).await?;
+    inner
+        .records
+        .write()
+        .expect("workspace records lock poisoned")
+        .remove(id);
+    Ok(())
+}
+
+fn aggregate_workspace_error(
+    first: WorkspaceError,
+    second: WorkspaceError,
+    message: &str,
+) -> WorkspaceError {
+    WorkspaceError::internal(format!("{message}: {first}; {second}"))
+}
+
 fn same_ids<T: PartialEq>(left: &[T], right: &[T]) -> bool {
     left == right
 }
@@ -765,10 +947,10 @@ fn now_iso() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
-fn parse_iso_ms(value: &str) -> i64 {
+fn parse_iso_ms(value: &str) -> Option<i64> {
     DateTime::parse_from_rfc3339(value)
+        .ok()
         .map(|instant| instant.timestamp_millis())
-        .unwrap_or(0)
 }
 
 /// One workspace handle. Consumers see immutable snapshots for scalar fields;
@@ -778,11 +960,12 @@ fn parse_iso_ms(value: &str) -> i64 {
 pub struct Workspace {
     pub id: WorkspaceId,
     inner: Arc<RegistryInner>,
+    snapshot: Arc<RwLock<WorkspaceRecord>>,
 }
 
 impl PartialEq for Workspace {
     fn eq(&self, other: &Self) -> bool {
-        self.id == other.id
+        self.id == other.id && Arc::ptr_eq(&self.inner, &other.inner)
     }
 }
 
@@ -795,7 +978,23 @@ impl fmt::Debug for Workspace {
 }
 
 impl Workspace {
-    fn record(&self) -> Result<WorkspaceRecord, WorkspaceError> {
+    fn new_handle(inner: Arc<RegistryInner>, id: WorkspaceId, record: WorkspaceRecord) -> Self {
+        let snapshot = inner.entity_snapshot(&id, record);
+        Self {
+            id,
+            inner,
+            snapshot,
+        }
+    }
+
+    fn snapshot_record(&self) -> WorkspaceRecord {
+        self.snapshot
+            .read()
+            .expect("workspace snapshot lock poisoned")
+            .clone()
+    }
+
+    fn stored_record(&self) -> Result<WorkspaceRecord, WorkspaceError> {
         self.inner
             .records
             .read()
@@ -811,35 +1010,25 @@ impl Workspace {
     }
 
     pub fn path(&self) -> String {
-        self.record()
-            .expect("workspace handle outlived its record")
-            .path
+        self.snapshot_record().path
     }
 
     pub fn title(&self) -> String {
-        self.record()
-            .expect("workspace handle outlived its record")
-            .title
+        self.snapshot_record().title
     }
 
     pub fn created_at(&self) -> String {
-        self.record()
-            .expect("workspace handle outlived its record")
-            .created_at
+        self.snapshot_record().created_at
     }
 
     pub fn updated_at(&self) -> String {
-        self.record()
-            .expect("workspace handle outlived its record")
-            .updated_at
+        self.snapshot_record().updated_at
     }
 
     /// Header-validated members in manual order. Missing-directory candidates
     /// are preserved; absent headers, invalid cwd facts, and mismatches are not.
     pub fn session_ids(&self) -> Vec<SessionId> {
-        let Ok(record) = self.record() else {
-            return Vec::new();
-        };
+        let record = self.snapshot_record();
         record
             .session_ids
             .iter()
@@ -857,10 +1046,13 @@ impl Workspace {
 
     pub async fn set_title(&self, title: impl Into<String>) -> Result<(), WorkspaceError> {
         let title = title.into();
-        self.mutate(move |mut record| {
-            record.title = title;
-            Ok(record)
-        })
+        self.mutate_with_write_mode(
+            move |mut record| {
+                record.title = title;
+                Ok(record)
+            },
+            true,
+        )
         .await
     }
 
@@ -871,7 +1063,7 @@ impl Workspace {
         session_id: impl Into<SessionId>,
     ) -> Result<(), WorkspaceError> {
         let session_id = session_id.into();
-        let snapshot = self.record()?;
+        let snapshot = self.snapshot_record();
         if !snapshot.session_ids.contains(&session_id) {
             let header = read_session_header(&self.inner, &session_id).await?;
             let workspace_path = snapshot.path.clone();
@@ -973,7 +1165,7 @@ impl Workspace {
     /// Uncached live directory check. Failure or a non-directory means
     /// `missing-dir`; the durable record is never mutated by this check.
     pub async fn status(&self) -> Result<&'static str, WorkspaceError> {
-        let path = self.record()?.path;
+        let path = self.snapshot_record().path;
         match dsh_prelude::tokio::fs::metadata(&path).await {
             Ok(metadata) if metadata.is_dir() => Ok("ok"),
             _ => Ok("missing-dir"),
@@ -984,9 +1176,20 @@ impl Workspace {
     where
         F: FnOnce(WorkspaceRecord) -> Result<WorkspaceRecord, WorkspaceError> + Send,
     {
+        self.mutate_with_write_mode(f, false).await
+    }
+
+    /// `force_write` represents the TypeScript object-identity distinction:
+    /// `setTitle` always constructs a new record, while idempotent attach,
+    /// detach, and reorder paths return the current object verbatim for a
+    /// write-free no-op.
+    async fn mutate_with_write_mode<F>(&self, f: F, force_write: bool) -> Result<(), WorkspaceError>
+    where
+        F: FnOnce(WorkspaceRecord) -> Result<WorkspaceRecord, WorkspaceError> + Send,
+    {
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
-        let current = self.record()?;
+        recover_pending_mutation(&self.inner).await?;
+        let current = self.stored_record()?;
         let changed = f(current.clone())?;
         let session_ids = changed
             .session_ids
@@ -994,20 +1197,25 @@ impl Workspace {
             .filter(|id| self.inner.candidate_matches(id, &changed.path))
             .cloned()
             .collect::<Vec<_>>();
-        if changed == current && session_ids.len() == current.session_ids.len() {
+        if !force_write && changed == current && session_ids.len() == current.session_ids.len() {
             return Ok(());
         }
         let mut next = changed;
         next.session_ids = session_ids;
         next.updated_at = now_iso();
-        self.inner
-            .records
+        durable_put_record(&self.inner, self.id.clone(), next.clone()).await?;
+        *self
+            .snapshot
             .write()
-            .expect("workspace records lock poisoned")
-            .insert(self.id.clone(), next);
+            .expect("workspace snapshot lock poisoned") = next;
         Ok(())
     }
 }
+
+/// The single `Workspace` implementation in the TypeScript package. The
+/// public interface and private entity are one native type in Rust; this alias
+/// preserves the source implementation name for integration code.
+pub type WorkspaceEntity = Workspace;
 
 async fn read_session_header(
     inner: &Arc<RegistryInner>,
@@ -1173,7 +1381,7 @@ fn validate_stored_state(
     Ok(())
 }
 
-fn recover_pending_mutation(inner: &Arc<RegistryInner>) -> Result<(), WorkspaceError> {
+async fn recover_pending_mutation(inner: &Arc<RegistryInner>) -> Result<(), WorkspaceError> {
     let state = inner.state();
     let Some(pending) = state.pending_mutation.clone() else {
         return Ok(());
@@ -1185,14 +1393,10 @@ fn recover_pending_mutation(inner: &Arc<RegistryInner>) -> Result<(), WorkspaceE
             pending.operation_name()
         )));
     }
-    inner
-        .records
-        .write()
-        .expect("workspace records lock poisoned")
-        .remove(&id);
+    durable_delete_record(inner, &id).await?;
     let mut next = state;
     next.pending_mutation = None;
-    inner.set_state(next);
+    durable_set_state(inner, next).await?;
     Ok(())
 }
 
@@ -1206,13 +1410,23 @@ pub struct WorkspaceRegistry {
 
 impl WorkspaceRegistry {
     pub fn new(catalog: Arc<dyn SessionCatalog>) -> Self {
+        Self::with_persistence(catalog, Arc::new(NoopWorkspacePersistence))
+    }
+
+    pub fn with_persistence(
+        catalog: Arc<dyn SessionCatalog>,
+        persistence: Arc<dyn WorkspacePersistence>,
+    ) -> Self {
         Self {
             inner: Arc::new(RegistryInner {
                 state: RwLock::new(WorkspaceDomainState::default()),
                 records: RwLock::new(HashMap::new()),
+                entity_snapshots: RwLock::new(HashMap::new()),
                 index: RwLock::new(SessionPathIndex::default()),
                 operation: AsyncMutex::new(()),
+                started: RwLock::new(false),
                 catalog,
+                persistence,
                 activity_providers: RwLock::new(Vec::new()),
             }),
         }
@@ -1222,7 +1436,15 @@ impl WorkspaceRegistry {
         catalog: Arc<dyn SessionCatalog>,
         snapshot: WorkspaceRegistrySnapshot,
     ) -> Self {
-        let registry = Self::new(catalog);
+        Self::from_snapshot_with_persistence(catalog, snapshot, Arc::new(NoopWorkspacePersistence))
+    }
+
+    pub fn from_snapshot_with_persistence(
+        catalog: Arc<dyn SessionCatalog>,
+        snapshot: WorkspaceRegistrySnapshot,
+        persistence: Arc<dyn WorkspacePersistence>,
+    ) -> Self {
+        let registry = Self::with_persistence(catalog, persistence);
         registry.inner.set_state(snapshot.state);
         *registry
             .inner
@@ -1233,7 +1455,14 @@ impl WorkspaceRegistry {
     }
 
     pub async fn open(catalog: Arc<dyn SessionCatalog>) -> Result<Self, WorkspaceError> {
-        let registry = Self::new(catalog);
+        Self::open_with_persistence(catalog, Arc::new(NoopWorkspacePersistence)).await
+    }
+
+    pub async fn open_with_persistence(
+        catalog: Arc<dyn SessionCatalog>,
+        persistence: Arc<dyn WorkspacePersistence>,
+    ) -> Result<Self, WorkspaceError> {
+        let registry = Self::with_persistence(catalog, persistence);
         registry.start().await?;
         Ok(registry)
     }
@@ -1260,11 +1489,25 @@ impl WorkspaceRegistry {
         }
     }
 
+    fn require_started(&self) -> Result<(), WorkspaceError> {
+        if !*self
+            .inner
+            .started
+            .read()
+            .expect("workspace lifecycle lock poisoned")
+        {
+            return Err(WorkspaceError::internal(
+                "workspace registry is not started yet",
+            ));
+        }
+        Ok(())
+    }
+
     /// Open the domain state machine: recover one explicit pending mutation,
     /// validate durable invariants, complete the one-time header bootstrap,
     /// index live sessions, and report filtered candidates.
     pub async fn start(&self) -> Result<(), WorkspaceError> {
-        recover_pending_mutation(&self.inner)?;
+        recover_pending_mutation(&self.inner).await?;
         {
             let state = self.inner.state();
             let records = self
@@ -1279,7 +1522,7 @@ impl WorkspaceRegistry {
         if !self.inner.state().initialized {
             let headers = self.inner.catalog.list_stored_headers().await?;
             replace_header_index(&self.inner, &headers).await?;
-            self.bootstrap(&headers)?;
+            self.bootstrap(&headers).await?;
         } else if !self
             .inner
             .records
@@ -1304,6 +1547,11 @@ impl WorkspaceRegistry {
             validate_stored_state(&state, &records)?;
         }
         self.report_filtered_candidates();
+        *self
+            .inner
+            .started
+            .write()
+            .expect("workspace lifecycle lock poisoned") = true;
         Ok(())
     }
 
@@ -1327,8 +1575,9 @@ impl WorkspaceRegistry {
             )));
         }
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
-        self.create_canonical(canonical, title, false)
+        self.require_started()?;
+        recover_pending_mutation(&self.inner).await?;
+        self.create_canonical(canonical, title, false).await
     }
 
     /// Initialize the first-use Workspace only while registry, live sessions,
@@ -1343,10 +1592,16 @@ impl WorkspaceRegistry {
         Fut: Future<Output = Result<String, WorkspaceError>> + Send,
     {
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
+        self.require_started()?;
+        recover_pending_mutation(&self.inner).await?;
         let state = self.inner.state();
         if let Some(id) = state.default_workspace_id.clone() {
             return Ok(self.get(&id));
+        }
+        if !self.inner.catalog.live_session_store_available() {
+            return Err(WorkspaceError::internal(
+                "default Workspace initialization requires the Session store",
+            ));
         }
         if !state.workspace_ids.is_empty()
             || !state.archived_session_ids.is_empty()
@@ -1376,10 +1631,11 @@ impl WorkspaceRegistry {
             Some(default_workspace_title(&path, host_platform())),
             true,
         )
+        .await
         .map(Some)
     }
 
-    fn create_canonical(
+    async fn create_canonical(
         &self,
         canonical: String,
         title: Option<String>,
@@ -1415,24 +1671,51 @@ impl WorkspaceRegistry {
         pending.pending_mutation = Some(PendingWorkspaceMutation::Create {
             workspace_id: id.clone(),
         });
-        self.inner.set_state(pending);
-        self.inner
-            .records
-            .write()
-            .expect("workspace records lock poisoned")
-            .insert(id.clone(), record);
-        let mut next = state;
+        if let Err(error) = durable_set_state(&self.inner, pending).await {
+            return Err(error);
+        }
+        if let Err(error) = durable_put_record(&self.inner, id.clone(), record.clone()).await {
+            return match durable_set_state(&self.inner, state.clone()).await {
+                Ok(()) => Err(error),
+                Err(rollback_error) => Err(aggregate_workspace_error(
+                    error,
+                    rollback_error,
+                    &format!(
+                        "workspace '{id}' record write and pending-marker rollback both failed"
+                    ),
+                )),
+            };
+        }
+
+        let mut next = state.clone();
         next.pending_mutation = None;
         next.initialized = true;
         if first_use {
             next.default_workspace_id = Some(id.clone());
         }
         next.workspace_ids.insert(0, id.clone());
-        self.inner.set_state(next);
-        Ok(Workspace {
-            id,
-            inner: Arc::clone(&self.inner),
-        })
+        if let Err(error) = durable_set_state(&self.inner, next).await {
+            if let Err(rollback_error) = durable_delete_record(&self.inner, &id).await {
+                return Err(aggregate_workspace_error(
+                    error,
+                    rollback_error,
+                    &format!(
+                        "workspace '{id}' order write and record rollback both failed; the pending marker remains recoverable"
+                    ),
+                ));
+            }
+            if let Err(rollback_error) = durable_set_state(&self.inner, state).await {
+                return Err(aggregate_workspace_error(
+                    error,
+                    rollback_error,
+                    &format!(
+                        "workspace '{id}' order write and pending-marker rollback both failed"
+                    ),
+                ));
+            }
+            return Err(error);
+        }
+        Ok(Workspace::new_handle(Arc::clone(&self.inner), id, record))
     }
 
     pub fn get(&self, id: &WorkspaceId) -> Option<Workspace> {
@@ -1440,23 +1723,24 @@ impl WorkspaceRegistry {
         if !state.workspace_ids.contains(id) {
             return None;
         }
-        if !self
+        let record = self
             .inner
             .records
             .read()
             .expect("workspace records lock poisoned")
-            .contains_key(id)
-        {
-            return None;
-        }
-        Some(Workspace {
-            id: id.clone(),
-            inner: Arc::clone(&self.inner),
-        })
+            .get(id)
+            .cloned()?;
+        Some(Workspace::new_handle(
+            Arc::clone(&self.inner),
+            id.clone(),
+            record,
+        ))
     }
 
     /// Synchronous workspace projection in durable registry order.
     pub fn list(&self) -> Vec<Workspace> {
+        self.require_started()
+            .expect("workspace registry is not started yet");
         self.inner
             .state()
             .workspace_ids
@@ -1473,7 +1757,8 @@ impl WorkspaceRegistry {
     /// session logs. Unknown ids are an idempotent no-op.
     pub async fn delete(&self, id: &WorkspaceId) -> Result<bool, WorkspaceError> {
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
+        self.require_started()?;
+        recover_pending_mutation(&self.inner).await?;
         if self.get(id).is_none() {
             return Ok(false);
         }
@@ -1484,15 +1769,43 @@ impl WorkspaceRegistry {
         });
         next.workspace_ids.retain(|workspace_id| workspace_id != id);
         next.initialized = true;
-        self.inner.set_state(next);
-        self.inner
-            .records
+        durable_set_state(&self.inner, next).await?;
+        let entity_snapshot = self
+            .inner
+            .entity_snapshots
             .write()
-            .expect("workspace records lock poisoned")
+            .expect("workspace entity cache lock poisoned")
             .remove(id);
+        if let Err(error) = durable_delete_record(&self.inner, id).await {
+            return match durable_set_state(&self.inner, state).await {
+                Ok(()) => {
+                    if let Some(snapshot) = entity_snapshot {
+                        self.inner
+                            .entity_snapshots
+                            .write()
+                            .expect("workspace entity cache lock poisoned")
+                            .insert(id.clone(), snapshot);
+                    }
+                    Err(error)
+                }
+                Err(rollback_error) => Err(aggregate_workspace_error(
+                    error,
+                    rollback_error,
+                    &format!(
+                        "workspace '{id}' record deletion and registry-order rollback both failed"
+                    ),
+                )),
+            };
+        }
         let mut done = self.inner.state();
         done.pending_mutation = None;
-        self.inner.set_state(done);
+        if let Err(error) = durable_set_state(&self.inner, done).await {
+            tracing::warn!(
+                "workspace '{}' was deleted but its pending marker could not be cleared: {}",
+                id,
+                error
+            );
+        }
         Ok(true)
     }
 
@@ -1504,7 +1817,8 @@ impl WorkspaceRegistry {
         before_id: Option<&WorkspaceId>,
     ) -> Result<Vec<WorkspaceId>, WorkspaceError> {
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
+        self.require_started()?;
+        recover_pending_mutation(&self.inner).await?;
         let state = self.inner.state();
         if !state.workspace_ids.contains(id) {
             return Err(WorkspaceOrderInvalidError {
@@ -1544,11 +1858,13 @@ impl WorkspaceRegistry {
         }
         let mut next = state;
         next.workspace_ids = workspace_ids.clone();
-        self.inner.set_state(next);
+        durable_set_state(&self.inner, next).await?;
         Ok(workspace_ids)
     }
 
     pub fn archived_session_ids(&self) -> Vec<SessionId> {
+        self.require_started()
+            .expect("workspace registry is not started yet");
         self.inner.state().archived_session_ids
     }
 
@@ -1559,7 +1875,8 @@ impl WorkspaceRegistry {
     ) -> Result<(), WorkspaceError> {
         let session_id = session_id.into();
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
+        self.require_started()?;
+        recover_pending_mutation(&self.inner).await?;
         if self
             .inner
             .state()
@@ -1588,25 +1905,33 @@ impl WorkspaceRegistry {
         let mut state = self.inner.state();
         state.archived_session_ids.push(session_id.clone());
         state.pinned_session_ids.retain(|id| id != &session_id);
-        self.inner.set_state(state);
+        durable_set_state(&self.inner, state).await?;
         if options.stop_activity {
-            for provider in self.activity_providers() {
-                if let Err(error) = provider.stop(&session_id).await {
-                    tracing::warn!(
-                        "workspace: stopping session '{}' for archive failed: {}",
-                        session_id,
-                        error
-                    );
-                }
-            }
-        }
-        for provider in self.activity_providers() {
-            if let Err(error) = provider.archived(&session_id).await {
+            let providers = self.activity_providers();
+            let results = dsh_prelude::futures::future::join_all(
+                providers.iter().map(|provider| provider.stop(&session_id)),
+            )
+            .await;
+            for error in results.into_iter().filter_map(Result::err) {
                 tracing::warn!(
-                    "Session archived, but archive follow-up admission failed: {}",
+                    "workspace: stopping session '{}' for archive failed: {}",
+                    session_id,
                     error
                 );
             }
+        }
+        let providers = self.activity_providers();
+        let results = dsh_prelude::futures::future::join_all(
+            providers
+                .iter()
+                .map(|provider| provider.archived(&session_id)),
+        )
+        .await;
+        for error in results.into_iter().filter_map(Result::err) {
+            tracing::warn!(
+                "Session archived, but archive follow-up admission failed: {}",
+                error
+            );
         }
         Ok(())
     }
@@ -1617,7 +1942,8 @@ impl WorkspaceRegistry {
     ) -> Result<(), WorkspaceError> {
         let session_id = session_id.into();
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
+        self.require_started()?;
+        recover_pending_mutation(&self.inner).await?;
         if !self
             .inner
             .state()
@@ -1626,16 +1952,30 @@ impl WorkspaceRegistry {
         {
             return Ok(());
         }
-        for provider in self.activity_providers() {
-            provider.unarchiving(&session_id).await?;
+        let providers = self.activity_providers();
+        let results = dsh_prelude::futures::future::join_all(
+            providers
+                .iter()
+                .map(|provider| provider.unarchiving(&session_id)),
+        )
+        .await;
+        let failures = results
+            .into_iter()
+            .filter_map(Result::err)
+            .map(|error| error.to_string())
+            .collect::<Vec<_>>();
+        if !failures.is_empty() {
+            return Err(WorkspaceError::internal(failures.join("; ")));
         }
         let mut state = self.inner.state();
         state.archived_session_ids.retain(|id| id != &session_id);
-        self.inner.set_state(state);
+        durable_set_state(&self.inner, state).await?;
         Ok(())
     }
 
     pub fn pinned_session_ids(&self) -> Vec<SessionId> {
+        self.require_started()
+            .expect("workspace registry is not started yet");
         self.inner.state().pinned_session_ids
     }
 
@@ -1647,7 +1987,8 @@ impl WorkspaceRegistry {
     ) -> Result<(), WorkspaceError> {
         let session_id = session_id.into();
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
+        self.require_started()?;
+        recover_pending_mutation(&self.inner).await?;
         if self.inner.state().pinned_session_ids.contains(&session_id) {
             return Ok(());
         }
@@ -1664,7 +2005,7 @@ impl WorkspaceRegistry {
         }
         let mut state = self.inner.state();
         state.pinned_session_ids.insert(0, session_id);
-        self.inner.set_state(state);
+        durable_set_state(&self.inner, state).await?;
         Ok(())
     }
 
@@ -1674,13 +2015,14 @@ impl WorkspaceRegistry {
     ) -> Result<(), WorkspaceError> {
         let session_id = session_id.into();
         let _guard = self.inner.operation.lock().await;
-        recover_pending_mutation(&self.inner)?;
+        self.require_started()?;
+        recover_pending_mutation(&self.inner).await?;
         if !self.inner.state().pinned_session_ids.contains(&session_id) {
             return Ok(());
         }
         let mut state = self.inner.state();
         state.pinned_session_ids.retain(|id| id != &session_id);
-        self.inner.set_state(state);
+        durable_set_state(&self.inner, state).await?;
         Ok(())
     }
 
@@ -1733,7 +2075,7 @@ impl WorkspaceRegistry {
             .clone()
     }
 
-    fn bootstrap(&self, headers: &[SessionHeader]) -> Result<(), WorkspaceError> {
+    async fn bootstrap(&self, headers: &[SessionHeader]) -> Result<(), WorkspaceError> {
         let mut groups_by_path = HashMap::<String, Vec<SessionHeader>>::new();
         {
             let index = self
@@ -1820,11 +2162,7 @@ impl WorkspaceRegistry {
                     let mut next = current;
                     next.session_ids = session_ids;
                     next.updated_at = now_iso();
-                    self.inner
-                        .records
-                        .write()
-                        .expect("workspace records lock poisoned")
-                        .insert(id.clone(), next);
+                    durable_put_record(&self.inner, id.clone(), next).await?;
                 }
                 for session_id in historical {
                     accounted.insert(session_id, id.clone());
@@ -1847,11 +2185,7 @@ impl WorkspaceRegistry {
                     created_at: created_at.clone(),
                     updated_at: created_at,
                 };
-                self.inner
-                    .records
-                    .write()
-                    .expect("workspace records lock poisoned")
-                    .insert(id.clone(), record);
+                durable_put_record(&self.inner, id.clone(), record).await?;
                 by_path.insert(path.clone(), id.clone());
                 for session_id in session_ids {
                     accounted.insert(session_id, id.clone());
@@ -1883,13 +2217,19 @@ impl WorkspaceRegistry {
             let left_time = group_rank
                 .get(&left.path)
                 .copied()
-                .unwrap_or_else(|| parse_iso_ms(&left.created_at));
+                .or_else(|| parse_iso_ms(&left.created_at));
             let right_time = group_rank
                 .get(&right.path)
                 .copied()
-                .unwrap_or_else(|| parse_iso_ms(&right.created_at));
-            right_time
-                .cmp(&left_time)
+                .or_else(|| parse_iso_ms(&right.created_at));
+            // JavaScript treats a NaN sort-comparator result as equality;
+            // an unparsable durable timestamp therefore falls through to the
+            // prior-order and id tie breakers instead of sorting as epoch zero.
+            let time_order = match (left_time, right_time) {
+                (Some(left), Some(right)) => right.cmp(&left),
+                _ => std::cmp::Ordering::Equal,
+            };
+            time_order
                 .then_with(|| {
                     prior_rank
                         .get(left_id)
@@ -1900,10 +2240,33 @@ impl WorkspaceRegistry {
                 .then_with(|| left_id.cmp(right_id))
         });
         let workspace_ids = sortable.into_iter().map(|(id, _)| id).collect::<Vec<_>>();
-        let mut next = self.inner.state();
-        next.initialized = true;
-        next.workspace_ids = workspace_ids;
-        self.inner.set_state(next);
+        let state = self.inner.state();
+        if !same_ids(&state.workspace_ids, &workspace_ids) {
+            durable_set_state(
+                &self.inner,
+                WorkspaceDomainState {
+                    initialized: false,
+                    default_workspace_id: None,
+                    workspace_ids: workspace_ids.clone(),
+                    archived_session_ids: state.archived_session_ids.clone(),
+                    pinned_session_ids: state.pinned_session_ids.clone(),
+                    pending_mutation: None,
+                },
+            )
+            .await?;
+        }
+        durable_set_state(
+            &self.inner,
+            WorkspaceDomainState {
+                initialized: true,
+                default_workspace_id: None,
+                workspace_ids,
+                archived_session_ids: state.archived_session_ids,
+                pinned_session_ids: state.pinned_session_ids,
+                pending_mutation: None,
+            },
+        )
+        .await?;
         Ok(())
     }
 
@@ -1961,6 +2324,63 @@ mod tests {
 
     fn catalog(headers: Vec<SessionHeader>) -> Arc<MemorySessionCatalog> {
         Arc::new(MemorySessionCatalog::new(headers))
+    }
+
+    #[derive(Default)]
+    struct ScriptedPersistence {
+        globals: std::sync::atomic::AtomicUsize,
+        puts: std::sync::atomic::AtomicUsize,
+        deletes: std::sync::atomic::AtomicUsize,
+        fail_globals: RwLock<Vec<usize>>,
+        fail_puts: RwLock<Vec<usize>>,
+        fail_deletes: RwLock<Vec<usize>>,
+    }
+
+    impl ScriptedPersistence {
+        fn fail_global_at(&self, at: usize) {
+            self.fail_globals.write().unwrap().push(at);
+        }
+
+        fn fail_delete_at(&self, at: usize) {
+            self.fail_deletes.write().unwrap().push(at);
+        }
+    }
+
+    #[dsh_prelude::async_trait]
+    impl WorkspacePersistence for ScriptedPersistence {
+        async fn write_global(&self, _state: &WorkspaceDomainState) -> Result<(), WorkspaceError> {
+            let at = self
+                .globals
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+                + 1;
+            if self.fail_globals.read().unwrap().contains(&at) {
+                return Err(WorkspaceError::storage("scripted global failure"));
+            }
+            Ok(())
+        }
+
+        async fn put_record(
+            &self,
+            _id: &WorkspaceId,
+            _record: &WorkspaceRecord,
+        ) -> Result<(), WorkspaceError> {
+            let at = self.puts.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            if self.fail_puts.read().unwrap().contains(&at) {
+                return Err(WorkspaceError::storage("scripted put failure"));
+            }
+            Ok(())
+        }
+
+        async fn delete_record(&self, _id: &WorkspaceId) -> Result<(), WorkspaceError> {
+            let at = self
+                .deletes
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+                + 1;
+            if self.fail_deletes.read().unwrap().contains(&at) {
+                return Err(WorkspaceError::storage("scripted delete failure"));
+            }
+            Ok(())
+        }
     }
 
     fn temp_dir(name: &str) -> String {
@@ -2097,11 +2517,12 @@ mod tests {
             .expect("test runtime");
         runtime.block_on(async {
             let dir = temp_dir("members");
-            let store = catalog(vec![
+            let store = catalog(vec![]);
+            let registry = WorkspaceRegistry::open(store.clone()).await.unwrap();
+            store.set_stored(vec![
                 SessionHeader::new("s1", 100, Some(dir.clone())),
                 SessionHeader::new("s2", 200, Some(dir.clone())),
             ]);
-            let registry = WorkspaceRegistry::open(store).await.unwrap();
             let workspace = registry.create(&dir, None).await.unwrap();
             workspace.attach_session("s1").await.unwrap();
             workspace.attach_session("s2").await.unwrap();
@@ -2217,6 +2638,180 @@ mod tests {
                     .collect::<Vec<_>>(),
                 vec!["missing"]
             );
+        });
+    }
+    #[test]
+    fn create_rolls_back_record_when_order_write_fails() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("test runtime");
+        runtime.block_on(async {
+            let dir = temp_dir("order-write-failure");
+            let persistence = Arc::new(ScriptedPersistence::default());
+            persistence.fail_global_at(3);
+            let registry =
+                WorkspaceRegistry::open_with_persistence(catalog(vec![]), persistence.clone())
+                    .await
+                    .unwrap();
+            let error = registry.create(&dir, None).await.unwrap_err();
+            assert!(error.to_string().contains("scripted global failure"));
+            let snapshot = registry.snapshot();
+            assert!(snapshot.records.is_empty());
+            assert!(snapshot.state.workspace_ids.is_empty());
+            assert!(snapshot.state.pending_mutation.is_none());
+
+            persistence.fail_globals.write().unwrap().clear();
+            assert!(registry.create(&dir, None).await.is_ok());
+            assert_eq!(registry.list().len(), 1);
+        });
+    }
+
+    #[test]
+    fn failed_create_record_rollback_leaves_recoverable_pending_marker() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("test runtime");
+        runtime.block_on(async {
+            let dir = temp_dir("create-rollback-failure");
+            let persistence = Arc::new(ScriptedPersistence::default());
+            persistence.fail_global_at(3);
+            persistence.fail_delete_at(1);
+            let registry =
+                WorkspaceRegistry::open_with_persistence(catalog(vec![]), persistence.clone())
+                    .await
+                    .unwrap();
+            let error = registry.create(&dir, None).await.unwrap_err();
+            assert!(error.to_string().contains("record rollback both failed"));
+            let snapshot = registry.snapshot();
+            assert_eq!(snapshot.records.len(), 1);
+            assert!(snapshot.state.workspace_ids.is_empty());
+            assert!(matches!(
+                snapshot.state.pending_mutation,
+                Some(PendingWorkspaceMutation::Create { .. })
+            ));
+
+            persistence.fail_globals.write().unwrap().clear();
+            persistence.fail_deletes.write().unwrap().clear();
+            assert!(registry.create(&dir, None).await.is_ok());
+            let snapshot = registry.snapshot();
+            assert_eq!(snapshot.records.len(), 1);
+            assert_eq!(snapshot.state.workspace_ids.len(), 1);
+            assert!(snapshot.state.pending_mutation.is_none());
+        });
+    }
+    #[test]
+    fn delete_failure_rolls_back_order_and_deleted_handle_keeps_snapshot() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("test runtime");
+        runtime.block_on(async {
+            let dir = temp_dir("delete-failure");
+            let persistence = Arc::new(ScriptedPersistence::default());
+            let registry =
+                WorkspaceRegistry::open_with_persistence(catalog(vec![]), persistence.clone())
+                    .await
+                    .unwrap();
+            let workspace = registry.create(&dir, Some("kept".into())).await.unwrap();
+            persistence.fail_delete_at(1);
+            let error = registry.delete(&workspace.id).await.unwrap_err();
+            assert!(error.to_string().contains("scripted delete failure"));
+            assert_eq!(registry.list(), vec![workspace.clone()]);
+            assert_eq!(workspace.title(), "kept");
+
+            persistence.fail_deletes.write().unwrap().clear();
+            assert!(registry.delete(&workspace.id).await.unwrap());
+            assert!(registry.get(&workspace.id).is_none());
+            assert_eq!(workspace.title(), "kept");
+            assert_eq!(workspace.path(), workspace.path());
+            assert_eq!(registry.delete(&workspace.id).await.unwrap(), false);
+        });
+    }
+    #[test]
+    fn first_use_initializes_once_and_retains_default_marker_after_delete() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("test runtime");
+        runtime.block_on(async {
+            let root = temp_dir("first-use");
+            let desired = format!("{root}/nested/Workspace");
+            let registry = WorkspaceRegistry::open(catalog(vec![])).await.unwrap();
+            let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let calls_in_closure = calls.clone();
+            let desired_in_closure = desired.clone();
+            let workspace = registry
+                .initialize_default(move || {
+                    calls_in_closure.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let desired = desired_in_closure.clone();
+                    async move { Ok(desired) }
+                })
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(workspace.title(), "Workspace");
+            assert_eq!(workspace.path(), desired);
+            assert_eq!(
+                registry.snapshot().state.default_workspace_id,
+                Some(workspace.id.clone())
+            );
+
+            let repeated = registry
+                .initialize_default(|| async { Ok(String::from("/unused")) })
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(repeated, workspace);
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+            assert!(registry.delete(&workspace.id).await.unwrap());
+            assert!(
+                registry
+                    .initialize_default(|| async { Ok(String::from("/unused")) })
+                    .await
+                    .unwrap()
+                    .is_none()
+            );
+            assert_eq!(
+                registry.snapshot().state.default_workspace_id,
+                Some(workspace.id.clone())
+            );
+        });
+    }
+
+    #[test]
+    fn attach_rejects_missing_unresolved_nondirectory_and_mismatched_cwd() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("test runtime");
+        runtime.block_on(async {
+            let dir = temp_dir("attach-validation");
+            let other = temp_dir("attach-other");
+            let file = format!("{other}/plain.txt");
+            std::fs::write(&file, "file").unwrap();
+            let missing = format!("{other}/missing");
+            let store = catalog(vec![]);
+            let registry = WorkspaceRegistry::open(store.clone()).await.unwrap();
+            store.set_stored(vec![
+                SessionHeader::new("no-cwd", 1, None),
+                SessionHeader::new("missing", 2, Some(missing.clone())),
+                SessionHeader::new("file", 3, Some(file.clone())),
+                SessionHeader::new("other", 4, Some(other.clone())),
+            ]);
+            let workspace = registry.create(&dir, None).await.unwrap();
+
+            let error = workspace.attach_session("no-cwd").await.unwrap_err();
+            assert!(error.to_string().contains("carries no cwd"));
+            let error = workspace.attach_session("missing").await.unwrap_err();
+            assert!(error.to_string().contains("does not resolve"));
+            let error = workspace.attach_session("file").await.unwrap_err();
+            assert!(error.to_string().contains("is not a directory"));
+            let error = workspace.attach_session("other").await.unwrap_err();
+            assert!(error.to_string().contains("its cwd resolves to"));
+            assert!(workspace.session_ids().is_empty());
         });
     }
 }
