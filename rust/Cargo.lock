@@ -1523,6 +1523,8 @@ name = "dsh-account-deepseek-auth"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "tokio-util",
+ "url",
 ]
 
 [[package]]
@@ -9084,6 +9086,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "libc",
  "pin-project-lite",
  "tokio",

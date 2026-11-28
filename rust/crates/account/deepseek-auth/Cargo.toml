@@ -7,3 +7,5 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+url = "2"
+tokio-util = { version = "0.7", features = ["rt"] }
