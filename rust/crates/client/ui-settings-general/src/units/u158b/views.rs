@@ -10,6 +10,7 @@ use dsh_ui_prelude::gpui::{
 use dsh_ui_prelude::metrics::radius;
 use dsh_ui_prelude::{ActiveTheme, Elevation, Locale, Platform, components, div, icon, px};
 
+use super::composition::SettingsSectionRegistry;
 use super::desktop_channel_source::DesktopChannelSnapshot;
 use super::host_release::{ClientReleaseChange, transition_text};
 use crate::units::u158a::types::{
@@ -18,7 +19,7 @@ use crate::units::u158a::types::{
 };
 use crate::units::u158a::{
     Dispatch, Gesture, NAV_RAIL_WIDTH, PANEL_MAX_HEIGHT, PANEL_WIDTH, SettingsDocumentState,
-    SettingsDocumentStatus, SettingsSectionRow, copy, interactive_row, nav_icon_glyph,
+    SettingsDocumentStatus, SettingsSectionRow, copy, interactive_row,
 };
 
 fn number_text(value: f64) -> String {
@@ -764,6 +765,7 @@ fn nav_scroller(scroller: Stateful<Div>, handle: &ScrollHandle, compact: bool) -
 /// for the accessibility adapter boundary.
 #[allow(clippy::too_many_arguments)]
 pub fn render_settings_panel(
+    registry: &SettingsSectionRegistry,
     rows: &[SettingsSectionRow],
     active_id: Option<&str>,
     document: Option<&SettingsDocumentState>,
@@ -824,7 +826,7 @@ pub fn render_settings_panel(
             .when(is_active, |d| d.bg(p.specific_sidebar_nav_item_active))
             .hover(move |s| s.bg(p.alias_interactive_bg_hover))
             .child(
-                icon(nav_icon_glyph(&row.id))
+                icon(registry.icon_glyph(&row.id, is_active))
                     .size(16.0)
                     .color(p.alias_label_primary),
             )
