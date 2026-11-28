@@ -1,7 +1,17 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod remote;
 
+use dsh_api_session_controller::units::u003::{
+    self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
+};
+use dsh_client_ui_conversation::units::u117a::assembler::{
+    ConversationAssembler, ConversationSnapshot, Event,
+};
+use dsh_client_ui_conversation::units::u117a::records::{
+    AssistantBlock, ConversationNode, content_text,
+};
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
     self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
@@ -33,9 +43,132 @@ actions!(
     ]
 );
 
-struct Message {
-    from_user: bool,
-    body: SharedString,
+#[derive(Default)]
+struct ChatRuntime {
+    assembler: ConversationAssembler,
+    entries: Vec<api::SessionEventLikeEntry>,
+    session: Option<std::sync::Arc<api::Session>>,
+    reference: Option<SessionReference>,
+    error: Option<String>,
+    attached: bool,
+}
+
+fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
+    match entry {
+        api::SessionEventLikeEntry::Event(event) => Event {
+            kind: event.event_type.clone(),
+            seq: event.seq.max(0) as u64,
+            time: event.time,
+            data: event.data.clone(),
+        },
+        api::SessionEventLikeEntry::Transient(event) => Event {
+            kind: event.event_type.clone(),
+            seq: event.seq.max(0.0) as u64,
+            time: event.time,
+            data: serde_json::json!({
+                "attemptId": event.data.attempt_id,
+                "turn": event.data.turn,
+                "step": event.data.step,
+                "chunk": event.data.chunk,
+            }),
+        },
+    }
+}
+
+impl ChatRuntime {
+    fn snapshot(&self) -> ConversationSnapshot {
+        self.assembler.snapshot()
+    }
+
+    fn rebuild(&mut self) {
+        self.assembler = ConversationAssembler::default();
+        for entry in &self.entries {
+            self.assembler.apply(&runtime_event(entry));
+        }
+    }
+
+    fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
+        self.entries = entries;
+        self.rebuild();
+    }
+
+    fn send_text(&mut self, text: String) {
+        let Some(session) = self.session.clone() else {
+            self.error = Some("Host session is not connected".into());
+            return;
+        };
+        session.begin_submission(BeginSubmissionInput {
+            mode: PromptMode::Queue,
+            text,
+            attachments: Vec::new(),
+            on_accept: None,
+            on_retire: None,
+        });
+    }
+}
+
+fn install_session_runtime(
+    runtime_entity: gpui::Entity<ChatRuntime>,
+    sessions: std::sync::Arc<ClientSessions>,
+    session_id: api::SessionId,
+    cx: &mut App,
+) {
+    let Ok(reference) = sessions.retain(
+        SessionTarget::Session(session_id),
+        "dsh-gpui central chat",
+        vec!["chat".into()],
+        Some(true),
+        None,
+    ) else {
+        let _ = runtime_entity.update(cx, |runtime, cx| {
+            runtime.error = Some("Unable to retain session".into());
+            cx.notify();
+        });
+        return;
+    };
+    let entity = runtime_entity.clone();
+    cx.spawn(async move |cx| match reference.ready().await {
+        Ok(binding) => {
+            let source = binding.event_source.clone();
+            let initial = source.snapshot().entries.clone();
+            let _ = entity.update(cx, |runtime, cx| {
+                runtime.reference = Some(reference);
+                runtime.session = Some(binding.session.clone());
+                runtime.replace_entries(initial);
+                cx.notify();
+            });
+            let source = binding.event_source.clone();
+            cx.spawn(async move |cx| {
+                let mut revision = 0;
+                loop {
+                    gpui::Timer::after(std::time::Duration::from_millis(100)).await;
+                    let window = source.snapshot();
+                    if window.revision == revision {
+                        continue;
+                    }
+                    revision = window.revision;
+                    let entries = window.entries.clone();
+                    if entity
+                        .update(cx, |runtime, cx| {
+                            runtime.replace_entries(entries);
+                            cx.notify();
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        Err(error) => {
+            let _ = entity.update(cx, |runtime, cx| {
+                runtime.error = Some(error);
+                cx.notify();
+            });
+        }
+    })
+    .detach();
 }
 
 struct HarnessShell {
@@ -46,14 +179,18 @@ struct HarnessShell {
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
     draft: String,
-    messages: Vec<Message>,
+    runtime: gpui::Entity<ChatRuntime>,
     transcript_scroll: ScrollHandle,
     sidebar_scroll: ScrollHandle,
     _subscriptions: Vec<Subscription>,
 }
 
 impl HarnessShell {
-    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        runtime: gpui::Entity<ChatRuntime>,
+    ) -> Self {
         let appearance = cx.observe_window_appearance(window, |_, window, cx| {
             let system = Appearance::from_window(window.appearance());
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
@@ -61,6 +198,7 @@ impl HarnessShell {
         });
         let composer_focus = cx.focus_handle().tab_index(3).tab_stop(true);
         window.focus(&composer_focus);
+        let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
         Self {
             sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
             sidebar_width: layout::SIDEBAR_DEFAULT,
@@ -69,10 +207,10 @@ impl HarnessShell {
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
             draft: String::new(),
-            messages: Vec::new(),
+            runtime: runtime.clone(),
             transcript_scroll: ScrollHandle::new(),
             sidebar_scroll: ScrollHandle::new(),
-            _subscriptions: vec![appearance],
+            _subscriptions: vec![appearance, runtime_subscription],
         }
     }
 
@@ -91,7 +229,6 @@ impl HarnessShell {
     }
 
     fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
-        self.messages.clear();
         self.draft.clear();
         window.focus(&self.composer_focus);
         cx.notify();
@@ -102,10 +239,8 @@ impl HarnessShell {
         if body.is_empty() {
             return;
         }
-        self.messages.push(Message {
-            from_user: true,
-            body: body.into(),
-        });
+        self.runtime
+            .update(cx, |runtime, _| runtime.send_text(body));
         self.draft.clear();
         self.transcript_scroll.scroll_to_bottom();
         cx.notify();
@@ -532,16 +667,23 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
-        let blank = self.messages.is_empty();
+        let snapshot = self.runtime.read(cx).snapshot();
+        let blank =
+            snapshot.nodes.is_empty() && !self.draft.is_empty() || snapshot.nodes.is_empty();
         let clearance = if self.sidebar_open {
             0.0
         } else {
             leading_chrome_clearance(platform, window.is_fullscreen())
         };
-        let title: SharedString = self
-            .messages
-            .first()
-            .map(|m| m.body.clone())
+        let title: SharedString = snapshot
+            .nodes
+            .iter()
+            .find_map(|node| match node {
+                ConversationNode::User { content, .. } => {
+                    Some(SharedString::from(content_text(content)))
+                }
+                _ => None,
+            })
             .unwrap_or_else(|| cx.t(ns::SIDEBAR, "session.new.label"));
         let header = div()
             .flex()
@@ -641,12 +783,43 @@ impl HarnessShell {
                 .w_full()
                 .py(px(16.0))
                 .gap(px(16.0))
-                .children(self.messages.iter().map(|m| {
+                .children(snapshot.nodes.iter().filter_map(|node| {
+                    let (user, text) = match node {
+                        ConversationNode::User { content, .. }
+                        | ConversationNode::Steering { content, .. } => {
+                            (true, content_text(content))
+                        }
+                        ConversationNode::Assistant { blocks, .. } => (
+                            false,
+                            blocks
+                                .iter()
+                                .filter_map(|block| match block {
+                                    AssistantBlock::Text(text) => Some(text.as_str()),
+                                    AssistantBlock::Reasoning(text) => Some(text.as_str()),
+                                    _ => None,
+                                })
+                                .collect::<Vec<_>>()
+                                .join("\n"),
+                        ),
+                        ConversationNode::Tool { block, .. } => {
+                            (false, format!("Tool: {}", block.name))
+                        }
+                        ConversationNode::TurnError { message, .. } => {
+                            (false, format!("Error: {message}"))
+                        }
+                        ConversationNode::ModelRetry { .. } => {
+                            (false, "Retrying model request".into())
+                        }
+                        _ => return None,
+                    };
+                    if text.trim().is_empty() {
+                        return None;
+                    }
                     let row = div().flex().w(px(width)).max_w(relative(1.0));
                     let text = Self::text(base)
                         .text_color(p.alias_label_primary)
-                        .child(m.body.clone());
-                    if m.from_user {
+                        .child(SharedString::from(text));
+                    Some(if user {
                         row.justify_end().child(
                             text.max_w(relative(0.8))
                                 .px(px(12.0))
@@ -656,7 +829,7 @@ impl HarnessShell {
                         )
                     } else {
                         row.child(text)
-                    }
+                    })
                 }));
             div()
                 .flex()
@@ -821,19 +994,19 @@ fn apply_sidebar_vibrancy_material() {
 #[cfg(not(target_os = "macos"))]
 fn apply_sidebar_vibrancy_material() {}
 
-fn open_main_window(cx: &mut App) {
+fn open_main_window(runtime: gpui::Entity<ChatRuntime>, cx: &mut App) {
     let platform = Platform::current();
     let title = cx.t(ns::COMMON, "brand.localBuild");
     let options = main_window_options(cx, platform, title);
     cx.open_window(options, |window, cx| {
-        cx.new(|cx| HarnessShell::new(window, cx))
+        cx.new(|cx| HarnessShell::new(window, cx, runtime.clone()))
     })
     .expect("open main window");
     apply_sidebar_vibrancy_material();
 }
 
 /// Focus or recreate the primary window, never during quit.
-fn focus_primary_window(launch: &launch::Launch, cx: &mut App) {
+fn focus_primary_window(launch: &launch::Launch, runtime: gpui::Entity<ChatRuntime>, cx: &mut App) {
     if launch.is_quitting() {
         return;
     }
@@ -841,7 +1014,7 @@ fn focus_primary_window(launch: &launch::Launch, cx: &mut App) {
         Some(window) => {
             let _ = window.update(cx, |_, window, _| window.activate_window());
         }
-        None => open_main_window(cx),
+        None => {}
     }
     cx.activate(true);
 }
@@ -859,15 +1032,8 @@ fn main() {
         let launch = launch.clone();
         application.on_open_urls(move |urls| launch.open_urls(urls));
     }
-    {
-        let launch = launch.clone();
-        application.on_reopen(move |cx| {
-            if cx.windows().is_empty() {
-                focus_primary_window(&launch, cx);
-            }
-        });
-    }
     application.run(move |cx: &mut App| {
+        let runtime = cx.new(|_| ChatRuntime::default());
         let system = Appearance::from_window(cx.window_appearance());
         dsh_ui_prelude::init(cx, system, Locale::detect());
         cx.bind_keys([
@@ -891,10 +1057,11 @@ fn main() {
         }
         if let Some(mut activations) = activations {
             let launch = launch.clone();
+            let runtime = runtime.clone();
             cx.spawn(async move |cx| {
                 while activations.recv().await.is_some() {
                     let launch = launch.clone();
-                    if cx.update(|cx| focus_primary_window(&launch, cx)).is_err() {
+                    if cx.update(|cx| focus_primary_window(&launch, runtime.clone(), cx)).is_err() {
                         break;
                     }
                 }
@@ -902,15 +1069,62 @@ fn main() {
             .detach();
         }
         if let Some(mut states) = backend_states {
-            cx.spawn(async move |_| {
-                while let Some(state) = states.recv().await {
-                    eprintln!("dsh-gpui: backend {state:?}");
+            let backend = launch.backend();
+            let handle = launch.runtime_handle();
+            let runtime = runtime.clone();
+            let (created_tx, mut created_rx) = tokio::sync::mpsc::unbounded_channel();
+            cx.spawn(async move |cx| {
+                let mut connecting = false;
+                loop {
+                    tokio::select! {
+                        state = states.recv() => {
+                            let Some(state) = state else { break };
+                            eprintln!("dsh-gpui: backend {state:?}");
+                            if state == launch::BackendState::Ready && !connecting {
+                                connecting = true;
+                                let Some(backend) = backend.clone() else { continue };
+                                let tx = created_tx.clone();
+                                handle.spawn(async move {
+                                    let result = async {
+                                        let (_, host) = backend.host().ok_or("backend host unavailable")?;
+                                        let process = host.process().ok_or("backend process unavailable")?;
+                                        let ready = process.ready().await.map_err(|e| e.to_string())?;
+                                        let remotes = remote::native_session_remotes(ready.url, ready.authentication_cookie);
+                                        let sessions = ClientSessions::new(remotes);
+                                        let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
+                                        let id = sessions.create(api::SessionCreateRequest {
+                                            workspace_id: None,
+                                            cwd,
+                                            session_id: None,
+                                            agent_preset: None,
+                                        }).await.map_err(|e| e.to_string())?;
+                                        Ok::<_, String>((sessions, id))
+                                    }.await;
+                                    let _ = tx.send(result);
+                                });
+                            }
+                        }
+                        created = created_rx.recv() => {
+                            let Some(result) = created else { break };
+                            match result {
+                                Ok((sessions, id)) => {
+                                    let _ = cx.update(|cx| install_session_runtime(runtime.clone(), sessions, id, cx));
+                                }
+                                Err(error) => {
+                                    let _ = runtime.update(cx, |runtime, cx| {
+                                        runtime.error = Some(error);
+                                        cx.notify();
+                                    });
+                                }
+                            }
+                        }
+                    }
                 }
             })
             .detach();
         }
         launch.start_backend();
-        open_main_window(cx);
+        open_main_window(runtime.clone(), cx);
         cx.activate(true);
     });
 }

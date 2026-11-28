@@ -5,9 +5,10 @@
 //! and `apps/desktop/src/backend-controller.ts`. The shell reaches the Host
 //! only through its external loopback protocol.
 
+pub use dsh_host::supervisor::BackendState;
 use dsh_host::{
     instance::{self, Activation, Claim},
-    supervisor::{BackendController, BackendState, HostLaunch, ProcessBackend},
+    supervisor::{BackendController, HostLaunch, ProcessBackend},
 };
 use std::{
     path::PathBuf,
@@ -104,6 +105,14 @@ impl Launch {
 
     pub fn backend_states(&mut self) -> Option<mpsc::UnboundedReceiver<BackendState>> {
         self.backend_states.take()
+    }
+
+    pub fn backend(&self) -> Option<Arc<BackendController<ProcessBackend>>> {
+        self.backend.clone()
+    }
+
+    pub fn runtime_handle(&self) -> tokio::runtime::Handle {
+        self.runtime.handle().clone()
     }
 
     pub fn is_quitting(&self) -> bool {

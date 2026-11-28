@@ -14,6 +14,17 @@ dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 gpui = { workspace = true }
 dsh-host = { path = "../../crates/host", default-features = false }
 tokio = { workspace = true }
+dsh-api-session-controller = { path = "../../crates/api/session-controller" }
+dsh-client-ui-chat = { path = "../../crates/client/ui-chat" }
+dsh-client-ui-conversation = { path = "../../crates/client/ui-conversation" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+reqwest = { workspace = true }
+tokio-tungstenite = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.26.0"
