@@ -16,3 +16,4 @@ dsh-prelude = { path = "../../crates/prelude" }
 tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+uuid = { workspace = true }

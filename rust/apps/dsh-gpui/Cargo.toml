@@ -12,3 +12,5 @@ path = "src/main.rs"
 [dependencies]
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 gpui = { workspace = true }
+dsh-host = { path = "../../crates/host", default-features = false }
+tokio = { workspace = true }

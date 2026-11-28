@@ -1,5 +1,7 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
+mod launch;
+
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
     self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
@@ -784,28 +786,95 @@ impl Render for Tooltip {
     }
 }
 
+fn open_main_window(cx: &mut App) {
+    let platform = Platform::current();
+    let title = cx.t(ns::COMMON, "brand.localBuild");
+    let options = main_window_options(cx, platform, title);
+    cx.open_window(options, |window, cx| {
+        cx.new(|cx| HarnessShell::new(window, cx))
+    })
+    .expect("open main window");
+}
+
+/// Focus or recreate the primary window, never during quit.
+fn focus_primary_window(launch: &launch::Launch, cx: &mut App) {
+    if launch.is_quitting() {
+        return;
+    }
+    match cx.windows().first().copied() {
+        Some(window) => {
+            let _ = window.update(cx, |_, window, _| window.activate_window());
+        }
+        None => open_main_window(cx),
+    }
+    cx.activate(true);
+}
+
 fn main() {
-    Application::new()
-        .with_assets(DshAssets::new())
-        .run(|cx: &mut App| {
-            let system = Appearance::from_window(cx.window_appearance());
-            dsh_ui_prelude::init(cx, system, Locale::detect());
-            cx.bind_keys([
-                KeyBinding::new("secondary-b", ToggleSidebar, None),
-                KeyBinding::new("secondary-n", NewSession, None),
-                KeyBinding::new("tab", FocusNext, None),
-                KeyBinding::new("shift-tab", FocusPrevious, None),
-                KeyBinding::new("escape", CloseDrawer, None),
-                KeyBinding::new("cmd-q", Quit, None),
-            ]);
-            cx.on_action(|_: &Quit, cx| cx.quit());
-            let platform = Platform::current();
-            let title = cx.t(ns::COMMON, "brand.localBuild");
-            let options = main_window_options(cx, platform, title);
-            cx.open_window(options, |window, cx| {
-                cx.new(|cx| HarnessShell::new(window, cx))
-            })
-            .expect("open main window");
-            cx.activate(true);
+    let mut launch = match launch::Launch::claim() {
+        launch::Startup::Owner(launch) => launch,
+        launch::Startup::Forwarded => return,
+    };
+    let activations = launch.activations();
+    let backend_states = launch.backend_states();
+    let launch = std::rc::Rc::new(launch);
+    let application = Application::new().with_assets(DshAssets::new());
+    {
+        let launch = launch.clone();
+        application.on_open_urls(move |urls| launch.open_urls(urls));
+    }
+    {
+        let launch = launch.clone();
+        application.on_reopen(move |cx| {
+            if cx.windows().is_empty() {
+                focus_primary_window(&launch, cx);
+            }
         });
+    }
+    application.run(move |cx: &mut App| {
+        let system = Appearance::from_window(cx.window_appearance());
+        dsh_ui_prelude::init(cx, system, Locale::detect());
+        cx.bind_keys([
+            KeyBinding::new("secondary-b", ToggleSidebar, None),
+            KeyBinding::new("secondary-n", NewSession, None),
+            KeyBinding::new("tab", FocusNext, None),
+            KeyBinding::new("shift-tab", FocusPrevious, None),
+            KeyBinding::new("escape", CloseDrawer, None),
+            KeyBinding::new("cmd-q", Quit, None),
+        ]);
+        {
+            let launch = launch.clone();
+            cx.on_action(move |_: &Quit, cx| {
+                let stopped = launch.quit();
+                cx.spawn(async move |cx| {
+                    stopped.await;
+                    let _ = cx.update(|cx| cx.quit());
+                })
+                .detach();
+            });
+        }
+        if let Some(mut activations) = activations {
+            let launch = launch.clone();
+            cx.spawn(async move |cx| {
+                while activations.recv().await.is_some() {
+                    let launch = launch.clone();
+                    if cx.update(|cx| focus_primary_window(&launch, cx)).is_err() {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        if let Some(mut states) = backend_states {
+            cx.spawn(async move |_| {
+                while let Some(state) = states.recv().await {
+                    eprintln!("dsh-gpui: backend {state:?}");
+                }
+            })
+            .detach();
+        }
+        launch.start_backend();
+        open_main_window(cx);
+        cx.activate(true);
+    });
 }
