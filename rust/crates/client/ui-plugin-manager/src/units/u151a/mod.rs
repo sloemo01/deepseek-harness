@@ -7,6 +7,7 @@
 //! façade, while owning the previously missing page derivation, stylesheet
 //! transcription, and native page renderer.
 
+pub mod install_view;
 pub mod page_model;
 pub mod page_view;
 pub mod style;

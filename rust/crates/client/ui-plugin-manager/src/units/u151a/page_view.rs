@@ -54,6 +54,8 @@ pub enum PageGesture {
         package: String,
         prereleases: bool,
     },
+    /// Toggle local visibility of the install guide.
+    InstallGuideToggle,
 }
 
 pub type Dispatch = Rc<dyn Fn(PageGesture, &mut Window, &mut App)>;
@@ -95,14 +97,16 @@ pub struct PageInput<'a> {
     pub row_filters: &'a HashMap<String, String>,
     /// Per-package Versions disclosure state owned by the adapter/controller.
     pub version_disclosures: &'a HashMap<String, crate::units::u153c::versions::Disclosure>,
+    /// Local guide disclosure in the install dialog.
+    pub install_guide_open: bool,
     pub activated: Option<&'a str>,
 }
 
-fn tr(locale: Locale, key: &str, params: &[(&str, &str)]) -> String {
+pub(crate) fn tr(locale: Locale, key: &str, params: &[(&str, &str)]) -> String {
     PluginManagerCopy::new(locale).t_key(key, Some(params), &NoCommon)
 }
 
-fn tr0(locale: Locale, key: &str) -> String {
+pub(crate) fn tr0(locale: Locale, key: &str) -> String {
     tr(locale, key, &[])
 }
 
@@ -138,7 +142,12 @@ fn state_dot(state: page_model::DotState, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-fn text(text: impl Into<SharedString>, size: f32, line: f32, color: impl Into<Hsla>) -> Div {
+pub(crate) fn text(
+    text: impl Into<SharedString>,
+    size: f32,
+    line: f32,
+    color: impl Into<Hsla>,
+) -> Div {
     div()
         .text_size(px(size))
         .line_height(px(line))
@@ -195,7 +204,7 @@ fn clickable(
         .when(!enabled, |el| el.opacity(0.45).cursor_default())
 }
 
-fn button(
+pub(crate) fn button(
     id: impl Into<ElementId>,
     label: String,
     primary: bool,
@@ -1548,7 +1557,7 @@ fn tab_strip(input: &PageInput<'_>, dispatch: Dispatch, cx: &App) -> Option<AnyE
 
 /// Centered modal chrome matching the page's dialog metrics. The host adapter owns
 /// focus containment/restoration; this shell carries the visual, dismissal and Escape contract.
-fn modal_shell(
+pub(crate) fn modal_shell(
     id: &'static str,
     title: String,
     close_label: String,
@@ -2039,6 +2048,60 @@ pub fn render_plugin_manager_page(
         .px(px(style::page_inline_inset(input.viewport_width)))
         .text_color(p.alias_label_primary)
         .child(body);
+
+    if snapshot.install.open {
+        root = root.child(super::install_view::install_dialog(
+            &snapshot.install,
+            input.locale,
+            input.install_guide_open,
+            dispatch.clone(),
+            cx,
+        ));
+    }
+
+    if let Some(name) = &snapshot.confirm {
+        let body = div().child(text(
+            tr0(input.locale, "confirmUninstallDescription"),
+            13.0,
+            20.0,
+            p.alias_label_secondary,
+        ));
+        let footer = div()
+            .flex()
+            .items_center()
+            .justify_end()
+            .gap(px(8.0))
+            .child(button(
+                "confirm-uninstall-cancel",
+                tr0(input.locale, "cancel"),
+                false,
+                true,
+                PageGesture::Manager(ManagerAction::CancelConfirm),
+                dispatch.clone(),
+                cx,
+            ))
+            .child(button(
+                "confirm-uninstall-confirm",
+                tr0(input.locale, "confirmUninstall"),
+                true,
+                true,
+                PageGesture::Manager(ManagerAction::Confirm),
+                dispatch.clone(),
+                cx,
+            ));
+        root = root.child(modal_shell(
+            "plugin-confirm-dialog",
+            tr(input.locale, "confirmUninstallTitle", &[("name", name)]),
+            tr0(input.locale, "close"),
+            true,
+            440.0,
+            body,
+            footer,
+            PageGesture::Manager(ManagerAction::CancelConfirm),
+            dispatch.clone(),
+            cx,
+        ));
+    }
 
     if let Some(update) = &snapshot.update {
         let update_view = super::version_bridge::update(update);
