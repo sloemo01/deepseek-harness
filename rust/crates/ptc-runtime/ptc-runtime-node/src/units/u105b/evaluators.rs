@@ -56,6 +56,8 @@ pub struct ConfiguredProgramEvaluator {
     closed: bool,
     submissions: u64,
     base_directory: PathBuf,
+    strict: bool,
+    final_expression: bool,
 }
 
 impl ConfiguredProgramEvaluator {
@@ -71,7 +73,15 @@ impl ConfiguredProgramEvaluator {
             closed: false,
             submissions: 0,
             base_directory: std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/")),
+            strict: true,
+            final_expression: true,
         }
+    }
+
+    fn with_scoped_environment(mut self, strict: bool, final_expression: bool) -> Self {
+        self.strict = strict;
+        self.final_expression = final_expression;
+        self
     }
 
     pub fn without_backend(format: PtcProgramFormat, options: ProgramEvaluatorOptions) -> Self {
@@ -82,6 +92,8 @@ impl ConfiguredProgramEvaluator {
             closed: false,
             submissions: 0,
             base_directory: std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/")),
+            strict: true,
+            final_expression: true,
         }
     }
 
@@ -100,7 +112,14 @@ impl ConfiguredProgramEvaluator {
             return Err(EVALUATOR_CLOSED_MESSAGE.into());
         }
         self.submissions += 1;
-        let cwd = self.base_directory.to_string_lossy().into_owned();
+        let cwd = if self.format == PtcProgramFormat::ScopedRepl {
+            self.base_directory.to_string_lossy().into_owned()
+        } else {
+            std::env::current_dir()
+                .unwrap_or_else(|_| PathBuf::from("/"))
+                .to_string_lossy()
+                .into_owned()
+        };
         match self.format {
             PtcProgramFormat::FunctionBody => Ok(PreparedEvaluation {
                 format: self.format,
@@ -126,15 +145,15 @@ impl ConfiguredProgramEvaluator {
                 })
             }
             PtcProgramFormat::Script => {
-                let source = if code.starts_with("#!") {
+                let without_hashbang = if code.starts_with("#!") {
                     format!("//{}", &code[2..])
                 } else {
                     code.to_owned()
                 };
                 let mut transformed = false;
-                let mut source = source;
+                let mut source = code.to_owned();
                 if code.contains("await") {
-                    match process_top_level_await(&format!("{source}\n")) {
+                    match process_top_level_await(&format!("{without_hashbang}\n")) {
                         Ok(Some(value)) => {
                             source = value;
                             transformed = true;
@@ -155,14 +174,15 @@ impl ConfiguredProgramEvaluator {
             PtcProgramFormat::ScopedRepl => {
                 let filename = format!("{cwd}/.ptc-repl-{}.js", self.submissions);
                 let scan = scan_program(code, &filename).map_err(|error| error.stack)?;
-                let (source, _) = build_program_source(code, &scan, &[], true, true);
+                let (source, _) =
+                    build_program_source(code, &scan, &[], self.strict, self.final_expression);
                 Ok(PreparedEvaluation {
                     format: self.format,
                     filename,
                     source,
-                    strict: true,
+                    strict: self.strict,
                     transformed: true,
-                    final_expression: true,
+                    final_expression: self.final_expression,
                 })
             }
         }
@@ -240,10 +260,11 @@ pub fn create_vm_script_evaluator(options: ProgramEvaluatorOptions) -> Configure
 pub fn create_scoped_repl_evaluator(
     options: ScopedReplEvaluatorOptions,
 ) -> ConfiguredProgramEvaluator {
-    let _strict = options.strict.unwrap_or(true);
+    let strict = options.strict.unwrap_or(true);
     let _code_generation = options.code_generation.unwrap_or(false);
-    let _final_expression = options.final_expression.unwrap_or(true);
+    let final_expression = options.final_expression.unwrap_or(true);
     ConfiguredProgramEvaluator::without_backend(PtcProgramFormat::ScopedRepl, options.base)
+        .with_scoped_environment(strict, final_expression)
 }
 
 /// Describe a thrown serialized value without ever throwing.

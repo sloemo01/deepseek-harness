@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 
 /// Declaration keyword recorded for a top-level binding.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ScopedReplBindingKind {
     Var,
@@ -599,11 +599,13 @@ fn parse_variable_declaration(
         let mut parens = 0usize;
         let mut brackets = 0usize;
         let mut braces = 0usize;
+        let mut another_declarator = false;
         while index < tokens.len() {
             let text = tokens[index].text.as_str();
             if parens == 0 && brackets == 0 && braces == 0 {
                 if text == "," {
                     index += 1;
+                    another_declarator = true;
                     break;
                 }
                 if text == ";" {
@@ -648,7 +650,9 @@ fn parse_variable_declaration(
             }
             index += 1;
         }
-        return index;
+        if !another_declarator {
+            return index;
+        }
     }
 }
 
@@ -931,6 +935,7 @@ fn validate_script_tokens(
     code: &str,
     filename: &str,
     tokens: &[Token],
+    reject_using: bool,
 ) -> Result<(), ProgramSyntaxError> {
     let mut stack: Vec<&Token> = Vec::new();
     for (token_index, token) in tokens.iter().enumerate() {
@@ -985,7 +990,7 @@ fn validate_script_tokens(
     }
 
     for (index, token) in tokens.iter().enumerate() {
-        if token.is("using") && statement_start(tokens, index) {
+        if reject_using && token.is("using") && statement_start(tokens, index) {
             return Err(program_syntax_error(
                 code,
                 filename,
@@ -993,7 +998,8 @@ fn validate_script_tokens(
                 "Using declaration cannot appear in the top level when source type is `script` or in the bare case statement",
             ));
         }
-        if token.is("using")
+        if reject_using
+            && token.is("using")
             && index > 0
             && tokens[index - 1].is("await")
             && statement_start(tokens, index - 1)
@@ -1100,6 +1106,14 @@ fn has_top_level_return(tokens: &[Token]) -> Option<usize> {
 /// Parse a program and list its top-level bindings, strict directive, and
 /// final expression offsets.
 pub fn scan_program(code: &str, filename: &str) -> Result<ScopedReplScan, ProgramSyntaxError> {
+    scan_program_with_using_validation(code, filename, true)
+}
+
+pub(crate) fn scan_program_with_using_validation(
+    code: &str,
+    filename: &str,
+    reject_using: bool,
+) -> Result<ScopedReplScan, ProgramSyntaxError> {
     if code.starts_with("#!") {
         return Err(program_syntax_error(
             code,
@@ -1121,7 +1135,7 @@ pub fn scan_program(code: &str, filename: &str) -> Result<ScopedReplScan, Progra
         error.stack = error.stack.replacen("ptc-program.js", filename, 1);
         error
     })?;
-    validate_script_tokens(code, filename, &tokens)?;
+    validate_script_tokens(code, filename, &tokens, reject_using)?;
     if let Some(return_offset) = has_top_level_return(&tokens) {
         return Err(program_syntax_error(
             code,

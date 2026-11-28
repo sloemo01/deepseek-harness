@@ -7,8 +7,8 @@
 //! is boxed as `{ value: ... }` so Promise assimilation cannot unwrap it twice.
 
 use super::scoped_repl::{
-    ProgramSyntaxError, ScopedReplBindingKind, lex, program_syntax_error, scan_program,
-    statement_start,
+    ProgramSyntaxError, ScopedReplBindingKind, lex, parse_pattern, program_syntax_error,
+    scan_program_with_using_validation, statement_start,
 };
 
 #[derive(Debug, Clone)]
@@ -317,7 +317,7 @@ pub fn process_top_level_await(src: &str) -> Result<Option<String>, ProgramSynta
         return Ok(None);
     }
 
-    let scan = match scan_program(src, filename) {
+    let scan = match scan_program_with_using_validation(src, filename, false) {
         Ok(scan) => scan,
         Err(_) => return Ok(None),
     };
@@ -334,7 +334,7 @@ pub fn process_top_level_await(src: &str) -> Result<Option<String>, ProgramSynta
     while index < tokens.len() {
         let token = &tokens[index];
         match token.text.as_str() {
-            "function" if statement_start(tokens, index) => {
+            "function" if statement_start(&tokens, index) => {
                 let mut cursor = index + 1;
                 if tokens.get(cursor).is_some_and(|token| token.is("*")) {
                     cursor += 1;
@@ -352,7 +352,7 @@ pub fn process_top_level_await(src: &str) -> Result<Option<String>, ProgramSynta
                 index = skip_body(&tokens, cursor);
                 continue;
             }
-            "class" if statement_start(tokens, index) => {
+            "class" if statement_start(&tokens, index) => {
                 let mut cursor = index + 1;
                 if let Some(name) = tokens.get(cursor).filter(|token| token.identifier()) {
                     edits.push(insert(token.start, format!("{}=", name.text)));
@@ -475,8 +475,8 @@ pub fn process_top_level_await(src: &str) -> Result<Option<String>, ProgramSynta
     }
 
     if let Some(final_position) = scan.final_expression {
-        edits.push(insert(final_position.expression_start, "{ value: ("));
         edits.push(insert(final_position.statement_start, "return "));
+        edits.push(insert(final_position.expression_start, "{ value: ("));
         edits.push(insert(final_position.expression_end, ") }"));
     }
 

@@ -321,6 +321,7 @@ impl VmModuleImportLoader {
             .map_err(|error| error.to_string())?;
         self.assert_open(true)?;
         let filename = url.path.clone();
+        let dependencies = scan_static_imports(&source);
         let record = VmModuleRecord {
             identifier: url.href.clone(),
             kind: VmModuleKind::Source {
@@ -328,7 +329,7 @@ impl VmModuleImportLoader {
                 filename,
                 import_meta_url: url.href.clone(),
             },
-            dependencies: scan_static_imports_unused(),
+            dependencies,
             expired: false,
         };
         self.files.insert(url.href, record.clone());
@@ -392,10 +393,81 @@ impl VmModuleImportLoader {
     }
 }
 
-// Static dependency parsing belongs to the JavaScript parser/VM bridge. The
-// cache stores an empty dependency list until that bridge populates records.
-fn scan_static_imports_unused() -> Vec<String> {
-    Vec::new()
+fn module_string_literal(raw: &str) -> Option<String> {
+    if raw.starts_with('"') {
+        return serde_json::from_str::<String>(raw).ok();
+    }
+    if !raw.starts_with('\'') || !raw.ends_with('\'') || raw.len() < 2 {
+        return None;
+    }
+    let inner = &raw[1..raw.len() - 1];
+    let mut output = String::new();
+    let mut escaped = false;
+    for character in inner.chars() {
+        if escaped {
+            output.push(match character {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                other => other,
+            });
+            escaped = false;
+        } else if character == '\\' {
+            escaped = true;
+        } else {
+            output.push(character);
+        }
+    }
+    if escaped { None } else { Some(output) }
+}
+
+/// Static dependency scanning for module records. This is deliberately limited
+/// to statement-level `import` and `export ... from` forms; dynamic `import()`
+/// is resolved by the evaluation-phase callback instead.
+fn scan_static_imports(source: &str) -> Vec<String> {
+    let Ok(tokens) = crate::units::u105b::scoped_repl::lex(source) else {
+        return Vec::new();
+    };
+    let mut dependencies = Vec::new();
+    for (index, token) in tokens.iter().enumerate() {
+        let static_import = token.is("import")
+            && crate::units::u105b::scoped_repl::statement_start(&tokens, index)
+            && !tokens.get(index + 1).is_some_and(|next| next.is("("));
+        let export_from =
+            token.is("export") && crate::units::u105b::scoped_repl::statement_start(&tokens, index);
+        if !static_import && !export_from {
+            continue;
+        }
+        let mut cursor = index + 1;
+        let mut parens = 0usize;
+        let mut brackets = 0usize;
+        let mut braces = 0usize;
+        while cursor < tokens.len() {
+            let current = &tokens[cursor];
+            if parens == 0 && brackets == 0 && braces == 0 {
+                if current.is(";") || current.line_break_before && cursor > index + 1 {
+                    break;
+                }
+                if (current.text.starts_with('"') || current.text.starts_with('\''))
+                    && let Some(specifier) = module_string_literal(&current.text)
+                {
+                    dependencies.push(specifier);
+                    break;
+                }
+            }
+            match current.text.as_str() {
+                "(" => parens += 1,
+                ")" => parens = parens.saturating_sub(1),
+                "[" => brackets += 1,
+                "]" => brackets = brackets.saturating_sub(1),
+                "{" => braces += 1,
+                "}" => braces = braces.saturating_sub(1),
+                _ => {}
+            }
+            cursor += 1;
+        }
+    }
+    dependencies
 }
 
 #[cfg(test)]
