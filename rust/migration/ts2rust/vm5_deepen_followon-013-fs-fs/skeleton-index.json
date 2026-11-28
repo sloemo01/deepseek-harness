@@ -1,0 +1,54 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/fs/fs/src/errno.ts",
+      "lines": 34,
+      "bytes": 1677,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/fs/fs/src/index.ts",
+      "lines": 382,
+      "bytes": 17343,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/fs/fs/src/types.ts",
+      "lines": 227,
+      "bytes": 8541,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "FsTarget",
+    "FsInfo",
+    "FsPathInfo",
+    "FsDirEntry",
+    "FsWriteOutcome",
+    "FsEditRequest",
+    "FsEditOutcome",
+    "FsDeleteOutcome",
+    "FsMoveSourceFailure"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "FsTargetKey",
+    "FsVersion",
+    "FsObservation",
+    "FsWriteIntent",
+    "FsMoveOutcome",
+    "FsErrorCode"
+  ],
+  "classes": [
+    "FileSystem",
+    "FsError"
+  ],
+  "functions": [
+    "fsErrorFromErrno",
+    "FsTargetKey",
+    "FsVersion"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 19
+}
