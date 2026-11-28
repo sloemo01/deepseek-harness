@@ -8,5 +8,7 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-client-connection = { path = "../connection" }
+async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true

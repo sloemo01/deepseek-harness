@@ -1950,6 +1950,7 @@ dependencies = [
  "async-trait",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "futures",
  "serde",
  "serde_json",
  "tokio",
@@ -2340,6 +2341,8 @@ dependencies = [
 name = "dsh-client-ui-plugin-market"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "dsh-client-connection",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",

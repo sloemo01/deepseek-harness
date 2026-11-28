@@ -65,7 +65,7 @@ pub use dsh_vendor_loader::units::u101b::{
 };
 
 use dsh_cordis::{
-    Plugin,
+    EventPlane, EventPlaneProvider, Plugin,
     js_bridge::{EvalScope, JsBridge},
 };
 use dsh_prelude::{anyhow::Result, serde_json::json};
@@ -120,13 +120,17 @@ pub async fn boot_with(
             "dir": profile.directory,
         }),
     );
+    let event_plane = EventPlaneProvider::new(Arc::new(EventPlane::new()));
+    let mut activation_providers: Vec<&dyn Plugin> = Vec::with_capacity(providers.len() + 1);
+    activation_providers.push(&event_plane);
+    activation_providers.extend_from_slice(providers);
     dsh_vendor_loader::units::u101b::activate_with(
         profile.tree.entries,
         &registry,
         bridge,
         scope,
         required,
-        providers,
+        &activation_providers,
     )
     .await
 }
