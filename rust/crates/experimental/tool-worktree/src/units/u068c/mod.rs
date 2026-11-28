@@ -844,13 +844,13 @@ fn validate_output_object(
         return vec!["\"value\" must be an object".to_string()];
     };
     let mut violations = Vec::new();
-    for key in required {
-        if !object.contains_key(*key) {
+    for &key in required {
+        if !object.contains_key(key) {
             violations.push(format!("missing required property \"value.{key}\""));
         }
     }
-    for (key, field_type) in fields {
-        let Some(field) = object.get(*key) else {
+    for &(key, field_type) in fields {
+        let Some(field) = object.get(key) else {
             continue;
         };
         let valid = match field_type {
@@ -866,7 +866,7 @@ fn validate_output_object(
         }
     }
     for key in object.keys() {
-        if !fields.iter().any(|(declared, _)| declared == key) {
+        if !fields.iter().any(|&(declared, _)| key.as_str() == declared) {
             violations.push(format!(
                 "\"value.{key}\" is not a declared property (additionalProperties: false)"
             ));
