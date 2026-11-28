@@ -110,8 +110,10 @@ impl ProjectionCacheStore {
         assert_safe_key(key)?;
         validate_checkpoint_record(&record)?;
         self.assert_readable()?;
+        // Once queued, this write belongs to the drain set even when close()
+        // begins before its slot. Close rejection happens only at enqueue time
+        // (the assert above), matching the source domain write chain.
         let _chain = self.write_chain.lock().await;
-        self.assert_readable()?;
         let path = self.record_path(key);
         let text = serialize_record_document(&record)?;
         let write_path = path.clone();
