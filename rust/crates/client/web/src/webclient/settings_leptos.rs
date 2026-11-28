@@ -121,7 +121,9 @@ pub fn SettingsDocumentPanel(
         move |_| {
             let controller = controller.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let _ = controller.replace_settings_document(None).await;
+                if let Err(error) = controller.replace_settings_document(None).await {
+                    controller.record_settings_error(error.message);
+                }
                 publish(snapshot, &controller);
             });
         }
@@ -143,7 +145,7 @@ pub fn SettingsDocumentPanel(
                 <select prop:value=selected on:change=change_namespace>
                     <For each=namespaces key=|row| row.ns.clone() children=move |row| {
                         let value = row.ns.clone();
-                        view! { <option value=value.clone()>{value}</option> }
+                        view! { <option value=value.clone()>{value.clone()}</option> }
                     }/>
                 </select>
             </label>
@@ -178,7 +180,9 @@ pub fn ModelCatalogPanel(
             let controller = controller.clone();
             let session_id = session_id.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let _ = controller.select_model(&session_id, selection).await;
+                if let Err(error) = controller.select_model(&session_id, selection).await {
+                    controller.record_catalog_error(error.message);
+                }
                 publish(snapshot, &controller);
             });
         }
@@ -227,7 +231,9 @@ fn CredentialRow(
             let reference = reference.clone();
             let value = secret.get_untracked();
             wasm_bindgen_futures::spawn_local(async move {
-                let _ = controller.save_credential(&reference, &value, &refs).await;
+                if let Err(error) = controller.save_credential(&reference, &value, &refs).await {
+                    controller.record_credential_error(error.message);
+                }
                 publish(snapshot, &controller);
             });
         }
@@ -240,7 +246,9 @@ fn CredentialRow(
             let controller = controller.clone();
             let reference = reference.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let _ = controller.remove_credential(&reference, &refs).await;
+                if let Err(error) = controller.remove_credential(&reference, &refs).await {
+                    controller.record_credential_error(error.message);
+                }
                 publish(snapshot, &controller);
             });
         }
@@ -283,7 +291,9 @@ pub fn CredentialsAccountPanel(
             let controller = controller.clone();
             wasm_bindgen_futures::spawn_local(async move {
                 let client = client_metadata();
-                let _ = controller.account_sign_out(&client).await;
+                if let Err(error) = controller.account_sign_out(&client).await {
+                    controller.record_account_error(error.message);
+                }
                 publish(snapshot, &controller);
             });
         }
@@ -298,7 +308,10 @@ pub fn CredentialsAccountPanel(
             </ul>
             <button type="button" on:click=sign_in>"Sign in"</button>
             <button type="button" on:click=sign_out>"Sign out"</button>
-            <p>{move || snapshot.with(|state| if state.account_profile.is_some() { "Account profile loaded".into() } else { "No account profile loaded".into() })}</p>
+            <p>{move || snapshot.with(|state| state.account.as_ref().map(|account| account.status.clone()).unwrap_or_else(|| if state.account_profile.is_some() { "credential-stored".into() } else { "signed-out".into() }))}</p>
+            <Show when=move || snapshot.with(|state| state.account_error.is_some())>
+                <p role="alert">{move || snapshot.with(|state| state.account_error.clone().unwrap_or_default())}</p>
+            </Show>
         </section>
     }
 }
@@ -318,7 +331,12 @@ pub fn AgentPresetPanel(
             let controller = controller.clone();
             let session_id = session_id.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let _ = controller.select_agent_preset(&session_id, &preset).await;
+                if let Err(error) = controller.select_agent_preset(&session_id, &preset).await {
+                    controller.record_preset_error(error.message);
+                }
+                if let Err(error) = controller.read_agent_preset(&preset).await {
+                    controller.record_preset_error(error.message);
+                }
                 publish(snapshot, &controller);
             });
         }
@@ -349,6 +367,12 @@ pub fn AgentPresetPanel(
                     view! { <option value=id.clone() disabled=row.broken.is_some()>{row.name.clone().unwrap_or_else(|| row.id.clone())}</option> }
                 }/>
             </select>
+            <Show when=move || snapshot.with(|state| state.preset_document.is_some())>
+                <pre class="dsh-agent-preset-document">{move || snapshot.with(|state| state.preset_document.as_ref().map(|document| document.content.clone()).unwrap_or_default())}</pre>
+            </Show>
+            <Show when=move || snapshot.with(|state| state.preset_error.is_some())>
+                <p role="alert">{move || snapshot.with(|state| state.preset_error.clone().unwrap_or_default())}</p>
+            </Show>
         </section>
     }
 }

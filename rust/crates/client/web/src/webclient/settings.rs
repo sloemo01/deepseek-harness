@@ -1308,7 +1308,7 @@ pub fn credential_refs_for_snapshot(snapshot: &BrowserSettingsSnapshot) -> Vec<S
 /// bounded projection implicated by that write.
 pub struct BrowserSettingsController<T> {
     remote: BrowserSettingsRemote<T>,
-    snapshot: std::rc::Rc<std::cell::RefCell<BrowserSettingsSnapshot>>,
+    snapshot: std::sync::Arc<std::sync::Mutex<BrowserSettingsSnapshot>>,
 }
 
 impl<T> Clone for BrowserSettingsController<T>
@@ -1327,7 +1327,7 @@ impl<T: BrowserUnaryRemote> BrowserSettingsController<T> {
     pub fn new(transport: T) -> Self {
         Self {
             remote: BrowserSettingsRemote::new(transport),
-            snapshot: std::rc::Rc::new(std::cell::RefCell::new(BrowserSettingsSnapshot {
+            snapshot: std::sync::Arc::new(std::sync::Mutex::new(BrowserSettingsSnapshot {
                 open: true,
                 active_section: Some(SettingsSectionId::General),
                 ..BrowserSettingsSnapshot::default()
@@ -1336,15 +1336,18 @@ impl<T: BrowserUnaryRemote> BrowserSettingsController<T> {
     }
 
     pub fn snapshot(&self) -> BrowserSettingsSnapshot {
-        self.snapshot.borrow().clone()
+        self.snapshot
+            .lock()
+            .expect("settings snapshot lock")
+            .clone()
     }
 
-    pub fn snapshot_handle(&self) -> std::rc::Rc<std::cell::RefCell<BrowserSettingsSnapshot>> {
+    pub fn snapshot_handle(&self) -> std::sync::Arc<std::sync::Mutex<BrowserSettingsSnapshot>> {
         self.snapshot.clone()
     }
 
     fn publish(&self, update: impl FnOnce(&mut BrowserSettingsSnapshot)) {
-        update(&mut self.snapshot.borrow_mut());
+        update(&mut self.snapshot.lock().expect("settings snapshot lock"));
     }
 
     pub async fn load_settings(&self) -> Result<(), SettingsPanelError> {
@@ -1424,7 +1427,7 @@ impl<T: BrowserUnaryRemote> BrowserSettingsController<T> {
         expected_revision: Option<u64>,
     ) -> Result<(), SettingsPanelError> {
         let (ns, draft) = {
-            let snapshot = self.snapshot.borrow();
+            let snapshot = self.snapshot.lock().expect("settings snapshot lock");
             (
                 snapshot.selected_namespace.clone().ok_or_else(|| {
                     SettingsPanelError::new(
@@ -1448,7 +1451,7 @@ impl<T: BrowserUnaryRemote> BrowserSettingsController<T> {
         expected_revision: Option<u64>,
     ) -> Result<(), SettingsPanelError> {
         let (ns, draft) = {
-            let snapshot = self.snapshot.borrow();
+            let snapshot = self.snapshot.lock().expect("settings snapshot lock");
             (
                 snapshot.selected_namespace.clone().ok_or_else(|| {
                     SettingsPanelError::new(
@@ -1537,6 +1540,22 @@ impl<T: BrowserUnaryRemote> BrowserSettingsController<T> {
 
     pub fn record_settings_error(&self, message: String) {
         self.publish(|snapshot| snapshot.settings_error = Some(message));
+    }
+
+    pub fn record_catalog_error(&self, message: String) {
+        self.publish(|snapshot| snapshot.catalog_error = Some(message));
+    }
+
+    pub fn record_credential_error(&self, message: String) {
+        self.publish(|snapshot| snapshot.credential_error = Some(message));
+    }
+
+    pub fn record_account_error(&self, message: String) {
+        self.publish(|snapshot| snapshot.account_error = Some(message));
+    }
+
+    pub fn record_preset_error(&self, message: String) {
+        self.publish(|snapshot| snapshot.preset_error = Some(message));
     }
 
     pub fn select_namespace(&self, namespace: String) {
