@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::message::{Message, RequestMessage};
+use super::message::RequestMessage;
 use super::types::{
     ContentBlock, FileAttachmentRef, ImageAttachmentRef, LlmFailure, LlmImageRequestBudget,
     RequestImageAttachment, ToolHistory, ToolSchema, ToolUpdate,

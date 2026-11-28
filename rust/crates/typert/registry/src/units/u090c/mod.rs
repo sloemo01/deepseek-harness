@@ -306,7 +306,7 @@ impl TypertRegistry {
 
     pub fn snapshot(&self) -> RegistrySnapshot {
         let state = self.state.read().expect("typert registry poisoned");
-        let mut sorted = |values: Vec<String>| {
+        let sorted = |values: Vec<String>| {
             let mut values = values;
             values.sort();
             values

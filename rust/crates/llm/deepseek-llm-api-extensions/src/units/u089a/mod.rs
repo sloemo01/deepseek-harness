@@ -42,7 +42,6 @@ pub struct DeepSeekRequestExtensions {
 pub struct ExtensionRegistration {
     registry: Arc<DeepSeekRequestExtensions>,
     field: String,
-    provider: Option<String>,
     active: bool,
 }
 
@@ -187,7 +186,6 @@ impl DeepSeekRequestExtensions {
         Ok(ExtensionRegistration {
             registry: self.clone(),
             field,
-            provider: Some(provider),
             active: true,
         })
     }

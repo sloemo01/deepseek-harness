@@ -81,37 +81,118 @@ pub struct RequestImageAttachment {
 }
 
 /// Merge-extensible model content. Unknown future blocks are retained losslessly.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-#[serde(tag = "type")]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ContentBlock {
-    #[serde(rename = "text")]
-    Text { text: String },
-    #[serde(rename = "reasoning")]
-    Reasoning { text: String },
-    #[serde(rename = "image")]
+    Text {
+        text: String,
+    },
+    Reasoning {
+        text: String,
+    },
     Image {
         attachment: ImageAttachmentRef,
-        #[serde(skip_serializing_if = "Option::is_none")]
         offloaded: Option<bool>,
     },
-    #[serde(rename = "file")]
-    File { attachment: FileAttachmentRef },
-    #[serde(rename = "tool-call")]
+    File {
+        attachment: FileAttachmentRef,
+    },
     ToolCall {
         id: ToolCallId,
         name: String,
         arguments: String,
     },
-    #[serde(rename = "tool-addition")]
     ToolAddition {
-        #[serde(rename = "toolName")]
         tool_name: String,
     },
-    #[serde(rename = "tool-removal")]
     ToolRemoval {
-        #[serde(rename = "toolName")]
         tool_name: String,
     },
+    Other(Value),
+}
+
+impl Serialize for ContentBlock {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::Text { text } => serde_json::json!({"type":"text","text":text}),
+            Self::Reasoning { text } => serde_json::json!({"type":"reasoning","text":text}),
+            Self::Image {
+                attachment,
+                offloaded,
+            } => {
+                let mut value = serde_json::json!({"type":"image","attachment":attachment});
+                if let Some(offloaded) = offloaded {
+                    value["offloaded"] = serde_json::json!(offloaded);
+                }
+                value
+            }
+            Self::File { attachment } => serde_json::json!({"type":"file","attachment":attachment}),
+            Self::ToolCall {
+                id,
+                name,
+                arguments,
+            } => serde_json::json!({"type":"tool-call","id":id,"name":name,"arguments":arguments}),
+            Self::ToolAddition { tool_name } => {
+                serde_json::json!({"type":"tool-addition","toolName":tool_name})
+            }
+            Self::ToolRemoval { tool_name } => {
+                serde_json::json!({"type":"tool-removal","toolName":tool_name})
+            }
+            Self::Other(value) => value.clone(),
+        };
+        value.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for ContentBlock {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        let error =
+            |message: &str| serde::de::Error::custom(format!("invalid content block: {message}"));
+        let kind = value.get("type").and_then(Value::as_str).unwrap_or("");
+        let string = |key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
+        match kind {
+            "text" => Ok(Self::Text {
+                text: string("text").ok_or_else(|| error("text requires text"))?,
+            }),
+            "reasoning" => Ok(Self::Reasoning {
+                text: string("text").ok_or_else(|| error("reasoning requires text"))?,
+            }),
+            "image" => Ok(Self::Image {
+                attachment: serde_json::from_value(
+                    value
+                        .get("attachment")
+                        .cloned()
+                        .ok_or_else(|| error("image requires attachment"))?,
+                )
+                .map_err(serde::de::Error::custom)?,
+                offloaded: value.get("offloaded").and_then(Value::as_bool),
+            }),
+            "file" => Ok(Self::File {
+                attachment: serde_json::from_value(
+                    value
+                        .get("attachment")
+                        .cloned()
+                        .ok_or_else(|| error("file requires attachment"))?,
+                )
+                .map_err(serde::de::Error::custom)?,
+            }),
+            "tool-call" => Ok(Self::ToolCall {
+                id: string("id").ok_or_else(|| error("tool-call requires id"))?,
+                name: string("name").ok_or_else(|| error("tool-call requires name"))?,
+                arguments: string("arguments")
+                    .ok_or_else(|| error("tool-call requires arguments"))?,
+            }),
+            "tool-addition" => Ok(Self::ToolAddition {
+                tool_name: string("toolName")
+                    .ok_or_else(|| error("tool-addition requires toolName"))?,
+            }),
+            "tool-removal" => Ok(Self::ToolRemoval {
+                tool_name: string("toolName")
+                    .ok_or_else(|| error("tool-removal requires toolName"))?,
+            }),
+            _ => Ok(Self::Other(value)),
+        }
+    }
 }
 
 impl ContentBlock {
@@ -124,6 +205,10 @@ impl ContentBlock {
             Self::ToolCall { .. } => "tool-call",
             Self::ToolAddition { .. } => "tool-addition",
             Self::ToolRemoval { .. } => "tool-removal",
+            Self::Other(value) => value
+                .get("type")
+                .and_then(Value::as_str)
+                .unwrap_or("unknown"),
         }
     }
 
@@ -160,19 +245,54 @@ impl ContentBlock {
 }
 
 /// Why a model response stopped. Unknown provider-specific reasons are preserved.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-#[serde(tag = "kind")]
+#[derive(Clone, Debug, PartialEq)]
 pub enum FinishReason {
-    #[serde(rename = "stop")]
     Stop,
-    #[serde(rename = "tool-calls")]
     ToolCalls,
-    #[serde(rename = "max-tokens")]
     MaxTokens,
-    #[serde(rename = "aborted")]
     Aborted { failure: LlmFailure },
-    #[serde(rename = "error")]
     Error { failure: LlmFailure },
+    Other(Value),
+}
+
+impl Serialize for FinishReason {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::Stop => serde_json::json!({"kind":"stop"}),
+            Self::ToolCalls => serde_json::json!({"kind":"tool-calls"}),
+            Self::MaxTokens => serde_json::json!({"kind":"max-tokens"}),
+            Self::Aborted { failure } => serde_json::json!({"kind":"aborted","failure":failure}),
+            Self::Error { failure } => serde_json::json!({"kind":"error","failure":failure}),
+            Self::Other(value) => value.clone(),
+        };
+        value.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for FinishReason {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        let failure = || {
+            value
+                .get("failure")
+                .cloned()
+                .and_then(|failure| serde_json::from_value(failure).ok())
+        };
+        match value.get("kind").and_then(Value::as_str) {
+            Some("stop") => Ok(Self::Stop),
+            Some("tool-calls") => Ok(Self::ToolCalls),
+            Some("max-tokens") => Ok(Self::MaxTokens),
+            Some("aborted") => Ok(Self::Aborted {
+                failure: failure()
+                    .ok_or_else(|| serde::de::Error::custom("aborted finish requires failure"))?,
+            }),
+            Some("error") => Ok(Self::Error {
+                failure: failure()
+                    .ok_or_else(|| serde::de::Error::custom("error finish requires failure"))?,
+            }),
+            _ => Ok(Self::Other(value)),
+        }
+    }
 }
 
 impl Default for FinishReason {
@@ -189,6 +309,10 @@ impl FinishReason {
             Self::MaxTokens => "max-tokens",
             Self::Aborted { .. } => "aborted",
             Self::Error { .. } => "error",
+            Self::Other(value) => value
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("unknown"),
         }
     }
 }

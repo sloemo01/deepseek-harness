@@ -38,7 +38,6 @@ pub struct TypertArtifact {
 #[derive(Clone, Debug)]
 struct CachedArtifact {
     artifact: Arc<TypertArtifact>,
-    artifact_mtime: Option<std::time::SystemTime>,
 }
 
 #[derive(Default)]
@@ -200,9 +199,6 @@ impl TypertLoader {
             },
             manifest,
         });
-        let mtime = fs::metadata(&artifact_path)
-            .and_then(|metadata| metadata.modified())
-            .ok();
         self.state
             .write()
             .expect("typert loader poisoned")
@@ -211,7 +207,6 @@ impl TypertLoader {
                 root,
                 CachedArtifact {
                     artifact: artifact.clone(),
-                    artifact_mtime: mtime,
                 },
             );
         Ok(artifact)

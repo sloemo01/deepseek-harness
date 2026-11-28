@@ -75,17 +75,6 @@ enum MutableRecord {
     },
 }
 
-impl MutableRecord {
-    fn last_time(&self) -> Option<i64> {
-        match self {
-            Self::Text { last_time, .. }
-            | Self::Reasoning { last_time, .. }
-            | Self::Tool { last_time, .. } => Some(*last_time),
-            Self::Raw { .. } => None,
-        }
-    }
-}
-
 fn valid_delta_id(id: &str, name: Option<&str>) -> bool {
     !id.is_empty() && name != Some("")
 }

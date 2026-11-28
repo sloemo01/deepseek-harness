@@ -371,12 +371,6 @@ pub fn validate_segment(subject: &str, value: &str) -> Result<(), String> {
     }
 }
 
-fn plain_object(value: &Value) -> bool {
-    value
-        .as_object()
-        .is_some_and(|object| object.keys().all(|key| !key.is_empty() || key.is_empty()))
-}
-
 /// Lossless remote JSON validation: finite numbers, no nested undefined-equivalent holes,
 /// no sparse/extra/cyclic host representations. Serde values are already acyclic.
 pub fn is_remote_json_value(value: &Value) -> bool {
