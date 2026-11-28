@@ -498,9 +498,11 @@ pub fn convert_excel(
     }
     match format {
         ExcelFormat::Csv | ExcelFormat::Tsv => convert_delimited(bytes, format, limits),
-        ExcelFormat::Xlsx | ExcelFormat::Xls => {
-            Err(ExcelPreviewError::new(ExcelErrorCode::Invalid))
-        }
+        ExcelFormat::Xlsx => super::xlsx::convert_xlsx(bytes, limits),
+        // `.xls` is the binary BIFF/OLE2 format, not OOXML. No BIFF reader is
+        // available to this locked workspace crate yet; rejecting it as invalid
+        // is explicit rather than misidentifying the container.
+        ExcelFormat::Xls => Err(ExcelPreviewError::new(ExcelErrorCode::Invalid)),
     }
 }
 
