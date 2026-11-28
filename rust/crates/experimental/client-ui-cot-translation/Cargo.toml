@@ -7,3 +7,5 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
