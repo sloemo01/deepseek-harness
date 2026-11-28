@@ -187,6 +187,7 @@ struct ChatRuntime {
     sessions: Option<std::sync::Arc<ClientSessions>>,
     workspaces: Option<Arc<ClientWorkspaceModel>>,
     workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
+    session_control: Option<remote::NativeSessionControlControl>,
     active_session_id: Option<api::SessionId>,
     reference: Option<SessionReference>,
     terminals: Option<Arc<ClientTerminals>>,
@@ -6440,6 +6441,7 @@ fn main() {
                                         let terminals = ClientTerminals::start(terminal_remote, terminal_storage);
                                         let remotes = remote::native_session_remotes(client.base_url(), client.cookie());
                                         let sessions = ClientSessions::new(remotes);
+                                        let session_control = remote::NativeSessionControlControl::start(client.clone(), sessions.clone());
                                         for _ in 0..16 {
                                             if matches!(workspaces.snapshot().phase, WorkspaceListPhase::Ready) {
                                                 break;
@@ -6464,7 +6466,7 @@ fn main() {
                                                 agent_preset: None,
                                             }).await.map_err(|e| e.to_string())?
                                         };
-                                        Ok::<_, String>((sessions, workspaces, follow, id, terminals))
+                                        Ok::<_, String>((sessions, workspaces, follow, session_control, id, terminals))
                                     }.await;
                                     let _ = tx.send(result);
                                 });
@@ -6473,10 +6475,11 @@ fn main() {
                         created = created_rx.recv() => {
                             let Some(result) = created else { break };
                             match result {
-                                Ok((sessions, workspaces, follow, id, terminals)) => {
+                                Ok((sessions, workspaces, follow, session_control, id, terminals)) => {
                                     let _ = runtime.update(cx, |runtime, cx| {
                                         runtime.workspaces = Some(workspaces);
                                         runtime.workspace_follow = Some(follow);
+                                        runtime.session_control = Some(session_control);
                                         cx.notify();
                                     });
                                     let _ = cx.update(|cx| {

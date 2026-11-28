@@ -621,7 +621,11 @@ pub struct SessionProjectionsRequest {
 
 /// Exact projections, migration-deferred cached hints, or absence.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum SessionProjectionsValue {
     Sequenced {
         as_of_seq: i64,
@@ -903,7 +907,11 @@ pub struct SessionProjectionUpdate {
 
 /// Host-wide live state stream. Each generation starts with exactly one baseline.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum SessionControlFrame {
     Baseline {
         value: SessionControlBaseline,

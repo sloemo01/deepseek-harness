@@ -2121,6 +2121,7 @@ dependencies = [
  "dsh-prelude",
  "dsh-session-session-persistence",
  "dsh-session-session-persistence-jsonl",
+ "dsh-session-session-projection",
  "dsh-ui-prelude",
  "dsh-workspace-workspace",
  "futures",
