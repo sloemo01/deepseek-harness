@@ -360,7 +360,7 @@ mod tests {
             }),
             registration,
             request_cancel: Arc::new(|| {}),
-            teardown: Arc::new(move || {
+            teardown: Arc::new(move || -> BoxFuture<'static, SubagentResult<()>> {
                 let teardown_count = teardown_count.clone();
                 Box::pin(async move {
                     teardown_count.fetch_add(1, Ordering::SeqCst);

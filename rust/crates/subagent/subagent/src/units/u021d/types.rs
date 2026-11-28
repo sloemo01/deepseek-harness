@@ -197,17 +197,19 @@ impl CancellationToken {
     /// mirroring `removeEventListener` in the TypeScript API.
     pub fn on_cancel(&self, callback: Arc<dyn Fn() + Send + Sync>) -> AbortRegistration {
         let id = self.inner.next_listener.fetch_add(1, Ordering::SeqCst);
-        if self.is_cancelled() {
-            callback();
-        } else {
+        let mut invoke_now = self.is_cancelled();
+        if !invoke_now {
             self.inner
                 .listeners
                 .lock()
                 .expect("cancellation listener mutex poisoned")
-                .push((id, callback));
-            if self.is_cancelled() {
-                self.remove_cancel_listener(id);
+                .push((id, callback.clone()));
+            if self.is_cancelled() && self.remove_cancel_listener(id) {
+                invoke_now = true;
             }
+        }
+        if invoke_now {
+            callback();
         }
         AbortRegistration {
             token: self.clone(),
@@ -216,12 +218,15 @@ impl CancellationToken {
         }
     }
 
-    fn remove_cancel_listener(&self, id: usize) {
-        self.inner
+    fn remove_cancel_listener(&self, id: usize) -> bool {
+        let mut listeners = self
+            .inner
             .listeners
             .lock()
-            .expect("cancellation listener mutex poisoned")
-            .retain(|(registered, _)| *registered != id);
+            .expect("cancellation listener mutex poisoned");
+        let before = listeners.len();
+        listeners.retain(|(registered, _)| *registered != id);
+        listeners.len() != before
     }
 
     pub fn is_cancelled(&self) -> bool {
@@ -232,7 +237,19 @@ impl CancellationToken {
         if self.is_cancelled() {
             return;
         }
-        self.inner.notify.notified().await;
+        let (sender, receiver) = tokio::sync::oneshot::channel::<()>();
+        let sender = Arc::new(Mutex::new(Some(sender)));
+        let registration = self.on_cancel(Arc::new(move || {
+            if let Some(sender) = sender
+                .lock()
+                .expect("cancellation sender mutex poisoned")
+                .take()
+            {
+                let _ = sender.send(());
+            }
+        }));
+        let _ = receiver.await;
+        registration.remove();
     }
 
     pub fn throw_if_cancelled(&self) -> SubagentResult<()> {
