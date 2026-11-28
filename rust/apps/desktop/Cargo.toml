@@ -11,8 +11,16 @@ dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 dsh-host = { path = "../../crates/host", default-features = false }
 url = "2"
 dsh-util-file-drag = { path = "../../crates/util/file-drag" }
-dsh-util-atomic-write = { path = "../../crates/util/atomic-write" }
-sha2 = "0.10"
-base64 = "0.22"
-rustix = { version = "1", features = ["process"] }
+dsh-api-gateway = { path = "../../crates/api/gateway" }
+dsh-account-deepseek-account = { path = "../../crates/account/deepseek-account" }
 tokio = { workspace = true }
+futures = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+sha2 = "0.10"
+hex = "0.4"
+image = "0.25"
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
+tiny-skia = "0.11"
+usvg = { version = "0.45", default-features = false }
+serde = { workspace = true, features = ["derive"] }
