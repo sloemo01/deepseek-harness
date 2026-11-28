@@ -11,7 +11,7 @@ use dsh_prelude::{
 };
 use std::{
     collections::{HashMap, HashSet},
-    sync::{Arc, OnceLock},
+    sync::{Arc, OnceLock, RwLock},
 };
 
 pub trait NativeFactory: Send + Sync {
@@ -121,6 +121,108 @@ pub struct Booted {
     pub active: Vec<String>,
     pub activations: Vec<ActivationRecord>,
     pub warnings: Vec<Diagnostic>,
+}
+
+/// Serializable activation snapshot for one composed loader row.
+///
+/// This is the native service surface behind the oracle's `loader` key. The
+/// loader owns this state directly, so `fiberLive` changes with activation
+/// rather than being a static copy of the profile composition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoaderEntrySnapshot {
+    /// Qualified loader id; nested rows use the oracle `parent:child` form.
+    pub id: String,
+    /// Tree-local id addressed by profile patches.
+    pub patch_id: String,
+    pub name: String,
+    pub is_tree: bool,
+    pub fiber_live: bool,
+    pub disabled: bool,
+}
+
+/// Live loader service published under the oracle `loader` key.
+///
+/// Cloning is cheap and shares the same bounded entry table. The table is
+/// replaced wholesale when activation starts and individual rows are updated
+/// as their fibers mount or are disabled.
+#[derive(Clone, Default)]
+pub struct LoaderService {
+    entries: Arc<RwLock<Vec<LoaderEntrySnapshot>>>,
+}
+
+impl LoaderService {
+    fn install(entries: Vec<LoaderEntrySnapshot>) -> Self {
+        Self {
+            entries: Arc::new(RwLock::new(entries)),
+        }
+    }
+
+    pub fn entries(&self) -> Vec<LoaderEntrySnapshot> {
+        self.entries
+            .read()
+            .expect("loader entries poisoned")
+            .clone()
+    }
+
+    fn update(&self, id: &str, update: impl FnOnce(&mut LoaderEntrySnapshot)) {
+        if let Some(entry) = self
+            .entries
+            .write()
+            .expect("loader entries poisoned")
+            .iter_mut()
+            .find(|entry| entry.patch_id == id)
+        {
+            update(entry);
+        }
+    }
+
+    pub fn mark_fiber_live(&self, id: &str) {
+        self.update(id, |entry| entry.fiber_live = true);
+    }
+
+    pub fn mark_disabled(&self, id: &str) {
+        self.update(id, |entry| entry.disabled = true);
+    }
+}
+
+struct LoaderServiceProvider {
+    service: LoaderService,
+}
+
+#[async_trait]
+impl Plugin for LoaderServiceProvider {
+    fn name(&self) -> &'static str {
+        "loader"
+    }
+
+    async fn apply(&self, ctx: &Context) -> Result<()> {
+        ctx.provide("loader", Arc::new(self.service.clone()))?;
+        Ok(())
+    }
+}
+
+fn flatten_loader_entries(rows: &[Row]) -> Vec<LoaderEntrySnapshot> {
+    fn visit(row: &Row, parent: Option<&str>, entries: &mut Vec<LoaderEntrySnapshot>) {
+        let id = parent.map_or_else(|| row.id.clone(), |parent| format!("{parent}:{}", row.id));
+        entries.push(LoaderEntrySnapshot {
+            id: id.clone(),
+            patch_id: row.id.clone(),
+            name: row.name.clone(),
+            is_tree: row.children.is_some(),
+            fiber_live: false,
+            disabled: false,
+        });
+        if let Some(children) = &row.children {
+            for child in children {
+                visit(child, Some(&id), entries);
+            }
+        }
+    }
+    let mut entries = Vec::new();
+    for row in rows {
+        visit(row, None, &mut entries);
+    }
+    entries
 }
 
 struct ScopeReader(OnceLock<Context>);
@@ -303,6 +405,14 @@ pub async fn activate_with(
     let provider = JsBridgeProvider::new(bridge.clone());
     let reader = ScopeReader(OnceLock::new());
     runtime.mount(&reader).await?;
+    let loader_service = LoaderService::install(flatten_loader_entries(&rows));
+    let loader_provider = LoaderServiceProvider {
+        service: loader_service.clone(),
+    };
+    if let Err(error) = runtime.mount(&loader_provider).await {
+        runtime.shutdown().await;
+        return Err(error);
+    }
     if let Err(error) = runtime.mount(&provider).await {
         runtime.shutdown().await;
         return Err(error);
@@ -328,6 +438,7 @@ pub async fn activate_with(
             scope.merge_context(context);
             match facade.resolve_disabled(row.disabled.as_ref(), &scope).await {
                 Ok(true) => {
+                    loader_service.mark_disabled(&row.id);
                     disabled_ids.insert(row.id.clone());
                     continue;
                 }
@@ -402,6 +513,7 @@ pub async fn activate_with(
             match result {
                 Ok(()) => {
                     progress = true;
+                    loader_service.mark_fiber_live(&row.id);
                     activations.push(ActivationRecord {
                         id: row.id.clone(),
                         name: row.name.clone(),

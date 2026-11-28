@@ -22,7 +22,7 @@ pub use composition::{
     SkippedBundle, compose_profile, init_profile, profile_directory, resolve_home, template,
 };
 pub use environment::{EnvironmentLayer, LaunchEnvironment, environment};
-pub use factories::register_core_factories;
+pub use factories::{NativeAgentLoopService, register_core_factories};
 pub use inventory::{
     BootDiffResolution, BootDiffRow, CompositionInventoryRow, CompositionResolution,
     EXPLICIT_LEGACY_ADMISSIONS, LegacyAdmission, boot_diff, inventory_composition,
