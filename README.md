@@ -17,7 +17,7 @@ DeepSeek Harness's everything-is-a-plugin architecture is in scope. Core and bui
 
 ## Operational hardening plan
 
-The rewrite is explicitly designed around user-reported operational pain in the original application, especially memory and process behavior:
+The rewrite is explicitly designed around user-reported operational pain in the original application, especially memory and process behavior. The hard product target is a base/light-use native application below **150 MiB RSS**, with no uncontrolled memory spillover or hidden growth:
 
 - bounded host history and request residency;
 - bounded persistence, cold search, indexing, and rebuild work;
@@ -36,9 +36,21 @@ The detailed operational requirements are in [oom-and-operational-issue-research
 - Validation includes Rust compile/format checks, oracle-derived behavior tests, Settings/More/plugin/model parity matrices, placeholder/shallow-port scans, browser security checks, keyless session replay, and end-to-end desktop/browser recordings.
 - The TypeScript oracle tree will be removed or isolated after migration validation, leaving the repository overwhelmingly Rust.
 
-## Current status
+## Current progress
 
-This is **not ready for users yet**. Large portions of the Rust implementation exist, but central application wiring, feature completion, plugin compatibility, web UI implementation, and final parity validation are still active. Use the upstream [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) repository for the current supported product.
+This is **not ready for users yet**, but the rewrite has moved beyond a scaffold:
+
+- the Rust workspace contains the migrated backend, session/persistence, tool, provider, plugin, workspace, terminal, settings, chat, and GPUI/Web UI crate families;
+- the native GPUI application shell and the Rust/Leptos/WASM browser shell exist and share the Rust backend direction;
+- workspace/session creation, listing, rename/follow behavior, persistence foundations, session projections, live Agent objects, controller facades, token accounting, and large parts of the settings/workspace/terminal/plugin surface are implemented in Rust;
+- production composer execution is wired through the Rust `session/prompt` → agent facade → AgentLoop path and has been smoke-tested against NVIDIA NIM using `nvidia/nemotron-3.5-bolt-e4b`; the verified turn streamed visible assistant text, committed real usage accounting, and completed in about half a second in the development smoke;
+- session persistence/migration catalog work, DeepSeek provider lifecycle work, plugin lifecycle work, workspace service behavior, and process-management foundations have been merged centrally;
+- focused desktop development measurements currently show the native GPUI process starting about **4.8× faster** and using dramatically less memory than the original Electron development tree, but these are incomplete-development-build measurements rather than final product benchmarks;
+- the full sidebar-files Rust test suite currently passes, including cancellation and subtree-cleanup lifecycle coverage.
+
+Active verification and remediation fleets are now checking and fixing parity rather than only inventorying gaps. Major unfinished areas include complete pixel/behavior validation, full Settings/More/account/preset/plugin parity, full legacy JavaScript plugin compatibility, real-time multi-client synchronization, transcript/tool/workflow edge cases, packaging, final memory-budget proof, and end-to-end desktop/browser recordings.
+
+Use the upstream [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) repository for the current supported product.
 
 ## Original project
 
