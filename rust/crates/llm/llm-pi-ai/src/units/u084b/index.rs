@@ -107,19 +107,30 @@ pub fn directory_entries_with_catalog(
     entries.into_values().collect()
 }
 
-/// Directory entries with no catalog integration. Every profile is therefore
-/// hand-declared; this fallback is exact for custom providers and incomplete
-/// for installed catalog routes until integration supplies membership.
+/// Directory entries against the installed catalog, matching the oracle's
+/// `directoryEntries`: every served catalog route in catalog order, then every
+/// route the current profiles declare. Lookups convert per provider on demand
+/// rather than caching converted providers, so directory rendering never
+/// duplicates the snapshot's model data.
 pub fn directory_entries(
     profiles: &IndexMap<String, ResolvedPiAiProviderProfile>,
     settings_ns: &str,
 ) -> Vec<LlmConfigurableProvider> {
+    let provider_ids = crate::units::u084a::model::catalog_provider_ids();
+    // Directory rendering reads only endpoint and auth facts, so the lookup
+    // converts the provider descriptor without its models: copying every
+    // cataloged model per render would multiply the snapshot's live footprint
+    // for data no consumer of this surface reads.
+    let lookup = |route: &str| {
+        crate::units::u084a::model::catalog_provider(route)
+            .map(crate::units::u084c::provider::pi_provider_descriptor_from_catalog)
+    };
     directory_entries_with_catalog(
         profiles,
         settings_ns,
         &PiAiCatalogMembership {
-            provider_ids: &[],
-            provider: &|_| None,
+            provider_ids: &provider_ids,
+            provider: &lookup,
         },
     )
 }
@@ -201,12 +212,49 @@ mod tests {
     }
 
     #[test]
-    fn directory_without_catalog_marks_profiles_declared() {
+    fn directory_lists_catalog_routes_in_order_then_declared_routes() {
         let mut profiles = IndexMap::new();
         profiles.insert("custom".to_owned(), profile("Custom"));
         let entries = directory_entries(&profiles, "llm-pi-ai");
-        assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0].declared, Some(true));
-        assert_eq!(entries[0].settings_path, vec!["providers", "custom"]);
+        let served = crate::units::u084a::model::catalog_provider_ids();
+        assert_eq!(entries.len(), served.len() + 1);
+        assert_eq!(entries[0].provider, served[0]);
+        assert_eq!(entries[0].declared, Some(false));
+        let custom = entries.last().unwrap();
+        assert_eq!(custom.provider, "custom");
+        assert_eq!(custom.declared, Some(true));
+        assert_eq!(custom.settings_path, vec!["providers", "custom"]);
+        // Catalog routes carry their generated endpoint and native-auth facts.
+        let deepseek = entries
+            .iter()
+            .find(|entry| entry.provider == "deepseek")
+            .unwrap();
+        assert_eq!(
+            deepseek.default_base_url.as_deref(),
+            Some("https://api.deepseek.com")
+        );
+        assert_eq!(
+            deepseek.native_auth.as_ref().unwrap().env,
+            vec!["DEEPSEEK_API_KEY"]
+        );
+    }
+
+    #[test]
+    fn directory_profile_display_names_and_errors_replace_catalog_rows() {
+        let mut profiles = IndexMap::new();
+        let mut renamed = profile("Renamed");
+        renamed.provider = "deepseek".into();
+        renamed.catalog_error = Some("drift".into());
+        profiles.insert("deepseek".to_owned(), renamed);
+        let entries = directory_entries(&profiles, "llm-pi-ai");
+        let served = crate::units::u084a::model::catalog_provider_ids();
+        assert_eq!(entries.len(), served.len());
+        let deepseek = entries
+            .iter()
+            .find(|entry| entry.provider == "deepseek")
+            .unwrap();
+        assert_eq!(deepseek.display_name, "Renamed");
+        assert_eq!(deepseek.error.as_deref(), Some("drift"));
+        assert_eq!(deepseek.declared, Some(false));
     }
 }

@@ -1714,6 +1714,28 @@ mod tests {
     }
 
     #[test]
+    fn catalog_route_shares_its_protocol_with_added_models() {
+        // deepseek's shipped models agree on one wire protocol, so a model the
+        // installed catalog has not caught up with resolves it without the
+        // route restating anything.
+        let mut profile = PiAiProviderProfile::default();
+        profile.models = Some(vec![PiAiModelProfile {
+            id: "deepseek-preview".into(),
+            context_window: Some(200_000),
+            max_tokens: Some(8192),
+            ..PiAiModelProfile::default()
+        }]);
+        let mut providers = IndexMap::new();
+        providers.insert("deepseek".to_owned(), profile);
+        let resolved = resolve_profiles(&providers, "strict").unwrap();
+        let provider = resolved["deepseek"].pi_provider.as_ref().unwrap();
+        assert_eq!(provider.models.len(), 1);
+        assert_eq!(provider.models[0].api, "openai-completions");
+        assert_eq!(provider.models[0].base_url, "https://api.deepseek.com");
+        assert_eq!(provider.implementation.as_deref(), Some("deepseek"));
+    }
+
+    #[test]
     fn generated_provider_data_covers_the_embedded_catalog_in_order() {
         // The generated table covers every installed provider, including the
         // ones the adapter does not serve (a classifier-only catalog ships no

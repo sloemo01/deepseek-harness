@@ -200,6 +200,15 @@ pub fn pi_model_from_catalog(model: &PiAiModel) -> PiModel {
 /// upstream, while presence and display names — the facts `routeAuth` and the
 /// configurable-provider directory read — are reproduced exactly.
 pub fn pi_provider_from_catalog(provider: &PiAiCatalogProvider) -> PiProvider {
+    let mut converted = pi_provider_descriptor_from_catalog(provider);
+    converted.models = provider.chat_models.iter().map(pi_model_from_catalog).collect();
+    converted
+}
+
+/// The catalog provider descriptor without its models, for surfaces that read
+/// only endpoint and auth facts. Keeping the models out is what lets those
+/// surfaces stay cheap over a thousand-model snapshot.
+pub fn pi_provider_descriptor_from_catalog(provider: &PiAiCatalogProvider) -> PiProvider {
     let mut auth = Map::new();
     if let Some(name) = &provider.api_key_name {
         auth.insert("apiKey".into(), json!({ "name": name }));
@@ -215,7 +224,7 @@ pub fn pi_provider_from_catalog(provider: &PiAiCatalogProvider) -> PiProvider {
         name: provider.name.clone(),
         base_url: provider.base_url.clone(),
         auth: Value::Object(auth),
-        models: provider.chat_models.iter().map(pi_model_from_catalog).collect(),
+        models: Vec::new(),
         implementation: Some(provider.id.clone()),
     }
 }
