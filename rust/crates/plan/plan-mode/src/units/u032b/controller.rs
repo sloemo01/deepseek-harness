@@ -49,13 +49,17 @@ pub const PLAN_COMMAND_INPUT_HINT: &str = "[off|message]";
 pub struct PlanPromptSectionSpec {
     pub name: &'static str,
     pub retirement: &'static str,
-    pub order: i32,
+    pub order: i64,
     pub replacement: Option<&'static str>,
 }
 
-/// The two prompt-section registrations. `plan_policy_order` is the host
-/// system-prompt lane's `getSectionOrder('PLAN_POLICY')` value.
-pub fn prompt_section_specs(plan_policy_order: i32) -> [PlanPromptSectionSpec; 2] {
+/// The two prompt-section registrations, with placements resolved through the
+/// system-prompt owner's order table (`SECTION_ORDERS.PLAN_POLICY` and the
+/// oracle's adjacent `+ 1` status placement).
+pub fn prompt_section_specs() -> [PlanPromptSectionSpec; 2] {
+    let plan_policy_order =
+        dsh_core_system_prompt::units::u042a::render::section_order("PLAN_POLICY")
+            .expect("PLAN_POLICY is an owner-table section order key");
     [
         PlanPromptSectionSpec {
             name: "plan:policy",
@@ -70,6 +74,65 @@ pub fn prompt_section_specs(plan_policy_order: i32) -> [PlanPromptSectionSpec; 2
             replacement: Some(""),
         },
     ]
+}
+
+/// Register the two dynamic plan-mode prompt sections with the production
+/// system-prompt service, exactly as the oracle's `Service.init` does.
+///
+/// The providers are the controller's oracle-exact [`PlanModeController::policy_text`]
+/// and [`PlanModeController::status_text`] composed with the host's per-assembly
+/// session resolution (the oracle reads `context.agent?.session`; the Rust
+/// assembly context gains agent identity with the session lane). Both
+/// registrations are owned by `ctx`'s effect bag, so unloading the controller
+/// retires the sections through the registry's ordinary disposal path.
+pub fn register_prompt_sections(
+    ctx: &dsh_cordis::Context,
+    service: &dsh_core_system_prompt::units::u042a::SystemPrompt,
+    scope: Option<dsh_core_scope::units::u041a::ScopeKey>,
+    policy_text: std::sync::Arc<
+        dyn Fn(&dsh_core_system_prompt::units::u042a::AssembleContext) -> Result<String, String>
+            + Send
+            + Sync,
+    >,
+    status_text: std::sync::Arc<
+        dyn Fn(&dsh_core_system_prompt::units::u042a::AssembleContext) -> Result<String, String>
+            + Send
+            + Sync,
+    >,
+) -> anyhow::Result<()> {
+    use dsh_core_system_prompt::units::u042a::{ContributionText, PromptSection};
+    let [policy, status] = prompt_section_specs();
+    service
+        .section(
+            ctx,
+            scope,
+            PromptSection {
+                name: policy.name.to_owned(),
+                order: policy.order,
+                text: ContributionText::Dynamic(policy_text),
+                interpolate: None,
+                complete: None,
+                replacement: policy.replacement.map(str::to_owned),
+                retirement: Some(policy.retirement.to_owned()),
+            },
+        )
+        .map_err(|error| dsh_prelude::anyhow::anyhow!("{error}"))?;
+    service
+        .section(
+            ctx,
+            scope,
+            PromptSection {
+                name: status.name.to_owned(),
+                order: status.order,
+                text: ContributionText::Dynamic(status_text),
+                interpolate: None,
+                complete: None,
+                replacement: status.replacement.map(str::to_owned),
+                retirement: Some(status.retirement.to_owned()),
+            },
+        )
+        .map_err(|error| dsh_prelude::anyhow::anyhow!("{error}"))?;
+    Ok(())
 }
 
 /// Command input registration metadata.
