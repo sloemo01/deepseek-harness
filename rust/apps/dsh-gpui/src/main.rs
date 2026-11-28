@@ -217,7 +217,9 @@ use dsh_client_ui_workspace::units::u163a::stores::{
     SessionGroupBy, WorkspaceViewStore, pin_order_accounts, pin_order_source,
 };
 use dsh_client_ui_workspace::units::u163a::tree::{ArchivedFilter, SessionOrderBy};
-use dsh_client_ui_workspace::units::u163a::{WorkspaceChoice, WorkspacePicker, WorkspacePickerEvent};
+use dsh_client_ui_workspace::units::u163a::{
+    WorkspaceChoice, WorkspacePicker, WorkspacePickerEvent,
+};
 use dsh_client_ui_workspace::units::u163b::contract::{
     RowToast, SessionArchiveConfirmRequest, SessionRenameTarget, ToastActionId,
 };
@@ -241,8 +243,8 @@ use dsh_ui_prelude::gpui::{
     self, App, Application, ClipboardItem, Context, CursorStyle, Div, Entity, ExternalPaths,
     FocusHandle, Focusable, FontWeight, KeyBinding, KeyDownEvent, KeyUpEvent, ListAlignment,
     ListState, MouseButton, MouseMoveEvent, ScrollHandle, SharedString, Subscription, Task, Timer,
-    Window, actions, anchored, deferred, div, linear_color_stop, linear_gradient, point, prelude::*,
-    px, relative,
+    Window, actions, anchored, deferred, div, linear_color_stop, linear_gradient, point,
+    prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
