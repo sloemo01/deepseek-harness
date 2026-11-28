@@ -21,7 +21,7 @@ use leptos::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
-use web_sys::{CloseEvent, ErrorEvent, MessageEvent, WebSocket, XmlHttpRequest};
+use web_sys::{AbortController, CloseEvent, ErrorEvent, MessageEvent, WebSocket, XmlHttpRequest};
 
 const RECONNECT_DELAY_MS: u32 = 700;
 const FILE_UPLOAD_PATH: &str = "/api/session/uploadFileBinary";
@@ -64,6 +64,14 @@ fn websocket_url() -> Result<String, String> {
 /// Canonical Typert unary `/api/<endpoint>` call. The payload argument is the
 /// generated method argument map, nested under `args` exactly as Typert emits.
 async fn unary(endpoint: &str, args: Value) -> Result<Value, String> {
+    unary_with_signal(endpoint, args, None).await
+}
+
+async fn unary_with_signal(
+    endpoint: &str,
+    args: Value,
+    signal: Option<&web_sys::AbortSignal>,
+) -> Result<Value, String> {
     let rpc_id = mint_id("rpc");
     let envelope = json!({
         "type": "client-request",
@@ -73,6 +81,7 @@ async fn unary(endpoint: &str, args: Value) -> Result<Value, String> {
     });
     let response = Request::post(&format!("/api/{endpoint}"))
         .header("content-type", "application/json")
+        .abort_signal(signal)
         .body(envelope.to_string())
         .map_err(|error| format!("unable to encode {endpoint}: {error}"))?
         .send()
@@ -308,6 +317,7 @@ struct AppStore {
     session_generation: Rc<Cell<u64>>,
     reconnect_nonce: RwSignal<u64>,
     uploads: Rc<RefCell<HashMap<String, XmlHttpRequest>>>,
+    command_abort: Rc<RefCell<Option<AbortController>>>,
 }
 
 impl AppStore {
@@ -335,6 +345,7 @@ impl AppStore {
             session_generation: Rc::new(Cell::new(0)),
             reconnect_nonce: RwSignal::new(0),
             uploads: Rc::new(RefCell::new(HashMap::new())),
+            command_abort: Rc::new(RefCell::new(None)),
         }
     }
 
@@ -685,15 +696,22 @@ fn submit_prompt(store: AppStore) {
                         .map(|receipt_id| json!({"type":"file","receiptId":receipt_id}))
                 })
                 .collect::<Vec<_>>();
-            let result = unary(
+            let controller = AbortController::new().ok();
+            if let Some(controller) = &controller {
+                prompt_store.command_abort.replace(Some(controller.clone()));
+            }
+            let signal = controller.as_ref().map(AbortController::signal);
+            let result = unary_with_signal(
                 "commands/execute",
                 json!({
                     "agentId": session_id,
                     "line": line,
                     "submittedAttachments": submitted_attachments,
                 }),
+                signal.as_ref(),
             )
             .await;
+            prompt_store.command_abort.replace(None);
             match result {
                 Ok(value) if !value.is_null() => {
                     let outcome = value.pointer("/result/kind").and_then(Value::as_str);
@@ -774,6 +792,13 @@ fn submit_prompt(store: AppStore) {
 }
 
 fn cancel_turn(store: AppStore) {
+    if let Some(controller) = store.command_abort.borrow_mut().take() {
+        controller.abort();
+        store
+            .submit_machine
+            .update(|machine| machine.finish(SubmitOutcome::Cancelled));
+        return;
+    }
     let Some(session_id) = store.selected_session.get_untracked() else {
         return;
     };
