@@ -444,8 +444,48 @@ fn concrete_registry_mounts_as_the_single_jobs_service() {
     });
 }
 
+#[derive(Default)]
+struct StopEvents {
+    listeners: Arc<Mutex<Vec<SessionStopListener>>>,
+}
+
+impl StopEvents {
+    fn dispatch(&self, input: &SessionActivityRequest) {
+        for listener in self
+            .listeners
+            .lock()
+            .expect("stop listeners poisoned")
+            .iter()
+        {
+            listener(input);
+        }
+    }
+}
+
+impl SessionStopEvents for StopEvents {
+    fn on_session_stop(
+        &self,
+        ctx: &Context,
+        listener: SessionStopListener,
+    ) -> Result<(), dsh_cordis::ContextError> {
+        self.listeners
+            .lock()
+            .expect("stop listeners poisoned")
+            .push(listener.clone());
+        let listeners = self.listeners.clone();
+        ctx.effect(move || async move {
+            listeners
+                .lock()
+                .expect("stop listeners poisoned")
+                .retain(|entry| !Arc::ptr_eq(entry, &listener));
+        })?;
+        Ok(())
+    }
+}
+
 struct AdmissionPlugin {
     activity: Waterfall<SessionActivityRequest, Vec<SessionActivity>>,
+    stop: StopEvents,
     registry: Arc<ScriptedRegistry>,
 }
 
@@ -456,7 +496,7 @@ impl Plugin for AdmissionPlugin {
     }
 
     async fn apply(&self, ctx: &dsh_cordis::Context) -> dsh_prelude::anyhow::Result<()> {
-        install_job_archive_admission(ctx, &self.activity, self.registry.clone())?;
+        install_job_archive_admission(ctx, &self.activity, &self.stop, self.registry.clone())?;
         Ok(())
     }
 }
@@ -467,6 +507,7 @@ fn installed_activity_listener_is_effect_scoped() {
         let owner = SessionId::from("owner");
         let plugin = AdmissionPlugin {
             activity: Waterfall::new(),
+            stop: StopEvents::default(),
             registry: Arc::new(ScriptedRegistry::new(vec![row(
                 "bash-1",
                 "pnpm run build",
@@ -485,8 +526,18 @@ fn installed_activity_listener_is_effect_scoped() {
             .await;
         assert_eq!(answer.len(), 1);
         assert_eq!(answer[0].kind, "job");
+        plugin.stop.dispatch(&request);
+        assert_eq!(
+            plugin.registry.kills.lock().expect("kills poisoned").len(),
+            1
+        );
 
         runtime.shutdown().await;
+        plugin.stop.dispatch(&request);
+        assert_eq!(
+            plugin.registry.kills.lock().expect("kills poisoned").len(),
+            1
+        );
         let answer = plugin
             .activity
             .dispatch(&request, || Box::pin(async { Vec::new() }))

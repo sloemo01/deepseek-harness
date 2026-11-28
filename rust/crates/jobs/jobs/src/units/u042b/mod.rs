@@ -12,8 +12,8 @@ mod view;
 
 pub use archive_admission::{
     JobArchiveActivityListener, JobArchiveAdmission, SessionActivity, SessionActivityItem,
-    SessionActivityRequest, answer_session_activity, install_job_archive_admission,
-    job_session_activity, running_jobs, stop_archived_session_jobs,
+    SessionActivityRequest, SessionStopEvents, SessionStopListener, answer_session_activity,
+    install_job_archive_admission, job_session_activity, running_jobs, stop_archived_session_jobs,
 };
 pub use brand::{JobId, job_id};
 pub use error::{JOB_ERROR_CODES, JobError, JobErrorCode};

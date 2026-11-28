@@ -155,6 +155,23 @@ where
     }
 }
 
+/// Listener registered for the workspace parallel `session-stop` event.
+pub type SessionStopListener = Arc<dyn Fn(&SessionActivityRequest) + Send + Sync + 'static>;
+
+/// Registration surface of the workspace parallel `session-stop` event.
+///
+/// The workspace/cordis integration owns dispatch. Implementations must invoke
+/// every registered listener for each stop request and keep registration scoped
+/// to the supplied activation context, matching the TypeScript parallel event.
+pub trait SessionStopEvents: Send + Sync {
+    /// Register one effect-scoped stop listener.
+    fn on_session_stop(
+        &self,
+        ctx: &Context,
+        listener: SessionStopListener,
+    ) -> Result<(), ContextError>;
+}
+
 /// Waterfall listener form of the archive-activity answer.
 pub struct JobArchiveActivityListener<R: JobRegistry + ?Sized> {
     registry: Arc<R>,
@@ -219,17 +236,16 @@ where
     }
 }
 
-/// Install the activity half of job archive admission as an effect on `ctx`.
+/// Install both job archive-admission listeners as effects on `ctx`.
 ///
-/// The current Rust cordis substrate has typed waterfall events but no general
-/// parallel-event bus equivalent to the TypeScript `ctx.on(...)` registration
-/// used for `workspace/session-stop`. Integration therefore dispatches the
-/// returned handle's [`JobArchiveAdmission::session_stopped`] from that hook;
-/// the filtering, ordering, reason, and failure-containment behavior is already
-/// implemented here.
+/// `activity` is the workspace waterfall and `stop` its parallel stop event.
+/// The current Rust workspace/cordis integration does not yet provide the stop
+/// bus implementation; once supplied, this function wires the complete source
+/// behavior with the same registration order as TypeScript.
 pub fn install_job_archive_admission<R>(
     ctx: &Context,
     activity: &Waterfall<SessionActivityRequest, Vec<SessionActivity>>,
+    stop: &dyn SessionStopEvents,
     registry: Arc<R>,
 ) -> Result<JobArchiveAdmission<R>, ContextError>
 where
@@ -239,6 +255,15 @@ where
         ctx,
         false,
         JobArchiveActivityListener::new(registry.clone()),
+    )?;
+    let stop_registry = registry.clone();
+    stop.on_session_stop(
+        ctx,
+        Arc::new(move |input: &SessionActivityRequest| {
+            stop_archived_session_jobs(stop_registry.as_ref(), &input.session_id, |message| {
+                tracing::warn!("{}", message);
+            });
+        }),
     )?;
     Ok(JobArchiveAdmission { registry })
 }
