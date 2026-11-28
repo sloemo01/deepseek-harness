@@ -2752,6 +2752,7 @@ name = "dsh-experimental-browser-use-chrome-devtools-mcp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -2759,6 +2760,7 @@ name = "dsh-experimental-browser-use-playwright-mcp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -2822,6 +2824,7 @@ name = "dsh-experimental-computer-use-cua-driver-mcp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -2983,6 +2986,7 @@ name = "dsh-experimental-session-inspector"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
@@ -3142,6 +3146,8 @@ name = "dsh-experimental-worktree"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "tokio",
 ]
 
 [[package]]
