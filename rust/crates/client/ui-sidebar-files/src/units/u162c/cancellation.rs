@@ -3,8 +3,8 @@
 //! A child token cancels when its own `cancel` runs or when any ancestor in the
 //! chain cancels, matching `AbortSignal.any` without tying callers to a browser.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use dsh_prelude::futures::future::select_all;
 
