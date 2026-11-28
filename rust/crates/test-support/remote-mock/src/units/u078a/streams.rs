@@ -9,8 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
-use dsh_prelude::futures::{FutureExt, Stream};
-use dsh_prelude::tokio::sync::oneshot;
+use dsh_prelude::futures::{FutureExt, Stream, future::poll_fn};
+use dsh_prelude::tokio::sync::{Notify, oneshot};
 
 use super::log::{LoggedStreamState, StreamRecord};
 use super::value::{AbortController, AbortSignal, DynamicValue, MockError, is_remote_uplink_item};
@@ -174,6 +174,7 @@ struct MockStreamCore {
     state: Mutex<MockStreamState>,
     release: Mutex<Option<Box<dyn Fn() + Send + Sync>>>,
     source_listener_active: AtomicBool,
+    source_listener_release: Notify,
 }
 
 impl MockStreamCore {
@@ -229,6 +230,7 @@ impl MockStream {
                 }),
                 release: Mutex::new(Some(Box::new(release))),
                 source_listener_active: AtomicBool::new(true),
+                source_listener_release: Notify::new(),
             }),
             cancellation,
             signal,
@@ -241,9 +243,19 @@ impl MockStream {
             let listening = stream.clone();
             let mut source = source_signal;
             runtime.spawn(async move {
-                source.cancelled().await;
-                if listening.core.source_listener_active.load(Ordering::SeqCst) {
-                    listening.cancel(Some(source.reason()));
+                loop {
+                    if !listening.core.source_listener_active.load(Ordering::SeqCst) {
+                        return;
+                    }
+                    dsh_prelude::tokio::select! {
+                        _ = source.cancelled() => {
+                            if listening.core.source_listener_active.load(Ordering::SeqCst) {
+                                listening.cancel(Some(source.reason()));
+                            }
+                            return;
+                        }
+                        _ = listening.core.source_listener_release.notified() => {}
+                    }
                 }
             });
         }
@@ -369,6 +381,14 @@ impl MockStream {
         }
     }
 
+    /// Pull one downlink item using the same state machine as the `Stream` implementation.
+    /// Unlike `StreamExt::next`, this takes `&self`, so migrated tests can exercise
+    /// the source's concurrent-second-read error without unsafe aliasing.
+    pub async fn next_item(&self) -> Option<StreamItem> {
+        let mut stream = self.clone();
+        poll_fn(move |context| Pin::new(&mut stream).poll_next(context)).await
+    }
+
     /// Resolve once the consumer has pulled every queued item and waits for the
     /// next one, or once a settled/cancelled stream has nothing left to pull.
     pub async fn drained(&self) {
@@ -398,6 +418,7 @@ impl MockStream {
             self.core
                 .source_listener_active
                 .store(false, Ordering::SeqCst);
+            self.core.source_listener_release.notify_waiters();
             state.record.set_state(record_state);
             state.settled = Some((settled, error.clone()));
             if let Some(waker) = state.waiting.take() {
@@ -434,6 +455,7 @@ impl MockStream {
                 self.core
                     .source_listener_active
                     .store(false, Ordering::SeqCst);
+                self.core.source_listener_release.notify_waiters();
                 state.record.set_state(LoggedStreamState::Cancelled);
                 if let Some(waker) = state.waiting.take() {
                     state.delivery = Some(Delivery::Cancelled);
@@ -640,6 +662,46 @@ impl UplinkReader {
     }
 }
 
+impl UplinkReader {
+    /// Iterate as JavaScript `for await` does: leaving the iteration before it
+    /// completes invokes the owned iterator's `return`, which closes the uplink.
+    pub fn iterate(&self) -> UplinkIteration {
+        UplinkIteration {
+            reader: self.clone(),
+            completed: false,
+        }
+    }
+}
+
+/// Borrowing-style uplink iteration guard. Dropping it early closes an owned uplink;
+/// normal completion does not. Carrier uplinks remain owned by their carrier.
+pub struct UplinkIteration {
+    reader: UplinkReader,
+    completed: bool,
+}
+
+impl Stream for UplinkIteration {
+    type Item = StreamItem;
+
+    fn poll_next(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let poll = Pin::new(&mut self.reader).poll_next(context);
+        if matches!(poll, Poll::Ready(None)) {
+            self.completed = true;
+        }
+        poll
+    }
+}
+
+impl Drop for UplinkIteration {
+    fn drop(&mut self) {
+        if !self.completed {
+            if let UplinkKind::Owned(uplink) = &self.reader.kind {
+                uplink.close();
+            }
+        }
+    }
+}
+
 impl Stream for UplinkReader {
     type Item = StreamItem;
 
@@ -684,6 +746,11 @@ impl MockClientStream {
         uplink.push(item)
     }
 
+    /// Pull one downlink item; concurrent calls preserve the one-consumer error.
+    pub async fn next_item(&self) -> Option<StreamItem> {
+        self.stream.next_item().await
+    }
+
     /// Half-close the owned uplink. Carrier-owned uplinks make this an inert no-op.
     pub fn end(&self) {
         if let Some(uplink) = &self.uplink {
@@ -719,6 +786,15 @@ impl Drop for MockClientStream {
 }
 
 /// Either a controlled script stream or a native stream returned by an override.
+impl std::fmt::Debug for ClientStream {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Controlled(_) => formatter.write_str("Controlled"),
+            Self::Passive(_) => formatter.write_str("Passive"),
+        }
+    }
+}
+
 pub enum ClientStream {
     Controlled(MockClientStream),
     Passive(RemoteStreamHandle),
@@ -742,6 +818,17 @@ impl ClientStream {
         }
     }
 
+    /// Pull one downlink item through either a controlled or native stream.
+    pub async fn next_item(&self) -> Option<StreamItem> {
+        match self {
+            Self::Controlled(stream) => stream.next_item().await,
+            Self::Passive(handle) => {
+                let mut stream = handle.clone();
+                poll_fn(move |context| Pin::new(&mut stream).poll_next(context)).await
+            }
+        }
+    }
+
     pub fn dispose(&self) {
         match self {
             Self::Controlled(stream) => stream.dispose(),
@@ -753,6 +840,43 @@ impl ClientStream {
         match self {
             Self::Controlled(stream) => Some(stream.controlled_stream()),
             Self::Passive(_) => None,
+        }
+    }
+}
+
+impl ClientStream {
+    /// Iterate with JavaScript `for await` early-return semantics: dropping the
+    /// iteration before completion disposes the stream; normal completion does not.
+    pub fn iterate(&mut self) -> ClientStreamIteration<'_> {
+        ClientStreamIteration {
+            stream: self,
+            completed: false,
+        }
+    }
+}
+
+/// Downlink iteration guard implementing early consumer return for Rust loops.
+pub struct ClientStreamIteration<'a> {
+    stream: &'a mut ClientStream,
+    completed: bool,
+}
+
+impl Stream for ClientStreamIteration<'_> {
+    type Item = StreamItem;
+
+    fn poll_next(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let poll = Pin::new(&mut *self.stream).poll_next(context);
+        if matches!(poll, Poll::Ready(None)) {
+            self.completed = true;
+        }
+        poll
+    }
+}
+
+impl Drop for ClientStreamIteration<'_> {
+    fn drop(&mut self) {
+        if !self.completed {
+            self.stream.dispose();
         }
     }
 }

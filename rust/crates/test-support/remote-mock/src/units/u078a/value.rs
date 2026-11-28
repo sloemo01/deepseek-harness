@@ -20,6 +20,8 @@ pub enum DynamicValue {
     Null,
     Bool(bool),
     Number(Number),
+    /// A JavaScript numeric value outside lossless JSON (NaN or either infinity).
+    InvalidNumber(f64),
     String(String),
     Array(Vec<DynamicValue>),
     Object(BTreeMap<String, DynamicValue>),
@@ -47,7 +49,7 @@ impl DynamicValue {
     }
 
     pub fn number(value: f64) -> Self {
-        Self::Number(Number::from_f64(value).unwrap_or_else(|| Number::from(0)))
+        Number::from_f64(value).map_or(Self::InvalidNumber(value), Self::Number)
     }
 
     /// Convert ordinary serde JSON into the dynamic representation.
@@ -88,7 +90,7 @@ impl DynamicValue {
                     .filter_map(|(key, value)| value.to_json().map(|value| (key.clone(), value)))
                     .collect::<Map<_, _>>(),
             )),
-            Self::Error(_) | Self::Signal(_) | Self::Opaque(_) => None,
+            Self::Error(_) | Self::Signal(_) | Self::Opaque(_) | Self::InvalidNumber(_) => None,
         }
     }
 
@@ -99,6 +101,9 @@ impl DynamicValue {
             Self::Null => "null".to_string(),
             Self::Bool(value) => value.to_string(),
             Self::Number(value) => value.to_string(),
+            Self::InvalidNumber(value) if value.is_nan() => "NaN".to_string(),
+            Self::InvalidNumber(value) if value.is_sign_positive() => "Infinity".to_string(),
+            Self::InvalidNumber(_) => "-Infinity".to_string(),
             Self::String(value) => value.clone(),
             Self::Array(values) => values
                 .iter()
@@ -122,6 +127,7 @@ impl fmt::Debug for DynamicValue {
             Self::Null => formatter.write_str("null"),
             Self::Bool(value) => fmt::Debug::fmt(value, formatter),
             Self::Number(value) => fmt::Debug::fmt(value, formatter),
+            Self::InvalidNumber(value) => fmt::Debug::fmt(value, formatter),
             Self::String(value) => fmt::Debug::fmt(value, formatter),
             Self::Array(value) => fmt::Debug::fmt(value, formatter),
             Self::Object(value) => fmt::Debug::fmt(value, formatter),
@@ -141,6 +147,9 @@ impl PartialEq for DynamicValue {
             (Self::Undefined, Self::Undefined) | (Self::Null, Self::Null) => true,
             (Self::Bool(left), Self::Bool(right)) => left == right,
             (Self::Number(left), Self::Number(right)) => left == right,
+            (Self::InvalidNumber(left), Self::InvalidNumber(right)) => {
+                left.to_bits() == right.to_bits()
+            }
             (Self::String(left), Self::String(right)) => left == right,
             (Self::Array(left), Self::Array(right)) => left == right,
             (Self::Object(left), Self::Object(right)) => left == right,
@@ -314,7 +323,8 @@ pub fn is_remote_json_value(value: &DynamicValue) -> bool {
         DynamicValue::Undefined
         | DynamicValue::Error(_)
         | DynamicValue::Signal(_)
-        | DynamicValue::Opaque(_) => false,
+        | DynamicValue::Opaque(_)
+        | DynamicValue::InvalidNumber(_) => false,
         DynamicValue::Number(number) => number.as_f64().is_none_or(|number| {
             number.is_finite() && !(number == 0.0 && number.is_sign_negative())
         }),

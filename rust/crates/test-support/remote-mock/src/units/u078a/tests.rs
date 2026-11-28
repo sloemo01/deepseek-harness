@@ -461,3 +461,267 @@ async fn rpc_call_aborts_without_settling_the_pending_rule() {
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].state, LoggedCallState::Pending);
 }
+
+#[tokio::test]
+async fn stream_spies_switch_with_mode_and_reset_to_the_registered_script() {
+    let mock = RemoteMock::create_default();
+    let namespace = mock.remote.namespace("session");
+    let RemoteEndpointMock::Unary(unary) = namespace.method("control") else {
+        panic!("unregistered endpoint starts unary");
+    };
+    assert!(
+        unary
+            .invoke(Vec::new())
+            .unwrap_err()
+            .message
+            .contains("no rule for session/control")
+    );
+    assert_eq!(mock.log.unmatched()[0].mode, LoggedMissMode::Unary);
+
+    mock.set_stream("session/control", frames(vec!["baseline".into()]));
+    let RemoteEndpointMock::Stream(control) = namespace.method("control") else {
+        panic!("registered script must select a stream mock");
+    };
+    let first = control.invoke(Vec::new()).unwrap();
+    drop(first);
+    // Replacement does not replace the endpoint spy identity.
+    mock.set_stream("session/control", frames(Vec::new()));
+    let RemoteEndpointMock::Stream(same_control) = namespace.method("control") else {
+        panic!("stream mode must remain selected");
+    };
+    assert_eq!(control.mock_calls().len(), same_control.mock_calls().len());
+
+    control.mock_reset();
+    let mut opened = control.invoke(Vec::new()).unwrap();
+    assert_eq!(
+        drain(&mut opened).await.unwrap(),
+        Vec::<DynamicValue>::new()
+    );
+    assert_eq!(
+        mock.log
+            .streams(Some("session/control"))
+            .iter()
+            .map(|entry| entry.state)
+            .collect::<Vec<_>>(),
+        vec![LoggedStreamState::Ended, LoggedStreamState::Ended]
+    );
+}
+
+#[tokio::test]
+async fn native_stream_overrides_are_caller_owned_and_excluded_from_controlled_streams() {
+    let mock =
+        RemoteMock::create_default().stream("session/control", frames(vec!["script".into()]));
+    let RemoteEndpointMock::Stream(control) = mock.remote.method("session", "control") else {
+        panic!("stream endpoint");
+    };
+    let native = stream_handle(futures::stream::iter(vec![Ok(DynamicValue::from(
+        "native",
+    ))]));
+    control.mock_return_value_once(native);
+    let mut overridden = mock.open("session/control", Vec::new(), idle()).unwrap();
+    assert!(overridden.controlled_stream().is_none());
+    assert_eq!(mock.log.streams(Some("session/control")).len(), 0);
+    assert_eq!(drain(&mut overridden).await.unwrap(), vec!["native".into()]);
+    mock.streams.drained("session/control", None).await;
+
+    control.mock_reset();
+    let mut scripted = mock.open("session/control", Vec::new(), idle()).unwrap();
+    assert!(scripted.controlled_stream().is_some());
+    assert_eq!(drain(&mut scripted).await.unwrap(), vec!["script".into()]);
+    assert_eq!(mock.log.streams(Some("session/control")).len(), 1);
+}
+
+#[tokio::test]
+async fn declaring_a_stream_without_a_script_is_a_stream_miss() {
+    let mock = RemoteMock::create_default();
+    mock.declare_stream("s/declared");
+    assert_eq!(mock.mode_of("s/declared"), Some(EndpointMode::Stream));
+    assert_eq!(mock.endpoints(), vec!["$events", "s/declared"]);
+    let error = mock.open("s/declared", Vec::new(), idle()).unwrap_err();
+    assert_eq!(
+        error.message,
+        "remote-mock: no rule for s/declared; registered: $events, s/declared"
+    );
+    assert_eq!(mock.log.unmatched()[0].mode, LoggedMissMode::Stream);
+    mock.set_stream("s/declared", frames(vec!["now".into()]));
+    let mut opened = mock.open("s/declared", Vec::new(), idle()).unwrap();
+    assert_eq!(drain(&mut opened).await.unwrap(), vec!["now".into()]);
+}
+
+#[tokio::test]
+async fn source_abort_after_producer_end_does_not_drop_queued_items() {
+    let mock = RemoteMock::create_default().stream("s/f", frames(vec!["a".into(), "b".into()]));
+    let controller = AbortController::new();
+    let mut stream = mock.open("s/f", Vec::new(), controller.signal()).unwrap();
+    tokio::task::yield_now().await;
+    assert_eq!(
+        mock.log.streams(Some("s/f"))[0].state,
+        LoggedStreamState::Ended
+    );
+    controller.abort("too late");
+    assert_eq!(
+        drain(&mut stream).await.unwrap(),
+        vec!["a".into(), "b".into()]
+    );
+}
+
+#[tokio::test]
+async fn uplink_validation_rejects_nonfinite_numbers_and_nested_undefined() {
+    let mock = RemoteMock::create_default().stream("job/quiet", open_stream(Vec::new()));
+    let stream = mock.open("job/quiet", vec!["job".into()], idle()).unwrap();
+    assert!(
+        stream
+            .send(DynamicValue::from(f64::NAN))
+            .unwrap_err()
+            .message
+            .contains("not a lossless JSON value")
+    );
+    assert!(
+        stream
+            .send(DynamicValue::Array(vec![DynamicValue::Undefined]))
+            .unwrap_err()
+            .message
+            .contains("not a lossless JSON value")
+    );
+    assert!(stream.send(DynamicValue::Undefined).is_ok());
+}
+
+#[tokio::test]
+async fn pending_reads_resolve_and_a_second_concurrent_read_is_rejected() {
+    let mock = RemoteMock::create_default().stream("s/f", open_stream(Vec::new()));
+    let stream = mock.open("s/f", Vec::new(), idle()).unwrap();
+    let controlled = stream.controlled_stream().unwrap();
+    let pending = tokio::spawn(async move { controlled.next_item().await });
+    tokio::task::yield_now().await;
+    let second = stream.next_item().await.unwrap().unwrap_err();
+    assert_eq!(second.message, "remote-mock: s/f stream has one consumer");
+    assert_eq!(mock.streams.push("s/f", "x".into(), None), 1);
+    assert_eq!(
+        pending.await.unwrap().unwrap().unwrap(),
+        DynamicValue::from("x")
+    );
+
+    let controlled = stream.controlled_stream().unwrap();
+    let ending = tokio::spawn(async move { controlled.next_item().await });
+    tokio::task::yield_now().await;
+    assert_eq!(mock.streams.end("s/f", None), 1);
+    assert!(ending.await.unwrap().is_none());
+    assert_eq!(mock.streams.end("s/f", None), 0);
+}
+
+#[tokio::test]
+async fn open_stream_controls_filter_by_open_args_and_report_counts() {
+    let mock = RemoteMock::create_default().stream("s/f", open_stream(vec!["hello".into()]));
+    let only_b: StreamFilter = std::sync::Arc::new(|args| {
+        args.first()
+            .and_then(|request| match request {
+                DynamicValue::Object(object) => object.get("sessionId"),
+                _ => None,
+            })
+            .is_some_and(|session| *session == "b".into())
+    });
+    let a = mock
+        .open(
+            "s/f",
+            vec![DynamicValue::object([("sessionId", "a".into())])],
+            idle(),
+        )
+        .unwrap();
+    let b = mock
+        .open(
+            "s/f",
+            vec![DynamicValue::object([("sessionId", "b".into())])],
+            idle(),
+        )
+        .unwrap();
+    assert_eq!(
+        mock.streams
+            .push("s/f", "only-b".into(), Some(only_b.clone())),
+        1
+    );
+    assert_eq!(mock.streams.push("s/f", "both".into(), None), 2);
+    assert_eq!(
+        mock.streams.fail(
+            "s/f",
+            MockError::new("gone"),
+            Some(std::sync::Arc::new(|args| {
+                args.first()
+                    .and_then(|request| match request {
+                        DynamicValue::Object(object) => object.get("sessionId"),
+                        _ => None,
+                    })
+                    .is_some_and(|session| *session == "a".into())
+            })),
+        ),
+        1
+    );
+    assert_eq!(mock.streams.end("s/f", None), 1);
+    drop(a);
+    drop(b);
+    assert_eq!(
+        mock.log
+            .streams(Some("s/f"))
+            .iter()
+            .map(|entry| (entry.state, entry.pushed))
+            .collect::<Vec<_>>(),
+        vec![
+            (LoggedStreamState::Failed, 2),
+            (LoggedStreamState::Ended, 3)
+        ]
+    );
+}
+
+#[tokio::test]
+async fn leaving_an_uplink_iteration_early_closes_the_owned_uplink() {
+    let advanced = std::sync::Arc::new(tokio::sync::Notify::new());
+    let script_advanced = advanced.clone();
+    let mock = RemoteMock::create_default().stream(
+        "job/attach",
+        stream_script(move |args, stream| {
+            let script_advanced = script_advanced.clone();
+            async move {
+                {
+                    let mut uplink = stream.uplink.iterate();
+                    while let Some(item) = uplink.next().await {
+                        stream.push(
+                            format!("{}:{}", args[0].display_string(), item?.display_string())
+                                .into(),
+                        );
+                        break;
+                    }
+                }
+                script_advanced.notify_one();
+                Ok(())
+            }
+        }),
+    );
+    let direct = mock
+        .open("job/attach", vec!["job-6".into()], idle())
+        .unwrap();
+    direct.send("first".into()).unwrap();
+    direct.send("second".into()).unwrap();
+    assert_eq!(
+        direct.next_item().await.unwrap().unwrap(),
+        "job-6:first".into()
+    );
+    advanced.notified().await;
+    assert_eq!(
+        direct.send("late".into()).unwrap_err().message,
+        "remote-mock: uplink was ended"
+    );
+}
+
+#[tokio::test]
+async fn leaving_downlink_iteration_early_cancels_and_drains_like_iterator_return() {
+    let mock = RemoteMock::create_default().stream("s/f", frames(vec!["a".into(), "b".into()]));
+    let mut stream = mock.open("s/f", Vec::new(), idle()).unwrap();
+    {
+        let mut iteration = stream.iterate();
+        assert_eq!(iteration.next().await.unwrap().unwrap(), "a".into());
+    }
+    mock.streams.drained("s/f", None).await;
+    let entry = &mock.log.streams(Some("s/f"))[0];
+    assert_eq!(entry.state, LoggedStreamState::Ended);
+    assert_eq!(entry.pushed, 2);
+    assert_eq!(mock.streams.push("s/f", "late".into(), None), 0);
+}

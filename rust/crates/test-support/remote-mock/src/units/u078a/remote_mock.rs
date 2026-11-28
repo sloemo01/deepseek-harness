@@ -3,12 +3,13 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::task::{Context, Poll};
 
-use dsh_prelude::futures::future::join_all;
+use dsh_prelude::futures::{FutureExt, future::join_all};
 use dsh_prelude::tokio::sync::oneshot;
 
 use super::log::{LoggedMissMode, LoggedStreamState, MockLogStore};
@@ -27,6 +28,15 @@ pub type UnaryFuture =
 pub enum UnaryAnswer {
     Ready(Result<DynamicValue, MockError>),
     Future(UnaryFuture),
+}
+
+impl std::fmt::Debug for UnaryAnswer {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Ready(result) => formatter.debug_tuple("Ready").field(result).finish(),
+            Self::Future(_) => formatter.write_str("Future"),
+        }
+    }
 }
 
 impl UnaryAnswer {
@@ -48,9 +58,23 @@ impl UnaryAnswer {
     pub async fn settle(self) -> Result<DynamicValue, MockError> {
         match self {
             Self::Ready(result) => result,
-            Self::Future(future) => future.await,
+            Self::Future(future) => match AssertUnwindSafe(future).catch_unwind().await {
+                Ok(result) => result,
+                Err(panic) => Err(panic_error(panic)),
+            },
         }
     }
+}
+
+fn panic_error(panic: Box<dyn std::any::Any + Send>) -> MockError {
+    let message = if let Some(message) = panic.downcast_ref::<&str>() {
+        (*message).to_string()
+    } else if let Some(message) = panic.downcast_ref::<String>() {
+        message.clone()
+    } else {
+        "mock implementation panicked".to_string()
+    };
+    MockError::new(message)
 }
 
 /// Positional-argument unary handler. It may compute synchronously or return a future.
@@ -187,14 +211,15 @@ impl EndpointMock {
                     .clone()
             })
         };
-        match behavior {
+        catch_unwind(AssertUnwindSafe(|| match behavior {
             Some(UnaryBehavior::Value(value)) => Ok(UnaryAnswer::value(value)),
             Some(UnaryBehavior::Reject(error)) => {
                 Ok(UnaryAnswer::future(async move { Err(error) }))
             }
             Some(UnaryBehavior::Implementation(rule)) => rule(args),
             None => (self.inner.default)(args),
-        }
+        }))
+        .unwrap_or_else(|panic| Err(panic_error(panic)))
     }
 
     /// Invoke and settle the answer.
@@ -425,11 +450,12 @@ impl StreamEndpointMock {
                     .clone()
             })
         };
-        match behavior {
+        catch_unwind(AssertUnwindSafe(|| match behavior {
             Some(StreamBehavior::Handle(handle)) => Ok(ClientStream::Passive(handle)),
             Some(StreamBehavior::Implementation(rule)) => rule(values),
             None => (self.inner.default)(values, uplink),
-        }
+        }))
+        .unwrap_or_else(|panic| Err(panic_error(panic)))
     }
 
     pub fn mock_calls(&self) -> Vec<Vec<DynamicValue>> {
@@ -784,12 +810,11 @@ fn mode_of_shared(shared: &Shared, endpoint: &str) -> Option<EndpointMode> {
 }
 
 fn unary_mock(shared: &Arc<Shared>, endpoint: &str) -> EndpointMock {
-    if let Some(mock) = shared
+    let mut mocks = shared
         .unary_mocks
         .lock()
-        .expect("unary mock mutex poisoned")
-        .get(endpoint)
-    {
+        .expect("unary mock mutex poisoned");
+    if let Some(mock) = mocks.get(endpoint) {
         return mock.clone();
     }
     let endpoint_owned = endpoint.to_string();
@@ -801,21 +826,16 @@ fn unary_mock(shared: &Arc<Shared>, endpoint: &str) -> EndpointMock {
         shared.unary_answer(&endpoint_owned, args)
     });
     let mock = EndpointMock::new(default);
-    shared
-        .unary_mocks
-        .lock()
-        .expect("unary mock mutex poisoned")
-        .insert(endpoint.to_string(), mock.clone());
+    mocks.insert(endpoint.to_string(), mock.clone());
     mock
 }
 
 fn stream_mock(shared: &Arc<Shared>, endpoint: &str) -> StreamEndpointMock {
-    if let Some(mock) = shared
+    let mut mocks = shared
         .stream_mocks
         .lock()
-        .expect("stream mock mutex poisoned")
-        .get(endpoint)
-    {
+        .expect("stream mock mutex poisoned");
+    if let Some(mock) = mocks.get(endpoint) {
         return mock.clone();
     }
     let endpoint_owned = endpoint.to_string();
@@ -835,11 +855,7 @@ fn stream_mock(shared: &Arc<Shared>, endpoint: &str) -> StreamEndpointMock {
         shared.open_script(&endpoint_owned, values, signal, carrier)
     });
     let mock = StreamEndpointMock::new(default);
-    shared
-        .stream_mocks
-        .lock()
-        .expect("stream mock mutex poisoned")
-        .insert(endpoint.to_string(), mock.clone());
+    mocks.insert(endpoint.to_string(), mock.clone());
     mock
 }
 

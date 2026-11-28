@@ -106,12 +106,12 @@ pub trait MockLog {
 
 /// Shared mutable unary record updated by the dispatcher.
 #[derive(Clone)]
-pub(crate) struct CallRecord {
+pub struct CallRecord {
     inner: Arc<Mutex<LoggedCall>>,
 }
 
 impl CallRecord {
-    pub(crate) fn snapshot(&self) -> LoggedCall {
+    pub fn snapshot(&self) -> LoggedCall {
         self.inner.lock().expect("call log mutex poisoned").clone()
     }
 
@@ -130,19 +130,19 @@ impl CallRecord {
 
 /// Shared mutable stream record updated by the live stream.
 #[derive(Clone)]
-pub(crate) struct StreamRecord {
+pub struct StreamRecord {
     inner: Arc<Mutex<LoggedStream>>,
 }
 
 impl StreamRecord {
-    pub(crate) fn snapshot(&self) -> LoggedStream {
+    pub fn snapshot(&self) -> LoggedStream {
         self.inner
             .lock()
             .expect("stream log mutex poisoned")
             .clone()
     }
 
-    pub(crate) fn endpoint(&self) -> String {
+    pub fn endpoint(&self) -> String {
         self.inner
             .lock()
             .expect("stream log mutex poisoned")
@@ -150,7 +150,7 @@ impl StreamRecord {
             .clone()
     }
 
-    pub(crate) fn args(&self) -> Vec<DynamicValue> {
+    pub fn args(&self) -> Vec<DynamicValue> {
         self.inner
             .lock()
             .expect("stream log mutex poisoned")
@@ -158,7 +158,7 @@ impl StreamRecord {
             .clone()
     }
 
-    pub(crate) fn state(&self) -> LoggedStreamState {
+    pub fn state(&self) -> LoggedStreamState {
         self.inner.lock().expect("stream log mutex poisoned").state
     }
 
@@ -186,7 +186,7 @@ pub struct MockLogStore {
 }
 
 impl MockLogStore {
-    pub(crate) fn call(&self, endpoint: impl Into<String>, args: Vec<DynamicValue>) -> CallRecord {
+    pub fn call(&self, endpoint: impl Into<String>, args: Vec<DynamicValue>) -> CallRecord {
         let mut data = self.data.lock().expect("mock log mutex poisoned");
         data.seq += 1;
         let record = CallRecord {
@@ -222,7 +222,7 @@ impl MockLogStore {
         record
     }
 
-    pub(crate) fn miss(&self, endpoint: impl Into<String>, mode: LoggedMissMode) {
+    pub fn miss(&self, endpoint: impl Into<String>, mode: LoggedMissMode) {
         self.data
             .lock()
             .expect("mock log mutex poisoned")

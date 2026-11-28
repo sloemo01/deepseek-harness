@@ -5,6 +5,7 @@
 //! stream control, a carrier log, and the Connection carrier face.
 
 pub mod log;
+pub mod proxy;
 pub mod remote_mock;
 pub mod streams;
 pub mod value;
@@ -13,8 +14,11 @@ pub mod value;
 mod tests;
 
 pub use log::{
-    LoggedCall, LoggedCallState, LoggedMiss, LoggedMissMode, LoggedStream, LoggedStreamState,
-    MockLog, MockLogStore,
+    CallRecord, LoggedCall, LoggedCallState, LoggedMiss, LoggedMissMode, LoggedStream,
+    LoggedStreamState, MockLog, MockLogStore, StreamRecord,
+};
+pub use proxy::{
+    CreatedRemoteNamespace, CreatedRemoteProxy, RemoteProxyMethod, create_remote_proxy,
 };
 pub use remote_mock::{
     EndpointMock, EndpointMode, HostFacts, OpenStreams, RemoteEndpointMock, RemoteMock,
@@ -23,9 +27,10 @@ pub use remote_mock::{
     unary_async, unary_sync,
 };
 pub use streams::{
-    BoxedStream, ClientStream, HandleUplink, MockClientStream, MockStream, RemoteStreamHandle,
-    ScriptFuture, SharedStream, StreamHandle, StreamItem, StreamScript, UplinkReader, frames,
-    open_stream, stream_handle, stream_method, stream_script,
+    BoxedStream, ClientStream, ClientStreamIteration, HandleUplink, MockClientStream, MockStream,
+    RemoteStreamHandle, ScriptFuture, SharedStream, StreamHandle, StreamItem, StreamScript,
+    UplinkIteration, UplinkReader, frames, open_stream, stream_handle, stream_method,
+    stream_script,
 };
 pub use value::{
     AbortController, AbortSignal, DynamicValue, MockError, is_remote_json_value,
