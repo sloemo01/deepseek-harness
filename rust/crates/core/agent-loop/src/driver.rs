@@ -330,7 +330,8 @@ impl Driver<'_> {
         let mut concluded = false;
         for (index, call) in calls.iter().enumerate() {
             if self.signal.cause().is_some() {
-                self.recover_tools(position, &calls[index..], None).await?;
+                self.abort_before_dispatch(position, &calls[index..])
+                    .await?;
                 return Ok(StepOutcome::Complete);
             }
             let seq = commit(
@@ -356,7 +357,7 @@ impl Driver<'_> {
                 }
                 Ok(ToolOutcome::Failed(error)) => ToolResult::Error(error),
                 Ok(ToolOutcome::Interrupted) if self.signal.cause().is_some() => {
-                    self.recover_tools(position, &calls[index..], Some(seq))
+                    self.recover_cancelled_tools(position, &calls[index..], Some(seq))
                         .await?;
                     return Ok(StepOutcome::Complete);
                 }
@@ -385,6 +386,57 @@ impl Driver<'_> {
         } else {
             StepOutcome::Continue
         })
+    }
+
+    async fn recover_cancelled_tools(
+        &self,
+        position: StepPosition,
+        calls: &[ToolRequest],
+        call_seq: Option<SessionSeq>,
+    ) -> Result<(), TurnError> {
+        let skip_from = if call_seq.is_some() { 1 } else { 0 };
+        if let Some(call_seq) = call_seq {
+            commit(
+                self.services.session.as_ref(),
+                TurnEvent::ToolResult {
+                    position,
+                    call_id: calls[0].id.clone(),
+                    call_seq: Some(call_seq),
+                    result: ToolResult::Error(unknown_tool_error()),
+                },
+            )
+            .await?;
+        }
+        self.abort_before_dispatch(position, &calls[skip_from..])
+            .await
+    }
+
+    async fn abort_before_dispatch(
+        &self,
+        position: StepPosition,
+        calls: &[ToolRequest],
+    ) -> Result<(), TurnError> {
+        for call in calls {
+            let call_seq = commit(
+                self.services.session.as_ref(),
+                TurnEvent::ToolCall {
+                    position,
+                    call: call.clone(),
+                },
+            )
+            .await?;
+            commit(
+                self.services.session.as_ref(),
+                TurnEvent::ToolResult {
+                    position,
+                    call_id: call.id.clone(),
+                    call_seq: Some(call_seq),
+                    result: ToolResult::Error(aborted_before_dispatch_error()),
+                },
+            )
+            .await?;
+        }
+        Ok(())
     }
 
     async fn recover_tools(

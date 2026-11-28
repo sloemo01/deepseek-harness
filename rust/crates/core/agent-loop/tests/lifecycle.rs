@@ -449,10 +449,10 @@ fn cancellation_after_call_record_but_before_dispatch_is_known_not_unknown() {
                 ),
                 (
                     "queued",
-                    false,
-                    Some("TOOL_NOT_STARTED"),
+                    true,
+                    Some("ABORTED_BEFORE_DISPATCH"),
                     vec![
-                        json!({ "type": "text", "text": "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed." })
+                        json!({ "type": "text", "text": "Error: tool call aborted before dispatch" })
                     ]
                 )
             ]
@@ -551,6 +551,7 @@ fn disposal_stops_admission_and_drains_a_detached_tool_with_both_disposers_waiti
             "tool/call",
             "tool/execute",
             "tool/result",
+            "tool/call",
             "tool/result",
             "step/end",
             "tools/dispose",
@@ -572,7 +573,7 @@ fn disposal_stops_admission_and_drains_a_detached_tool_with_both_disposers_waiti
             recovered,
             [
                 ("started", true, Some("TOOL_OUTCOME_UNKNOWN")),
-                ("queued", false, Some("TOOL_NOT_STARTED"))
+                ("queued", true, Some("ABORTED_BEFORE_DISPATCH"))
             ]
         );
         assert!(matches!(

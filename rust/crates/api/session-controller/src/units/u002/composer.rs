@@ -204,7 +204,12 @@ fn tool_result_payload(
                 }
                 Value::Object(info)
             });
-            (tool_failure.content.clone(), true, info, None)
+            (
+                tool_failure.content.clone(),
+                true,
+                info,
+                tool_failure.meta.clone(),
+            )
         }
     };
     let mut data = Map::new();
@@ -1033,10 +1038,6 @@ impl StepTools for CanonicalStepTools {
                 .error
                 .as_ref()
                 .and_then(|failure| failure.info.as_ref());
-            if signal.cause().is_some() && info.map(|info| info.code.as_str()) == Some(TOOL_ABORTED)
-            {
-                return Ok(ToolOutcome::Interrupted);
-            }
             let content = result
                 .content
                 .iter()
@@ -1046,7 +1047,7 @@ impl StepTools for CanonicalStepTools {
             let tool_failure = result.error.clone().ok_or_else(|| {
                 failure("TOOL_RESULT_INVALID", "tool failure had no failure detail")
             })?;
-            let error = if let Some(info) = info {
+            let mut error = if let Some(info) = info {
                 ToolError::with_info(
                     tool_failure.message,
                     info.name.clone(),
@@ -1057,6 +1058,7 @@ impl StepTools for CanonicalStepTools {
             } else {
                 ToolError::new(tool_failure.message, content)
             };
+            error.meta = result.meta;
             return Ok(ToolOutcome::Failed(error));
         }
         let mut output = Map::new();
@@ -1299,3 +1301,100 @@ impl Drop for AgentTurnComposer {
 
 /// Weak owner retained in Agent wake observers without creating a reference cycle.
 pub type WeakAgentTurnComposer = Weak<AgentTurnComposer>;
+
+#[cfg(test)]
+mod tests {
+    use super::tool_result_payload;
+    use dsh_core_agent_loop::{StepPosition, ToolError, ToolResult};
+    use dsh_prelude::serde_json::json;
+
+    #[test]
+    fn tool_error_payload_preserves_pipeline_content_identity_and_meta() {
+        let content = vec![
+            json!({ "type": "text", "text": "redacted failure" }),
+            json!({ "type": "image", "data": "image-bytes" }),
+        ];
+        let mut failure = ToolError::with_info(
+            "internal detail",
+            "FixtureFailureError",
+            "FIXTURE_FAILURE",
+            Some("safe detail".into()),
+            content.clone(),
+        );
+        failure.meta = Some(json!({ "presentation": "redacted" }));
+
+        let payload = tool_result_payload(
+            StepPosition { turn: 2, step: 3 },
+            "fixture-call",
+            &ToolResult::Error(failure),
+            11,
+        )
+        .unwrap();
+
+        assert_eq!(payload["turn"], json!(2));
+        assert_eq!(payload["step"], json!(3));
+        assert_eq!(payload["message"]["content"], json!(content));
+        assert_eq!(payload["message"]["isError"], json!(true));
+        assert_eq!(
+            payload["error"],
+            json!({
+                "name": "FixtureFailureError",
+                "code": "FIXTURE_FAILURE",
+                "reason": "safe detail"
+            })
+        );
+        assert_eq!(payload["meta"], json!({ "presentation": "redacted" }));
+    }
+
+    #[test]
+    fn recovery_error_payload_uses_deterministic_interrupted_id() {
+        let text = "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.";
+        let failure = ToolError::with_info(
+            text,
+            "ToolNotStartedError",
+            "TOOL_NOT_STARTED",
+            None,
+            vec![json!({ "type": "text", "text": text })],
+        );
+
+        let payload = tool_result_payload(
+            StepPosition { turn: 1, step: 1 },
+            "missing-call",
+            &ToolResult::Error(failure),
+            17,
+        )
+        .unwrap();
+
+        assert_eq!(
+            payload["message"]["id"],
+            json!("interrupted-tool-result-missing-call-17")
+        );
+        assert_eq!(
+            payload["error"],
+            json!({ "name": "ToolNotStartedError", "code": "TOOL_NOT_STARTED" })
+        );
+        assert!(payload.get("meta").is_none());
+    }
+
+    #[test]
+    fn unstructured_tool_error_payload_omits_error_info() {
+        let failure = ToolError::new(
+            "plain failure",
+            vec![json!({ "type": "text", "text": "Error: plain failure" })],
+        );
+
+        let payload = tool_result_payload(
+            StepPosition { turn: 1, step: 1 },
+            "plain-call",
+            &ToolResult::Error(failure),
+            5,
+        )
+        .unwrap();
+
+        assert!(payload.get("error").is_none());
+        assert_eq!(
+            payload["message"]["content"],
+            json!([{ "type": "text", "text": "Error: plain failure" }])
+        );
+    }
+}

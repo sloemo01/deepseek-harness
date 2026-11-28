@@ -369,6 +369,7 @@ pub struct ToolError {
     pub code: Option<String>,
     pub reason: Option<String>,
     pub content: Vec<Value>,
+    pub meta: Option<Value>,
 }
 
 impl ToolError {
@@ -379,6 +380,7 @@ impl ToolError {
             code: None,
             reason: None,
             content,
+            meta: None,
         }
     }
 
@@ -395,6 +397,7 @@ impl ToolError {
             code: Some(code.into()),
             reason,
             content,
+            meta: None,
         }
     }
 }

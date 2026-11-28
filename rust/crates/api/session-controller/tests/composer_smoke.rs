@@ -485,9 +485,9 @@ mod fixture_tool_turn {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn cancellation_commits_exact_unknown_and_not_started_recovery_results() {
+    async fn cancellation_commits_aborted_and_before_dispatch_results() {
         let started = Arc::new(Notify::new());
-        let agent = fixture_agent("composer-tool-unknown-outcome");
+        let agent = fixture_agent("composer-tool-cancellation");
         let (composer, _registration) =
             install_fixture_composer(agent.clone(), blocking_tool(started.clone()));
         agent
@@ -506,44 +506,48 @@ mod fixture_tool_turn {
             .iter()
             .filter(|event| event.kind == "tool/result")
             .collect::<Vec<_>>();
-        assert_eq!(calls.len(), 1, "events: {events:?}");
+        assert_eq!(
+            calls
+                .iter()
+                .map(|event| event.data["callId"].clone())
+                .collect::<Vec<_>>(),
+            [json!("fixture-call"), json!("fixture-call-2")]
+        );
         assert_eq!(results.len(), 2, "events: {events:?}");
 
-        let unknown = results[0];
-        let unknown_text = "The tool call was interrupted after it was recorded, but no result was durably recorded. Its outcome is unknown. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.";
-        assert_eq!(unknown.data["error"]["code"], json!("TOOL_OUTCOME_UNKNOWN"));
+        let aborted = results[0];
+        assert_eq!(aborted.data["error"]["code"], json!("ABORTED"));
+        assert_eq!(aborted.data["error"]["name"], json!("AbortError"));
         assert_eq!(
-            unknown.data["error"]["name"],
-            json!("ToolOutcomeUnknownError")
+            aborted.data["message"]["content"],
+            json!([{ "type": "text", "text": "Error: tool call aborted" }])
         );
-        assert_eq!(
-            unknown.data["message"]["content"],
-            json!([{ "type": "text", "text": unknown_text }])
-        );
-        assert_eq!(unknown.seq.get(), 8);
-        assert_eq!(
-            unknown.data["message"]["id"],
-            json!("interrupted-tool-result-fixture-call-8")
-        );
-        assert_eq!(unknown.source_event_seqs, Some(json!([calls[0].seq.get()])));
+        assert_eq!(aborted.source_event_seqs, Some(json!([calls[0].seq.get()])));
 
-        let not_started = results[1];
-        let not_started_text = "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.";
-        assert_eq!(not_started.data["error"]["code"], json!("TOOL_NOT_STARTED"));
+        let before_dispatch = results[1];
         assert_eq!(
-            not_started.data["error"]["name"],
-            json!("ToolNotStartedError")
+            before_dispatch.data["error"]["code"],
+            json!("ABORTED_BEFORE_DISPATCH")
+        );
+        assert_eq!(before_dispatch.data["error"]["name"], json!("AbortError"));
+        assert_eq!(
+            before_dispatch.data["message"]["content"],
+            json!([{ "type": "text", "text": "Error: tool call aborted before dispatch" }])
         );
         assert_eq!(
-            not_started.data["message"]["content"],
-            json!([{ "type": "text", "text": not_started_text }])
+            before_dispatch.source_event_seqs,
+            Some(json!([calls[1].seq.get()]))
         );
-        assert_eq!(not_started.seq.get(), 9);
-        assert_eq!(
-            not_started.data["message"]["id"],
-            json!("interrupted-tool-result-fixture-call-2-9")
+        assert!(
+            !events.iter().any(|event| {
+                event.kind == "tool/result"
+                    && matches!(
+                        event.data["error"]["code"].as_str(),
+                        Some("TOOL_OUTCOME_UNKNOWN" | "TOOL_NOT_STARTED")
+                    )
+            }),
+            "ordinary cancellation must not synthesize unknown recovery results: {events:?}"
         );
-        assert_eq!(not_started.source_event_seqs, None);
 
         let end = events
             .iter()
