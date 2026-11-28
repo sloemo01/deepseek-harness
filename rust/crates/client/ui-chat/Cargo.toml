@@ -12,4 +12,5 @@ unicode-segmentation = "1.13.3"
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-client-ui-conversation = { path = "../ui-conversation" }
+dsh-client-ui-message-feedback = { path = "../ui-message-feedback" }
 dsh-util-values = { path = "../../util/values" }
