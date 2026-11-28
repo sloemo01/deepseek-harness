@@ -155,6 +155,11 @@ fn basic_time(field: &str, text: &str) -> Result<i64, RecurrenceInputError> {
 }
 
 fn recurrence_lines(value: &str) -> Result<(String, String), RecurrenceInputError> {
+    if !value.is_ascii() {
+        return Err(syntax(
+            "rrule must contain one DTSTART line followed by one RRULE line.",
+        ));
+    }
     let normalized_lines = value.replace("\r\n", "\n");
     let lines: Vec<&str> = normalized_lines
         .trim()
@@ -193,7 +198,7 @@ fn parse_start(line: &str) -> Result<(String, i64), RecurrenceInputError> {
     };
     let zone = &line[13..separator];
     let text = &line[separator + 1..];
-    if zone.is_empty() || zone.contains(';') || text.len() != 15 {
+    if zone.is_empty() || zone.contains(';') || zone.contains(':') || text.len() != 15 {
         return Err(syntax(
             "DTSTART must use UTC with Z or a local date-time with an explicit TZID.",
         ));
@@ -254,7 +259,7 @@ fn positive_value(
 
 fn until_of(text: Option<&String>) -> Result<Option<i64>, RecurrenceInputError> {
     let Some(text) = text else { return Ok(None) };
-    if text.len() != 16 || !text.ends_with('Z') {
+    if !text.is_ascii() || text.len() != 16 || !text.ends_with('Z') {
         return Err(syntax(
             "UNTIL must be an absolute UTC date-time ending in Z.",
         ));
@@ -298,7 +303,7 @@ fn parse_byday(text: &str) -> Result<Vec<ByDay>, RecurrenceInputError> {
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
     for selector in text.split(',') {
-        if selector.len() < 2 {
+        if !selector.is_ascii() || selector.len() < 2 {
             return Err(invalid());
         }
         let weekday_text = &selector[selector.len() - 2..];
@@ -613,33 +618,48 @@ fn select_byday_in_dates(
     selectors: &[ByDay],
     ordinal_scope_len: usize,
 ) -> Vec<Date> {
+    let has_ordinal = selectors.iter().any(|selector| selector.ordinal.is_some());
+    let unordinal_weekdays: Vec<i32> = selectors
+        .iter()
+        .filter(|selector| selector.ordinal.is_none())
+        .map(|selector| selector.weekday)
+        .collect();
+    if !has_ordinal {
+        let mut selected: Vec<Date> = dates
+            .into_iter()
+            .filter(|date| unordinal_weekdays.contains(&(i32::from(date.iso_weekday()) - 1)))
+            .collect();
+        selected.sort_unstable();
+        selected.dedup();
+        return selected;
+    }
+
     let mut selected = Vec::new();
     for selector in selectors {
-        if let Some(ordinal) = selector.ordinal {
-            let matching: Vec<Date> = dates
-                .iter()
-                .copied()
-                .filter(|date| i32::from(date.iso_weekday()) - 1 == selector.weekday)
-                .collect();
-            let index = if ordinal > 0 {
-                ordinal as usize - 1
-            } else {
-                matching
-                    .len()
-                    .checked_sub((-ordinal) as usize)
-                    .unwrap_or(usize::MAX)
-            };
-            if let Some(date) = matching.get(index) {
-                selected.push(*date);
-            }
+        let Some(ordinal) = selector.ordinal else {
+            continue;
+        };
+        let matching: Vec<Date> = dates
+            .iter()
+            .copied()
+            .filter(|date| i32::from(date.iso_weekday()) - 1 == selector.weekday)
+            .collect();
+        let index = if ordinal > 0 {
+            ordinal as usize - 1
         } else {
-            selected.extend(
-                dates
-                    .iter()
-                    .copied()
-                    .filter(|date| i32::from(date.iso_weekday()) - 1 == selector.weekday),
-            );
+            matching
+                .len()
+                .checked_sub((-ordinal) as usize)
+                .unwrap_or(usize::MAX)
+        };
+        if let Some(date) = matching.get(index) {
+            selected.push(*date);
         }
+    }
+    // The recurrence library treats unordinal entries in a mixed MONTHLY or
+    // YEARLY list as a filter over the ordinal expansion, not as another union.
+    if !unordinal_weekdays.is_empty() {
+        selected.retain(|date| unordinal_weekdays.contains(&(i32::from(date.iso_weekday()) - 1)));
     }
     selected.sort_unstable();
     selected.dedup();

@@ -166,6 +166,11 @@ fn real_calendar_date(time: LocalCalendarTime) -> bool {
 
 /// Read local date/time strictly without consulting a process zone.
 pub fn parse_local_calendar(date: &str, time_text: &str) -> LocalCalendarResult {
+    if !date.is_ascii() || !time_text.is_ascii() {
+        return LocalCalendarResult::Rejected {
+            reason: LocalCalendarRejection::Malformed,
+        };
+    }
     let Some((year, month, day)) = parse_date(date) else {
         return LocalCalendarResult::Rejected {
             reason: LocalCalendarRejection::Malformed,
@@ -203,7 +208,7 @@ pub fn parse_offset_instant(value: &str) -> InstantResult {
     fn rejected(reason: InstantRejection) -> InstantResult {
         InstantResult::Rejected { reason }
     }
-    if value.len() < 20 {
+    if !value.is_ascii() || value.len() < 20 {
         return rejected(InstantRejection::NotRfc3339);
     }
     let zone_pos = if value.ends_with('Z') {

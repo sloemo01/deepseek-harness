@@ -345,6 +345,22 @@ mod tests {
         assert_eq!(canonical_client_time_zone("UTC").as_deref(), Some("UTC"));
         assert_eq!(canonical_client_time_zone("Not/A_Real_Zone"), None);
         assert_eq!(canonical_client_time_zone("Asia"), None);
+        let cases = [
+            ("Asia/Chongqing", "Asia/Shanghai"),
+            ("Asia/Kathmandu", "Asia/Katmandu"),
+            ("Africa/Accra", "Africa/Accra"),
+            ("america/new_york", "America/New_York"),
+            ("Etc/UTC", "UTC"),
+            ("Etc/GMT+0", "UTC"),
+            ("Europe/Kyiv", "Europe/Kiev"),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(
+                canonical_client_time_zone(input).as_deref(),
+                Some(expected),
+                "{input}"
+            );
+        }
     }
 
     #[test]

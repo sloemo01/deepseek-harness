@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
+use std::sync::OnceLock;
 
 use crate::units::u078b::calendar::{Date, DateTime, days_in_month};
 
@@ -381,6 +382,120 @@ impl Tzif {
     }
 }
 
+/// ICU/CLDR canonical aliases observed through `Intl.DateTimeFormat`.
+/// tzdata link targets intentionally do not define this canonicalization.
+static ICU_ZONE_ALIASES: &[(&str, &str)] = &[
+    ("Africa/Asmara", "Africa/Asmera"),
+    ("Africa/Timbuktu", "Africa/Bamako"),
+    ("America/Argentina/Buenos_Aires", "America/Buenos_Aires"),
+    ("America/Argentina/Catamarca", "America/Catamarca"),
+    ("America/Argentina/ComodRivadavia", "America/Catamarca"),
+    ("America/Argentina/Cordoba", "America/Cordoba"),
+    ("America/Argentina/Jujuy", "America/Jujuy"),
+    ("America/Argentina/Mendoza", "America/Mendoza"),
+    ("America/Atikokan", "America/Coral_Harbour"),
+    ("America/Atka", "America/Adak"),
+    ("America/Ensenada", "America/Tijuana"),
+    ("America/Fort_Wayne", "America/Indianapolis"),
+    ("America/Indiana/Indianapolis", "America/Indianapolis"),
+    ("America/Kentucky/Louisville", "America/Louisville"),
+    ("America/Knox_IN", "America/Indiana/Knox"),
+    ("America/Montreal", "America/Toronto"),
+    ("America/Nipigon", "America/Toronto"),
+    ("America/Nuuk", "America/Godthab"),
+    ("America/Pangnirtung", "America/Iqaluit"),
+    ("America/Porto_Acre", "America/Rio_Branco"),
+    ("America/Rainy_River", "America/Winnipeg"),
+    ("America/Rosario", "America/Cordoba"),
+    ("America/Santa_Isabel", "America/Tijuana"),
+    ("America/Shiprock", "America/Denver"),
+    ("America/Thunder_Bay", "America/Toronto"),
+    ("America/Virgin", "America/St_Thomas"),
+    ("America/Yellowknife", "America/Edmonton"),
+    ("Antarctica/South_Pole", "Antarctica/McMurdo"),
+    ("Asia/Ashkhabad", "Asia/Ashgabat"),
+    ("Asia/Choibalsan", "Asia/Ulaanbaatar"),
+    ("Asia/Chongqing", "Asia/Shanghai"),
+    ("Asia/Chungking", "Asia/Shanghai"),
+    ("Asia/Dacca", "Asia/Dhaka"),
+    ("Asia/Harbin", "Asia/Shanghai"),
+    ("Asia/Ho_Chi_Minh", "Asia/Saigon"),
+    ("Asia/Istanbul", "Europe/Istanbul"),
+    ("Asia/Kashgar", "Asia/Urumqi"),
+    ("Asia/Kathmandu", "Asia/Katmandu"),
+    ("Asia/Kolkata", "Asia/Calcutta"),
+    ("Asia/Macao", "Asia/Macau"),
+    ("Asia/Tel_Aviv", "Asia/Jerusalem"),
+    ("Asia/Thimbu", "Asia/Thimphu"),
+    ("Asia/Ujung_Pandang", "Asia/Makassar"),
+    ("Asia/Ulan_Bator", "Asia/Ulaanbaatar"),
+    ("Asia/Yangon", "Asia/Rangoon"),
+    ("Atlantic/Faroe", "Atlantic/Faeroe"),
+    ("Atlantic/Jan_Mayen", "Arctic/Longyearbyen"),
+    ("Australia/ACT", "Australia/Sydney"),
+    ("Australia/Canberra", "Australia/Sydney"),
+    ("Australia/Currie", "Australia/Hobart"),
+    ("Australia/LHI", "Australia/Lord_Howe"),
+    ("Australia/NSW", "Australia/Sydney"),
+    ("Australia/North", "Australia/Darwin"),
+    ("Australia/Queensland", "Australia/Brisbane"),
+    ("Australia/South", "Australia/Adelaide"),
+    ("Australia/Tasmania", "Australia/Hobart"),
+    ("Australia/Victoria", "Australia/Melbourne"),
+    ("Australia/West", "Australia/Perth"),
+    ("Australia/Yancowinna", "Australia/Broken_Hill"),
+    ("Brazil/Acre", "America/Rio_Branco"),
+    ("Brazil/DeNoronha", "America/Noronha"),
+    ("Brazil/East", "America/Sao_Paulo"),
+    ("Brazil/West", "America/Manaus"),
+    ("Canada/Atlantic", "America/Halifax"),
+    ("Canada/Central", "America/Winnipeg"),
+    ("Canada/Eastern", "America/Toronto"),
+    ("Canada/Mountain", "America/Edmonton"),
+    ("Canada/Newfoundland", "America/St_Johns"),
+    ("Canada/Pacific", "America/Vancouver"),
+    ("Canada/Saskatchewan", "America/Regina"),
+    ("Canada/Yukon", "America/Whitehorse"),
+    ("Chile/Continental", "America/Santiago"),
+    ("Chile/EasterIsland", "Pacific/Easter"),
+    ("Etc/GMT", "UTC"),
+    ("Etc/GMT+0", "UTC"),
+    ("Etc/GMT-0", "UTC"),
+    ("Etc/GMT0", "UTC"),
+    ("Etc/Greenwich", "UTC"),
+    ("Etc/UCT", "UTC"),
+    ("Etc/UTC", "UTC"),
+    ("Etc/Universal", "UTC"),
+    ("Etc/Zulu", "UTC"),
+    ("Europe/Belfast", "Europe/London"),
+    ("Europe/Kyiv", "Europe/Kiev"),
+    ("Europe/Nicosia", "Asia/Nicosia"),
+    ("Europe/Tiraspol", "Europe/Chisinau"),
+    ("Europe/Uzhgorod", "Europe/Kiev"),
+    ("Europe/Zaporozhye", "Europe/Kiev"),
+    ("Mexico/BajaNorte", "America/Tijuana"),
+    ("Mexico/BajaSur", "America/Mazatlan"),
+    ("Mexico/General", "America/Mexico_City"),
+    ("Pacific/Chuuk", "Pacific/Truk"),
+    ("Pacific/Johnston", "Pacific/Honolulu"),
+    ("Pacific/Kanton", "Pacific/Enderbury"),
+    ("Pacific/Pohnpei", "Pacific/Ponape"),
+    ("Pacific/Samoa", "Pacific/Pago_Pago"),
+    ("Pacific/Yap", "Pacific/Truk"),
+    ("US/Alaska", "America/Anchorage"),
+    ("US/Aleutian", "America/Adak"),
+    ("US/Arizona", "America/Phoenix"),
+    ("US/Central", "America/Chicago"),
+    ("US/East-Indiana", "America/Indianapolis"),
+    ("US/Eastern", "America/New_York"),
+    ("US/Hawaii", "Pacific/Honolulu"),
+    ("US/Indiana-Starke", "America/Indiana/Knox"),
+    ("US/Michigan", "America/Detroit"),
+    ("US/Mountain", "America/Denver"),
+    ("US/Pacific", "America/Los_Angeles"),
+    ("US/Samoa", "Pacific/Pago_Pago"),
+];
+
 pub fn valid_zone_shape(value: &str) -> bool {
     if value == "UTC" {
         return true;
@@ -414,7 +529,7 @@ pub fn valid_zone_shape(value: &str) -> bool {
     count >= 2
 }
 
-fn zone_links() -> Option<(HashSet<String>, HashMap<String, String>)> {
+fn read_zone_links() -> Option<(HashSet<String>, HashMap<String, String>)> {
     let text = fs::read_to_string(Path::new(ZONEINFO).join("tzdata.zi")).ok()?;
     let mut zones = HashSet::new();
     let mut links = HashMap::new();
@@ -429,6 +544,18 @@ fn zone_links() -> Option<(HashSet<String>, HashMap<String, String>)> {
     Some((zones, links))
 }
 
+fn zone_links() -> Option<&'static (HashSet<String>, HashMap<String, String>)> {
+    static LINKS: OnceLock<Option<(HashSet<String>, HashMap<String, String>)>> = OnceLock::new();
+    LINKS.get_or_init(read_zone_links).as_ref()
+}
+
+fn icu_alias(name: &str) -> Option<&'static str> {
+    ICU_ZONE_ALIASES
+        .binary_search_by(|(key, _)| (*key).cmp(name))
+        .ok()
+        .map(|index| ICU_ZONE_ALIASES[index].1)
+}
+
 pub fn canonical_zone(value: &str) -> Option<String> {
     if value == "UTC" {
         return Some("UTC".into());
@@ -437,15 +564,30 @@ pub fn canonical_zone(value: &str) -> Option<String> {
         return None;
     }
     let (zones, links) = zone_links()?;
-    let mut canonical = value.to_owned();
+    let exact = if zones.contains(value) || links.contains_key(value) {
+        Some(value.to_owned())
+    } else {
+        let folded = value.to_ascii_lowercase();
+        zones
+            .iter()
+            .chain(links.keys())
+            .find(|name| name.to_ascii_lowercase() == folded)
+            .cloned()
+    }?;
+    if exact == "Factory" {
+        return None;
+    }
+    Some(icu_alias(&exact).unwrap_or(&exact).to_owned())
+}
+
+fn tzdata_zone_name(zone: &str) -> Option<String> {
+    let (zones, links) = zone_links()?;
+    let mut name = zone.to_owned();
     for _ in 0..8 {
-        if zones.contains(&canonical) {
-            return Some(canonical);
+        if zones.contains(&name) {
+            return Some(name);
         }
-        let Some(target) = links.get(&canonical).cloned() else {
-            return None;
-        };
-        canonical = target;
+        name = links.get(&name).cloned()?;
     }
     None
 }
@@ -462,7 +604,8 @@ fn load_zone(zone: &str) -> Option<Tzif> {
     if !valid_zone_shape(zone) || zone.split('/').any(|part| part == "..") {
         return None;
     }
-    let bytes = fs::read(Path::new(ZONEINFO).join(zone)).ok()?;
+    let file_zone = tzdata_zone_name(zone).unwrap_or_else(|| zone.to_owned());
+    let bytes = fs::read(Path::new(ZONEINFO).join(file_zone)).ok()?;
     parse_tzif(&bytes)
 }
 
