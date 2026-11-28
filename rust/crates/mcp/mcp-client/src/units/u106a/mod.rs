@@ -10,6 +10,8 @@
 pub mod config;
 pub mod diagnostic;
 pub mod status;
+pub mod stdio_rpc;
+pub mod streamable_http;
 pub mod templates;
 pub mod tools;
 pub mod types;
@@ -27,6 +29,12 @@ pub use diagnostic::{
     mcp_request_error, redact_secrets,
 };
 pub use status::McpStatusCell;
+pub use stdio_rpc::{
+    JsonRpcErrorResponse, JsonRpcFailure, StdioJsonRpc, StdioMcpConnection,
+};
+pub use streamable_http::{
+    StreamableHttpFailure, StreamableHttpMcpConnection, StreamableHttpTransport, response_from_sse,
+};
 pub use templates::{
     assert_template_syntax, credential_refs_in, missing_template_value, resolve_template_string,
 };
