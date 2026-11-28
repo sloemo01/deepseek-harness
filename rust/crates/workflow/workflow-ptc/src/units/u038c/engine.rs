@@ -354,7 +354,11 @@ impl PtcWorkflowEngine {
             info: info.clone(),
             events: Arc::clone(&self.events),
         });
-        let run = PtcWorkflowRun::new(
+        // Constructing the run creates its working-directory and cancellation
+        // promises synchronously, while the gate reproduces JavaScript's
+        // microtask ordering: `workflow/start` is emitted before the first
+        // execution continuation can publish progress.
+        let (run, start_gate) = PtcWorkflowRun::new_gated(
             Arc::clone(&self.subagents),
             Arc::clone(&self.runtime),
             Arc::clone(&self.working_directory),
@@ -368,6 +372,7 @@ impl PtcWorkflowEngine {
             request.signal,
         );
         self.events.start(&info);
+        start_gate.open();
         let event_run = run.clone();
         let event_info = info.clone();
         let events = Arc::clone(&self.events);

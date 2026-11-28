@@ -421,8 +421,42 @@ impl Drop for PendingGuard {
     }
 }
 
+/// Startup barrier used by the engine to preserve the source event ordering:
+/// run construction is synchronous, `workflow/start` is emitted, then the
+/// first execution task is released.
+#[derive(Clone)]
+pub(crate) struct RunStartGate {
+    open: Arc<Mutex<bool>>,
+    notify: Arc<tokio::sync::Notify>,
+}
+
+impl RunStartGate {
+    fn closed() -> Self {
+        Self {
+            open: Arc::new(Mutex::new(false)),
+            notify: Arc::new(tokio::sync::Notify::new()),
+        }
+    }
+
+    pub(crate) fn open(&self) {
+        *self.open.lock().expect("run start gate poisoned") = true;
+        self.notify.notify_waiters();
+    }
+
+    async fn wait(&self) {
+        loop {
+            let notified = self.notify.notified();
+            if *self.open.lock().expect("run start gate poisoned") {
+                return;
+            }
+            notified.await;
+        }
+    }
+}
+
 struct RunState {
     token: CancellationToken,
+    start_gate: RunStartGate,
     mutable: Mutex<MutableRunState>,
     pending_notify: tokio::sync::Notify,
     observer: Arc<dyn ExecutionObserver>,
@@ -770,6 +804,7 @@ impl RunState {
     }
 
     async fn drive(self: Arc<Self>) {
+        self.start_gate.wait().await;
         let inner = self.drive_inner().await;
         let cancellation_present = self
             .mutable
@@ -894,17 +929,59 @@ impl PtcWorkflowRun {
         observer: Arc<dyn ExecutionObserver>,
         signal: Option<CancellationToken>,
     ) -> Self {
+        let (run, gate) = Self::new_gated(
+            subagents,
+            runtime,
+            working_directory,
+            id,
+            meta,
+            parent,
+            init,
+            provider,
+            policy,
+            observer,
+            signal,
+        );
+        gate.open();
+        run
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new_gated(
+        subagents: Arc<dyn WorkflowSubagentRuntime>,
+        runtime: Arc<dyn WorkflowPtcRuntime>,
+        working_directory: Arc<dyn WorkflowWorkingDirectory>,
+        id: WorkflowRunId,
+        meta: WorkflowMeta,
+        parent: ParentAgent,
+        init: WorkerInit,
+        provider: String,
+        policy: SandboxExecutionPolicy,
+        observer: Arc<dyn ExecutionObserver>,
+        signal: Option<CancellationToken>,
+    ) -> (Self, RunStartGate) {
         let token = CancellationToken::new();
-        let cwd = {
+        let start_gate = RunStartGate::closed();
+        // Start the working-directory request during construction, matching the
+        // promise created by the TypeScript constructor. Rust futures are lazy,
+        // so the shared wrapper is backed by an eagerly spawned task.
+        let cwd_task = tokio::spawn({
             let parent = Arc::clone(&parent);
             let token = token.clone();
             async move { working_directory.ensure(parent, token).await }
-                .boxed()
-                .shared()
-        };
+        });
+        let cwd = async move {
+            match cwd_task.await {
+                Ok(result) => result,
+                Err(error) => Err(format!("working directory task failed: {error}")),
+            }
+        }
+        .boxed()
+        .shared();
         let (result_tx, result_rx) = watch::channel(None);
         let state = Arc::new(RunState {
             token,
+            start_gate: start_gate.clone(),
             mutable: Mutex::new(MutableRunState::default()),
             pending_notify: tokio::sync::Notify::new(),
             observer,
@@ -937,12 +1014,15 @@ impl PtcWorkflowRun {
             let state = Arc::clone(&state);
             async move { state.drive().await }
         });
-        Self {
-            state,
-            result_rx,
-            id,
-            meta,
-        }
+        (
+            Self {
+                state,
+                result_rx,
+                id,
+                meta,
+            },
+            start_gate,
+        )
     }
 
     pub fn id(&self) -> &WorkflowRunId {
@@ -1060,5 +1140,360 @@ mod tests {
         assert!(program.starts_with(
             "const { runWorkflowGuest } = await import(\"data:text/javascript,import%20"
         ));
+    }
+
+    use super::{
+        ParentAgent, PtcRunOutcome, PtcRunSpec, PtcWorkflowRun, SandboxExecutionPolicy,
+        SubagentActivation, SubagentAgentOptions, SubagentResult, SubagentStartRequest,
+        WorkflowPtcRuntime, WorkflowSubagentRuntime, WorkflowWorkingDirectory,
+    };
+    use crate::units::u038c::cancellation::CancellationToken;
+    use crate::units::u038c::runtime::ExecutionObserver;
+    use crate::units::u038c::types::{
+        WorkerInit, WorkerLimits, WorkflowAgentEndInfo, WorkflowAgentInfo, WorkflowMeta,
+        WorkflowRunId, WorkflowStopReason,
+    };
+    use dsh_prelude::async_trait;
+    use dsh_prelude::futures::future::BoxFuture;
+    use dsh_prelude::serde_json::Value;
+    use dsh_prelude::tokio;
+    use std::sync::{Arc, Mutex};
+
+    type ExecuteFn =
+        Arc<dyn Fn(PtcRunSpec) -> BoxFuture<'static, Result<PtcRunOutcome, String>> + Send + Sync>;
+
+    struct FakeRuntime {
+        execute: ExecuteFn,
+    }
+
+    #[async_trait]
+    impl WorkflowPtcRuntime for FakeRuntime {
+        fn language(&self) -> &str {
+            "typescript"
+        }
+
+        fn sandbox_mode(&self) -> Option<&str> {
+            Some("read-only")
+        }
+
+        fn program_format(&self) -> &str {
+            "function-body"
+        }
+
+        async fn run(&self, spec: PtcRunSpec) -> Result<PtcRunOutcome, String> {
+            (self.execute)(spec).await
+        }
+    }
+
+    #[derive(Debug)]
+    struct CapturedChildStart {
+        provider: String,
+        label: String,
+        delivery: String,
+        cwd: String,
+        prompt: Vec<Value>,
+        output_schema: Option<Value>,
+        agent_options: Option<SubagentAgentOptions>,
+    }
+
+    struct FakeSubagents {
+        starts: Mutex<Vec<CapturedChildStart>>,
+        disposals: Arc<Mutex<usize>>,
+    }
+
+    impl FakeSubagents {
+        fn new() -> Self {
+            Self {
+                starts: Mutex::new(Vec::new()),
+                disposals: Arc::new(Mutex::new(0)),
+            }
+        }
+    }
+
+    #[async_trait]
+    impl WorkflowSubagentRuntime for FakeSubagents {
+        fn has_provider(&self, provider: &str) -> bool {
+            provider == "stub"
+        }
+
+        async fn start_activation(
+            &self,
+            request: SubagentStartRequest,
+        ) -> Result<SubagentActivation, String> {
+            self.starts
+                .lock()
+                .expect("captured child starts")
+                .push(CapturedChildStart {
+                    provider: request.provider,
+                    label: request.label,
+                    delivery: request.delivery,
+                    cwd: request.cwd,
+                    prompt: request.prompt,
+                    output_schema: request.output_schema,
+                    agent_options: request.agent_options,
+                });
+            let disposals = Arc::clone(&self.disposals);
+            Ok(SubagentActivation::new(
+                "ready-child",
+                "ready-child",
+                async {
+                    Ok(SubagentResult {
+                        output: Vec::new(),
+                        structured: Some(json!({"answer": 42})),
+                        stop_reason: "completed".to_owned(),
+                    })
+                },
+                move || {
+                    let disposals = Arc::clone(&disposals);
+                    Box::pin(async move {
+                        *disposals.lock().expect("disposals") += 1;
+                        Ok(())
+                    })
+                },
+            ))
+        }
+    }
+
+    struct FakeWorkingDirectory;
+
+    #[async_trait]
+    impl WorkflowWorkingDirectory for FakeWorkingDirectory {
+        async fn ensure(
+            &self,
+            _parent: ParentAgent,
+            _signal: CancellationToken,
+        ) -> Result<String, String> {
+            Ok("/selected".to_owned())
+        }
+    }
+
+    #[derive(Default)]
+    struct FakeObserver {
+        agent_ends: Mutex<Vec<WorkflowAgentEndInfo>>,
+    }
+
+    impl ExecutionObserver for FakeObserver {
+        fn phase(&self, _title: &str) {}
+        fn log(&self, _message: &str) {}
+        fn agent_start(&self, _info: &WorkflowAgentInfo) {}
+        fn agent_end(&self, info: &WorkflowAgentEndInfo) {
+            self.agent_ends
+                .lock()
+                .expect("agent ends")
+                .push(info.clone());
+        }
+    }
+
+    fn worker_init() -> WorkerInit {
+        WorkerInit {
+            meta: WorkflowMeta {
+                name: "host-test".to_owned(),
+                description: "workflow callbacks".to_owned(),
+                when_to_use: None,
+                phases: None,
+            },
+            body: "return null".to_owned(),
+            args: None,
+            limits: WorkerLimits {
+                max_concurrent_agents: 1,
+                max_total_agents: 4,
+                max_items_per_call: 4,
+                sync_timeout_ms: 10,
+            },
+        }
+    }
+
+    fn start_run(
+        runtime: Arc<dyn WorkflowPtcRuntime>,
+        subagents: Arc<dyn WorkflowSubagentRuntime>,
+        observer: Arc<dyn ExecutionObserver>,
+    ) -> PtcWorkflowRun {
+        let meta = worker_init().meta;
+        PtcWorkflowRun::new(
+            subagents,
+            runtime,
+            Arc::new(FakeWorkingDirectory),
+            WorkflowRunId::new("run-1"),
+            meta,
+            Arc::new(()),
+            worker_init(),
+            "stub".to_owned(),
+            SandboxExecutionPolicy {
+                mode: "read-only".to_owned(),
+                workspace_root: Some("/workspace".to_owned()),
+            },
+            observer,
+            None,
+        )
+    }
+
+    fn completed_outcome() -> PtcRunOutcome {
+        PtcRunOutcome {
+            output: Vec::new(),
+            value: Some(json!({
+                "value": null,
+                "stopReason": "completed",
+                "agentsStarted": 0
+            })),
+            error: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn forwards_spec_and_begin_binding() {
+        let execute: ExecuteFn = Arc::new(|spec| {
+            assert_eq!(spec.timeout_ms, None);
+            assert_eq!(spec.cwd, "/selected");
+            assert_eq!(
+                spec.sandbox_policy,
+                Some(SandboxExecutionPolicy {
+                    mode: "read-only".to_owned(),
+                    workspace_root: Some("/workspace".to_owned()),
+                })
+            );
+            assert!(spec.program.contains("runWorkflowGuest"));
+            let begin = spec.bindings[0].functions["begin"].clone();
+            Box::pin(async move {
+                let init = begin(json!({})).await.expect("begin succeeds");
+                assert_eq!(init["body"], json!("return null"));
+                assert_eq!(init["meta"]["name"], json!("host-test"));
+                Ok(completed_outcome())
+            })
+        });
+        let run = start_run(
+            Arc::new(FakeRuntime { execute }),
+            Arc::new(FakeSubagents::new()),
+            Arc::new(FakeObserver::default()),
+        );
+        let result = run.result().await;
+        assert_eq!(result.stop_reason, WorkflowStopReason::Completed);
+        run.dispose().await;
+    }
+
+    #[tokio::test]
+    async fn child_callbacks_delegate_results_and_disposal() {
+        let execute: ExecuteFn = Arc::new(|spec| {
+            let functions = spec
+                .bindings
+                .into_iter()
+                .next()
+                .expect("binding namespace")
+                .functions;
+            Box::pin(async move {
+                let child = functions["startChild"].clone()(json!({
+                    "prompt": "answer",
+                    "schema": {"type": "object"},
+                    "model": "selected"
+                }))
+                .await
+                .expect("start child");
+                assert_eq!(child, json!({"callId": 1, "childId": "ready-child"}));
+                let result = functions["childResult"].clone()(child.clone())
+                    .await
+                    .expect("child result");
+                assert_eq!(result["structured"], json!({"answer": 42}));
+                assert_eq!(result["stopReason"], json!("completed"));
+                assert_eq!(
+                    functions["disposeChild"].clone()(child)
+                        .await
+                        .expect("dispose child"),
+                    Value::Null
+                );
+                Ok(completed_outcome())
+            })
+        });
+        let subagents = Arc::new(FakeSubagents::new());
+        let run = start_run(
+            Arc::new(FakeRuntime { execute }),
+            subagents.clone(),
+            Arc::new(FakeObserver::default()),
+        );
+        assert_eq!(
+            run.result().await.stop_reason,
+            WorkflowStopReason::Completed
+        );
+        let starts = subagents.starts.lock().expect("starts");
+        assert_eq!(starts.len(), 1);
+        assert_eq!(starts[0].provider, "stub");
+        assert_eq!(starts[0].label, "host-test child 1");
+        assert_eq!(starts[0].delivery, "caller");
+        assert_eq!(starts[0].cwd, "/selected");
+        assert_eq!(
+            starts[0].prompt,
+            vec![json!({"type":"text","text":"answer"})]
+        );
+        assert_eq!(starts[0].output_schema, Some(json!({"type":"object"})));
+        assert_eq!(
+            starts[0].agent_options,
+            Some(SubagentAgentOptions {
+                provider: None,
+                model: Some("selected".to_owned()),
+            })
+        );
+        drop(starts);
+        assert_eq!(*subagents.disposals.lock().expect("disposals"), 1);
+        run.dispose().await;
+    }
+
+    #[tokio::test]
+    async fn cancellation_wins_over_runtime_failure() {
+        let execute: ExecuteFn = Arc::new(|spec| {
+            Box::pin(async move {
+                let reason = spec.signal.cancelled().await;
+                Err(format!(
+                    "execution provider failed while stopping: {reason}"
+                ))
+            })
+        });
+        let run = start_run(
+            Arc::new(FakeRuntime { execute }),
+            Arc::new(FakeSubagents::new()),
+            Arc::new(FakeObserver::default()),
+        );
+        tokio::task::yield_now().await;
+        run.cancel("stop requested");
+        let result = run.result().await;
+        assert_eq!(result.stop_reason, WorkflowStopReason::Cancelled);
+        assert!(
+            result
+                .error
+                .expect("cancel error")
+                .contains("stop requested")
+        );
+        run.dispose().await;
+    }
+
+    #[tokio::test]
+    async fn duplicate_agent_end_progress_is_ignored() {
+        let execute: ExecuteFn = Arc::new(|spec| {
+            let progress = spec.bindings[0].functions["progress"].clone();
+            Box::pin(async move {
+                let info = json!({"seq": 1, "label": "child", "childId": "host-child"});
+                for events in [
+                    json!([{"type":"agent-start","info":info.clone()}]),
+                    json!([{"type":"agent-end","info":{
+                        "seq": 1, "label": "child", "childId": "host-child", "outcome": "failed"
+                    }}]),
+                    json!([{"type":"agent-end","info":{
+                        "seq": 1, "label": "child", "childId": "host-child", "outcome": "cancelled"
+                    }}]),
+                ] {
+                    assert_eq!(progress(events).await.expect("progress"), Value::Null);
+                }
+                Ok(completed_outcome())
+            })
+        });
+        let observer = Arc::new(FakeObserver::default());
+        let run = start_run(
+            Arc::new(FakeRuntime { execute }),
+            Arc::new(FakeSubagents::new()),
+            observer.clone(),
+        );
+        assert_eq!(
+            run.result().await.stop_reason,
+            WorkflowStopReason::Completed
+        );
+        assert_eq!(observer.agent_ends.lock().expect("agent ends").len(), 1);
+        run.dispose().await;
     }
 }
