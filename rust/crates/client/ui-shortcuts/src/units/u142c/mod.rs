@@ -2,6 +2,12 @@
 
 use std::collections::BTreeSet;
 
+mod capture;
+mod copy;
+mod view;
+pub use capture::{Capture, KeyIdentity, KeyResolver, gpui_key_identity};
+pub use view::{Group, ReferenceView, Row, Snapshot, Write, settings_row};
+
 pub const MENU_RESERVATIONS: [(&str, &[&str]); 3] = [
     ("fixed.move", &["ArrowUp", "ArrowDown"]),
     ("fixed.select", &["Enter"]),
