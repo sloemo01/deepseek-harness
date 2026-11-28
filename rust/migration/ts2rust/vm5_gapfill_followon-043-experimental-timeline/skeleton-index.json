@@ -1,0 +1,81 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/timeline/src/client/Annotations.tsx",
+      "lines": 223,
+      "bytes": 8439
+    },
+    {
+      "path": "packages/experimental/timeline/src/client/Panel.tsx",
+      "lines": 254,
+      "bytes": 9559
+    },
+    {
+      "path": "packages/experimental/timeline/src/client/TaskActions.tsx",
+      "lines": 238,
+      "bytes": 8237
+    },
+    {
+      "path": "packages/experimental/timeline/src/client/TaskCard.tsx",
+      "lines": 213,
+      "bytes": 8488
+    },
+    {
+      "path": "packages/experimental/timeline/src/client/TaskTree.tsx",
+      "lines": 440,
+      "bytes": 16473
+    },
+    {
+      "path": "packages/experimental/timeline/src/client/TreeTransfer.tsx",
+      "lines": 225,
+      "bytes": 7766
+    },
+    {
+      "path": "packages/experimental/timeline/src/client/actions.ts",
+      "lines": 213,
+      "bytes": 9242
+    },
+    {
+      "path": "packages/experimental/timeline/src/client/index.ts",
+      "lines": 275,
+      "bytes": 10221
+    }
+  ],
+  "interfaces": [
+    "PanelInjected",
+    "PlaybackState",
+    "TaskCardInjected",
+    "TaskTreeProps",
+    "TreeTransferActions",
+    "TaskRequest",
+    "TaskRequester"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PanelProps",
+    "TaskCardProps",
+    "TaskAction",
+    "AnnotationRequest",
+    "PriorityRequest",
+    "ImportRequest"
+  ],
+  "functions": [
+    "useAnnotationDraft",
+    "annotationStatus",
+    "Annotations",
+    "DiscussionHistory",
+    "AnnotationEditor",
+    "Panel",
+    "TaskActions",
+    "TaskCard",
+    "formatMinutes",
+    "TaskTree",
+    "exportTree",
+    "TreeTransfer",
+    "messageContext",
+    "createTaskRequester",
+    "apply"
+  ],
+  "jsxRoots": 11
+}
