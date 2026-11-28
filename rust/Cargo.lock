@@ -1798,22 +1798,18 @@ dependencies = [
 name = "dsh-app-desktop"
 version = "0.0.0"
 dependencies = [
- "dsh-account-deepseek-account",
- "dsh-api-gateway",
+ "base64 0.22.1",
  "dsh-host",
  "dsh-prelude",
  "dsh-ui-prelude",
- "dsh-util-file-drag",
- "futures",
  "hex",
- "image",
- "resvg",
+ "libc",
+ "rand 0.8.8",
+ "regex",
+ "semver",
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "tiny-skia",
- "tokio",
- "tokio-util",
  "url",
  "usvg",
 ]
