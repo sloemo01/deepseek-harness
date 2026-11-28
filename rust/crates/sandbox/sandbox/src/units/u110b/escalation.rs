@@ -99,8 +99,18 @@ const READ_ONLY_WIDER: &[SandboxMode] =
 const WORKSPACE_WRITE_WIDER: &[SandboxMode] = &[SandboxMode::DangerFullAccess];
 
 /**
- * The strictly-wider table: what a call whose effective mode is the key may
- * escalate TO. Checked at execution, never baked into a tool schema.
+ * The strictly-wider table in the TypeScript declaration order. Rust has no
+ * heterogeneous object-map literal, so the exact keys and values are exposed
+ * as immutable entries while [`wider_modes`] supplies keyed lookup.
+ */
+pub static WIDER_MODES: [(&str, &[SandboxMode]); 2] = [
+    ("read-only", READ_ONLY_WIDER),
+    ("workspace-write", WORKSPACE_WRITE_WIDER),
+];
+
+/**
+ * What a call whose effective mode is `mode` may escalate TO. Checked at
+ * execution, never baked into a tool schema.
  */
 pub fn wider_modes(mode: SandboxMode) -> &'static [SandboxMode] {
     match mode {
@@ -233,7 +243,7 @@ impl fmt::Display for AbortReason {
 
 struct AbortState {
     reason: Mutex<Option<AbortReason>>,
-    notify: dsh_prelude::tokio::sync::Notify,
+    notify: dsh_prelude::tokio::sync::watch::Sender<bool>,
 }
 
 /** Controller owning the abort operation for one [`AbortSignal`]. */
@@ -243,10 +253,11 @@ pub struct AbortController {
 
 impl AbortController {
     pub fn new() -> Self {
+        let (notify, _) = dsh_prelude::tokio::sync::watch::channel(false);
         Self {
             state: Arc::new(AbortState {
                 reason: Mutex::new(None),
-                notify: dsh_prelude::tokio::sync::Notify::new(),
+                notify,
             }),
         }
     }
@@ -263,7 +274,7 @@ impl AbortController {
         if slot.is_none() {
             *slot = Some(reason);
             drop(slot);
-            self.state.notify.notify_waiters();
+            self.state.notify.send_replace(true);
         }
     }
 }
@@ -291,11 +302,11 @@ impl AbortSignal {
 
     /** Wait until the signal is aborted. Returns immediately for an already-aborted signal. */
     pub async fn cancelled(&self) {
-        loop {
-            if self.is_aborted() {
+        let mut receiver = self.state.notify.subscribe();
+        while !self.is_aborted() {
+            if receiver.changed().await.is_err() {
                 return;
             }
-            self.state.notify.notified().await;
         }
     }
 }
@@ -503,7 +514,7 @@ mod tests {
 
     struct FixedApprover {
         outcome: EscalationOutcome,
-        seen: StdMutex<Vec<String>>,
+        seen: StdMutex<Vec<(String, super::super::LocalizedText)>>,
     }
 
     #[dsh_prelude::async_trait]
@@ -512,7 +523,10 @@ mod tests {
             &self,
             request: EscalationApprovalRequest<(), &'static str>,
         ) -> EscalationOutcome {
-            self.seen.lock().unwrap().push(request.reason);
+            self.seen
+                .lock()
+                .unwrap()
+                .push((request.reason, request.display_reason));
             self.outcome
         }
     }
@@ -538,6 +552,10 @@ mod tests {
 
     #[test]
     fn wider_ladder_and_target_vocabulary_are_closed() {
+        assert_eq!(WIDER_MODES[0].0, "read-only");
+        assert_eq!(WIDER_MODES[1].0, "workspace-write");
+        assert_eq!(WIDER_MODES[0].1, wider_modes(SandboxMode::ReadOnly));
+        assert_eq!(WIDER_MODES[1].1, wider_modes(SandboxMode::WorkspaceWrite));
         assert_eq!(
             wider_modes(SandboxMode::ReadOnly),
             &[SandboxMode::WorkspaceWrite, SandboxMode::DangerFullAccess]
@@ -598,37 +616,47 @@ mod tests {
         let (approval, approver) = make_approval(EscalationOutcome::AllowedOnce);
         let granted = block_on(approve_escalation(request(), approval)).unwrap();
         assert_eq!(granted, SandboxMode::WorkspaceWrite);
+        let seen = approver.seen.lock().unwrap();
         assert_eq!(
-            approver.seen.lock().unwrap().as_slice(),
-            ["escalate sandbox to workspace-write: the user asked to write in the workspace"]
+            seen[0].0,
+            "escalate sandbox to workspace-write: the user asked to write in the workspace"
+        );
+        assert_eq!(
+            seen[0].1.en,
+            "Allow this operation with workspace-write permissions: the user asked to write in the workspace"
+        );
+        assert_eq!(
+            seen[0].1.zh,
+            "允许本次操作使用 workspace-write 权限：the user asked to write in the workspace"
+        );
+        assert_eq!(
+            seen[0].1.ja,
+            "workspace-write 権限でこの操作を許可します：the user asked to write in the workspace"
         );
     }
 
     #[test]
     fn repeating_effective_mode_never_asks() {
-        let (mut approval, approver) = make_approval(EscalationOutcome::Rejected);
-        approval.approver = Some(approver.clone());
-        let mut req = request();
-        req.effective_mode = SandboxMode::WorkspaceWrite;
-        assert_eq!(
-            block_on(approve_escalation(req, approval)).unwrap(),
-            SandboxMode::WorkspaceWrite
-        );
-        assert!(approver.seen.lock().unwrap().is_empty());
+        for mode in ESCALATION_TARGETS {
+            let (approval, approver) = make_approval(EscalationOutcome::Rejected);
+            let mut req = request();
+            req.requested_mode = mode.as_str().into();
+            req.effective_mode = mode;
+            assert_eq!(block_on(approve_escalation(req, approval)).unwrap(), mode);
+            assert!(approver.seen.lock().unwrap().is_empty());
 
-        let approval = EscalationApproval::<(), &'static str> {
-            approver: None,
-            agent: None,
-            call_id: "call-1",
-            tool_name: "bash".into(),
-            signal: None,
-        };
-        let mut req = request();
-        req.effective_mode = SandboxMode::WorkspaceWrite;
-        assert_eq!(
-            block_on(approve_escalation(req, approval)).unwrap(),
-            SandboxMode::WorkspaceWrite
-        );
+            let approval = EscalationApproval::<(), &'static str> {
+                approver: None,
+                agent: None,
+                call_id: "call-1",
+                tool_name: "bash".into(),
+                signal: None,
+            };
+            let mut req = request();
+            req.requested_mode = mode.as_str().into();
+            req.effective_mode = mode;
+            assert_eq!(block_on(approve_escalation(req, approval)).unwrap(), mode);
+        }
     }
 
     #[test]
@@ -717,5 +745,17 @@ mod tests {
             EscalationFailure::Aborted(reason) => assert_eq!(reason.to_string(), "caller stopped"),
             EscalationFailure::Escalation(error) => panic!("expected abort reason, got {error}"),
         }
+    }
+
+    #[test]
+    fn abort_signal_is_monotonic_first_reason_wins_and_waiters_observe_it() {
+        let controller = AbortController::new();
+        let signal = controller.signal();
+        assert!(!signal.is_aborted());
+        controller.abort(AbortReason::message("first"));
+        controller.abort(AbortReason::message("second"));
+        assert!(signal.is_aborted());
+        assert_eq!(signal.abort_reason().unwrap().to_string(), "first");
+        block_on(signal.cancelled());
     }
 }

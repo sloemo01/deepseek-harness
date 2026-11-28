@@ -114,10 +114,22 @@ pub fn is_runner_io_spawn_failure(
     )
 }
 
-fn stderr_lines(stderr: &str) -> impl Iterator<Item = &str> {
-    stderr
-        .split('\n')
-        .map(|line| line.strip_suffix('\r').unwrap_or(line))
+fn stderr_lines(stderr: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    for (index, byte) in stderr.bytes().enumerate() {
+        if byte != b'\n' {
+            continue;
+        }
+        let mut end = index;
+        if end > start && stderr.as_bytes()[end - 1] == b'\r' {
+            end -= 1;
+        }
+        lines.push(&stderr[start..end]);
+        start = index + 1;
+    }
+    lines.push(&stderr[start..]);
+    lines
 }
 
 /**
@@ -309,6 +321,23 @@ mod tests {
             classify_runner_failure(Some(125), &format!("{notice}: extra detail"), &rules),
             Some(RunnerFailureMatch {
                 detail: format!("{notice}: extra detail")
+            })
+        );
+    }
+
+    #[test]
+    fn informational_line_matching_removes_cr_only_when_part_of_crlf() {
+        let notice = "runner notice";
+        let rules = [RunnerFailureRule {
+            allowed_exit_codes: None,
+            fatal_signatures: vec!["runner notice".into()],
+            informational_lines: Some(vec![notice.into()]),
+        }];
+        assert!(classify_runner_failure(Some(1), "runner notice\r\n", &rules).is_none());
+        assert_eq!(
+            classify_runner_failure(Some(1), "runner notice\r", &rules),
+            Some(RunnerFailureMatch {
+                detail: "runner notice\r".into()
             })
         );
     }

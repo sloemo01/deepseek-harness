@@ -2,12 +2,30 @@
 
 use super::{HarnessError, SandboxExecutionPolicy, SandboxMode};
 use std::error::Error;
+use std::ffi::OsString;
 use std::fmt;
+use std::io;
 use std::ops::Deref;
 use std::path::{Component, Path, PathBuf};
 
 fn json_string(value: &str) -> String {
     dsh_prelude::serde_json::to_string(value).unwrap_or_else(|_| "\"\"".into())
+}
+
+/** Format an inspection failure the way Node's `String(error)` renders it. */
+fn node_io_error_string(error: &io::Error, syscall: &str, path: &Path) -> String {
+    let (code, description) = match error.kind() {
+        io::ErrorKind::NotFound => ("ENOENT", "no such file or directory"),
+        io::ErrorKind::PermissionDenied => ("EACCES", "permission denied"),
+        io::ErrorKind::NotADirectory => ("ENOTDIR", "not a directory"),
+        _ => {
+            return format!("Error: {}, {} '{}'", error, syscall, path.to_string_lossy());
+        }
+    };
+    format!(
+        "Error: {code}: {description}, {syscall} '{}'",
+        path.to_string_lossy()
+    )
 }
 
 /// A workspace root or explicit directory grant cannot be enforced without
@@ -70,35 +88,66 @@ impl Error for SandboxInvalidRootError {
     }
 }
 
-fn lexically_normalized(path: &Path) -> PathBuf {
-    let mut normalized = PathBuf::new();
+fn lexical_parts(path: &Path) -> (Option<OsString>, bool, Vec<OsString>) {
+    let mut prefix = None;
+    let mut rooted = false;
+    let mut parts = Vec::<OsString>::new();
     for component in path.components() {
         match component {
-            Component::Prefix(prefix) => normalized.push(prefix.as_os_str()),
-            Component::RootDir => normalized.push(component.as_os_str()),
+            Component::Prefix(value) => prefix = Some(value.as_os_str().to_os_string()),
+            Component::RootDir => rooted = true,
             Component::CurDir => {}
             Component::ParentDir => {
-                if !normalized.pop() {
-                    normalized.push("..");
+                if parts.last().is_some_and(|part| part != "..") {
+                    parts.pop();
+                } else if !rooted {
+                    parts.push("..".into());
                 }
             }
-            Component::Normal(part) => normalized.push(part),
+            Component::Normal(part) => parts.push(part.to_os_string()),
         }
     }
-    normalized
+    (prefix, rooted, parts)
 }
 
 /**
- * Node's `path.relative(a, b) === ''` test compares the two paths after the
- * platform's lexical normalization and separator/case rules. Rust `Path`
- * equality does not collapse `..` on all inputs, so normalize explicitly.
+ * Node's `path.relative(a, b) === ''` test first applies `path.resolve` to
+ * both sides, then compares them after the platform's lexical normalization
+ * and separator/case rules. Rust `Path` equality neither resolves relative
+ * input nor collapses `..` on all inputs, so both steps are explicit.
  */
+fn node_resolved_parts(path: &Path) -> (Option<OsString>, bool, Vec<OsString>) {
+    if path.is_absolute() {
+        return lexical_parts(path);
+    }
+    match std::env::current_dir() {
+        Ok(cwd) => lexical_parts(&cwd.join(path)),
+        Err(_) => lexical_parts(path),
+    }
+}
+
 fn node_relative_is_empty(path: &Path, physical: &Path) -> bool {
-    let path = lexically_normalized(path);
-    let physical = lexically_normalized(physical);
+    let path = node_resolved_parts(path);
+    let physical = node_resolved_parts(physical);
     #[cfg(windows)]
     {
-        path.to_string_lossy().to_lowercase() == physical.to_string_lossy().to_lowercase()
+        fn lower(
+            parts: &(Option<OsString>, bool, Vec<OsString>),
+        ) -> (Option<String>, bool, Vec<String>) {
+            (
+                parts
+                    .0
+                    .as_ref()
+                    .map(|part| part.to_string_lossy().to_lowercase()),
+                parts.1,
+                parts
+                    .2
+                    .iter()
+                    .map(|part| part.to_string_lossy().to_lowercase())
+                    .collect(),
+            )
+        }
+        lower(&path) == lower(&physical)
     }
     #[cfg(not(windows))]
     {
@@ -109,9 +158,27 @@ fn node_relative_is_empty(path: &Path, physical: &Path) -> bool {
 /** Resolve an existing directory, rejecting aliases that differ under the host's path comparison. */
 fn additional_root(path: &Path) -> Result<PathBuf, SandboxInvalidRootError> {
     let physical = path.canonicalize().map_err(|error| {
-        SandboxInvalidRootError::additional(path, format!("cannot read the directory: {error}"))
+        SandboxInvalidRootError::additional(
+            path,
+            format!(
+                "cannot read the directory: {}",
+                node_io_error_string(&error, "realpath", path)
+            ),
+        )
     })?;
-    if !physical.is_dir() {
+    let directory = match physical.metadata() {
+        Ok(metadata) => metadata.is_dir(),
+        Err(error) => {
+            return Err(SandboxInvalidRootError::additional(
+                path,
+                format!(
+                    "cannot read the directory: {}",
+                    node_io_error_string(&error, "stat", &physical)
+                ),
+            ));
+        }
+    };
+    if !directory {
         return Err(SandboxInvalidRootError::additional(
             path,
             "expected an existing directory",
@@ -280,6 +347,76 @@ mod tests {
     }
 
     #[test]
+    fn lexical_dotdot_alias_that_resolves_to_same_directory_is_not_a_symlink_grant() {
+        let extra = temp_dir("dsh-roots-extra");
+        let mut alias = extra.clone();
+        alias.push("..");
+        alias.push(extra.file_name().unwrap());
+        assert!(node_relative_is_empty(
+            &alias,
+            &extra.canonicalize().unwrap()
+        ));
+        let workspace = temp_dir("dsh-roots-workspace");
+        let roots = workspace_writable_roots(&policy(
+            &workspace,
+            vec![alias.to_string_lossy().into_owned()],
+        ))
+        .unwrap();
+        assert_eq!(roots, vec![workspace.canonicalize().unwrap(), extra]);
+    }
+
+    #[test]
+    fn node_relative_normalization_clamps_parents_at_an_absolute_root() {
+        assert!(node_relative_is_empty(
+            Path::new("/../tmp"),
+            Path::new("/tmp")
+        ));
+        assert!(!node_relative_is_empty(
+            Path::new("../tmp"),
+            Path::new("/tmp")
+        ));
+        let cwd = std::env::current_dir().unwrap();
+        assert!(node_relative_is_empty(
+            Path::new("relative-extra"),
+            &cwd.join("relative-extra")
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn relative_extra_directory_spellings_follow_node_path_resolve_semantics() {
+        fn relative_path(from: &Path, to: &Path) -> PathBuf {
+            let from = from.components().collect::<Vec<_>>();
+            let to = to.components().collect::<Vec<_>>();
+            let common = from
+                .iter()
+                .zip(to.iter())
+                .take_while(|(left, right)| left == right)
+                .count();
+            let mut relative = PathBuf::new();
+            for _ in common..from.len() {
+                relative.push("..");
+            }
+            for component in &to[common..] {
+                relative.push(component.as_os_str());
+            }
+            relative
+        }
+
+        let cwd = std::env::current_dir().unwrap();
+        let workspace = temp_dir("dsh-roots-workspace");
+        let extra = temp_dir("dsh-roots-extra");
+        let relative = relative_path(&cwd, &extra);
+        assert!(relative.is_relative());
+        let roots = workspace_writable_roots(&policy(
+            &workspace,
+            vec![relative.to_string_lossy().into_owned()],
+        ))
+        .unwrap();
+        assert_eq!(roots, vec![workspace.canonicalize().unwrap(), extra]);
+    }
+
+    #[test]
     fn invalid_extra_roots_fail_and_are_checked_each_call() {
         let workspace = temp_dir("dsh-roots-workspace");
         let file = workspace.join("file.txt");
@@ -317,7 +454,9 @@ mod tests {
             ))
             .unwrap_err()
             .to_string()
-            .contains("cannot read the directory")
+            .contains(
+                "cannot read the directory: Error: ENOENT: no such file or directory, realpath '"
+            )
         );
     }
 

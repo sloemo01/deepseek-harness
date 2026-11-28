@@ -23,8 +23,8 @@ pub use escalation::{
     AbortController, AbortReason, AbortSignal, ESCALATION_TARGETS, EscalationApproval,
     EscalationApprovalRequest, EscalationApprover, EscalationFailure, EscalationOutcome,
     EscalationRequest, SANDBOX_ESCALATION_ERROR_CODES, SandboxEscalationError,
-    SandboxEscalationErrorCode, approve_escalation, escalation_hint_marker, sandbox_denial_marker,
-    sandbox_permissions_description, validate_escalation_args, wider_modes,
+    SandboxEscalationErrorCode, WIDER_MODES, approve_escalation, escalation_hint_marker,
+    sandbox_denial_marker, sandbox_permissions_description, validate_escalation_args, wider_modes,
 };
 pub use locales::{
     LocalizedText, SandboxLocale, de_escalation, en_escalation, es_escalation,
@@ -162,6 +162,18 @@ impl FromStr for ConfinedSandboxMode {
             "read-only" => Ok(Self::ReadOnly),
             "workspace-write" => Ok(Self::WorkspaceWrite),
             _ => Err(()),
+        }
+    }
+}
+
+impl TryFrom<SandboxMode> for ConfinedSandboxMode {
+    type Error = ();
+
+    fn try_from(value: SandboxMode) -> Result<Self, Self::Error> {
+        match value {
+            SandboxMode::ReadOnly => Ok(Self::ReadOnly),
+            SandboxMode::WorkspaceWrite => Ok(Self::WorkspaceWrite),
+            SandboxMode::DangerFullAccess => Err(()),
         }
     }
 }
@@ -637,5 +649,57 @@ mod tests {
         assert_eq!(value["workspaceRoot"], "/workspace");
         assert!(value.get("additionalWritableRoots").is_none());
         assert!(value.get("sessionId").is_none());
+    }
+
+    #[test]
+    fn confined_execution_serializes_complete_runner_diagnostics_contract() {
+        let execution = ConfinedExecution {
+            argv: vec!["runner".into(), "--".into(), "command".into()],
+            enforcement: SandboxEnforcement::Partial,
+            denial_signatures: vec!["permission denied".into()],
+            runner_failure_rules: vec![RunnerFailureRule {
+                allowed_exit_codes: Some(vec![125]),
+                fatal_signatures: vec!["runner failed".into()],
+                informational_lines: Some(vec!["runner notice".into()]),
+            }],
+        };
+        let value = dsh_prelude::serde_json::to_value(&execution).unwrap();
+        assert_eq!(value["enforcement"], "partial");
+        assert_eq!(
+            value["denialSignatures"],
+            dsh_prelude::serde_json::json!(["permission denied"])
+        );
+        assert_eq!(
+            value["runnerFailureRules"][0]["allowedExitCodes"],
+            dsh_prelude::serde_json::json!([125])
+        );
+        assert_eq!(
+            value["runnerFailureRules"][0]["fatalSignatures"],
+            dsh_prelude::serde_json::json!(["runner failed"])
+        );
+        assert_eq!(
+            value["runnerFailureRules"][0]["informationalLines"],
+            dsh_prelude::serde_json::json!(["runner notice"])
+        );
+    }
+
+    #[test]
+    fn confined_policy_rejects_full_access_and_session_id_is_transparent_on_wire() {
+        assert!(
+            dsh_prelude::serde_json::from_str::<ConfinedSandboxMode>("\"danger-full-access\"")
+                .is_err()
+        );
+        let policy = SandboxPolicy {
+            mode: ConfinedSandboxMode::ReadOnly,
+            workspace_root: "/workspace".into(),
+            additional_writable_roots: Some(Vec::new()),
+            session_id: Some(SessionId::new("session-1")),
+        };
+        let value = dsh_prelude::serde_json::to_value(&policy).unwrap();
+        assert_eq!(value["sessionId"], "session-1");
+        assert_eq!(
+            value["additionalWritableRoots"],
+            dsh_prelude::serde_json::json!([])
+        );
     }
 }
