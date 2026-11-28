@@ -112,6 +112,7 @@ pub struct SidebarRightView {
     pub guide_entries: Vec<SidebarRightGuideBox>,
     pub guide_pins: GuidePins,
     pub on_report_presentation: Option<Rc<dyn Fn(&str, SidebarRightPresentation)>>,
+    last_presentation: Option<SidebarRightPresentation>,
     weak: Option<gpui::WeakEntity<Self>>,
 }
 
@@ -133,6 +134,7 @@ impl SidebarRightView {
             guide_entries: Vec::new(),
             guide_pins: GuidePins::new(),
             on_report_presentation: None,
+            last_presentation: None,
             weak: Some(cx.weak_entity()),
         }
     }
@@ -378,7 +380,7 @@ impl SidebarRightView {
             .iter()
             .filter(|entry| {
                 entry.kind == FIXED_GUIDE_KIND
-                    || !unpinned.iter().any(|id| *id == guide_entry_id(entry))
+                    || !unpinned.iter().any(|id| id == &guide_entry_id(entry))
             })
             .cloned()
             .collect()
@@ -467,8 +469,9 @@ impl Render for SidebarRightView {
             track: expanded && !auto_fullscreen,
             fullscreen,
         };
-        if fullscreen != self.fullscreen {
+        if self.last_presentation != Some(presentation) {
             self.fullscreen = fullscreen;
+            self.last_presentation = Some(presentation);
             if let Some(report) = &self.on_report_presentation {
                 report(&self.session_id, presentation);
             }

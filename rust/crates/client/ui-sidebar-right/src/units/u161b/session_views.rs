@@ -139,17 +139,26 @@ impl SidebarSessionView {
             .or_insert(0) += 1;
         let state = Rc::downgrade(&self.state);
         let on_tab_release = self.on_tab_release.clone();
-        let release_reference = self.release_reference.clone();
-        let on_dispose = self.on_dispose.clone();
         let held = Rc::new(RefCell::new(true));
+        let release_slot: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+        let listener_slot = release_slot.clone();
+        let listener_id = signal.add_listener(Rc::new(move || {
+            let release = listener_slot.borrow().clone();
+            if let Some(release) = release {
+                release();
+            }
+        }));
         let release: Rc<dyn Fn()> = Rc::new({
             let held = held.clone();
             let tab_id = tab_id.clone();
+            let signal = signal.clone();
+            let release_slot = release_slot.clone();
             move || {
                 if !*held.borrow() {
                     return;
                 }
                 *held.borrow_mut() = false;
+                signal.remove_listener(listener_id);
                 let Some(state) = state.upgrade() else {
                     return;
                 };
@@ -166,12 +175,11 @@ impl SidebarSessionView {
                     }
                     inner.session_id.clone()
                 };
-                let _ = (release_reference.clone(), on_dispose.clone());
+                let _keep_cycle_until_release = &release_slot;
                 on_tab_release(&session);
             }
         });
-        let release_for_abort = release.clone();
-        signal.add_listener(Rc::new(move || release_for_abort()));
+        *release_slot.borrow_mut() = Some(release.clone());
         release
     }
 

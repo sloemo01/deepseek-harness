@@ -674,7 +674,7 @@ impl SidebarRightStore {
                             let index = state
                                 .floats
                                 .iter()
-                                .position(|id| *id == replaced.id)
+                                .position(|id| id == &replaced.id)
                                 .unwrap_or(0);
                             return Ok(vec![
                                 LayoutOp::CloseTab {

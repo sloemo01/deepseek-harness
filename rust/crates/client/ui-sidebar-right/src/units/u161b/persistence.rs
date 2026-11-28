@@ -60,6 +60,12 @@ impl KeyValueStorage for MemoryKeyValueStorage {
 fn valid_id(raw: &str, prefix: &[&str], minted: u64) -> bool {
     for prefix in prefix {
         if let Some(digits) = raw.strip_prefix(prefix) {
+            if digits.is_empty()
+                || digits.starts_with('0')
+                || !digits.bytes().all(|byte| byte.is_ascii_digit())
+            {
+                return false;
+            }
             return digits
                 .parse::<u64>()
                 .is_ok_and(|value| value > 0 && value <= minted);
@@ -87,15 +93,15 @@ fn encode_layout(layout: &LayoutState) -> Value {
         let value = match node {
             LayoutNode::Pane(pane) => {
                 let mut object = json!({
-                    "kind": "pane", "id": pane.id.0, "host": if pane.host == PaneHost::Dock { "dock" } else { "float" },
+                    "kind": "pane", "id": pane.id.0.clone(), "host": if pane.host == PaneHost::Dock { "dock" } else { "float" },
                     "tabs": pane.tabs.iter().map(|id| id.0.clone()).collect::<Vec<_>>(),
                 });
-                if let Some(active) = &pane.active_tab_id { object["activeTabId"] = json!(active.0); }
+                if let Some(active) = &pane.active_tab_id { object["activeTabId"] = json!(active.0.clone()); }
                 if let Some(rect) = pane.rect { object["rect"] = encode_rect(rect); }
                 object
             }
             LayoutNode::Split(split) => json!({
-                "kind": "split", "id": split.id.0,
+                "kind": "split", "id": split.id.0.clone(),
                 "axis": if split.axis == SplitAxis::Row { "row" } else { "column" },
                 "children": split.children.iter().map(|id| id.as_str().to_owned()).collect::<Vec<_>>(),
                 "sizes": split.sizes,
@@ -104,14 +110,14 @@ fn encode_layout(layout: &LayoutState) -> Value {
         (id.as_str().to_owned(), value)
     }).collect();
     let tabs: Map<String, Value> = layout.tabs.iter().map(|(id, tab)| {
-        (id.0.clone(), json!({"id": tab.id.0, "kind": tab.kind, "contentId": tab.content_id, "title": tab.title}))
+        (id.0.clone(), json!({"id": tab.id.0.clone(), "kind": tab.kind.clone(), "contentId": tab.content_id.clone(), "title": tab.title.clone()}))
     }).collect();
     json!({
         "nodes": nodes,
         "tabs": tabs,
         "rootId": layout.root_id.as_str(),
         "floats": layout.floats.iter().map(|id| id.0.clone()).collect::<Vec<_>>(),
-        "activePaneId": layout.active_pane_id.0,
+        "activePaneId": layout.active_pane_id.0.clone(),
         "expanded": layout.expanded,
         "mode": if layout.mode == DockMode::Push { "push" } else { "fullscreen" },
     })
@@ -168,7 +174,7 @@ fn decode_layout(value: &Value, minted: u64) -> Option<LayoutState> {
                     Some(raw) => Some(decode_rect(raw)?),
                 };
                 LayoutNode::Pane(PaneNode {
-                    id: PaneId::new(id),
+                    id: PaneId::new(id.clone()),
                     host,
                     tabs,
                     active_tab_id: active,
@@ -200,7 +206,7 @@ fn decode_layout(value: &Value, minted: u64) -> Option<LayoutState> {
                     return None;
                 }
                 LayoutNode::Split(SplitNode {
-                    id: SplitId::new(id),
+                    id: SplitId::new(id.clone()),
                     axis,
                     children,
                     sizes,
@@ -221,12 +227,12 @@ fn decode_layout(value: &Value, minted: u64) -> Option<LayoutState> {
             return None;
         }
         let record = TabRecord {
-            id: TabId::new(id),
+            id: TabId::new(id.clone()),
             kind: kind.into(),
             content_id: content_id.into(),
             title: tab.get("title")?.as_str()?.into(),
         };
-        tabs.insert(TabId::new(id), record);
+        tabs.insert(TabId::new(id.clone()), record);
     }
     let root_id = parse_node_id(value.get("rootId")?.as_str()?, minted)?;
     let floats = value
