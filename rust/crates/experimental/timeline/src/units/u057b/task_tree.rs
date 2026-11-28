@@ -314,11 +314,7 @@ impl TaskTreeView {
                 self.menu_open = false;
             }
             TaskTreeEvent::Toggle { tree, task } => self.state.toggle(tree, task),
-            TaskTreeEvent::OpenTask { tree, task } => {
-                self.state.tree = Some(tree.clone());
-                self.state.tab = TimelineTab::Tasks;
-                self.state.open(tree, Some(task));
-            }
+            TaskTreeEvent::OpenTask { .. } => {}
             TaskTreeEvent::ExpandAll(tree_id) => {
                 if let Some(tree) = self.view.trees.iter().find(|tree| tree.id == *tree_id) {
                     self.state.expand_all(tree);
@@ -358,6 +354,11 @@ impl TaskTreeView {
             }
             TaskTreeEvent::Request(_) | TaskTreeEvent::Export(_) => {}
         }
+    }
+
+    fn emit(&mut self, event: TaskTreeEvent) {
+        self.apply_event(&event);
+        self.events.push(event);
     }
 
     pub fn imported(&mut self, tree: String, warning: bool) {
@@ -403,7 +404,10 @@ fn task_row(
         .ml(px(row.depth as f32 * 23.0))
         .child(
             div()
-                .id(("timeline-task-disclosure", row.task_id.clone()))
+                .id(gpui::SharedString::from(format!(
+                    "timeline-task-disclosure-{}",
+                    row.task_id
+                )))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -430,7 +434,7 @@ fn task_row(
                 .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
                     if row_nested {
                         this.state.toggle(&tree, &row_task_id);
-                        this.events.push(TaskTreeEvent::Toggle {
+                        this.emit(TaskTreeEvent::Toggle {
                             tree: tree.clone(),
                             task: row_task_id.clone(),
                         });
@@ -442,7 +446,10 @@ fn task_row(
     let title_task = row.task_id.clone();
     content = content.child(
         div()
-            .id(("timeline-task-title", row.task_id.clone()))
+            .id(gpui::SharedString::from(format!(
+                "timeline-task-title-{}",
+                row.task_id
+            )))
             .flex()
             .flex_col()
             .flex_1()
@@ -490,7 +497,7 @@ fn task_row(
                     .child(row.note.clone()),
             )
             .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
-                this.events.push(TaskTreeEvent::OpenTask {
+                this.emit(TaskTreeEvent::OpenTask {
                     tree: title_tree.clone(),
                     task: title_task.clone(),
                 });
@@ -552,7 +559,7 @@ impl Render for TaskTreeView {
                         .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
                             if let Some(id) = &previous {
                                 this.state.tree = Some(id.clone());
-                                this.events.push(TaskTreeEvent::SelectTree(id.clone()));
+                                this.emit(TaskTreeEvent::SelectTree(id.clone()));
                             }
                             cx.notify();
                         })),
@@ -614,7 +621,7 @@ impl Render for TaskTreeView {
                         .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
                             if let Some(id) = &next {
                                 this.state.tree = Some(id.clone());
-                                this.events.push(TaskTreeEvent::SelectTree(id.clone()));
+                                this.emit(TaskTreeEvent::SelectTree(id.clone()));
                             }
                             cx.notify();
                         })),
@@ -643,7 +650,10 @@ impl Render for TaskTreeView {
                 let id = item.id.clone();
                 picker = picker.child(
                     div()
-                        .id(("timeline-tree-option", item.id.clone()))
+                        .id(gpui::SharedString::from(format!(
+                            "timeline-tree-option-{}",
+                            item.id
+                        )))
                         .px(px(8.0))
                         .py(px(5.0))
                         .rounded(px(6.0))
@@ -652,7 +662,7 @@ impl Render for TaskTreeView {
                         .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
                             this.state.tree = Some(id.clone());
                             this.picker_open = false;
-                            this.events.push(TaskTreeEvent::SelectTree(id.clone()));
+                            this.emit(TaskTreeEvent::SelectTree(id.clone()));
                             cx.notify();
                         })),
                 );
@@ -674,7 +684,7 @@ impl Render for TaskTreeView {
                     let selected = selected_id.clone().unwrap_or_default();
                     menu = menu.child(
                         div()
-                            .id(("timeline-tree-menu", id))
+                            .id(gpui::SharedString::from(format!("timeline-tree-menu-{id}")))
                             .px(px(8.0))
                             .py(px(5.0))
                             .rounded(px(6.0))
@@ -705,7 +715,7 @@ impl Render for TaskTreeView {
                 let selected = selected_id.clone().unwrap_or_default();
                 menu = menu.child(
                     div()
-                        .id(("timeline-tree-menu", id))
+                        .id(gpui::SharedString::from(format!("timeline-tree-menu-{id}")))
                         .px(px(8.0))
                         .py(px(5.0))
                         .rounded(px(6.0))
@@ -720,14 +730,10 @@ impl Render for TaskTreeView {
                         .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
                             this.menu_open = false;
                             match id {
-                                "import" if !this.running => {
-                                    this.events.push(TaskTreeEvent::Import)
-                                }
-                                "export" => {
-                                    this.events.push(TaskTreeEvent::Export(selected.clone()))
-                                }
+                                "import" if !this.running => this.emit(TaskTreeEvent::Import),
+                                "export" => this.emit(TaskTreeEvent::Export(selected.clone())),
                                 "remove" if !this.running => {
-                                    this.events.push(TaskTreeEvent::Remove(selected.clone()))
+                                    this.emit(TaskTreeEvent::Remove(selected.clone()))
                                 }
                                 _ => {}
                             }
@@ -774,7 +780,7 @@ impl Render for TaskTreeView {
                             .child(copy::translate(&language, "openActiveTree", &[]))
                             .on_click(cx.listener(|this, _event: &ClickEvent, _window, cx| {
                                 this.state.tree = None;
-                                this.events.push(TaskTreeEvent::OpenActiveTree);
+                                this.emit(TaskTreeEvent::OpenActiveTree);
                                 cx.notify();
                             })),
                     );
@@ -800,7 +806,7 @@ impl Render for TaskTreeView {
                             .child(copy::translate(&language, "importTree", &[]))
                             .on_click(cx.listener(|this, _event: &ClickEvent, _window, cx| {
                                 if !this.running {
-                                    this.events.push(TaskTreeEvent::Import);
+                                    this.emit(TaskTreeEvent::Import);
                                 }
                                 cx.notify();
                             })),
@@ -850,7 +856,7 @@ impl Render for TaskTreeView {
             )
             .child(playback_label)
             .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
-                this.events.push(TaskTreeEvent::Request(TaskRequest {
+                this.emit(TaskTreeEvent::Request(TaskRequest {
                     action: if action == crate::units::u053b::records::ControlAction::Pause {
                         TaskAction::Pause
                     } else {

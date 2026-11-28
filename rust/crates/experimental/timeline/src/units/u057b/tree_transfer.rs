@@ -18,6 +18,20 @@ pub struct ExportedTreeFile {
     pub mime: &'static str,
 }
 
+fn utf16_prefix(text: &str, limit: usize) -> String {
+    let mut result = String::new();
+    let mut used = 0usize;
+    for ch in text.chars() {
+        let width = ch.len_utf16();
+        if used + width > limit {
+            break;
+        }
+        result.push(ch);
+        used += width;
+    }
+    result
+}
+
 fn js_slice_utf16(text: &str, units: usize) -> String {
     String::from_utf16_lossy(&text.encode_utf16().take(units).collect::<Vec<_>>())
 }
@@ -137,7 +151,7 @@ impl TreeTransferState {
                 self.regenerate_request_id();
             }
             Err(error) => {
-                self.error = Some(error.to_string().chars().take(1000).collect());
+                self.error = Some(utf16_prefix(&error.to_string(), 1000));
             }
         }
         self.busy = false;
@@ -163,7 +177,7 @@ impl TreeTransferState {
                 self.error = Some(if error.is_empty() {
                     copy::translate(language, "treeTransferFailed", &[])
                 } else {
-                    error.chars().take(1000).collect()
+                    utf16_prefix(&error, 1000)
                 });
                 false
             }
@@ -501,9 +515,13 @@ impl Render for TreeTransferView {
                             &[],
                         ))
                         .on_click(cx.listener(|this, _event: &ClickEvent, _window, cx| {
+                            let remove =
+                                this.state.mode == TreeTransferMode::Remove && this.tree.is_some();
                             let enabled = !this.state.busy
                                 && !this.running
-                                && (this.tree.is_some() || this.state.file.is_some());
+                                && (remove
+                                    || (this.state.mode == TreeTransferMode::Import
+                                        && this.state.file.is_some()));
                             if enabled && this.state.begin_submit() {
                                 this.events.push(TreeTransferEvent::Submit);
                             }

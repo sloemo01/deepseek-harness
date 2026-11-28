@@ -451,7 +451,10 @@ impl Render for TaskActionsView {
                 for value in [Priority::P0, Priority::P1, Priority::P2, Priority::P3] {
                     menu = menu.child(
                         div()
-                            .id(("timeline-priority", value.as_str()))
+                            .id(gpui::SharedString::from(format!(
+                                "timeline-priority-{}",
+                                value.as_str()
+                            )))
                             .px(px(8.0))
                             .py(px(5.0))
                             .rounded(px(6.0))
@@ -497,7 +500,7 @@ impl Render for TaskActionsView {
                 };
                 menu = menu.child(
                     div()
-                        .id(("timeline-priority", "none"))
+                        .id("timeline-priority-none")
                         .px(px(8.0))
                         .py(px(5.0))
                         .rounded(px(6.0))

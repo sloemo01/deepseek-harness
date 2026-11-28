@@ -307,6 +307,10 @@ impl Render for TimelinePanelView {
             .task_tree
             .update(cx, |tree, _cx| tree.take_events())
             .unwrap_or_default();
+        let child_state = self.task_tree.read(cx).state.clone();
+        if child_state != self.state {
+            self.state = child_state;
+        }
         for event in child_events {
             if let TaskTreeEvent::OpenTask { tree, task } = &event {
                 self.state.tree = Some(tree.clone());
@@ -324,10 +328,6 @@ impl Render for TimelinePanelView {
                 });
             }
             self.events.push(PanelEvent::TaskTree(event));
-        }
-        let child_state = self.task_tree.read(cx).state.clone();
-        if child_state != self.state {
-            self.state = child_state;
         }
         self.apply_external_selection();
         self.sync_task_tree(cx);
@@ -396,13 +396,13 @@ impl Render for TimelinePanelView {
         for tab in [TimelineTab::Tasks, TimelineTab::Timeline] {
             let selected = self.state.tab == tab;
             let mut button = div()
-                .id((
-                    "timeline-tab",
+                .id(gpui::SharedString::from(format!(
+                    "timeline-tab-{}",
                     match tab {
                         TimelineTab::Tasks => "tasks",
                         TimelineTab::Timeline => "timeline",
-                    },
-                ))
+                    }
+                )))
                 .flex()
                 .items_center()
                 .gap(px(6.0))
@@ -493,7 +493,10 @@ impl Render for TimelinePanelView {
                     let id = report.id.clone();
                     reports = reports.child(
                         div()
-                            .id(("timeline-report", report.id.clone()))
+                            .id(gpui::SharedString::from(format!(
+                                "timeline-report-{}",
+                                report.id
+                            )))
                             .cursor_pointer()
                             .child(report_row(report, &language, cx))
                             .on_click(cx.listener(

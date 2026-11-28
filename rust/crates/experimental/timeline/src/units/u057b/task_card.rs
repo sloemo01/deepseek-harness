@@ -268,6 +268,7 @@ impl Render for TaskCardView {
                     .child(icon("right-up-outline").size(14.0))
                     .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
                         this.events.push(TaskCardEvent::OpenTree(tree.clone()));
+                        cx.stop_propagation();
                         cx.notify();
                     })),
             );
@@ -425,6 +426,7 @@ impl Render for TaskCardView {
                     .child(icon("right-up-outline").size(14.0))
                     .on_click(cx.listener(move |this, _event: &ClickEvent, _window, cx| {
                         this.events.push(TaskCardEvent::OpenTree(tree.clone()));
+                        cx.stop_propagation();
                         cx.notify();
                     })),
             );
