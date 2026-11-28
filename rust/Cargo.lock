@@ -3264,6 +3264,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "serde",
+ "sha2 0.10.9",
+ "tokio",
 ]
 
 [[package]]
