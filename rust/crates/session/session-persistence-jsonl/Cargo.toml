@@ -9,6 +9,7 @@ publish = false
 async-trait = { workspace = true }
 zstd = "0.13"
 dsh-core = { path = "../../core" }
+dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
 dsh-session-session-format = { path = "../session-format" }
 dsh-session-session-persistence = { path = "../session-persistence" }

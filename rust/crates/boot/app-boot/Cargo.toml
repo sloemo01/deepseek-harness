@@ -25,6 +25,8 @@ dsh-bundle-web-app = { path = "../../bundle/web-app" }
 dsh-preset-agent-preset = { path = "../../preset/agent-preset" }
 dsh-preset-agent-preset-registry = { path = "../../preset/agent-preset-registry" }
 dsh-preset-persona = { path = "../../preset/persona" }
+dsh-session-session-persistence-jsonl = { path = "../../session/session-persistence-jsonl" }
+dsh-session-session-persistence-sqlite = { path = "../../session/session-persistence-sqlite" }
 
 [dev-dependencies]
 tempfile = "3"
