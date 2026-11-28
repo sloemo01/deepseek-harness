@@ -41,7 +41,13 @@ use dsh_client_ui_agent_preset::units::u154b::{
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
-use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_tail_within, render_row};
+use dsh_client_ui_chat::units::u115a::transcript::{
+    Row, TurnTailInteraction, browser_rows_tail_within, merge_turn_tail_rows, render_row,
+    retain_rows_tail_within,
+};
+use dsh_client_ui_chat::units::u116b::turn_tail::{TurnTailViewModel, assistant_text};
+use dsh_client_ui_chat::units::u116c::framework::{SessionEventLike, SurfaceOp};
+use dsh_client_ui_chat::units::u116c::turn_tail::transcript_tail_rows;
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -243,6 +249,28 @@ impl ChatRuntime {
 
     fn central_events(&self) -> Vec<CentralEvent> {
         self.entries.iter().map(runtime_central_event).collect()
+    }
+
+    /// Durable events in the exact shape consumed by the turn-tail accounting
+    /// bridge. Transient live chunks are presentation overlays and carry no
+    /// settled usage evidence.
+    fn turn_tail_events(&self) -> Vec<SessionEventLike> {
+        self.entries
+            .iter()
+            .filter_map(|entry| {
+                let event = entry.as_event()?;
+                Some(SessionEventLike {
+                    event_type: event.event_type.clone(),
+                    seq: event.seq.max(0) as u64,
+                    time: event.time.max(0) as u64,
+                    data: event.data.clone(),
+                    surface_op: event
+                        .surface_op
+                        .clone()
+                        .and_then(|op| serde_json::from_value::<SurfaceOp>(op).ok()),
+                })
+            })
+            .collect()
     }
 
     fn send_text(&mut self, text: String) {
@@ -843,6 +871,8 @@ struct HarnessShell {
     terminal_pump_started: bool,
     runtime: Entity<ChatRuntime>,
     runtime_revision: u64,
+    usage_open_turns: BTreeSet<u32>,
+    copied_turn: Option<(u32, u64)>,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
     sidebar_scroll: ScrollHandle,
@@ -1203,6 +1233,8 @@ impl HarnessShell {
             terminal_pump_started: false,
             runtime,
             runtime_revision: 0,
+            usage_open_turns: BTreeSet::new(),
+            copied_turn: None,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
             sidebar_scroll: ScrollHandle::new(),
@@ -5468,13 +5500,14 @@ impl HarnessShell {
         let runtime_state = self.runtime.read(cx);
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
+        let turn_tail_events = runtime_state.turn_tail_events();
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank =
             snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
-        let chat_language = cx
+        let chat_locale = cx
             .try_global::<Catalog>()
-            .map_or(Locale::En, |catalog| catalog.locale())
-            .code();
+            .map_or(Locale::En, |catalog| catalog.locale());
+        let chat_language = chat_locale.code();
         let right_expanded = self.right_sidebar.read(cx).controller.is_expanded();
         let clearance = if self.sidebar_open {
             0.0
@@ -5598,10 +5631,34 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let mut transcript_rows = browser_rows_tail_within(
+            let browser_rows = browser_rows_tail_within(
                 &snapshot,
                 chat_language,
                 self.transcript_limits.max_item_bytes,
+                self.transcript_limits.max_items,
+                self.transcript_limits.max_bytes,
+            );
+            let tail_rows = transcript_tail_rows(&turn_tail_events)
+                .into_iter()
+                .map(|row| match row {
+                    // Browser surface rows use the transcript assembler's scaled
+                    // fractional coordinate system (`seq * 1024`). Durable tail
+                    // anchors must enter the same coordinate system before merging.
+                    Row::TurnTail {
+                        seq,
+                        data,
+                        has_later_chat_node,
+                    } => Row::TurnTail {
+                        seq: seq.saturating_mul(1024),
+                        data,
+                        has_later_chat_node,
+                    },
+                    other => other,
+                })
+                .collect();
+            let mut transcript_rows = merge_turn_tail_rows(browser_rows, tail_rows);
+            retain_rows_tail_within(
+                &mut transcript_rows,
                 self.transcript_limits.max_items,
                 self.transcript_limits.max_bytes,
             );
@@ -5620,9 +5677,88 @@ impl HarnessShell {
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
+            let detailed_usage = self
+                .setting("ui-chat", "performanceUsage")
+                .and_then(Value::as_str)
+                .unwrap_or("detailed")
+                != "compact";
+            let usage_open_turns = self.usage_open_turns.clone();
+            let copied_turn = self.copied_turn;
+            let shell_entity = cx.entity();
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    render_row(&transcript_rows[index], cx)
+                    let source_row = &transcript_rows[index];
+                    let interaction = if let Row::TurnTail {
+                        data,
+                        has_later_chat_node,
+                        ..
+                    } = source_row
+                    {
+                        let copy_text = data
+                            .closing
+                            .as_ref()
+                            .map(|closing| assistant_text(&closing.blocks))
+                            .unwrap_or_default();
+                        let copy_turn = data.turn;
+                        let shell_for_copy = shell_entity.clone();
+                        let copy_action = Rc::new(move |_: &mut Window, cx: &mut App| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(copy_text.clone()));
+                            let _ = shell_for_copy.update(cx, |shell, cx| {
+                                let generation =
+                                    chrono::Local::now().timestamp_millis().max(0) as u64;
+                                shell.copied_turn = Some((copy_turn, generation));
+                                cx.notify();
+                                let shell_for_timer = shell_for_copy.clone();
+                                cx.spawn(async move |_, cx| {
+                                    Timer::after(Duration::from_secs(2)).await;
+                                    let _ = shell_for_timer.update(cx, |shell, cx| {
+                                        if shell.copied_turn == Some((copy_turn, generation)) {
+                                            shell.copied_turn = None;
+                                        }
+                                        cx.notify();
+                                    });
+                                })
+                                .detach();
+                            });
+                        })
+                            as Rc<dyn Fn(&mut Window, &mut App)>;
+                        let usage_turn = data.turn;
+                        let shell_for_usage = shell_entity.clone();
+                        let usage_toggle = Rc::new(move |_: &mut Window, cx: &mut App| {
+                            let _ = shell_for_usage.update(cx, |shell, cx| {
+                                if shell.usage_open_turns.contains(&usage_turn) {
+                                    shell.usage_open_turns.remove(&usage_turn);
+                                } else {
+                                    shell.usage_open_turns.insert(usage_turn);
+                                }
+                                cx.notify();
+                            });
+                        })
+                            as Rc<dyn Fn(&mut Window, &mut App)>;
+                        // Forking is controlled by the session transport lane. The
+                        // accounting surface remains correct without exposing an
+                        // inert branch action here.
+                        let branch_action = Rc::new(|_: &mut Window, _: &mut App| {})
+                            as Rc<dyn Fn(&mut Window, &mut App)>;
+                        Some(TurnTailInteraction {
+                            view: TurnTailViewModel {
+                                detailed_usage,
+                                fork_allowed: false,
+                                has_later_chat_node: *has_later_chat_node,
+                                ends_with_response: true,
+                                usage_open: detailed_usage && usage_open_turns.contains(&data.turn),
+                                copied: copied_turn.is_some_and(|(turn, _)| turn == data.turn),
+                                now_ms: chrono::Local::now().timestamp_millis(),
+                            },
+                            copy_action,
+                            branch_action,
+                            usage_toggle,
+                            locale: chat_locale,
+                        })
+                    } else {
+                        None
+                    };
+                    render_row(source_row, interaction.as_ref(), cx)
                 } else {
                     div()
                         .flex()

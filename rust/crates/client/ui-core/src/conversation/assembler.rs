@@ -21,6 +21,10 @@ pub struct Event {
     pub seq: u64,
     pub time: i64,
     pub data: Value,
+    /// Raw surface marker carried by message-producing durable events.
+    /// Compaction checkpoints are replacement `user/message` events and cannot
+    /// be classified without this envelope fact.
+    pub surface_op: Option<Value>,
 }
 
 /// Snapshot handed to target views after each publication.
@@ -45,6 +49,71 @@ pub struct ConversationAssembler {
     turn_open: bool,
     revision: u64,
     last_seq: Option<u64>,
+    compactions: HashMap<String, CompactionEvidence>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct CompactionEvidence {
+    summary_event_seq: Option<u64>,
+    shadowed_item_count: Option<u64>,
+    shadowed_token_count: Option<u64>,
+    checkpoint: Option<(u64, i64)>,
+}
+
+fn nonnegative_integer(value: Option<&Value>) -> Option<u64> {
+    match value? {
+        Value::Number(number) => number
+            .as_u64()
+            .filter(|value| *value <= 9_007_199_254_740_991)
+            .or_else(|| {
+                number.as_f64().and_then(|value| {
+                    (value.is_finite()
+                        && value >= 0.0
+                        && value.fract() == 0.0
+                        && value <= 9_007_199_254_740_991.0)
+                        .then_some(value as u64)
+                })
+            }),
+        _ => None,
+    }
+}
+
+fn valid_seq_array_len(value: Option<&Value>) -> Option<u64> {
+    let seqs = value?.as_array()?;
+    if seqs
+        .iter()
+        .all(|seq| nonnegative_integer(Some(seq)).is_some())
+    {
+        Some(seqs.len() as u64)
+    } else {
+        None
+    }
+}
+
+/// Identify the compaction checkpoint represented by a replacement
+/// `user/message`, mirroring `compactSource` in the oracle.
+fn compact_source(event: &Event) -> Option<(String, Option<String>)> {
+    if event.kind != "user/message" {
+        return None;
+    }
+    let op = event.surface_op.as_ref()?;
+    if op.get("op").and_then(Value::as_str) != Some("replace") {
+        return None;
+    }
+    let source = event.data.get("source")?;
+    if source.get("kind").and_then(Value::as_str) != Some("compact-checkpoint") {
+        return None;
+    }
+    let compaction_id = source
+        .get("compactionId")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())?
+        .to_owned();
+    let source_command_id = source
+        .get("sourceCommandId")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    Some((compaction_id, source_command_id))
 }
 
 fn u(v: &Value, k: &str) -> u64 {
@@ -140,6 +209,17 @@ impl ConversationAssembler {
             }
             "assistant/live-chunk" | "assistant/live" => self.live_chunk(e),
             "user/message" => {
+                if let Some((compaction_id, source_command_id)) = compact_source(e) {
+                    // The replacement event is a checkpoint marker, not a visible
+                    // user bubble. Automatic compaction owns a transcript marker;
+                    // manual compaction remains represented by its command row.
+                    if source_command_id.is_none() {
+                        let evidence = self.compactions.entry(compaction_id.clone()).or_default();
+                        evidence.checkpoint = Some((e.seq, e.time));
+                        self.publish_compaction(&compaction_id);
+                    }
+                    return true;
+                }
                 let content = arr(d, "content");
                 let source = d.get("source").cloned().unwrap_or(Value::Null);
                 let kind = source.get("kind").and_then(Value::as_str).unwrap_or("user");
@@ -368,16 +448,15 @@ impl ConversationAssembler {
                 true
             }
             "compaction/summary" => {
-                self.push(
-                    Some(("compaction", s(d, "compactionId").unwrap_or_default())),
-                    ConversationNode::Compaction {
-                        seq: e.seq,
-                        time: e.time,
-                        summary_event_seq: Some(e.seq),
-                        shadowed_item_count: d.get("shadowedItemCount").and_then(Value::as_u64),
-                        shadowed_token_count: d.get("shadowedTokenCount").and_then(Value::as_u64),
-                    },
-                );
+                let compaction_id = s(d, "compactionId").unwrap_or_default();
+                if compaction_id.is_empty() {
+                    return false;
+                }
+                let evidence = self.compactions.entry(compaction_id.clone()).or_default();
+                evidence.summary_event_seq = Some(e.seq);
+                evidence.shadowed_item_count = valid_seq_array_len(d.get("shadowedSeqs"));
+                evidence.shadowed_token_count = nonnegative_integer(d.get("shadowedTokenCount"));
+                self.publish_compaction(&compaction_id);
                 true
             }
             // Log-only lifecycle families with no transcript presentation.
@@ -402,6 +481,28 @@ impl ConversationAssembler {
                 true
             }
         }
+    }
+
+    /// Publish the committed checkpoint only after the replacement event.
+    /// The summary event supplies accounting evidence but is not the transcript
+    /// position: it occurs inside the compaction transaction before the checkpoint.
+    fn publish_compaction(&mut self, compaction_id: &str) {
+        let Some(evidence) = self.compactions.get(compaction_id) else {
+            return;
+        };
+        let Some((seq, time)) = evidence.checkpoint else {
+            return;
+        };
+        self.push(
+            Some(("compaction", compaction_id.to_owned())),
+            ConversationNode::Compaction {
+                seq,
+                time,
+                summary_event_seq: evidence.summary_event_seq,
+                shadowed_item_count: evidence.shadowed_item_count,
+                shadowed_token_count: evidence.shadowed_token_count,
+            },
+        );
     }
 
     fn live_chunk(&mut self, e: &Event) -> bool {
@@ -562,6 +663,7 @@ mod tests {
             seq,
             time: seq as i64 * 10,
             data,
+            surface_op: None,
         }
     }
 
@@ -608,6 +710,63 @@ mod tests {
             matches!(&block.phase, ToolPhase::Settled(r) if r.error.as_ref().unwrap().code == "INTERRUPTED")
         );
         assert!(!a.snapshot().running);
+    }
+
+    #[test]
+    fn compaction_marker_waits_for_checkpoint_and_counts_shadowed_seqs() {
+        let summary = ev(
+            4,
+            "compaction/summary",
+            json!({"compactionId":"cmp","shadowedSeqs":[1,2,3],"shadowedTokenCount":42}),
+        );
+        let mut checkpoint = ev(
+            6,
+            "user/message",
+            json!({"id":"checkpoint","content":[{"type":"text","text":"summary"}],"source":{"kind":"compact-checkpoint","compactionId":"cmp"}}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":3}));
+        let a = ConversationAssembler::load([summary, checkpoint]);
+        assert_eq!(a.nodes().len(), 1);
+        let ConversationNode::Compaction {
+            seq,
+            time,
+            summary_event_seq,
+            shadowed_item_count,
+            shadowed_token_count,
+        } = &a.nodes()[0]
+        else {
+            panic!("expected compaction marker")
+        };
+        assert_eq!(*seq, 6);
+        assert_eq!(*time, 60);
+        assert_eq!(*summary_event_seq, Some(4));
+        assert_eq!(*shadowed_item_count, Some(3));
+        assert_eq!(*shadowed_token_count, Some(42));
+    }
+
+    #[test]
+    fn compaction_summary_before_checkpoint_is_not_a_transcript_row() {
+        let a = ConversationAssembler::load([ev(
+            4,
+            "compaction/summary",
+            json!({"compactionId":"cmp","shadowedSeqs":[1],"shadowedTokenCount":10}),
+        )]);
+        assert!(a.nodes().is_empty());
+    }
+
+    #[test]
+    fn compaction_counts_follow_safe_integer_validation() {
+        assert_eq!(valid_seq_array_len(Some(&json!([0, 1, 2]))), Some(3));
+        assert_eq!(valid_seq_array_len(Some(&json!([0, -1]))), None);
+        assert_eq!(valid_seq_array_len(Some(&json!([0, 1.5]))), None);
+        assert_eq!(
+            nonnegative_integer(Some(&json!(9_007_199_254_740_991_u64))),
+            Some(9_007_199_254_740_991)
+        );
+        assert_eq!(
+            nonnegative_integer(Some(&json!(9_007_199_254_740_992_u64))),
+            None
+        );
     }
 
     #[test]
