@@ -2543,7 +2543,9 @@ dependencies = [
 name = "dsh-context-file-reference-local"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]
