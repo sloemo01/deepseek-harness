@@ -67,9 +67,18 @@ use dsh_client_ui_settings_account::units::u152b::{
     Query as AccountQuery, SignOutImpact, Snapshot as AccountSnapshotUi, Wallet as AccountWalletUi,
 };
 use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
+use dsh_client_ui_settings_general::units::u158a::types::{
+    DesktopBridgeFailure, DesktopChannelBridge, DesktopChannelState, DesktopUpdateBridge,
+    DesktopUpdatePresentation, Unsubscribe,
+};
 use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
+};
+use dsh_client_ui_settings_general::units::u158b::{
+    self as desktop_shell, ChannelNoticeOutcome, DesktopChannelFileBridge, DesktopChannelSource,
+    DesktopUpdateSource, LocalDesktopUpdateBridge, client_build_version,
+    present_with_channel_configuration,
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
@@ -798,6 +807,28 @@ pub(crate) async fn host_rpc_typed(
     }
 }
 
+#[derive(Default)]
+struct DesktopCarrierSlots {
+    channel: Option<DesktopChannelState>,
+    update: Option<DesktopUpdatePresentation>,
+}
+
+struct DesktopCarrierSubscriptions {
+    channel: Option<Unsubscribe>,
+    update: Option<Unsubscribe>,
+}
+
+impl Drop for DesktopCarrierSubscriptions {
+    fn drop(&mut self) {
+        if let Some(unsubscribe) = self.channel.take() {
+            unsubscribe();
+        }
+        if let Some(unsubscribe) = self.update.take() {
+            unsubscribe();
+        }
+    }
+}
+
 struct FileOperationState {
     kind: FileOperationKind,
     target: String,
@@ -812,6 +843,13 @@ struct HarnessShell {
     settings_state: SettingsShellState,
     settings_document: SettingsDocumentState,
     settings_desktop_update: DesktopUpdateView,
+    settings_desktop_channel: DesktopChannelSource,
+    desktop_channel_bridge: Rc<DesktopChannelFileBridge>,
+    desktop_update_bridge: Rc<LocalDesktopUpdateBridge>,
+    desktop_channel_menu_open: bool,
+    desktop_channel_notice_timer: Option<u64>,
+    desktop_update_source: DesktopUpdateSource,
+    desktop_carrier_subscriptions: DesktopCarrierSubscriptions,
     settings_nav_scroll: ScrollHandle,
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
@@ -907,6 +945,13 @@ struct HarnessShell {
     open_report: Report,
     runtime_handle: tokio::runtime::Handle,
     _subscriptions: Vec<Subscription>,
+}
+
+impl Drop for HarnessShell {
+    fn drop(&mut self) {
+        self.settings_desktop_channel.dispose();
+        self.desktop_update_source.dispose();
+    }
 }
 
 impl HarnessShell {
@@ -1165,6 +1210,61 @@ impl HarnessShell {
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
         let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
+
+        let desktop_channel_path = launch::instance_directory().join("desktop/settings.json");
+        let desktop_channel_bridge = Rc::new(DesktopChannelFileBridge::new(
+            desktop_channel_path.clone(),
+            settings_shell::DesktopUpdateChannel::Nightly,
+        ));
+        let channel_carrier: Rc<dyn DesktopChannelBridge> = desktop_channel_bridge.clone();
+        let initial_channel = desktop_channel_bridge.state();
+        let initial_update = present_with_channel_configuration(
+            &DesktopUpdatePresentation::idle(),
+            &initial_channel,
+        );
+        let update_open_bridge = desktop_channel_bridge.clone();
+        let update_open_runtime = runtime_handle.clone();
+        let update_open_action = Rc::new(move || {
+            let bridge = update_open_bridge.clone();
+            let path = desktop_channel_path.to_string_lossy().into_owned();
+            let handle = update_open_runtime.clone();
+            Box::pin(async move {
+                // The packaged updater prompt is a separate coordinator seam. The
+                // implemented carrier open action must still expose configuration
+                // failures, so it reveals the durable settings document it reads.
+                if bridge.state().error.is_none() {
+                    return Err(DesktopBridgeFailure::Unavailable);
+                }
+                let (tx, rx) = tokio::sync::oneshot::channel();
+                handle.spawn(async move {
+                    let outcome = open_target_path(&path, OpenTargetOperation::Reveal).await;
+                    let _ = tx.send(matches!(outcome, OpenInAppOutcome::Revealed));
+                });
+                match rx.await {
+                    Ok(true) => Ok(()),
+                    Ok(false) | Err(_) => Err(DesktopBridgeFailure::Unavailable),
+                }
+            })
+                as futures::future::LocalBoxFuture<'static, Result<(), DesktopBridgeFailure>>
+        });
+        let desktop_update_bridge = Rc::new(LocalDesktopUpdateBridge::new(
+            Some(channel_carrier),
+            initial_update,
+            update_open_action,
+        ));
+        let desktop_carrier_slots = Rc::new(RefCell::new(DesktopCarrierSlots::default()));
+        let update_subscription = {
+            let slots = desktop_carrier_slots.clone();
+            desktop_update_bridge.subscribe(Box::new(move |presentation| {
+                slots.borrow_mut().update = Some(presentation);
+            }))
+        };
+        let channel_subscription = {
+            let slots = desktop_carrier_slots.clone();
+            desktop_channel_bridge.subscribe(Box::new(move |state| {
+                slots.borrow_mut().channel = Some(state);
+            }))
+        };
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -1173,6 +1273,16 @@ impl HarnessShell {
             settings_state: SettingsShellState::default(),
             settings_document: SettingsDocumentState::default(),
             settings_desktop_update: DesktopUpdateView::default(),
+            settings_desktop_channel: DesktopChannelSource::new(),
+            desktop_channel_bridge,
+            desktop_update_bridge,
+            desktop_channel_menu_open: false,
+            desktop_channel_notice_timer: None,
+            desktop_update_source: DesktopUpdateSource::new(),
+            desktop_carrier_subscriptions: DesktopCarrierSubscriptions {
+                channel: Some(channel_subscription),
+                update: Some(update_subscription),
+            },
             settings_nav_scroll: ScrollHandle::new(),
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
@@ -1279,6 +1389,32 @@ impl HarnessShell {
                 document_events,
             ],
         };
+        this.start_desktop_carrier_listener(desktop_carrier_slots, cx);
+        let update_status_read = this.desktop_update_bridge.status();
+        cx.spawn(async move |entity, cx| {
+            let result = update_status_read.await;
+            let _ = entity.update(cx, |this, cx| {
+                match result {
+                    Ok(presentation) => this.desktop_update_source.finish_status_read(presentation),
+                    Err(_) => this.desktop_update_source.fail_status_read(),
+                }
+                this.settings_desktop_update = this.desktop_update_source.view().clone();
+                cx.notify();
+            });
+        })
+        .detach();
+        let channel_read = this.desktop_channel_bridge.get();
+        cx.spawn(async move |entity, cx| {
+            let result = channel_read.await;
+            let _ = entity.update(cx, |this, cx| {
+                match result {
+                    Ok(state) => this.settings_desktop_channel.finish_initial_read(state),
+                    Err(_) => this.settings_desktop_channel.fail_initial_read(),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
         this.refresh_workspace(cx);
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
@@ -1286,6 +1422,43 @@ impl HarnessShell {
         this.refresh_account_data(cx);
         this.request_settings_describe();
         this
+    }
+
+    fn start_desktop_carrier_listener(
+        &mut self,
+        slots: Rc<RefCell<DesktopCarrierSlots>>,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn(async move |entity, cx| {
+            loop {
+                if entity.update(cx, |_, _| ()).is_err() {
+                    break;
+                }
+                let (channel, update) = {
+                    let mut slots = slots.borrow_mut();
+                    (slots.channel.take(), slots.update.take())
+                };
+                if channel.is_some() || update.is_some() {
+                    let _ = entity.update(cx, |this, cx| {
+                        if let Some(state) = channel {
+                            this.settings_desktop_channel
+                                .receive_subscription_state(state.clone());
+                            this.desktop_update_bridge
+                                .publish_channel_configuration(&state);
+                        }
+                        if let Some(presentation) = update {
+                            this.desktop_update_source
+                                .receive_presentation(presentation);
+                            this.settings_desktop_update =
+                                this.desktop_update_source.view().clone();
+                        }
+                        cx.notify();
+                    });
+                }
+                Timer::after(Duration::from_millis(50)).await;
+            }
+        })
+        .detach();
     }
 
     fn start_host_listener(&mut self, rx: mpsc::Receiver<HostEvent>, cx: &mut Context<Self>) {
@@ -1886,6 +2059,7 @@ impl HarnessShell {
             }
             G::Close => {
                 self.unmount_agent_preset_section(window, cx);
+                self.desktop_channel_menu_open = false;
                 self.settings_state.close()
             }
             G::SelectSection(id) => {
@@ -1915,11 +2089,45 @@ impl HarnessShell {
                     );
                 }
             }
-            G::SelectDesktopChannel(_)
-            | G::DismissChannelNotice(_)
-            | G::OpenDesktopUpdate
-            | G::DismissReleasePrompt
-            | G::ReloadPage => {}
+            G::SelectDesktopChannel(channel) => {
+                self.desktop_channel_menu_open = false;
+                if let Some(revision) = self.settings_desktop_channel.begin_select(channel) {
+                    let bridge = self.desktop_channel_bridge.clone();
+                    cx.spawn(async move |entity, cx| {
+                        let result = bridge.set(channel).await;
+                        let _ = entity.update(cx, |this, cx| {
+                            this.settings_desktop_channel
+                                .finish_select(revision, result.ok());
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
+            }
+            G::ToggleDesktopChannelMenu => {
+                self.desktop_channel_menu_open = !self.desktop_channel_menu_open;
+            }
+            G::DismissChannelNotice(sequence) => {
+                self.settings_desktop_channel.dismiss_notice(sequence);
+            }
+            G::OpenDesktopUpdate => {
+                if let Some(operation) = self.desktop_update_source.begin_open() {
+                    self.settings_desktop_update = self.desktop_update_source.view().clone();
+                    let bridge = self.desktop_update_bridge.clone();
+                    cx.spawn(async move |entity, cx| {
+                        let result = bridge.open().await;
+                        let _ = entity.update(cx, |this, cx| {
+                            this.desktop_update_source
+                                .finish_open(operation, result.is_err());
+                            this.settings_desktop_update =
+                                this.desktop_update_source.view().clone();
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
+            }
+            G::DismissReleasePrompt | G::ReloadPage => {}
             G::Reconnect => {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
                 self.request_settings_describe();
@@ -3534,6 +3742,20 @@ impl HarnessShell {
                         .child(icon("panel-left-outline").size(18.0)),
                 )
         };
+        let disconnected = matches!(
+            self.connection_indicator,
+            Some(ConnectionIndicatorState::Connecting | ConnectionIndicatorState::Disconnected)
+        );
+        let button = if let Some(badge) = desktop_shell::views::render_desktop_update_badge(
+            &self.settings_desktop_update,
+            disconnected,
+            cx.global::<Catalog>().locale(),
+            cx,
+        ) {
+            button.child(badge)
+        } else {
+            button
+        };
         button
             .relative()
             .track_focus(&self.toggle_focus)
@@ -4717,6 +4939,15 @@ impl HarnessShell {
         );
         let _ = toggle_label;
 
+        let channel_snapshot = self.settings_desktop_channel.snapshot().clone();
+        col = col.child(desktop_shell::views::render_desktop_channel_row(
+            &channel_snapshot,
+            self.desktop_channel_menu_open,
+            locale,
+            &self.settings_dispatch,
+            cx,
+        ));
+
         col = col.child(
             self.settings_row(
                 permission_copy::settings(locale, "title"),
@@ -4769,20 +5000,12 @@ impl HarnessShell {
             ),
         );
 
-        col.child(
-            self.settings_row(
-                settings_shell::copy(locale, "version.label"),
-                None,
-                Some(
-                    div()
-                        .text_size(px(13.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(env!("CARGO_PKG_VERSION"))
-                        .into_any_element(),
-                ),
-                cx,
-            ),
-        )
+        if let Some(version) = client_build_version() {
+            col = col.child(desktop_shell::views::render_current_version_row(
+                version, locale, cx,
+            ));
+        }
+        col
     }
 
     fn bounded_text(text: &str, max: usize) -> String {
@@ -5894,6 +6117,36 @@ impl Render for HarnessShell {
                         .shadow(cx.theme().elevation_prominent(p.alias_border_l2))
                         .child(self.sidebar(width, true, cx)),
                 );
+        }
+        let channel_toast_snapshot = self.settings_desktop_channel.snapshot().clone();
+        if let Some(notice) = channel_toast_snapshot.notice {
+            if self.desktop_channel_notice_timer != Some(notice.sequence) {
+                self.desktop_channel_notice_timer = Some(notice.sequence);
+                let hold_ms = if notice.outcome == ChannelNoticeOutcome::Configuration {
+                    10_000
+                } else {
+                    3_000
+                } + 1_000;
+                cx.spawn(async move |entity, cx| {
+                    Timer::after(Duration::from_millis(hold_ms)).await;
+                    let _ = entity.update(cx, |this, cx| {
+                        this.settings_desktop_channel
+                            .dismiss_notice(notice.sequence);
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+        } else {
+            self.desktop_channel_notice_timer = None;
+        }
+        if let Some(toast) = desktop_shell::views::render_desktop_channel_toast(
+            &channel_toast_snapshot,
+            cx.global::<Catalog>().locale(),
+            &self.settings_dispatch,
+            cx,
+        ) {
+            root = root.child(toast);
         }
         root
     }
