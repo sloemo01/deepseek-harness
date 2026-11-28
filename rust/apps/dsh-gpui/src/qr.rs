@@ -1,8 +1,8 @@
 //! QR Code byte-mode encoder used by the native remote-login card.
 //!
 //! Implements the QR Model 2 construction algorithm (MIT-licensed Project Nayuki
-//! algorithmic contract) for byte segments at error-correction level M. Mask zero
-//! is fixed deliberately: it is a valid spec mask and keeps rendering deterministic.
+//! algorithmic contract) for byte segments at error-correction level M,
+//! including automatic mask selection.
 
 const ECC_CODEWORDS_M: [usize; 41] = [
     0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28,
@@ -226,14 +226,117 @@ impl Matrix {
         }
     }
 
-    fn apply_mask_zero(&mut self) {
+    fn apply_mask(&mut self, mask: usize) {
         for y in 0..self.size {
             for x in 0..self.size {
-                if !self.function[y][x] && (x + y) % 2 == 0 {
+                let invert = match mask {
+                    0 => (x + y) % 2 == 0,
+                    1 => y % 2 == 0,
+                    2 => x % 3 == 0,
+                    3 => (x + y) % 3 == 0,
+                    4 => (x / 3 + y / 2) % 2 == 0,
+                    5 => x * y % 2 + x * y % 3 == 0,
+                    6 => (x * y % 2 + x * y % 3) % 2 == 0,
+                    7 => ((x + y) % 2 + x * y % 3) % 2 == 0,
+                    _ => unreachable!(),
+                };
+                if !self.function[y][x] && invert {
                     self.modules[y][x] = !self.modules[y][x];
                 }
             }
         }
+    }
+
+    fn finder_add_history(run_length: usize, history: &mut [usize; 7], size: usize) {
+        let mut length = run_length;
+        if history[0] == 0 {
+            length += size;
+        }
+        history.rotate_right(1);
+        history[0] = length;
+    }
+
+    fn finder_count_patterns(history: &[usize; 7]) -> usize {
+        let n = history[1];
+        let core =
+            n > 0 && history[2] == n && history[3] == n * 3 && history[4] == n && history[5] == n;
+        usize::from(core && history[0] >= n * 4 && history[6] >= n)
+            + usize::from(core && history[6] >= n * 4 && history[0] >= n)
+    }
+
+    fn finder_terminate_and_count(
+        dark: bool,
+        mut run_length: usize,
+        history: &mut [usize; 7],
+        size: usize,
+    ) -> usize {
+        if dark {
+            Self::finder_add_history(run_length, history, size);
+            run_length = 0;
+        }
+        run_length += size;
+        Self::finder_add_history(run_length, history, size);
+        Self::finder_count_patterns(history)
+    }
+
+    fn penalty_score(&self) -> usize {
+        let mut result = 0usize;
+        for horizontal in [true, false] {
+            for outer in 0..self.size {
+                let mut run_color = false;
+                let mut run_length = 0usize;
+                let mut history = [0usize; 7];
+                for inner in 0..self.size {
+                    let color = if horizontal {
+                        self.modules[outer][inner]
+                    } else {
+                        self.modules[inner][outer]
+                    };
+                    if color == run_color {
+                        run_length += 1;
+                        if run_length == 5 {
+                            result += 3;
+                        } else if run_length > 5 {
+                            result += 1;
+                        }
+                    } else {
+                        Self::finder_add_history(run_length, &mut history, self.size);
+                        if !run_color {
+                            result += Self::finder_count_patterns(&history) * 40;
+                        }
+                        run_color = color;
+                        run_length = 1;
+                    }
+                }
+                result += Self::finder_terminate_and_count(
+                    run_color,
+                    run_length,
+                    &mut history,
+                    self.size,
+                ) * 40;
+            }
+        }
+        for y in 0..self.size - 1 {
+            for x in 0..self.size - 1 {
+                let color = self.modules[y][x];
+                if color == self.modules[y][x + 1]
+                    && color == self.modules[y + 1][x]
+                    && color == self.modules[y + 1][x + 1]
+                {
+                    result += 3;
+                }
+            }
+        }
+        let dark = self
+            .modules
+            .iter()
+            .flatten()
+            .filter(|color| **color)
+            .count();
+        let total = self.size * self.size;
+        let deviation = (dark * 20).abs_diff(total * 10);
+        result += (deviation.div_ceil(total)).saturating_sub(1) * 10;
+        result
     }
 }
 
@@ -316,8 +419,20 @@ pub(crate) fn encode_qr_modules(text: &str) -> Option<Vec<Vec<bool>>> {
     matrix.function_patterns(version);
     let codewords = add_ecc_and_interleave(version, &data);
     matrix.draw_codewords(&codewords);
-    matrix.apply_mask_zero();
-    matrix.format_bits(0);
+    let mut best_mask = 0usize;
+    let mut best_penalty = usize::MAX;
+    for mask in 0..8usize {
+        matrix.apply_mask(mask);
+        matrix.format_bits(mask);
+        let penalty = matrix.penalty_score();
+        if penalty < best_penalty {
+            best_mask = mask;
+            best_penalty = penalty;
+        }
+        matrix.apply_mask(mask);
+    }
+    matrix.apply_mask(best_mask);
+    matrix.format_bits(best_mask);
     Some(matrix.modules)
 }
 
