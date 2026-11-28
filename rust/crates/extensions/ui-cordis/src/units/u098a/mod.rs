@@ -53,9 +53,10 @@ pub use run_card_index::{
     cordis_tool_view_key,
 };
 pub use slots::{
-    CordisCardFace, CordisCardHooks, CordisPanelActions, CordisPanelFace, CordisPanelHooks,
-    CordisRunCardFace, CordisRunCardHooks, CordisToolViewOwnerProps, CordisToolViewSlotDeclaration,
-    HostObservable,
+    CORDIS_TOOL_VIEW_SLOT, CordisCardFace, CordisCardHooks, CordisPanelActions, CordisPanelFace,
+    CordisPanelHooks, CordisRunCardFace, CordisRunCardHooks, CordisToolViewOwnerProps,
+    CordisToolViewSlotDeclaration, HostObservable, SELF_ENTRY_KEY, TOOL_VIEW_CORDIS_SLOT,
+    Unsubscribe, subscribe_card_face, subscribe_panel_face, subscribe_run_card_face,
 };
 pub use status::{CordisVisibleStatus, cordis_visible_status, package_of};
 pub use ui::{
