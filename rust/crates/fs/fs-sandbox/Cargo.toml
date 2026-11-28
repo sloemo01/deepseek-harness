@@ -7,3 +7,9 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-fs-fs = { path = "../fs" }
+dsh-sandbox-sandbox = { path = "../../sandbox/sandbox" }
+
+[dev-dependencies]
+dsh-fs-fs-local = { path = "../fs-local" }
+tempfile = "3"
