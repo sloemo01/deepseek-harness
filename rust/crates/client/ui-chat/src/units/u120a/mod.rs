@@ -18,9 +18,9 @@ use crate::units::u115a::settings::{
     TranscriptViewMode,
 };
 
-mod locale_rows;
 pub mod slot_plan;
-mod workspace_path;
+
+use dsh_util_workspace_path as workspace_path;
 /// Exact service injection list exported by `apply.ts`.
 pub const INJECT: [&str; 12] = [
     "slots",
@@ -44,7 +44,7 @@ pub const PERFORMANCE_USAGE_SETTINGS_ID: &str = "performance-usage";
 
 /// All Chat-owned locale rows in `(language,key,message)` form.
 pub fn locale_messages() -> &'static [(&'static str, &'static str, &'static str)] {
-    locale_rows::MESSAGES
+    crate::units::u115a::locales::MESSAGES.as_slice()
 }
 
 /// Static declaration of one slot registration. Registrations are effects in

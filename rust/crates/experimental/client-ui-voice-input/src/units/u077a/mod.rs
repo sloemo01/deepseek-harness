@@ -6,6 +6,7 @@
 //! typed native-view presentation model. The split keeps behavior reusable by a
 //! GPUI adapter without embedding or invoking a browser runtime.
 
+pub mod abort;
 pub mod audio;
 pub mod controller;
 pub mod gpui;

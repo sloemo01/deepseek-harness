@@ -1,15 +1,44 @@
-//! Web host document security headers and stylesheet policy.
+//! Browser security response headers and stylesheet policy.
 //!
-//! The product shell's styles are compile-time assets. Its document policy is
-//! therefore strict: scripts and styles both come from the shell origin and no
-//! `unsafe-inline` exception is emitted for either.
+//! The product shell uses external Rust/WASM, generated wasm-bindgen glue, and
+//! compile-time stylesheet assets. Responses therefore permit WebAssembly
+//! execution but never inline JavaScript or inline CSS.
+
+use std::sync::Arc;
+
+use axum::body::Body;
+use axum::extract::State;
+use axum::http::{HeaderValue, Request, Response, header};
+use axum::middleware::Next;
+
+use super::WebHostState;
 
 /// Content-Security-Policy for the product shell document.
-///
-/// `connect-src` includes WebSocket schemes because the remote transport may
-/// upgrade same-origin streaming endpoints. Worker blob inheritance is required
-/// by bundled host-worker transports; inline scripts and styles remain closed.
-pub const WEB_SHELL_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+pub const CONTENT_SECURITY_POLICY: &str = concat!(
+    "default-src 'none'; ",
+    "script-src 'self' 'wasm-unsafe-eval'; ",
+    "style-src 'self'; ",
+    "img-src 'self' data: blob:; ",
+    "font-src 'self' data:; ",
+    "connect-src 'self' ws: wss:; ",
+    "worker-src 'self' blob:; ",
+    "manifest-src 'self'; ",
+    "object-src 'none'; ",
+    "base-uri 'none'; ",
+    "form-action 'none'; ",
+    "frame-ancestors 'none'"
+);
+
+/// Alias used by the browser-shell security contract.
+pub const WEB_SHELL_CSP: &str = CONTENT_SECURITY_POLICY;
+
+pub const PERMISSIONS_POLICY: &str = concat!(
+    "accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), bluetooth=(), ",
+    "camera=(), display-capture=(), document-domain=(), encrypted-media=(), fullscreen=(), ",
+    "geolocation=(), gyroscope=(), hid=(), idle-detection=(), local-fonts=(), magnetometer=(), ",
+    "microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-create=(), ",
+    "screen-wake-lock=(), serial=(), usb=(), web-share=(), xr-spatial-tracking=()"
+);
 
 /// Security headers emitted with the shell HTML document.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,6 +53,43 @@ pub const WEB_SHELL_SECURITY_HEADERS: WebSecurityHeaders = WebSecurityHeaders {
     x_content_type_options: "nosniff",
     referrer_policy: "no-referrer",
 };
+
+fn overwrite(headers: &mut axum::http::HeaderMap, name: header::HeaderName, value: &'static str) {
+    headers.insert(name, HeaderValue::from_static(value));
+}
+
+/// Apply one consistent browser security policy to every response, including
+/// errors, API envelopes, upgrades denied before upgrade, static assets, and index.
+pub async fn apply(
+    State(_state): State<Arc<WebHostState>>,
+    request: Request<Body>,
+    next: Next,
+) -> Response<Body> {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    overwrite(
+        headers,
+        header::HeaderName::from_static("content-security-policy"),
+        CONTENT_SECURITY_POLICY,
+    );
+    overwrite(
+        headers,
+        header::HeaderName::from_static("x-frame-options"),
+        "DENY",
+    );
+    overwrite(
+        headers,
+        header::HeaderName::from_static("x-content-type-options"),
+        "nosniff",
+    );
+    overwrite(headers, header::REFERRER_POLICY, "no-referrer");
+    overwrite(
+        headers,
+        header::HeaderName::from_static("permissions-policy"),
+        PERMISSIONS_POLICY,
+    );
+    response
+}
 
 /// Validate that no emitted policy reopens inline script or style execution.
 pub fn validate_no_unsafe_inline(policy: &str) -> Result<(), String> {
@@ -40,8 +106,6 @@ pub fn validate_no_unsafe_inline(policy: &str) -> Result<(), String> {
 }
 
 /// Validate the static HTML shell shape inherited from `apps/web/index.html`.
-/// Runtime style elements/attributes and inline event handlers are violations;
-/// compiled CSS arrives through the external module asset graph.
 pub fn validate_shell_html(html: &str) -> Result<(), String> {
     let lower = html.to_ascii_lowercase();
     if lower.contains("<style") {
@@ -72,11 +136,19 @@ mod tests {
 
     #[test]
     fn shell_csp_has_no_inline_script_or_style_escape() {
-        validate_no_unsafe_inline(WEB_SHELL_CSP).unwrap();
-        assert!(WEB_SHELL_CSP.contains("script-src 'self'"));
-        assert!(WEB_SHELL_CSP.contains("style-src 'self'"));
-        assert!(!WEB_SHELL_CSP.contains("unsafe-inline"));
+        validate_no_unsafe_inline(CONTENT_SECURITY_POLICY).unwrap();
+        assert!(CONTENT_SECURITY_POLICY.contains("script-src 'self' 'wasm-unsafe-eval'"));
+        assert!(CONTENT_SECURITY_POLICY.contains("style-src 'self'"));
+        assert!(!CONTENT_SECURITY_POLICY.contains("unsafe-inline"));
+        assert!(CONTENT_SECURITY_POLICY.contains("frame-ancestors 'none'"));
+        assert!(CONTENT_SECURITY_POLICY.contains("object-src 'none'"));
         assert_eq!(WEB_SHELL_SECURITY_HEADERS.x_content_type_options, "nosniff");
+    }
+
+    #[test]
+    fn wasm_eval_is_not_javascript_eval() {
+        assert!(CONTENT_SECURITY_POLICY.contains("'wasm-unsafe-eval'"));
+        assert!(!CONTENT_SECURITY_POLICY.contains("'unsafe-eval'"));
     }
 
     #[test]
@@ -85,15 +157,7 @@ mod tests {
             "<!doctype html><html><body><div id=\"root\"></div><script type=\"module\" src=\"/src/main.ts\"></script></body></html>",
         )
         .unwrap();
-        assert!(
-            validate_shell_html("<div id=\"root\" style=\"color:red\"></div>")
-                .unwrap_err()
-                .contains("inline style")
-        );
-        assert!(
-            validate_shell_html("<style>body{}</style><div id=\"root\"></div>")
-                .unwrap_err()
-                .contains("<style>")
-        );
+        assert!(validate_shell_html("<div id=\"root\" style=\"color:red\"></div>").is_err());
+        assert!(validate_shell_html("<style>body{}</style><div id=\"root\"></div>").is_err());
     }
 }

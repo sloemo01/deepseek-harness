@@ -16,6 +16,17 @@ use std::time::Duration;
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
 };
+use dsh_api_terminal_controller::units::u004b::signal::CancelToken as TerminalCancelToken;
+use dsh_api_terminal_controller::units::u004b::types::{
+    TerminalParty as HostTerminalParty, TerminalProcessState as HostTerminalProcessState,
+    TerminalSandboxMode as HostSandboxMode, TerminalShell as HostTerminalShell, WebTerminalInfo,
+};
+use dsh_api_terminal_controller::units::u004c::client::{ClientTerminals, TerminalOpenTab};
+use dsh_api_terminal_controller::units::u004c::model::TerminalView;
+use dsh_api_terminal_controller::units::u004c::roster::TerminalRosterWatch;
+use dsh_api_workspace_controller::units::u005a::{
+    self as workspace_api, ClientWorkspaceModel, WorkspaceListPhase,
+};
 use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
@@ -27,11 +38,15 @@ use dsh_client_ui_agent_preset::units::u154b::{
     AgentPresetSectionController, ConfigFormStatus, PresetFormSnapshot,
     SnapshotStore as AgentPresetSnapshotStore,
 };
-use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
+use dsh_client_ui_chat::browser::{
+    BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
+};
+use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_within, render_row};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
+use dsh_client_ui_directory_picker_native::units::u134c::LocalDirectoryPicker;
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
     locales::message as open_in_app_message,
@@ -80,16 +95,20 @@ use dsh_client_ui_sidebar_files::units::u162a::{
     EntryKind as FileEntryKind, FilesController, FilesNavigatorView, WorkspaceEntry,
 };
 use dsh_client_ui_sidebar_right::units::u161a::{
-    SidebarRightController, SidebarRightView, occurrence_key,
+    SidebarRightController, SidebarRightLayout, SidebarRightView, SidebarTabState, close_tab,
+    occurrence_key, open_tab,
 };
 use dsh_client_ui_sidebar_terminal::units::u168c::{
-    TerminalPhase, TerminalProcessState, TerminalStatus, TerminalViewState, fit_grid,
-    status_locale_key, terminal_copy, terminal_status,
+    TerminalPhase, TerminalProcessState, TerminalStatus, fit_grid, status_locale_key,
+    terminal_copy, terminal_status,
 };
 use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
-use dsh_client_ui_workspace::units::u163a::stores::SessionGroupBy;
-use dsh_client_ui_workspace::units::u163a::tree::{SearchResultNode, SessionNode};
+use dsh_client_ui_workspace::units::u163a::model as ui_workspace_model;
+use dsh_client_ui_workspace::units::u163a::stores::{SessionGroupBy, WorkspaceViewStore};
+use dsh_client_ui_workspace::units::u163a::tree::{
+    self as workspace_tree, SearchResultNode, SessionNode, UNGROUPED_KEY,
+};
 use dsh_client_ui_workspace::units::u163a::{
     WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
 };
@@ -101,14 +120,15 @@ use dsh_host::supervisor::{BackendController, ProcessBackend};
 use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
-    self, App, Application, ClipboardItem, Context, Div, ElementId, Entity, ExternalPaths,
-    FocusHandle, Focusable, FontWeight, KeyBinding, KeyDownEvent, ListAlignment, ListState,
-    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, div,
-    linear_color_stop, linear_gradient, prelude::*, px, relative,
+    self, App, Application, ClipboardItem, Context, Div, Entity, ExternalPaths, FocusHandle,
+    Focusable, FontWeight, KeyBinding, KeyDownEvent, ListAlignment, ListState, MouseButton,
+    ScrollHandle, SharedString, Subscription, Timer, Window, actions, div, linear_color_stop,
+    linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
 use dsh_ui_prelude::metrics::{composer as cm, conversation as conv, radius, sidebar as sb};
+use dsh_ui_prelude::theme::appearance_from_window;
 use dsh_ui_prelude::window::{
     leading_chrome_clearance, main_window_options, windows_caption_controls,
 };
@@ -122,9 +142,9 @@ use serde_json::{Value, json};
 use settings_integrations::{
     NativeAgentPresetsRemote, NativeModelsHost, NativeSettingsSchema, NativeSettingsUpdateRemote,
 };
-use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
+use terminal::TerminalPresentation;
 use workspace_files::{
-    BINARY_PREVIEW_BYTES, FileOperationKind, WorkspaceBackend, WorkspaceScan, available_open_apps,
+    BINARY_PREVIEW_BYTES, FileOperationKind, WorkspaceBackend, available_open_apps,
     open_target_path,
 };
 
@@ -147,33 +167,41 @@ actions!(
 
 #[derive(Default)]
 struct ChatRuntime {
-    assembler: ConversationAssembler,
+    assembler: BrowserTranscriptAssembler,
     entries: Vec<api::SessionEventLikeEntry>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
+    workspaces: Option<Arc<ClientWorkspaceModel>>,
+    workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
+    active_session_id: Option<api::SessionId>,
     reference: Option<SessionReference>,
+    terminals: Option<Arc<ClientTerminals>>,
     error: Option<String>,
     revision: u64,
 }
 
-fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
+fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
     match entry {
-        api::SessionEventLikeEntry::Event(event) => Event {
+        api::SessionEventLikeEntry::Event(event) => BrowserEvent {
             kind: event.event_type.clone(),
-            seq: event.seq.max(0) as u64,
-            time: event.time,
+            seq: event.seq.max(0) as f64,
+            time: event.time as f64,
             data: event.data.clone(),
+            surface_op: event.surface_op.clone(),
+            transient: false,
         },
-        api::SessionEventLikeEntry::Transient(event) => Event {
+        api::SessionEventLikeEntry::Transient(event) => BrowserEvent {
             kind: event.event_type.clone(),
-            seq: event.seq.max(0.0) as u64,
-            time: event.time,
+            seq: event.seq.max(0.0),
+            time: event.time as f64,
             data: serde_json::json!({
                 "attemptId": event.data.attempt_id,
                 "turn": event.data.turn,
                 "step": event.data.step,
                 "chunk": event.data.chunk,
             }),
+            surface_op: None,
+            transient: true,
         },
     }
 }
@@ -182,8 +210,8 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
     let event = runtime_event(entry);
     CentralEvent {
         type_name: event.kind,
-        seq: event.seq,
-        time: event.time,
+        seq: event.seq.max(0.0) as u64,
+        time: event.time as i64,
         data: event.data,
         transient: matches!(entry, api::SessionEventLikeEntry::Transient(_)),
         surface_op: match entry {
@@ -198,15 +226,13 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
 }
 
 impl ChatRuntime {
-    fn snapshot(&self) -> ConversationSnapshot {
+    fn snapshot(&self) -> BrowserTranscriptSnapshot {
         self.assembler.snapshot()
     }
 
     fn rebuild(&mut self) {
-        self.assembler = ConversationAssembler::default();
-        for entry in &self.entries {
-            self.assembler.apply(&runtime_event(entry));
-        }
+        self.assembler
+            .replace(self.entries.iter().map(runtime_event));
     }
 
     fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
@@ -237,13 +263,14 @@ impl ChatRuntime {
 fn install_session_runtime(
     runtime_entity: Entity<ChatRuntime>,
     sessions: std::sync::Arc<ClientSessions>,
+    terminals: Arc<ClientTerminals>,
     session_id: api::SessionId,
     cx: &mut App,
 ) {
     let Ok(reference) = sessions.retain(
-        SessionTarget::Session(session_id),
-        "dsh-gpui central chat",
-        vec!["chat".into()],
+        SessionTarget::Session(session_id.clone()),
+        "mainView",
+        vec!["conversation".into()],
         Some(true),
         None,
     ) else {
@@ -254,6 +281,10 @@ fn install_session_runtime(
         return;
     };
     let entity = runtime_entity.clone();
+    let _ = entity.update(cx, |runtime, cx| {
+        runtime.active_session_id = Some(session_id.clone());
+        cx.notify();
+    });
     cx.spawn(async move |cx| match reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
@@ -262,6 +293,7 @@ fn install_session_runtime(
                 runtime.reference = Some(reference);
                 runtime.session = Some(binding.session.clone());
                 runtime.sessions = Some(sessions.clone());
+                runtime.terminals = Some(terminals.clone());
                 runtime.replace_entries(initial);
                 cx.notify();
             });
@@ -299,16 +331,298 @@ fn install_session_runtime(
     .detach();
 }
 
+fn ui_session_list(list: &api::SessionListState) -> ui_workspace_model::SessionListState {
+    let by_id = list
+        .by_id
+        .iter()
+        .map(|(id, summary)| {
+            let projection_values = summary
+                .projection_values
+                .as_ref()
+                .map(|values| {
+                    values
+                        .iter()
+                        .filter_map(|(key, value)| {
+                            value.as_str().map(|value| (key.clone(), value.to_owned()))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            (
+                id.as_str().to_owned(),
+                ui_workspace_model::SessionSummary {
+                    id: id.as_str().to_owned(),
+                    title: summary.title.clone(),
+                    blank: summary.blank,
+                    origin: summary
+                        .origin
+                        .map(|_| "subagent".to_owned())
+                        .unwrap_or_default(),
+                    running: summary.running,
+                    updated_at: summary.updated_at.max(0) as u64,
+                    cwd: summary.cwd.clone(),
+                    retained_by: summary.retained_by.clone(),
+                    projection_values,
+                },
+            )
+        })
+        .collect();
+    let projections_by_session = list
+        .projections_by_session
+        .iter()
+        .map(|(id, projection)| {
+            let catalog = projection
+                .values
+                .get("subagentCatalog")
+                .and_then(Value::as_array)
+                .map(|entries| {
+                    entries
+                        .iter()
+                        .filter_map(|entry| {
+                            entry.get("id").and_then(Value::as_str).map(|id| {
+                                ui_workspace_model::SubagentCatalogEntry { id: id.to_owned() }
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            (
+                id.as_str().to_owned(),
+                ui_workspace_model::SessionProjectionValues {
+                    subagent_catalog: catalog,
+                },
+            )
+        })
+        .collect();
+    ui_workspace_model::SessionListState {
+        ids: list.ids.iter().map(|id| id.as_str().to_owned()).collect(),
+        by_id,
+        projections_by_session,
+        phase: match list.phase {
+            api::SessionListPhase::Pending => ui_workspace_model::SnapshotPhase::Connecting,
+            api::SessionListPhase::Ready => ui_workspace_model::SnapshotPhase::Ready,
+        },
+    }
+}
+
+fn ui_workspace_views(
+    snapshot: &workspace_api::WorkspaceSnapshot,
+) -> Vec<ui_workspace_model::WorkspaceView> {
+    snapshot
+        .items
+        .iter()
+        .map(|workspace| ui_workspace_model::WorkspaceView {
+            workspace_id: workspace.workspace_id.clone(),
+            path: workspace.path.clone(),
+            title: workspace.title.clone(),
+            created_at: workspace.created_at.clone(),
+            session_ids: workspace.session_ids.clone(),
+        })
+        .collect()
+}
+
+struct WorkspaceBrowserProjection {
+    groups: Vec<workspace_tree::GroupNode>,
+    flat: Vec<SessionNode>,
+    empty: bool,
+    workspaces: Vec<ui_workspace_model::WorkspaceView>,
+}
+
+fn project_workspace_browser(
+    session_list: &api::SessionListState,
+    workspace_snapshot: Option<&workspace_api::WorkspaceSnapshot>,
+    view_store: &WorkspaceViewStore,
+) -> WorkspaceBrowserProjection {
+    let list = ui_session_list(session_list);
+    let mut workspaces = workspace_snapshot
+        .map(ui_workspace_views)
+        .unwrap_or_default();
+    let archived = workspace_snapshot
+        .map(|snapshot| snapshot.archived_session_ids.clone())
+        .unwrap_or_default();
+    let pinned = workspace_snapshot
+        .map(|snapshot| snapshot.pinned_session_ids.clone())
+        .unwrap_or_default();
+    let row_state = workspace_tree::SessionRowState {
+        pinned_session_ids: pinned,
+        archived_session_ids: archived,
+        archived_filter: view_store.state().archived_filter,
+    };
+    let statuses = ui_workspace_model::SessionStatuses::new();
+    let current = list.main_session_id().cloned();
+    let current_blank = current
+        .as_ref()
+        .filter(|id| list.by_id.get(*id).is_some_and(|summary| summary.blank));
+    for workspace in &mut workspaces {
+        let base = workspace_tree::order_by_recency(&workspace.session_ids, &list.by_id);
+        let pin =
+            current_blank.filter(|id| workspace.session_ids.iter().any(|member| member == *id));
+        workspace.session_ids = workspace_tree::pin_current_blank(&base, pin);
+    }
+    let accounted: std::collections::HashSet<&str> = workspaces
+        .iter()
+        .flat_map(|workspace| workspace.session_ids.iter().map(String::as_str))
+        .collect();
+    let ungrouped_members: Vec<String> = list
+        .ids
+        .iter()
+        .filter(|id| !accounted.contains(id.as_str()))
+        .cloned()
+        .collect();
+    let ungrouped_base = workspace_tree::order_by_recency(&ungrouped_members, &list.by_id);
+    let ungrouped_pin =
+        current_blank.filter(|id| ungrouped_members.iter().any(|member| member == *id));
+    let ungrouped_order = workspace_tree::pin_current_blank(&ungrouped_base, ungrouped_pin);
+    let flat_members = workspace_tree::session_member_ids(&list);
+    let flat_base = workspace_tree::order_by_recency(&flat_members, &list.by_id);
+    let flat_pin = current_blank.filter(|id| flat_members.iter().any(|member| member == *id));
+    let flat_order = workspace_tree::pin_current_blank(&flat_base, flat_pin);
+    let current_group = current
+        .as_ref()
+        .map(|id| workspace_tree::owning_group_key(&workspaces, id));
+    let expanded_groups = workspaces
+        .iter()
+        .map(|workspace| workspace.workspace_id.clone())
+        .chain(std::iter::once(UNGROUPED_KEY.to_owned()))
+        .filter(|key| {
+            view_store
+                .state()
+                .group_expansion
+                .get(key)
+                .copied()
+                .unwrap_or_else(|| current_group.as_ref() == Some(key))
+        })
+        .collect();
+    let groups = workspace_tree::derive_groups(
+        &list,
+        &workspaces,
+        &row_state,
+        &statuses,
+        &workspace_tree::TreeView {
+            expanded_groups,
+            ungrouped_order: Some(ungrouped_order),
+        },
+    );
+    let flat = workspace_tree::derive_flat(&list, &flat_order, &row_state, &statuses);
+    let empty = groups.is_empty() && flat.is_empty();
+    WorkspaceBrowserProjection {
+        groups,
+        flat,
+        empty,
+        workspaces,
+    }
+}
+
+fn recent_workspace_id(
+    workspaces: &[workspace_api::WorkspaceView],
+    sessions: &api::SessionListState,
+) -> Option<String> {
+    let mut selected = None;
+    let mut selected_time = i64::MIN;
+    for workspace in workspaces {
+        let mut latest = i64::MIN;
+        for session_id in &workspace.session_ids {
+            if let Some(summary) = sessions
+                .by_id
+                .get(&api::SessionId::new(session_id.as_str()))
+            {
+                latest = latest.max(summary.updated_at);
+            }
+        }
+        if latest == i64::MIN {
+            latest = chrono::DateTime::parse_from_rfc3339(&workspace.created_at)
+                .map(|time| time.timestamp_millis())
+                .unwrap_or(0);
+        }
+        if selected.is_none() || latest > selected_time {
+            selected = Some(workspace.workspace_id.clone());
+            selected_time = latest;
+        }
+    }
+    selected
+}
+
+async fn connect_workspace_session(
+    sessions: Arc<ClientSessions>,
+    workspaces: Arc<ClientWorkspaceModel>,
+    workspace_id: String,
+) -> Result<api::SessionId, String> {
+    let workspace_snapshot = workspaces.snapshot();
+    let workspace = workspace_snapshot
+        .items
+        .iter()
+        .find(|workspace| workspace.workspace_id == workspace_id)
+        .cloned()
+        .ok_or_else(|| format!("unknown workspace {workspace_id}"))?;
+    let session_list = sessions.list_snapshot();
+    let blank = session_list.ids.iter().find(|id| {
+        let Some(summary) = session_list.by_id.get(*id) else {
+            return false;
+        };
+        summary.blank
+            && summary.cwd.as_deref() == Some(workspace.path.as_str())
+            && workspace
+                .session_ids
+                .iter()
+                .any(|member| member == id.as_str())
+            && !workspace_snapshot
+                .archived_session_ids
+                .iter()
+                .any(|archived| archived == id.as_str())
+    });
+    sessions
+        .create(api::SessionCreateRequest {
+            workspace_id: Some(api::WorkspaceId::new(workspace.workspace_id)),
+            cwd: None,
+            session_id: blank.cloned(),
+            agent_preset: None,
+        })
+        .await
+        .map_err(|error| error.to_string())
+}
+
+fn workspace_location_for_session(
+    workspace_snapshot: &workspace_api::WorkspaceSnapshot,
+    sessions: &api::SessionListState,
+    session_id: &api::SessionId,
+) -> Option<(String, String)> {
+    if let Some(workspace) = workspace_snapshot.items.iter().find(|workspace| {
+        workspace
+            .session_ids
+            .iter()
+            .any(|id| id == session_id.as_str())
+    }) {
+        return Some((workspace.workspace_id.clone(), workspace.path.clone()));
+    }
+    let cwd = sessions.by_id.get(session_id)?.cwd.as_deref()?;
+    workspace_snapshot
+        .items
+        .iter()
+        .find(|workspace| workspace.path == cwd)
+        .map(|workspace| (workspace.workspace_id.clone(), workspace.path.clone()))
+}
+
 fn row_resident_bytes(row: &Row) -> usize {
     let text_bytes = match row {
-        Row::User { text, .. }
-        | Row::Assistant { text, .. }
-        | Row::Reasoning { text, .. }
-        | Row::Notice { text, .. }
-        | Row::Error { text, .. } => text.len(),
+        Row::User {
+            text, attachments, ..
+        } => text.len() + attachments.iter().map(String::len).sum::<usize>(),
+        Row::Assistant { text, metadata, .. } => {
+            text.len() + metadata.as_ref().map_or(0, String::len)
+        }
+        Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
+            text.len()
+        }
         Row::Process { title, running, .. } => {
             title.len() + running.as_ref().map_or(0, String::len)
         }
+        Row::Tool {
+            args_raw,
+            result_text,
+            metadata,
+            ..
+        } => args_raw.len() + result_text.len() + metadata.as_ref().map_or(0, String::len),
+        _ => 0,
     };
     std::mem::size_of::<Row>() + text_bytes
 }
@@ -530,13 +844,24 @@ struct HarnessShell {
     workspace_browser: Entity<WorkspaceBrowser>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: WorkspaceBrowserSnapshot,
+    workspace_view_store: WorkspaceViewStore,
     workspace_dirty: bool,
+    directory_picker: LocalDirectoryPicker,
+    workspace_action_busy: bool,
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
     terminal_focus: FocusHandle,
     terminal_sidebar: SidebarRightController,
-    terminal_manager: TerminalManager,
-    terminal_shells: Vec<terminal::TerminalShell>,
+    terminals: Option<Arc<ClientTerminals>>,
+    terminal_views: HashMap<(String, String), Arc<TerminalView>>,
+    terminal_presentations: HashMap<(String, String), TerminalPresentation>,
+    terminal_layouts: HashMap<String, SidebarRightLayout>,
+    terminal_watches: HashMap<String, TerminalRosterWatch>,
+    terminal_roster_sender: mpsc::Sender<(String, Vec<WebTerminalInfo>)>,
+    terminal_roster_receiver: mpsc::Receiver<(String, Vec<WebTerminalInfo>)>,
+    terminal_agent_controlled: HashMap<String, BTreeSet<String>>,
+    terminal_shells: Vec<HostTerminalShell>,
+    terminal_shells_requested: bool,
     terminal_selected_shell: Option<String>,
     terminal_error: Option<String>,
     terminal_scroll: ScrollHandle,
@@ -558,6 +883,8 @@ struct HarnessShell {
     open_toast: Entity<OpenInAppToast>,
     open_toast_source: Rc<OpenInAppToastSource>,
     workspace: Option<Arc<WorkspaceBackend>>,
+    file_workspace_key: Option<String>,
+    file_workspace_generation: u64,
     workspace_error: Option<String>,
     workspace_truncated: bool,
     workspace_status: Option<String>,
@@ -591,7 +918,7 @@ impl HarnessShell {
     ) -> Self {
         let runtime_handle = host_bridge.runtime.clone();
         let appearance = cx.observe_window_appearance(window, |_, window, cx| {
-            let system = Appearance::from_window(window.appearance());
+            let system = appearance_from_window(window.appearance());
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
             cx.notify();
         });
@@ -615,7 +942,7 @@ impl HarnessShell {
         });
         let workspace_snapshot = WorkspaceBrowserSnapshot {
             empty: true,
-            group_by: SessionGroupBy::Flat,
+            group_by: SessionGroupBy::Workspace,
             ..WorkspaceBrowserSnapshot::default()
         };
         let workspace_browser =
@@ -625,7 +952,9 @@ impl HarnessShell {
         let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
         let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
         let terminal_shutdown = cx.on_app_quit(|this, _| {
-            this.terminal_manager.close_all();
+            for presentation in this.terminal_presentations.values_mut() {
+                presentation.unmount();
+            }
             async move {}
         });
         let workspace_events = cx.subscribe(&workspace_browser, |this, _, event, cx| {
@@ -640,8 +969,8 @@ impl HarnessShell {
                 WorkspaceBrowserEvent::SearchChanged(query) => {
                     this.search_workspace_sessions(query, cx);
                 }
+                WorkspaceBrowserEvent::AddWorkspace => this.add_workspace(cx),
                 WorkspaceBrowserEvent::ArchivedSessionRequested(_)
-                | WorkspaceBrowserEvent::AddWorkspace
                 | WorkspaceBrowserEvent::ClearSearch => {}
             }
             cx.notify();
@@ -835,6 +1164,7 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
+        let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -874,13 +1204,24 @@ impl HarnessShell {
             workspace_browser,
             right_sidebar,
             workspace_snapshot,
+            workspace_view_store: WorkspaceViewStore::new(),
             workspace_dirty: false,
+            directory_picker: LocalDirectoryPicker::new(None),
+            workspace_action_busy: false,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
             terminal_focus: cx.focus_handle().tab_index(4).tab_stop(true),
             terminal_sidebar: SidebarRightController::new("gpui-local"),
-            terminal_manager: TerminalManager::default(),
-            terminal_shells: discover_shells(),
+            terminals: None,
+            terminal_views: HashMap::new(),
+            terminal_presentations: HashMap::new(),
+            terminal_layouts: HashMap::new(),
+            terminal_watches: HashMap::new(),
+            terminal_roster_sender,
+            terminal_roster_receiver,
+            terminal_agent_controlled: HashMap::new(),
+            terminal_shells: Vec::new(),
+            terminal_shells_requested: false,
             terminal_selected_shell: None,
             terminal_error: None,
             terminal_scroll: ScrollHandle::new(),
@@ -901,6 +1242,10 @@ impl HarnessShell {
             open_target,
             open_toast,
             open_toast_source,
+            file_workspace_key: workspace
+                .as_ref()
+                .map(|backend| format!("manual:{}", backend.root().display())),
+            file_workspace_generation: 0,
             workspace,
             workspace_error,
             workspace_truncated: false,
@@ -1279,6 +1624,14 @@ impl HarnessShell {
             if value.get("status").and_then(Value::as_str) == Some("ready") {
                 let profile = value.get("value").cloned().unwrap_or_else(|| json!({}));
                 AccountQuery::Ready(AccountProfileUi {
+                    id: profile
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .map(|value| SharedString::from(value.to_owned())),
+                    avatar_url: profile
+                        .get("avatarUrl")
+                        .and_then(Value::as_str)
+                        .map(|value| SharedString::from(value.to_owned())),
                     name: profile
                         .get("name")
                         .and_then(Value::as_str)
@@ -1475,7 +1828,7 @@ impl HarnessShell {
             SidebarAction::DismissMoreMenu => {
                 self.sidebar_state.more_open = false;
             }
-            SidebarAction::CopyBuildVersion(_) => {}
+            _ => {}
         }
         cx.notify();
     }
@@ -1571,6 +1924,7 @@ impl HarnessShell {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
                 self.request_settings_describe();
             }
+            _ => {}
         }
         cx.notify();
     }
@@ -2366,39 +2720,34 @@ impl HarnessShell {
         }
     }
 
-    fn reset_session(&mut self, cx: &mut Context<Self>) {
-        self.composer.update(cx, |input, cx| {
-            input.set_draft(Draft::new(""), cx);
-            input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
-        });
-        let sessions = self.runtime.read(cx).sessions.clone();
-        let Some(sessions) = sessions else {
+    fn start_workspace_session(&mut self, workspace_id: String, cx: &mut Context<Self>) {
+        let (sessions, workspaces, terminals) = {
+            let runtime = self.runtime.read(cx);
+            (
+                runtime.sessions.clone(),
+                runtime.workspaces.clone(),
+                runtime.terminals.clone(),
+            )
+        };
+        let (Some(sessions), Some(workspaces), Some(terminals)) = (sessions, workspaces, terminals)
+        else {
             return;
         };
+        self.workspace_view_store
+            .set_group_expanded(workspace_id.clone(), true);
         let runtime_entity = self.runtime.clone();
         cx.spawn(async move |_, cx| {
-            let cwd = std::env::current_dir()
-                .ok()
-                .map(|path| path.display().to_string());
-            let result = sessions
-                .create(api::SessionCreateRequest {
-                    workspace_id: None,
-                    cwd,
-                    session_id: None,
-                    agent_preset: None,
-                })
-                .await;
+            let result =
+                connect_workspace_session(sessions.clone(), workspaces, workspace_id).await;
             match result {
                 Ok(session_id) => {
-                    let runtime_entity = runtime_entity.clone();
-                    let sessions = sessions.clone();
                     let _ = cx.update(|cx| {
-                        install_session_runtime(runtime_entity, sessions, session_id, cx)
+                        install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
                     });
                 }
                 Err(error) => {
                     let _ = runtime_entity.update(cx, |runtime, cx| {
-                        runtime.error = Some(error.to_string());
+                        runtime.error = Some(error);
                         cx.notify();
                     });
                 }
@@ -2407,32 +2756,182 @@ impl HarnessShell {
         .detach();
     }
 
-    fn sync_workspace_sessions(&mut self, cx: &mut Context<Self>) {
-        let Some(sessions) = self.runtime.read(cx).sessions.clone() else {
+    fn reset_session(&mut self, cx: &mut Context<Self>) {
+        self.composer.update(cx, |input, cx| {
+            input.set_draft(Draft::new(""), cx);
+            input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
+        });
+        let (sessions, workspaces, active_session, terminals) = {
+            let runtime = self.runtime.read(cx);
+            (
+                runtime.sessions.clone(),
+                runtime.workspaces.clone(),
+                runtime.active_session_id.clone(),
+                runtime.terminals.clone(),
+            )
+        };
+        let (Some(sessions), Some(workspaces), Some(terminals)) = (sessions, workspaces, terminals)
+        else {
             return;
         };
-        let list = sessions.list_snapshot();
-        let mut flat = Vec::new();
-        for id in &list.ids {
-            let Some(summary) = list.by_id.get(id) else {
-                continue;
+        let runtime_entity = self.runtime.clone();
+        cx.spawn(async move |_, cx| {
+            let target = {
+                let workspace_snapshot = workspaces.snapshot();
+                let session_list = sessions.list_snapshot();
+                active_session
+                    .as_ref()
+                    .and_then(|session| {
+                        workspace_location_for_session(&workspace_snapshot, &session_list, session)
+                    })
+                    .map(|(workspace_id, _)| workspace_id)
+                    .or_else(|| recent_workspace_id(&workspace_snapshot.items, &session_list))
             };
-            flat.push(SessionNode {
-                id: summary.id.as_str().to_owned(),
-                title: summary.display_title.clone(),
-                blank: summary.blank,
-                running: summary.running,
-                updated_at: summary.updated_at.max(0) as u64,
-                cwd: summary.cwd.clone(),
-                ..SessionNode::default()
-            });
+            let mut target = target;
+            if target.is_none() {
+                let workspace_snapshot = workspaces.snapshot();
+                let session_list = sessions.list_snapshot();
+                if workspace_snapshot.items.is_empty() && session_list.ids.is_empty() {
+                    if let workspace_api::RemoteResult::Ok(Some(value)) =
+                        workspaces.initialize_default(None).await
+                    {
+                        target = Some(value.workspace.workspace_id);
+                    }
+                }
+            }
+            let Some(target) = target else {
+                let _ = runtime_entity.update(cx, |runtime, cx| {
+                    runtime.error = Some("no workspace is available for a new session".into());
+                    cx.notify();
+                });
+                return;
+            };
+            let result = connect_workspace_session(sessions.clone(), workspaces, target).await;
+            match result {
+                Ok(session_id) => {
+                    let _ = cx.update(|cx| {
+                        install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
+                    });
+                }
+                Err(error) => {
+                    let _ = runtime_entity.update(cx, |runtime, cx| {
+                        runtime.error = Some(error);
+                        cx.notify();
+                    });
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn add_workspace(&mut self, cx: &mut Context<Self>) {
+        if self.workspace_action_busy {
+            return;
         }
-        let empty = flat.is_empty();
-        if self.workspace_snapshot.flat != flat || self.workspace_snapshot.empty != empty {
-            self.workspace_snapshot.flat = flat;
-            self.workspace_snapshot.groups.clear();
-            self.workspace_snapshot.empty = empty;
+        let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
+            return;
+        };
+        self.workspace_action_busy = true;
+        let picker = self.directory_picker.clone();
+        cx.spawn(async move |this, cx| {
+            let picked = picker.pick(cx.clone()).await;
+            let outcome = match picked {
+                Ok(Some(path)) => {
+                    match workspaces
+                        .create(workspace_api::WorkspaceCreateRequest { path })
+                        .await
+                    {
+                        workspace_api::RemoteResult::Ok(value) => Ok(value.workspace.workspace_id),
+                        workspace_api::RemoteResult::Err(error) => {
+                            Err(format!("{}: {}", error.code, error.message))
+                        }
+                    }
+                }
+                Ok(None) => Ok(String::new()),
+                Err(error) => Err(error),
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.workspace_action_busy = false;
+                match outcome {
+                    Ok(workspace_id) if !workspace_id.is_empty() => {
+                        this.start_workspace_session(workspace_id, cx);
+                    }
+                    Ok(_) => {}
+                    Err(error) => {
+                        this.workspace_error = Some(error);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn sync_workspace_sessions(&mut self, cx: &mut Context<Self>) {
+        let active_session_id = self.runtime.read(cx).active_session_id.clone();
+        let runtime = self.runtime.read(cx);
+        let sessions = match runtime.sessions.as_ref() {
+            Some(sessions) => sessions,
+            None => return,
+        };
+        let list = sessions.list_snapshot();
+        let workspace_snapshot = runtime.workspaces.as_ref().map(|model| model.snapshot());
+        let projection = project_workspace_browser(
+            &list,
+            workspace_snapshot.as_ref(),
+            &self.workspace_view_store,
+        );
+        if self.workspace_snapshot.flat != projection.flat
+            || self.workspace_snapshot.groups != projection.groups
+            || self.workspace_snapshot.empty != projection.empty
+        {
+            self.workspace_snapshot.group_by = SessionGroupBy::Workspace;
+            self.workspace_snapshot.groups = projection.groups;
+            self.workspace_snapshot.flat = projection.flat;
+            self.workspace_snapshot.empty = projection.empty;
             self.publish_workspace_snapshot(cx);
+        }
+        if let Some(workspace_snapshot) = workspace_snapshot {
+            self.rebind_file_workspace(&workspace_snapshot, &list, active_session_id.as_ref());
+        }
+    }
+
+    fn rebind_file_workspace(
+        &mut self,
+        workspace_snapshot: &workspace_api::WorkspaceSnapshot,
+        sessions: &api::SessionListState,
+        active_session_id: Option<&api::SessionId>,
+    ) {
+        let location = active_session_id.and_then(|session_id| {
+            workspace_location_for_session(workspace_snapshot, sessions, session_id)
+        });
+        let Some((workspace_id, path)) = location else {
+            return;
+        };
+        let key = format!("workspace:{workspace_id}");
+        if self.file_workspace_key.as_deref() == Some(key.as_str()) {
+            return;
+        }
+        match WorkspaceBackend::for_root(&path) {
+            Ok(backend) => {
+                self.file_workspace_generation = self.file_workspace_generation.wrapping_add(1);
+                self.scan_generation = self.scan_generation.wrapping_add(1);
+                self.document_generation = self.document_generation.wrapping_add(1);
+                self.search_generation = self.search_generation.wrapping_add(1);
+                self.workspace = Some(backend);
+                self.file_workspace_key = Some(key);
+                self.workspace_error = None;
+                self.base_entries.clear();
+                self.loaded_dirs.clear();
+                self.loaded_dirs.insert(String::new());
+                self.files_query.clear();
+                self.selected_file = None;
+                self.operation = None;
+                self.active_preview_id = None;
+            }
+            Err(error) => {
+                self.workspace_error = Some(error);
+            }
         }
     }
 
@@ -2474,6 +2973,7 @@ impl HarnessShell {
     }
 
     fn set_workspace_group_expanded(&mut self, key: &str, expanded: bool, cx: &mut Context<Self>) {
+        self.workspace_view_store.set_group_expanded(key, expanded);
         for group in &mut self.workspace_snapshot.groups {
             if group.key == key {
                 group.expanded = expanded;
@@ -2485,14 +2985,20 @@ impl HarnessShell {
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
         self.workspace_snapshot.selected_session = Some(session.to_owned());
         self.publish_workspace_snapshot(cx);
-        let Some(sessions) = self.runtime.read(cx).sessions.clone() else {
+        let runtime_state = self.runtime.read(cx);
+        let Some((sessions, terminals)) = runtime_state
+            .sessions
+            .clone()
+            .zip(runtime_state.terminals.clone())
+        else {
             return;
         };
         let runtime_entity = self.runtime.clone();
         let session_id = api::SessionId::new(session);
         cx.spawn(async move |_, cx| {
-            let _ =
-                cx.update(|cx| install_session_runtime(runtime_entity, sessions, session_id, cx));
+            let _ = cx.update(|cx| {
+                install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
+            });
         })
         .detach();
     }
@@ -2529,29 +3035,90 @@ impl HarnessShell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.sync_terminal_session();
+        let Some(service) = self.ensure_terminal_service(cx) else {
+            self.terminal_error = Some("Host terminal controller is not connected".into());
+            self.terminal_sidebar.layout.expanded = true;
+            self.terminal_sidebar.hidden = false;
+            cx.notify();
+            return;
+        };
         let shell = shell_path.or_else(|| self.terminal_selected_shell.clone());
-        match self.terminal_manager.create(shell.as_deref(), 120, 32) {
-            Ok(terminal_id) => {
-                self.terminal_error = None;
-                let key = self.terminal_sidebar.open_content(
-                    "terminal",
-                    Some(format!("sidebar://terminal/{terminal_id}")),
-                    Some(terminal_id),
-                    None,
-                );
-                self.terminal_sidebar.layout.primary.active = Some(key);
-                window.focus(&self.terminal_focus);
-            }
-            Err(error) => {
-                self.terminal_error = Some(error);
-                self.terminal_sidebar.layout.expanded = true;
-                self.terminal_sidebar.hidden = false;
-            }
+        if let Some(shell) = shell.as_deref() {
+            service.select_shell(shell);
         }
+        let content_id = uuid::Uuid::new_v4().to_string();
+        let key = self.terminal_sidebar.open_content(
+            "terminal",
+            Some(format!("sidebar://terminal/{content_id}")),
+            Some(content_id.clone()),
+            None,
+        );
+        let session = self.terminal_sidebar.session_id.clone();
+        let view = service.view(&session, &key, &content_id, None, shell);
+        self.terminal_views
+            .insert((session.clone(), key.clone()), Arc::clone(&view));
+        self.terminal_presentations
+            .entry((session, key.clone()))
+            .or_default()
+            .mount(&view);
+        self.terminal_error = None;
+        self.terminal_sidebar.layout.primary.active = Some(key);
+        self.sync_terminal_retention();
+        self.ensure_terminal_watch();
+        window.focus(&self.terminal_focus);
         cx.notify();
     }
 
-    fn terminal_id_for_key(&self, key: &str) -> Option<String> {
+    fn ensure_terminal_service(&mut self, cx: &mut Context<Self>) -> Option<Arc<ClientTerminals>> {
+        if self.terminals.is_none() {
+            self.terminals = self.runtime.read(cx).terminals.clone();
+        }
+        let service = self.terminals.clone()?;
+        if self.runtime.read(cx).reference.is_none() {
+            return self.terminals.clone();
+        }
+        if !self.terminal_shells_requested {
+            self.terminal_shells_requested = true;
+            let session = self.terminal_sidebar.session_id.clone();
+            let cancellation = TerminalCancelToken::new();
+            cx.spawn(async move |entity, cx| {
+                let result = service.launch_shells(&session, &cancellation).await;
+                let _ = entity.update(cx, |this, cx| {
+                    match result {
+                        Ok(choices) => {
+                            this.terminal_shells = choices.shells;
+                            this.terminal_selected_shell = choices.selected_shell;
+                            this.terminal_error = None;
+                        }
+                        Err(error) => {
+                            this.terminal_error = Some(error);
+                        }
+                    }
+                    this.terminal_shells_requested = false;
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
+        self.terminals.clone()
+    }
+
+    fn sync_terminal_session(&mut self) {
+        let session = self.session_id.0.clone();
+        if self.terminal_sidebar.session_id == session {
+            return;
+        }
+        let previous = self.terminal_sidebar.session_id.clone();
+        self.terminal_layouts
+            .insert(previous, self.terminal_sidebar.layout.clone());
+        self.terminal_sidebar.layout = self.terminal_layouts.remove(&session).unwrap_or_default();
+        self.terminal_sidebar.session_id = session;
+        self.terminal_sidebar.hidden = !self.terminal_sidebar.layout.expanded;
+        self.sync_terminal_retention();
+    }
+
+    fn terminal_content_for_key(&self, key: &str) -> Option<String> {
         let panes = [&self.terminal_sidebar.layout.primary]
             .into_iter()
             .chain(self.terminal_sidebar.layout.secondary.iter())
@@ -2564,6 +3131,24 @@ impl HarnessShell {
         None
     }
 
+    fn ensure_terminal_view(&mut self, key: &str) -> Option<Arc<TerminalView>> {
+        let session = self.terminal_sidebar.session_id.clone();
+        let cache_key = (session.clone(), key.to_owned());
+        if let Some(view) = self.terminal_views.get(&cache_key) {
+            return Some(Arc::clone(view));
+        }
+        let content_id = self.terminal_content_for_key(key)?;
+        let service = self.terminals.clone()?;
+        let view = service.view(&session, key, &content_id, None, None);
+        self.terminal_views
+            .insert(cache_key.clone(), Arc::clone(&view));
+        self.terminal_presentations
+            .entry(cache_key)
+            .or_default()
+            .mount(&view);
+        Some(view)
+    }
+
     fn select_terminal_tab(&mut self, key: &str) {
         if self
             .terminal_sidebar
@@ -2574,30 +3159,41 @@ impl HarnessShell {
             .any(|tab| occurrence_key(tab) == key)
         {
             self.terminal_sidebar.layout.primary.active = Some(key.into());
-            return;
-        }
-        if let Some(secondary) = &mut self.terminal_sidebar.layout.secondary
+        } else if let Some(secondary) = &mut self.terminal_sidebar.layout.secondary
             && secondary.tabs.iter().any(|tab| occurrence_key(tab) == key)
         {
             secondary.active = Some(key.into());
-            return;
-        }
-        for pane in self.terminal_sidebar.layout.floating.values_mut() {
-            if pane.tabs.iter().any(|tab| occurrence_key(tab) == key) {
-                pane.active = Some(key.into());
-                return;
+        } else {
+            for pane in self.terminal_sidebar.layout.floating.values_mut() {
+                if pane.tabs.iter().any(|tab| occurrence_key(tab) == key) {
+                    pane.active = Some(key.into());
+                    break;
+                }
             }
         }
+        let _ = self.ensure_terminal_view(key);
     }
 
     fn close_terminal_tab(&mut self, key: &str) {
-        if let Some(terminal_id) = self.terminal_id_for_key(key) {
-            self.terminal_manager.close(&terminal_id);
+        let session = self.terminal_sidebar.session_id.clone();
+        let content_id = self.terminal_content_for_key(key);
+        if let (Some(service), Some(content_id)) = (self.terminals.clone(), content_id) {
+            service.close(&session, key, &content_id, None);
         }
+        if let Some(presentation) = self
+            .terminal_presentations
+            .get_mut(&(session.clone(), key.to_owned()))
+        {
+            presentation.unmount();
+        }
+        self.terminal_presentations
+            .remove(&(session.clone(), key.to_owned()));
+        self.terminal_views.remove(&(session, key.to_owned()));
         self.terminal_sidebar.close(key);
+        self.sync_terminal_retention();
     }
 
-    fn active_terminal(&self) -> Option<(String, TerminalSnapshot)> {
+    fn active_terminal(&mut self) -> Option<(String, Arc<TerminalView>)> {
         let key = self
             .terminal_sidebar
             .layout
@@ -2611,46 +3207,15 @@ impl HarnessShell {
                     .as_ref()
                     .and_then(|pane| pane.active.clone())
             })?;
-        let id = self.terminal_id_for_key(&key)?;
-        let terminal = self.terminal_manager.get(&id)?;
-        Some((key, terminal.snapshot()))
-    }
-
-    fn terminal_view_state(snapshot: &TerminalSnapshot) -> TerminalViewState {
-        let running = snapshot.state == ProcessState::Running;
-        TerminalViewState {
-            phase: TerminalPhase::Connected,
-            process_state: Some(match snapshot.state {
-                ProcessState::Running => TerminalProcessState::Running,
-                ProcessState::Exited => TerminalProcessState::Exited,
-                ProcessState::Failed => TerminalProcessState::Failed,
-            }),
-            exit_code: snapshot.exit_code,
-            title: Some(snapshot.title.clone()),
-            writable: running,
-            error: snapshot.error.clone(),
-            issue: None,
-            agent_controlled: false,
-            sandbox_mode: None,
-            screen_text: snapshot.screen.clone(),
-            render_revision: snapshot.revision,
-            acknowledged_revision: snapshot.revision,
-            cols: snapshot.cols,
-            rows: snapshot.rows,
-            max_cols: terminal::MAX_COLS,
-            max_rows: terminal::MAX_ROWS,
-        }
+        let view = self.ensure_terminal_view(&key)?;
+        Some((key, view))
     }
 
     fn write_terminal_input(&mut self, data: &str, typed: bool, cx: &mut Context<Self>) {
-        let Some((_, snapshot)) = self.active_terminal() else {
+        let Some((_, view)) = self.active_terminal() else {
             return;
         };
-        if let Some(terminal) = self.terminal_manager.get(&snapshot.id)
-            && let Err(error) = terminal.write(data, typed)
-        {
-            self.terminal_error = Some(error);
-        }
+        view.write(data, typed);
         cx.notify();
     }
 
@@ -2703,22 +3268,212 @@ impl HarnessShell {
         cx.stop_propagation();
     }
 
+    fn close_key_in_layout(layout: &mut SidebarRightLayout, key: &str) -> bool {
+        let mut closed = close_tab(&mut layout.primary, key).is_some();
+        if let Some(secondary) = &mut layout.secondary {
+            closed |= close_tab(secondary, key).is_some();
+        }
+        let floating: Vec<_> = layout.floating.keys().cloned().collect();
+        for id in floating {
+            if let Some(pane) = layout.floating.get_mut(&id) {
+                closed |= close_tab(pane, key).is_some();
+                if pane.tabs.is_empty() {
+                    layout.floating.remove(&id);
+                }
+            }
+        }
+        if closed {
+            layout.revision += 1;
+        }
+        closed
+    }
+
+    fn terminal_layout_mut(&mut self, session: &str) -> &mut SidebarRightLayout {
+        if self.terminal_sidebar.session_id == session {
+            &mut self.terminal_sidebar.layout
+        } else {
+            self.terminal_layouts.entry(session.to_owned()).or_default()
+        }
+    }
+
+    fn apply_terminal_roster(&mut self, session: String, terminals: Vec<WebTerminalInfo>) {
+        let Some(service) = self.terminals.clone() else {
+            return;
+        };
+        let listed: BTreeSet<String> = terminals.iter().map(|info| info.id.clone()).collect();
+        let controlled: BTreeSet<String> = terminals
+            .iter()
+            .filter(|info| {
+                info.origin == HostTerminalParty::Agent && info.control == HostTerminalParty::Agent
+            })
+            .map(|info| info.id.clone())
+            .collect();
+        let ended: BTreeSet<String> = self
+            .terminal_agent_controlled
+            .get(&session)
+            .cloned()
+            .unwrap_or_default()
+            .difference(&listed)
+            .cloned()
+            .collect();
+        self.terminal_agent_controlled
+            .insert(session.clone(), controlled);
+
+        if !ended.is_empty() {
+            let mut closing = Vec::new();
+            {
+                let layout = self.terminal_layout_mut(&session);
+                let panes = [&layout.primary]
+                    .into_iter()
+                    .chain(layout.secondary.iter())
+                    .chain(layout.floating.values());
+                for pane in panes {
+                    for tab in &pane.tabs {
+                        if tab.page != "terminal" {
+                            continue;
+                        }
+                        let bound = tab
+                            .content_key
+                            .as_deref()
+                            .and_then(|content| service.bound_terminal(&session, content));
+                        if bound.is_some_and(|id| ended.contains(&id)) {
+                            closing.push(occurrence_key(tab));
+                        }
+                    }
+                }
+            }
+            for key in closing {
+                let layout = self.terminal_layout_mut(&session);
+                Self::close_key_in_layout(layout, &key);
+                self.terminal_views.remove(&(session.clone(), key.clone()));
+                self.terminal_presentations
+                    .remove(&(session.clone(), key.clone()));
+            }
+        }
+
+        for info in terminals {
+            if info.origin != HostTerminalParty::Agent
+                || info.state != HostTerminalProcessState::Running
+                || service.is_represented(&session, &info.id)
+            {
+                continue;
+            }
+            let content_id = uuid::Uuid::new_v4().to_string();
+            let mut tab = SidebarTabState::new(
+                "terminal",
+                "terminal",
+                Some(format!("sidebar://terminal/{content_id}")),
+            );
+            tab.content_key = Some(content_id.clone());
+            let key = {
+                let layout = self.terminal_layout_mut(&session);
+                let key = open_tab(&mut layout.primary, tab);
+                layout.expanded = true;
+                layout.revision += 1;
+                key
+            };
+            service.bind(&session, &content_id, &info.id);
+            if self.terminal_sidebar.session_id == session {
+                self.terminal_sidebar.hidden = false;
+                let _ = self.ensure_terminal_view(&key);
+            }
+        }
+        self.sync_terminal_retention();
+    }
+
+    fn ensure_terminal_watch(&mut self) {
+        let Some(service) = self.terminals.clone() else {
+            return;
+        };
+        let session = self.terminal_sidebar.session_id.clone();
+        if self.terminal_watches.contains_key(&session) {
+            return;
+        }
+        let sender = self.terminal_roster_sender.clone();
+        let watched = session.clone();
+        let listener: dsh_api_terminal_controller::units::u004c::roster::TerminalRosterListener =
+            Arc::new(move |terminals| {
+                let _ = sender.send((watched.clone(), terminals.to_vec()));
+            });
+        let watch = service.watch(&session, listener);
+        self.terminal_watches.insert(session, watch);
+    }
+
+    fn sync_terminal_retention(&self) {
+        let Some(service) = self.terminals.clone() else {
+            return;
+        };
+        let mut layouts = self.terminal_layouts.clone();
+        layouts.insert(
+            self.terminal_sidebar.session_id.clone(),
+            self.terminal_sidebar.layout.clone(),
+        );
+        let mut tabs = Vec::new();
+        for (session, layout) in layouts {
+            let panes = [&layout.primary]
+                .into_iter()
+                .chain(layout.secondary.iter())
+                .chain(layout.floating.values());
+            for pane in panes {
+                for tab in &pane.tabs {
+                    if tab.page != "terminal" && tab.id != "terminal" {
+                        continue;
+                    }
+                    if let Some(content_id) = tab.content_key.clone() {
+                        tabs.push(TerminalOpenTab {
+                            session_id: session.clone(),
+                            tab_id: occurrence_key(tab),
+                            content_id,
+                        });
+                    }
+                }
+            }
+        }
+        service.retain_tabs(tabs);
+    }
+
+    fn terminal_fingerprint(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut hash = std::collections::hash_map::DefaultHasher::new();
+        for view in self.terminal_views.values() {
+            let state = view.state.get_snapshot();
+            format!("{:?}", state.phase).hash(&mut hash);
+            state.writable.hash(&mut hash);
+            state.error.hash(&mut hash);
+            state
+                .render
+                .as_ref()
+                .map(|render| render.revision)
+                .hash(&mut hash);
+            if let Some(info) = state.info.as_ref() {
+                format!(
+                    "{:?}/{:?}/{:?}/{}/{}/{}",
+                    info.state, info.control, info.sandbox_mode, info.cols, info.rows, info.title
+                )
+                .hash(&mut hash);
+            }
+        }
+        hash.finish()
+    }
+
     fn start_terminal_pump(&mut self, cx: &mut Context<Self>) {
         if self.terminal_pump_started {
             return;
         }
         self.terminal_pump_started = true;
         cx.spawn(async move |view, cx| {
+            let mut last = 0_u64;
             loop {
                 Timer::after(Duration::from_millis(50)).await;
                 let updated = view.update(cx, |this, cx| {
-                    let events = this.terminal_manager.drain_events();
-                    let dirty = events.iter().any(|event| {
-                        let (terminal::TerminalEvent::Output(id)
-                        | terminal::TerminalEvent::State(id)) = event;
-                        this.terminal_manager.get(id).is_some()
-                    });
-                    if dirty {
+                    let mut dirty = false;
+                    while let Ok((session, terminals)) = this.terminal_roster_receiver.try_recv() {
+                        this.apply_terminal_roster(session, terminals);
+                        dirty = true;
+                    }
+                    let fingerprint = this.terminal_fingerprint();
+                    if dirty || fingerprint != last {
+                        last = fingerprint;
                         cx.notify();
                     }
                 });
@@ -3193,7 +3948,7 @@ impl HarnessShell {
     }
 
     fn terminal_sidebar(
-        &self,
+        &mut self,
         width: f32,
         height: f32,
         window: &mut Window,
@@ -3203,26 +3958,34 @@ impl HarnessShell {
         let p = theme.palette;
         let title = terminal_copy(cx, "title", &[]);
         let new_label = terminal_copy(cx, "new", &[]);
-        let snapshots = self.terminal_manager.list();
-        let active = self.active_terminal();
         let body_height = (height - 118.0).max(80.0);
-        if let Some((cols, rows)) = fit_grid(
-            width - 18.0,
-            body_height,
-            7.8,
-            18.0,
-            terminal::MAX_COLS,
-            terminal::MAX_ROWS,
-        ) {
-            for snapshot in &snapshots {
-                if snapshot.state == ProcessState::Running
-                    && (snapshot.cols != cols || snapshot.rows != rows)
-                    && let Some(terminal) = self.terminal_manager.get(&snapshot.id)
-                {
-                    let _ = terminal.resize(cols, rows);
-                }
+        let active = self.active_terminal().map(|(key, view)| {
+            let session = self.terminal_sidebar.session_id.clone();
+            let host_state = view.state.get_snapshot();
+            let cache_key = (session, key.clone());
+            let presentation = self.terminal_presentations.entry(cache_key).or_default();
+            presentation.mount(&view);
+            presentation.apply_render(view.as_ref(), &host_state);
+            let projected = presentation.view_state(&host_state);
+            if projected.writable
+                && let Some((cols, rows)) = fit_grid(
+                    width - 18.0,
+                    body_height,
+                    7.8,
+                    18.0,
+                    projected.max_cols,
+                    projected.max_rows,
+                )
+                && (projected.cols != cols || projected.rows != rows)
+                && presentation.resize_pending() != Some((cols as usize, rows as usize))
+            {
+                presentation.resize_host(cols as usize, rows as usize);
+                view.resize(cols as usize, rows as usize);
             }
-        }
+            let projected = presentation.view_state(&host_state);
+            let cursor = presentation.cursor();
+            (key, view, projected, cursor)
+        });
 
         let mut strip = div()
             .flex()
@@ -3236,13 +3999,26 @@ impl HarnessShell {
             let key = occurrence_key(&tab);
             let active_key =
                 self.terminal_sidebar.layout.primary.active.as_deref() == Some(key.as_str());
-            let terminal_title = tab
-                .content_key
-                .as_deref()
-                .and_then(|id| self.terminal_manager.get(id))
-                .map(|terminal| terminal.snapshot().title)
+            let view_key = (self.terminal_sidebar.session_id.clone(), key.clone());
+            let host_info = self
+                .terminal_views
+                .get(&view_key)
+                .and_then(|view| view.state.get_snapshot().info);
+            let terminal_title = host_info
+                .as_ref()
+                .map(|info| info.title.clone())
                 .or(tab.title.clone())
                 .unwrap_or_else(|| title.to_string());
+            let agent_controlled = host_info.as_ref().is_some_and(|info| {
+                info.origin == HostTerminalParty::Agent && info.control == HostTerminalParty::Agent
+            });
+            let sandbox_badge = !agent_controlled
+                && host_info.as_ref().is_some_and(|info| {
+                    matches!(
+                        info.sandbox_mode,
+                        Some(HostSandboxMode::ReadOnly | HostSandboxMode::WorkspaceWrite)
+                    )
+                });
             let select_key = key.clone();
             let close_key = key.clone();
             strip = strip.child(
@@ -3274,6 +4050,30 @@ impl HarnessShell {
                         cx.notify();
                     }))
                     .child(icon("code-outline").size(12.0))
+                    .when(agent_controlled, |this| {
+                        this.child(
+                            div()
+                                .flex_none()
+                                .px(px(3.0))
+                                .rounded(px(3.0))
+                                .text_size(px(9.0))
+                                .bg(p.alias_state_business_tertiary)
+                                .text_color(p.alias_state_business_primary)
+                                .child(terminal_copy(cx, "badge.agent", &[])),
+                        )
+                    })
+                    .when(sandbox_badge, |this| {
+                        this.child(
+                            div()
+                                .flex_none()
+                                .px(px(3.0))
+                                .rounded(px(3.0))
+                                .text_size(px(9.0))
+                                .bg(p.alias_state_warn_tertiary)
+                                .text_color(p.alias_state_warn_primary)
+                                .child(terminal_copy(cx, "badge.sandbox", &[])),
+                        )
+                    })
                     .child(truncated(terminal_title))
                     .child(
                         div()
@@ -3314,18 +4114,21 @@ impl HarnessShell {
         );
 
         let mut body = div().flex().flex_col().flex_1().min_h_0();
-        if let Some((_, snapshot)) = active {
-            let state = Self::terminal_view_state(&snapshot);
+        if let Some((_key, view, state, (cursor_row, cursor_col, cursor_hidden))) = active {
             let status = terminal_status(&state);
-            if let Some(status) = status {
-                let code = snapshot
-                    .exit_code
-                    .map_or_else(|| "—".into(), |code| code.to_string());
-                let text = if matches!(status, TerminalStatus::Exited(_)) {
-                    terminal_copy(cx, status_locale_key(&status), &[("code", &code)])
-                } else {
-                    terminal_copy(cx, status_locale_key(&status), &[])
-                };
+            let ended = matches!(
+                status,
+                Some(TerminalStatus::Exited(_)) | Some(TerminalStatus::Closed)
+            );
+            let retry = !ended
+                && matches!(
+                    state.phase,
+                    TerminalPhase::Failed | TerminalPhase::Disconnected
+                );
+            let readonly = state.phase == TerminalPhase::Connected
+                && state.process_state == Some(TerminalProcessState::Running)
+                && !state.writable;
+            if status.is_some() || retry || readonly {
                 let mut row = div()
                     .flex()
                     .flex_none()
@@ -3334,9 +4137,79 @@ impl HarnessShell {
                     .px(px(10.0))
                     .gap(px(8.0))
                     .text_size(px(12.0))
-                    .text_color(p.alias_label_secondary)
-                    .child(text);
-                if matches!(status, TerminalStatus::Exited(_) | TerminalStatus::Closed) {
+                    .text_color(p.alias_label_secondary);
+                if let Some(status) = status {
+                    let code = state
+                        .exit_code
+                        .map_or_else(|| "—".into(), |code| code.to_string());
+                    let text = if matches!(status, TerminalStatus::Exited(_)) {
+                        terminal_copy(cx, status_locale_key(&status), &[("code", &code)])
+                    } else {
+                        terminal_copy(cx, status_locale_key(&status), &[])
+                    };
+                    row = row.child(text);
+                }
+                if readonly {
+                    let control_view = view.clone();
+                    row = row.child(terminal_copy(cx, "readonly", &[])).child(
+                        div()
+                            .id("terminal-take-control")
+                            .px(px(8.0))
+                            .h(px(22.0))
+                            .flex()
+                            .items_center()
+                            .rounded(px(5.0))
+                            .cursor_pointer()
+                            .bg(p.alias_button_tool_bar_fill)
+                            .text_color(p.alias_label_primary)
+                            .hover(move |style| style.bg(p.alias_button_tool_bar_hover))
+                            .on_click(cx.listener(move |_, _, _, cx| {
+                                control_view.connect();
+                                cx.notify();
+                            }))
+                            .child(terminal_copy(cx, "control", &[])),
+                    );
+                }
+                if retry {
+                    let reconnect_view = view.clone();
+                    let refresh_view = view.clone();
+                    let runtime = self.runtime_handle.clone();
+                    let has_info = state.process_state.is_some();
+                    row = row.child(
+                        div()
+                            .id("terminal-reconnect")
+                            .px(px(8.0))
+                            .h(px(22.0))
+                            .flex()
+                            .items_center()
+                            .rounded(px(5.0))
+                            .cursor_pointer()
+                            .bg(p.alias_button_tool_bar_fill)
+                            .text_color(p.alias_label_primary)
+                            .hover(move |style| style.bg(p.alias_button_tool_bar_hover))
+                            .on_click(cx.listener(move |_, _, _, cx| {
+                                if has_info {
+                                    reconnect_view.connect();
+                                } else {
+                                    let refresh_view = refresh_view.clone();
+                                    runtime.spawn(async move {
+                                        let _ = refresh_view.refresh().await;
+                                    });
+                                }
+                                cx.notify();
+                            }))
+                            .child(terminal_copy(
+                                cx,
+                                if state.phase == TerminalPhase::Disconnected {
+                                    "reconnect"
+                                } else {
+                                    "retry"
+                                },
+                                &[],
+                            )),
+                    );
+                }
+                if ended {
                     row = row.child(
                         div()
                             .id("terminal-new-ended")
@@ -3357,10 +4230,10 @@ impl HarnessShell {
                 }
                 body = body.child(row);
             }
-            let lines: Vec<String> = if snapshot.screen.is_empty() {
+            let lines: Vec<String> = if state.screen_text.is_empty() {
                 vec![String::new()]
             } else {
-                snapshot.screen.lines().map(str::to_owned).collect()
+                state.screen_text.lines().map(str::to_owned).collect()
             };
             let focused = self.terminal_focus.is_focused(window);
             let screen_lines = div()
@@ -3409,14 +4282,14 @@ impl HarnessShell {
                     .relative()
                     .when(
                         focused
-                            && snapshot.state == ProcessState::Running
-                            && !snapshot.cursor_hidden,
+                            && state.process_state == Some(TerminalProcessState::Running)
+                            && !cursor_hidden,
                         |this| {
                             this.child(
                                 div()
                                     .absolute()
-                                    .left(px(8.0 + f32::from(snapshot.cursor_col) * 7.8))
-                                    .top(px(8.0 + f32::from(snapshot.cursor_row) * 18.0))
+                                    .left(px(8.0 + f32::from(cursor_col) * 7.8))
+                                    .top(px(8.0 + f32::from(cursor_row) * 18.0))
                                     .w(px(8.0))
                                     .h(px(17.0))
                                     .rounded(px(1.0))
@@ -3433,7 +4306,10 @@ impl HarnessShell {
                         cx,
                     )),
             );
-            if let Some(error) = snapshot.error.or(self.terminal_error.clone()) {
+            let issue_error = state
+                .issue
+                .map(|issue| terminal_copy(cx, issue.locale_key(), &[]).to_string());
+            if let Some(error) = issue_error.or(state.error).or(self.terminal_error.clone()) {
                 body = body.child(
                     div()
                         .flex_none()
@@ -4625,10 +5501,8 @@ impl HarnessShell {
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
         let workflow_nodes = self.central_engine.view_nodes("chat");
-        let blank = snapshot.nodes.is_empty()
-            && snapshot.streaming.is_none()
-            && workflow_nodes.is_empty()
-            && runtime_error.is_none();
+        let blank =
+            snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
         let chat_language = cx
             .try_global::<Catalog>()
             .map_or(Locale::En, |catalog| catalog.locale())
@@ -4640,11 +5514,13 @@ impl HarnessShell {
             leading_chrome_clearance(platform, window.is_fullscreen())
         };
         let title: SharedString = snapshot
-            .nodes
+            .rows
             .iter()
             .find_map(|node| match node {
-                ConversationNode::User { content, .. } => {
-                    Some(SharedString::from(content_text(content)))
+                BrowserTranscriptRow::Surface(row)
+                    if row.kind == "user" || row.kind == "steering" =>
+                {
+                    Some(SharedString::from(content_text(&row.content)))
                 }
                 _ => None,
             })
@@ -4756,7 +5632,14 @@ impl HarnessShell {
             let width = conv::chat_content_width(column);
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in rows(&snapshot, chat_language).into_iter().rev() {
+            for row in browser_rows_within(
+                &snapshot,
+                chat_language,
+                self.transcript_limits.max_item_bytes,
+            )
+            .into_iter()
+            .rev()
+            {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes
@@ -4875,6 +5758,9 @@ impl Render for HarnessShell {
                 });
             }
         }
+        self.sync_terminal_session();
+        let _ = self.ensure_terminal_service(cx);
+        self.ensure_terminal_watch();
         self.sync_workspace_sessions(cx);
         if runtime_revision != self.runtime_revision {
             if let Err(error) = self.central_engine.replace_window(central_events) {
@@ -5128,7 +6014,7 @@ fn main() {
     application.run(move |cx: &mut App| {
         let runtime = cx.new(|_| ChatRuntime::default());
         *runtime_slot.borrow_mut() = Some(runtime.clone());
-        let system = Appearance::from_window(cx.window_appearance());
+        let system = appearance_from_window(cx.window_appearance());
         dsh_ui_prelude::init(cx, system, Locale::detect());
         cx.bind_keys([
             KeyBinding::new("secondary-b", ToggleSidebar, None),
@@ -5193,16 +6079,42 @@ fn main() {
                                         let (_, host) = backend.host().ok_or("backend host unavailable")?;
                                         let process = host.process().ok_or("backend process unavailable")?;
                                         let ready = process.ready().await.map_err(|e| e.to_string())?;
-                                        let remotes = remote::native_session_remotes(ready.url, ready.authentication_cookie);
+                                        let client = remote::HostUnaryClient::new(ready.url, ready.authentication_cookie);
+                                        let workspace_remote = remote::NativeWorkspaceRemote::new(client.clone());
+                                        let workspaces = Arc::new(workspace_api::ClientWorkspaceModel::new(Arc::new(workspace_remote)));
+                                        let follow = remote::NativeWorkspaceFollowControl::start(client.clone(), workspaces.clone());
+                                        let terminal_remote = Arc::new(remote::NativeTerminalRemote::new(client.clone()));
+                                        let terminal_storage = terminal::FileKeyValueStorage::new(
+                                            launch::instance_directory().join("terminal-client.json"),
+                                        );
+                                        let terminals = ClientTerminals::start(terminal_remote, terminal_storage);
+                                        let remotes = remote::native_session_remotes(client.base_url(), client.cookie());
                                         let sessions = ClientSessions::new(remotes);
-                                        let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
-                                        let id = sessions.create(api::SessionCreateRequest {
-                                            workspace_id: None,
-                                            cwd,
-                                            session_id: None,
-                                            agent_preset: None,
-                                        }).await.map_err(|e| e.to_string())?;
-                                        Ok::<_, String>((sessions, id))
+                                        for _ in 0..16 {
+                                            if matches!(workspaces.snapshot().phase, WorkspaceListPhase::Ready) {
+                                                break;
+                                            }
+                                            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                                        }
+                                        let mut snapshot = workspaces.snapshot();
+                                        let session_list = sessions.list_snapshot();
+                                        if snapshot.items.is_empty() && session_list.ids.is_empty() {
+                                            let _ = workspaces.initialize_default(None).await;
+                                            snapshot = workspaces.snapshot();
+                                        }
+                                        let target = recent_workspace_id(&snapshot.items, &session_list);
+                                        let id = if let Some(target) = target {
+                                            connect_workspace_session(sessions.clone(), workspaces.clone(), target).await?
+                                        } else {
+                                            let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
+                                            sessions.create(api::SessionCreateRequest {
+                                                workspace_id: None,
+                                                cwd,
+                                                session_id: None,
+                                                agent_preset: None,
+                                            }).await.map_err(|e| e.to_string())?
+                                        };
+                                        Ok::<_, String>((sessions, workspaces, follow, id, terminals))
                                     }.await;
                                     let _ = tx.send(result);
                                 });
@@ -5211,9 +6123,14 @@ fn main() {
                         created = created_rx.recv() => {
                             let Some(result) = created else { break };
                             match result {
-                                Ok((sessions, id)) => {
+                                Ok((sessions, workspaces, follow, id, terminals)) => {
+                                    let _ = runtime.update(cx, |runtime, cx| {
+                                        runtime.workspaces = Some(workspaces);
+                                        runtime.workspace_follow = Some(follow);
+                                        cx.notify();
+                                    });
                                     let _ = cx.update(|cx| {
-                                        install_session_runtime(runtime.clone(), sessions, id, cx)
+                                        install_session_runtime(runtime.clone(), sessions, terminals, id, cx)
                                     });
                                 }
                                 Err(error) => {

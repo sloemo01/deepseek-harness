@@ -8,14 +8,15 @@
 pub mod accessibility;
 pub mod app;
 pub mod boot;
+pub mod composition;
 pub mod locale;
 pub mod memory;
 pub mod styling;
 pub mod theme;
 
 pub use accessibility::{AccessibilityAdapter, AccessibilityNode, LiveRegion, SemanticRole};
-pub use app::{boot_accessibility, navigation_accessibility};
-pub use boot::validate_product_injections;
+pub use app::*;
+pub use boot::*;
 pub use locale::{BrowserCopyKey, BrowserLocalizer};
 pub use memory::{BrowserShellMemoryProfile, MemoryBudgetViolation, validate_memory_budget};
 pub use styling::{
@@ -23,3 +24,5 @@ pub use styling::{
     StylesheetAsset, validate_no_inline_styles, validate_stylesheet_inputs,
 };
 pub use theme::{BrowserThemeClasses, ThemeClass};
+
+pub use composition::*;

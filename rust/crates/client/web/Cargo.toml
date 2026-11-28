@@ -5,11 +5,80 @@ edition = "2024"
 license = "MIT"
 publish = false
 
+# Browser artifact contract consumed by the Rust web host. The only JavaScript
+# in this payload is wasm-bindgen-generated glue; there is no handwritten JS,
+# TypeScript, Vite, React, or Electron runtime.
+[package.metadata.browser-artifact]
+wasm-bindgen-target = "web"
+glue-js = "dsh_client_web.js"
+wasm = "dsh_client_web_bg.wasm"
+css = ["dsh_client_web.css"]
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
 [dependencies]
-dsh-prelude = { path = "../../prelude" }
-dsh-ui-prelude = { path = "../../ui-prelude" }
-dsh-client-ui-slots = { path = "../ui-slots" }
-dsh-client-ui-chat = { path = "../ui-chat" }
+dsh-client-connection = { path = "../connection" }
+dsh-client-modules = { path = "../modules" }
 dsh-client-ui-approval = { path = "../ui-approval" }
-dsh-client-ui-user-questions = { path = "../ui-user-questions" }
+dsh-client-ui-chat = { path = "../ui-chat" }
 dsh-client-ui-plan = { path = "../ui-plan" }
+dsh-client-ui-slots = { path = "../ui-slots" }
+dsh-client-ui-user-questions = { path = "../ui-user-questions" }
+async-trait = { workspace = true }
+futures = { workspace = true }
+percent-encoding = "2.3.2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+url = "2.5.9"
+uuid = { workspace = true, features = ["js"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+dsh-client-ui-core = { path = "../ui-core" }
+dsh-client-ui-leptos = { path = "../ui-leptos" }
+console_error_panic_hook = "0.1"
+gloo-net = "0.8"
+gloo-timers = { version = "0.4", features = ["futures"] }
+js-sys = { workspace = true }
+leptos = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true, features = [
+    "AbortController",
+    "AbortSignal",
+    "Blob",
+    "CloseEvent",
+    "console",
+    "Document",
+    "Element",
+    "ErrorEvent",
+    "Event",
+    "EventTarget",
+    "File",
+    "Headers",
+    "HtmlElement",
+    "HtmlInputElement",
+    "Location",
+    "MessageEvent",
+    "Navigator",
+    "Performance",
+    "ProgressEvent",
+    "RequestCredentials",
+    "RequestInit",
+    "Response",
+    "WebSocket",
+    "Window",
+    "XmlHttpRequest",
+    "XmlHttpRequestUpload",
+] }
+
+[features]
+default = ["native-boot"]
+# Compatibility-only native boot migration unit. It is never part of the
+# browser/WASM dependency graph when default features are disabled.
+native-boot = ["dep:dsh-prelude", "dep:dsh-ui-prelude"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+dsh-prelude = { path = "../../prelude", optional = true }
+dsh-ui-prelude = { path = "../../ui-prelude", optional = true }

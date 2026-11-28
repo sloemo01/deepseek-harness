@@ -18,6 +18,7 @@ use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::{ActiveTheme, div, gpui, px};
 
 use super::l10n::t;
+use super::model::TurnTailChatData;
 use super::process::{process_title, running_title, summarize};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -61,6 +62,12 @@ pub enum Row {
     Error {
         seq: u64,
         text: String,
+    },
+    /// Completed-turn footer projected by the turn-tail accounting bridge.
+    TurnTail {
+        seq: u64,
+        data: Box<TurnTailChatData>,
+        has_later_chat_node: bool,
     },
 }
 
@@ -398,7 +405,7 @@ fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
         Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
             clip_budget(text, field_budget);
         }
-        Row::Process { .. } => {}
+        Row::Process { .. } | Row::TurnTail { .. } => {}
     }
 }
 
@@ -505,6 +512,11 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
             .text_size(px(13.))
             .text_color(c.alias_label_secondary)
             .child(text.clone())
+            .into_any_element(),
+        Row::TurnTail { data, .. } => div()
+            .text_size(px(13.))
+            .text_color(c.alias_label_secondary)
+            .child(format!("Turn {}", data.turn))
             .into_any_element(),
         Row::Error { text, .. } => div()
             .text_size(px(13.))
