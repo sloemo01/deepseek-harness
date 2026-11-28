@@ -1719,9 +1719,15 @@ dependencies = [
 name = "dsh-app-desktop"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "dsh-host",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-atomic-write",
+ "dsh-util-file-drag",
+ "rustix 1.1.6",
+ "sha2 0.10.9",
+ "tokio",
  "url",
 ]
 
