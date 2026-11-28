@@ -60,13 +60,13 @@ pub struct WorkspaceBackend {
 }
 
 impl WorkspaceBackend {
-    pub fn current() -> Result<Arc<Self>, String> {
-        let raw = std::env::var_os("DSH_WORKSPACE")
-            .map(PathBuf::from)
-            .or_else(|| std::env::current_dir().ok())
-            .ok_or_else(|| "no current directory is available".to_string())?;
+    /// Bind a backend to one explicit workspace root. Workspace-owned callers
+    /// pass the controller's canonical path; relative spellings remain only for
+    /// the process-local manual fallback.
+    pub fn for_root(path: impl AsRef<Path>) -> Result<Arc<Self>, String> {
+        let raw = path.as_ref();
         let raw = if raw.is_absolute() {
-            raw
+            raw.to_path_buf()
         } else {
             std::env::current_dir()
                 .map_err(|error| format!("current directory unavailable: {error}"))?
@@ -84,6 +84,17 @@ impl WorkspaceBackend {
         let fs = LocalFileSystem::new(&root, 256 * 1024)
             .map_err(|error| format!("workspace filesystem unavailable: {error}"))?;
         Ok(Arc::new(Self { root, fs }))
+    }
+
+    /// Explicit process-launch fallback: `DSH_WORKSPACE` when present, then the
+    /// process cwd. Workspace/session resolution replaces this binding once an
+    /// active Session is known.
+    pub fn current() -> Result<Arc<Self>, String> {
+        let raw = std::env::var_os("DSH_WORKSPACE")
+            .map(PathBuf::from)
+            .or_else(|| std::env::current_dir().ok())
+            .ok_or_else(|| "no current directory is available".to_string())?;
+        Self::for_root(raw)
     }
 
     pub fn root(&self) -> &Path {
