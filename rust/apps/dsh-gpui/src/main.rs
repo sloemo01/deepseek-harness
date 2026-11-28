@@ -75,7 +75,10 @@ use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
 };
-<<<<<<< /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmp50t728q7/ours
+use dsh_client_ui_settings_general::units::u158b::{
+    SettingsSectionContribution, SettingsSectionFactory, SettingsSectionLabel,
+    SettingsSectionRegistration, SettingsSectionRegistry,
+};
 use dsh_client_ui_settings_models::units::u155b::{
     CredentialOnboardingHost, DeepSeekOnboardingDialog, ModelsCopy, ModelsReply,
     OfficialCredentialTarget, OnboardingComplete, WelcomeNotice, WelcomeNoticeHost, WelcomeStatus,
@@ -83,17 +86,6 @@ use dsh_client_ui_settings_models::units::u155b::{
 use dsh_client_ui_settings_models::units::u155c::{
     self as models_join, ModelsSettingsStore, ModelsStatus,
 };
-||||||| /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmp50t728q7/base
-use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
-use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
-=======
-use dsh_client_ui_settings_general::units::u158b::{
-    SettingsSectionContribution, SettingsSectionFactory, SettingsSectionLabel,
-    SettingsSectionRegistration, SettingsSectionRegistry,
-};
-use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
-use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
->>>>>>> /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmp50t728q7/theirs
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
@@ -831,7 +823,6 @@ struct FileOperationState {
     draft: String,
 }
 
-<<<<<<< /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmpn31vbdhb/ours
 enum SettingsOnboardingMount {
     Welcome {
         entity: Entity<WelcomeNotice>,
@@ -962,8 +953,6 @@ impl CredentialOnboardingHost for NativeCredentialOnboardingHost {
     }
 }
 
-||||||| /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmpn31vbdhb/base
-=======
 /// Owner-retained focus identity for the sidebar More menu. Handles live for
 /// the shell and the entry map is retained only for currently registered panels,
 /// so pin/unpin churn cannot accumulate stale focus objects.
@@ -983,7 +972,6 @@ enum SidebarPanelActionsOccupant {
     EntryCustomization,
 }
 
->>>>>>> /var/folders/jj/fwmm45ns4dz80954vdr61l2w0000gn/T/tmpn31vbdhb/theirs
 struct HarnessShell {
     sidebar_open: bool,
     sidebar_state: SidebarState,
