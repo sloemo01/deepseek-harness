@@ -2,6 +2,10 @@
 
 use std::rc::Rc;
 
+mod copy;
+mod view;
+pub use view::{DirectoryDialog, Selection};
+
 pub const SLOW_SCAN_MS: u64 = 300;
 pub const PARENT_WAIT_MS: u64 = 200;
 pub const DRAFT_PREVIEW_MS: u64 = 250;
