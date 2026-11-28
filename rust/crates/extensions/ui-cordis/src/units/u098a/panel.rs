@@ -792,8 +792,5 @@ pub fn ordered_row_views(
     inventory_rows: &[DynamicCordisInventoryRow],
     active_runs: &super::ordered_map::OrderedMap<CordisDynamicPluginId, CordisRunActivity>,
 ) -> Vec<RowView> {
-    blocking_first(&row_views(
-        inventory_rows,
-        &active_runs.iter().collect::<Vec<_>>(),
-    ))
+    blocking_first(&row_views(inventory_rows, active_runs.as_slice()))
 }
