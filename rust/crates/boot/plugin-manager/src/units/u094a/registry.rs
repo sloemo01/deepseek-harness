@@ -18,7 +18,8 @@ pub struct PluginRegistries {
 }
 
 pub fn normalize_registry(url: &str) -> Result<String, String> {
-    let mut parsed = Url::parse(url).map_err(|_| format!("a registry must be an http(s) URL: {url}"))?;
+    let mut parsed =
+        Url::parse(url).map_err(|_| format!("a registry must be an http(s) URL: {url}"))?;
     if parsed.scheme() != "http" && parsed.scheme() != "https" {
         return Err(format!("a registry must be an http(s) URL: {url}"));
     }
@@ -30,14 +31,23 @@ pub fn normalize_registry(url: &str) -> Result<String, String> {
 }
 
 /// The registries one operation asks, first to last; never empty.
-pub fn registry_plan(requested: Option<&Registry>, configured: &PluginRegistries) -> Result<Vec<Registry>, String> {
-    let own = configured.resolved.as_deref().map(normalize_registry).transpose()?;
+pub fn registry_plan(
+    requested: Option<&Registry>,
+    configured: &PluginRegistries,
+) -> Result<Vec<Registry>, String> {
+    let own = configured
+        .resolved
+        .as_deref()
+        .map(normalize_registry)
+        .transpose()?;
     let fallbacks: Vec<String> = configured
         .fallback_registries
         .iter()
         .map(|registry| normalize_registry(registry))
         .collect::<Result<_, _>>()?;
-    let own_is_public = own.as_deref().is_some_and(|own| own == OFFICIAL_NPM_REGISTRY || fallbacks.iter().any(|f| f == own));
+    let own_is_public = own
+        .as_deref()
+        .is_some_and(|own| own == OFFICIAL_NPM_REGISTRY || fallbacks.iter().any(|f| f == own));
     let key_of = |registry: &Registry| -> Result<Option<String>, String> {
         match registry {
             None => Ok(own.clone()),
@@ -57,12 +67,23 @@ pub fn registry_plan(requested: Option<&Registry>, configured: &PluginRegistries
         if keys.contains(&key) {
             continue;
         }
-        known.push(registry.clone().map(|url| normalize_registry(&url)).transpose()?);
+        known.push(
+            registry
+                .clone()
+                .map(|url| normalize_registry(&url))
+                .transpose()?,
+        );
         keys.push(key);
     }
-    let first: Registry = requested.cloned().flatten().or_else(|| configured.registry.clone());
+    let first: Registry = requested
+        .cloned()
+        .flatten()
+        .or_else(|| configured.registry.clone());
     let first_key = key_of(&first)?;
-    let normalized_first = first.clone().map(|url| normalize_registry(&url)).transpose()?;
+    let normalized_first = first
+        .clone()
+        .map(|url| normalize_registry(&url))
+        .transpose()?;
     if (first.is_none() || first_key == own) && !own_is_public {
         return Ok(vec![normalized_first]);
     }
@@ -107,11 +128,18 @@ pub fn attribute_failure(
     let Some(host) = spec.host().map(str::to_ascii_lowercase) else {
         return RegistryFailureAttribution::Registry;
     };
-    let error_line = Regex::new(r"ERR_|ERROR|\berror\b|fatal:|Could not resolve|unable to access|ssh:|\bE[A-Z]{4,}\b").unwrap();
+    let error_line = Regex::new(
+        r"ERR_|ERROR|\berror\b|fatal:|Could not resolve|unable to access|ssh:|\bE[A-Z]{4,}\b",
+    )
+    .unwrap();
     let named = log
         .lines()
         .any(|line| error_line.is_match(line) && line.to_ascii_lowercase().contains(&host));
-    if named { RegistryFailureAttribution::SpecHost } else { RegistryFailureAttribution::Registry }
+    if named {
+        RegistryFailureAttribution::SpecHost
+    } else {
+        RegistryFailureAttribution::Registry
+    }
 }
 
 #[cfg(test)]
@@ -128,19 +156,31 @@ mod tests {
 
     #[test]
     fn normalizes_trailing_slash_and_rejects_scheme() {
-        assert_eq!(normalize_registry("https://example.com/x").unwrap(), "https://example.com/x/");
+        assert_eq!(
+            normalize_registry("https://example.com/x").unwrap(),
+            "https://example.com/x/"
+        );
         assert!(normalize_registry("file:///x").is_err());
     }
 
     #[test]
     fn requested_private_registry_is_asked_alone() {
         let private = Some("https://private.example/".to_owned());
-        assert_eq!(registry_plan(Some(&private), &configured()).unwrap(), vec![private]);
+        assert_eq!(
+            registry_plan(Some(&private), &configured()).unwrap(),
+            vec![private]
+        );
     }
 
     #[test]
     fn configured_public_plan_keeps_fallback_order() {
         let plan = registry_plan(None, &configured()).unwrap();
-        assert_eq!(plan, vec![Some(OFFICIAL_NPM_REGISTRY.into()), Some(NPMMIRROR_REGISTRY.into())]);
+        assert_eq!(
+            plan,
+            vec![
+                Some(OFFICIAL_NPM_REGISTRY.into()),
+                Some(NPMMIRROR_REGISTRY.into())
+            ]
+        );
     }
 }

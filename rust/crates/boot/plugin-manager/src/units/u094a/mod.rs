@@ -17,7 +17,10 @@ pub mod run_tree;
 pub mod types;
 pub mod versions;
 
-pub use build_approval::{approve_builds, blocked_build_names, carries_credential, read_pending_builds, record_pending_builds};
+pub use build_approval::{
+    approve_builds, blocked_build_names, carries_credential, read_pending_builds,
+    record_pending_builds,
+};
 pub use diagnostic::{PluginOperationRecord, parse_plugin_operation_record};
 pub use git_transport::{choose_git_transport_with, ssh_git_spec};
 pub use install_failure::{InstallFailureFacts, classify_install_failure};
@@ -31,8 +34,8 @@ pub use operations::{
 };
 pub use patch::{EnabledPatchEdit, flatten_entries, plugin_enabled_patch};
 pub use registry::{
-    NPMMIRROR_REGISTRY, OFFICIAL_NPM_REGISTRY, PluginRegistries, Registry, RegistryFailureAttribution,
-    attribute_failure, normalize_registry, registry_plan,
+    NPMMIRROR_REGISTRY, OFFICIAL_NPM_REGISTRY, PluginRegistries, Registry,
+    RegistryFailureAttribution, attribute_failure, normalize_registry, registry_plan,
 };
 pub use run_tree::{RunTree, leads_own_group, tree_alive_with};
 pub use types::*;

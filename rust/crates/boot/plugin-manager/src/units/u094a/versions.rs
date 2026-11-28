@@ -47,7 +47,11 @@ pub fn newer_versions(answer: &Value, installed: &str) -> Result<Vec<PublishedVe
     let mut versions: Vec<Version> = listed
         .into_iter()
         .filter_map(|version| Version::parse(version).ok())
-        .filter(|version| installed_version.as_ref().is_none_or(|installed| version > installed))
+        .filter(|version| {
+            installed_version
+                .as_ref()
+                .is_none_or(|installed| version > installed)
+        })
         .collect();
     versions.sort_by(|a, b| b.cmp(a));
     versions.dedup();
@@ -74,8 +78,22 @@ pub fn version_facts(answer: &Value, name: &str, version: &str) -> VersionFacts 
     let empty = Map::new();
     let fields = answer.as_object().unwrap_or(&empty);
     let mut manifest = Map::new();
-    manifest.insert("name".into(), fields.get("name").and_then(Value::as_str).unwrap_or(name).into());
-    manifest.insert("version".into(), fields.get("version").and_then(Value::as_str).unwrap_or(version).into());
+    manifest.insert(
+        "name".into(),
+        fields
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or(name)
+            .into(),
+    );
+    manifest.insert(
+        "version".into(),
+        fields
+            .get("version")
+            .and_then(Value::as_str)
+            .unwrap_or(version)
+            .into(),
+    );
     if let Some(engines) = fields.get("engines") {
         manifest.insert("engines".into(), engines.clone());
     }
@@ -113,7 +131,11 @@ mod tests {
 
     #[test]
     fn version_facts_defaults_identity() {
-        let facts = version_facts(&serde_json::json!({"dsh":{"bundle":{"patch":"x"}},"deprecated":"no"}), "n", "1");
+        let facts = version_facts(
+            &serde_json::json!({"dsh":{"bundle":{"patch":"x"}},"deprecated":"no"}),
+            "n",
+            "1",
+        );
         assert!(facts.bundle);
         assert_eq!(facts.manifest["name"], "n");
         assert_eq!(facts.deprecated.as_deref(), Some("no"));

@@ -6,10 +6,24 @@ use url::Url;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParsedInstallSpec {
-    Registry { spec: String, name: String, range: Option<String> },
-    Path { spec: String, path: PathBuf },
-    Tarball { spec: String, path: Option<PathBuf>, host: Option<String> },
-    Git { spec: String, host: String },
+    Registry {
+        spec: String,
+        name: String,
+        range: Option<String>,
+    },
+    Path {
+        spec: String,
+        path: PathBuf,
+    },
+    Tarball {
+        spec: String,
+        path: Option<PathBuf>,
+        host: Option<String>,
+    },
+    Git {
+        spec: String,
+        host: String,
+    },
 }
 
 impl ParsedInstallSpec {
@@ -23,7 +37,10 @@ impl ParsedInstallSpec {
     }
     pub fn spec(&self) -> &str {
         match self {
-            Self::Registry { spec, .. } | Self::Path { spec, .. } | Self::Tarball { spec, .. } | Self::Git { spec, .. } => spec,
+            Self::Registry { spec, .. }
+            | Self::Path { spec, .. }
+            | Self::Tarball { spec, .. }
+            | Self::Git { spec, .. } => spec,
         }
     }
     pub fn host(&self) -> Option<&str> {
@@ -43,7 +60,10 @@ pub struct InvalidInstallSpecError {
 }
 
 fn invalid(spec: &str, reason: &str) -> InvalidInstallSpecError {
-    InvalidInstallSpecError { spec: spec.into(), reason: reason.into() }
+    InvalidInstallSpecError {
+        spec: spec.into(),
+        reason: reason.into(),
+    }
 }
 
 fn re(pattern: &str) -> Regex {
@@ -94,16 +114,26 @@ pub fn parse_install_spec(raw: &str) -> Result<ParsedInstallSpec, InvalidInstall
     if spec.is_empty() {
         return Err(invalid(spec, "the package spec must not be empty"));
     }
-    let path_text = spec.strip_prefix("file:").or_else(|| spec.strip_prefix("link:")).unwrap_or(spec);
+    let path_text = spec
+        .strip_prefix("file:")
+        .or_else(|| spec.strip_prefix("link:"))
+        .unwrap_or(spec);
     let path = Path::new(path_text);
     if path_text != spec || path.is_absolute() {
         if !path.is_absolute() {
             return Err(invalid(spec, "a local path must be absolute"));
         }
         return Ok(if tarball_spec(path_text) {
-            ParsedInstallSpec::Tarball { spec: spec.into(), path: Some(path.to_path_buf()), host: None }
+            ParsedInstallSpec::Tarball {
+                spec: spec.into(),
+                path: Some(path.to_path_buf()),
+                host: None,
+            }
         } else {
-            ParsedInstallSpec::Path { spec: spec.into(), path: path.to_path_buf() }
+            ParsedInstallSpec::Path {
+                spec: spec.into(),
+                path: path.to_path_buf(),
+            }
         });
     }
     if re(r"^\.{1,2}(?:[\\/]|$)").is_match(spec) {
@@ -111,16 +141,32 @@ pub fn parse_install_spec(raw: &str) -> Result<ParsedInstallSpec, InvalidInstall
     }
     let git = is_git_spec(spec);
     if git && !tarball_spec(spec) {
-        return Ok(ParsedInstallSpec::Git { spec: spec.into(), host: git_host(spec) });
+        return Ok(ParsedInstallSpec::Git {
+            spec: spec.into(),
+            host: git_host(spec),
+        });
     }
     if spec.starts_with("http://") || spec.starts_with("https://") {
         if tarball_spec(spec) {
-            let host = Url::parse(spec).ok().and_then(|url| url.host_str().map(str::to_owned));
-            return Ok(ParsedInstallSpec::Tarball { spec: spec.into(), path: None, host });
+            let host = Url::parse(spec)
+                .ok()
+                .and_then(|url| url.host_str().map(str::to_owned));
+            return Ok(ParsedInstallSpec::Tarball {
+                spec: spec.into(),
+                path: None,
+                host,
+            });
         }
-        return Err(invalid(spec, "a URL must point at a git repository or a tarball"));
+        return Err(invalid(
+            spec,
+            "a URL must point at a git repository or a tarball",
+        ));
     }
-    let at = spec.char_indices().filter(|&(_, c)| c == '@').map(|(i, _)| i).find(|i| *i > 0);
+    let at = spec
+        .char_indices()
+        .filter(|&(_, c)| c == '@')
+        .map(|(i, _)| i)
+        .find(|i| *i > 0);
     let (name, range) = match at {
         Some(at) => (&spec[..at], Some(&spec[at + 1..])),
         None => (spec, None),
@@ -141,23 +187,39 @@ pub fn parse_install_spec(raw: &str) -> Result<ParsedInstallSpec, InvalidInstall
 /// Where a Git spec pinned to one full commit installs from.
 pub fn pinned_git_origin(spec: &str) -> Option<String> {
     let parsed = parse_install_spec(spec).ok()?;
-    let ParsedInstallSpec::Git { spec, .. } = parsed else { return None };
+    let ParsedInstallSpec::Git { spec, .. } = parsed else {
+        return None;
+    };
     let hash = spec.find('#')?;
     let parameters: Vec<&str> = spec[hash + 1..].split('&').collect();
-    let paths: Vec<&str> = parameters.iter().copied().filter(|part| part.starts_with("path:")).collect();
-    let others: Vec<&str> = parameters.iter().copied().filter(|part| !part.starts_with("path:")).collect();
+    let paths: Vec<&str> = parameters
+        .iter()
+        .copied()
+        .filter(|part| part.starts_with("path:"))
+        .collect();
+    let others: Vec<&str> = parameters
+        .iter()
+        .copied()
+        .filter(|part| !part.starts_with("path:"))
+        .collect();
     if paths.len() > 1 || others.len() != 1 || !re(r"(?i)^[0-9a-f]{40}$").is_match(others[0]) {
         return None;
     }
-    let path = paths.first().map(|p| p[5..].trim_matches('/')).unwrap_or("");
+    let path = paths
+        .first()
+        .map(|p| p[5..].trim_matches('/'))
+        .unwrap_or("");
     let mut location = spec[..hash].to_owned();
-    if let Some(captures) = re(r"(?i)^(github|gitlab|bitbucket|gist):").captures(&location.clone()) {
+    if let Some(captures) = re(r"(?i)^(github|gitlab|bitbucket|gist):").captures(&location.clone())
+    {
         if let Some(host) = shorthand_host(&captures[1]) {
             location = format!("{host}/{}", &location[captures[0].len()..]);
         }
     }
     location = re(r"(?i)^git\+").replace(&location, "").into_owned();
-    location = re(r"(?i)^[a-z][a-z0-9+.-]*://").replace(&location, "").into_owned();
+    location = re(r"(?i)^[a-z][a-z0-9+.-]*://")
+        .replace(&location, "")
+        .into_owned();
     location = re(r"^[^@/]+@").replace(&location, "").into_owned();
     if let Some(colon) = location.find(':') {
         let after = &location[colon + 1..];
@@ -179,27 +241,43 @@ pub fn pinned_git_origin(spec: &str) -> Option<String> {
 
 fn non_registry_value(recorded: &str) -> bool {
     let lower = recorded.to_ascii_lowercase();
-    if lower.starts_with("npm:") || lower.starts_with("jsr:") || lower.starts_with("workspace:") || lower.starts_with("catalog:") {
+    if lower.starts_with("npm:")
+        || lower.starts_with("jsr:")
+        || lower.starts_with("workspace:")
+        || lower.starts_with("catalog:")
+    {
         return false;
     }
     if re(r"(?i)^[a-z][a-z0-9+.-]*:").is_match(&lower) {
         return true;
     }
-    recorded
-        .split_once('@')
-        .is_some_and(|(name, rest)| !name.is_empty() && !name.contains(['/', ':', ' ', '\t']) && rest.contains(':') && !rest.starts_with('/'))
+    recorded.split_once('@').is_some_and(|(name, rest)| {
+        !name.is_empty()
+            && !name.contains(['/', ':', ' ', '\t'])
+            && rest.contains(':')
+            && !rest.starts_with('/')
+    })
 }
 
 fn strip_http_user_info(spec: &str) -> String {
-    re(r"(?i)^((?:git\+)?https?://)[^/]*@").replace(spec, "$1").into_owned()
+    re(r"(?i)^((?:git\+)?https?://)[^/]*@")
+        .replace(spec, "$1")
+        .into_owned()
 }
 
 fn home_dir() -> PathBuf {
-    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 /// The spec `pnpm add` accepts for a dependency value recorded in a profile manifest.
-pub fn dependency_spec(name: &str, recorded: &str, profile_dir: &Path, package_name: Option<&str>) -> String {
+pub fn dependency_spec(
+    name: &str,
+    recorded: &str,
+    profile_dir: &Path,
+    package_name: Option<&str>,
+) -> String {
     let package_name = package_name.unwrap_or(name);
     let spec = if let Some(local) = re(r"(?s)^(file|link):(.*)$").captures(recorded) {
         let mut path = local[2].to_owned();
@@ -207,11 +285,17 @@ pub fn dependency_spec(name: &str, recorded: &str, profile_dir: &Path, package_n
             path = home_dir().join(&path[2..]).display().to_string();
         }
         let joined = Path::new(&path);
-        let mut absolute = if joined.is_absolute() { joined.to_path_buf() } else { profile_dir.join(joined) };
+        let mut absolute = if joined.is_absolute() {
+            joined.to_path_buf()
+        } else {
+            profile_dir.join(joined)
+        };
         let mut normalized = std::path::PathBuf::new();
         for component in absolute.components() {
             match component {
-                std::path::Component::ParentDir => { normalized.pop(); }
+                std::path::Component::ParentDir => {
+                    normalized.pop();
+                }
                 std::path::Component::CurDir => {}
                 other => normalized.push(other.as_os_str()),
             }
@@ -223,7 +307,11 @@ pub fn dependency_spec(name: &str, recorded: &str, profile_dir: &Path, package_n
     } else {
         return format!("{name}@{recorded}");
     };
-    if package_name == name { spec } else { format!("{name}@{spec}") }
+    if package_name == name {
+        spec
+    } else {
+        format!("{name}@{spec}")
+    }
 }
 
 #[cfg(test)]
@@ -233,7 +321,9 @@ mod tests {
     #[test]
     fn parses_registry_names_and_ranges() {
         let parsed = parse_install_spec("@scope/name@^1.0.0").unwrap();
-        assert!(matches!(parsed, ParsedInstallSpec::Registry { ref name, ref range, .. } if name == "@scope/name" && range.as_deref() == Some("^1.0.0")));
+        assert!(
+            matches!(parsed, ParsedInstallSpec::Registry { ref name, ref range, .. } if name == "@scope/name" && range.as_deref() == Some("^1.0.0"))
+        );
         assert!(parse_install_spec("Name").is_err());
         assert!(parse_install_spec("name@").is_err());
         assert!(parse_install_spec("./x").is_err());
@@ -243,15 +333,27 @@ mod tests {
     fn pinned_origin_normalizes_transports() {
         let commit = "0123456789abcdef0123456789abcdef01234567";
         let https = format!("git+https://github.com/Owner/Repo.git#{commit}&path:/packages/x");
-        assert_eq!(pinned_git_origin(&https).as_deref(), Some("github.com/Owner/Repo#packages/x"));
+        assert_eq!(
+            pinned_git_origin(&https).as_deref(),
+            Some("github.com/Owner/Repo#packages/x")
+        );
         assert_eq!(pinned_git_origin("github:owner/repo#abc"), None);
     }
 
     #[test]
     fn dependency_specs_strip_credentials_and_anchor_paths() {
         assert_eq!(dependency_spec("x", "^1", Path::new("/p"), None), "x@^1");
-        assert_eq!(dependency_spec("x", "file:../x", Path::new("/p"), None), "file:/x");
-        assert_eq!(dependency_spec("x", "https://user:pw@host/x.tgz", Path::new("/p"), None), "https://host/x.tgz");
-        assert_eq!(dependency_spec("alias", "^1", Path::new("/p"), Some("real")), "alias@^1");
+        assert_eq!(
+            dependency_spec("x", "file:../x", Path::new("/p"), None),
+            "file:/x"
+        );
+        assert_eq!(
+            dependency_spec("x", "https://user:pw@host/x.tgz", Path::new("/p"), None),
+            "https://host/x.tgz"
+        );
+        assert_eq!(
+            dependency_spec("alias", "^1", Path::new("/p"), Some("real")),
+            "alias@^1"
+        );
     }
 }

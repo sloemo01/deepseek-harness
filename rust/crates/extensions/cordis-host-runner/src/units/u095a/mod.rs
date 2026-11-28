@@ -66,7 +66,10 @@ pub enum CordisInspectQueryResolution {
     #[serde(rename = "true")]
     Ok { data: Value },
     #[serde(rename = "false")]
-    Err { reason: CordisInspectFailureReason, message: String },
+    Err {
+        reason: CordisInspectFailureReason,
+        message: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -133,10 +136,18 @@ pub struct CordisHalfState {
 
 impl CordisHalfState {
     pub fn absent() -> Self {
-        Self { status: CordisHalfLifecycle::Absent, waiting_for: Vec::new(), error: None }
+        Self {
+            status: CordisHalfLifecycle::Absent,
+            waiting_for: Vec::new(),
+            error: None,
+        }
     }
     pub fn pending() -> Self {
-        Self { status: CordisHalfLifecycle::Pending, waiting_for: Vec::new(), error: None }
+        Self {
+            status: CordisHalfLifecycle::Pending,
+            waiting_for: Vec::new(),
+            error: None,
+        }
     }
 }
 
@@ -300,32 +311,44 @@ impl DynamicCordisRegistry {
         format!("approval-{}", self.next_approval)
     }
 
-    pub fn define(&mut self, request: DynamicCordisDefineRequest) -> Result<DynamicCordisDefineReceipt, DynamicCordisError> {
+    pub fn define(
+        &mut self,
+        request: DynamicCordisDefineRequest,
+    ) -> Result<DynamicCordisDefineReceipt, DynamicCordisError> {
         if request.host_code.is_none() && request.client_code.is_none() {
             return Err(DynamicCordisError::EmptyPackage);
         }
-        for source in [request.host_code.as_deref(), request.client_code.as_deref()].into_iter().flatten() {
+        for source in [request.host_code.as_deref(), request.client_code.as_deref()]
+            .into_iter()
+            .flatten()
+        {
             validate_dynamic_source(source)?;
         }
         let plugin_id = match request.plugin {
             DynamicCordisPluginTarget::New { id_prefix } => {
                 validate_prefix(&id_prefix)?;
                 let plugin_id = self.mint_plugin_id(&id_prefix);
-                self.plugins.insert(plugin_id.clone(), DynamicCordisPlugin {
-                    plugin_id: plugin_id.clone(),
-                    session_id: request.session_id.clone(),
-                    packages: BTreeMap::new(),
-                    approved_client_packages: BTreeSet::new(),
-                    client_version_updates_approved: false,
-                    current_package_id: None,
-                    next_package_id: None,
-                    run: None,
-                    latest_run: None,
-                });
+                self.plugins.insert(
+                    plugin_id.clone(),
+                    DynamicCordisPlugin {
+                        plugin_id: plugin_id.clone(),
+                        session_id: request.session_id.clone(),
+                        packages: BTreeMap::new(),
+                        approved_client_packages: BTreeSet::new(),
+                        client_version_updates_approved: false,
+                        current_package_id: None,
+                        next_package_id: None,
+                        run: None,
+                        latest_run: None,
+                    },
+                );
                 plugin_id
             }
             DynamicCordisPluginTarget::Existing { plugin_id } => {
-                let plugin = self.plugins.get(&plugin_id).ok_or_else(|| DynamicCordisError::UnknownPlugin(plugin_id.clone()))?;
+                let plugin = self
+                    .plugins
+                    .get(&plugin_id)
+                    .ok_or_else(|| DynamicCordisError::UnknownPlugin(plugin_id.clone()))?;
                 if plugin.session_id != request.session_id {
                     return Err(DynamicCordisError::WrongSession);
                 }
@@ -348,7 +371,11 @@ impl DynamicCordisRegistry {
             has_host_half: definition.host_code.is_some(),
             has_client_half: definition.client_code.is_some(),
         };
-        self.plugins.get_mut(&plugin_id).expect("plugin inserted or checked").packages.insert(package_id, definition);
+        self.plugins
+            .get_mut(&plugin_id)
+            .expect("plugin inserted or checked")
+            .packages
+            .insert(package_id, definition);
         Ok(receipt)
     }
 
@@ -371,8 +398,14 @@ impl DynamicCordisRegistry {
     ) -> Result<(ApprovalRequestId, DynamicCordisRunAttempt), DynamicCordisError> {
         let approval = self.mint_approval_id();
         let run = self.mint_plugin_run_id();
-        let plugin = self.plugins.get_mut(plugin_id).ok_or_else(|| DynamicCordisError::UnknownPlugin(plugin_id.into()))?;
-        let package = plugin.packages.get(package_id).ok_or_else(|| DynamicCordisError::UnknownPackage(package_id.into()))?;
+        let plugin = self
+            .plugins
+            .get_mut(plugin_id)
+            .ok_or_else(|| DynamicCordisError::UnknownPlugin(plugin_id.into()))?;
+        let package = plugin
+            .packages
+            .get(package_id)
+            .ok_or_else(|| DynamicCordisError::UnknownPackage(package_id.into()))?;
         let requires_approval = package.client_code.is_some()
             && !plugin.client_version_updates_approved
             && !plugin.approved_client_packages.contains(package_id);
@@ -380,23 +413,38 @@ impl DynamicCordisRegistry {
             plugin_run_id: run.clone(),
             package_id: package_id.into(),
             mode,
-            status: if requires_approval { CordisRunStatus::AwaitingApproval } else { CordisRunStatus::StartingHost },
+            status: if requires_approval {
+                CordisRunStatus::AwaitingApproval
+            } else {
+                CordisRunStatus::StartingHost
+            },
             approval_request_id: Some(approval.clone()),
             requires_approval: Some(requires_approval),
-            host: if package.host_code.is_some() { CordisHalfState::pending() } else { CordisHalfState::absent() },
-            client: if package.client_code.is_some() { CordisHalfState::pending() } else { CordisHalfState::absent() },
+            host: if package.host_code.is_some() {
+                CordisHalfState::pending()
+            } else {
+                CordisHalfState::absent()
+            },
+            client: if package.client_code.is_some() {
+                CordisHalfState::pending()
+            } else {
+                CordisHalfState::absent()
+            },
             error: None,
         };
         plugin.next_package_id = Some(package_id.into());
         plugin.latest_run = Some(attempt.clone());
-        self.pending_requests.insert(approval.clone(), DynamicCordisPendingRequest {
-            agent_id: plugin.session_id.clone(),
-            plugin_id: plugin_id.into(),
-            package_id: package_id.into(),
-            plugin_run_id: run,
-            mode,
-            requires_approval,
-        });
+        self.pending_requests.insert(
+            approval.clone(),
+            DynamicCordisPendingRequest {
+                agent_id: plugin.session_id.clone(),
+                plugin_id: plugin_id.into(),
+                package_id: package_id.into(),
+                plugin_run_id: run,
+                mode,
+                requires_approval,
+            },
+        );
         Ok((approval, attempt))
     }
 
@@ -405,11 +453,20 @@ impl DynamicCordisRegistry {
     }
 
     /// Resolve approval state. Rejection is terminal and recorded before the request leaves the index.
-    pub fn resolve_approval(&mut self, approval: &str, approved: bool) -> Result<DynamicCordisPendingRequest, DynamicCordisError> {
-        let pending = self.pending_requests.remove(approval).ok_or_else(|| DynamicCordisError::UnknownApproval(approval.into()))?;
+    pub fn resolve_approval(
+        &mut self,
+        approval: &str,
+        approved: bool,
+    ) -> Result<DynamicCordisPendingRequest, DynamicCordisError> {
+        let pending = self
+            .pending_requests
+            .remove(approval)
+            .ok_or_else(|| DynamicCordisError::UnknownApproval(approval.into()))?;
         if let Some(plugin) = self.plugins.get_mut(&pending.plugin_id) {
             if approved {
-                plugin.approved_client_packages.insert(pending.package_id.clone());
+                plugin
+                    .approved_client_packages
+                    .insert(pending.package_id.clone());
                 if let Some(attempt) = &mut plugin.latest_run {
                     if attempt.plugin_run_id == pending.plugin_run_id {
                         attempt.status = CordisRunStatus::StartingHost;
@@ -433,8 +490,16 @@ impl DynamicCordisRegistry {
     }
 
     /// Mark an activation as physically running and record it as the plugin's current version.
-    pub fn commit_run(&mut self, plugin_id: &str, package_id: &str, run_id: &str) -> Result<(), DynamicCordisError> {
-        let plugin = self.plugins.get_mut(plugin_id).ok_or_else(|| DynamicCordisError::UnknownPlugin(plugin_id.into()))?;
+    pub fn commit_run(
+        &mut self,
+        plugin_id: &str,
+        package_id: &str,
+        run_id: &str,
+    ) -> Result<(), DynamicCordisError> {
+        let plugin = self
+            .plugins
+            .get_mut(plugin_id)
+            .ok_or_else(|| DynamicCordisError::UnknownPlugin(plugin_id.into()))?;
         if !plugin.packages.contains_key(package_id) {
             return Err(DynamicCordisError::UnknownPackage(package_id.into()));
         }
@@ -465,8 +530,14 @@ impl DynamicCordisRegistry {
 
     /// Withdraw an exact run; stale withdrawals for a replaced run are ignored.
     pub fn stop_run(&mut self, plugin_id: &str, run_id: &str) -> bool {
-        let Some(plugin) = self.plugins.get_mut(plugin_id) else { return false };
-        if plugin.run.as_ref().is_none_or(|run| run.plugin_run_id != run_id) {
+        let Some(plugin) = self.plugins.get_mut(plugin_id) else {
+            return false;
+        };
+        if plugin
+            .run
+            .as_ref()
+            .is_none_or(|run| run.plugin_run_id != run_id)
+        {
             return false;
         }
         plugin.run = None;
@@ -487,10 +558,16 @@ impl DynamicCordisRegistry {
 
 fn validate_prefix(prefix: &str) -> Result<(), DynamicCordisError> {
     let valid = (2..=32).contains(&prefix.len())
-        && prefix.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && prefix
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
         && !prefix.starts_with('-')
         && !prefix.ends_with('-');
-    if valid { Ok(()) } else { Err(DynamicCordisError::InvalidPrefix) }
+    if valid {
+        Ok(())
+    } else {
+        Err(DynamicCordisError::InvalidPrefix)
+    }
 }
 
 /// Static source containment enforced before a host or client half reaches the JS bridge.
@@ -498,17 +575,32 @@ fn validate_prefix(prefix: &str) -> Result<(), DynamicCordisError> {
 /// never be represented safely by the narrow compatibility surface.
 pub fn validate_dynamic_source(source: &str) -> Result<(), DynamicCordisError> {
     if source.is_empty() || source.len() > 512 * 1024 || source.contains('\0') {
-        return Err(DynamicCordisError::Sandbox("source must be non-empty UTF-8 text of at most 512 KiB without NUL bytes".into()));
+        return Err(DynamicCordisError::Sandbox(
+            "source must be non-empty UTF-8 text of at most 512 KiB without NUL bytes".into(),
+        ));
     }
-    if source.contains("import(") || source.contains("require(") || source.contains("process.") || source.contains("globalThis.") {
-        return Err(DynamicCordisError::Sandbox("dynamic source must not use dynamic imports, require, process, or globalThis".into()));
+    if source.contains("import(")
+        || source.contains("require(")
+        || source.contains("process.")
+        || source.contains("globalThis.")
+    {
+        return Err(DynamicCordisError::Sandbox(
+            "dynamic source must not use dynamic imports, require, process, or globalThis".into(),
+        ));
     }
     Ok(())
 }
 
 /// Services missing from a settled host fiber, in declaration order.
-pub fn missing_services<'a>(available: &BTreeSet<&str>, declared: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    declared.into_iter().filter(|service| !available.contains(service)).map(str::to_owned).collect()
+pub fn missing_services<'a>(
+    available: &BTreeSet<&str>,
+    declared: impl IntoIterator<Item = &'a str>,
+) -> Vec<String> {
+    declared
+        .into_iter()
+        .filter(|service| !available.contains(service))
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Translate a startup collision into the user-actionable replacement diagnostic.
@@ -528,30 +620,60 @@ pub struct CordisInspectRegistry {
 }
 
 impl CordisInspectRegistry {
-    pub fn register(&mut self, platform: CordisInspectPlatform, provider: CordisInspectProviderManifest) -> Option<CordisInspectProviderManifest> {
-        self.providers.entry(platform).or_default().insert(provider.id.clone(), provider)
+    pub fn register(
+        &mut self,
+        platform: CordisInspectPlatform,
+        provider: CordisInspectProviderManifest,
+    ) -> Option<CordisInspectProviderManifest> {
+        self.providers
+            .entry(platform)
+            .or_default()
+            .insert(provider.id.clone(), provider)
     }
     pub fn unregister(&mut self, platform: CordisInspectPlatform, id: &str) -> bool {
-        self.providers.get_mut(&platform).is_some_and(|providers| providers.remove(id).is_some())
+        self.providers
+            .get_mut(&platform)
+            .is_some_and(|providers| providers.remove(id).is_some())
     }
     pub fn directory(&self) -> Vec<CordisInspectProviderView> {
         let mut rows = Vec::new();
         for (platform, providers) in &self.providers {
             for provider in providers.values() {
-                rows.push(CordisInspectProviderView { manifest: provider.clone(), platform: *platform });
+                rows.push(CordisInspectProviderView {
+                    manifest: provider.clone(),
+                    platform: *platform,
+                });
             }
         }
         rows.sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
         rows
     }
-    pub fn validate_query(&self, platform: CordisInspectPlatform, provider: &str, method: &str) -> CordisInspectQueryResolution {
-        let Some(provider) = self.providers.get(&platform).and_then(|providers| providers.get(provider)) else {
-            return CordisInspectQueryResolution::Err { reason: CordisInspectFailureReason::ProviderMissing, message: format!("inspect provider `{provider}` is not registered") };
+    pub fn validate_query(
+        &self,
+        platform: CordisInspectPlatform,
+        provider: &str,
+        method: &str,
+    ) -> CordisInspectQueryResolution {
+        let Some(provider) = self
+            .providers
+            .get(&platform)
+            .and_then(|providers| providers.get(provider))
+        else {
+            return CordisInspectQueryResolution::Err {
+                reason: CordisInspectFailureReason::ProviderMissing,
+                message: format!("inspect provider `{provider}` is not registered"),
+            };
         };
         if provider.methods.iter().any(|row| row.name == method) {
             CordisInspectQueryResolution::Ok { data: Value::Null }
         } else {
-            CordisInspectQueryResolution::Err { reason: CordisInspectFailureReason::MethodMissing, message: format!("inspect method `{method}` is not registered on provider `{}`", provider.id) }
+            CordisInspectQueryResolution::Err {
+                reason: CordisInspectFailureReason::MethodMissing,
+                message: format!(
+                    "inspect method `{method}` is not registered on provider `{}`",
+                    provider.id
+                ),
+            }
         }
     }
 }
@@ -563,7 +685,9 @@ mod tests {
     fn request() -> DynamicCordisDefineRequest {
         DynamicCordisDefineRequest {
             session_id: "s".into(),
-            plugin: DynamicCordisPluginTarget::New { id_prefix: "clock".into() },
+            plugin: DynamicCordisPluginTarget::New {
+                id_prefix: "clock".into(),
+            },
             name: "Clock".into(),
             purpose: "show time".into(),
             host_code: Some("export function apply(ctx) {}".into()),
@@ -578,10 +702,19 @@ mod tests {
         assert_eq!(first.plugin_id, "clock-1");
         assert_eq!(first.package_id, "pkg-1");
         let mut second_req = request();
-        second_req.plugin = DynamicCordisPluginTarget::Existing { plugin_id: first.plugin_id.clone() };
+        second_req.plugin = DynamicCordisPluginTarget::Existing {
+            plugin_id: first.plugin_id.clone(),
+        };
         let second = registry.define(second_req).unwrap();
         assert_eq!(second.package_id, "pkg-2");
-        assert!(registry.define(DynamicCordisDefineRequest { host_code: Some("require('fs')".into()), ..request() }).is_err());
+        assert!(
+            registry
+                .define(DynamicCordisDefineRequest {
+                    host_code: Some("require('fs')".into()),
+                    ..request()
+                })
+                .is_err()
+        );
     }
 
     #[test]
@@ -590,13 +723,31 @@ mod tests {
         let mut req = request();
         req.client_code = Some("export function apply(ctx) {}".into());
         let receipt = registry.define(req).unwrap();
-        let (approval, attempt) = registry.begin_request(&receipt.plugin_id, &receipt.package_id, CordisDynamicRunMode::Run).unwrap();
+        let (approval, attempt) = registry
+            .begin_request(
+                &receipt.plugin_id,
+                &receipt.package_id,
+                CordisDynamicRunMode::Run,
+            )
+            .unwrap();
         assert_eq!(attempt.status, CordisRunStatus::AwaitingApproval);
         registry.resolve_approval(&approval, true).unwrap();
-        registry.commit_run(&receipt.plugin_id, &receipt.package_id, &attempt.plugin_run_id).unwrap();
+        registry
+            .commit_run(
+                &receipt.plugin_id,
+                &receipt.package_id,
+                &attempt.plugin_run_id,
+            )
+            .unwrap();
         let plugin = registry.plugin(&receipt.plugin_id).unwrap();
-        assert_eq!(plugin.current_package_id.as_deref(), Some(receipt.package_id.as_str()));
-        assert_eq!(plugin.latest_run.as_ref().unwrap().status, CordisRunStatus::Running);
+        assert_eq!(
+            plugin.current_package_id.as_deref(),
+            Some(receipt.package_id.as_str())
+        );
+        assert_eq!(
+            plugin.latest_run.as_ref().unwrap().status,
+            CordisRunStatus::Running
+        );
         assert!(registry.stop_run(&receipt.plugin_id, &attempt.plugin_run_id));
         assert!(!registry.stop_run(&receipt.plugin_id, &attempt.plugin_run_id));
     }
@@ -604,10 +755,29 @@ mod tests {
     #[test]
     fn inspect_registry_reports_missing_rows() {
         let mut registry = CordisInspectRegistry::default();
-        assert!(matches!(registry.validate_query(CordisInspectPlatform::Host, "x", "m"), CordisInspectQueryResolution::Err { reason: CordisInspectFailureReason::ProviderMissing, .. }));
-        registry.register(CordisInspectPlatform::Host, CordisInspectProviderManifest {
-            id: "x".into(), description: "d".into(), methods: vec![CordisInspectMethodManifest { name: "m".into(), description: "d".into(), input_schema: Value::Null, output_schema: Value::Null }]
-        });
-        assert!(matches!(registry.validate_query(CordisInspectPlatform::Host, "x", "m"), CordisInspectQueryResolution::Ok { .. }));
+        assert!(matches!(
+            registry.validate_query(CordisInspectPlatform::Host, "x", "m"),
+            CordisInspectQueryResolution::Err {
+                reason: CordisInspectFailureReason::ProviderMissing,
+                ..
+            }
+        ));
+        registry.register(
+            CordisInspectPlatform::Host,
+            CordisInspectProviderManifest {
+                id: "x".into(),
+                description: "d".into(),
+                methods: vec![CordisInspectMethodManifest {
+                    name: "m".into(),
+                    description: "d".into(),
+                    input_schema: Value::Null,
+                    output_schema: Value::Null,
+                }],
+            },
+        );
+        assert!(matches!(
+            registry.validate_query(CordisInspectPlatform::Host, "x", "m"),
+            CordisInspectQueryResolution::Ok { .. }
+        ));
     }
 }

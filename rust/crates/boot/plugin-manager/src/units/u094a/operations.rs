@@ -36,7 +36,10 @@ pub fn decide_bundle_activation(
     if selected.iter().any(|selected| selected == name) {
         return BundleActivationDecision::KeepSelected(name.into());
     }
-    if !bundle_metadata.and_then(|manifest| manifest.pointer("/dsh/bundle")).is_some() {
+    if !bundle_metadata
+        .and_then(|manifest| manifest.pointer("/dsh/bundle"))
+        .is_some()
+    {
         return BundleActivationDecision::PlainDependency(name.into());
     }
     if !platforms_supported {
@@ -52,12 +55,21 @@ pub fn decide_bundle_activation(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ManagerFailure {
     Startup(String),
-    StartupRequired { startup_code: String, detail: String },
-    Operation { operation: String, detail: String },
+    StartupRequired {
+        startup_code: String,
+        detail: String,
+    },
+    Operation {
+        operation: String,
+        detail: String,
+    },
 }
 
 pub fn operation_error(operation: &str, error: &dyn std::fmt::Display) -> ManagerFailure {
-    ManagerFailure::Operation { operation: operation.into(), detail: error.to_string() }
+    ManagerFailure::Operation {
+        operation: operation.into(),
+        detail: error.to_string(),
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -69,14 +81,20 @@ pub struct PluginManagerState {
 
 impl PluginManagerState {
     pub fn new(registries: super::registry::PluginRegistries) -> Self {
-        Self { registries: Some(registries), snapshots: Vec::new(), running: false }
+        Self {
+            registries: Some(registries),
+            snapshots: Vec::new(),
+            running: false,
+        }
     }
 
     pub fn require_running(&self) -> Result<(), ManagerFailure> {
         if self.running {
             Ok(())
         } else {
-            Err(ManagerFailure::Startup("plugin manager is not running".into()))
+            Err(ManagerFailure::Startup(
+                "plugin manager is not running".into(),
+            ))
         }
     }
 
@@ -92,14 +110,22 @@ pub fn anchor_path_spec(argument: &str, cwd: &std::path::Path) -> String {
         .map(|rest| ("file:", rest))
         .or_else(|| argument.strip_prefix("link:").map(|rest| ("link:", rest)))
         .unwrap_or(("", argument));
-    if path != "." && path != ".." && !path.starts_with("./") && !path.starts_with("../") && !path.starts_with(".\\") && !path.starts_with("..\\") {
+    if path != "."
+        && path != ".."
+        && !path.starts_with("./")
+        && !path.starts_with("../")
+        && !path.starts_with(".\\")
+        && !path.starts_with("..\\")
+    {
         return argument.to_owned();
     }
     let joined = cwd.join(path);
     let mut normalized = std::path::PathBuf::new();
     for component in joined.components() {
         match component {
-            std::path::Component::ParentDir => { normalized.pop(); }
+            std::path::Component::ParentDir => {
+                normalized.pop();
+            }
             std::path::Component::CurDir => {}
             other => normalized.push(other.as_os_str()),
         }
@@ -112,14 +138,41 @@ mod tests {
     use super::*;
     #[test]
     fn activation_matches_dependency_shape() {
-        assert!(matches!(decide_bundle_activation("x", true, &[], None, true), BundleActivationDecision::PlainDependency(_)));
-        assert!(matches!(decide_bundle_activation("x", true, &[], Some(&serde_json::json!({"dsh":{"bundle":{}}})), false), BundleActivationDecision::Unsupported(_)));
-        assert!(matches!(decide_bundle_activation("x", true, &[], Some(&serde_json::json!({"dsh":{"bundle":{}}})), true), BundleActivationDecision::Activate(_)));
+        assert!(matches!(
+            decide_bundle_activation("x", true, &[], None, true),
+            BundleActivationDecision::PlainDependency(_)
+        ));
+        assert!(matches!(
+            decide_bundle_activation(
+                "x",
+                true,
+                &[],
+                Some(&serde_json::json!({"dsh":{"bundle":{}}})),
+                false
+            ),
+            BundleActivationDecision::Unsupported(_)
+        ));
+        assert!(matches!(
+            decide_bundle_activation(
+                "x",
+                true,
+                &[],
+                Some(&serde_json::json!({"dsh":{"bundle":{}}})),
+                true
+            ),
+            BundleActivationDecision::Activate(_)
+        ));
     }
 
     #[test]
     fn anchors_relative_path_specs() {
-        assert_eq!(anchor_path_spec("file:../x", std::path::Path::new("/a/b")), "file:/a/x");
-        assert_eq!(anchor_path_spec("name", std::path::Path::new("/a/b")), "name");
+        assert_eq!(
+            anchor_path_spec("file:../x", std::path::Path::new("/a/b")),
+            "file:/a/x"
+        );
+        assert_eq!(
+            anchor_path_spec("name", std::path::Path::new("/a/b")),
+            "name"
+        );
     }
 }

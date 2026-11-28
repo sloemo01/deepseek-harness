@@ -67,11 +67,17 @@ pub fn plugin_enabled_patch(
     let desired_disabled = !enabled;
     let mut target: Option<usize> = None;
     for (index, patch) in patches.iter().enumerate().rev() {
-        let Some(object) = patch.as_object() else { continue };
+        let Some(object) = patch.as_object() else {
+            continue;
+        };
         if object.get("id").and_then(Value::as_str) != Some(id) || object.contains_key("insert") {
             continue;
         }
-        if object.get("name").and_then(Value::as_str).is_none_or(|expected| expected == name) {
+        if object
+            .get("name")
+            .and_then(Value::as_str)
+            .is_none_or(|expected| expected == name)
+        {
             target = Some(index);
             break;
         }
@@ -85,12 +91,18 @@ pub fn plugin_enabled_patch(
         if literal_disabled(patch) == Some(desired_disabled) {
             return EnabledPatchEdit::Unchanged;
         }
-        return EnabledPatchEdit::Update { index, disabled: desired_disabled };
+        return EnabledPatchEdit::Update {
+            index,
+            disabled: desired_disabled,
+        };
     }
     if implied_disabled(composed_with_append, id) == Some(desired_disabled) {
         EnabledPatchEdit::Unchanged
     } else {
-        EnabledPatchEdit::Append { id: id.into(), disabled: desired_disabled }
+        EnabledPatchEdit::Append {
+            id: id.into(),
+            disabled: desired_disabled,
+        }
     }
 }
 
@@ -101,8 +113,13 @@ mod tests {
 
     #[test]
     fn flattens_group_children_depth_first() {
-        let rows = vec![json!({"id":"a","group":true,"config":[{"id":"b","group":true,"config":[{"id":"c"}]}]})];
-        let ids: Vec<_> = flatten_entries(&rows).iter().map(|v| v["id"].as_str().unwrap().to_owned()).collect();
+        let rows = vec![
+            json!({"id":"a","group":true,"config":[{"id":"b","group":true,"config":[{"id":"c"}]}]}),
+        ];
+        let ids: Vec<_> = flatten_entries(&rows)
+            .iter()
+            .map(|v| v["id"].as_str().unwrap().to_owned())
+            .collect();
         assert_eq!(ids, ["a", "b", "c"]);
     }
 
@@ -111,15 +128,28 @@ mod tests {
         let patches = vec![json!({"id":"x","name":"pkg","disabled":true})];
         assert_eq!(
             plugin_enabled_patch(&patches, |_| vec![], &[], "x", "pkg", true),
-            EnabledPatchEdit::Update { index: 0, disabled: false }
+            EnabledPatchEdit::Update {
+                index: 0,
+                disabled: false
+            }
         );
         assert_eq!(
-            plugin_enabled_patch(&[json!({"id":"x","disabled":true})], |_| vec![json!({"id":"x","disabled":true})], &[], "x", "pkg", false),
+            plugin_enabled_patch(
+                &[json!({"id":"x","disabled":true})],
+                |_| vec![json!({"id":"x","disabled":true})],
+                &[],
+                "x",
+                "pkg",
+                false
+            ),
             EnabledPatchEdit::Remove { index: 0 }
         );
         assert_eq!(
             plugin_enabled_patch(&[], |_| vec![], &[json!({"id":"x"})], "x", "pkg", false),
-            EnabledPatchEdit::Append { id: "x".into(), disabled: true }
+            EnabledPatchEdit::Append {
+                id: "x".into(),
+                disabled: true
+            }
         );
     }
 }

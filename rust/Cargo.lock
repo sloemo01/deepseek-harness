@@ -1687,6 +1687,12 @@ version = "0.0.0"
 dependencies = [
  "dsh-cordis",
  "dsh-prelude",
+ "regex",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "url",
 ]
 
 [[package]]
@@ -1714,7 +1720,15 @@ dependencies = [
 name = "dsh-boot-plugin-manager"
 version = "0.0.0"
 dependencies = [
+ "dsh-boot-app-boot",
  "dsh-prelude",
+ "regex",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
 ]
 
 [[package]]
@@ -1722,6 +1736,12 @@ name = "dsh-boot-plugin-market"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+ "url",
 ]
 
 [[package]]
@@ -3151,6 +3171,10 @@ name = "dsh-extensions-cordis-host-runner"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3179,6 +3203,9 @@ name = "dsh-extensions-ui-cordis"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "gpui",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -9420,6 +9447,15 @@ name = "unicode-linebreak"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b09c83c3c29d37506a3e260c08c03743a6bb66a9cd432c6934ab501a190571f"
+
+[[package]]
+name = "unicode-normalization"
+version = "0.1.26"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+dependencies = [
+ "tinyvec",
+]
 
 [[package]]
 name = "unicode-properties"

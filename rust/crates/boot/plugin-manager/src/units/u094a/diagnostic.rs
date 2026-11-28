@@ -50,7 +50,10 @@ pub fn parse_plugin_operation_record(value: &Value) -> Option<PluginOperationRec
     if !matches!(stage, "install" | "enable" | "remove") {
         return None;
     }
-    if operation.get("target").is_some_and(|target| target.as_str().is_none_or(|s| s.len() > 256)) {
+    if operation
+        .get("target")
+        .is_some_and(|target| target.as_str().is_none_or(|s| s.len() > 256))
+    {
         return None;
     }
     match operation.get("phase")?.as_str()? {
@@ -66,9 +69,20 @@ pub fn parse_plugin_operation_record(value: &Value) -> Option<PluginOperationRec
             if let Some(code) = operation.get("errorCode").and_then(Value::as_str) {
                 if !matches!(
                     code,
-                    "management-required" | "unaddressable" | "unknown-plugin" | "invalid-spec" | "already-installed"
-                        | "ambiguous-install" | "not-bundle" | "not-removable" | "stop-profile" | "bundle-in-use"
-                        | "stale-approval" | "incompatible-version" | "unsupported-platform" | "unexpected-package"
+                    "management-required"
+                        | "unaddressable"
+                        | "unknown-plugin"
+                        | "invalid-spec"
+                        | "already-installed"
+                        | "ambiguous-install"
+                        | "not-bundle"
+                        | "not-removable"
+                        | "stop-profile"
+                        | "bundle-in-use"
+                        | "stale-approval"
+                        | "incompatible-version"
+                        | "unsupported-platform"
+                        | "unexpected-package"
                         | "operation-error"
                 ) {
                     return None;
