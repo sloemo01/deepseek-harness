@@ -224,8 +224,25 @@ pub async fn serve_remote_stream_mux<S>(
 ) where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    use tokio_tungstenite::tungstenite::Error as WsError;
+    serve_remote_stream_mux_framed(socket, opener, peer, options).await
+}
 
+/// Serve one already upgraded framed WebSocket carrier. This is the same
+/// canonical mux as [`serve_remote_stream_mux`], generalized so host adapters
+/// (notably Axum) can supply their upgraded frame stream without owning a
+/// second protocol implementation.
+pub async fn serve_remote_stream_mux_framed<S, E>(
+    socket: S,
+    opener: Arc<dyn RemoteStreamOpener>,
+    peer: PeerScope,
+    options: RemoteStreamMuxServerOptions,
+) where
+    S: futures::Stream<Item = Result<Message, E>>
+        + futures::Sink<Message, Error = E>
+        + Send
+        + 'static,
+    E: std::fmt::Display,
+{
     let (mut writer, mut reader) = socket.split();
     let (outgoing_tx, mut outgoing_rx) = mpsc::unbounded_channel::<Outgoing>();
     let outbox = Arc::new(Outbox {
@@ -418,7 +435,7 @@ pub async fn serve_remote_stream_mux<S>(
                     Message::Close(_) => break,
                 }
             }
-            Err(WsError::Io(_)) | Err(_) => break,
+            Err(_) => break,
         }
     }
 

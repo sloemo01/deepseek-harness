@@ -21,5 +21,6 @@ pub use model::{
     LivePeer, Method, NAME, NeverAbort, PeerScope, ServeError, StaticRequest, StaticResponse,
 };
 pub use static_server::{
-    FallbackResource, apply, insert_document_base, mime_for_extension, strict_decode_uri_component,
+    FallbackResource, apply, insert_document_base, is_hash_addressed, mime_for_extension,
+    strict_decode_uri_component,
 };

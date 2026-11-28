@@ -30,10 +30,21 @@ pub fn apply(
     registry.register_fallback(FallbackResource::new(config))
 }
 
-const MIME: [(&str, &str); 9] = [
+const MIME: [(&str, &str); 20] = [
     (".html", HTML_MIME),
     (".js", "text/javascript; charset=utf-8"),
+    (".mjs", "text/javascript; charset=utf-8"),
     (".css", "text/css; charset=utf-8"),
+    (".wasm", "application/wasm"),
+    (".woff", "font/woff"),
+    (".woff2", "font/woff2"),
+    (".ttf", "font/ttf"),
+    (".otf", "font/otf"),
+    (".ico", "image/x-icon"),
+    (".jpg", "image/jpeg"),
+    (".jpeg", "image/jpeg"),
+    (".gif", "image/gif"),
+    (".webp", "image/webp"),
     // Launchers require an image Content-Type for the install icons.
     (".png", "image/png"),
     (".svg", "image/svg+xml"),
@@ -165,8 +176,13 @@ impl FallbackResource {
         // Weak because gzip can change the transferred bytes. The digest uses
         // the exact file bytes and base64url without padding.
         let etag = format!("W/\"{}\"", sha1_base64url(&body));
+        let cache_control = if is_hash_addressed(target) {
+            "public, max-age=31536000, immutable"
+        } else {
+            "no-cache"
+        };
         let cache = vec![
-            ("cache-control".to_owned(), "no-cache".to_owned()),
+            ("cache-control".to_owned(), cache_control.to_owned()),
             ("etag".to_owned(), etag.clone()),
         ];
         if request.header("if-none-match").as_deref() == Some(etag.as_str()) {
@@ -225,7 +241,10 @@ impl FallbackResource {
             .render_index(&html, peer)
             .map_err(ServeError::Render)?;
         let body = insert_document_base(&rendered).into_bytes();
-        let headers = vec![("content-type".to_owned(), HTML_MIME.to_owned())];
+        let headers = vec![
+            ("content-type".to_owned(), HTML_MIME.to_owned()),
+            ("cache-control".to_owned(), "no-cache".to_owned()),
+        ];
         if request.method == Method::Head {
             return Ok(StaticResponse {
                 status: 200,
@@ -253,6 +272,24 @@ pub fn insert_document_base(html: &str) -> String {
     output.push_str("<base href=\"./\">");
     output.push_str(&html[end..]);
     output
+}
+
+/// Hash-addressed build artifacts contain a final hyphenated content digest
+/// and may be cached immutably. Un-hashed compatibility files continue to
+/// revalidate through their weak ETag.
+pub fn is_hash_addressed(path: &str) -> bool {
+    let Some(file) = path.rsplit(['/', '\\']).next() else {
+        return false;
+    };
+    let Some((stem, _extension)) = file.rsplit_once('.') else {
+        return false;
+    };
+    stem.rsplit('-').next().is_some_and(|digest| {
+        digest.len() >= 8
+            && digest
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+    })
 }
 
 fn find_head_open_end(html: &str) -> Option<usize> {
