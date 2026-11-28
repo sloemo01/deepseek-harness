@@ -84,7 +84,7 @@ pub fn valid_tool_name(name: &str) -> bool {
 }
 
 pub fn parse_catalog(json: &str) -> Result<NativeToolCatalog, CuaDriverError> {
-    serde_json::from_str(json).map_err(|_error| {
+    serde_json::from_str(json).map_err(|error| {
         CuaDriverError::new(
             format!("Cua Driver tool catalog is not valid JSON: {error}"),
             CuaDriverErrorCode::CuaDriverInvalidResult,
