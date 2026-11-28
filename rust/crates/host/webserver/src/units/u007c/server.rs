@@ -392,8 +392,12 @@ struct Tables {
 
 /// Registration disposer. Dropping it removes the contribution; `dispose` is
 /// explicit and equivalent. Repeated disposal is a no-op.
+///
+/// The one-shot cleanup itself only needs to be `Send`: ownership is
+/// synchronized here so a guard stored in shared host state can be `Sync`
+/// without requiring every captured cleanup closure to be shareable.
 pub struct RegistrationGuard {
-    remove: Option<Box<dyn FnOnce() + Send>>,
+    remove: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl fmt::Debug for RegistrationGuard {
@@ -405,11 +409,19 @@ impl fmt::Debug for RegistrationGuard {
 impl RegistrationGuard {
     fn new(remove: impl FnOnce() + Send + 'static) -> Self {
         Self {
-            remove: Some(Box::new(remove)),
+            remove: Mutex::new(Some(Box::new(remove))),
         }
     }
+
+    fn take_remove(&mut self) -> Option<Box<dyn FnOnce() + Send>> {
+        match self.remove.get_mut() {
+            Ok(remove) => remove.take(),
+            Err(poisoned) => poisoned.into_inner().take(),
+        }
+    }
+
     pub fn dispose(mut self) {
-        if let Some(remove) = self.remove.take() {
+        if let Some(remove) = self.take_remove() {
             remove();
         }
     }
@@ -417,7 +429,7 @@ impl RegistrationGuard {
 
 impl Drop for RegistrationGuard {
     fn drop(&mut self) {
-        if let Some(remove) = self.remove.take() {
+        if let Some(remove) = self.take_remove() {
             remove();
         }
     }
@@ -793,6 +805,24 @@ mod tests {
             compression_level: 1,
             compression_threshold_bytes: 1024,
         }
+    }
+
+    #[test]
+    fn registration_guard_is_sync_with_send_once_cleanup() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<RegistrationGuard>();
+
+        let non_sync = std::cell::Cell::new(0);
+        let removals = Arc::new(Mutex::new(0));
+        let cleanup_removals = removals.clone();
+        let guard = RegistrationGuard::new(move || {
+            non_sync.set(non_sync.get() + 1);
+            *cleanup_removals
+                .lock()
+                .expect("removal count mutex poisoned") += 1;
+        });
+        guard.dispose();
+        assert_eq!(*removals.lock().expect("removal count mutex poisoned"), 1);
     }
 
     #[test]
