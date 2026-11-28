@@ -2,13 +2,10 @@
 //!
 //! Port of `packages/compaction/compaction-image-offload/src/projection.ts`.
 //!
-//! Cross-lane facade: the TypeScript `SessionMessageProjection` interface and
-//! its `SessionMessageProjectionContext` live in `@deepseek-ai/dsh-session`,
-//! whose Rust port (`dsh-core-session`) is not yet implemented. The context
-//! mirror below is intentionally narrow — same field names, same semantics —
-//! so the session-surface lane can adopt `project_image_offload` verbatim when
-//! it lands. Event windows use `dsh_core::events::EventEnvelope`, the canonical
-//! durable wire record.
+//! The pure replay function keeps a narrow borrowed context for detached
+//! callers; [`ImageOffloadMessageProjection`] adapts it to the canonical
+//! `dsh-core-session` projection trait used by live surface folds. Event
+//! windows use `dsh_core::events::EventEnvelope`, the canonical durable wire record.
 
 use std::collections::{HashMap, HashSet};
 
@@ -17,6 +14,10 @@ use dsh_core::ids::{MAX_SAFE_INTEGER, SessionSeq};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use dsh_core_session::units::u023a::{
+    ProjectedMessages, SessionMessageProjection,
+    SessionMessageProjectionContext as CanonicalProjectionContext,
+};
 use dsh_llm_llm::units::u085a::Message;
 
 use super::project_message::offload_message_images;
@@ -195,6 +196,55 @@ pub fn project_image_offload(
     Ok(messages)
 }
 
+/// Canonical live-session projection definition for `image/offload`.
+///
+/// The pure replay implementation remains typed over LLM messages; this
+/// adapter performs the exact JSON interpretation at the core-session boundary
+/// and returns immutable projected message values keyed by original event seq.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ImageOffloadMessageProjection;
+
+impl SessionMessageProjection for ImageOffloadMessageProjection {
+    fn event_type(&self) -> &str {
+        "image/offload"
+    }
+
+    fn project(
+        &self,
+        event: &EventEnvelope,
+        context: &CanonicalProjectionContext,
+    ) -> Result<ProjectedMessages, String> {
+        let mut messages = HashMap::with_capacity(context.messages.len());
+        for (seq, value) in &context.messages {
+            let message: Message = serde_json::from_value(value.clone()).map_err(|error| {
+                format!(
+                    "image/offload: projected message at seq {} does not decode: {error}",
+                    seq.get()
+                )
+            })?;
+            messages.insert(*seq, message);
+        }
+        let borrowed = ImageOffloadProjectionContext {
+            nodes: &context.nodes,
+            events: &context.events,
+            base_seq: context.base_seq.get(),
+            messages: &messages,
+        };
+        let updates =
+            project_image_offload(&event.data, &borrowed).map_err(|error| error.to_string())?;
+        updates
+            .into_iter()
+            .map(|(seq, message)| {
+                serde_json::to_value(message)
+                    .map(|value| (seq, value))
+                    .map_err(|error| {
+                        format!("image/offload: projected message does not encode: {error}")
+                    })
+            })
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -207,12 +257,17 @@ mod tests {
     fn image() -> ContentBlock {
         ContentBlock::Image {
             attachment: ImageAttachmentRef {
-                attachment_id: format!("sha256:{}", "a".repeat(64)),
+                attachment_id: dsh_llm_llm::units::u085a::AttachmentId::new(format!(
+                    "sha256:{}",
+                    "a".repeat(64)
+                ))
+                .unwrap(),
                 width: 1,
                 height: 1,
                 bytes: 1,
-                media_type: "image/png".into(),
+                media_type: dsh_llm_llm::units::u085a::ImageMediaType::Png,
                 name: None,
+                original_dimensions: None,
             },
             offloaded: None,
         }
@@ -284,6 +339,33 @@ mod tests {
         assert_eq!(marked(&projected[0].1), vec![false, true]);
         // The durable event data is untouched.
         assert!(!events[0].data.to_string().contains("offloaded"));
+    }
+
+    #[test]
+    fn canonical_projection_adapts_core_surface_context() {
+        let events = vec![user_event(0, 2)];
+        let decision = EventEnvelope {
+            kind: "image/offload".into(),
+            seq: seq(1),
+            time: 0,
+            data: json!({ "targets": [{ "seq": 0, "imageIndexes": [1] }] }),
+            ignorable: None,
+            surface_op: None,
+            source_event_seqs: None,
+        };
+        let context = dsh_core_session::units::u023a::SessionMessageProjectionContext {
+            nodes: vec![seq(0)],
+            events,
+            base_seq: dsh_core::ids::SessionLogOffset::ZERO,
+            messages: ProjectedMessages::new(),
+        };
+
+        let projected = ImageOffloadMessageProjection
+            .project(&decision, &context)
+            .unwrap();
+
+        let message = projected.get(&seq(0)).unwrap();
+        assert_eq!(message["content"][1]["offloaded"], json!(true));
     }
 
     #[test]

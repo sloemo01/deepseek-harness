@@ -8,13 +8,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
 use dsh_core::events::{
-    EventEnvelope, EventError, SESSION_FORMAT_VERSION, is_surface_event_type,
-    validate_event_sequence,
+    EventEnvelope, EventError, SESSION_FORMAT_VERSION, is_experimental_plugin_event_type,
+    is_surface_event_type, validate_event_sequence,
 };
 use dsh_core::ids::{SessionId, SessionLogOffset, SessionSeq};
-use dsh_core::session_header::{
-    SessionHeader, find_inherited_event_count, is_inherited_seed_marker,
-};
+use dsh_core::session_header::{SessionHeader, find_inherited_event_count};
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{Map, Value, json};
 
@@ -200,6 +198,63 @@ pub struct SessionEventInput {
     pub time: Option<i64>,
 }
 
+/// One committed experimental plugin record.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct PluginRecord {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub seq: SessionSeq,
+    pub time: i64,
+    pub data: Value,
+}
+
+/// Append one experimental plugin record as an ignorable log-only event.
+///
+/// Records use the `plugin:` namespace, never enter the model-visible surface,
+/// and are carried through restore and fork exactly like the oracle's
+/// `appendPluginRecord`. The normal append path performs atomic validation and
+/// observer publication, including reentrancy containment.
+pub fn append_plugin_record(
+    session: &LiveSession,
+    kind: &str,
+    data: Value,
+) -> Result<SessionSeq, SessionRuntimeError> {
+    if validate_lossless_json(&data).is_err() {
+        return Err(SessionRuntimeError::Validation(format!(
+            "plugin record \"{kind}\" carries non-JSON-serializable data"
+        )));
+    }
+    if !is_experimental_plugin_event_type(kind) {
+        return Err(SessionRuntimeError::Validation(format!(
+            "plugin record type \"{kind}\" must be \"plugin:\" followed by lowercase slash-separated segments"
+        )));
+    }
+    session
+        .append(SessionEventInput {
+            kind: kind.to_owned(),
+            data,
+            surface_op: None,
+            source_event_seqs: None,
+            ignorable: Some(true),
+            time: None,
+        })
+        .map(|event| event.seq)
+}
+
+/// Read one committed event as an experimental plugin record.
+pub fn plugin_record_of(event: &EventEnvelope) -> Option<PluginRecord> {
+    if event.ignorable != Some(true) || !is_experimental_plugin_event_type(&event.kind) {
+        return None;
+    }
+    Some(PluginRecord {
+        kind: event.kind.clone(),
+        seq: event.seq,
+        time: event.time,
+        data: event.data.clone(),
+    })
+}
+
 /// Canonical check for `request/header` payloads: forbids `system`, empty `tools: []`,
 /// and empty `adapterDefaults: {}`.
 pub fn validate_request_header_data(data: &Value) -> Result<(), SessionRuntimeError> {
@@ -367,24 +422,37 @@ pub fn build_fork_seed(
     let inclusive = boundary
         .map(|value| value as u64)
         .or_else(|| source_events.len().checked_sub(1).map(|last| last as u64));
-    let Some(inclusive) = inclusive else {
-        return Err(SessionRuntimeError::ForkOutOfRange {
-            boundary: 0,
-            len: 0,
-        });
+    let seeded = match inclusive {
+        Some(inclusive) => build_fork_seed_events(source_events, inclusive)?,
+        None => {
+            // `SessionStore.fork` passes an explicit empty seed for an empty
+            // source; snapshot construction then appends the tagged inherited
+            // marker as child-owned lifecycle work at seq 0.
+            vec![EventEnvelope {
+                kind: "session/end-seed".into(),
+                seq: SessionSeq::try_from(0).expect("0 is valid seq"),
+                time: now_ms,
+                data: json!({ "inherited": true }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+            }]
+        }
     };
-    let seeded = build_fork_seed_events(source_events, inclusive)?;
 
+    // The oracle fork passes only cwd/isSeeded in construction metadata:
+    // ordinary forks are lineage-related through the inherited log cut, not
+    // subagent children, and do not clone origin/delegation/preset fields.
     let child_header = SessionHeader {
         version: SESSION_FORMAT_VERSION,
         id: child_id,
         created_at: now_ms.max(0) as u64,
         is_seeded: true,
         cwd: source_header.cwd.clone(),
-        parent_session: Some(source_header.id.clone()),
-        origin: source_header.origin,
-        delegation_depth: source_header.delegation_depth,
-        agent_preset: source_header.agent_preset.clone(),
+        parent_session: None,
+        origin: None,
+        delegation_depth: None,
+        agent_preset: None,
     };
     Ok((child_header, seeded))
 }
@@ -393,8 +461,11 @@ type SessionObserver = Arc<dyn Fn(&EventEnvelope) + Send + Sync>;
 
 struct SessionInner {
     header: SessionHeader,
-    events: Vec<EventEnvelope>,
-    cached_messages: Option<Vec<Value>>,
+    events: SharedSessionLog,
+    surface_manager: SurfaceManager,
+    derived_messages: Vec<Value>,
+    derived_nodes: usize,
+    derived_generation: u64,
     tool_history_projection: ToolHistoryProjection,
     tool_history_seq: usize,
     header_fold: Option<EpochHeader>,
@@ -413,12 +484,27 @@ static NEXT_LIVE_SESSION_TOKEN: AtomicU64 = AtomicU64::new(1);
 pub struct LiveSession {
     token: u64,
     inner: Arc<RwLock<SessionInner>>,
+    projections: SharedMessageProjectionRegistry,
 }
 
 impl LiveSession {
     pub fn new(
         header: SessionHeader,
         seed_events: Vec<EventEnvelope>,
+    ) -> Result<Self, SessionRuntimeError> {
+        Self::new_with_projections(header, seed_events, shared_message_projections(Vec::new()))
+    }
+
+    /// Construct a live Session using a shared message-projection registry.
+    ///
+    /// The registry remains live after construction, matching the oracle's
+    /// borrowed projection definitions: registrations present before an event
+    /// is committed interpret it, and removal of a used definition invalidates
+    /// later derivation instead of silently changing history.
+    pub fn new_with_projections(
+        header: SessionHeader,
+        seed_events: Vec<EventEnvelope>,
+        projections: SharedMessageProjectionRegistry,
     ) -> Result<Self, SessionRuntimeError> {
         let zero = SessionSeq::try_from(0).expect("0 is valid seq");
         validate_event_sequence(&seed_events, zero)?;
@@ -430,22 +516,31 @@ impl LiveSession {
             )
             .map_err(SessionRuntimeError::Validation)?;
         }
-        fold_surface(&seed_events).map_err(SessionRuntimeError::Validation)?;
+        let events = shared_session_log();
+        *events.write().expect("session events lock poisoned") = seed_events;
+        let mut surface_manager =
+            SurfaceManager::new(events.clone(), SessionLogOffset::ZERO, projections.clone());
+        surface_manager
+            .nodes()
+            .map_err(SessionRuntimeError::Validation)?;
+        let event_count = events.read().expect("session events lock poisoned").len();
         let mut tool_history_projection = ToolHistoryProjection::new();
-        for event in &seed_events {
+        for event in events.read().expect("session events lock poisoned").iter() {
             tool_history_projection
                 .apply(event)
                 .map_err(SessionRuntimeError::Validation)?;
         }
-        let tool_history_seq = seed_events.len();
         Ok(Self {
             token: NEXT_LIVE_SESSION_TOKEN.fetch_add(1, Ordering::Relaxed),
             inner: Arc::new(RwLock::new(SessionInner {
                 header,
-                events: seed_events,
-                cached_messages: None,
+                events,
+                surface_manager,
+                derived_messages: Vec::new(),
+                derived_nodes: 0,
+                derived_generation: 0,
                 tool_history_projection,
-                tool_history_seq,
+                tool_history_seq: event_count,
                 header_fold: None,
                 header_fold_seq: 0,
                 context_fold: None,
@@ -454,6 +549,7 @@ impl LiveSession {
                 observers: Vec::new(),
                 next_observer_id: 1,
             })),
+            projections,
         })
     }
 
@@ -496,6 +592,8 @@ impl LiveSession {
             .read()
             .expect("session lock poisoned")
             .events
+            .read()
+            .expect("session events lock poisoned")
             .len()
     }
 
@@ -508,6 +606,8 @@ impl LiveSession {
             .read()
             .expect("session lock poisoned")
             .events
+            .read()
+            .expect("session events lock poisoned")
             .clone()
     }
 
@@ -528,7 +628,7 @@ impl LiveSession {
 
     pub fn inherited_event_count(&self) -> SessionLogOffset {
         let guard = self.inner.read().expect("session lock poisoned");
-        find_inherited_event_count(&guard.events)
+        find_inherited_event_count(&guard.events.read().expect("session events lock poisoned"))
     }
 
     pub fn observe(&self, cb: SessionObserver) -> u64 {
@@ -549,13 +649,19 @@ impl LiveSession {
         &self,
         inputs: &[SessionEventInput],
     ) -> Result<Vec<EventEnvelope>, SessionRuntimeError> {
-        let now_ms = dsh_prelude::chrono::Utc::now().timestamp_millis();
+        if inputs.is_empty() {
+            return Ok(Vec::new());
+        }
         let (committed, observers) = {
             let mut guard = self.inner.write().expect("session lock poisoned");
             if guard.publishing {
                 return Err(SessionRuntimeError::ReentrantAppend);
             }
-            let base_seq = guard.events.len() as u64;
+            let base_seq = guard
+                .events
+                .read()
+                .expect("session events lock poisoned")
+                .len() as u64;
             let mut staged = Vec::with_capacity(inputs.len());
             for (idx, input) in inputs.iter().enumerate() {
                 validate_lossless_json(&input.data)?;
@@ -595,18 +701,25 @@ impl LiveSession {
                 staged.push(EventEnvelope {
                     kind: input.kind.clone(),
                     seq,
-                    time: input.time.unwrap_or(now_ms),
+                    // Append inputs do not carry time in the oracle; seq/time are
+                    // assigned by the Session when each candidate is constructed.
+                    time: dsh_prelude::chrono::Utc::now().timestamp_millis(),
                     data: input.data.clone(),
                     surface_op: input.surface_op.clone(),
                     source_event_seqs: input.source_event_seqs.clone(),
                     ignorable: input.ignorable,
                 });
             }
-            let mut candidate_events = guard.events.clone();
-            candidate_events.extend(staged.iter().cloned());
-            fold_surface(&candidate_events).map_err(SessionRuntimeError::Validation)?;
-            guard.events.extend(staged.iter().cloned());
-            guard.cached_messages = None;
+            let prepared = guard
+                .surface_manager
+                .prepare_batch(&staged)
+                .map_err(SessionRuntimeError::Validation)?;
+            guard
+                .events
+                .write()
+                .expect("session events lock poisoned")
+                .extend(staged.iter().cloned());
+            guard.surface_manager.commit_prepared_batch(prepared);
             guard.publishing = true;
             let obs: Vec<SessionObserver> =
                 guard.observers.iter().map(|(_, f)| f.clone()).collect();
@@ -632,20 +745,64 @@ impl LiveSession {
 
     pub fn derive_messages(&self) -> Result<Vec<Value>, SessionRuntimeError> {
         let mut guard = self.inner.write().expect("session lock poisoned");
-        if let Some(cached) = &guard.cached_messages {
-            return Ok(cached.clone());
+        let generation = guard
+            .surface_manager
+            .content_generation()
+            .map_err(SessionRuntimeError::Validation)?;
+        if generation != guard.derived_generation {
+            guard.derived_messages.clear();
+            guard.derived_nodes = 0;
+            guard.derived_generation = generation;
         }
-        let derived = derive_messages(&guard.events).map_err(SessionRuntimeError::Validation)?;
-        guard.cached_messages = Some(derived.clone());
-        Ok(derived)
+        let nodes = guard
+            .surface_manager
+            .nodes()
+            .map_err(SessionRuntimeError::Validation)?;
+        for seq in nodes.iter().skip(guard.derived_nodes).copied() {
+            let event = {
+                let events = guard.events.read().expect("session events lock poisoned");
+                events.get(seq.get() as usize).cloned()
+            };
+            let Some(event) = event else {
+                return Err(SessionRuntimeError::Validation(format!(
+                    "surface node {} is outside the session event log",
+                    seq.get()
+                )));
+            };
+            if let Some(message) = guard
+                .surface_manager
+                .derive_event_message(&event)
+                .map_err(SessionRuntimeError::Validation)?
+            {
+                guard.derived_messages.push(message);
+            }
+        }
+        guard.derived_nodes = nodes.len();
+        Ok(guard.derived_messages.clone())
+    }
+
+    /// Project one event with every committed message projection applied.
+    pub fn derive_event_message(
+        &self,
+        event: &EventEnvelope,
+    ) -> Result<Option<Value>, SessionRuntimeError> {
+        let mut guard = self.inner.write().expect("session lock poisoned");
+        guard
+            .surface_manager
+            .derive_event_message(event)
+            .map_err(SessionRuntimeError::Validation)
     }
 
     /// Read the canonical tool-history snapshot, incrementally folding newly
     /// committed events exactly as `Session.toolHistory()` does in the oracle.
     pub fn tool_history(&self) -> Result<ToolHistorySnapshot, SessionRuntimeError> {
         let mut guard = self.inner.write().expect("session lock poisoned");
-        while guard.tool_history_seq < guard.events.len() {
-            let event = guard.events[guard.tool_history_seq].clone();
+        loop {
+            let next = {
+                let events = guard.events.read().expect("session events lock poisoned");
+                events.get(guard.tool_history_seq).cloned()
+            };
+            let Some(event) = next else { break };
             guard
                 .tool_history_projection
                 .apply(&event)
@@ -659,11 +816,20 @@ impl LiveSession {
     /// incrementally and validated into the precise [`EpochHeader`] contract.
     pub fn request_header(&self) -> Result<Option<EpochHeader>, SessionRuntimeError> {
         let mut guard = self.inner.write().expect("session lock poisoned");
-        if guard.header_fold_seq < guard.events.len() {
-            let unseen = guard.events[guard.header_fold_seq..].to_vec();
+        let (unseen, event_count) = {
+            let events = guard.events.read().expect("session events lock poisoned");
+            (
+                events
+                    .get(guard.header_fold_seq..)
+                    .unwrap_or_default()
+                    .to_vec(),
+                events.len(),
+            )
+        };
+        if guard.header_fold_seq < event_count {
             guard.header_fold = fold_request_header(&unseen, guard.header_fold.clone())
                 .map_err(SessionRuntimeError::Validation)?;
-            guard.header_fold_seq = guard.events.len();
+            guard.header_fold_seq = event_count;
         }
         Ok(guard.header_fold.clone())
     }
@@ -671,8 +837,12 @@ impl LiveSession {
     /// Latest request-route metadata, folded once per committed event as in the oracle.
     pub fn request_context(&self) -> Result<Option<RequestContext>, SessionRuntimeError> {
         let mut guard = self.inner.write().expect("session lock poisoned");
-        while guard.context_fold_seq < guard.events.len() {
-            let event = guard.events[guard.context_fold_seq].clone();
+        loop {
+            let next = {
+                let events = guard.events.read().expect("session events lock poisoned");
+                events.get(guard.context_fold_seq).cloned()
+            };
+            let Some(event) = next else { break };
             if event.kind == "request/context" {
                 let context: RequestContext =
                     dsh_prelude::serde_json::from_value(event.data.clone()).map_err(|error| {
@@ -693,26 +863,122 @@ impl LiveSession {
         boundary: Option<usize>,
         child_id: SessionId,
     ) -> Result<LiveSession, SessionRuntimeError> {
+        self.fork_with_projections(boundary, child_id, self.projections.clone())
+    }
+
+    fn fork_with_projections(
+        &self,
+        boundary: Option<usize>,
+        child_id: SessionId,
+        projections: SharedMessageProjectionRegistry,
+    ) -> Result<LiveSession, SessionRuntimeError> {
         let now_ms = dsh_prelude::chrono::Utc::now().timestamp_millis();
         let (header, events) = {
             let guard = self.inner.read().expect("session lock poisoned");
-            (guard.header.clone(), guard.events.clone())
+            (
+                guard.header.clone(),
+                guard
+                    .events
+                    .read()
+                    .expect("session events lock poisoned")
+                    .clone(),
+            )
         };
         let (child_header, child_events) =
             build_fork_seed(&header, &events, boundary, child_id, now_ms)?;
-        LiveSession::new(child_header, child_events)
+        LiveSession::new_with_projections(child_header, child_events, projections)
+    }
+}
+
+/// Fiber-style registration owner for one message projection definition.
+///
+/// Dropping the registration removes exactly that definition from the live
+/// registry. Sessions that already committed events interpreted by it then
+/// fail later derivation through `SurfaceManager`'s oracle-faithful lifecycle
+/// check rather than silently replaying history under a missing plugin.
+pub struct MessageProjectionRegistration {
+    registry: SharedMessageProjectionRegistry,
+    projection: SharedMessageProjection,
+}
+
+impl Drop for MessageProjectionRegistration {
+    fn drop(&mut self) {
+        if let Ok(mut projections) = self.registry.write() {
+            projections.retain(|candidate| !Arc::ptr_eq(candidate, &self.projection));
+        }
     }
 }
 
 /// Active in-memory registry of live Sessions (`ctx.sessions`).
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct SessionStore {
     sessions: Arc<RwLock<HashMap<SessionId, LiveSession>>>,
+    projections: SharedMessageProjectionRegistry,
+}
+
+impl Default for SessionStore {
+    fn default() -> Self {
+        Self {
+            sessions: Arc::new(RwLock::new(HashMap::new())),
+            projections: shared_message_projections(Vec::new()),
+        }
+    }
 }
 
 impl SessionStore {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Register one event interpreter for subsequently committed events.
+    /// The returned owner removes it on drop, mirroring fiber disposal.
+    pub fn register_message_projection(
+        &self,
+        projection: SharedMessageProjection,
+    ) -> Result<MessageProjectionRegistration, SessionRuntimeError> {
+        let mut projections = self
+            .projections
+            .write()
+            .expect("session message projection registry lock poisoned");
+        if projections
+            .iter()
+            .any(|existing| existing.event_type() == projection.event_type())
+        {
+            return Err(SessionRuntimeError::Validation(format!(
+                "session message projection \"{}\" is already registered",
+                projection.event_type()
+            )));
+        }
+        projections.push(projection.clone());
+        drop(projections);
+        Ok(MessageProjectionRegistration {
+            registry: self.projections.clone(),
+            projection,
+        })
+    }
+
+    /// Current borrowed projection definitions, in registration order.
+    pub fn message_projections(&self) -> Vec<SharedMessageProjection> {
+        self.projections
+            .read()
+            .expect("session message projection registry lock poisoned")
+            .clone()
+    }
+
+    /// Create, validate, and register a live Session with this store's projection registry.
+    pub fn create(
+        &self,
+        header: SessionHeader,
+        seed_events: Vec<EventEnvelope>,
+    ) -> Result<LiveSession, SessionRuntimeError> {
+        let id = header.id.clone();
+        if self.get(&id).is_some() {
+            return Err(SessionRuntimeError::SessionAlreadyExists(id.0));
+        }
+        let session =
+            LiveSession::new_with_projections(header, seed_events, self.projections.clone())?;
+        self.register(session.clone())?;
+        Ok(session)
     }
 
     pub fn register(&self, session: LiveSession) -> Result<(), SessionRuntimeError> {
@@ -766,11 +1032,15 @@ impl SessionStore {
         boundary: Option<usize>,
         child_id: SessionId,
     ) -> Result<LiveSession, SessionRuntimeError> {
+        // The duplicate-child transaction is checked before resolving or
+        // validating the source, exactly as `SessionStore.fork` does.
+        if self.get(&child_id).is_some() {
+            return Err(SessionRuntimeError::SessionAlreadyExists(child_id.0));
+        }
         let src = self
             .get(source_id)
             .ok_or_else(|| SessionRuntimeError::SessionNotFound(source_id.0.clone()))?;
-        let child = src.fork(boundary, child_id)?;
-        let _ = is_inherited_seed_marker(&child.events()[child.len() - 1]);
+        let child = src.fork_with_projections(boundary, child_id, self.projections.clone())?;
         self.register(child.clone())?;
         Ok(child)
     }
@@ -829,6 +1099,23 @@ mod tests {
         let published = preparation.into_published_session();
         assert_eq!(published.id().as_str(), "published");
         assert_eq!(releases.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn append_uses_commit_time_instead_of_caller_supplied_time() {
+        let session = LiveSession::new(test_header("time"), vec![]).unwrap();
+        let event = session
+            .append(SessionEventInput {
+                kind: "turn/start".into(),
+                data: json!({ "turn": 1 }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: Some(1),
+            })
+            .unwrap();
+        assert_ne!(event.time, 1);
+        assert_eq!(session.events()[0].time, event.time);
     }
 
     #[test]
@@ -945,5 +1232,228 @@ mod tests {
         let forked = sess.fork(None, SessionId::from("child")).unwrap();
         assert!(forked.header().is_seeded);
         assert_eq!(forked.inherited_event_count().get(), 7);
+        assert_eq!(forked.header().parent_session, None);
+    }
+
+    #[test]
+    fn fork_empty_source_creates_independent_seeded_child() {
+        let mut header = test_header("empty-parent");
+        header.cwd = Some("/workspace".into());
+        let source = LiveSession::new(header, vec![]).unwrap();
+
+        let child = source.fork(None, SessionId::from("empty-child")).unwrap();
+
+        assert_eq!(child.inherited_event_count().get(), 0);
+        assert_eq!(child.header().parent_session, None);
+        assert_eq!(child.header().cwd.as_deref(), Some("/workspace"));
+        assert!(child.header().is_seeded);
+        let events = child.events();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].kind, "session/end-seed");
+        assert_eq!(events[0].seq.get(), 0);
+        assert_eq!(events[0].data, json!({ "inherited": true }));
+    }
+
+    #[test]
+    fn store_fork_rejects_duplicate_child_before_source_resolution() {
+        let store = SessionStore::new();
+        store
+            .register(LiveSession::new(test_header("child"), vec![]).unwrap())
+            .unwrap();
+
+        let error = match store.fork(
+            &SessionId::from("missing-source"),
+            Some(99),
+            SessionId::from("child"),
+        ) {
+            Ok(_) => panic!("duplicate child id must reject before source resolution"),
+            Err(error) => error,
+        };
+
+        assert_eq!(
+            error,
+            SessionRuntimeError::SessionAlreadyExists("child".into())
+        );
+    }
+
+    #[test]
+    fn plugin_records_commit_ignorably_without_joining_surface() {
+        let session = LiveSession::new(test_header("record"), vec![]).unwrap();
+        session
+            .append(SessionEventInput {
+                kind: "user/message".into(),
+                data: json!({ "id": "u1", "role": "user", "source": { "kind": "user" }, "content": [{ "type": "text", "text": "hello" }] }),
+                surface_op: Some(json!("append")),
+                source_event_seqs: None,
+                ignorable: None,
+                time: None,
+            })
+            .unwrap();
+        let before_nodes = fold_surface(&session.events()).unwrap().nodes;
+
+        let seq =
+            append_plugin_record(&session, "plugin:test/state", json!({ "count": 1 })).unwrap();
+
+        assert_eq!(seq.get(), 1);
+        let event = &session.events()[1];
+        assert_eq!(event.kind, "plugin:test/state");
+        assert_eq!(event.ignorable, Some(true));
+        assert_eq!(event.data, json!({ "count": 1 }));
+        assert_eq!(event.surface_op, None);
+        assert_eq!(fold_surface(&session.events()).unwrap().nodes, before_nodes);
+        assert_eq!(session.derive_messages().unwrap().len(), 1);
+        assert_eq!(
+            plugin_record_of(event).map(|record| record.kind),
+            Some("plugin:test/state".to_owned())
+        );
+    }
+
+    #[test]
+    fn plugin_records_reject_invalid_type_without_changing_log() {
+        let session = LiveSession::new(test_header("grammar"), vec![]).unwrap();
+
+        let error = append_plugin_record(&session, "plugin:Test/state", json!({})).unwrap_err();
+
+        assert!(
+            error
+                .to_string()
+                .contains("plugin record type \"plugin:Test/state\" must be")
+        );
+        assert_eq!(session.len(), 0);
+        let known = EventEnvelope {
+            kind: "turn/start".into(),
+            seq: SessionSeq::try_from(0).unwrap(),
+            time: 1,
+            data: json!({ "turn": 1 }),
+            surface_op: None,
+            source_event_seqs: None,
+            ignorable: Some(true),
+        };
+        assert!(plugin_record_of(&known).is_none());
+    }
+
+    struct RewriteFirstMessageProjection;
+
+    impl SessionMessageProjection for RewriteFirstMessageProjection {
+        fn event_type(&self) -> &str {
+            "test/project"
+        }
+
+        fn project(
+            &self,
+            event: &EventEnvelope,
+            _context: &SessionMessageProjectionContext,
+        ) -> Result<ProjectedMessages, String> {
+            let target = event
+                .data
+                .get("target")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| "projection target missing".to_owned())?;
+            let mut messages = ProjectedMessages::new();
+            messages.insert(
+                SessionSeq::try_from(target).map_err(str::to_owned)?,
+                json!({
+                    "id": "projected-u0",
+                    "role": "user",
+                    "source": { "kind": "user" },
+                    "content": [{ "type": "text", "text": "projected" }]
+                }),
+            );
+            Ok(messages)
+        }
+    }
+
+    #[test]
+    fn store_projections_interpret_committed_events_and_drop_invalidates_derivation() {
+        let store = SessionStore::new();
+        let projection: SharedMessageProjection = Arc::new(RewriteFirstMessageProjection);
+        let registration = store
+            .register_message_projection(projection.clone())
+            .unwrap();
+        assert!(
+            store
+                .register_message_projection(projection)
+                .is_err_and(|error| error.to_string().contains("already registered"))
+        );
+        let session = store.create(test_header("projected"), vec![]).unwrap();
+        session
+            .append(SessionEventInput {
+                kind: "user/message".into(),
+                data: json!({ "id": "u0", "role": "user", "source": { "kind": "user" }, "content": [{ "type": "text", "text": "original" }] }),
+                surface_op: Some(json!("append")),
+                source_event_seqs: None,
+                ignorable: None,
+                time: None,
+            })
+            .unwrap();
+        session
+            .append(SessionEventInput {
+                kind: "test/project".into(),
+                data: json!({ "target": 0 }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: None,
+            })
+            .unwrap();
+
+        let messages = session.derive_messages().unwrap();
+        assert_eq!(messages[0]["content"][0]["text"], "projected");
+
+        drop(registration);
+        assert!(
+            session
+                .derive_messages()
+                .unwrap_err()
+                .to_string()
+                .contains("was removed or replaced")
+        );
+    }
+
+    #[test]
+    fn batch_surface_validation_is_atomic_before_any_candidate_commits() {
+        let session = LiveSession::new(test_header("atomic"), vec![]).unwrap();
+        session
+            .append(SessionEventInput {
+                kind: "user/message".into(),
+                data: json!({ "id": "u0", "role": "user", "source": { "kind": "user" }, "content": [{ "type": "text", "text": "original" }] }),
+                surface_op: Some(json!("append")),
+                source_event_seqs: None,
+                ignorable: None,
+                time: None,
+            })
+            .unwrap();
+
+        let error = session
+            .append_many(&[
+                SessionEventInput {
+                    kind: "user/message".into(),
+                    data: json!({ "id": "u1", "role": "user", "source": { "kind": "user" }, "content": [{ "type": "text", "text": "valid tail" }] }),
+                    surface_op: Some(json!("append")),
+                    source_event_seqs: None,
+                    ignorable: None,
+                    time: None,
+                },
+                SessionEventInput {
+                    kind: "user/message".into(),
+                    data: json!({ "id": "u2", "role": "user", "source": { "kind": "user" }, "content": [{ "type": "text", "text": "invalid replacement" }] }),
+                    surface_op: Some(json!({ "op": "replace", "startSeq": 0, "endSeq": 0 })),
+                    source_event_seqs: None,
+                    ignorable: None,
+                    time: None,
+                },
+            ])
+            .unwrap_err();
+
+        assert!(
+            error
+                .to_string()
+                .contains("sourceEventSeqs must include every shadowed surface node")
+        );
+        assert_eq!(session.len(), 1);
+        assert_eq!(
+            session.derive_messages().unwrap()[0]["content"][0]["text"],
+            "original"
+        );
     }
 }
