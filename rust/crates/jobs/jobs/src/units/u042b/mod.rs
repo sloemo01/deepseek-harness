@@ -1,3 +1,30 @@
-//! Migration unit `u042b`.
+//! Background-job service seam (`ctx.jobs`).
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! This unit ports the registry contract, producer/runtime vocabulary,
+//! client-safe projections, coded errors, job identity brand, and workspace
+//! archive-admission behavior from `packages/jobs/jobs`.
+
+mod archive_admission;
+mod brand;
+mod error;
+mod types;
+mod view;
+
+pub use archive_admission::{
+    JobArchiveActivityListener, JobArchiveAdmission, SessionActivity, SessionActivityItem,
+    SessionActivityRequest, answer_session_activity, install_job_archive_admission,
+    job_session_activity, running_jobs, stop_archived_session_jobs,
+};
+pub use brand::{JobId, job_id};
+pub use error::{JOB_ERROR_CODES, JobError, JobErrorCode};
+pub use types::{
+    JobAppendOptions, JobBoxedError, JobCancel, JobDoneFuture, JobEvent, JobEventFilter,
+    JobEventListener, JobEventOwners, JobEventUnsubscribe, JobEvents, JobHandle, JobHooks,
+    JobKillResult, JobOutcome, JobOutcomeStatus, JobOutputRead, JobOutputSource, JobRead,
+    JobRegisteredData, JobRegistry, JobResult, JobSettleCause, JobSettledData, JobSourceRead,
+    JobSpec, JobStarter, JobToolCall,
+};
+pub use view::{JOB_KIND_BASH, JobChannel, JobChunk, JobKind, JobOutputState, JobStatus, JobView};
+
+#[cfg(test)]
+mod tests;
