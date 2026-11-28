@@ -1,5 +1,9 @@
 //! Dock hit-testing, pane constraints, and floating geometry.
 
+mod layout;
+
+pub use layout::*;
+
 pub const MAX_DOCK_PANES: usize = 4;
 pub const MIN_PANE_FRACTION: f64 = 0.12;
 pub const DOCK_EDGE_FRACTION: f64 = 0.25;
