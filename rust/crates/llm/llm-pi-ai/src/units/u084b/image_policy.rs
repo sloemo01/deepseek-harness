@@ -20,25 +20,42 @@ pub fn resolve_image_request_budget(
     model: &PiModel,
     profile: &ResolvedPiAiProviderProfile,
 ) -> Result<PiImageRequestBudget, LlmError> {
-    let resize = model
-        .input_limits
-        .as_ref()
+    resolve_image_request_budget_parts(
+        model.input_limits.as_ref(),
+        profile.max_request_image_bytes,
+        profile.request_image_budget_count,
+        profile.max_image_bytes,
+        profile.request_image_max_dimension,
+        profile.request_image_pixel_budget,
+    )
+}
+
+/// The same budget arithmetic over detached parts, for consumers whose model
+/// and profile vocabulary differs from the configuration unit's (the adapter
+/// plane keeps `inputLimits` inside its verbatim upstream extension object).
+pub fn resolve_image_request_budget_parts(
+    input_limits: Option<&Value>,
+    max_request_image_bytes: u64,
+    request_image_budget_count: u64,
+    profile_max_image_bytes: Option<u64>,
+    request_image_max_dimension: Option<u64>,
+    request_image_pixel_budget: u64,
+) -> Result<PiImageRequestBudget, LlmError> {
+    let resize = input_limits
         .and_then(|limits| limits.get("images"))
         .and_then(|images| images.get("resize"));
-    let max_width = profile.request_image_max_dimension.or_else(|| {
+    let max_width = request_image_max_dimension.or_else(|| {
         resize.and_then(|resize| positive_u64(resize.get("maxWidth")).map(|v| v as u64))
     });
-    let max_height = profile.request_image_max_dimension.or_else(|| {
+    let max_height = request_image_max_dimension.or_else(|| {
         resize.and_then(|resize| positive_u64(resize.get("maxHeight")).map(|v| v as u64))
     });
     let catalog_bytes = resize
         .and_then(|resize| positive_u64(resize.get("maxBytes")))
         .map(|bytes| bytes / 4 * 3);
-    let allocated_bytes =
-        profile.max_request_image_bytes / profile.request_image_budget_count / 4 * 3;
+    let allocated_bytes = max_request_image_bytes / request_image_budget_count / 4 * 3;
     let max_image_bytes = allocated_bytes.min(
-        profile
-            .max_image_bytes
+        profile_max_image_bytes
             .or(catalog_bytes)
             .unwrap_or(DEFAULT_REQUEST_IMAGE_MAX_BYTES),
     );
@@ -49,7 +66,7 @@ pub fn resolve_image_request_budget(
         ));
     }
     Ok(PiImageRequestBudget {
-        max_pixels: profile.request_image_pixel_budget,
+        max_pixels: request_image_pixel_budget,
         max_width,
         max_height,
         max_image_bytes,
