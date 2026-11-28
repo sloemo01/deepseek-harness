@@ -380,13 +380,22 @@ fn usable_workdir(path: &Path) -> bool {
     }
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        // Rust's standard library exposes no effective-credentials access(2)
-        // binding and this unit cannot add a dependency without rewriting the
-        // shared lockfile. The mode-bit check is conservative for missing or
-        // plainly non-executable directories; structured provider evidence is
-        // preferred for precise attribution.
-        metadata.permissions().mode() & 0o111 != 0
+        use std::os::raw::{c_char, c_int};
+        use std::os::unix::ffi::OsStrExt;
+        unsafe extern "C" {
+            fn access(path: *const c_char, mode: c_int) -> c_int;
+        }
+        const X_OK: c_int = 1;
+        let bytes = path.as_os_str().as_bytes();
+        if bytes.contains(&0) {
+            return false;
+        }
+        let mut terminated = Vec::with_capacity(bytes.len() + 1);
+        terminated.extend_from_slice(bytes);
+        terminated.push(0);
+        // POSIX access(2) applies the process's effective credentials, the
+        // exact independent cwd precondition used by the TypeScript oracle.
+        unsafe { access(terminated.as_ptr().cast(), X_OK) == 0 }
     }
     #[cfg(not(unix))]
     {
@@ -1249,11 +1258,14 @@ impl ExecutionProvider for ConfinedShell {
 /// consumers should prefer [`SandboxBashExecutor`], which exposes complete
 /// per-call policies and settlement facts directly.
 pub fn sandboxed_bash(
-    config: ShellConfig,
+    mut config: ShellConfig,
     policy: Policy,
     sandbox: Arc<dyn ArgvSandbox>,
     subprocess: Arc<dyn ExecutionProvider>,
 ) -> ShellExecutor {
+    config
+        .env
+        .extend(ENV_OVERRIDES.map(|(key, value)| (OsString::from(key), OsString::from(value))));
     let executor = Arc::new(ConfinedShell {
         policy,
         sandbox: Arc::new(LegacySandboxAdapter::new(sandbox)),
@@ -2073,9 +2085,11 @@ mod tests {
                 OsString::from("true")
             ]
         );
+        let specs = subprocess.specs.lock().unwrap();
+        assert_eq!(specs[0].program, OsString::from("legacy-runner"));
         assert_eq!(
-            subprocess.specs.lock().unwrap()[0].program,
-            OsString::from("legacy-runner")
+            specs[0].env.get(OsStr::new("TERM")),
+            Some(&OsString::from("dumb"))
         );
     }
 }
