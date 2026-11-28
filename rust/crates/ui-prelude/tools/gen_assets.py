@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Regenerate `src/generated/*.rs` from the React client oracle.
+"""Regenerate the native visual foundation from the React client oracle.
 
 Sources: ui-theme design-platform.css (colour tokens), ui-primitives icon
-artwork (SVG glyphs), and every client runtime locale dictionary. Locale
-extraction reads the oracle's compiler output; when the rewrite checkout does
-not contain installed TypeScript workspace links, point DSH_TS_ORACLE_ROOT at a
-read-only full oracle checkout. Run from any directory:
+artwork (SVG glyphs), and every client runtime locale dictionary. The GPUI
+projections belong to ui-prelude, while the platform-neutral locale catalog has
+exactly one output: `client/ui-core/src/locale/generated.rs`. Extraction reads
+the oracle's compiler output; when the rewrite checkout does not contain the
+TypeScript oracle or its installed workspace links, point DSH_TS_ORACLE_ROOT at
+a read-only full oracle checkout. Run from any directory:
 `python3 rust/crates/ui-prelude/tools/gen_assets.py`.
 """
 import json, os, re, pathlib, subprocess, sys
@@ -14,7 +16,11 @@ HERE = pathlib.Path(__file__).resolve().parent
 CRATE = HERE.parent
 REPO = CRATE.parents[2]
 OUT = CRATE / "src" / "generated"
-CLIENT = REPO / "packages" / "client"
+UI_CORE_LOCALE_OUT = (
+    REPO / "rust" / "crates" / "client" / "ui-core" / "src" / "locale" / "generated.rs"
+)
+ORACLE = pathlib.Path(os.environ.get("DSH_TS_ORACLE_ROOT", REPO)).resolve()
+CLIENT = ORACLE / "packages" / "client"
 
 # ---------------------------------------------------------------- colours
 NAMED = {"white": (255, 255, 255, 1.0), "black": (0, 0, 0, 1.0), "transparent": (0, 0, 0, 0.0)}
@@ -205,11 +211,10 @@ def rust_string(value):
 
 
 def gen_locales():
-    oracle = pathlib.Path(os.environ.get("DSH_TS_ORACLE_ROOT", REPO)).resolve()
     extractor = HERE / "extract-locales.mjs"
     try:
         raw = subprocess.check_output(
-            ["node", str(extractor), "--root", str(oracle)],
+            ["node", str(extractor), "--root", str(ORACLE)],
             text=True,
             stderr=subprocess.PIPE,
         )
@@ -234,10 +239,11 @@ def gen_locales():
             f"    ({rust_string(ns)}, {rust_string(lang)}, {rust_string(key)}, {rust_string(message)}),"
         )
     out.append("];")
-    (OUT / "locales.rs").write_text("\n".join(out) + "\n")
+    UI_CORE_LOCALE_OUT.write_text("\n".join(out) + "\n")
     return len(rows)
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    UI_CORE_LOCALE_OUT.parent.mkdir(parents=True, exist_ok=True)
     print("tokens", gen_tokens(), "icons", gen_icons(), "messages", gen_locales())

@@ -1,6 +1,7 @@
 //! Locale identity and platform-neutral message catalog lookup.
 
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 pub mod dictionaries;
 mod generated;
@@ -102,21 +103,32 @@ pub fn translate_or_key<'a>(
         .unwrap_or(key)
 }
 
+type MessageIndex = HashMap<(&'static str, &'static str, &'static str), &'static str>;
+
+/// Process-wide immutable index over the fixed generated message table. The
+/// row count is compile-time bounded, and catalogs share this single index
+/// rather than each allocating and cloning a complete copy.
+static MESSAGE_INDEX: LazyLock<MessageIndex> = LazyLock::new(|| {
+    generated::MESSAGES
+        .iter()
+        .map(|(n, l, k, m)| ((*n, *l, *k), *m))
+        .collect()
+});
+
 /// Message catalog. Lookup follows the client contract: the active locale,
 /// then English in the requested namespace, then the same chain in `common`.
 #[derive(Clone, Debug)]
 pub struct MessageCatalog {
     locale: Locale,
-    table: HashMap<(&'static str, &'static str, &'static str), &'static str>,
+    table: &'static MessageIndex,
 }
 
 impl MessageCatalog {
     pub fn new(locale: Locale) -> Self {
-        let table = generated::MESSAGES
-            .iter()
-            .map(|(n, l, k, m)| ((*n, *l, *k), *m))
-            .collect();
-        Self { locale, table }
+        Self {
+            locale,
+            table: &MESSAGE_INDEX,
+        }
     }
 
     pub fn locale(&self) -> Locale {
@@ -249,6 +261,15 @@ mod tests {
         assert_eq!(catalog.lookup("common", "copy"), Some("复制"));
         assert_eq!(catalog.lookup("conversation", "copy"), Some("复制"));
         assert_eq!(catalog.text("sidebar", "missing"), "missing");
+    }
+
+    #[test]
+    fn catalogs_share_the_bounded_message_index() {
+        let first = MessageCatalog::new(Locale::En);
+        let second = first.clone();
+        let third = MessageCatalog::new(Locale::Zh);
+        assert!(std::ptr::eq(first.table, second.table));
+        assert!(std::ptr::eq(first.table, third.table));
     }
 
     #[test]

@@ -1,8 +1,9 @@
 //! GPUI-facing prelude for migrated client crates.
 //!
 //! Besides re-exporting GPUI, this crate owns the native visual foundation that
-//! replaces `ui-theme`, `ui-primitives` icons, the client locale tables, and the
-//! `ui-layout` column solver: tokens and typography ([`theme`]), geometry
+//! replaces `ui-theme`, `ui-primitives` icons, and the `ui-layout` column
+//! solver, and adapts the platform-neutral client locale tables owned by
+//! `dsh-client-ui-core`: tokens and typography ([`theme`]), geometry
 //! ([`metrics`], [`layout`]), icon artwork and embedded assets ([`icons`],
 //! [`assets`]), localized copy ([`locale`]), focus/scroll helpers
 //! ([`components`]), and platform window behavior ([`window`]).
