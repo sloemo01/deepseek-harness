@@ -1,0 +1,501 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-attachment/src/AttachmentRail.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "edges.left && (\n        <button\n          type=\"button\"\n          className={clsx(css.arrow, css.arrowLeft)}\n          aria-label={labels.scrollLeft}\n          onClick={() => { page(-1) }}\n        >\n          <IconChevronLeftOutlineRegular />\n        </button>\n      )"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{railRef}",
+        "className": "{css.rail}",
+        "role": "\"group\"",
+        "aria-label": "{labels.group}",
+        "onScroll": "{updateEdges}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "items.map(item => (\n          <div key={item.id} className={css.item}>{renderItem(item)}</div>\n        ))"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "edges.right && (\n        <button\n          type=\"button\"\n          className={clsx(css.arrow, css.arrowRight)}\n          aria-label={labels.scrollRight}\n          onClick={() => { page(1) }}\n        >\n          <IconChevronRightOutlineRegular />\n        </button>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/DropOverlay.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.mask}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.wrap}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.illustration}",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "disabled ? <UploadDisabledIllustration /> : <UploadIllustration />"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.title}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "labels.title"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "!disabled && labels.desc !== undefined && <div className={css.desc}>{labels.desc}</div>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/DropOverlay.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "\"115\"",
+    "height": "\"84\"",
+    "viewBox": "\"0 0 115 84\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "g",
+      "props": {
+        "clipPath": "\"url(#dshDropOverlayClip)\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "rect",
+          "props": {
+            "y": "\"17.0742\"",
+            "width": "\"44.1832\"",
+            "height": "\"43.6431\"",
+            "rx": "\"12\"",
+            "transform": "\"rotate(-22.7338 0 17.0742)\"",
+            "fill": "\"#9CE5ED\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "rect",
+          "props": {
+            "x": "\"73.4043\"",
+            "y": "\"8.54297\"",
+            "width": "\"43.7267\"",
+            "height": "\"50.5284\"",
+            "rx": "\"8\"",
+            "transform": "\"rotate(17.403 73.4043 8.54297)\"",
+            "fill": "\"#679EFE\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "path",
+          "props": {
+            "d": "\"M30.4917 28.1369L40.8865 33.4564L37.2232 34.9524L29.5302 31.0159L26.7919 39.2122L23.1285 40.7082L26.8287 29.6338L16.8967 24.5516L20.5601 23.0556L27.7902 26.7549L30.3639 19.052L34.0273 17.556L30.4917 28.1369Z\"",
+            "fill": "\"white\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "path",
+          "props": {
+            "d": "\"M77.5088 26.3047L101.057 33.7966\"",
+            "stroke": "\"white\"",
+            "strokeWidth": "\"3\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "path",
+          "props": {
+            "d": "\"M72.2646 42.7871L86.3938 47.2823\"",
+            "stroke": "\"white\"",
+            "strokeWidth": "\"3\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "path",
+          "props": {
+            "d": "\"M74.8867 34.5469L98.4353 42.0388\"",
+            "stroke": "\"white\"",
+            "strokeWidth": "\"3\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "rect",
+          "props": {
+            "x": "\"31.583\"",
+            "y": "\"38.6641\"",
+            "width": "\"44.9157\"",
+            "height": "\"44.3666\"",
+            "rx": "\"12\"",
+            "transform": "\"rotate(-0.134233 31.583 38.6641)\"",
+            "fill": "\"#3964FE\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "path",
+          "props": {
+            "d": "\"M38.9521 73.0337C39.6129 71.7086 41.7113 66.0937 43.5113 61.1663C44.1607 59.3885 46.7484 59.3923 47.4591 61.1465C48.9728 64.8828 50.7969 68.6922 51.9988 69.1925C54.2946 70.1482 57.9854 59.3573 68.0064 70.1801\"",
+            "stroke": "\"white\"",
+            "strokeWidth": "\"3\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "circle",
+          "props": {
+            "cx": "\"60.6157\"",
+            "cy": "\"52.247\"",
+            "r": "\"4.38794\"",
+            "transform": "\"rotate(22.5996 60.6157 52.247)\"",
+            "fill": "\"white\""
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "defs",
+      "props": {},
+      "children": [
+        {
+          "type": "element",
+          "tag": "clipPath",
+          "props": {
+            "id": "\"dshDropOverlayClip\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "rect",
+              "props": {
+                "width": "\"115\"",
+                "height": "\"84\"",
+                "fill": "\"white\""
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/DropOverlay.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "\"115\"",
+    "height": "\"84\"",
+    "viewBox": "\"0 0 115 84\"",
+    "fill": "\"none\"",
+    "xmlns": "\"http://www.w3.org/2000/svg\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M29.6829 4.63701L11.0677 12.4368C4.95519 14.998 2.07624 22.0294 4.6374 28.1419L12.2285 46.259C14.7896 52.3715 21.8211 55.2505 27.9336 52.6893L46.5488 44.8895C52.6613 42.3283 55.5403 35.2969 52.9791 29.1844L45.388 11.0673C42.8269 4.9548 35.7954 2.07585 29.6829 4.63701Z\"",
+        "fill": "\"#979DA6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M30.4915 28.1375L40.8863 33.4569L37.223 34.9529L29.53 31.0165L26.7917 39.2128L23.1283 40.7088L26.8285 29.6344L16.8965 24.5522L20.5599 23.0562L27.79 26.7555L30.3637 19.0526L34.0271 17.5566L30.4915 28.1375Z\"",
+        "fill": "\"white\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M107.496 19.2285L81.0381 10.9357C76.8221 9.61423 72.333 11.9607 71.0116 16.1768L60.6844 49.1246C59.363 53.3406 61.7095 57.8297 65.9255 59.1511L92.383 67.4439C96.599 68.7654 101.088 66.4189 102.41 62.2029L112.737 29.255C114.058 25.039 111.712 20.55 107.496 19.2285Z\"",
+        "fill": "\"#979DA6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M77.5088 26.3047L101.057 33.7967\"",
+        "stroke": "\"white\"",
+        "strokeWidth": "\"3\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M72.2646 42.7871L86.3938 47.2823\"",
+        "stroke": "\"white\"",
+        "strokeWidth": "\"3\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M74.8867 34.5469L98.4353 42.0388\"",
+        "stroke": "\"white\"",
+        "strokeWidth": "\"3\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M66.5798 30.1418L41.481 30.2006C33.5281 30.2193 27.0962 36.6815 27.1148 44.6343L27.172 69.0742C27.1907 77.0271 33.6529 83.459 41.6057 83.4404L66.7045 83.3816C74.6574 83.363 81.0894 76.9008 81.0707 68.9479L81.0135 44.5081C80.9949 36.5552 74.5327 30.1232 66.5798 30.1418Z\"",
+        "fill": "\"#F59E0B\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M54 70.7969C61.732 70.7969 68 64.5289 68 56.7969C68 49.0649 61.732 42.7969 54 42.7969C46.268 42.7969 40 49.0649 40 56.7969C40 64.5289 46.268 70.7969 54 70.7969Z\"",
+        "stroke": "\"white\"",
+        "strokeWidth": "\"3.5\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M44 46.7969L64 66.7969\"",
+        "stroke": "\"white\"",
+        "strokeWidth": "\"3.5\"",
+        "strokeLinecap": "\"round\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/FileCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{`${css.card}${retryable ? ` ${css.failed}` : ''}`}",
+    "title": "{name}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.icon}",
+        "aria-hidden": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "state === 'uploading'\n          ? <span className={css.spinner} />\n          : <FileTypeIcon path={name} />"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "retryable\n        ? (\n          <button type=\"button\" className={`${css.body} ${css.retry}`} aria-label={labels.retry} onClick={onRetry}>\n            <span className={css.name}>{name}</span>\n            <span className={`${css.meta} ${css.metaFailed}`}>{meta}</span>\n          </button>\n        )\n        : (\n          <span className={css.body} aria-label={labels.label}>\n            <span className={css.name}>{name}</span>\n            <span className={css.meta}>{meta}</span>\n          </span>\n        )"
+    },
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{retryable ? `${css.remove} ${css.removeFailed}` : css.remove}",
+        "aria-label": "{labels.remove}",
+        "onClick": "{onRemove}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconCloseFillRegular",
+          "props": {
+            "size": "{12}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "state === 'uploading' && (\n        <span className={css.progressTrack} aria-hidden>\n          <span\n            className={css.progressBar}\n            style={progress === undefined ? undefined : { width: `${String(Math.min(1, Math.max(0, progress)) * 100)}%` }}\n          />\n        </span>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/MessageImage.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{css.error}",
+    "data-variant": "{variant}",
+    "title": "{variant === 'thumbnail' ? labels.loadFailed : undefined}",
+    "aria-label": "{variant === 'thumbnail' ? labels.loadFailed : undefined}",
+    "onClick": "{request}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "variant === 'thumbnail'\n        ? <span aria-hidden=\"true\"><IconRefreshOutlineRegular /></span>\n        : labels.loadFailed"
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/MessageImage.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.frame}",
+        "data-variant": "{variant}",
+        "style": "{fit === undefined ? undefined : { width: fit.width, height: fit.height }}",
+        "title": "{loadingThumbnail ? labels.loading : labels.open}",
+        "aria-label": "{loadingThumbnail ? labels.loading : labels.openNamed(label)}",
+        "aria-busy": "{loadingThumbnail || undefined}",
+        "...contextMenuProps": "spread",
+        "onClick": "{() => { if (src !== null) setOpen(true) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "src === null\n          ? (\n            <span className={css.loading} aria-hidden={loadingThumbnail || undefined}>\n              {loadingThumbnail ? <IconLoadingOutlineRegular className={css.spinner} /> : labels.loading}\n            </span>\n          )\n          : <DraggableImage fileDrag={fileDrag} src={src} alt={label} name={preview?.name ?? attachment?.name ?? 'image'}\n            style={fit === undefined ? undefined : { objectPosition: fit.objectPosition }} />"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "open && src !== null && <ImageLightbox src={src} alt={label} labels={labels.lightbox} onClose={close}\n        contextMenuProps={contextMenuProps} />"
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/MessageImage.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.gallery}",
+    "data-align": "{align}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "images.map((image, index) => (\n        <MessageImage\n          key={`${'attachment' in image ? image.attachment.attachmentId : image.preview.url}:${index}`}\n          image={image}\n          load={load}\n          variant={variant}\n          fileDrag={fileDrag}\n          labels={labels}\n          getTriggerProps={getTriggerProps}\n        />\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/client/ComposerAttachments.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "dragActive && (\n        <DropOverlay\n          disabled={!canAcceptDrop}\n          labels={dropOverlayLabels(t, canAcceptDrop, dropLimits)}\n        />\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "railItems.length > 0 && (\n        <div className={css.rail}>\n          <AttachmentRail\n            items={railItems}\n            labels={attachmentRailLabels(t)}\n            renderItem={(item) => {\n              const attachment = item.attachment\n              if (attachment.kind === 'file') {\n                const upload = uploads[attachment.id]\n                return (\n                  <FileCard\n                    name={attachment.file.name || t('file.label')}\n                    bytes={attachment.file.size}\n                    state={upload === undefined || upload.status === 'uploading'\n                      ? 'uploading'\n                      : upload.status === 'ready' ? 'ready' : 'error'}\n                    {...upload?.status === 'uploading' && upload.total !== undefined && upload.total > 0\n                      ? { progress: upload.loaded / upload.total }\n                      : {}}\n                    labels={fileCardLabels(t, attachment.file.name)}\n                    onRemove={() => { onRemoveAttachment(attachment.id) }}\n                    onRetry={() => { onRetryFile(attachment.id) }}\n                  />\n                )\n              }\n              // An uploading image shows its progress; a failed upload turns the thumbnail into its retry\n              // control, except one the Host refused, which explains why and leaves removal as the way out.\n              // The refusal is the only explanation of its warning, so a tap or click also pins it.\n              const upload = uploads[attachment.id]\n              const name = attachment.file.name || t('image.pending')\n              const refusal = upload?.status === 'error' && upload.reason !== undefined\n                ? uploadFailureText(upload.reason)\n                : undefined\n              return (\n                <div className={css.imageItem}>\n                  {refusal !== undefined\n                    ? (\n                      <Tooltip label={refusal} side=\"top\" delayMs={300} portal openOnClick>\n                        <button\n                          type=\"button\"\n                          className={`${css.thumbnail} ${css.thumbnailFailed} ${css.thumbnailRefused}`}\n                          aria-label={refusal}\n                        >\n                          <img src={attachment.previewUrl} alt=\"\" />\n                          <span className={css.failureGlyph} aria-hidden><IconWarningOutlineRegular size={16} /></span>\n                        </button>\n                      </Tooltip>\n                    )\n                    : upload?.status === 'error'\n                      ? (\n                        <Tooltip label={t('file.uploadFailed')} side=\"top\" delayMs={300} portal>\n                          <button\n                            type=\"button\"\n                            className={`${css.thumbnail} ${css.thumbnailFailed}`}\n                            aria-label={t('file.retry', { name })}\n                            onClick={() => { onRetryFile(attachment.id) }}\n                          >\n                            <img src={attachment.previewUrl} alt=\"\" />\n                            <span className={css.failureGlyph} aria-hidden><IconRefreshOutlineRegular size={16} /></span>\n                          </button>\n                        </Tooltip>\n                      )\n                      : (\n                        <button\n                          type=\"button\"\n                          className={css.thumbnail}\n                          title={t('image.openOriginal')}\n                          aria-busy={upload?.status === 'uploading'}\n                          onClick={() => { setPreview(attachment) }}\n                        >\n                          <img src={attachment.previewUrl} alt={name} />\n                        </button>\n                      )}\n                  {upload?.status === 'uploading' && (\n                    <span className={css.progressTrack} aria-hidden>\n                      <span\n                        className={css.progressBar}\n                        style={upload.total === undefined || upload.total <= 0\n                          ? undefined\n                          : { width: `${String(Math.min(1, upload.loaded / upload.total) * 100)}%` }}\n                      />\n                    </span>\n                  )}\n                  <button\n                    type=\"button\"\n                    className={css.remove}\n                    aria-label={t('image.remove', { name })}\n                    onClick={() => { onRemoveAttachment(attachment.id) }}\n                  >\n                    <IconCloseFillRegular size={12} />\n                  </button>\n                </div>\n              )\n            }}\n          />\n        </div>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "preview !== null && (\n        <ImageLightbox\n          src={preview.previewUrl}\n          alt={preview.file.name || t('image.original')}\n          labels={lightboxLabels(t)}\n          onClose={closePreview}\n        />\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-attachment/src/client/MessageImages.tsx
+{
+  "type": "element",
+  "tag": "ImageGallery",
+  "props": {
+    "images": "{images}",
+    "load": "{loadImage}",
+    "align": "{align}",
+    "compact": "{compact}",
+    "thumbnail": "{thumbnail}",
+    "labels": "{resolved}",
+    "fileDrag": "{fileDrag}",
+    "getTriggerProps": "{getTriggerProps}"
+  },
+  "children": []
+}

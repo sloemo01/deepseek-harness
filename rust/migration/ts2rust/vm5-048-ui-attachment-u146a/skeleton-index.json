@@ -1,0 +1,105 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-attachment/src/AttachmentRail.tsx",
+      "lines": 172,
+      "bytes": 7251
+    },
+    {
+      "path": "packages/client/ui-attachment/src/DropOverlay.tsx",
+      "lines": 78,
+      "bytes": 5136
+    },
+    {
+      "path": "packages/client/ui-attachment/src/FileCard.tsx",
+      "lines": 82,
+      "bytes": 2730
+    },
+    {
+      "path": "packages/client/ui-attachment/src/MessageImage.tsx",
+      "lines": 191,
+      "bytes": 8517
+    },
+    {
+      "path": "packages/client/ui-attachment/src/client/ComposerAttachments.tsx",
+      "lines": 170,
+      "bytes": 7813
+    },
+    {
+      "path": "packages/client/ui-attachment/src/client/MessageImages.tsx",
+      "lines": 35,
+      "bytes": 1824
+    },
+    {
+      "path": "packages/client/ui-attachment/src/client/drop-events.ts",
+      "lines": 95,
+      "bytes": 4319
+    },
+    {
+      "path": "packages/client/ui-attachment/src/client/index.ts",
+      "lines": 48,
+      "bytes": 2378
+    },
+    {
+      "path": "packages/client/ui-attachment/src/client/labels.ts",
+      "lines": 80,
+      "bytes": 2888
+    },
+    {
+      "path": "packages/client/ui-attachment/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/client/ui-attachment/src/index.ts",
+      "lines": 5,
+      "bytes": 183
+    },
+    {
+      "path": "packages/client/ui-attachment/tsdown.config.ts",
+      "lines": 7,
+      "bytes": 132
+    }
+  ],
+  "interfaces": [
+    "AttachmentRailItem",
+    "AttachmentRailLabels",
+    "DropOverlayLabels",
+    "FileCardLabels",
+    "ComposerRailItem",
+    "ComposerAttachmentsInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "FileCardState",
+    "ImageLoader",
+    "MessageImageSpec",
+    "ComposerAttachmentsInput",
+    "MessageImagesProps",
+    "MessageImagesInjected"
+  ],
+  "functions": [
+    "pageBehavior",
+    "AttachmentRail",
+    "DropOverlay",
+    "FileCard",
+    "singleFit",
+    "dimensionsOf",
+    "MessageImage",
+    "ImageGallery",
+    "ComposerAttachments",
+    "MessageImagesContent",
+    "MessageImages",
+    "droppedDirectories",
+    "installDocumentDropEvents",
+    "apply",
+    "lightboxLabels",
+    "messageImageLabels",
+    "dropOverlayLabels",
+    "fileCardLabels",
+    "attachmentRailLabels",
+    "apply"
+  ],
+  "jsxRoots": 10
+}
