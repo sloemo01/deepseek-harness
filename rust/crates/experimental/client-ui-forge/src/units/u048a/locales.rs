@@ -8014,3 +8014,41 @@ pub fn copy(locale: &str, key: &str) -> Option<&'static str> {
 
 /// Number of keys in each complete dictionary.
 pub const KEY_COUNT: usize = 577;
+
+/// Plugin marketplace metadata title and description by locale.
+pub fn metadata(locale: &str) -> (&'static str, &'static str) {
+    match locale.split(['-', '_']).next().unwrap_or(locale) {
+        "zh" => (
+            "变更请求面板",
+            "在会话面板中显示会话的变更请求，并让新会话可以在工作树中开始。",
+        ),
+        "ja" => (
+            "変更リクエストパネル",
+            "セッションの変更リクエストをセッションパネルに表示し、新しいセッションをワークツリーで開始できるようにします。",
+        ),
+        "es" => (
+            "Panel de solicitudes de cambio",
+            "Muestra las solicitudes de cambio de una sesión en el panel de la sesión y permite que una nueva sesión comience en un árbol de trabajo.",
+        ),
+        "fr" => (
+            "Panneau des demandes de modification",
+            "Affiche les demandes de modification d'une session dans le panneau de session et permet à une nouvelle session de démarrer dans un arbre de travail.",
+        ),
+        "de" => (
+            "Bereich für Änderungsanfragen",
+            "Zeigt die Änderungsanfragen einer Sitzung im Sitzungsbereich an und lässt eine neue Sitzung in einem Git-Arbeitsbaum beginnen.",
+        ),
+        "ru" => (
+            "Панель запросов на изменение",
+            "Показывает запросы на изменение сеанса на панели сеанса и позволяет начать новый сеанс в рабочем дереве.",
+        ),
+        "pt" => (
+            "Painel de solicitações de alteração",
+            "Mostra as solicitações de alteração de uma sessão no painel da sessão e permite que uma nova sessão comece em uma árvore de trabalho.",
+        ),
+        _ => (
+            "Change request panel",
+            "Shows a Session's change requests in the Session panel and lets a new Session start in a worktree.",
+        ),
+    }
+}

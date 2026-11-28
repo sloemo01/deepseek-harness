@@ -4,6 +4,7 @@
 
 pub mod annotations;
 pub mod changes_address;
+pub mod changes_service;
 pub mod diff_rows;
 pub mod file_tree;
 pub mod format;
