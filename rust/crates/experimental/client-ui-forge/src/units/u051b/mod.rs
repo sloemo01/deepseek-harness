@@ -1,3 +1,11 @@
-//! Migration unit `u051b`.
+//! Native GPUI client components migrated from `ReviewThreads.tsx` and
+//! `WorktreeProgress.tsx`.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Platform-neutral state derivation, copy interpolation, write models, and
+//! markdown projection live beside the render adapters so a future browser UI
+//! can reuse them without depending on GPUI.
+
+pub mod copy;
+pub mod markdown;
+pub mod review_threads;
+pub mod worktree_progress;
