@@ -9,6 +9,7 @@ pub mod cron;
 pub mod locales_data;
 pub mod model;
 pub mod rrule;
+pub mod schedule_format;
 pub mod task_cron;
 pub mod task_record;
 pub mod text;
