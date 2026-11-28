@@ -1,8 +1,37 @@
 //! Windows provider configuration, capabilities, guidance, and host/WSL launch contracts.
+//!
+//! Exact port of `packages/experimental/cua-windows`: plugin identity and capabilities
+//! ([`self`]), guidance composition ([`guidance`]), helper preparation ([`native_build`]),
+//! WSL host interoperation ([`windows_host`]), transport argv and selection
+//! ([`transport`]), and the native wire protocol ([`runtime`]). The shared CUA pipeline
+//! (`installCua`, `NativeClient`) is owned by the cua crate lane; process spawning is
+//! owned by the subprocess lane. Narrow facades for both live beside their consumers.
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 
-pub const PLATFORM_GUIDANCE: &str = "Windows: accessibility tree operations are available only at window level. Simulated mouse and keyboard input are available at window level. Supported modifiers: ctrl, alt, shift, win. control is an alias for ctrl. Key and mouse holds use desktop input. Keep the target in front while holding inputs. Release through the same window. After focus changes, an up releases desktop input without restoring focus; the original window may not receive that event.";
+pub mod error;
+pub mod guidance;
+pub mod native_build;
+pub mod runtime;
+pub mod transport;
+pub mod windows_host;
+
+pub use guidance::{PLATFORM_GUIDANCE, guidance};
+pub use windows_host::{WindowsHost, windows_host as classify_windows_host};
+
+/// Loader identity of the Windows provider.
+pub const PLUGIN_NAME: &str = "cua-windows";
+
+/// Services required by shared CUA execution and managed native preparation.
+pub const INJECT: &[&str] = &[
+    "computerUse",
+    "tools",
+    "systemPrompt",
+    "subprocess",
+    "agents",
+];
+
+/// Methods declared to the shared pipeline, in exact oracle order.
 pub const CAPABILITY_METHODS: &[&str] = &[
     "getCapabilities",
     "listApps",
@@ -29,9 +58,59 @@ pub const CAPABILITY_METHODS: &[&str] = &[
     "screenshot",
 ];
 
-/// Windows native waiting policy, alongside shared CUA resource limits.
+/// Startup capabilities handed to `installCua`, exactly as `CAPABILITIES` in index.ts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WindowsStartupCapabilities {
+    pub platform: String,
+    pub methods: Vec<String>,
+    pub app_level_accessibility: bool,
+    pub keyboard: Vec<String>,
+    pub browser: bool,
+    pub coordinate_space: String,
+}
+
+impl Default for WindowsStartupCapabilities {
+    fn default() -> Self {
+        Self {
+            platform: "windows".to_string(),
+            methods: CAPABILITY_METHODS
+                .iter()
+                .map(|method| method.to_string())
+                .collect(),
+            app_level_accessibility: false,
+            keyboard: vec!["window".to_string()],
+            browser: false,
+            coordinate_space: "screenshot-pixels".to_string(),
+        }
+    }
+}
+
+/// One pre-granted application entry; ids are SHA-256 hex digests.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AllowedApp {
+    pub id: String,
+    pub name: String,
+    pub executable_path: String,
+}
+
+/// Explicit screenshot target when no model route selects one.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScreenshotTarget {
+    pub long_edge: u64,
+    pub max_bytes: u64,
+}
+
+/// Windows native waiting policy, alongside shared CUA resource limits.
+///
+/// Defaults mirror the Windows `Config` schema: the shared `CuaConfigFields` defaults
+/// overridden by the Windows provider values in index.ts.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WindowsCuaConfig {
+    pub require_system_input_approval: bool,
+    /// Agent preset name, or `false` in the source schema; `None` models the disabled form.
+    pub agent_preset: Option<String>,
+    pub allowed_apps: Vec<AllowedApp>,
+    pub screenshot_target: Option<ScreenshotTarget>,
     pub helper_path: Option<String>,
     pub timeout_ms: u64,
     pub connect_timeout_ms: u64,
@@ -42,14 +121,26 @@ pub struct WindowsCuaConfig {
     pub build_timeout_ms: u64,
     pub windows_power_shell_path: String,
     pub poll_interval_ms: u64,
-    pub text_event_interval_ms: u64,
-    pub max_request_bytes: usize,
-    pub max_response_bytes: usize,
-    pub max_clipboard_bytes: usize,
+    /// Shared schema permits fractional intervals up to 1000 ms; Windows defaults to 0.
+    pub text_event_interval_ms: f64,
+    pub max_request_bytes: u64,
+    pub max_response_bytes: u64,
+    pub max_clipboard_bytes: u64,
+    pub max_app_matches: u64,
+    pub drag_duration_ms: u64,
+    pub max_click_hold_ms: u64,
+    pub drag_steps: u64,
+    pub max_elements: u64,
+    pub max_depth: u64,
 }
+
 impl Default for WindowsCuaConfig {
     fn default() -> Self {
         Self {
+            require_system_input_approval: true,
+            agent_preset: Some("ptc".to_string()),
+            allowed_apps: Vec::new(),
+            screenshot_target: None,
             helper_path: None,
             timeout_ms: 60_000,
             connect_timeout_ms: 600_000,
@@ -57,22 +148,37 @@ impl Default for WindowsCuaConfig {
             ax_timeout_ms: 60_000,
             paste_read_timeout_ms: 60_000,
             grace_ms: 60_000,
-            build_timeout_ms: 600_000,
+            build_timeout_ms: 300_000,
             windows_power_shell_path: "powershell.exe".into(),
             poll_interval_ms: 25,
-            text_event_interval_ms: 0,
+            text_event_interval_ms: 0.0,
             max_request_bytes: 1024 * 1024,
-            max_response_bytes: 16 * 1024 * 1024,
-            max_clipboard_bytes: 1024 * 1024,
+            max_response_bytes: 32 * 1024 * 1024,
+            max_clipboard_bytes: 32 * 1024 * 1024,
+            max_app_matches: 20,
+            drag_duration_ms: 400,
+            max_click_hold_ms: 5000,
+            drag_steps: 20,
+            max_elements: 2000,
+            max_depth: 25,
         }
     }
 }
+
+const INT_MAX: u64 = 2_147_483_647;
+
 impl WindowsCuaConfig {
+    /// Validate platform configuration before locating and launching the helper.
+    ///
+    /// The TypeScript schema is enforced by schemastery, whose error wording is
+    /// library-owned; this port preserves the accepted/rejected domain exactly and uses
+    /// close diagnostic wording. `helperPath` absoluteness is additionally enforced in
+    /// `apply` with the exact message `Windows CUA helperPath must be absolute`.
     pub fn validate(&self) -> Result<(), String> {
         if let Some(path) = &self.helper_path {
             let absolute = path.starts_with('/')
                 || path.starts_with("\\\\")
-                || (path.len() > 2 && path.as_bytes()[1] == b':');
+                || windows_host::win32_is_absolute(path);
             if !absolute {
                 return Err("Windows CUA helperPath must be absolute".into());
             }
@@ -90,82 +196,147 @@ impl WindowsCuaConfig {
             ("buildTimeoutMs", self.build_timeout_ms),
             ("pollIntervalMs", self.poll_interval_ms),
         ] {
-            if value == 0 || value > i32::MAX as u64 {
+            if value == 0 || value > INT_MAX {
                 return Err(format!(
                     "{name} must be a positive integer no greater than 2147483647"
                 ));
             }
         }
-        if self.text_event_interval_ms > i32::MAX as u64 {
-            return Err("textEventIntervalMs must be no greater than 2147483647".into());
+        if !(0.0..=1000.0).contains(&self.text_event_interval_ms) {
+            return Err("textEventIntervalMs must be between 0 and 1000".into());
         }
-        if self.max_request_bytes == 0
-            || self.max_response_bytes == 0
-            || self.max_clipboard_bytes == 0
-        {
-            return Err("byte limits must be positive".into());
+        for (name, value) in [
+            ("maxRequestBytes", self.max_request_bytes),
+            ("maxResponseBytes", self.max_response_bytes),
+            ("maxClipboardBytes", self.max_clipboard_bytes),
+        ] {
+            if !(1024..=INT_MAX).contains(&value) {
+                return Err(format!(
+                    "{name} must be an integer between 1024 and 2147483647"
+                ));
+            }
+        }
+        if self.max_click_hold_ms > INT_MAX {
+            return Err("maxClickHoldMs must be no greater than 2147483647".into());
+        }
+        if !(1..=1000).contains(&self.max_app_matches) {
+            return Err("maxAppMatches must be between 1 and 1000".into());
+        }
+        if !(1..=5000).contains(&self.drag_duration_ms) {
+            return Err("dragDurationMs must be between 1 and 5000".into());
+        }
+        if !(1..=240).contains(&self.drag_steps) {
+            return Err("dragSteps must be between 1 and 240".into());
+        }
+        if !(1..=10000).contains(&self.max_elements) {
+            return Err("maxElements must be between 1 and 10000".into());
+        }
+        if !(1..=100).contains(&self.max_depth) {
+            return Err("maxDepth must be between 1 and 100".into());
+        }
+        if let Some(preset) = &self.agent_preset {
+            if preset.is_empty() {
+                return Err("agentPreset must not be empty".into());
+            }
+        }
+        for app in &self.allowed_apps {
+            if app.id.len() != 64
+                || !app
+                    .id
+                    .chars()
+                    .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
+            {
+                return Err("allowedApps ids must be 64 lowercase hex characters".into());
+            }
+            if app.executable_path.is_empty() {
+                return Err("allowedApps executablePath must not be empty".into());
+            }
+        }
+        if let Some(target) = &self.screenshot_target {
+            if !(1..=16_384).contains(&target.long_edge) {
+                return Err("screenshotTarget longEdge must be between 1 and 16384".into());
+            }
+            if target.max_bytes < 1024 {
+                return Err("screenshotTarget maxBytes must be at least 1024".into());
+            }
         }
         Ok(())
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WindowsHostKind {
-    Native,
-    Wsl,
-    Unsupported,
-}
-
-pub fn windows_host(platform: &str) -> WindowsHostKind {
-    match platform {
-        "win32" => WindowsHostKind::Native,
-        "linux" => WindowsHostKind::Wsl,
-        _ => WindowsHostKind::Unsupported,
-    }
-}
-
-/// Architecture accepted for the Windows helper payload.
-pub fn native_host_architecture(platform: &str, arch: &str) -> Result<&'static str, String> {
-    match (platform, arch) {
-        ("win32", "x64") | ("linux", "x64") => Ok("x64"),
-        ("win32", "arm64") | ("linux", "arm64") => Ok("arm64"),
-        (platform, arch) => Err(format!("unsupported Windows helper host {platform}/{arch}")),
-    }
-}
-
-pub fn runtime_transport(host: WindowsHostKind) -> &'static str {
-    match host {
-        WindowsHostKind::Wsl => "stdio",
-        WindowsHostKind::Native => "pipe",
-        WindowsHostKind::Unsupported => "unsupported",
-    }
-}
-
-/// Element ids are UI Automation RuntimeIds formatted as slash-separated integer strings.
-pub fn valid_uia_runtime_id(value: &str) -> bool {
-    !value.is_empty()
-        && value
-            .split('/')
-            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()))
-}
-
-/// Actions use case-sensitive Pattern.Action names.
-pub fn valid_pattern_action(value: &str) -> bool {
-    let Some((pattern, action)) = value.split_once('.') else {
-        return false;
-    };
-    !pattern.is_empty() && !action.is_empty() && !action.contains('.')
-}
-
-pub const GET_ACCESSIBILITY_TREE_DETAIL: &str = "Set the node count or depth for one read. Windows accepts maxElements from 1 to 10000 and maxDepth from 1 to 100. Omitted limits use the provider settings; maxDepth=1 includes only the window root. If the tree is truncated, select a narrower window or increase the relevant limit. includeMenus expands menu contents. Element IDs are UI Automation RuntimeIds formatted as slash-separated integer strings, such as \"12/345/6\". Pass the complete string unchanged as elementId. Each element lists all its supported patterns, not action names. Disabled is an observed state, not a prohibition on attempting an operation.";
-pub const PERFORM_ACTION_DETAIL: &str = "Use the exact Pattern.Action name. Omit argument or pass null for a parameter-free operation. Pass a single parameter as its direct JSON value; pass multiple parameters as an object using their native names. Enum values use their exact names as strings. Examples: await win.performAction(id, \"Value.SetValue\", \"hello\"); await win.performAction(id, \"Window.SetWindowVisualState\", \"Normal\"); await win.performAction(id, \"Transform.Resize\", { width: 800, height: 600 }).";
+/// Provider wiring facts passed to `installCua` that are not transport or guidance:
+/// Windows tracks held input state and permission parameters carry only the permission.
+pub const HELD_INPUT_STATE: bool = true;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
-    fn runtime_ids_are_slash_separated_integers() {
-        assert!(valid_uia_runtime_id("12/345/6"));
-        assert!(!valid_uia_runtime_id("12//6"));
+    fn capabilities_match_the_oracle() {
+        let capabilities = WindowsStartupCapabilities::default();
+        assert_eq!(capabilities.platform, "windows");
+        assert!(!capabilities.app_level_accessibility);
+        assert!(!capabilities.browser);
+        assert_eq!(capabilities.keyboard, vec!["window".to_string()]);
+        assert_eq!(capabilities.coordinate_space, "screenshot-pixels");
+        assert_eq!(capabilities.methods.len(), CAPABILITY_METHODS.len());
+        assert_eq!(capabilities.methods[0], "getCapabilities");
+        assert_eq!(capabilities.methods.last().unwrap(), "screenshot");
+    }
+
+    #[test]
+    fn windows_input_defaults_resolve_without_a_compiler_path() {
+        let config = WindowsCuaConfig::default();
+        assert!(config.validate().is_ok());
+        assert_eq!(config.poll_interval_ms, 25);
+        assert_eq!(config.text_event_interval_ms, 0.0);
+        assert_eq!(config.connect_timeout_ms, 600_000);
+        assert_eq!(config.build_timeout_ms, 300_000);
+        assert_eq!(config.max_response_bytes, 32 * 1024 * 1024);
+    }
+
+    #[test]
+    fn rejects_out_of_domain_values() {
+        assert!(
+            WindowsCuaConfig {
+                poll_interval_ms: 0,
+                ..Default::default()
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            WindowsCuaConfig {
+                max_response_bytes: 2u64.pow(31),
+                ..Default::default()
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            WindowsCuaConfig {
+                max_response_bytes: 1023,
+                ..Default::default()
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            WindowsCuaConfig {
+                helper_path: Some("relative.exe".into()),
+                ..Default::default()
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            WindowsCuaConfig {
+                helper_path: Some("C:\\\\helpers\\\\cua.exe".into()),
+                ..Default::default()
+            }
+            .validate()
+            .is_ok()
+        );
     }
 }
