@@ -10,6 +10,7 @@ use dsh_ui_prelude::{ActiveTheme, Locale};
 
 use crate::units::u164a::documents::{clamp_document_zoom, fit_width_zoom as fit_content_width};
 use crate::units::u164a::locales::{DocumentCopy, OFFICE_NS};
+use crate::units::u164c::pdf::{PdfDocument, open_pdf};
 use crate::units::u164c::zoom::ZoomPreference;
 
 pub const MAX_CACHE_ENTRIES: usize = 16;
@@ -356,9 +357,42 @@ pub fn should_show_font_notice(
     names.into_iter().any(|name| !ready.contains(name.trim()))
 }
 
+/// Font names named by PDF BaseFont entries, with subset prefixes removed.
+pub fn font_names_in_pdf(bytes: &[u8]) -> Vec<String> {
+    let text = String::from_utf8_lossy(bytes);
+    let mut names = HashSet::new();
+    let mut rest = text.as_ref();
+    while let Some(position) = rest.find("/BaseFont") {
+        let after = rest[position + "/BaseFont".len()..].trim_start();
+        if let Some(raw) = after.strip_prefix('/') {
+            let end = raw
+                .find(|character: char| {
+                    character.is_whitespace() || matches!(character, '/' | '[' | ']' | '<' | '>')
+                })
+                .unwrap_or(raw.len());
+            let encoded = &raw[..end];
+            let without_subset = encoded
+                .rsplit_once('+')
+                .map(|(_, name)| name)
+                .unwrap_or(encoded);
+            let base = without_subset.split('-').next().unwrap_or(without_subset);
+            if !base.is_empty() {
+                names.insert(base.replace("+", " "));
+            }
+        }
+        rest = &after[1.min(after.len())..];
+    }
+    let mut names: Vec<_> = names.into_iter().collect();
+    names.sort();
+    names
+}
+
 pub struct OfficePreview {
     locale: Locale,
     bytes: Option<Vec<u8>>,
+    pdf_document: Option<PdfDocument>,
+    font_cache: OfficeFontCache,
+    missing_fonts: Vec<String>,
     preference: ZoomPreference,
     failed: bool,
     notice_dismissed: bool,
@@ -375,6 +409,9 @@ impl OfficePreview {
         Self {
             locale,
             bytes: None,
+            pdf_document: None,
+            font_cache: OfficeFontCache::new(),
+            missing_fonts: Vec::new(),
             preference: ZoomPreference::FitWidth,
             failed: false,
             notice_dismissed: false,
@@ -383,14 +420,41 @@ impl OfficePreview {
     }
 
     pub fn set_conversion(&mut self, bytes: Option<Vec<u8>>, preference: ZoomPreference) {
+        self.pdf_document = bytes.as_deref().and_then(|bytes| {
+            let session = open_pdf(bytes);
+            session.document().ok()
+        });
+        self.failed = bytes.is_some() && self.pdf_document.is_none();
+        self.missing_fonts = self
+            .pdf_document
+            .as_ref()
+            .map(|document| self.missing_fonts(document))
+            .unwrap_or_default();
         self.bytes = bytes;
         self.preference = preference;
-        self.failed = false;
+    }
+
+    pub fn set_font_cache(&mut self, cache: OfficeFontCache) {
+        self.font_cache = cache;
+        self.missing_fonts = self
+            .pdf_document
+            .as_ref()
+            .map(|document| self.missing_fonts(document))
+            .unwrap_or_default();
+    }
+
+    fn missing_fonts(&self, document: &PdfDocument) -> Vec<String> {
+        font_names_in_pdf(document.bytes.as_slice())
+            .into_iter()
+            .filter(|name| !self.font_cache.contains(name))
+            .collect()
     }
 
     pub fn set_failed(&mut self) {
         self.failed = true;
         self.bytes = None;
+        self.pdf_document = None;
+        self.missing_fonts.clear();
     }
 
     pub fn dismiss_notice(&mut self, cx: &mut Context<Self>) {
@@ -428,7 +492,7 @@ impl Render for OfficePreview {
                 .child(copy.t("failed"))
                 .into_any_element();
         }
-        let Some(bytes) = &self.bytes else {
+        let (Some(_bytes), Some(document)) = (&self.bytes, self.pdf_document.clone()) else {
             return div()
                 .size_full()
                 .flex()
@@ -439,26 +503,68 @@ impl Render for OfficePreview {
                 .child(copy.t("loading"))
                 .into_any_element();
         };
+        let zoom = self.effective_zoom(816.0);
+        let mut pages = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .min_w_full()
+            .min_h_full()
+            .p(px(10.0));
+        for page in 1..=document.num_pages {
+            let size = document
+                .page_size(page)
+                .unwrap_or(crate::units::u164c::pdf::PdfPageSize {
+                    width: 816.0,
+                    height: 1056.0,
+                });
+            let text = document
+                .text_items
+                .iter()
+                .filter(|item| item.page == page)
+                .map(|item| item.text.as_str())
+                .collect::<Vec<_>>()
+                .join(" ");
+            pages = pages.child(
+                div()
+                    .mx_auto()
+                    .w(px(size.width * zoom))
+                    .min_h(px(size.height * zoom))
+                    .bg(palette.alias_bg_base)
+                    .border_1()
+                    .border_color(palette.alias_border_l2)
+                    .p(px(16.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.0))
+                    .child(
+                        div()
+                            .text_size(px(13.0))
+                            .text_color(palette.alias_label_dimmed)
+                            .child(
+                                document
+                                    .title
+                                    .clone()
+                                    .unwrap_or_else(|| copy.t("title").to_string()),
+                            ),
+                    )
+                    .child(div().line_height(px(21.0)).child(text)),
+            );
+        }
         let mut root = div()
             .size_full()
             .overflow_hidden()
             .bg(palette.alias_bg_document_preview)
             .text_color(palette.alias_label_document_preview)
             .child(
-                div().size_full().p(px(10.0)).child(
-                    div()
-                        .mx_auto()
-                        .w_full()
-                        .min_h_full()
-                        .bg(palette.alias_bg_base)
-                        .border_1()
-                        .border_color(palette.alias_border_l2)
-                        .p(px(16.0))
-                        .child(copy.t("title"))
-                        .child(div().invisible().child(bytes.len().to_string())),
-                ),
+                div()
+                    .id("office-preview-scroll")
+                    .size_full()
+                    .overflow_x_scroll()
+                    .overflow_y_scroll()
+                    .child(pages),
             );
-        if !self.notice_dismissed {
+        if !self.notice_dismissed && !self.missing_fonts.is_empty() {
             root = root.child(
                 div()
                     .absolute()
@@ -475,7 +581,17 @@ impl Render for OfficePreview {
                     .justify_between()
                     .child(copy.t("missingFontsTitle"))
                     .child(copy.t("missingFontsDescription"))
-                    .child(div().child(copy.t("closeDetails"))),
+                    .child(copy.t_with(
+                        "missingFontsCount",
+                        &[("count", self.missing_fonts.len().to_string().as_str())],
+                    ))
+                    .child(
+                        div()
+                            .id("dismiss-office-font-notice")
+                            .cursor_pointer()
+                            .on_click(cx.listener(|this, _, _, cx| this.dismiss_notice(cx)))
+                            .child(copy.t("closeDetails")),
+                    ),
             );
         }
         root.into_any_element()
