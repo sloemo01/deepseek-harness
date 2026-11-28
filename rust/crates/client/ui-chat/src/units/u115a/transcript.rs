@@ -739,7 +739,6 @@ fn render_command_status_row(
                 .pl(px(24.0))
                 .text_size(px(12.0))
                 .text_color(c.alias_label_secondary)
-                .whitespace_pre_wrap()
                 .child(body.to_owned()),
         );
     }
@@ -963,6 +962,101 @@ mod tests {
             data,
             surface_op: None,
         }
+    }
+
+    #[test]
+    fn automatic_compaction_projects_checkpoint_counts_and_progress() {
+        let mut checkpoint = ev(
+            4,
+            "user/message",
+            json!({"source":{"kind":"compact-checkpoint","compactionId":"c1"}}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":2}));
+        let assembled = ConversationAssembler::load([
+            ev(1, "compaction/start", json!({"compactionId":"c1","turn":1})),
+            ev(
+                2,
+                "compaction/summary",
+                json!({"compactionId":"c1","shadowedSeqs":[1,2],"shadowedTokenCount":42}),
+            ),
+            checkpoint,
+        ]);
+        let projected = rows(&assembled.snapshot(), "en");
+        assert!(matches!(
+            projected.as_slice(),
+            [Row::Compaction {
+                seq: 4,
+                summary_event_seq: Some(2),
+                shadowed_item_count: Some(2),
+                shadowed_token_count: Some(42),
+                progress: None,
+                manual: false,
+                ..
+            }]
+        ));
+
+        let running = ConversationAssembler::load([ev(
+            1,
+            "compaction/start",
+            json!({"compactionId":"running","turn":1}),
+        )]);
+        assert!(matches!(
+            rows(&running.snapshot(), "en").as_slice(),
+            [Row::Compaction {
+                progress: Some(CompactionProgress::Running),
+                ..
+            }]
+        ));
+    }
+
+    #[test]
+    fn manual_compaction_projects_command_then_checkpoint_marker() {
+        let running = ConversationAssembler::load([ev(
+            1,
+            "command/run",
+            json!({"commandId":"cmd","name":"compact"}),
+        )]);
+        assert!(matches!(
+            rows(&running.snapshot(), "en").as_slice(),
+            [Row::Command { state, .. }] if state.as_str() == "running"
+        ));
+
+        let mut checkpoint = ev(
+            4,
+            "user/message",
+            json!({"source":{"kind":"compact-checkpoint","compactionId":"c1","sourceCommandId":"cmd"}}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":2}));
+        let landed = ConversationAssembler::load([
+            ev(
+                1,
+                "command/run",
+                json!({"commandId":"cmd","name":"compact"}),
+            ),
+            ev(
+                2,
+                "compaction/summary",
+                json!({"sourceCommandId":"cmd","compactionId":"c1","shadowedSeqs":[1],"shadowedTokenCount":9}),
+            ),
+            checkpoint,
+            ev(
+                5,
+                "command/done",
+                json!({"commandId":"cmd","kind":"success","text":"compressed","sourceEventSeq":4}),
+            ),
+        ]);
+        assert!(matches!(
+            rows(&landed.snapshot(), "en").as_slice(),
+            [Row::Compaction {
+                seq: 4,
+                summary_event_seq: Some(2),
+                shadowed_item_count: Some(1),
+                shadowed_token_count: Some(9),
+                manual: true,
+                fallback_summary: Some(fallback),
+                ..
+            }] if fallback.as_str() == "compressed"
+        ));
     }
 
     #[test]

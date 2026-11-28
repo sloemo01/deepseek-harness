@@ -5937,6 +5937,29 @@ impl HarnessShell {
             let compaction_available = runtime_state.session_client.is_some()
                 && runtime_state.sessions.is_some()
                 && compaction_session.is_some();
+            if let Some(session) = compaction_session.as_ref() {
+                let prefix = format!("{}:", session.as_str());
+                let mut retired = Vec::new();
+                {
+                    let mut states = self.compaction_interactions.borrow_mut();
+                    for (row_seq, state) in states.iter_mut() {
+                        if !state.identity.starts_with(&prefix)
+                            && let Some(epoch) = state.cancel()
+                        {
+                            retired.push((*row_seq, epoch));
+                        }
+                    }
+                    states.retain(|_, state| state.identity.starts_with(&prefix));
+                }
+                if !retired.is_empty() {
+                    let mut cancellations = self.compaction_cancellations.borrow_mut();
+                    for key in retired {
+                        if let Some(cancellation) = cancellations.remove(&key) {
+                            cancellation.cancel();
+                        }
+                    }
+                }
+            }
             let shell_weak = cx.weak_entity();
             let mut compaction_bindings: Vec<Option<CompactionRowBinding>> = Vec::new();
             for row in &transcript_rows {
@@ -5951,12 +5974,14 @@ impl HarnessShell {
                 };
                 let available = compaction_available && summary_event_seq.is_some();
                 let identity = format!(
-                    "{}:{seq}:{:?}",
+                    "{}:{seq}:{}",
                     compaction_session
                         .as_ref()
                         .map(|session| session.as_str())
                         .unwrap_or("offline"),
                     summary_event_seq
+                        .map(|summary_seq| summary_seq.to_string())
+                        .unwrap_or_else(|| "none".into())
                 );
                 let interaction = {
                     let mut states = self.compaction_interactions.borrow_mut();

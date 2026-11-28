@@ -1228,6 +1228,46 @@ mod tests {
     }
 
     #[test]
+    fn automatic_compaction_checkpoint_surface_preserves_counts_and_summary_seq() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::durable(
+            "compaction/start",
+            1.0,
+            10.0,
+            json!({"compactionId":"c1","turn":1}),
+        ));
+        assembler.apply(BrowserEvent::durable(
+            "compaction/summary",
+            2.0,
+            20.0,
+            json!({"compactionId":"c1","shadowedSeqs":[1,2],"shadowedTokenCount":42}),
+        ));
+        let mut checkpoint = BrowserEvent::durable(
+            "user/message",
+            4.0,
+            40.0,
+            json!({"source":{"kind":"compact-checkpoint","compactionId":"c1"},"content":[]}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":2}));
+        assembler.apply(checkpoint);
+        let snapshot = assembler.snapshot();
+        let row = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::Surface(row) if row.kind == "compaction" => Some(row),
+                _ => None,
+            })
+            .expect("compaction row");
+        assert_eq!(row.seq, 4.0 / SEQ_SCALE);
+        let data = row.data.as_ref().expect("compaction data");
+        assert_eq!(data["summaryEventSeq"], 2);
+        assert_eq!(data["shadowedItemCount"], 2);
+        assert_eq!(data["shadowedTokenCount"], 42);
+        assert!(data["progress"].is_null());
+    }
+
+    #[test]
     fn assistant_rows_retain_fractional_stream_order_provider_and_request_metadata() {
         let mut assembler = BrowserTranscriptAssembler::new();
         assembler.apply(BrowserEvent::durable(
