@@ -676,7 +676,7 @@ mod tests {
             }],
         )];
         let version = RequestImageVersion {
-            variant_id: "sha256:variant".into(),
+            variant_id: crate::units::u087b::types::ImageVariantId::new("sha256:variant").unwrap(),
             attachment: attachment.clone(),
             data_base64: "aGk=".into(),
             media_type: "image/png".into(),
@@ -701,7 +701,7 @@ mod tests {
             inline_json["messages"][0]["content"][1]["source"],
             serde_json::json!({"type":"base64","media_type":"image/png","data":"aGk="})
         );
-        let files = HashMap::from([(attachment.attachment_id.to_string(), "file-1".to_owned())]);
+        let files = HashMap::from([(attachment.attachment_id.to_string(), crate::units::u087b::types::DeepSeekFileId::new("file-1"))]);
         let uploaded = serialize(
             &options(history.clone()),
             &connection(),

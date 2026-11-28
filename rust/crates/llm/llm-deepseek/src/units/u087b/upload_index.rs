@@ -400,7 +400,7 @@ mod tests {
             records: vec![record("f", 100)],
         };
         let text = serde_json::to_string(&index).unwrap();
-        assert_eq!(parse_index(&text).unwrap().records[0].file_id, "f");
+        assert_eq!(parse_index(&text).unwrap().records[0].file_id.as_str(), "f");
         assert!(parse_index("{}").is_err());
         assert!(parse_index("[]").is_err());
     }
@@ -415,7 +415,7 @@ mod tests {
         assert!(first.accepted);
         let second = index.commit(record("f2", 1_000), 10, 5).await.unwrap();
         assert!(!second.accepted);
-        assert_eq!(second.record.file_id, "f1");
+        assert_eq!(second.record.file_id.as_str(), "f1");
         index
             .remove(
                 &first.record.scope,

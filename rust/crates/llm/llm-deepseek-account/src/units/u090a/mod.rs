@@ -736,3 +736,64 @@ impl dsh_cordis::Plugin for DeepSeekAccountPlugin {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn oracle_exact_error_payloads() {
+        let missing = missing_account_credential();
+        assert_eq!(
+            missing.failure.message,
+            "Sign in to DeepSeek to use the account provider. The request destination must allow account authentication."
+        );
+        assert_eq!(missing.failure.code, "ACCOUNT_SIGN_IN_REQUIRED");
+        let signed_out = signed_out_mid_request(LlmError::new("inner", "TRANSPORT"));
+        assert_eq!(
+            signed_out.failure.message,
+            "The DeepSeek account signed out before this request finished. Sign in to DeepSeek to use the account provider."
+        );
+        assert_eq!(signed_out.failure.code, "ACCOUNT_SIGN_IN_REQUIRED");
+    }
+
+    #[test]
+    fn models_key_is_rejected_with_oracle_message() {
+        let mut options = deepseek::config::DeepSeekOptions::default();
+        options.models = Some(vec![]);
+        let error = resolve_account_options(
+            &options,
+            &HashMap::new(),
+            &deepseek::listing_config::ModelListingOptions::default(),
+            None,
+        )
+        .unwrap_err();
+        assert_eq!(error, MODELS_CONFIG_REJECTION);
+    }
+
+    #[test]
+    fn override_validation_messages_are_oracle_exact() {
+        let override_ = ModelOverride {
+            context_window: Some(0),
+            ..ModelOverride::default()
+        };
+        let error = resolve_override("deepseek-flash", &override_).unwrap_err();
+        assert!(
+            error.starts_with("llm-deepseek-account: modelOverrides.deepseek-flash is invalid: llm-deepseek: catalog model \"deepseek-flash\" contextWindow must be a positive integer"),
+            "unexpected: {error}"
+        );
+        assert_eq!(
+            resolve_override("", &ModelOverride::default()).unwrap_err(),
+            "llm-deepseek-account: modelOverrides keys must be non-empty model ids"
+        );
+    }
+
+    #[test]
+    fn valid_override_resolves() {
+        let override_ = ModelOverride {
+            context_window: Some(500_000),
+            ..ModelOverride::default()
+        };
+        assert!(resolve_override("deepseek-flash", &override_).is_ok());
+    }
+}

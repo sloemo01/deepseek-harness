@@ -666,3 +666,46 @@ impl dsh_cordis::Plugin for DeepSeekApiKeyPlugin {
 
 // Re-export the oracle-owned config vocabulary for consumers of this route.
 pub use deepseek::config::DeepSeekOptions as ApiKeyOptions;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_credential_payload_is_oracle_exact() {
+        let error = missing_api_key("DEEPSEEK_API_KEY");
+        assert_eq!(
+            error.failure.message,
+            "llm-deepseek: no API key for provider route \"deepseek-official\"; store DEEPSEEK_API_KEY through the credentials service (the web Models page writes it), or export DEEPSEEK_API_KEY in the launching environment"
+        );
+        assert_eq!(error.failure.code, "MISSING_CREDENTIAL");
+    }
+
+    #[test]
+    fn listing_follows_only_official_origin_built_in_catalog() {
+        let options = deepseek::config::DeepSeekOptions::default();
+        let resolved = resolve_api_key_options(
+            &options,
+            None,
+            &deepseek::listing_config::ModelListingOptions::default(),
+            None,
+        )
+        .unwrap();
+        assert_eq!(resolved.api_key_env.as_str(), "DEEPSEEK_API_KEY");
+        let listing = resolved.listing.expect("official built-in catalog follows the listing");
+        assert_eq!(listing.url, "https://api.deepseek.com/models");
+        assert_eq!(listing.timing.timeout_ms, 5_000.0);
+        assert_eq!(listing.timing.max_age_ms, 600_000);
+
+        let mut custom = deepseek::config::DeepSeekOptions::default();
+        custom.base_url = Some("https://proxy.example.com/anthropic".into());
+        let resolved = resolve_api_key_options(
+            &custom,
+            None,
+            &deepseek::listing_config::ModelListingOptions::default(),
+            None,
+        )
+        .unwrap();
+        assert!(resolved.listing.is_none());
+    }
+}
