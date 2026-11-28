@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
-use dsh_subprocess_subprocess::CancellationToken;
+use dsh_subprocess_subprocess::{CancellationToken, OutputRead};
 
 use super::DSH_ENV_PREFIX;
 
@@ -159,6 +159,31 @@ pub struct SubprocessOutputRead {
     pub spill_path: Option<String>,
 }
 
+impl From<OutputRead> for SubprocessOutputRead {
+    /// Project the subprocess migration scaffold's byte-tail read into the
+    /// shell seam's text vocabulary. The scaffold has no spill-path fact, so
+    /// the projection never invents one.
+    fn from(read: OutputRead) -> Self {
+        Self {
+            text: read.text().into_owned(),
+            next_offset: read.next_offset,
+            lossy: read.lossy,
+            spill_path: None,
+        }
+    }
+}
+
+impl From<OutputRead> for CollectedOutput {
+    /// Project a whole-stream (`offset = 0`) scaffold read into final output.
+    fn from(read: OutputRead) -> Self {
+        Self {
+            text: read.text().into_owned(),
+            truncated: read.lossy,
+            spill_path: None,
+        }
+    }
+}
+
 /// Cursor-free incremental access to one collected output stream.
 pub trait SubprocessOutputReader: Send + Sync {
     fn read_from(&self, from_byte: u64) -> SubprocessOutputRead;
@@ -242,15 +267,21 @@ pub struct ShellExecRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stdout_max_bytes: Option<f64>,
     /// Runtime cancellation handle. Like TypeScript's `AbortSignal`, it is not
-    /// part of the serializable request shape.
+    /// part of the serializable request shape. Implementations kill the command
+    /// when it fires and treat an already-cancelled token as fired.
     #[serde(skip)]
     pub signal: Option<CancellationToken>,
+    /// Bytes to write to stdin before closing it; absent means no stdin.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stdin: Option<String>,
+    /// Ordinary environment entries. Managed facts still merge after them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub env: Option<BTreeMap<String, String>>,
+    /// Harness-owned `DSH_*` variables for this execution; they merge after
+    /// `env`, so ordinary entries cannot displace current managed facts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dsh_env: Option<DshEnvironment>,
+    /// Fully resolved per-call sandbox policy; sandboxing executors default it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sandbox_policy: Option<SandboxExecutionPolicy>,
 }
@@ -281,12 +312,16 @@ pub struct ShellExecSpec {
     pub timeout_ms: f64,
     pub on_expiry: ShellExpiryPolicy,
     pub stdout_max_bytes: f64,
+    /// Cancellation handle carried from the request.
     #[serde(skip)]
     pub signal: Option<CancellationToken>,
+    /// Bytes to write to stdin before closing it; absent means no stdin.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stdin: Option<String>,
+    /// Ordinary environment entries carried through from the request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub env: Option<BTreeMap<String, String>>,
+    /// Managed `DSH_*` snapshot; merges after `env`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dsh_env: Option<DshEnvironment>,
     /// The source interface carries this required property with an `undefined`
@@ -340,12 +375,22 @@ pub struct ShellProcessRead {
 /// is represented as `Killed` plus its stderr note.
 #[async_trait]
 pub trait ShellProcess: Send + Sync {
+    /// Process lifecycle state, settled exactly once.
     fn status(&self) -> ShellProcessStatus;
+    /// Exit code once finished; `None` means signal-killed or still running.
     fn exit_code(&self) -> Option<i32>;
+    /// Terminating signal name, when signal-killed.
     fn signal(&self) -> Option<String>;
+    /// Complete when the underlying process settles. This never fails: provider
+    /// rejection settles as `Killed` with its stage-neutral error on stderr.
     async fn done(&self);
+    /// Sandbox facts, stamped once a confined process settles.
     fn sandbox(&self) -> Option<ShellSandboxInfo>;
+    /// Consume output produced since the previous read. Consecutive reads never
+    /// re-deliver output; lost bytes set `lossy` and expose spill paths when available.
     fn read_output(&self) -> ShellProcessRead;
+    /// Non-consuming offset readers over the same captured streams drained by
+    /// `read_output`, including the provider-failure note after a rejected spawn.
     fn observed(&self) -> ShellObservedStreams;
     /// Terminate the provider-managed range. Returns `false` after settlement.
     fn kill(&self) -> bool;
@@ -378,8 +423,12 @@ pub trait ShellExecutor: Send + Sync {
         None
     }
 
+    /// Apply implementation-owned defaults and caps to a request before execution.
     fn resolve(&self, request: ShellExecRequest) -> anyhow::Result<ShellExecSpec>;
 
+    /// Prepare and spawn the command under its resolved deadline. Expiry during
+    /// preparation yields an already-settled timed-out handle with no output;
+    /// preparation failure or caller cancellation before publication errors.
     async fn execute(&self, spec: ShellExecSpec) -> anyhow::Result<Arc<dyn ShellExecution>>;
 }
 

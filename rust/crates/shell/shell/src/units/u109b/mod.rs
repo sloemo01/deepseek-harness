@@ -31,6 +31,24 @@ impl ShellService for LegacyShellExecutor {
     }
 }
 
+impl From<ShellExpiryPolicy> for ExpiryPolicy {
+    fn from(policy: ShellExpiryPolicy) -> Self {
+        match policy {
+            ShellExpiryPolicy::Kill => Self::Kill,
+            ShellExpiryPolicy::None => Self::None,
+        }
+    }
+}
+
+impl From<ExpiryPolicy> for ShellExpiryPolicy {
+    fn from(policy: ExpiryPolicy) -> Self {
+        match policy {
+            ExpiryPolicy::Kill => Self::Kill,
+            ExpiryPolicy::None => Self::None,
+        }
+    }
+}
+
 pub fn apply_managed_environment(request: &mut ShellRequest, managed: ManagedEnvironment) {
     for (key, value) in managed {
         #[cfg(windows)]
@@ -199,6 +217,33 @@ mod tests {
         );
         assert_eq!(request.env[&OsString::from("DSH_SHELL")], Some("1".into()));
         assert_eq!(request.env[&OsString::from("WORK")], Some("value".into()));
+    }
+
+    #[test]
+    fn scaffold_projections_preserve_tail_facts_without_inventing_spills() {
+        let read = || dsh_subprocess_subprocess::OutputRead {
+            bytes: b"hi".to_vec(),
+            next_offset: 7,
+            lossy: true,
+        };
+        let output = SubprocessOutputRead::from(read());
+        assert_eq!(output.text, "hi");
+        assert_eq!(output.next_offset, 7);
+        assert!(output.lossy);
+        assert_eq!(output.spill_path, None);
+        let collected = CollectedOutput::from(read());
+        assert_eq!(collected.text, "hi");
+        assert!(collected.truncated);
+        assert_eq!(collected.spill_path, None);
+
+        assert_eq!(
+            ExpiryPolicy::from(ShellExpiryPolicy::None),
+            ExpiryPolicy::None
+        );
+        assert_eq!(
+            ShellExpiryPolicy::from(ExpiryPolicy::Kill),
+            ShellExpiryPolicy::Kill
+        );
     }
 
     #[test]
