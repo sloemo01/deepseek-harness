@@ -9,6 +9,9 @@ use std::{
 use dsh_prelude::tracing;
 use dsh_ui_prelude::gpui::http_client::Url;
 
+mod stream;
+pub use stream::LocalProvider;
+
 pub const RESOURCE_SCHEME: &str = "dsh-resource";
 
 pub fn protocol_of(address: &str) -> Option<String> {
