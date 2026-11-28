@@ -2744,10 +2744,13 @@ name = "dsh-connector-feishu"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-skill-skill",
  "hex",
+ "libc",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tokio",
 ]
 
 [[package]]

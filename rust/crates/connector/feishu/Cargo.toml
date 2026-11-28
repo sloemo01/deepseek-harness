@@ -11,3 +11,6 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = "0.10"
 hex = "0.4"
+tokio = { workspace = true }
+dsh-skill-skill = { path = "../../skill/skill" }
+libc = "0.2"
