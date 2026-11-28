@@ -1,0 +1,2854 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:39:03.073Z",
+  "fileCount": 9,
+  "files": [
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/bundle-roster.ts",
+      "bytes": 8113,
+      "lines": 167,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "existsSync",
+                "local": "existsSync"
+              },
+              {
+                "imported": "readFileSync",
+                "local": "readFileSync"
+              },
+              {
+                "imported": "realpathSync",
+                "local": "realpathSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:module",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRequire",
+                "local": "createRequire"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "basename",
+                "local": "basename"
+              },
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "evaluate",
+                "local": "evaluate"
+              },
+              {
+                "imported": "isJsExpr",
+                "local": "isJsExpr"
+              },
+              {
+                "imported": "EntryOptions",
+                "local": "EntryOptions"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-include",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "applyEntryPatches",
+                "local": "applyEntryPatches"
+              },
+              {
+                "imported": "parseEntryYaml",
+                "local": "parseEntryYaml"
+              },
+              {
+                "imported": "PatchOptions",
+                "local": "PatchOptions"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "exactPackageSpecifier",
+                "local": "exactPackageSpecifier"
+              },
+              {
+                "imported": "parseDshClient",
+                "local": "parseDshClient"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./roster.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientRoster",
+                "local": "ClientRoster"
+              },
+              {
+                "imported": "ClientRosterRow",
+                "local": "ClientRosterRow"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "bundleRoster",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const WEB_PROFILE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']",
+          "variables": [
+            {
+              "name": "WEB_PROFILE_BUNDLES",
+              "type": "readonly string[]",
+              "initializer": "['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PackageManifest",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface PackageManifest {\n  name?: unknown\n  dsh?: { bundle?: { patch?: unknown }; client?: unknown }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dsh",
+              "modifiers": [],
+              "type": "{ bundle?: { patch?: unknown }; client?: unknown }",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "BundleLayer",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface BundleLayer {\n  readonly manifestPath: string\n  readonly patches: PatchOptions[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "manifestPath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "patches",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PatchOptions[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "bundleRoster",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function bundleRoster(\n  bundles: readonly string[],\n  anchor: string = fileURLToPath(import.meta.url),\n  disabledContext?: object,\n): ClientRoster {\n  const layers = bundles.map(name => readLayer(name, anchor))\n  const entries = applyEntryPatches([], layers.flatMap(layer => layer.patches), (message: string, ...args: unknown[]) => {\n    throw new Error(`client-test-runtime: bundle patch ${describe(message, args)}`)\n  }).data\n  const anchors = layers.map(layer => layer.manifestPath)\n  const rows: ClientRosterRow[] = []\n  const seen = new Set<string>()\n  for (const { entry, disabled } of flattenGroups(entries)) {\n    const name = exactPackageSpecifier(entry.name)\n    if (name === undefined || disabled.includes(true) || seen.has(name)) continue\n    if (disabledContext !== undefined\n      && disabled.some(value => isJsExpr(value) && Boolean(evaluate(disabledContext, value.__jsExpr)))) continue\n    seen.add(name)\n    const manifestPath = locateManifest(anchors, name)\n    if (manifestPath === undefined) {\n      throw new Error(`client-test-runtime: cannot resolve plugin package ${name} from ${bundles.join(', ')}`)\n    }\n    const manifest = readManifest(manifestPath)\n    if (manifest.name !== name) {\n      throw new Error(`client-test-runtime: ${manifestPath} names ${JSON.stringify(manifest.name)}, expected ${name}`)\n    }\n    const declaration = parseDshClient(name, manifest.dsh?.client)\n    if (declaration === undefined || declaration.platform !== 'web') continue\n    if (disabled.some(value => value !== undefined && value !== null && typeof value !== 'boolean'\n      && !(disabledContext !== undefined && isJsExpr(value)))) {\n      throw new Error(`client-test-runtime: browser row ${name} has a \\`disabled\\` value this reader cannot evaluate (a !!js expression)`)\n    }\n    rows.push({ name, inject: declaration.inject ?? [], immediately: declaration.immediately === true })\n  }\n  return ClientRoster.of(rows)\n}",
+          "params": [
+            {
+              "name": "bundles",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "anchor",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": "fileURLToPath(import.meta.url)"
+            },
+            {
+              "name": "disabledContext",
+              "type": "object",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ClientRoster",
+          "body": "{\n  const layers = bundles.map(name => readLayer(name, anchor))\n  const entries = applyEntryPatches([], layers.flatMap(layer => layer.patches), (message: string, ...args: unknown[]) => {\n    throw new Error(`client-test-runtime: bundle patch ${describe(message, args)}`)\n  }).data\n  const anchors = layers.map(layer => layer.manifestPath)\n  const rows: ClientRosterRow[] = []\n  const seen = new Set<string>()\n  for (const { entry, disabled } of flattenGroups(entries)) {\n    const name = exactPackageSpecifier(entry.name)\n    if (name === undefined || disabled.includes(true) || seen.has(name)) continue\n    if (disabledContext !== undefined\n      && disabled.some(value => isJsExpr(value) && Boolean(evaluate(disabledContext, value.__jsExpr)))) continue\n    seen.add(name)\n    const manifestPath = locateManifest(anchors, name)\n    if (manifestPath === undefined) {\n      throw new Error(`client-test-runtime: cannot resolve plugin package ${name} from ${bundles.join(', ')}`)\n    }\n    const manifest = readManifest(manifestPath)\n    if (manifest.name !== name) {\n      throw new Error(`client-test-runtime: ${manifestPath} names ${JSON.stringify(manifest.name)}, expected ${name}`)\n    }\n    const declaration = parseDshClient(name, manifest.dsh?.client)\n    if (declaration === undefined || declaration.platform !== 'web') continue\n    if (disabled.some(value => value !== undefined && value !== null && typeof value !== 'boolean'\n      && !(disabledContext !== undefined && isJsExpr(value)))) {\n      throw new Error(`client-test-runtime: browser row ${name} has a \\`disabled\\` value this reader cannot evaluate (a !!js expression)`)\n    }\n    rows.push({ name, inject: declaration.inject ?? [], immediately: declaration.immediately === true })\n  }\n  return ClientRoster.of(rows)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readLayer",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readLayer(bundle: string, anchor: string): BundleLayer {\n  const manifestPath = locateManifest([anchor], bundle)\n  if (manifestPath === undefined) throw new Error(`client-test-runtime: cannot resolve bundle ${bundle} from ${anchor}`)\n  const declared = readManifest(manifestPath).dsh?.bundle?.patch\n  const files = typeof declared === 'string' ? [declared] : declared\n  if (!Array.isArray(files) || !files.every(file => typeof file === 'string')) {\n    throw new Error(`client-test-runtime: bundle ${bundle} declares no dsh.bundle.patch file list in ${manifestPath}`)\n  }\n  const patches = files.flatMap((patch) => {\n    const file = join(dirname(manifestPath), patch)\n    const parsed: unknown = parseEntryYaml(readFileSync(file, 'utf8'))\n    if (!Array.isArray(parsed)) throw new Error(`client-test-runtime: ${file} must be a top-level list of patches`)\n    return parsed as PatchOptions[]\n  })\n  return { manifestPath, patches }\n}",
+          "params": [
+            {
+              "name": "bundle",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "anchor",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "BundleLayer",
+          "body": "{\n  const manifestPath = locateManifest([anchor], bundle)\n  if (manifestPath === undefined) throw new Error(`client-test-runtime: cannot resolve bundle ${bundle} from ${anchor}`)\n  const declared = readManifest(manifestPath).dsh?.bundle?.patch\n  const files = typeof declared === 'string' ? [declared] : declared\n  if (!Array.isArray(files) || !files.every(file => typeof file === 'string')) {\n    throw new Error(`client-test-runtime: bundle ${bundle} declares no dsh.bundle.patch file list in ${manifestPath}`)\n  }\n  const patches = files.flatMap((patch) => {\n    const file = join(dirname(manifestPath), patch)\n    const parsed: unknown = parseEntryYaml(readFileSync(file, 'utf8'))\n    if (!Array.isArray(parsed)) throw new Error(`client-test-runtime: ${file} must be a top-level list of patches`)\n    return parsed as PatchOptions[]\n  })\n  return { manifestPath, patches }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "FlatEntry",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface FlatEntry {\n  readonly entry: EntryOptions\n  readonly disabled: readonly unknown[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "entry",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "EntryOptions",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "disabled",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly unknown[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "flattenGroups",
+          "exported": false,
+          "modifiers": [],
+          "text": "function flattenGroups(entries: readonly EntryOptions[], inherited: readonly unknown[] = []): FlatEntry[] {\n  const rows: FlatEntry[] = []\n  for (const entry of entries) {\n    const disabled = [...inherited, (entry as { disabled?: unknown }).disabled]\n    if (entry.group === true && Array.isArray(entry.config)) {\n      rows.push(...flattenGroups(entry.config as EntryOptions[], disabled))\n      continue\n    }\n    rows.push({ entry, disabled })\n  }\n  return rows\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "readonly EntryOptions[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "inherited",
+              "type": "readonly unknown[]",
+              "optional": false,
+              "variadic": false,
+              "default": "[]"
+            }
+          ],
+          "returnType": "FlatEntry[]",
+          "body": "{\n  const rows: FlatEntry[] = []\n  for (const entry of entries) {\n    const disabled = [...inherited, (entry as { disabled?: unknown }).disabled]\n    if (entry.group === true && Array.isArray(entry.config)) {\n      rows.push(...flattenGroups(entry.config as EntryOptions[], disabled))\n      continue\n    }\n    rows.push({ entry, disabled })\n  }\n  return rows\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readManifest",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readManifest(path: string): PackageManifest {\n  return JSON.parse(readFileSync(path, 'utf8')) as PackageManifest\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PackageManifest",
+          "body": "{\n  return JSON.parse(readFileSync(path, 'utf8')) as PackageManifest\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "locateManifest",
+          "exported": false,
+          "modifiers": [],
+          "text": "function locateManifest(anchors: readonly string[], name: string): string | undefined {\n  for (const anchor of anchors) {\n    if (basename(anchor) === 'package.json' && readManifest(anchor).name === name) return realpathSync(anchor)\n  }\n  const paths = anchors.map(anchor => createRequire(anchor).resolve.paths(name) ?? [])\n  for (let depth = 0; depth < Math.max(...paths.map(search => search.length)); depth++) {\n    for (const search of paths) {\n      const directory = search[depth]\n      if (directory === undefined) continue\n      const candidate = join(directory, name, 'package.json')\n      if (existsSync(candidate)) return realpathSync(candidate)\n    }\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "anchors",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  for (const anchor of anchors) {\n    if (basename(anchor) === 'package.json' && readManifest(anchor).name === name) return realpathSync(anchor)\n  }\n  const paths = anchors.map(anchor => createRequire(anchor).resolve.paths(name) ?? [])\n  for (let depth = 0; depth < Math.max(...paths.map(search => search.length)); depth++) {\n    for (const search of paths) {\n      const directory = search[depth]\n      if (directory === undefined) continue\n      const candidate = join(directory, name, 'package.json')\n      if (existsSync(candidate)) return realpathSync(candidate)\n    }\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "describe",
+          "exported": false,
+          "modifiers": [],
+          "text": "function describe(message: string, args: readonly unknown[]): string {\n  let index = 0\n  return message.replace(/%C/g, () => JSON.stringify(args[index++]))\n}",
+          "params": [
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "args",
+              "type": "readonly unknown[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let index = 0\n  return message.replace(/%C/g, () => JSON.stringify(args[index++]))\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const webProfileServices: Readonly<Record<string, object | undefined>> = { profileContext: { name: 'web' } }",
+          "variables": [
+            {
+              "name": "webProfileServices",
+              "type": "Readonly<Record<string, object | undefined>>",
+              "initializer": "{ profileContext: { name: 'web' } }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const webApp: ClientRoster = bundleRoster(WEB_PROFILE_BUNDLES, undefined, {\n  get: (name: string) => webProfileServices[name],\n})",
+          "variables": [
+            {
+              "name": "webApp",
+              "type": "ClientRoster",
+              "initializer": "bundleRoster(WEB_PROFILE_BUNDLES, undefined, {\n  get: (name: string) => webProfileServices[name],\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/index.ts",
+      "bytes": 730,
+      "lines": 15,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { ClientRoster } from './roster.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { AssemblyPlan, ClientPluginModule, ClientRosterRow } from './roster.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { TestClient } from './test-client.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { TestClientOptions } from './test-client.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { remoteDefaultResponses } from './remote-default-responses.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { bundleRoster, webApp } from './bundle-roster.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { createClientTest } from './vitest.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ClientTestFixtures } from './vitest.ts'"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/modules.ts",
+      "bytes": 3795,
+      "lines": 81,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": "modulesClient",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createClientModuleSystem",
+                "local": "createClientModuleSystem"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientModuleLoader",
+                "local": "ClientModuleLoader"
+              },
+              {
+                "imported": "ClientModuleLoaderTarget",
+                "local": "ClientModuleLoaderTarget"
+              },
+              {
+                "imported": "WebBootGraph",
+                "local": "WebBootGraph"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./roster.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AssemblyPlan",
+                "local": "AssemblyPlan"
+              },
+              {
+                "imported": "ClientPluginModule",
+                "local": "ClientPluginModule"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "loadPluginModules",
+        "createInProcessModules"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MODULES_PACKAGE = '@deepseek-ai/dsh-client-modules'",
+          "variables": [
+            {
+              "name": "MODULES_PACKAGE",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-client-modules'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "loadPluginModules",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function loadPluginModules(plan: AssemblyPlan): Promise<ReadonlyMap<string, ClientPluginModule>> {\n  const modules = new Map<string, ClientPluginModule>()\n  for (const { name } of plan.roster.rows) {\n    const provided = plan.provide?.[name]\n    if (name === MODULES_PACKAGE) {\n      if (provided !== undefined) {\n        throw new Error(`client-test-runtime: ${MODULES_PACKAGE} is the bootstrap module and cannot be provided`)\n      }\n      modules.set(name, modulesClient)\n      continue\n    }\n    modules.set(name, provided ?? await importClient(name))\n  }\n  return modules\n}",
+          "params": [
+            {
+              "name": "plan",
+              "type": "AssemblyPlan",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<ReadonlyMap<string, ClientPluginModule>>",
+          "body": "{\n  const modules = new Map<string, ClientPluginModule>()\n  for (const { name } of plan.roster.rows) {\n    const provided = plan.provide?.[name]\n    if (name === MODULES_PACKAGE) {\n      if (provided !== undefined) {\n        throw new Error(`client-test-runtime: ${MODULES_PACKAGE} is the bootstrap module and cannot be provided`)\n      }\n      modules.set(name, modulesClient)\n      continue\n    }\n    modules.set(name, provided ?? await importClient(name))\n  }\n  return modules\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "importClient",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function importClient(name: string): Promise<ClientPluginModule> {\n  let namespace: unknown\n  try {\n    namespace = await import(/* @vite-ignore */ `${name}/client`)\n  } catch (error) {\n    throw new Error(`client-test-runtime: cannot import ${name}/client: ${String(error)}`, { cause: error })\n  }\n  return namespace as ClientPluginModule\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<ClientPluginModule>",
+          "body": "{\n  let namespace: unknown\n  try {\n    namespace = await import(/* @vite-ignore */ `${name}/client`)\n  } catch (error) {\n    throw new Error(`client-test-runtime: cannot import ${name}/client: ${String(error)}`, { cause: error })\n  }\n  return namespace as ClientPluginModule\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createInProcessModules",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createInProcessModules(\n  graph: WebBootGraph,\n  modules: ReadonlyMap<string, ClientPluginModule>,\n): ClientModuleLoader {\n  const target: ClientModuleLoaderTarget = {\n    mode: 'queue',\n    pendingQueue: [],\n    /* v8 ignore next -- construction replaces this sink before draining the prefilled queue. */\n    load: () => { throw new Error('client-test-runtime: module facade is not initialized') },\n    create: options => createClientModuleSystem(target, { id: MODULES_PACKAGE, exports: modulesClient }, options),\n  }\n  for (const [id, namespace] of modules) {\n    if (id === MODULES_PACKAGE) continue\n    target.pendingQueue.push({ id, factory: () => namespace as unknown as Record<string, unknown> })\n  }\n  return target.create({\n    boot: graph,\n    staticModules: [],\n    loadBundle: url => Promise.reject(new Error(`client-test-runtime: in-process modules never load bundles (${url})`)),\n  })\n}",
+          "params": [
+            {
+              "name": "graph",
+              "type": "WebBootGraph",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "modules",
+              "type": "ReadonlyMap<string, ClientPluginModule>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ClientModuleLoader",
+          "body": "{\n  const target: ClientModuleLoaderTarget = {\n    mode: 'queue',\n    pendingQueue: [],\n    /* v8 ignore next -- construction replaces this sink before draining the prefilled queue. */\n    load: () => { throw new Error('client-test-runtime: module facade is not initialized') },\n    create: options => createClientModuleSystem(target, { id: MODULES_PACKAGE, exports: modulesClient }, options),\n  }\n  for (const [id, namespace] of modules) {\n    if (id === MODULES_PACKAGE) continue\n    target.pendingQueue.push({ id, factory: () => namespace as unknown as Record<string, unknown> })\n  }\n  return target.create({\n    boot: graph,\n    staticModules: [],\n    loadBundle: url => Promise.reject(new Error(`client-test-runtime: in-process modules never load bundles (${url})`)),\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/remote-default-responses.ts",
+      "bytes": 4659,
+      "lines": 73,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-remote-mock",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ok",
+                "local": "ok"
+              },
+              {
+                "imported": "openStream",
+                "local": "openStream"
+              },
+              {
+                "imported": "RemoteTable",
+                "local": "RemoteTable"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const remoteDefaultResponses: RemoteTable = {\n  unary: {\n    // api-session-controller `sessions.handleConnected()` on `connection/reset`.\n    'session/list': ok({ items: [] }),\n    // ui-workspace startup with no entries; first-use initialization is ineligible.\n    'workspace/initializeDefault': ok(undefined),\n    // ui-settings `mirror.ensure()` at apply and again on `connection/reset`.\n    'settings/describe': ok({ writable: true, hasDocument: false, namespaces: [] }),\n    // remote-connection reads the advertised address when its settings section registers.\n    'remoteConnection/status': ok({ url: 'http://localhost:3000/', availability: 'unreachable-host', loginUrlAllowed: true, ticket: 'none', pollIntervalMs: 1000 }),\n    'remoteConnection/loginUrl': { ok: false, error: { code: 'remote-connection/token-unavailable', message: 'Token login is not enabled for this Host.', details: {} } },\n    // ui-model-selection `ModelDirectoryResolver` constructor.\n    'session/modelCatalog': ok({\n      default: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },\n      routableProviders: [],\n      groups: [],\n      failures: [],\n    }),\n    // ui-agent-preset hero chip and header label on first mount.\n    'agentPresets/list': ok({ presets: [] }),\n    // cordis-client-runner `ClientCordisInspectRegistry.sync` at apply and on `connection/reset`.\n    'dynamicCordisRunner/syncInspectManifest': ok(null),\n    // ui-cordis inventory at apply and on `connection/reset`.\n    'dynamicCordisRunner/inventory': ok([]),\n    // ui-settings-web-search page `readCredential()` when the settings mirror first publishes.\n    'credentials/describe': ok({}),\n    // ui-settings-web-search page provider options at apply and on `connection/reset`.\n    'web/listProviders': ok({ search: [], fetch: [] }),\n    // ui-permission-presets `PermissionCatalogDirectory` on its first read for a connection generation.\n    'permissionPresets/catalog': ok({ options: [] }),\n    // ui-settings-account refreshes details after a stored-grant snapshot.\n    'account/getProfile': ok(null),\n    'account/getBalance': ok(null),\n    // ui-settings-account bonus notice read and acknowledgement at signing in.\n    'account/getNotifications': ok(null),\n    'account/getNotificationContent': ok(null),\n    'account/reportNotificationEvent': ok(true),\n  },\n  // Stream endpoints the roster opens later than boot; declared so a spec that forgets the script gets a stream miss.\n  streams: [\n    // api-session-controller `SessionEventStream.follow` when a Session opens.\n    'session/follow',\n  ],\n  stream: {\n    'sessionStatus/follow': openStream([{ type: 'baseline', items: [] }]),\n    // api-session-controller client `apply`: the control stream's opening baseline, then open.\n    'session/control': openStream([{ type: 'baseline', value: { projections: {} } }]),\n    // ui-settings-account shares the account snapshot across settings and the sidebar menu.\n    'account/watch': openStream([{ type: 'snapshot', state: { status: 'signed-out', attempt: null, links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' } } }]),\n    // api-workspace-controller client `apply`: the follow stream's opening baseline, then open.\n    'workspace/follow': openStream([{ type: 'baseline', value: { items: [], archivedSessionIds: [], pinnedSessionIds: [] } }]),\n    // api-remote-access client `mountAccess`: the owner's access snapshot, then open.\n    'remoteAccess/follow': openStream([{ type: 'baseline', owner: true }]),\n    // ui-sidebar-terminal header entry `agent-terminals`: the displayed Session's terminal roster, then open.\n    'terminal/watch': openStream([[]]),\n    // ui-connector-account `apply`: the registered connector accounts, none in a default composition, then open.\n    'connectorAccounts/watch': openStream([{ accounts: [] }]),\n    // client-hmr browser `apply`: open without a baseline, so the page keeps the boot graph the harness composed.\n    'pluginEvents/follow': openStream(),\n  },\n}",
+          "variables": [
+            {
+              "name": "remoteDefaultResponses",
+              "type": "RemoteTable",
+              "initializer": "{\n  unary: {\n    // api-session-controller `sessions.handleConnected()` on `connection/reset`.\n    'session/list': ok({ items: [] }),\n    // ui-workspace startup with no entries; first-use initialization is ineligible.\n    'workspace/initializeDefault': ok(undefined),\n    // ui-settings `mirror.ensure()` at apply and again on `connection/reset`.\n    'settings/describe': ok({ writable: true, hasDocument: false, namespaces: [] }),\n    // remote-connection reads the advertised address when its settings section registers.\n    'remoteConnection/status': ok({ url: 'http://localhost:3000/', availability: 'unreachable-host', loginUrlAllowed: true, ticket: 'none', pollIntervalMs: 1000 }),\n    'remoteConnection/loginUrl': { ok: false, error: { code: 'remote-connection/token-unavailable', message: 'Token login is not enabled for this Host.', details: {} } },\n    // ui-model-selection `ModelDirectoryResolver` constructor.\n    'session/modelCatalog': ok({\n      default: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },\n      routableProviders: [],\n      groups: [],\n      failures: [],\n    }),\n    // ui-agent-preset hero chip and header label on first mount.\n    'agentPresets/list': ok({ presets: [] }),\n    // cordis-client-runner `ClientCordisInspectRegistry.sync` at apply and on `connection/reset`.\n    'dynamicCordisRunner/syncInspectManifest': ok(null),\n    // ui-cordis inventory at apply and on `connection/reset`.\n    'dynamicCordisRunner/inventory': ok([]),\n    // ui-settings-web-search page `readCredential()` when the settings mirror first publishes.\n    'credentials/describe': ok({}),\n    // ui-settings-web-search page provider options at apply and on `connection/reset`.\n    'web/listProviders': ok({ search: [], fetch: [] }),\n    // ui-permission-presets `PermissionCatalogDirectory` on its first read for a connection generation.\n    'permissionPresets/catalog': ok({ options: [] }),\n    // ui-settings-account refreshes details after a stored-grant snapshot.\n    'account/getProfile': ok(null),\n    'account/getBalance': ok(null),\n    // ui-settings-account bonus notice read and acknowledgement at signing in.\n    'account/getNotifications': ok(null),\n    'account/getNotificationContent': ok(null),\n    'account/reportNotificationEvent': ok(true),\n  },\n  // Stream endpoints the roster opens later than boot; declared so a spec that forgets the script gets a stream miss.\n  streams: [\n    // api-session-controller `SessionEventStream.follow` when a Session opens.\n    'session/follow',\n  ],\n  stream: {\n    'sessionStatus/follow': openStream([{ type: 'baseline', items: [] }]),\n    // api-session-controller client `apply`: the control stream's opening baseline, then open.\n    'session/control': openStream([{ type: 'baseline', value: { projections: {} } }]),\n    // ui-settings-account shares the account snapshot across settings and the sidebar menu.\n    'account/watch': openStream([{ type: 'snapshot', state: { status: 'signed-out', attempt: null, links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' } } }]),\n    // api-workspace-controller client `apply`: the follow stream's opening baseline, then open.\n    'workspace/follow': openStream([{ type: 'baseline', value: { items: [], archivedSessionIds: [], pinnedSessionIds: [] } }]),\n    // api-remote-access client `mountAccess`: the owner's access snapshot, then open.\n    'remoteAccess/follow': openStream([{ type: 'baseline', owner: true }]),\n    // ui-sidebar-terminal header entry `agent-terminals`: the displayed Session's terminal roster, then open.\n    'terminal/watch': openStream([[]]),\n    // ui-connector-account `apply`: the registered connector accounts, none in a default composition, then open.\n    'connectorAccounts/watch': openStream([{ accounts: [] }]),\n    // client-hmr browser `apply`: open without a baseline, so the page keeps the boot graph the harness composed.\n    'pluginEvents/follow': openStream(),\n  },\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/remote-proxies.ts",
+      "bytes": 4875,
+      "lines": 96,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-gateway/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "cancelledFailure",
+                "local": "cancelledFailure"
+              },
+              {
+                "imported": "carrierFailure",
+                "local": "carrierFailure"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectionHandle",
+                "local": "ConnectionHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-remote-mock",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteMock",
+                "local": "RemoteMock"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./roster.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientPluginModule",
+                "local": "ClientPluginModule"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "remoteNamespacesOf",
+        "remoteProxiesPlugin"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const REMOTES_PACKAGE = '@deepseek-ai/dsh-api-remotes'",
+          "variables": [
+            {
+              "name": "REMOTES_PACKAGE",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-api-remotes'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PREFIX = 'remote.'",
+          "variables": [
+            {
+              "name": "PREFIX",
+              "type": null,
+              "initializer": "'remote.'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SELF_MOUNTED_NAMESPACES: Readonly<Record<string, string>> = {\n  pluginEvents: '@deepseek-ai/dsh-client-hmr',\n  remoteConnection: '@deepseek-ai/dsh-client-remote-connection',\n}",
+          "variables": [
+            {
+              "name": "SELF_MOUNTED_NAMESPACES",
+              "type": "Readonly<Record<string, string>>",
+              "initializer": "{\n  pluginEvents: '@deepseek-ai/dsh-client-hmr',\n  remoteConnection: '@deepseek-ai/dsh-client-remote-connection',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "remoteNamespacesOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function remoteNamespacesOf(modules: ReadonlyMap<string, ClientPluginModule>, mock: RemoteMock): readonly string[] {\n  const names = new Set<string>()\n  for (const module of modules.values()) {\n    for (const service of injectNames(module.inject)) if (service.startsWith(PREFIX)) names.add(service.slice(PREFIX.length))\n  }\n  for (const endpoint of mock.endpoints()) {\n    const slash = endpoint.indexOf('/')\n    if (slash > 0 && !endpoint.startsWith('$')) names.add(endpoint.slice(0, slash))\n  }\n  for (const [namespace, owner] of Object.entries(SELF_MOUNTED_NAMESPACES)) if (modules.has(owner)) names.delete(namespace)\n  return [...names].sort()\n}",
+          "params": [
+            {
+              "name": "modules",
+              "type": "ReadonlyMap<string, ClientPluginModule>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "mock",
+              "type": "RemoteMock",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly string[]",
+          "body": "{\n  const names = new Set<string>()\n  for (const module of modules.values()) {\n    for (const service of injectNames(module.inject)) if (service.startsWith(PREFIX)) names.add(service.slice(PREFIX.length))\n  }\n  for (const endpoint of mock.endpoints()) {\n    const slash = endpoint.indexOf('/')\n    if (slash > 0 && !endpoint.startsWith('$')) names.add(endpoint.slice(0, slash))\n  }\n  for (const [namespace, owner] of Object.entries(SELF_MOUNTED_NAMESPACES)) if (modules.has(owner)) names.delete(namespace)\n  return [...names].sort()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "injectNames",
+          "exported": false,
+          "modifiers": [],
+          "text": "function injectNames(inject: ClientPluginModule['inject']): readonly string[] {\n  if (inject === undefined) return []\n  if (Array.isArray(inject)) return inject as readonly string[]\n  return Object.keys(inject)\n}",
+          "params": [
+            {
+              "name": "inject",
+              "type": "ClientPluginModule['inject']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly string[]",
+          "body": "{\n  if (inject === undefined) return []\n  if (Array.isArray(inject)) return inject as readonly string[]\n  return Object.keys(inject)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "remoteProxiesPlugin",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function remoteProxiesPlugin(namespaces: readonly string[], mock: RemoteMock): ClientPluginModule {\n  return {\n    inject: ['connection'],\n    apply(ctx: Context) {\n      const connection = ctx.get('connection') as ConnectionHandle\n      for (const namespace of namespaces) ctx.provide(`${PREFIX}${namespace}`, namespaceProxy(namespace, connection, mock))\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "namespaces",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "mock",
+              "type": "RemoteMock",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ClientPluginModule",
+          "body": "{\n  return {\n    inject: ['connection'],\n    apply(ctx: Context) {\n      const connection = ctx.get('connection') as ConnectionHandle\n      for (const namespace of namespaces) ctx.provide(`${PREFIX}${namespace}`, namespaceProxy(namespace, connection, mock))\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "namespaceProxy",
+          "exported": false,
+          "modifiers": [],
+          "text": "function namespaceProxy(namespace: string, connection: ConnectionHandle, mock: RemoteMock): object {\n  return new Proxy(Object.create(null) as Record<string, unknown>, {\n    get: (_target, property) => {\n      // No `then`: awaiting the namespace object itself must not call a method.\n      if (typeof property !== 'string' || property === 'then') return undefined\n      return (...values: readonly unknown[]): unknown => {\n        const endpoint = `${namespace}/${property}`\n        const args = [...values]\n        const signal = args.at(-1) instanceof AbortSignal ? (args.pop() as AbortSignal) : undefined\n        if (mock.modeOf(endpoint) === 'stream') {\n          const open = connection.rpc.open\n          /* v8 ignore next -- the mock transport always supplies openStream, so the Connection carrier exposes open. */\n          if (open === undefined) throw new Error(`client-test-runtime: ${endpoint} is a stream but the carrier has no in-process opener`)\n          return open('/api', endpoint, { args }, signal ?? new AbortController().signal)\n        }\n        return connection.rpc.call('/api', endpoint, { args }, signal).catch((error: unknown) =>\n          (signal?.aborted === true ? cancelledFailure(endpoint, error) : carrierFailure(endpoint, error)))\n      }\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "namespace",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "connection",
+              "type": "ConnectionHandle",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "mock",
+              "type": "RemoteMock",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "object",
+          "body": "{\n  return new Proxy(Object.create(null) as Record<string, unknown>, {\n    get: (_target, property) => {\n      // No `then`: awaiting the namespace object itself must not call a method.\n      if (typeof property !== 'string' || property === 'then') return undefined\n      return (...values: readonly unknown[]): unknown => {\n        const endpoint = `${namespace}/${property}`\n        const args = [...values]\n        const signal = args.at(-1) instanceof AbortSignal ? (args.pop() as AbortSignal) : undefined\n        if (mock.modeOf(endpoint) === 'stream') {\n          const open = connection.rpc.open\n          /* v8 ignore next -- the mock transport always supplies openStream, so the Connection carrier exposes open. */\n          if (open === undefined) throw new Error(`client-test-runtime: ${endpoint} is a stream but the carrier has no in-process opener`)\n          return open('/api', endpoint, { args }, signal ?? new AbortController().signal)\n        }\n        return connection.rpc.call('/api', endpoint, { args }, signal).catch((error: unknown) =>\n          (signal?.aborted === true ? cancelledFailure(endpoint, error) : carrierFailure(endpoint, error)))\n      }\n    },\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/roster.ts",
+      "bytes": 6640,
+      "lines": 164,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebBootEntry",
+                "local": "WebBootEntry"
+              },
+              {
+                "imported": "WebBootGraph",
+                "local": "WebBootGraph"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-web/src/platform.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PLATFORM_MODULES",
+                "local": "PLATFORM_MODULES"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ClientRosterRow",
+        "graphFromRoster",
+        "ClientRoster",
+        "ClientPluginModule",
+        "AssemblyPlan",
+        "assertPlan"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ClientRosterRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ClientRosterRow {\n  /** Package name (== manifest entry id == Loader entry name). */\n  readonly name: string\n  /** Package-name dependency edges from `dsh.client.inject` ([] when absent). */\n  readonly inject: readonly string[]\n  /** Stage-one prefetch mark from `dsh.client.immediately` (false when absent). */\n  readonly immediately: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inject",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "immediately",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LOCAL_REV = 'local'",
+          "variables": [
+            {
+              "name": "LOCAL_REV",
+              "type": null,
+              "initializer": "'local'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "graphFromRoster",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function graphFromRoster(rows: readonly ClientRosterRow[]): WebBootGraph {\n  const entries: WebBootEntry[] = rows.map(row => ({\n    id: row.name,\n    url: `plugins/${row.name}/client.js`,\n    rev: LOCAL_REV,\n    ...(row.inject.length > 0 ? { inject: [...row.inject] } : {}),\n    ...(row.immediately ? { immediately: true } : {}),\n  }))\n  return {\n    rev: LOCAL_REV,\n    entries,\n    batches: [{\n      phase: 'application',\n      url: 'plugins/local.js',\n      rev: LOCAL_REV,\n      entries: entries.map(entry => entry.id),\n    }],\n  }\n}",
+          "params": [
+            {
+              "name": "rows",
+              "type": "readonly ClientRosterRow[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebBootGraph",
+          "body": "{\n  const entries: WebBootEntry[] = rows.map(row => ({\n    id: row.name,\n    url: `plugins/${row.name}/client.js`,\n    rev: LOCAL_REV,\n    ...(row.inject.length > 0 ? { inject: [...row.inject] } : {}),\n    ...(row.immediately ? { immediately: true } : {}),\n  }))\n  return {\n    rev: LOCAL_REV,\n    entries,\n    batches: [{\n      phase: 'application',\n      url: 'plugins/local.js',\n      rev: LOCAL_REV,\n      entries: entries.map(entry => entry.id),\n    }],\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PLATFORM_SEED: ReadonlySet<string> = new Set(PLATFORM_MODULES)",
+          "variables": [
+            {
+              "name": "PLATFORM_SEED",
+              "type": "ReadonlySet<string>",
+              "initializer": "new Set(PLATFORM_MODULES)"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ClientRoster",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ClientRoster {\n  /**\n   * Build a roster from rows; duplicate names throw.\n   * @param rows - roster rows in composition order.\n   * @returns roster.\n   */\n  static of(rows: readonly ClientRosterRow[]): ClientRoster {\n    const seen = new Set<string>()\n    const duplicates = new Set<string>()\n    for (const { name } of rows) {\n      if (seen.has(name)) duplicates.add(name)\n      seen.add(name)\n    }\n    if (duplicates.size > 0) {\n      throw new Error(`client-test-runtime: duplicate roster rows: ${[...duplicates].join(', ')}`)\n    }\n    return new ClientRoster(Object.freeze([...rows]))\n  }\n\n  private constructor(readonly rows: readonly ClientRosterRow[]) {}\n\n  /**\n   * Keep only `names`, preserving roster order; an unknown name throws with the roster listed.\n   * @param names - package names to keep.\n   * @returns sub-roster.\n   */\n  pick(names: readonly string[]): ClientRoster {\n    const keep = this.known(names, 'pick')\n    return new ClientRoster(Object.freeze(this.rows.filter(row => keep.has(row.name))))\n  }\n\n  /**\n   * The named rows plus every row they inject, transitively, in roster order: the rows a spec needs to boot the\n   * named plugins as the bundle composes them. The shell's platform modules (`PLATFORM_MODULES`, seeded statically\n   * rather than loaded as rows) end the walk. An unknown name throws with the roster listed; a row injecting any\n   * other package outside the roster throws, since the bundle itself would not boot.\n   * @param names - package names whose dependency cone to keep.\n   * @returns sub-roster.\n   */\n  closure(names: readonly string[]): ClientRoster {\n    this.known(names, 'closure')\n    const byName = new Map(this.rows.map(row => [row.name, row]))\n    const keep = new Set<string>()\n    const visit = (name: string, from: string | undefined): void => {\n      if (keep.has(name) || PLATFORM_SEED.has(name)) return\n      const row = byName.get(name)\n      if (row === undefined) {\n        throw new Error(`client-test-runtime: ${String(from)} injects ${name}, which is outside the roster`)\n      }\n      keep.add(name)\n      for (const dependency of row.inject) visit(dependency, name)\n    }\n    for (const name of names) visit(name, undefined)\n    return new ClientRoster(Object.freeze(this.rows.filter(row => keep.has(row.name))))\n  }\n\n  /**\n   * Drop `names`; an unknown name throws with the roster listed.\n   * @param names - package names to drop.\n   * @returns sub-roster.\n   */\n  without(names: readonly string[]): ClientRoster {\n    const drop = this.known(names, 'without')\n    return new ClientRoster(Object.freeze(this.rows.filter(row => !drop.has(row.name))))\n  }\n\n  private known(names: readonly string[], operation: string): ReadonlySet<string> {\n    const rostered = this.rows.map(row => row.name)\n    const unknown = names.filter(name => !rostered.includes(name))\n    if (unknown.length > 0) {\n      throw new Error(\n        `client-test-runtime: ${operation}() names outside the roster: ${unknown.join(', ')}; roster: ${rostered.join(', ')}`,\n      )\n    }\n    return new Set(names)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodDeclaration",
+              "name": "of",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "ClientRoster",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "rows",
+                  "type": "readonly ClientRosterRow[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ClientRoster",
+              "body": "{\n    const seen = new Set<string>()\n    const duplicates = new Set<string>()\n    for (const { name } of rows) {\n      if (seen.has(name)) duplicates.add(name)\n      seen.add(name)\n    }\n    if (duplicates.size > 0) {\n      throw new Error(`client-test-runtime: duplicate roster rows: ${[...duplicates].join(', ')}`)\n    }\n    return new ClientRoster(Object.freeze([...rows]))\n  }",
+              "async": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "rows",
+                  "type": "readonly ClientRosterRow[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "pick",
+              "modifiers": [],
+              "type": "ClientRoster",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "names",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ClientRoster",
+              "body": "{\n    const keep = this.known(names, 'pick')\n    return new ClientRoster(Object.freeze(this.rows.filter(row => keep.has(row.name))))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "closure",
+              "modifiers": [],
+              "type": "ClientRoster",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "names",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ClientRoster",
+              "body": "{\n    this.known(names, 'closure')\n    const byName = new Map(this.rows.map(row => [row.name, row]))\n    const keep = new Set<string>()\n    const visit = (name: string, from: string | undefined): void => {\n      if (keep.has(name) || PLATFORM_SEED.has(name)) return\n      const row = byName.get(name)\n      if (row === undefined) {\n        throw new Error(`client-test-runtime: ${String(from)} injects ${name}, which is outside the roster`)\n      }\n      keep.add(name)\n      for (const dependency of row.inject) visit(dependency, name)\n    }\n    for (const name of names) visit(name, undefined)\n    return new ClientRoster(Object.freeze(this.rows.filter(row => keep.has(row.name))))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "without",
+              "modifiers": [],
+              "type": "ClientRoster",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "names",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ClientRoster",
+              "body": "{\n    const drop = this.known(names, 'without')\n    return new ClientRoster(Object.freeze(this.rows.filter(row => !drop.has(row.name))))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "known",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ReadonlySet<string>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "names",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "operation",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ReadonlySet<string>",
+              "body": "{\n    const rostered = this.rows.map(row => row.name)\n    const unknown = names.filter(name => !rostered.includes(name))\n    if (unknown.length > 0) {\n      throw new Error(\n        `client-test-runtime: ${operation}() names outside the roster: ${unknown.join(', ')}; roster: ${rostered.join(', ')}`,\n      )\n    }\n    return new Set(names)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ClientPluginModule",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ClientPluginModule {\n  apply(ctx: Context, config?: unknown): unknown\n  readonly inject?: readonly string[] | Readonly<Record<string, unknown>>\n  readonly Config?: unknown\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "apply",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inject",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[] | Readonly<Record<string, unknown>>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "Config",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "unknown",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AssemblyPlan",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface AssemblyPlan {\n  readonly roster: ClientRoster\n  /** Row replacements by package name (the test's own implementation of that row). Names outside the roster throw. */\n  readonly provide?: Readonly<Record<string, ClientPluginModule>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "roster",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ClientRoster",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "provide",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, ClientPluginModule>>",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertPlan",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function assertPlan(plan: AssemblyPlan): void {\n  const rostered = plan.roster.rows.map(row => row.name)\n  const unknown = Object.keys(plan.provide ?? {}).filter(name => !rostered.includes(name))\n  if (unknown.length > 0) {\n    throw new Error(\n      `client-test-runtime: provide names rows outside the roster: ${unknown.join(', ')}; roster: ${rostered.join(', ')}`,\n    )\n  }\n}",
+          "params": [
+            {
+              "name": "plan",
+              "type": "AssemblyPlan",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const rostered = plan.roster.rows.map(row => row.name)\n  const unknown = Object.keys(plan.provide ?? {}).filter(name => !rostered.includes(name))\n  if (unknown.length > 0) {\n    throw new Error(\n      `client-test-runtime: provide names rows outside the roster: ${unknown.join(', ')}; roster: ${rostered.join(', ')}`,\n    )\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/test-client.ts",
+      "bytes": 15738,
+      "lines": 385,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Plugin",
+                "local": "Plugin"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Entry",
+                "local": "Entry"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "tearDownEntryFiber",
+                "local": "tearDownEntryFiber"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "installConnection",
+                "local": "installConnection"
+              },
+              {
+                "imported": "ConnectionHandle",
+                "local": "ConnectionHandle"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-web/src/boot-client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertEntriesActive",
+                "local": "assertEntriesActive"
+              },
+              {
+                "imported": "bootClient",
+                "local": "bootClient"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-web/src/mount.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mountClient",
+                "local": "mountClient"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-remote-mock",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteMock",
+                "local": "RemoteMock"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@testing-library/react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "act",
+                "local": "act"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./modules.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createInProcessModules",
+                "local": "createInProcessModules"
+              },
+              {
+                "imported": "loadPluginModules",
+                "local": "loadPluginModules"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./roster.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertPlan",
+                "local": "assertPlan"
+              },
+              {
+                "imported": "graphFromRoster",
+                "local": "graphFromRoster"
+              },
+              {
+                "imported": "AssemblyPlan",
+                "local": "AssemblyPlan"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./remote-proxies.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "REMOTES_PACKAGE",
+                "local": "REMOTES_PACKAGE"
+              },
+              {
+                "imported": "remoteNamespacesOf",
+                "local": "remoteNamespacesOf"
+              },
+              {
+                "imported": "remoteProxiesPlugin",
+                "local": "remoteProxiesPlugin"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../access.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "allowAllAccessPlugin",
+                "local": "allowAllAccessPlugin"
+              },
+              {
+                "imported": "staticAccessPlugin",
+                "local": "staticAccessPlugin"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "TestClientOptions",
+        "TestClient"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const REMOTE_ACCESS_PACKAGE = '@deepseek-ai/dsh-api-remote-access'",
+          "variables": [
+            {
+              "name": "REMOTE_ACCESS_PACKAGE",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-api-remote-access'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GENERATED_REMOTE_PACKAGES: readonly string[] = [REMOTES_PACKAGE, REMOTE_ACCESS_PACKAGE]",
+          "variables": [
+            {
+              "name": "GENERATED_REMOTE_PACKAGES",
+              "type": "readonly string[]",
+              "initializer": "[REMOTES_PACKAGE, REMOTE_ACCESS_PACKAGE]"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TestClientOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TestClientOptions {\n  /**\n   * Mount `uiRenderer` into an element (a fresh `document.body` child when `true`); requires jsdom and a roster\n   * that provides `uiRenderer`. Default false.\n   */\n  readonly mount?: boolean | HTMLElement\n  /** Wait for `ctx.connection.state === 'connected'` before returning. Default true. */\n  readonly awaitConnected?: boolean\n  /** Readiness budget in milliseconds before `start` rejects with the mock log summary. Default 5000. */\n  readonly connectTimeoutMs?: number\n  /** The fixed access answer for each action on every resource. Default: every action is allowed. */\n  readonly access?: (action: string) => boolean\n  /**\n   * Tolerate inactive roster entries outside the Web client's required list, as the product boot does. Default\n   * false: every roster entry must activate, so a plugin that fails to import or activate, or waits on a missing\n   * service, rejects `start` with its audit reason.\n   */\n  readonly allowInactiveEntries?: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "mount",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean | HTMLElement",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "awaitConnected",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "connectTimeoutMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "access",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(action: string) => boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "allowInactiveEntries",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SharedJsdomShims",
+          "exported": false,
+          "modifiers": [],
+          "text": "class SharedJsdomShims {\n  private holders = 0\n  private removeShims: (() => void) | undefined\n\n  /**\n   * Hold the shims for one client.\n   * @returns the release for this holder.\n   */\n  acquire(): () => void {\n    if (this.holders === 0) {\n      this.removeShims = installJsdomShims()\n    }\n    this.holders += 1\n    return () => {\n      this.holders -= 1\n      if (this.holders > 0) return\n      this.removeShims?.()\n      this.removeShims = undefined\n    }\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "holders",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "removeShims",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "(() => void) | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "acquire",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "() => void",
+              "body": "{\n    if (this.holders === 0) {\n      this.removeShims = installJsdomShims()\n    }\n    this.holders += 1\n    return () => {\n      this.holders -= 1\n      if (this.holders > 0) return\n      this.removeShims?.()\n      this.removeShims = undefined\n    }\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const sharedJsdomShims = new SharedJsdomShims()",
+          "variables": [
+            {
+              "name": "sharedJsdomShims",
+              "type": null,
+              "initializer": "new SharedJsdomShims()"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CONNECTION_PACKAGE = '@deepseek-ai/dsh-client-connection'",
+          "variables": [
+            {
+              "name": "CONNECTION_PACKAGE",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-client-connection'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_CONNECT_TIMEOUT_MS = 5_000",
+          "variables": [
+            {
+              "name": "DEFAULT_CONNECT_TIMEOUT_MS",
+              "type": null,
+              "initializer": "5_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const JSDOM_SHIMS: Readonly<Record<string, unknown>> = {\n  matchMedia: (media: string): MediaQueryList => Object.assign(new EventTarget(), {\n    media, matches: false, onchange: null,\n    addListener() {},\n    removeListener() {},\n  }),\n  ResizeObserver: class {\n    observe(): void {}\n    disconnect(): void {}\n  },\n}",
+          "variables": [
+            {
+              "name": "JSDOM_SHIMS",
+              "type": "Readonly<Record<string, unknown>>",
+              "initializer": "{\n  matchMedia: (media: string): MediaQueryList => Object.assign(new EventTarget(), {\n    media, matches: false, onchange: null,\n    addListener() {},\n    removeListener() {},\n  }),\n  ResizeObserver: class {\n    observe(): void {}\n    disconnect(): void {}\n  },\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "installJsdomShims",
+          "exported": false,
+          "modifiers": [],
+          "text": "function installJsdomShims(): () => void {\n  const globals = globalThis as Record<string, unknown>\n  const installed = Object.keys(JSDOM_SHIMS).filter(name => globals[name] === undefined)\n  for (const name of installed) globals[name] = JSDOM_SHIMS[name]\n  const fontDocument: { readonly fonts?: EventTarget } | undefined =\n    typeof document === 'undefined' ? undefined : document\n  const shimFonts = fontDocument !== undefined && fontDocument.fonts === undefined\n  const fontsDescriptor = fontDocument === undefined ? undefined : Object.getOwnPropertyDescriptor(fontDocument, 'fonts')\n  if (shimFonts) Object.defineProperty(fontDocument, 'fonts', { configurable: true, value: new EventTarget() })\n  return () => {\n    for (const name of installed) Reflect.deleteProperty(globals, name)\n    if (shimFonts) {\n      if (fontsDescriptor === undefined) Reflect.deleteProperty(fontDocument, 'fonts')\n      else Object.defineProperty(fontDocument, 'fonts', fontsDescriptor)\n    }\n  }\n}",
+          "params": [],
+          "returnType": "() => void",
+          "body": "{\n  const globals = globalThis as Record<string, unknown>\n  const installed = Object.keys(JSDOM_SHIMS).filter(name => globals[name] === undefined)\n  for (const name of installed) globals[name] = JSDOM_SHIMS[name]\n  const fontDocument: { readonly fonts?: EventTarget } | undefined =\n    typeof document === 'undefined' ? undefined : document\n  const shimFonts = fontDocument !== undefined && fontDocument.fonts === undefined\n  const fontsDescriptor = fontDocument === undefined ? undefined : Object.getOwnPropertyDescriptor(fontDocument, 'fonts')\n  if (shimFonts) Object.defineProperty(fontDocument, 'fonts', { configurable: true, value: new EventTarget() })\n  return () => {\n    for (const name of installed) Reflect.deleteProperty(globals, name)\n    if (shimFonts) {\n      if (fontsDescriptor === undefined) Reflect.deleteProperty(fontDocument, 'fonts')\n      else Object.defineProperty(fontDocument, 'fonts', fontsDescriptor)\n    }\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "toError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function toError(error: unknown): Error {\n  return error instanceof Error ? error : new Error(String(error))\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Error",
+          "body": "{\n  return error instanceof Error ? error : new Error(String(error))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "messageOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function messageOf(error: unknown): string {\n  return toError(error).message\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return toError(error).message\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "connectionOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function connectionOf(ctx: Context): ConnectionHandle {\n  const connection = ctx.get('connection') as ConnectionHandle | undefined\n  if (connection === undefined) {\n    throw new Error('client-test-runtime: the roster provides no `connection` service')\n  }\n  return connection\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectionHandle",
+          "body": "{\n  const connection = ctx.get('connection') as ConnectionHandle | undefined\n  if (connection === undefined) {\n    throw new Error('client-test-runtime: the roster provides no `connection` service')\n  }\n  return connection\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MountPoint",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface MountPoint {\n  readonly element: HTMLElement | undefined\n  readonly owned: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "element",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "HTMLElement | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "owned",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveMountPoint",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resolveMountPoint(mount: boolean | HTMLElement | undefined): MountPoint {\n  if (mount === undefined || mount === false) return { element: undefined, owned: false }\n  if (typeof document === 'undefined') {\n    throw new Error('client-test-runtime: mount requires a DOM; add `// @vitest-environment jsdom` to the spec')\n  }\n  if (mount === true) {\n    const element = document.createElement('div')\n    document.body.appendChild(element)\n    return { element, owned: true }\n  }\n  return { element: mount, owned: false }\n}",
+          "params": [
+            {
+              "name": "mount",
+              "type": "boolean | HTMLElement | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MountPoint",
+          "body": "{\n  if (mount === undefined || mount === false) return { element: undefined, owned: false }\n  if (typeof document === 'undefined') {\n    throw new Error('client-test-runtime: mount requires a DOM; add `// @vitest-environment jsdom` to the spec')\n  }\n  if (mount === true) {\n    const element = document.createElement('div')\n    document.body.appendChild(element)\n    return { element, owned: true }\n  }\n  return { element: mount, owned: false }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "settle",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function settle(fn: () => Promise<void>): Promise<void> {\n  if (typeof document === 'undefined') {\n    await fn()\n    return\n  }\n  await act(async () => { await fn() })\n}",
+          "params": [
+            {
+              "name": "fn",
+              "type": "() => Promise<void>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  if (typeof document === 'undefined') {\n    await fn()\n    return\n  }\n  await act(async () => { await fn() })\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "awaitConnected",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function awaitConnected(ctx: Context, mock: RemoteMock, timeoutMs: number): Promise<void> {\n  const { state } = connectionOf(ctx)\n  if (state.getSnapshot() === 'connected') return\n  await new Promise<void>((resolve, reject) => {\n    const timer = setTimeout(() => {\n      unsubscribe()\n      const unmatched = mock.log.unmatched().map(row => `${row.mode} ${row.endpoint}`)\n      const streams = mock.log.streams().map(row => `${row.endpoint} (${row.state})`)\n      reject(new Error(\n        `client-test-runtime: connection state is ${String(state.getSnapshot())} after ${timeoutMs}ms; `\n        + `unmatched: [${unmatched.join(', ')}]; streams: [${streams.join(', ')}]`,\n      ))\n    }, timeoutMs)\n    const unsubscribe = state.subscribe(() => {\n      if (state.getSnapshot() !== 'connected') return\n      clearTimeout(timer)\n      unsubscribe()\n      resolve()\n    })\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "mock",
+              "type": "RemoteMock",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "timeoutMs",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const { state } = connectionOf(ctx)\n  if (state.getSnapshot() === 'connected') return\n  await new Promise<void>((resolve, reject) => {\n    const timer = setTimeout(() => {\n      unsubscribe()\n      const unmatched = mock.log.unmatched().map(row => `${row.mode} ${row.endpoint}`)\n      const streams = mock.log.streams().map(row => `${row.endpoint} (${row.state})`)\n      reject(new Error(\n        `client-test-runtime: connection state is ${String(state.getSnapshot())} after ${timeoutMs}ms; `\n        + `unmatched: [${unmatched.join(', ')}]; streams: [${streams.join(', ')}]`,\n      ))\n    }, timeoutMs)\n    const unsubscribe = state.subscribe(() => {\n      if (state.getSnapshot() !== 'connected') return\n      clearTimeout(timer)\n      unsubscribe()\n      resolve()\n    })\n  })\n}",
+          "async": true
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TestClient",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class TestClient {\n  /**\n   * Load the roster's modules, bind this client's mock to its Connection row,\n   * hold the jsdom shims, and boot through `bootClient` over the synthesized\n   * boot graph; afterwards optionally mount and wait for the connection. The\n   * bound row replaces only the page-global input adapter: both paths call\n   * `installConnection`, while this path supplies the mock carrier, uses\n   * default recovery timings, and captures the current page hostname once for\n   * later reloads. A caller-provided Connection row remains unchanged and owns\n   * its readiness behavior. The `@deepseek-ai/dsh-api-remotes` row is\n   * dropped from the roster: its generated Remote clients exist only in built\n   * `lib/`, and the `remote.<ns>` services the roster injects (plus the\n   * namespaces the mock has rules for at this point) are provided as\n   * contract-free proxies over the same Connection instead. The\n   * `@deepseek-ai/dsh-api-remote-access` row, which mounts its own generated\n   * contribution, is dropped too, and allow-all access Hooks replace it. A\n   * `provide` entry for either row is refused. Unless `allowInactiveEntries` is set, every roster entry must\n   * activate, stricter than the product boot, which only warns about entries outside its required list. On any\n   * failure the context is disposed, an owned\n   * mount removed, and this client's hold on the shims released before the\n   * original error is rethrown.\n   * @param plan - roster and annotations.\n   * @param mock - Remote mock answering every Gateway call.\n   * @param options - mount, readiness, and strictness options.\n   * @returns the booted client.\n   */\n  static async start(\n    plan: AssemblyPlan,\n    mock: RemoteMock,\n    options: TestClientOptions = {},\n  ): Promise<TestClient> {\n    assertPlan(plan)\n    for (const name of GENERATED_REMOTE_PACKAGES) {\n      if (plan.provide?.[name] !== undefined) {\n        throw new Error(`client-test-runtime: ${name} cannot be provided; the tier replaces its generated Remote mount`)\n      }\n    }\n    const generated = GENERATED_REMOTE_PACKAGES.filter(name => plan.roster.rows.some(row => row.name === name))\n    const roster = generated.length > 0 ? plan.roster.without(generated) : plan.roster\n    const ctx = new Context()\n    const pageLocation = typeof location === 'undefined'\n      ? undefined\n      : { hostname: location.hostname }\n    let mountPoint: MountPoint = { element: undefined, owned: false }\n    let release: (() => void) | undefined\n    const restore = (): void => {\n      if (mountPoint.owned) mountPoint.element?.remove()\n      release?.()\n    }\n    try {\n      const modules = new Map(await loadPluginModules({ ...plan, roster }))\n      const connection = modules.get(CONNECTION_PACKAGE)\n      if (connection !== undefined && plan.provide?.[CONNECTION_PACKAGE] === undefined) {\n        modules.set(CONNECTION_PACKAGE, {\n          ...connection,\n          apply: (connectionCtx) => {\n            installConnection(connectionCtx, {\n              interactions: 'answer',\n              transport: { rpc: mock.rpc },\n              ...(pageLocation === undefined ? {} : { location: pageLocation }),\n            })\n          },\n        })\n      }\n      mountPoint = resolveMountPoint(options.mount)\n      release = sharedJsdomShims.acquire()\n      const system = createInProcessModules(graphFromRoster(roster.rows), modules)\n      ctx.plugin(remoteProxiesPlugin(remoteNamespacesOf(modules, mock), mock) as Plugin)\n      // The dropped remote-access row's Hooks: every action is allowed on every resource unless the spec fixes the answers.\n      if (generated.includes(REMOTE_ACCESS_PACKAGE)) {\n        ctx.plugin(options.access === undefined ? allowAllAccessPlugin : staticAccessPlugin(options.access))\n      }\n      await bootClient({ ctx, modules: system, manifest: system.manifest })\n      if (options.allowInactiveEntries !== true) {\n        await assertEntriesActive(ctx, system, (report) => {\n          throw new Error(`client-test-runtime: every roster entry must activate; pass allowInactiveEntries to tolerate it\\n${report}`)\n        })\n      }\n      if (mountPoint.element !== undefined) {\n        if (ctx.get('uiRenderer') === undefined) {\n          throw new Error('client-test-runtime: mount requested, but the roster provides no `uiRenderer`')\n        }\n        await mountClient(ctx, mountPoint.element)\n      }\n      if (options.awaitConnected !== false) {\n        await awaitConnected(ctx, mock, options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS)\n      }\n    } catch (error) {\n      try {\n        await settle(() => ctx.fiber.dispose())\n      } catch (_disposeAfterBootFailed) {\n        // The boot failure is the error to report; a half-built tree failing to dispose adds nothing to it.\n      } finally {\n        restore()\n      }\n      throw error\n    }\n    return new TestClient(ctx, mock, mountPoint.element, restore)\n  }\n\n  private disposing: Promise<void> | undefined\n\n  private constructor(\n    readonly ctx: Context,\n    readonly mock: RemoteMock,\n    readonly container: HTMLElement | undefined,\n    private readonly restore: () => void,\n  ) {}\n\n  /** The roster's Connection service (no `Context` augmentation declares it); throws when the roster provides none. */\n  get connection(): ConnectionHandle {\n    return connectionOf(this.ctx)\n  }\n\n  /** Flush pending React work and microtasks inside `act` (plain microtask flush without a DOM). */\n  async flush(): Promise<void> {\n    await settle(() => Promise.resolve())\n  }\n\n  /**\n   * Rebuild one Loader entry: Client Modules' registry-first fiber teardown, then\n   * `entry.refresh()`. Each client's module table retains its own instance-bound\n   * Connection plugin, so reloads do not coordinate through process globals.\n   * Requires a live client: after `dispose()` the Loader holds no entries and\n   * the lookup throws before teardown.\n   * @param name - package name of the row.\n   */\n  async reload(name: string): Promise<void> {\n    const entry = this.entryOf(name)\n    await tearDownEntryFiber(entry)\n    await entry.refresh()\n    await this.ctx.loader.await()\n  }\n\n  /**\n   * Remove one Loader entry and wait for its plugin cleanup.\n   * @param name - package name of the row.\n   */\n  async unload(name: string): Promise<void> {\n    const entry = this.entryOf(name)\n    const disposal = entry.fiber?.dispose()\n    this.ctx.loader.remove(entry.id)\n    await disposal\n  }\n\n  /**\n   * Dispose the plugin tree, then drop an owned mount and release this\n   * client's hold on the shared jsdom shims even when the tree fails to dispose,\n   * then `mock.assertNoUnmatched()` last so its failure is the test's reason\n   * without skipping the cleanup; when both the tree and the check fail, one\n   * error carries both messages. The first call owns the teardown and reports\n   * its failure; every later call waits for that teardown and resolves.\n   */\n  async dispose(): Promise<void> {\n    if (this.disposing !== undefined) {\n      await this.disposing.catch(() => undefined)\n      return\n    }\n    this.disposing = this.teardown()\n    await this.disposing\n  }\n\n  private async teardown(): Promise<void> {\n    let failure: Error | undefined\n    try {\n      await settle(() => this.ctx.fiber.dispose())\n    } catch (error) {\n      failure = toError(error)\n    } finally {\n      this.restore()\n    }\n    if (failure === undefined) {\n      this.mock.assertNoUnmatched()\n      return\n    }\n    try {\n      this.mock.assertNoUnmatched()\n    } catch (unmatched) {\n      throw new Error(`${messageOf(unmatched)}\\nclient-test-runtime: the plugin tree also failed to dispose: ${failure.message}`, { cause: failure })\n    }\n    throw failure\n  }\n\n  private entryOf(name: string): Entry {\n    const entries = [...this.ctx.loader.entries()]\n    const entry = entries.find(candidate => candidate.options.name === name)\n    if (entry === undefined) {\n      throw new Error(\n        `client-test-runtime: no Loader entry named ${name}; entries: ${entries.map(row => row.options.name).join(', ')}`,\n      )\n    }\n    return entry\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodDeclaration",
+              "name": "start",
+              "modifiers": [
+                "StaticKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<TestClient>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "plan",
+                  "type": "AssemblyPlan",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mock",
+                  "type": "RemoteMock",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "TestClientOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": "Promise<TestClient>",
+              "body": "{\n    assertPlan(plan)\n    for (const name of GENERATED_REMOTE_PACKAGES) {\n      if (plan.provide?.[name] !== undefined) {\n        throw new Error(`client-test-runtime: ${name} cannot be provided; the tier replaces its generated Remote mount`)\n      }\n    }\n    const generated = GENERATED_REMOTE_PACKAGES.filter(name => plan.roster.rows.some(row => row.name === name))\n    const roster = generated.length > 0 ? plan.roster.without(generated) : plan.roster\n    const ctx = new Context()\n    const pageLocation = typeof location === 'undefined'\n      ? undefined\n      : { hostname: location.hostname }\n    let mountPoint: MountPoint = { element: undefined, owned: false }\n    let release: (() => void) | undefined\n    const restore = (): void => {\n      if (mountPoint.owned) mountPoint.element?.remove()\n      release?.()\n    }\n    try {\n      const modules = new Map(await loadPluginModules({ ...plan, roster }))\n      const connection = modules.get(CONNECTION_PACKAGE)\n      if (connection !== undefined && plan.provide?.[CONNECTION_PACKAGE] === undefined) {\n        modules.set(CONNECTION_PACKAGE, {\n          ...connection,\n          apply: (connectionCtx) => {\n            installConnection(connectionCtx, {\n              interactions: 'answer',\n              transport: { rpc: mock.rpc },\n              ...(pageLocation === undefined ? {} : { location: pageLocation }),\n            })\n          },\n        })\n      }\n      mountPoint = resolveMountPoint(options.mount)\n      release = sharedJsdomShims.acquire()\n      const system = createInProcessModules(graphFromRoster(roster.rows), modules)\n      ctx.plugin(remoteProxiesPlugin(remoteNamespacesOf(modules, mock), mock) as Plugin)\n      // The dropped remote-access row's Hooks: every action is allowed on every resource unless the spec fixes the answers.\n      if (generated.includes(REMOTE_ACCESS_PACKAGE)) {\n        ctx.plugin(options.access === undefined ? allowAllAccessPlugin : staticAccessPlugin(options.access))\n      }\n      await bootClient({ ctx, modules: system, manifest: system.manifest })\n      if (options.allowInactiveEntries !== true) {\n        await assertEntriesActive(ctx, system, (report) => {\n          throw new Error(`client-test-runtime: every roster entry must activate; pass allowInactiveEntries to tolerate it\\n${report}`)\n        })\n      }\n      if (mountPoint.element !== undefined) {\n        if (ctx.get('uiRenderer') === undefined) {\n          throw new Error('client-test-runtime: mount requested, but the roster provides no `uiRenderer`')\n        }\n        await mountClient(ctx, mountPoint.element)\n      }\n      if (options.awaitConnected !== false) {\n        await awaitConnected(ctx, mock, options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS)\n      }\n    } catch (error) {\n      try {\n        await settle(() => ctx.fiber.dispose())\n      } catch (_disposeAfterBootFailed) {\n        // The boot failure is the error to report; a half-built tree failing to dispose adds nothing to it.\n      } finally {\n        restore()\n      }\n      throw error\n    }\n    return new TestClient(ctx, mock, mountPoint.element, restore)\n  }",
+              "async": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposing",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mock",
+                  "type": "RemoteMock",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "container",
+                  "type": "HTMLElement | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "restore",
+                  "type": "() => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "connection",
+              "modifiers": [],
+              "type": "ConnectionHandle",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "ConnectionHandle",
+              "body": "{\n    return connectionOf(this.ctx)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "flush",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    await settle(() => Promise.resolve())\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "reload",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const entry = this.entryOf(name)\n    await tearDownEntryFiber(entry)\n    await entry.refresh()\n    await this.ctx.loader.await()\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unload",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const entry = this.entryOf(name)\n    const disposal = entry.fiber?.dispose()\n    this.ctx.loader.remove(entry.id)\n    await disposal\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.disposing !== undefined) {\n      await this.disposing.catch(() => undefined)\n      return\n    }\n    this.disposing = this.teardown()\n    await this.disposing\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "teardown",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    let failure: Error | undefined\n    try {\n      await settle(() => this.ctx.fiber.dispose())\n    } catch (error) {\n      failure = toError(error)\n    } finally {\n      this.restore()\n    }\n    if (failure === undefined) {\n      this.mock.assertNoUnmatched()\n      return\n    }\n    try {\n      this.mock.assertNoUnmatched()\n    } catch (unmatched) {\n      throw new Error(`${messageOf(unmatched)}\\nclient-test-runtime: the plugin tree also failed to dispose: ${failure.message}`, { cause: failure })\n    }\n    throw failure\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "entryOf",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Entry",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Entry",
+              "body": "{\n    const entries = [...this.ctx.loader.entries()]\n    const entry = entries.find(candidate => candidate.options.name === name)\n    if (entry === undefined) {\n      throw new Error(\n        `client-test-runtime: no Loader entry named ${name}; entries: ${entries.map(row => row.options.name).join(', ')}`,\n      )\n    }\n    return entry\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/assembly/vitest.ts",
+      "bytes": 2666,
+      "lines": 61,
+      "imports": [
+        {
+          "module": "vitest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "test",
+                "local": "test"
+              },
+              {
+                "imported": "TestAPI",
+                "local": "TestAPI"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-remote-mock",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteMock",
+                "local": "RemoteMock"
+              },
+              {
+                "imported": "MockedRemote",
+                "local": "MockedRemote"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./roster.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AssemblyPlan",
+                "local": "AssemblyPlan"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./remote-default-responses.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "remoteDefaultResponses",
+                "local": "remoteDefaultResponses"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./test-client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TestClient",
+                "local": "TestClient"
+              },
+              {
+                "imported": "TestClientOptions",
+                "local": "TestClientOptions"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ClientTestFixtures",
+        "createClientTest"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ClientTestFixtures",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ClientTestFixtures {\n  /** Fresh mock with the assembly's default responses already loaded. */\n  mock: RemoteMock\n  /** Namespace proxy backed by the same native mocks used by the Connection carrier. */\n  remote: MockedRemote\n  /** Await the one client owned by this test; rejects after the fixture closes. */\n  start: () => Promise<TestClient>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "mock",
+              "modifiers": [],
+              "type": "RemoteMock",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "remote",
+              "modifiers": [],
+              "type": "MockedRemote",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "start",
+              "modifiers": [],
+              "type": "() => Promise<TestClient>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createClientTest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createClientTest(plan: AssemblyPlan, options: TestClientOptions = {}): TestAPI<ClientTestFixtures> {\n  return test.extend<ClientTestFixtures>({\n    remote: async ({ mock }, use) => {\n      await use(mock.remote)\n    },\n    mock: async ({}, use) => {\n      const mock = RemoteMock.create().load(remoteDefaultResponses)\n      try {\n        await use(mock)\n      } finally {\n        mock.assertNoUnmatched()\n      }\n    },\n    start: async ({ mock }, use) => {\n      let pending: Promise<TestClient> | undefined\n      let closed = false\n      const start = (): Promise<TestClient> => {\n        if (closed) return Promise.reject(new Error('client-test-runtime: start() called after its test fixture closed'))\n        if (pending === undefined) {\n          pending = TestClient.start(plan, mock, options)\n          // Startup belongs to the caller; keep a rejection handler attached until teardown can await it.\n          void pending.catch(() => undefined)\n        }\n        return pending\n      }\n      try {\n        await use(start)\n      } finally {\n        closed = true\n        const client = await pending?.catch(() => undefined)\n        await client?.dispose()\n      }\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "plan",
+              "type": "AssemblyPlan",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "TestClientOptions",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "TestAPI<ClientTestFixtures>",
+          "body": "{\n  return test.extend<ClientTestFixtures>({\n    remote: async ({ mock }, use) => {\n      await use(mock.remote)\n    },\n    mock: async ({}, use) => {\n      const mock = RemoteMock.create().load(remoteDefaultResponses)\n      try {\n        await use(mock)\n      } finally {\n        mock.assertNoUnmatched()\n      }\n    },\n    start: async ({ mock }, use) => {\n      let pending: Promise<TestClient> | undefined\n      let closed = false\n      const start = (): Promise<TestClient> => {\n        if (closed) return Promise.reject(new Error('client-test-runtime: start() called after its test fixture closed'))\n        if (pending === undefined) {\n          pending = TestClient.start(plan, mock, options)\n          // Startup belongs to the caller; keep a rejection handler attached until teardown can await it.\n          void pending.catch(() => undefined)\n        }\n        return pending\n      }\n      try {\n        await use(start)\n      } finally {\n        closed = true\n        const client = await pending?.catch(() => undefined)\n        await client?.dispose()\n      }\n    },\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/client-runtime/src/workspaces.ts",
+      "bytes": 8513,
+      "lines": 211,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-workspace-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IWorkspaces",
+                "local": "IWorkspaces"
+              },
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceId"
+              },
+              {
+                "imported": "WorkspaceSnapshot",
+                "local": "WorkspaceSnapshot"
+              },
+              {
+                "imported": "WorkspaceView",
+                "local": "WorkspaceView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SnapshotStore",
+                "local": "SnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./fixtures.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "workspaceSnapshot",
+                "local": "workspaceSnapshot"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./fixtures.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FixtureSnapshot",
+                "local": "FixtureSnapshot"
+              },
+              {
+                "imported": "Stabilizer",
+                "local": "Stabilizer"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TestWorkspaces"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceFixtureSnapshot",
+          "exported": false,
+          "modifiers": [],
+          "text": "type WorkspaceFixtureSnapshot = FixtureSnapshot<WorkspaceSnapshot>",
+          "aliasType": "FixtureSnapshot<WorkspaceSnapshot>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceAction",
+          "exported": false,
+          "modifiers": [],
+          "text": "type WorkspaceAction = {\n  [Key in keyof IWorkspaces]: IWorkspaces[Key] extends (...args: never[]) => unknown ? Key : never\n}[keyof IWorkspaces]",
+          "aliasType": "{\n  [Key in keyof IWorkspaces]: IWorkspaces[Key] extends (...args: never[]) => unknown ? Key : never\n}[keyof IWorkspaces]"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceStub",
+          "exported": false,
+          "modifiers": [],
+          "text": "type WorkspaceStub<Key extends WorkspaceAction> = (\n  ...args: Parameters<IWorkspaces[Key]>\n) => ReturnType<IWorkspaces[Key]>",
+          "aliasType": "(\n  ...args: Parameters<IWorkspaces[Key]>\n) => ReturnType<IWorkspaces[Key]>"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TestWorkspaces",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class TestWorkspaces implements IWorkspaces {\n  /** The useWorkspaces standard feed. */\n  readonly list: SnapshotStore<WorkspaceFixtureSnapshot>\n\n  /** Calls observed on the action face, newest last. */\n  readonly calls: { method: string; args: unknown[] }[] = []\n\n  /** Replaceable action seat: feature tests may stub richer behavior. */\n  private readonly stubs = new Map<WorkspaceAction, (...args: unknown[]) => unknown>()\n\n  /**\n   * @param stabilize - the owning runtime's act wrapper.\n   */\n  constructor(private readonly stabilize: Stabilizer) {\n    this.list = createSnapshotStore<WorkspaceFixtureSnapshot>({ ...workspaceSnapshot() })\n  }\n\n  /**\n   * Update the workspace list state through an immer draft.\n   * @param mutate - draft mutator.\n   */\n  async update(mutate: (draft: WorkspaceFixtureSnapshot) => void): Promise<void> {\n    await this.stabilize(() => { this.list.update(mutate) })\n  }\n\n  /**\n   * Replace an action's behavior (the recorded call is still appended first).\n   * @param method - Controller action name (e.g. 'create').\n   * @param impl - replacement behavior.\n   */\n  stub<Key extends WorkspaceAction>(method: Key, impl: WorkspaceStub<Key>): void {\n    this.stubs.set(method, impl as (...args: unknown[]) => unknown)\n  }\n\n  /**\n   * Create a Workspace (recorded). The default echoes a view derived from\n   * the input; stub for failure or list-coupled flows.\n   * @param input - the Host create payload.\n   * @returns the created Workspace view.\n   */\n  async create(input: { path: string }): Promise<WorkspaceView> {\n    this.calls.push({ method: 'create', args: [input] })\n    const stub = this.stubs.get('create')\n    if (stub !== undefined) return await (stub(input) as Promise<WorkspaceView>)\n    return {\n      workspaceId: `ws-${input.path}` as WorkspaceId,\n      title: input.path,\n      path: input.path,\n      sessionIds: [],\n    } as unknown as WorkspaceView\n  }\n\n  /**\n   * Initialize the default Workspace through a test stub; defaults to an ineligible first use.\n   * @param signal - caller lifetime.\n   * @returns the stubbed Workspace, or undefined when initialization is ineligible.\n   */\n  async initializeDefault(signal?: AbortSignal): Promise<WorkspaceView | undefined> {\n    this.calls.push({ method: 'initializeDefault', args: [signal] })\n    const stub = this.stubs.get('initializeDefault')\n    return await (stub?.(signal) as Promise<WorkspaceView | undefined> | undefined)\n  }\n\n  /**\n   * Rename a Workspace (recorded). The default echoes a minimal view.\n   * @param workspaceId - target workspace.\n   * @param title - new title.\n   * @returns the updated view.\n   */\n  async rename(workspaceId: WorkspaceId, title: string): Promise<WorkspaceView> {\n    this.calls.push({ method: 'rename', args: [workspaceId, title] })\n    const stub = this.stubs.get('rename')\n    if (stub !== undefined) return await (stub(workspaceId, title) as Promise<WorkspaceView>)\n    return { workspaceId, title, path: `/${title}`, sessionIds: [] } as unknown as WorkspaceView\n  }\n\n  /**\n   * Delete a Workspace (recorded; default no-op).\n   * @param workspaceId - target workspace.\n   */\n  async delete(workspaceId: WorkspaceId): Promise<void> {\n    this.calls.push({ method: 'delete', args: [workspaceId] })\n    await (this.stubs.get('delete')?.(workspaceId) as Promise<void> | undefined)\n  }\n\n  /**\n   * Move a Workspace in display order (recorded; default no-op).\n   * @param workspaceId - Workspace to move.\n   * @param beforeWorkspaceId - Anchor; omitted appends.\n   */\n  async insertBefore(workspaceId: WorkspaceId, beforeWorkspaceId?: WorkspaceId): Promise<void> {\n    this.calls.push({ method: 'insertBefore', args: [workspaceId, beforeWorkspaceId] })\n    await (this.stubs.get('insertBefore')?.(workspaceId, beforeWorkspaceId) as Promise<void> | undefined)\n  }\n\n  /**\n   * Move an accounted session (recorded). The default echoes a minimal view.\n   * @param workspaceId - target workspace.\n   * @param sessionId - session to move.\n   * @param beforeSessionId - anchor; omitted appends.\n   * @returns the updated view.\n   */\n  async insertSessionBefore(workspaceId: WorkspaceId, sessionId: SessionId, beforeSessionId?: SessionId): Promise<WorkspaceView> {\n    this.calls.push({ method: 'insertSessionBefore', args: [workspaceId, sessionId, beforeSessionId] })\n    const stub = this.stubs.get('insertSessionBefore')\n    if (stub !== undefined) return await (stub(workspaceId, sessionId, beforeSessionId) as Promise<WorkspaceView>)\n    return { workspaceId, title: '', path: '', sessionIds: [sessionId] } as unknown as WorkspaceView\n  }\n\n  /**\n   * Archive a session (recorded). The default mirrors the production face's\n   * observable effect: the id joins the list state's archive set.\n   * @param sessionId - session to archive.\n   */\n  async archiveSession(sessionId: SessionId): Promise<void> {\n    this.calls.push({ method: 'archiveSession', args: [sessionId] })\n    const stub = this.stubs.get('archiveSession')\n    if (stub !== undefined) {\n      await (stub(sessionId) as Promise<void>)\n      return\n    }\n    await this.update((draft) => {\n      draft.archivedSessionIds = [...draft.archivedSessionIds, sessionId]\n    })\n  }\n\n  /**\n   * Unarchive a session (recorded). The default mirrors the production face's\n   * observable effect: the id leaves the list state's archive set.\n   * @param sessionId - session to unarchive.\n   */\n  async unarchiveSession(sessionId: SessionId): Promise<void> {\n    this.calls.push({ method: 'unarchiveSession', args: [sessionId] })\n    const stub = this.stubs.get('unarchiveSession')\n    if (stub !== undefined) {\n      await (stub(sessionId) as Promise<void>)\n      return\n    }\n    await this.update((draft) => {\n      draft.archivedSessionIds = draft.archivedSessionIds.filter(id => id !== sessionId)\n    })\n  }\n\n  /**\n   * Pin a session (recorded). The default mirrors the production face's\n   * observable effect: the id leads the list state's pin set.\n   * @param sessionId - session to pin.\n   */\n  async pinSession(sessionId: SessionId): Promise<void> {\n    this.calls.push({ method: 'pinSession', args: [sessionId] })\n    const stub = this.stubs.get('pinSession')\n    if (stub !== undefined) {\n      await (stub(sessionId) as Promise<void>)\n      return\n    }\n    await this.update((draft) => {\n      draft.pinnedSessionIds = [\n        sessionId,\n        ...draft.pinnedSessionIds.filter(id => id !== sessionId),\n      ]\n    })\n  }\n\n  /**\n   * Unpin a session (recorded). The default mirrors the production face's\n   * observable effect: the id leaves the list state's pin set.\n   * @param sessionId - session to unpin.\n   */\n  async unpinSession(sessionId: SessionId): Promise<void> {\n    this.calls.push({ method: 'unpinSession', args: [sessionId] })\n    const stub = this.stubs.get('unpinSession')\n    if (stub !== undefined) {\n      await (stub(sessionId) as Promise<void>)\n      return\n    }\n    await this.update((draft) => {\n      draft.pinnedSessionIds = draft.pinnedSessionIds.filter(id => id !== sessionId)\n    })\n  }\n}",
+          "heritage": [
+            "implements IWorkspaces"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "list",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SnapshotStore<WorkspaceFixtureSnapshot>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "calls",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ method: string; args: unknown[] }[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stubs",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<WorkspaceAction, (...args: unknown[]) => unknown>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "stabilize",
+                  "type": "Stabilizer",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.list = createSnapshotStore<WorkspaceFixtureSnapshot>({ ...workspaceSnapshot() })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "update",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "mutate",
+                  "type": "(draft: WorkspaceFixtureSnapshot) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.stabilize(() => { this.list.update(mutate) })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stub",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "method",
+                  "type": "Key",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "impl",
+                  "type": "WorkspaceStub<Key>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.stubs.set(method, impl as (...args: unknown[]) => unknown)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "create",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WorkspaceView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "input",
+                  "type": "{ path: string }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WorkspaceView>",
+              "body": "{\n    this.calls.push({ method: 'create', args: [input] })\n    const stub = this.stubs.get('create')\n    if (stub !== undefined) return await (stub(input) as Promise<WorkspaceView>)\n    return {\n      workspaceId: `ws-${input.path}` as WorkspaceId,\n      title: input.path,\n      path: input.path,\n      sessionIds: [],\n    } as unknown as WorkspaceView\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "initializeDefault",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WorkspaceView | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WorkspaceView | undefined>",
+              "body": "{\n    this.calls.push({ method: 'initializeDefault', args: [signal] })\n    const stub = this.stubs.get('initializeDefault')\n    return await (stub?.(signal) as Promise<WorkspaceView | undefined> | undefined)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "rename",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WorkspaceView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "title",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WorkspaceView>",
+              "body": "{\n    this.calls.push({ method: 'rename', args: [workspaceId, title] })\n    const stub = this.stubs.get('rename')\n    if (stub !== undefined) return await (stub(workspaceId, title) as Promise<WorkspaceView>)\n    return { workspaceId, title, path: `/${title}`, sessionIds: [] } as unknown as WorkspaceView\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "delete",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.calls.push({ method: 'delete', args: [workspaceId] })\n    await (this.stubs.get('delete')?.(workspaceId) as Promise<void> | undefined)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "insertBefore",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "beforeWorkspaceId",
+                  "type": "WorkspaceId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.calls.push({ method: 'insertBefore', args: [workspaceId, beforeWorkspaceId] })\n    await (this.stubs.get('insertBefore')?.(workspaceId, beforeWorkspaceId) as Promise<void> | undefined)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "insertSessionBefore",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WorkspaceView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "beforeSessionId",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WorkspaceView>",
+              "body": "{\n    this.calls.push({ method: 'insertSessionBefore', args: [workspaceId, sessionId, beforeSessionId] })\n    const stub = this.stubs.get('insertSessionBefore')\n    if (stub !== undefined) return await (stub(workspaceId, sessionId, beforeSessionId) as Promise<WorkspaceView>)\n    return { workspaceId, title: '', path: '', sessionIds: [sessionId] } as unknown as WorkspaceView\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "archiveSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.calls.push({ method: 'archiveSession', args: [sessionId] })\n    const stub = this.stubs.get('archiveSession')\n    if (stub !== undefined) {\n      await (stub(sessionId) as Promise<void>)\n      return\n    }\n    await this.update((draft) => {\n      draft.archivedSessionIds = [...draft.archivedSessionIds, sessionId]\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unarchiveSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.calls.push({ method: 'unarchiveSession', args: [sessionId] })\n    const stub = this.stubs.get('unarchiveSession')\n    if (stub !== undefined) {\n      await (stub(sessionId) as Promise<void>)\n      return\n    }\n    await this.update((draft) => {\n      draft.archivedSessionIds = draft.archivedSessionIds.filter(id => id !== sessionId)\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "pinSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.calls.push({ method: 'pinSession', args: [sessionId] })\n    const stub = this.stubs.get('pinSession')\n    if (stub !== undefined) {\n      await (stub(sessionId) as Promise<void>)\n      return\n    }\n    await this.update((draft) => {\n      draft.pinnedSessionIds = [\n        sessionId,\n        ...draft.pinnedSessionIds.filter(id => id !== sessionId),\n      ]\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unpinSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.calls.push({ method: 'unpinSession', args: [sessionId] })\n    const stub = this.stubs.get('unpinSession')\n    if (stub !== undefined) {\n      await (stub(sessionId) as Promise<void>)\n      return\n    }\n    await this.update((draft) => {\n      draft.pinnedSessionIds = draft.pinnedSessionIds.filter(id => id !== sessionId)\n    })\n  }",
+              "async": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
