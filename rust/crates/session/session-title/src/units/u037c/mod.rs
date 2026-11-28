@@ -25,10 +25,7 @@ pub struct SessionTitleState {
 
 /// Derive a clean single-line fallback title from a first user prompt.
 pub fn derive_fallback_title(prompt: &str, max_chars: usize) -> String {
-    let collapsed = prompt
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let collapsed = prompt.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut out = String::new();
     for (i, ch) in collapsed.chars().enumerate() {
         if i >= max_chars {
@@ -76,11 +73,19 @@ mod tests {
     #[test]
     fn falls_back_to_first_prompt_and_overrides_with_explicit_title() {
         let mut st = SessionTitleState::default();
-        st.apply_event("message/user", 0, &json!({ "content": "  Fix   auth bug\nnow  " }));
+        st.apply_event(
+            "message/user",
+            0,
+            &json!({ "content": "  Fix   auth bug\nnow  " }),
+        );
         assert_eq!(st.title.as_deref(), Some("Fix auth bug now"));
         assert_eq!(st.source, Some(SessionTitleSource::Fallback));
 
-        st.apply_event("session/title", 3, &json!({ "title": "Auth bug fix", "source": "user" }));
+        st.apply_event(
+            "session/title",
+            3,
+            &json!({ "title": "Auth bug fix", "source": "user" }),
+        );
         assert_eq!(st.title.as_deref(), Some("Auth bug fix"));
         assert_eq!(st.source, Some(SessionTitleSource::User));
     }

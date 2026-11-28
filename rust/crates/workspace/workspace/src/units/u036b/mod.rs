@@ -145,7 +145,12 @@ impl WorkspaceService {
         Ok(rec)
     }
 
-    pub fn add_session(&self, workspace_id: &str, session_id: impl Into<String>, now_ms: i64) -> Result<(), WorkspaceError> {
+    pub fn add_session(
+        &self,
+        workspace_id: &str,
+        session_id: impl Into<String>,
+        now_ms: i64,
+    ) -> Result<(), WorkspaceError> {
         let session_id = session_id.into();
         let mut guard = self.inner.write().expect("workspace lock poisoned");
         let rec = guard
@@ -164,8 +169,16 @@ impl WorkspaceService {
     pub fn archive_session(&self, session_id: &str) {
         let mut guard = self.inner.write().expect("workspace lock poisoned");
         guard.global.pinned_session_ids.retain(|s| s != session_id);
-        if !guard.global.archived_session_ids.iter().any(|s| s == session_id) {
-            guard.global.archived_session_ids.push(session_id.to_owned());
+        if !guard
+            .global
+            .archived_session_ids
+            .iter()
+            .any(|s| s == session_id)
+        {
+            guard
+                .global
+                .archived_session_ids
+                .push(session_id.to_owned());
         }
     }
 
@@ -185,7 +198,12 @@ impl WorkspaceService {
             .global
             .archived_session_ids
             .retain(|s| s != session_id);
-        if !guard.global.pinned_session_ids.iter().any(|s| s == session_id) {
+        if !guard
+            .global
+            .pinned_session_ids
+            .iter()
+            .any(|s| s == session_id)
+        {
             guard.global.pinned_session_ids.push(session_id.to_owned());
         }
     }

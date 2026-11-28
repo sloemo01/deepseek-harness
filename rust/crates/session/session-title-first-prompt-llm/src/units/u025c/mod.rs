@@ -31,7 +31,11 @@ pub fn should_generate_first_prompt_title(
 }
 
 pub fn build_first_prompt_title_request(prompt: &str, config: &FirstPromptTitleConfig) -> String {
-    let snippet: String = prompt.trim().chars().take(config.max_prompt_chars).collect();
+    let snippet: String = prompt
+        .trim()
+        .chars()
+        .take(config.max_prompt_chars)
+        .collect();
     format!(
         "Generate a concise session title (at most {} characters, no quotes, no trailing punctuation) for the following user request:\n\n{}",
         config.max_title_chars, snippet
@@ -45,8 +49,16 @@ mod tests {
     #[test]
     fn gates_on_explicit_title_and_builds_prompt() {
         let cfg = FirstPromptTitleConfig::default();
-        assert!(should_generate_first_prompt_title(&cfg, false, "Refactor parser"));
-        assert!(!should_generate_first_prompt_title(&cfg, true, "Refactor parser"));
+        assert!(should_generate_first_prompt_title(
+            &cfg,
+            false,
+            "Refactor parser"
+        ));
+        assert!(!should_generate_first_prompt_title(
+            &cfg,
+            true,
+            "Refactor parser"
+        ));
         let req = build_first_prompt_title_request("Refactor parser", &cfg);
         assert!(req.contains("Refactor parser"));
     }

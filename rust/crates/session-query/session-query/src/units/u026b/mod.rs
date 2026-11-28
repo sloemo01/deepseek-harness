@@ -29,7 +29,10 @@ pub struct SessionQueryFilter {
 }
 
 /// Filter, rank (pinned first, then newest `updated_at_ms`), and paginate session rows.
-pub fn query_sessions(rows: &[SessionIndexRow], filter: &SessionQueryFilter) -> Vec<SessionIndexRow> {
+pub fn query_sessions(
+    rows: &[SessionIndexRow],
+    filter: &SessionQueryFilter,
+) -> Vec<SessionIndexRow> {
     let q_lower = filter
         .query
         .as_deref()

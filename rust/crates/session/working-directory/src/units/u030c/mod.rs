@@ -19,7 +19,10 @@ pub struct WorkingDirectoryState {
 impl WorkingDirectoryState {
     pub fn apply_event(&mut self, kind: &str, seq: u64, data: &Value) {
         if kind == WORKING_DIRECTORY_CHANGED_EVENT
-            && let Some(dir) = data.get("path").or_else(|| data.get("cwd")).and_then(Value::as_str)
+            && let Some(dir) = data
+                .get("path")
+                .or_else(|| data.get("cwd"))
+                .and_then(Value::as_str)
             && !dir.is_empty()
         {
             self.current_dir = Some(PathBuf::from(dir));
@@ -36,7 +39,11 @@ mod tests {
     #[test]
     fn tracks_working_directory_changes() {
         let mut wd = WorkingDirectoryState::default();
-        wd.apply_event(WORKING_DIRECTORY_CHANGED_EVENT, 2, &json!({ "cwd": "/repo" }));
+        wd.apply_event(
+            WORKING_DIRECTORY_CHANGED_EVENT,
+            2,
+            &json!({ "cwd": "/repo" }),
+        );
         assert_eq!(wd.current_dir, Some(PathBuf::from("/repo")));
         assert_eq!(wd.updated_at_seq, Some(2));
     }

@@ -62,7 +62,10 @@ impl std::fmt::Display for SqliteSessionError {
             Self::NotFound(id) => write!(f, "session `{id}` not found"),
             Self::AlreadyExists(id) => write!(f, "session `{id}` already exists"),
             Self::NonContiguousSeq { expected, actual } => {
-                write!(f, "non-contiguous event seq: expected {expected}, got {actual}")
+                write!(
+                    f,
+                    "non-contiguous event seq: expected {expected}, got {actual}"
+                )
             }
             Self::LeaseHeld { session_id, owner } => {
                 write!(f, "lease for `{session_id}` held by `{owner}`")
@@ -83,8 +86,8 @@ pub struct SqliteSessionStore {
 
 impl SqliteSessionStore {
     pub fn open_in_memory() -> Result<Self, SqliteSessionError> {
-        let conn = Connection::open_in_memory()
-            .map_err(|e| SqliteSessionError::Sqlite(e.to_string()))?;
+        let conn =
+            Connection::open_in_memory().map_err(|e| SqliteSessionError::Sqlite(e.to_string()))?;
         Self::init(conn)
     }
 
@@ -142,8 +145,8 @@ impl SqliteSessionStore {
     }
 
     pub fn create_session(&self, header: &SqliteSessionHeader) -> Result<(), SqliteSessionError> {
-        let header_json = serde_json::to_string(header)
-            .map_err(|e| SqliteSessionError::Json(e.to_string()))?;
+        let header_json =
+            serde_json::to_string(header).map_err(|e| SqliteSessionError::Json(e.to_string()))?;
         let conn = self.conn.lock().expect("sqlite lock poisoned");
         let exists: bool = conn
             .query_row(
@@ -160,7 +163,12 @@ impl SqliteSessionStore {
         conn.execute(
             "INSERT INTO sessions (session_id, version, created_at, header_json, next_seq)
              VALUES (?1, ?2, ?3, ?4, 0)",
-            params![header.session_id, header.version, header.created_at, header_json],
+            params![
+                header.session_id,
+                header.version,
+                header.created_at,
+                header_json
+            ],
         )
         .map_err(|e| SqliteSessionError::Sqlite(e.to_string()))?;
         Ok(())
@@ -192,8 +200,8 @@ impl SqliteSessionStore {
                     actual: ev.seq,
                 });
             }
-            let payload = serde_json::to_string(ev)
-                .map_err(|e| SqliteSessionError::Json(e.to_string()))?;
+            let payload =
+                serde_json::to_string(ev).map_err(|e| SqliteSessionError::Json(e.to_string()))?;
             tx.execute(
                 "INSERT INTO events (session_id, seq, kind, time, payload_json)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -239,8 +247,8 @@ impl SqliteSessionStore {
         let mut events = Vec::new();
         for row in rows {
             let raw = row.map_err(|e| SqliteSessionError::Sqlite(e.to_string()))?;
-            let ev: SqliteSessionEvent = serde_json::from_str(&raw)
-                .map_err(|e| SqliteSessionError::Json(e.to_string()))?;
+            let ev: SqliteSessionEvent =
+                serde_json::from_str(&raw).map_err(|e| SqliteSessionError::Json(e.to_string()))?;
             events.push(ev);
         }
         Ok((header, events))

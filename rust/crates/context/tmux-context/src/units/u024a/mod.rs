@@ -19,13 +19,19 @@ pub fn parse_tmux_env(tmux_var: Option<&str>, tmux_pane: Option<&str>) -> Option
     let socket_path = raw.split(',').next().unwrap_or(raw).to_owned();
     Some(TmuxContext {
         socket_path,
-        pane_id: tmux_pane.map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned),
+        pane_id: tmux_pane
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned),
     })
 }
 
 pub fn render_tmux_context(ctx: &TmuxContext) -> String {
     match &ctx.pane_id {
-        Some(pane) => format!("Running inside tmux (socket={}, pane={pane})", ctx.socket_path),
+        Some(pane) => format!(
+            "Running inside tmux (socket={}, pane={pane})",
+            ctx.socket_path
+        ),
         None => format!("Running inside tmux (socket={})", ctx.socket_path),
     }
 }

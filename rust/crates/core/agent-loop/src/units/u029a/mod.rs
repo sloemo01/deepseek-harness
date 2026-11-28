@@ -208,7 +208,9 @@ pub fn render_runtime_context_reminder(
     } else {
         "Updated runtime context:"
     };
-    Some(format!("<system-reminder>\n{preamble}\n\n{joined}\n</system-reminder>"))
+    Some(format!(
+        "<system-reminder>\n{preamble}\n\n{joined}\n</system-reminder>"
+    ))
 }
 
 /// Outcome of a live assistant-stream attempt (`agent/assistant-stream end`).
@@ -239,7 +241,10 @@ impl AssistantStreamTracker {
         Some((self.revision, idx))
     }
 
-    pub fn end_attempt(&mut self, outcome: AssistantStreamOutcome) -> Option<(u64, AssistantStreamOutcome)> {
+    pub fn end_attempt(
+        &mut self,
+        outcome: AssistantStreamOutcome,
+    ) -> Option<(u64, AssistantStreamOutcome)> {
         self.active_index.take()?;
         Some((self.revision, outcome))
     }

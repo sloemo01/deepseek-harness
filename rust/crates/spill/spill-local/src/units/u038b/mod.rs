@@ -127,7 +127,8 @@ impl LocalSpillStore {
 
     /// Read a spilled file after verifying it stays inside `self.root`.
     pub fn read(&self, path: &Path) -> Result<String, LocalSpillError> {
-        let canon_root = fs::canonicalize(&self.root).map_err(|e| LocalSpillError::Io(e.to_string()))?;
+        let canon_root =
+            fs::canonicalize(&self.root).map_err(|e| LocalSpillError::Io(e.to_string()))?;
         let canon_path = fs::canonicalize(path).map_err(|e| LocalSpillError::Io(e.to_string()))?;
         if !canon_path.starts_with(&canon_root) {
             return Err(LocalSpillError::PathTraversal(

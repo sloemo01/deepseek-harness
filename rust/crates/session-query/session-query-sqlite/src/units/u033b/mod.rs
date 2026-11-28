@@ -93,8 +93,10 @@ mod tests {
     #[test]
     fn indexes_and_searches_session_messages() {
         let idx = SqliteSessionQueryIndex::open_in_memory().unwrap();
-        idx.index_message("s1", 0, "user", "Fix the GPUI renderer").unwrap();
-        idx.index_message("s2", 0, "user", "Update cargo workspace").unwrap();
+        idx.index_message("s1", 0, "user", "Fix the GPUI renderer")
+            .unwrap();
+        idx.index_message("s2", 0, "user", "Update cargo workspace")
+            .unwrap();
         let hits = idx.search("gpui", 10).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].session_id, "s1");

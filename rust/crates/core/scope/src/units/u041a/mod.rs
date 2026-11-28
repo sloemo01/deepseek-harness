@@ -443,9 +443,21 @@ mod tests {
         });
         layers.global.names.insert("a", 1).unwrap();
         layers.global.names.insert("b", 2).unwrap();
-        layers.layer_mut(Some(parent)).names.insert("b", 20).unwrap();
-        layers.layer_mut(Some(child)).names.insert("b", 200).unwrap();
-        layers.layer_mut(Some(child)).names.insert("c", 300).unwrap();
+        layers
+            .layer_mut(Some(parent))
+            .names
+            .insert("b", 20)
+            .unwrap();
+        layers
+            .layer_mut(Some(child))
+            .names
+            .insert("b", 200)
+            .unwrap();
+        layers
+            .layer_mut(Some(child))
+            .names
+            .insert("c", 300)
+            .unwrap();
 
         let merged = layers.merge(Some(child), |l| &l.names);
         assert_eq!(

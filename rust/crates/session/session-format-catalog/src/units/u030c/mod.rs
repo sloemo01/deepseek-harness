@@ -63,7 +63,11 @@ pub fn migration_hops_to_current(from: u32) -> Option<Vec<(u32, u32)>> {
     if from > CURRENT_SESSION_FORMAT_VERSION {
         return None;
     }
-    Some((from..CURRENT_SESSION_FORMAT_VERSION).map(|v| (v, v + 1)).collect())
+    Some(
+        (from..CURRENT_SESSION_FORMAT_VERSION)
+            .map(|v| (v, v + 1))
+            .collect(),
+    )
 }
 
 #[cfg(test)]

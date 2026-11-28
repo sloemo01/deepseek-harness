@@ -3,8 +3,8 @@
 //!
 //! Ported from `packages/core/tool-executor-ptc/src/{index,config,errors,ptc,ptc-calls,run-code,ts-types,program-images,types}.ts`.
 
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use dsh_prelude::async_trait;
 use dsh_prelude::serde::{Deserialize, Serialize};
@@ -121,7 +121,13 @@ pub fn generate_tool_sdk_dts(tools: &[PtcToolDescriptor]) -> String {
 
 fn sanitize_ts_identifier(name: &str) -> String {
     name.chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '_' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect()
 }
 
@@ -148,7 +154,11 @@ fn json_schema_to_ts_type(schema: &Value) -> String {
                 .unwrap_or_default();
             let mut fields = Vec::new();
             for (k, v) in props {
-                let opt = if required.contains(k.as_str()) { "" } else { "?" };
+                let opt = if required.contains(k.as_str()) {
+                    ""
+                } else {
+                    "?"
+                };
                 fields.push(format!("{k}{opt}: {}", json_schema_to_ts_type(v)));
             }
             format!("{{ {} }}", fields.join("; "))
@@ -192,7 +202,9 @@ impl PtcToolExecutor {
         if tool_name != RUN_CODE_TOOL_NAME {
             return Err((
                 UNKNOWN_TOOL_CODE.to_owned(),
-                format!("Direct native tool call `{tool_name}` is not exposed in PTC mode; use `{RUN_CODE_TOOL_NAME}`"),
+                format!(
+                    "Direct native tool call `{tool_name}` is not exposed in PTC mode; use `{RUN_CODE_TOOL_NAME}`"
+                ),
             ));
         }
         let Some(code) = args.get("code").and_then(Value::as_str) else {
@@ -253,7 +265,10 @@ mod tests {
             .unwrap();
         rt.block_on(async {
             let exec = PtcToolExecutor::new(PtcExecutorConfig::default(), Arc::new(StubRuntime));
-            let err = exec.execute_call("c1", "bash", &json!({})).await.unwrap_err();
+            let err = exec
+                .execute_call("c1", "bash", &json!({}))
+                .await
+                .unwrap_err();
             assert_eq!(err.0, UNKNOWN_TOOL_CODE);
 
             let ok = exec

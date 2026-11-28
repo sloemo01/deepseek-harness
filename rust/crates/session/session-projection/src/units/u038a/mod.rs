@@ -126,8 +126,18 @@ mod tests {
             state: proj.initial_state(),
         };
         let evs = vec![
-            ProjectionEvent { kind: "turn/start".into(), seq: 0, time: 1, data: json!({}) },
-            ProjectionEvent { kind: "turn/end".into(), seq: 1, time: 2, data: json!({}) },
+            ProjectionEvent {
+                kind: "turn/start".into(),
+                seq: 0,
+                time: 1,
+                data: json!({}),
+            },
+            ProjectionEvent {
+                kind: "turn/end".into(),
+                seq: 1,
+                time: 2,
+                data: json!({}),
+            },
         ];
         advance_projection(&proj, &mut cursor, &evs);
         advance_projection(&proj, &mut cursor, &evs);

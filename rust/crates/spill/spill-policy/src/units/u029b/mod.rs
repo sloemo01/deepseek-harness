@@ -59,7 +59,10 @@ pub fn evaluate_spill(output: &str, config: &SpillPolicyConfig) -> SpillDecision
         return SpillDecision::Inline;
     }
     let head_end = floor_char_boundary(output, config.preview_head_bytes);
-    let tail_start = ceil_char_boundary(output, output.len().saturating_sub(config.preview_tail_bytes));
+    let tail_start = ceil_char_boundary(
+        output,
+        output.len().saturating_sub(config.preview_tail_bytes),
+    );
     SpillDecision::Spill {
         total_bytes: output.len(),
         head_preview: output[..head_end].to_owned(),
@@ -110,7 +113,8 @@ mod tests {
                 assert_eq!(total_bytes, big.len());
                 assert_eq!(head_preview, "hello-");
                 assert_eq!(tail_preview, "abcdef");
-                let notice = format_spill_notice(&head_preview, &tail_preview, "/tmp/x.txt", total_bytes);
+                let notice =
+                    format_spill_notice(&head_preview, &tail_preview, "/tmp/x.txt", total_bytes);
                 assert!(notice.contains("/tmp/x.txt"));
             }
             SpillDecision::Inline => panic!("expected spill"),

@@ -14,7 +14,8 @@ pub fn migrate_header_v3_to_v4(header: &Value) -> Result<Value, String> {
         .cloned()
         .ok_or_else(|| "v3 header must be a JSON object".to_owned())?;
     obj.insert("version".into(), json!(TO_VERSION));
-    obj.entry("isSeeded".to_owned()).or_insert_with(|| json!(false));
+    obj.entry("isSeeded".to_owned())
+        .or_insert_with(|| json!(false));
     Ok(Value::Object(obj))
 }
 

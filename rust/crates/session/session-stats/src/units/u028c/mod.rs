@@ -30,7 +30,10 @@ impl SessionStats {
             "step/start" => self.step_count += 1,
             "tool/call" => self.tool_call_count += 1,
             "tool/result" => {
-                if data.get("isError").and_then(Value::as_bool).unwrap_or(false)
+                if data
+                    .get("isError")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false)
                     || data.get("error").is_some()
                 {
                     self.tool_error_count += 1;

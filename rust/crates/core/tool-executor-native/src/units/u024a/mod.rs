@@ -131,7 +131,10 @@ impl NativeToolExecutor {
             }
         }
 
-        results.into_iter().map(|r| r.expect("all calls settled")).collect()
+        results
+            .into_iter()
+            .map(|r| r.expect("all calls settled"))
+            .collect()
     }
 }
 

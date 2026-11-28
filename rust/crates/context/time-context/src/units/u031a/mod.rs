@@ -6,8 +6,8 @@ use dsh_prelude::chrono::{DateTime, Utc};
 
 /// Render a stable ISO-8601 UTC timestamp context line from epoch milliseconds.
 pub fn format_time_context_ms(epoch_ms: i64) -> String {
-    let dt = DateTime::<Utc>::from_timestamp_millis(epoch_ms)
-        .unwrap_or(DateTime::<Utc>::UNIX_EPOCH);
+    let dt =
+        DateTime::<Utc>::from_timestamp_millis(epoch_ms).unwrap_or(DateTime::<Utc>::UNIX_EPOCH);
     format!("Current UTC time: {}", dt.format("%Y-%m-%dT%H:%M:%SZ"))
 }
 

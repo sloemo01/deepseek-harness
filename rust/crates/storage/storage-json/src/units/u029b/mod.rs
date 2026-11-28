@@ -42,12 +42,15 @@ impl std::fmt::Display for JsonStorageError {
 impl std::error::Error for JsonStorageError {}
 
 /// Atomic file write using temp file in parent directory + rename.
-pub fn atomic_write_pretty_json<T: Serialize>(path: &Path, value: &T) -> Result<(), JsonStorageError> {
+pub fn atomic_write_pretty_json<T: Serialize>(
+    path: &Path,
+    value: &T,
+) -> Result<(), JsonStorageError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| JsonStorageError::Io(e.to_string()))?;
     }
-    let mut encoded =
-        serde_json::to_string_pretty(value).map_err(|e| JsonStorageError::Corrupt(e.to_string()))?;
+    let mut encoded = serde_json::to_string_pretty(value)
+        .map_err(|e| JsonStorageError::Corrupt(e.to_string()))?;
     encoded.push('\n');
     let tmp = path.with_extension(format!(
         "tmp.{}",
@@ -116,7 +119,8 @@ impl SingleJsonUnit {
                 tables: BTreeMap::new(),
             });
         }
-        let raw = fs::read_to_string(&self.path).map_err(|e| JsonStorageError::Io(e.to_string()))?;
+        let raw =
+            fs::read_to_string(&self.path).map_err(|e| JsonStorageError::Io(e.to_string()))?;
         let parsed: SingleUnitFile =
             serde_json::from_str(&raw).map_err(|e| JsonStorageError::Corrupt(e.to_string()))?;
         if parsed.unit.version != self.version {

@@ -148,9 +148,8 @@ mod tests {
             .unwrap();
         rt.block_on(async {
             let editor = Arc::new(FlakyEditor(AtomicUsize::new(0)));
-            let svc =
-                AgentDefaultModelConfig::new("deepseek", "deepseek-chat", None, Some(editor))
-                    .unwrap();
+            let svc = AgentDefaultModelConfig::new("deepseek", "deepseek-chat", None, Some(editor))
+                .unwrap();
 
             let err = svc
                 .save_selection(ModelSelection {

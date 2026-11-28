@@ -65,7 +65,10 @@ impl std::fmt::Display for JsonlError {
             Self::NotFound(id) => write!(f, "jsonl session `{id}` not found"),
             Self::InvalidSessionId(id) => write!(f, "invalid session id `{id}`"),
             Self::VersionMismatch { expected, actual } => {
-                write!(f, "jsonl version mismatch: expected {expected}, got {actual}")
+                write!(
+                    f,
+                    "jsonl version mismatch: expected {expected}, got {actual}"
+                )
             }
             Self::NonContiguousSeq { expected, actual } => {
                 write!(f, "non-contiguous seq: expected {expected}, got {actual}")
@@ -139,11 +142,7 @@ impl JsonlSessionStore {
         Ok(())
     }
 
-    pub fn append(
-        &self,
-        session_id: &str,
-        events: &[JsonlSessionEvent],
-    ) -> Result<(), JsonlError> {
+    pub fn append(&self, session_id: &str, events: &[JsonlSessionEvent]) -> Result<(), JsonlError> {
         let loaded = self.load(session_id)?;
         let mut expected = loaded.events.len() as u64;
         let mut buf = String::new();
@@ -154,8 +153,7 @@ impl JsonlSessionStore {
                     actual: ev.seq,
                 });
             }
-            let line =
-                serde_json::to_string(ev).map_err(|e| JsonlError::Io(e.to_string()))?;
+            let line = serde_json::to_string(ev).map_err(|e| JsonlError::Io(e.to_string()))?;
             buf.push_str(&line);
             buf.push('\n');
             expected += 1;

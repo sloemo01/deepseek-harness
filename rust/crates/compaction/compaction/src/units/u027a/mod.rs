@@ -41,7 +41,11 @@ pub struct CompactionOutcome {
 #[async_trait]
 pub trait CompactionStrategy: Send + Sync {
     fn id(&self) -> &str;
-    async fn compact(&self, req: &CompactionRequest, messages: &[Value]) -> Result<CompactionOutcome, String>;
+    async fn compact(
+        &self,
+        req: &CompactionRequest,
+        messages: &[Value],
+    ) -> Result<CompactionOutcome, String>;
 }
 
 /// Circuit breaker preventing infinite compaction retry loops on `context_length_exceeded`.

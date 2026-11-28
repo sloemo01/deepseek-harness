@@ -38,7 +38,10 @@ pub fn should_create_checkpoint(
     turn > last && (turn - last) >= cfg.every_n_turns
 }
 
-pub fn checkpoint_ids_to_prune(ordered_oldest_first: &[String], max_retained: usize) -> Vec<String> {
+pub fn checkpoint_ids_to_prune(
+    ordered_oldest_first: &[String],
+    max_retained: usize,
+) -> Vec<String> {
     if ordered_oldest_first.len() <= max_retained {
         return Vec::new();
     }

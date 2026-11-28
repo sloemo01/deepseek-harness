@@ -31,7 +31,12 @@ pub fn format_session_list(items: &[SessionListItem]) -> String {
     }
     items
         .iter()
-        .map(|it| format!("- {} ({}, {} turns)", it.title, it.session_id, it.turn_count))
+        .map(|it| {
+            format!(
+                "- {} ({}, {} turns)",
+                it.title, it.session_id, it.turn_count
+            )
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }

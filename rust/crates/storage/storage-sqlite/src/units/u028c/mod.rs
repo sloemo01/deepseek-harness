@@ -36,8 +36,15 @@ impl JournalMode {
 /// Errors from SQLite storage operations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqliteStorageError {
-    SchemaVersionMismatch { expected: u32, actual: u32 },
-    UnitVersionMismatch { unit: String, expected: u32, actual: u32 },
+    SchemaVersionMismatch {
+        expected: u32,
+        actual: u32,
+    },
+    UnitVersionMismatch {
+        unit: String,
+        expected: u32,
+        actual: u32,
+    },
     InvalidIdentifier(String),
     Sqlite(String),
     Json(String),
@@ -88,13 +95,18 @@ pub struct SqliteStorageBackend {
 
 impl SqliteStorageBackend {
     pub fn open_in_memory() -> Result<Self, SqliteStorageError> {
-        let conn = Connection::open_in_memory().map_err(|e| SqliteStorageError::Sqlite(e.to_string()))?;
+        let conn =
+            Connection::open_in_memory().map_err(|e| SqliteStorageError::Sqlite(e.to_string()))?;
         Self::init(conn, JournalMode::Delete)
     }
 
-    pub fn open(path: impl AsRef<Path>, journal_mode: JournalMode) -> Result<Self, SqliteStorageError> {
+    pub fn open(
+        path: impl AsRef<Path>,
+        journal_mode: JournalMode,
+    ) -> Result<Self, SqliteStorageError> {
         if let Some(parent) = path.as_ref().parent() {
-            std::fs::create_dir_all(parent).map_err(|e| SqliteStorageError::Sqlite(e.to_string()))?;
+            std::fs::create_dir_all(parent)
+                .map_err(|e| SqliteStorageError::Sqlite(e.to_string()))?;
         }
         let conn = Connection::open(path).map_err(|e| SqliteStorageError::Sqlite(e.to_string()))?;
         Self::init(conn, journal_mode)
@@ -244,7 +256,12 @@ impl SqliteUnitHandle {
             .transpose()
     }
 
-    pub fn set_record(&self, table: &str, key: &str, value: &Value) -> Result<(), SqliteStorageError> {
+    pub fn set_record(
+        &self,
+        table: &str,
+        key: &str,
+        value: &Value,
+    ) -> Result<(), SqliteStorageError> {
         validate_ident(table)?;
         let encoded =
             serde_json::to_string(value).map_err(|e| SqliteStorageError::Json(e.to_string()))?;
@@ -290,8 +307,8 @@ impl SqliteUnitHandle {
         let mut out = Vec::new();
         for row in rows {
             let (k, raw) = row.map_err(|e| SqliteStorageError::Sqlite(e.to_string()))?;
-            let val: Value = serde_json::from_str(&raw)
-                .map_err(|e| SqliteStorageError::Json(e.to_string()))?;
+            let val: Value =
+                serde_json::from_str(&raw).map_err(|e| SqliteStorageError::Json(e.to_string()))?;
             out.push((k, val));
         }
         Ok(out)

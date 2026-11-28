@@ -78,7 +78,10 @@ impl std::fmt::Display for SessionPersistenceError {
                 write!(f, "session `{session_id}` lease held by `{owner}`")
             }
             Self::NonContiguousSeq { expected, actual } => {
-                write!(f, "non-contiguous event seq: expected {expected}, got {actual}")
+                write!(
+                    f,
+                    "non-contiguous event seq: expected {expected}, got {actual}"
+                )
             }
             Self::Corrupt(msg) => write!(f, "corrupt session data: {msg}"),
             Self::Io(msg) => write!(f, "session persistence io error: {msg}"),
@@ -159,6 +162,9 @@ mod tests {
     #[test]
     fn registry_starts_unconfigured() {
         let reg = SessionPersistenceRegistry::new();
-        assert_eq!(reg.backend().err(), Some(SessionPersistenceError::NotConfigured));
+        assert_eq!(
+            reg.backend().err(),
+            Some(SessionPersistenceError::NotConfigured)
+        );
     }
 }

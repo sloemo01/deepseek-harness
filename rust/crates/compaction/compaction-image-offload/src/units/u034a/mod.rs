@@ -65,7 +65,12 @@ mod tests {
             json!({ "role": "user", "content": [{ "type": "image", "data": "aaa" }] }),
             json!({ "role": "user", "content": [{ "type": "image", "data": "bbb" }] }),
         ];
-        let (res, n) = offload_historical_images(&msgs, &ImageOffloadConfig { keep_recent_images: 1 });
+        let (res, n) = offload_historical_images(
+            &msgs,
+            &ImageOffloadConfig {
+                keep_recent_images: 1,
+            },
+        );
         assert_eq!(n, 1);
         assert_eq!(res[0]["content"][0]["type"], "text");
         assert_eq!(res[1]["content"][0]["type"], "image");

@@ -26,7 +26,9 @@ pub fn parse_session_references(text: &str) -> Vec<SessionReference> {
 }
 
 pub fn format_session_reference_context(session_id: &str, title: &str, excerpt: &str) -> String {
-    format!("<referenced-session id=\"{session_id}\" title=\"{title}\">\n{excerpt}\n</referenced-session>")
+    format!(
+        "<referenced-session id=\"{session_id}\" title=\"{title}\">\n{excerpt}\n</referenced-session>"
+    )
 }
 
 #[cfg(test)]

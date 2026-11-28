@@ -7,13 +7,24 @@ use dsh_prelude::serde::{Deserialize, Serialize};
 pub const TOOL_SESSION_CONTROL_NAME: &str = "session_control";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", tag = "action", rename_all = "kebab-case")]
+#[serde(
+    crate = "dsh_prelude::serde",
+    tag = "action",
+    rename_all = "kebab-case"
+)]
 pub enum SessionControlAction {
-    Rename { title: String },
-    Fork { at_seq: Option<u64>, new_title: Option<String> },
+    Rename {
+        title: String,
+    },
+    Fork {
+        at_seq: Option<u64>,
+        new_title: Option<String>,
+    },
     Archive,
     Unarchive,
-    SetWorkingDirectory { path: String },
+    SetWorkingDirectory {
+        path: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,7 +53,15 @@ mod tests {
 
     #[test]
     fn validates_rename_and_cwd_actions() {
-        assert!(validate_session_control_action(&SessionControlAction::Rename { title: " ".into() }).is_err());
-        assert!(validate_session_control_action(&SessionControlAction::Rename { title: "Good".into() }).is_ok());
+        assert!(
+            validate_session_control_action(&SessionControlAction::Rename { title: " ".into() })
+                .is_err()
+        );
+        assert!(
+            validate_session_control_action(&SessionControlAction::Rename {
+                title: "Good".into()
+            })
+            .is_ok()
+        );
     }
 }

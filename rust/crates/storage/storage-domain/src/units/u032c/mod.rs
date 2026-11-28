@@ -100,7 +100,11 @@ impl StorageDomain {
             table,
             key,
         };
-        let ls = self.listeners.read().expect("listeners lock poisoned").clone();
+        let ls = self
+            .listeners
+            .read()
+            .expect("listeners lock poisoned")
+            .clone();
         for l in ls {
             l(&ev);
         }

@@ -38,7 +38,8 @@ mod tests {
     fn normalizes_surface_op_and_bumps_version() {
         let h = migrate_header_v1_to_v2(&json!({ "version": 1 })).unwrap();
         assert_eq!(h["version"], 2);
-        let e = migrate_event_v1_to_v2(&json!({ "type": "user", "surface": { "op": "append" } })).unwrap();
+        let e = migrate_event_v1_to_v2(&json!({ "type": "user", "surface": { "op": "append" } }))
+            .unwrap();
         assert_eq!(e["surfaceOp"]["op"], "append");
         assert!(e.get("surface").is_none());
     }

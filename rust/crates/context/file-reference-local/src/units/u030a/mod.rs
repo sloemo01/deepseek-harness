@@ -23,7 +23,9 @@ pub fn resolve_local_file_reference(
     let canon_root = fs::canonicalize(root).map_err(|e| e.to_string())?;
     let target = fs::canonicalize(root.join(rel_path)).map_err(|e| e.to_string())?;
     if !target.starts_with(&canon_root) {
-        return Err(format!("file reference `{rel_path}` escapes workspace root"));
+        return Err(format!(
+            "file reference `{rel_path}` escapes workspace root"
+        ));
     }
     let raw = fs::read_to_string(&target).map_err(|e| e.to_string())?;
     let selected = if let Some(start) = start_line {

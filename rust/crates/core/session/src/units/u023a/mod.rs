@@ -7,8 +7,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
 
 use dsh_core::events::{
-    EventEnvelope, EventError, Message, MessageRole, SESSION_FORMAT_VERSION,
-    is_surface_event_type, validate_event_sequence,
+    EventEnvelope, EventError, Message, MessageRole, SESSION_FORMAT_VERSION, is_surface_event_type,
+    validate_event_sequence,
 };
 use dsh_core::ids::{SessionId, SessionLogOffset, SessionSeq};
 use dsh_core::session_header::{
@@ -35,7 +35,9 @@ impl std::fmt::Display for SessionRuntimeError {
             Self::ReentrantAppend => {
                 write!(f, "reentrant Session::append during observer publication")
             }
-            Self::ForkInsideOpenTurn { open_turn_start_seq } => write!(
+            Self::ForkInsideOpenTurn {
+                open_turn_start_seq,
+            } => write!(
                 f,
                 "cannot fork inside an open turn started at seq {open_turn_start_seq}"
             ),
@@ -110,10 +112,7 @@ pub fn validate_tool_result_data(data: &Value) -> Result<(), SessionRuntimeError
             "tool/result data must be an object".into(),
         ));
     };
-    let is_error = obj
-        .get("isError")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
+    let is_error = obj.get("isError").and_then(Value::as_bool).unwrap_or(false);
     if !is_error && obj.get("error").is_some_and(|v| !v.is_null()) {
         return Err(SessionRuntimeError::Validation(
             "tool/result.error is only allowed when isError is true".into(),
@@ -505,8 +504,7 @@ impl LiveSession {
                         input.kind
                     )));
                 }
-                if !is_surface
-                    && (input.surface_op.is_some() || input.source_event_seqs.is_some())
+                if !is_surface && (input.surface_op.is_some() || input.source_event_seqs.is_some())
                 {
                     return Err(SessionRuntimeError::Validation(format!(
                         "non-surface event {} forbids surfaceOp/sourceEventSeqs",
@@ -549,7 +547,10 @@ impl LiveSession {
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| obs(ev)));
             }
         }
-        self.inner.write().expect("session lock poisoned").publishing = false;
+        self.inner
+            .write()
+            .expect("session lock poisoned")
+            .publishing = false;
         Ok(committed)
     }
 
@@ -737,7 +738,10 @@ mod tests {
         let repairs = build_open_turn_repair_events(&sess.events(), 20);
         assert_eq!(repairs.len(), 2);
         assert_eq!(repairs[0].kind, "tool/result");
-        assert_eq!(repairs[0].data["error"]["info"]["code"], "TOOL_OUTCOME_UNKNOWN");
+        assert_eq!(
+            repairs[0].data["error"]["info"]["code"],
+            "TOOL_OUTCOME_UNKNOWN"
+        );
         assert_eq!(repairs[1].kind, "turn/end");
         assert_eq!(repairs[1].data["reason"]["kind"], "interrupted");
 

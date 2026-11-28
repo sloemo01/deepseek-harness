@@ -23,7 +23,10 @@ pub fn format_message_quote(quote: &MessageQuote) -> String {
         .map(|l| format!("> {l}"))
         .collect::<Vec<_>>()
         .join("\n");
-    format!("[quote session={} seq={}]\n{}", quote.session_id, quote.seq, body)
+    format!(
+        "[quote session={} seq={}]\n{}",
+        quote.session_id, quote.seq, body
+    )
 }
 
 #[cfg(test)]

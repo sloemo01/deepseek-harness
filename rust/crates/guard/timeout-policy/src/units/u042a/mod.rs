@@ -47,8 +47,17 @@ mod tests {
     fn resolves_overrides_and_clamps_to_max() {
         let mut cfg = TimeoutPolicyConfig::default();
         cfg.per_tool_overrides_ms.insert("bash".into(), 30_000);
-        assert_eq!(resolve_tool_timeout(&cfg, "bash", None), Duration::from_millis(30_000));
-        assert_eq!(resolve_tool_timeout(&cfg, "bash", Some(999_999)), Duration::from_millis(600_000));
-        assert_eq!(resolve_tool_timeout(&cfg, "other", None), Duration::from_millis(120_000));
+        assert_eq!(
+            resolve_tool_timeout(&cfg, "bash", None),
+            Duration::from_millis(30_000)
+        );
+        assert_eq!(
+            resolve_tool_timeout(&cfg, "bash", Some(999_999)),
+            Duration::from_millis(600_000)
+        );
+        assert_eq!(
+            resolve_tool_timeout(&cfg, "other", None),
+            Duration::from_millis(120_000)
+        );
     }
 }

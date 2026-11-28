@@ -58,7 +58,11 @@ pub fn export_session_log(
                         md.push_str(&format!("## Assistant (#{})\n\n{}\n\n", ev.seq, text));
                     }
                     "tool/call" => {
-                        let name = ev.data.get("name").and_then(Value::as_str).unwrap_or("tool");
+                        let name = ev
+                            .data
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .unwrap_or("tool");
                         md.push_str(&format!("- Tool call `{name}` (#{})\n", ev.seq));
                     }
                     _ => {}
