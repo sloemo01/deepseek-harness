@@ -70,11 +70,14 @@ fn parse<T: serde::de::DeserializeOwned>(
 }
 
 fn downcast_state(state: Box<dyn Any>) -> Result<WorkflowState, DefinitionError> {
-    state.downcast::<WorkflowState>().map(|boxed| *boxed).map_err(|_| {
-        DefinitionError::StateTypeMismatch(
-            "workflow-run: engine handed foreign state to update".to_owned(),
-        )
-    })
+    state
+        .downcast::<WorkflowState>()
+        .map(|boxed| *boxed)
+        .map_err(|_| {
+            DefinitionError::StateTypeMismatch(
+                "workflow-run: engine handed foreign state to update".to_owned(),
+            )
+        })
 }
 
 impl CentralNodeDefinition for WorkflowRunDefinition {
@@ -125,7 +128,12 @@ impl CentralNodeDefinition for WorkflowRunDefinition {
         match_: &CentralMatch,
     ) -> Result<Box<dyn Any>, DefinitionError> {
         let state = downcast_state(state)?;
-        let run_id = match_.event.data.get("runId").and_then(|id| id.as_str()).unwrap_or("");
+        let run_id = match_
+            .event
+            .data
+            .get("runId")
+            .and_then(|id| id.as_str())
+            .unwrap_or("");
         let mut projection = WorkflowRunProjection {
             run_id: run_id.to_owned(),
             state,

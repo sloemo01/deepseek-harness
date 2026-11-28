@@ -60,12 +60,9 @@ impl DefinitionRegistration {
                 core.revision += 1;
             }
         } else {
-            let position = core
-                .definitions
-                .iter()
-                .position(|(kind, definition)| {
-                    kind == &self.kind && Rc::ptr_eq(definition, &self.definition)
-                });
+            let position = core.definitions.iter().position(|(kind, definition)| {
+                kind == &self.kind && Rc::ptr_eq(definition, &self.definition)
+            });
             if let Some(position) = position {
                 core.definitions.remove(position);
                 core.revision += 1;
@@ -95,7 +92,10 @@ impl std::fmt::Display for RegistryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::DuplicateKind(kind) => {
-                write!(f, "conversation Definition \"{kind}\" is already registered")
+                write!(
+                    f,
+                    "conversation Definition \"{kind}\" is already registered"
+                )
             }
             Self::DuplicateFallback => {
                 f.write_str("conversation fallback Definition is already registered")
@@ -144,7 +144,11 @@ impl DefinitionRegistry {
         let kind = definition.kind().to_owned();
         {
             let core = self.core.borrow();
-            if core.definitions.iter().any(|(existing, _)| existing == &kind) {
+            if core
+                .definitions
+                .iter()
+                .any(|(existing, _)| existing == &kind)
+            {
                 return Err(RegistryError::DuplicateKind(kind));
             }
         }

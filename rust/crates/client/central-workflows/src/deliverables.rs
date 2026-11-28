@@ -133,10 +133,7 @@ impl CentralNodeDefinition for DeliverablesDefinition {
                 state.presented(data, match_.event.seq as i64);
             }
             "tool/call" => {
-                let call_id = data
-                    .get("callId")
-                    .map(string_coerce)
-                    .unwrap_or_default();
+                let call_id = data.get("callId").map(string_coerce).unwrap_or_default();
                 let name = data.get("name").and_then(Value::as_str).unwrap_or("");
                 let arguments = data.get("arguments").and_then(Value::as_str).unwrap_or("");
                 state.tool_call(call_id, name, arguments);

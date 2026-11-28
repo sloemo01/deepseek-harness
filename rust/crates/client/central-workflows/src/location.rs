@@ -290,7 +290,11 @@ mod tests {
     fn events_after_turn_end_resolve_to_session_level() {
         let mut index = LocationIndex::default();
         index.apply(&ev("turn/start", 1, json!({ "turn": 1 })));
-        index.apply(&ev("turn/end", 2, json!({ "turn": 1, "reason": { "kind": "completed" } })));
+        index.apply(&ev(
+            "turn/end",
+            2,
+            json!({ "turn": 1, "reason": { "kind": "completed" } }),
+        ));
         index.apply(&ev("session/end", 3, json!({})));
         assert_eq!(index.location_of(3), CentralLocation::Session);
     }

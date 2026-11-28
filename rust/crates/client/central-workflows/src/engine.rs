@@ -94,7 +94,9 @@ pub struct EngineLocationFacts<'a> {
 
 impl CentralLocationFacts for EngineLocationFacts<'_> {
     fn turn_end_reason(&self, turn: u64) -> Option<EndReasonKind> {
-        self.index.turn_facts(turn).and_then(|facts| facts.end_reason_kind)
+        self.index
+            .turn_facts(turn)
+            .and_then(|facts| facts.end_reason_kind)
     }
 
     fn turn_loaded(&self, turn: u64) -> bool {
@@ -236,7 +238,11 @@ impl CentralConversationEngine {
     ) -> Result<(), EngineError> {
         // Latest-key reuse: re-starting the same business id continues the
         // most recent Context of this kind instead of forking identity.
-        let key = match self.keys_by_kind.get(definition.kind()).and_then(|keys| keys.last()) {
+        let key = match self
+            .keys_by_kind
+            .get(definition.kind())
+            .and_then(|keys| keys.last())
+        {
             Some(latest_key)
                 if self
                     .contexts
@@ -278,11 +284,21 @@ impl CentralConversationEngine {
         if starting {
             self.replay_context(&key)?;
         } else if context.state.is_some() {
-            let state = context.state.take().unwrap_or_else(|| unreachable!("checked"));
+            let state = context
+                .state
+                .take()
+                .unwrap_or_else(|| unreachable!("checked"));
             let snapshot = context.snapshot();
             let definition = context.definition.clone();
             let applied = definition
-                .update(&snapshot, state, context.matches.last().unwrap_or_else(|| unreachable!("pushed")))
+                .update(
+                    &snapshot,
+                    state,
+                    context
+                        .matches
+                        .last()
+                        .unwrap_or_else(|| unreachable!("pushed")),
+                )
                 .map_err(EngineError::Definition)?;
             let context = self
                 .contexts
@@ -348,8 +364,10 @@ impl CentralConversationEngine {
     /// in registration order, honoring exclusive claims and the fallback.
     fn dispatch(&mut self, event: &CentralEvent) -> Result<(), EngineError> {
         let entries = self.registry.entries();
-        let mut matched: Vec<(Rc<dyn CentralNodeDefinition>, crate::definition::CentralMatchResult)> =
-            Vec::new();
+        let mut matched: Vec<(
+            Rc<dyn CentralNodeDefinition>,
+            crate::definition::CentralMatchResult,
+        )> = Vec::new();
         for definition in &entries {
             if let Some(result) = definition.matches(event) {
                 matched.push((definition.clone(), result));

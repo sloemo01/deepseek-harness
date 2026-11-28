@@ -31,12 +31,7 @@ pub struct CentralEvent {
 
 impl CentralEvent {
     /// Construct one durable event input.
-    pub fn durable(
-        type_name: impl Into<String>,
-        seq: u64,
-        time: i64,
-        data: Value,
-    ) -> Self {
+    pub fn durable(type_name: impl Into<String>, seq: u64, time: i64, data: Value) -> Self {
         Self {
             type_name: type_name.into(),
             seq,

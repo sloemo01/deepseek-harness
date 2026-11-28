@@ -26,17 +26,14 @@
 //! notes for the exact handoff contract.
 
 pub mod chat;
-pub mod deliverables;
 pub mod definition;
+pub mod deliverables;
 pub mod engine;
 pub mod event;
 pub mod location;
 pub mod registry;
 pub mod workflow;
 
-pub use deliverables::{
-    DELIVERABLES_KIND, DELIVERABLES_TURN_KEY, DeliverablesDefinition, deliverables_turn_data,
-};
 pub use chat::{
     CONVERSATION_CHAT_NODE_SLOT, KeyedChatNode, WORKFLOW_RUN_CHAT_KEY, WorkflowChatNodePlan,
     render_workflow_chat_node, route_chat_node, workflow_payload,
@@ -44,6 +41,9 @@ pub use chat::{
 pub use definition::{
     CentralLocationFacts, CentralMatch, CentralMatchResult, CentralNodeContextSnapshot,
     CentralNodeDefinition, CentralViewNode, DefinitionError, MatchRole, conversation_context_key,
+};
+pub use deliverables::{
+    DELIVERABLES_KIND, DELIVERABLES_TURN_KEY, DeliverablesDefinition, deliverables_turn_data,
 };
 pub use engine::{CentralConversationEngine, EngineError};
 pub use event::CentralEvent;
@@ -72,8 +72,10 @@ pub fn register_central_definitions(
     registry: &DefinitionRegistry,
 ) -> Result<CentralWorkflowEffects, RegistryError> {
     use std::rc::Rc;
-    let workflow_run = registry.register(Rc::new(WorkflowRunDefinition) as Rc<dyn CentralNodeDefinition>)?;
-    let deliverables = registry.register(Rc::new(DeliverablesDefinition) as Rc<dyn CentralNodeDefinition>)?;
+    let workflow_run =
+        registry.register(Rc::new(WorkflowRunDefinition) as Rc<dyn CentralNodeDefinition>)?;
+    let deliverables =
+        registry.register(Rc::new(DeliverablesDefinition) as Rc<dyn CentralNodeDefinition>)?;
     Ok(CentralWorkflowEffects {
         workflow_run,
         deliverables,
@@ -102,7 +104,11 @@ mod tests {
         vec![
             ev("turn/start", 1, json!({ "turn": 1 })),
             ev("step/start", 2, json!({ "turn": 1, "step": 1 })),
-            ev("tool-workflow/run-start", 3, json!({ "runId": "run-1", "name": "deploy" })),
+            ev(
+                "tool-workflow/run-start",
+                3,
+                json!({ "runId": "run-1", "name": "deploy" }),
+            ),
             ev(
                 "tool-workflow/agent-start",
                 4,
@@ -118,9 +124,17 @@ mod tests {
                 6,
                 json!({ "runId": "run-1", "seq": 1, "outcome": "completed" }),
             ),
-            ev("tool-workflow/run-end", 7, json!({ "runId": "run-1", "stopReason": "completed" })),
+            ev(
+                "tool-workflow/run-end",
+                7,
+                json!({ "runId": "run-1", "stopReason": "completed" }),
+            ),
             ev("step/end", 8, json!({ "turn": 1, "step": 1 })),
-            ev("turn/end", 9, json!({ "turn": 1, "reason": { "kind": "completed" } })),
+            ev(
+                "turn/end",
+                9,
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ),
         ]
     }
 
@@ -157,7 +171,11 @@ mod tests {
             .replace_window(vec![
                 ev("turn/start", 1, json!({ "turn": 1 })),
                 ev("step/start", 2, json!({ "turn": 1, "step": 1 })),
-                ev("tool-workflow/run-start", 3, json!({ "runId": "run-1", "name": "deploy" })),
+                ev(
+                    "tool-workflow/run-start",
+                    3,
+                    json!({ "runId": "run-1", "name": "deploy" }),
+                ),
                 ev(
                     "tool-workflow/agent-start",
                     4,
@@ -173,12 +191,19 @@ mod tests {
         // An interrupted owning Turn proves abandonment even though no
         // run-end ever arrives.
         engine
-            .append(ev("turn/end", 5, json!({ "turn": 1, "reason": { "kind": "interrupted" } })))
+            .append(ev(
+                "turn/end",
+                5,
+                json!({ "turn": 1, "reason": { "kind": "interrupted" } }),
+            ))
             .expect("append");
         let nodes = engine.view_nodes("chat");
         let data = workflow_payload(&nodes[0]).expect("payload");
         assert_eq!(data.status, WorkflowRunStatus::Interrupted);
-        assert_eq!(data.phases[0].members[0].status, WorkflowRunStatus::Interrupted);
+        assert_eq!(
+            data.phases[0].members[0].status,
+            WorkflowRunStatus::Interrupted
+        );
     }
 
     #[test]
@@ -186,8 +211,16 @@ mod tests {
         let mut engine = engine();
         engine
             .replace_window(vec![
-                ev("tool-workflow/run-start", 1, json!({ "runId": "r", "name": "n" })),
-                ev("tool-workflow/run-end", 2, json!({ "runId": "r", "stopReason": "cancelled" })),
+                ev(
+                    "tool-workflow/run-start",
+                    1,
+                    json!({ "runId": "r", "name": "n" }),
+                ),
+                ev(
+                    "tool-workflow/run-end",
+                    2,
+                    json!({ "runId": "r", "stopReason": "cancelled" }),
+                ),
             ])
             .expect("window");
         let nodes = engine.view_nodes("chat");
@@ -200,7 +233,11 @@ mod tests {
         let mut engine = engine();
         engine
             .replace_window(vec![
-                ev("tool-workflow/run-start", 1, json!({ "runId": "r", "name": "n" })),
+                ev(
+                    "tool-workflow/run-start",
+                    1,
+                    json!({ "runId": "r", "name": "n" }),
+                ),
                 ev(
                     "tool-workflow/agent-start",
                     2,
@@ -224,9 +261,21 @@ mod tests {
         let mut engine = engine();
         engine
             .replace_window(vec![
-                ev("tool-workflow/run-start", 1, json!({ "runId": "a", "name": "first" })),
-                ev("tool-workflow/run-start", 2, json!({ "runId": "b", "name": "second" })),
-                ev("tool-workflow/run-end", 3, json!({ "runId": "a", "stopReason": "completed" })),
+                ev(
+                    "tool-workflow/run-start",
+                    1,
+                    json!({ "runId": "a", "name": "first" }),
+                ),
+                ev(
+                    "tool-workflow/run-start",
+                    2,
+                    json!({ "runId": "b", "name": "second" }),
+                ),
+                ev(
+                    "tool-workflow/run-end",
+                    3,
+                    json!({ "runId": "a", "stopReason": "completed" }),
+                ),
             ])
             .expect("window");
         let nodes = engine.view_nodes("chat");
@@ -246,7 +295,11 @@ mod tests {
             .replace_window(vec![
                 ev("turn/start", 1, json!({ "turn": 1 })),
                 ev("user/message", 2, json!({ "text": "hi" })),
-                ev("turn/end", 3, json!({ "turn": 1, "reason": { "kind": "completed" } })),
+                ev(
+                    "turn/end",
+                    3,
+                    json!({ "turn": 1, "reason": { "kind": "completed" } }),
+                ),
             ])
             .expect("window");
         assert!(engine.view_nodes("chat").is_empty());
@@ -260,7 +313,11 @@ mod tests {
         let mut engine = engine();
         engine
             .replace_window(vec![
-                ev("tool-workflow/run-start", 1, json!({ "runId": "r", "name": "n" })),
+                ev(
+                    "tool-workflow/run-start",
+                    1,
+                    json!({ "runId": "r", "name": "n" }),
+                ),
                 ev(
                     "tool-workflow/agent-start",
                     2,
@@ -281,8 +338,13 @@ mod tests {
         assert_eq!(data.phases[1].phase.as_deref(), Some(""));
     }
 
-    fn append_surface_event(type_name: &str, seq: u64, data: dsh_prelude::serde_json::Value) -> CentralEvent {
-        CentralEvent::durable(type_name, seq, seq as i64, data).with_surface_op(Some("append".to_owned()))
+    fn append_surface_event(
+        type_name: &str,
+        seq: u64,
+        data: dsh_prelude::serde_json::Value,
+    ) -> CentralEvent {
+        CentralEvent::durable(type_name, seq, seq as i64, data)
+            .with_surface_op(Some("append".to_owned()))
     }
 
     #[test]
@@ -365,8 +427,19 @@ mod tests {
                 ev("turn/end", 6, json!({ "turn": 2, "reason": { "kind": "completed" } })),
             ])
             .expect("window");
-        assert_eq!(deliverables_turn_data(&engine, 1).expect("turn 1").produced.len(), 1);
-        assert!(deliverables_turn_data(&engine, 2).expect("turn 2").produced.is_empty());
+        assert_eq!(
+            deliverables_turn_data(&engine, 1)
+                .expect("turn 1")
+                .produced
+                .len(),
+            1
+        );
+        assert!(
+            deliverables_turn_data(&engine, 2)
+                .expect("turn 2")
+                .produced
+                .is_empty()
+        );
         assert!(deliverables_turn_data(&engine, 3).is_none());
     }
 
@@ -426,7 +499,12 @@ mod tests {
                 ),
             ])
             .expect("window");
-        assert!(deliverables_turn_data(&engine, 1).expect("turn data").produced.is_empty());
+        assert!(
+            deliverables_turn_data(&engine, 1)
+                .expect("turn data")
+                .produced
+                .is_empty()
+        );
     }
 
     #[test]

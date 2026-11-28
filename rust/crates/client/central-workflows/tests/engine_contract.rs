@@ -111,8 +111,12 @@ fn exclusive_claim_blocks_non_exclusive_same_target_definitions() {
         Some("chat"),
         vec![("probe/event", MatchRole::Start, false)],
     );
-    registry.register(claimant as Rc<dyn CentralNodeDefinition>).unwrap();
-    registry.register(plain as Rc<dyn CentralNodeDefinition>).unwrap();
+    registry
+        .register(claimant as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
+    registry
+        .register(plain as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
     let mut engine = CentralConversationEngine::new(registry);
     engine.replace_window(vec![ev("probe/event", 1)]).unwrap();
     assert_eq!(claimant_log.borrow().as_slice(), ["claimant:start@1"]);
@@ -138,9 +142,15 @@ fn exclusive_claim_does_not_block_other_targets() {
         None,
         vec![("probe/event", MatchRole::Start, false)],
     );
-    registry.register(claimant as Rc<dyn CentralNodeDefinition>).unwrap();
-    registry.register(other as Rc<dyn CentralNodeDefinition>).unwrap();
-    registry.register(stateless as Rc<dyn CentralNodeDefinition>).unwrap();
+    registry
+        .register(claimant as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
+    registry
+        .register(other as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
+    registry
+        .register(stateless as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
     let mut engine = CentralConversationEngine::new(registry);
     engine.replace_window(vec![ev("probe/event", 1)]).unwrap();
     // Oracle: definitions of other targets and target-less definitions still
@@ -162,10 +172,16 @@ fn double_claim_fails_with_oracle_message() {
         Some("chat"),
         vec![("probe/event", MatchRole::Start, true)],
     );
-    registry.register(first as Rc<dyn CentralNodeDefinition>).unwrap();
-    registry.register(second as Rc<dyn CentralNodeDefinition>).unwrap();
+    registry
+        .register(first as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
+    registry
+        .register(second as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
     let mut engine = CentralConversationEngine::new(registry);
-    let error = engine.replace_window(vec![ev("probe/event", 7)]).unwrap_err();
+    let error = engine
+        .replace_window(vec![ev("probe/event", 7)])
+        .unwrap_err();
     assert_eq!(
         error.to_string(),
         "conversation Definitions \"first\" and \"second\" both claim probe/event at seq 7 on target \"chat\""
@@ -176,9 +192,13 @@ fn double_claim_fails_with_oracle_message() {
 fn targetless_claim_fails_with_oracle_message() {
     let registry = DefinitionRegistry::new();
     let (probe, _) = Probe::new("rogue", None, vec![("probe/event", MatchRole::Start, true)]);
-    registry.register(probe as Rc<dyn CentralNodeDefinition>).unwrap();
+    registry
+        .register(probe as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
     let mut engine = CentralConversationEngine::new(registry);
-    let error = engine.replace_window(vec![ev("probe/event", 3)]).unwrap_err();
+    let error = engine
+        .replace_window(vec![ev("probe/event", 3)])
+        .unwrap_err();
     assert_eq!(
         error.to_string(),
         "conversation Definition \"rogue\" claims probe/event at seq 3 without a target"
@@ -201,7 +221,9 @@ fn fallback_runs_only_when_no_target_matched() {
             ("probe/foreign", MatchRole::Start, false),
         ],
     );
-    registry.register(ordinary as Rc<dyn CentralNodeDefinition>).unwrap();
+    registry
+        .register(ordinary as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
     registry
         .register_fallback(fallback as Rc<dyn CentralNodeDefinition>)
         .unwrap();
@@ -224,7 +246,9 @@ fn start_after_updates_fails_with_oracle_message() {
             ("probe/start", MatchRole::Start, false),
         ],
     );
-    registry.register(probe as Rc<dyn CentralNodeDefinition>).unwrap();
+    registry
+        .register(probe as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
     let mut engine = CentralConversationEngine::new(registry);
     let error = engine
         .replace_window(vec![ev("probe/update", 1), ev("probe/start", 2)])
@@ -245,7 +269,9 @@ fn updates_before_start_are_collected_without_state() {
         Some("chat"),
         vec![("probe/update", MatchRole::Update, false)],
     );
-    registry.register(probe as Rc<dyn CentralNodeDefinition>).unwrap();
+    registry
+        .register(probe as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
     let mut engine = CentralConversationEngine::new(registry);
     engine.replace_window(vec![ev("probe/update", 1)]).unwrap();
     // No start ever arrives: matches are collected but neither start nor
@@ -287,7 +313,9 @@ fn restarted_business_id_reuses_the_latest_context() {
             ("probe/update", MatchRole::Update, false),
         ],
     );
-    registry.register(probe as Rc<dyn CentralNodeDefinition>).unwrap();
+    registry
+        .register(probe as Rc<dyn CentralNodeDefinition>)
+        .unwrap();
     let mut engine = CentralConversationEngine::new(registry);
     engine
         .replace_window(vec![

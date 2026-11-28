@@ -126,9 +126,7 @@ pub enum DefinitionError {
 impl std::fmt::Display for DefinitionError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Lifecycle(message) | Self::StateTypeMismatch(message) => {
-                f.write_str(message)
-            }
+            Self::Lifecycle(message) | Self::StateTypeMismatch(message) => f.write_str(message),
         }
     }
 }
@@ -197,6 +195,9 @@ mod tests {
             conversation_context_key("ab", "c"),
             conversation_context_key("a", "bc")
         );
-        assert_eq!(conversation_context_key("workflow-run", "7"), "12:workflow-run7");
+        assert_eq!(
+            conversation_context_key("workflow-run", "7"),
+            "12:workflow-run7"
+        );
     }
 }

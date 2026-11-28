@@ -10,9 +10,7 @@ use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
-use dsh_client_ui_workflow_run::units::u156c::{
-    SessionId, SubagentAddress, WorkflowRunPanel,
-};
+use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
     self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
@@ -94,8 +92,8 @@ impl HarnessShell {
         let composer_focus = cx.focus_handle().tab_index(3).tab_stop(true);
         window.focus(&composer_focus);
         let registry = DefinitionRegistry::new();
-        let central_effects =
-            register_central_definitions(&registry).expect("central workflow definitions register once");
+        let central_effects = register_central_definitions(&registry)
+            .expect("central workflow definitions register once");
         let central_engine = CentralConversationEngine::new(registry);
         Self {
             sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
@@ -167,8 +165,7 @@ impl HarnessShell {
         let nodes = self.central_engine.view_nodes("chat");
         let mut live = std::collections::HashSet::new();
         for node in &nodes {
-            let Some(plan) =
-                dsh_client_central_workflows::WorkflowChatNodePlan::from_node(node)
+            let Some(plan) = dsh_client_central_workflows::WorkflowChatNodePlan::from_node(node)
             else {
                 continue;
             };
@@ -192,8 +189,7 @@ impl HarnessShell {
             });
             self.workflow_panels.insert(plan.node_key, entity);
         }
-        self.workflow_panels
-            .retain(|key, _| live.contains(key));
+        self.workflow_panels.retain(|key, _| live.contains(key));
     }
 
     /// Drain recorded subagent-navigation intents. The workspace lane owns
@@ -711,123 +707,127 @@ impl HarnessShell {
             .when(platform.has_custom_titlebar(), |h| {
                 h.child(div().flex_1()).child(windows_caption_controls(cx))
             });
-        let body = if blank {
-            div()
-                .flex()
-                .flex_1()
-                .items_center()
-                .justify_center()
-                .min_w_0()
-                .px(px(conv::HERO_PADDING_X))
-                .child(
+        let body =
+            if blank {
+                div()
+                    .flex()
+                    .flex_1()
+                    .items_center()
+                    .justify_center()
+                    .min_w_0()
+                    .px(px(conv::HERO_PADDING_X))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .items_center()
+                            .gap(px(conv::HERO_STACK_GAP))
+                            .w_full()
+                            .max_w(px(cm::card_max_width(column)))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_wrap()
+                                    .items_center()
+                                    .justify_center()
+                                    .gap(px(conv::HERO_HEADLINE_GAP))
+                                    .text_size(px(conv::HERO_HEADLINE_SIZE))
+                                    .line_height(px(conv::HERO_HEADLINE_LINE_HEIGHT))
+                                    .font_weight(FontWeight(conv::HERO_HEADLINE_WEIGHT))
+                                    .text_color(p.alias_label_primary)
+                                    .child(FishLogo::new(36.0))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(conv::HERO_TITLE_GAP))
+                                            .child(cx.t(ns::CONVERSATION, "hero.headline"))
+                                            .child(
+                                                div()
+                                                    .mt(px(2.0))
+                                                    .pt(px(1.0))
+                                                    .px(px(7.0))
+                                                    .border(px(0.5))
+                                                    .border_color(p.alias_interactive_bg_hover)
+                                                    .rounded(px(radius::PILL))
+                                                    .bg(p.alias_state_business_tertiary)
+                                                    .text_color(p.alias_label_primary_bluish)
+                                                    .font_family(typography.code_family.clone())
+                                                    .text_size(px(12.0))
+                                                    .line_height(px(18.0))
+                                                    .font_weight(FontWeight::MEDIUM)
+                                                    .whitespace_nowrap()
+                                                    .child(cx.t(ns::CONVERSATION, "hero.preview")),
+                                            ),
+                                    ),
+                            )
+                            .child(self.composer(true, column, window, cx)),
+                    )
+                    .into_any_element()
+            } else {
+                let width = conv::chat_content_width(column);
+                let base = typography.markdown_base();
+                let transcript =
                     div()
                         .flex()
                         .flex_col()
                         .items_center()
-                        .gap(px(conv::HERO_STACK_GAP))
                         .w_full()
-                        .max_w(px(cm::card_max_width(column)))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .items_center()
-                                .justify_center()
-                                .gap(px(conv::HERO_HEADLINE_GAP))
-                                .text_size(px(conv::HERO_HEADLINE_SIZE))
-                                .line_height(px(conv::HERO_HEADLINE_LINE_HEIGHT))
-                                .font_weight(FontWeight(conv::HERO_HEADLINE_WEIGHT))
+                        .py(px(16.0))
+                        .gap(px(16.0))
+                        .children(self.messages.iter().map(|m| {
+                            let row = div().flex().w(px(width)).max_w(relative(1.0));
+                            let text = Self::text(base)
                                 .text_color(p.alias_label_primary)
-                                .child(FishLogo::new(36.0))
-                                .child(
+                                .child(m.body.clone());
+                            if m.from_user {
+                                row.justify_end().child(
+                                    text.max_w(relative(0.8))
+                                        .px(px(12.0))
+                                        .py(px(8.0))
+                                        .rounded(px(radius::MD))
+                                        .bg(p.specific_bubble),
+                                )
+                            } else {
+                                row.child(text)
+                            }
+                        }))
+                        // Keyed Conversation nodes render in anchor order after the
+                        // message rows until the chat-flow lane owns full seq
+                        // interleaving; with no session events applied this row set
+                        // is empty and the transcript is unchanged.
+                        .children(self.central_engine.view_nodes("chat").iter().filter_map(
+                            |node| {
+                                let entity = self.workflow_panels.get(&node.key)?;
+                                Some(
                                     div()
                                         .flex()
-                                        .items_center()
-                                        .gap(px(conv::HERO_TITLE_GAP))
-                                        .child(cx.t(ns::CONVERSATION, "hero.headline"))
-                                        .child(
-                                            div()
-                                                .mt(px(2.0))
-                                                .pt(px(1.0))
-                                                .px(px(7.0))
-                                                .border(px(0.5))
-                                                .border_color(p.alias_interactive_bg_hover)
-                                                .rounded(px(radius::PILL))
-                                                .bg(p.alias_state_business_tertiary)
-                                                .text_color(p.alias_label_primary_bluish)
-                                                .font_family(typography.code_family.clone())
-                                                .text_size(px(12.0))
-                                                .line_height(px(18.0))
-                                                .font_weight(FontWeight::MEDIUM)
-                                                .whitespace_nowrap()
-                                                .child(cx.t(ns::CONVERSATION, "hero.preview")),
-                                        ),
-                                ),
-                        )
-                        .child(self.composer(true, column, window, cx)),
-                )
-                .into_any_element()
-        } else {
-            let width = conv::chat_content_width(column);
-            let base = typography.markdown_base();
-            let transcript = div()
-                .flex()
-                .flex_col()
-                .items_center()
-                .w_full()
-                .py(px(16.0))
-                .gap(px(16.0))
-                .children(self.messages.iter().map(|m| {
-                    let row = div().flex().w(px(width)).max_w(relative(1.0));
-                    let text = Self::text(base)
-                        .text_color(p.alias_label_primary)
-                        .child(m.body.clone());
-                    if m.from_user {
-                        row.justify_end().child(
-                            text.max_w(relative(0.8))
-                                .px(px(12.0))
-                                .py(px(8.0))
-                                .rounded(px(radius::MD))
-                                .bg(p.specific_bubble),
-                        )
-                    } else {
-                        row.child(text)
-                    }
-                }))
-                // Keyed Conversation nodes render in anchor order after the
-                // message rows until the chat-flow lane owns full seq
-                // interleaving; with no session events applied this row set
-                // is empty and the transcript is unchanged.
-                .children(self.central_engine.view_nodes("chat").iter().filter_map(|node| {
-                    let entity = self.workflow_panels.get(&node.key)?;
-                    Some(
+                                        .w(px(width))
+                                        .max_w(relative(1.0))
+                                        .child(entity.clone()),
+                                )
+                            },
+                        ));
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .child(scroll_area(
+                        "transcript",
+                        &self.transcript_scroll,
+                        Elevation::L1,
+                        transcript,
+                        cx,
+                    ))
+                    .child(
                         div()
-                            .flex()
-                            .w(px(width))
-                            .max_w(relative(1.0))
-                            .child(entity.clone()),
+                            .px(px(cm::SIDE_CLEARANCE))
+                            .pb(px(cm::DOCK_BOTTOM))
+                            .child(self.composer(false, column, window, cx)),
                     )
-                }));
-            div()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_h_0()
-                .child(scroll_area(
-                    "transcript",
-                    &self.transcript_scroll,
-                    Elevation::L1,
-                    transcript,
-                    cx,
-                ))
-                .child(
-                    div()
-                        .px(px(cm::SIDE_CLEARANCE))
-                        .pb(px(cm::DOCK_BOTTOM))
-                        .child(self.composer(false, column, window, cx)),
-                )
-                .into_any_element()
-        };
+                    .into_any_element()
+            };
         div()
             .flex()
             .flex_col()
@@ -1015,9 +1015,8 @@ fn load_session_jsonl(path: &str) -> Result<Vec<CentralEvent>, String> {
             continue;
         }
         let value: dsh_ui_prelude::serde_json::Value =
-            dsh_ui_prelude::serde_json::from_str(line).map_err(|error| {
-                format!("line {}: {error}", index + 1)
-            })?;
+            dsh_ui_prelude::serde_json::from_str(line)
+                .map_err(|error| format!("line {}: {error}", index + 1))?;
         let Some(type_name) = value.get("type").and_then(|type_| type_.as_str()) else {
             continue;
         };
