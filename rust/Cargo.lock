@@ -4066,14 +4066,25 @@ dependencies = [
 name = "dsh-spill-spill"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-spill-spill-local"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "dsh-spill-spill",
+ "hex",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]
@@ -4081,6 +4092,9 @@ name = "dsh-spill-spill-policy"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-spill-spill",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
