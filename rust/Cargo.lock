@@ -3890,6 +3890,7 @@ dependencies = [
  "base64 0.22.1",
  "dsh-core",
  "dsh-prelude",
+ "dsh-util-byte-queue",
  "getrandom 0.4.3",
  "libc",
  "serde",
@@ -5487,6 +5488,13 @@ dependencies = [
  "dsh-prelude",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "dsh-util-byte-queue"
+version = "0.0.0"
+dependencies = [
+ "tokio",
 ]
 
 [[package]]

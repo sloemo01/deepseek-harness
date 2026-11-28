@@ -380,6 +380,7 @@ members = [
     "crates/ui-prelude",
     "crates/util/atomic-write",
     "crates/util/brand",
+    "crates/util/byte-queue",
     "crates/util/chunked-list",
     "crates/util/code-language",
     "crates/util/crypto",

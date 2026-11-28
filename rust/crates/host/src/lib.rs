@@ -7,6 +7,7 @@
 pub mod authentication;
 pub mod control;
 pub mod desktop_runtime;
+pub mod flow;
 pub mod instance;
 pub mod lifecycle;
 pub mod shutdown;
