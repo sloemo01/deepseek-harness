@@ -7,6 +7,7 @@ pub mod units;
 
 pub mod contract;
 pub mod errors;
+pub mod runtime;
 pub mod traits;
 
 pub use contract::{
@@ -14,6 +15,9 @@ pub use contract::{
     validate_stored_events,
 };
 pub use errors::{SessionLocation, SessionPersistenceError, session_format_version_refusal};
+pub use runtime::{
+    SessionPersistenceRuntime, SessionPersistenceRuntimeError, SessionPersistenceService,
+};
 pub use traits::{
     ParentForkSource, SessionAccess, SessionFormatStatus, SessionHandle, SessionHandleReadResult,
     SessionInspection, SessionPersistence, SessionPersistenceCreateOptions,

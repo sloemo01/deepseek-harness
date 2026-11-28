@@ -2139,6 +2139,8 @@ dependencies = [
  "dsh-preset-agent-preset",
  "dsh-preset-agent-preset-registry",
  "dsh-preset-persona",
+ "dsh-session-session-persistence-jsonl",
+ "dsh-session-session-persistence-sqlite",
  "dsh-vendor-include",
  "dsh-vendor-loader",
  "regex",
@@ -5351,7 +5353,10 @@ name = "dsh-session-session-persistence"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-cordis",
  "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -5363,6 +5368,7 @@ name = "dsh-session-session-persistence-jsonl"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-cordis",
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-format",
@@ -5379,6 +5385,7 @@ name = "dsh-session-session-persistence-sqlite"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-cordis",
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-format",

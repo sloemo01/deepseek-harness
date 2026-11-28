@@ -11,6 +11,7 @@ sha2 = "0.10"
 uuid = { workspace = true }
 zstd = "0.13"
 dsh-core = { path = "../../core" }
+dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
 dsh-session-session-persistence = { path = "../session-persistence" }
 dsh-session-session-format = { path = "../session-format" }

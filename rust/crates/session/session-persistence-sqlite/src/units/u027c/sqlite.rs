@@ -17,6 +17,7 @@ use dsh_session_session_persistence::{
     SessionPersistenceRevision, SessionPersistenceSnapshot, assert_contiguous,
 };
 use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
@@ -2449,6 +2450,120 @@ impl SessionHandle for SqliteSessionHandle {
 
     async fn close(&self) -> Result<(), SessionPersistenceError> {
         SqliteSessionHandle::close(self).await
+    }
+}
+
+/// SQLite backend plugin configuration. `root` is the same durable Sessions
+/// root used by the JSONL layout; SQLite data lives in its `.segments` child.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Config {
+    pub root: String,
+    #[serde(default)]
+    pub compression: Option<FrameCompression>,
+    #[serde(default)]
+    pub list_concurrency: Option<usize>,
+    #[serde(default)]
+    pub frame_events: Option<usize>,
+}
+
+fn publish_routing_marker(
+    directory: &Path,
+    database: &Path,
+    id: SessionId,
+) -> Result<(), SessionPersistenceError> {
+    std::fs::create_dir_all(directory)?;
+    let digest = sha256_hex(id.as_str());
+    let target = directory.join(format!("{digest}.json"));
+    let temporary = directory.join(format!("{digest}.{}.tmp", Uuid::new_v4()));
+    let marker = crate::RoutingMarker {
+        id,
+        database: database.to_path_buf(),
+    };
+    let encoded = crate::encode_routing_marker(&marker)?;
+    {
+        use std::io::Write;
+        let mut file = std::fs::File::create(&temporary)?;
+        file.write_all(encoded.as_bytes())?;
+        file.sync_all()?;
+    }
+    std::fs::rename(&temporary, &target)?;
+    if let Ok(parent) = std::fs::File::open(directory) {
+        let _ = parent.sync_all();
+    }
+    Ok(())
+}
+
+fn absolute_root(root: &str) -> Result<PathBuf, SessionPersistenceError> {
+    let path = PathBuf::from(root);
+    if path.is_absolute() {
+        return Ok(path);
+    }
+    Ok(std::env::current_dir()?.join(path))
+}
+
+/// Cordis provider for SQLite Segment persistence. The plugin starts the
+/// database eagerly so profile startup refuses an unusable durable root before
+/// any agent can run, then publishes the standard persistence/runtime services.
+pub struct SqliteSessionPersistencePlugin {
+    config: Config,
+}
+
+impl SqliteSessionPersistencePlugin {
+    pub const PACKAGE_NAME: &'static str = "@deepseek-ai/dsh-session-persistence-sqlite";
+
+    pub fn new(config: Config) -> Self {
+        Self { config }
+    }
+
+    pub fn from_value(config: serde_json::Value) -> Result<Self, serde_json::Error> {
+        serde_json::from_value(config).map(Self::new)
+    }
+
+    fn store(&self) -> Result<SqliteStore, SessionPersistenceError> {
+        let root = absolute_root(&self.config.root)?;
+        let directory = root.join(".segments");
+        let database = directory.join("sessions.sqlite");
+        let publish_directory = directory.clone();
+        let publish_database = database.clone();
+        let lease_root = root.clone();
+        let store = SqliteStore::new(SqliteStoreOptions {
+            path: database,
+            legacy_root: root,
+            compression: self.config.compression.unwrap_or(FrameCompression::Zstd),
+            frame_events: self
+                .config
+                .frame_events
+                .unwrap_or(crate::DEFAULT_FRAME_EVENTS),
+            publish: Arc::new(move |id| {
+                let directory = publish_directory.clone();
+                let database = publish_database.clone();
+                Box::pin(async move { publish_routing_marker(&directory, &database, id) })
+            }),
+            acquire_creation_lease: Arc::new(move |header| {
+                let root = lease_root.clone();
+                Box::pin(async move {
+                    let dir = session_dir(&root, header.cwd.as_deref(), &header.id)?;
+                    acquire_session_write_lease(&dir, &header.id).await
+                })
+            }),
+            report: Arc::new(|_, _| {}),
+        });
+        Ok(store)
+    }
+}
+
+#[async_trait]
+impl dsh_cordis::Plugin for SqliteSessionPersistencePlugin {
+    fn name(&self) -> &'static str {
+        "session-persistence-sqlite"
+    }
+
+    async fn apply(&self, ctx: &dsh_cordis::Context) -> dsh_prelude::anyhow::Result<()> {
+        let store = self.store()?;
+        store.start().await?;
+        dsh_session_session_persistence::runtime::install_in_context(ctx, Arc::new(store))?;
+        Ok(())
     }
 }
 
