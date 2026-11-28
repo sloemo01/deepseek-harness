@@ -78,6 +78,9 @@ pub struct BrowserSnapshot {
     pub workspaces: Vec<WorkspaceView>,
     /// The workspace stream has a complete Host baseline.
     pub workspace_ready: bool,
+    /// The workspace stream phase is `ready` (regardless of the loading
+    /// state): the `workspacePhase` gate of the ordering effects.
+    pub workspace_phase_ready: bool,
     pub archived_session_ids: Vec<SessionId>,
     pub pinned_session_ids: Vec<SessionId>,
     pub group_by: SessionGroupBy,
@@ -907,11 +910,22 @@ impl WorkspaceBrowser {
         }
         // Anchored at the trailing end of the header, overlaying the list
         // (the web version uses a portal because the header clips overflow).
+        // The full-region backdrop closes the menu on any outside click while
+        // staying below the menu card itself in paint order.
         div()
             .absolute()
-            .top(px(36.0))
-            .right(px(0.0))
-            .child(list)
+            .inset_0()
+            .child(
+                div()
+                    .id("view-options-backdrop")
+                    .absolute()
+                    .inset_0()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.menu_open = false;
+                        cx.notify();
+                    })),
+            )
+            .child(div().absolute().top(px(36.0)).right(px(0.0)).child(list))
             .into_any_element()
     }
 
@@ -1945,7 +1959,7 @@ impl Render for WorkspaceBrowser {
                         &active,
                         &self.snapshot.session_order_by_account,
                         &blank,
-                        false,
+                        self.snapshot.workspace_phase_ready,
                     );
                     if !changed.is_empty() {
                         cx.emit(WorkspaceBrowserEvent::SyncSessionOrders(changed));
@@ -1959,8 +1973,8 @@ impl Render for WorkspaceBrowser {
                 }
             }
         }
-        // Retain the rendered account keys once the workspace baseline is ready.
-        if self.snapshot.list.phase == crate::units::u163a::model::SnapshotPhase::Ready {
+        // Retain the rendered account keys once the workspace stream is ready.
+        if self.snapshot.workspace_phase_ready {
             let mut keys = vec![UNGROUPED_KEY.to_owned(), FLAT_SESSION_ORDER_KEY.to_owned()];
             keys.extend(
                 self.snapshot

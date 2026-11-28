@@ -111,12 +111,13 @@ pub fn blank_pin_preservation_changes(
     active_orders: &HashMap<String, Vec<SessionId>>,
     session_order_by_account: &HashMap<String, Vec<SessionId>>,
     current_blank: &SessionId,
-    workspace_ready: bool,
+    workspace_phase_ready: bool,
 ) -> HashMap<String, Vec<SessionId>> {
     let mut changed = HashMap::new();
     for (key, ids) in active_orders {
-        if key != FLAT_SESSION_ORDER_KEY && !workspace_ready {
-            // Workspaces without a baseline cannot establish departures yet.
+        if key != FLAT_SESSION_ORDER_KEY && !workspace_phase_ready {
+            // Workspaces whose stream phase is not ready cannot establish
+            // departures yet; only the flat account syncs without it.
             continue;
         }
         let saved = session_order_by_account
