@@ -1,4 +1,5 @@
-//! Native port of the package client half; see README.md.
+//! Native port of `@deepseek-ai/dsh-client-ui-user-questions`; see README.md.
 
 pub mod l10n;
 pub mod locales;
+pub mod reply;
