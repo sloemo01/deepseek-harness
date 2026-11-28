@@ -993,6 +993,9 @@ pub struct CordisPanelView {
     pub failure_messages: HashMap<CordisDynamicPluginId, String>,
     pub render_failure_messages: HashMap<CordisDynamicPluginId, String>,
     pub action_errors: HashMap<CordisDynamicPluginId, String>,
+    pub row_names: HashMap<CordisDynamicPluginId, String>,
+    pub row_purposes: HashMap<CordisDynamicPluginId, String>,
+    pub active_version_labels: HashMap<CordisDynamicPluginId, String>,
     pub busy_plugins: std::collections::BTreeSet<CordisDynamicPluginId>,
     pub on_select_version:
         Option<Rc<dyn Fn(CordisDynamicPluginId, super::events::CordisDynamicPackageId)>>,
@@ -1022,6 +1025,9 @@ impl CordisPanelView {
             failure_messages: HashMap::new(),
             render_failure_messages: HashMap::new(),
             action_errors: HashMap::new(),
+            row_names: HashMap::new(),
+            row_purposes: HashMap::new(),
+            active_version_labels: HashMap::new(),
             busy_plugins: std::collections::BTreeSet::new(),
             on_select_version: None,
             retry_requests: HashMap::new(),
@@ -1114,6 +1120,9 @@ impl Render for CordisPanelView {
                         self.rollback_requests.get(&row.plugin_id),
                         self.version_menu_open.contains(&row.plugin_id),
                         self.busy_plugins.contains(&row.plugin_id),
+                        self.row_names.get(&row.plugin_id),
+                        self.row_purposes.get(&row.plugin_id),
+                        self.active_version_labels.get(&row.plugin_id),
                         self.on_panel_intent.clone(),
                         cx,
                     )
@@ -1298,6 +1307,9 @@ fn panel_row(
     rollback_request: Option<&super::events::CordisUserRunRequest>,
     version_menu_open: bool,
     busy: bool,
+    projected_name: Option<&String>,
+    projected_purpose: Option<&String>,
+    active_version_label: Option<&String>,
     on_panel_intent: Option<Rc<dyn Fn(PanelIntent)>>,
     cx: &mut Context<CordisPanelView>,
 ) -> impl IntoElement {
@@ -1329,9 +1341,41 @@ fn panel_row(
             })
             .or_else(|| listed.packages.last())
     });
-    let name = package.map_or_else(|| row.plugin_id.to_string(), |package| package.name.clone());
-    let purpose = package.map_or_else(String::new, |package| package.purpose.clone());
-    let dot_color = match panel_dot_state(status, false) {
+    let awaiting_activity = row
+        .activity
+        .as_ref()
+        .filter(|activity| activity.is_awaiting_approval());
+    let name = package.map_or_else(
+        || {
+            projected_name.cloned().unwrap_or_else(|| {
+                awaiting_activity
+                    .and_then(|activity| match activity {
+                        super::events::CordisRunActivity::AwaitingApproval { name, .. } => {
+                            Some(name.clone())
+                        }
+                        super::events::CordisRunActivity::Orchestrating { .. } => None,
+                    })
+                    .unwrap_or_else(|| row.plugin_id.to_string())
+            })
+        },
+        |package| package.name.clone(),
+    );
+    let purpose = package.map_or_else(
+        || {
+            projected_purpose.cloned().unwrap_or_else(|| {
+                awaiting_activity
+                    .and_then(|activity| match activity {
+                        super::events::CordisRunActivity::AwaitingApproval { purpose, .. } => {
+                            Some(purpose.clone())
+                        }
+                        super::events::CordisRunActivity::Orchestrating { .. } => None,
+                    })
+                    .unwrap_or_default()
+            })
+        },
+        |package| package.purpose.clone(),
+    );
+    let dot_color = match panel_dot_state(status, busy) {
         super::panel::StateDotState::Idle => p.alias_label_caption,
         super::panel::StateDotState::Ongoing => p.alias_state_warn_primary,
         super::panel::StateDotState::Done => p.alias_state_success_primary,
@@ -1562,34 +1606,6 @@ fn panel_row(
         )
         .when_some(
             row.listed.as_ref().and_then(|listed| {
-                listed.active_run.as_ref().and_then(|active| {
-                    let active_package = listed
-                        .packages
-                        .iter()
-                        .find(|package| package.package_id == active.package_id)?;
-                    (Some(&active_package.package_id) != package.map(|package| &package.package_id))
-                        .then(|| {
-                            format!(
-                                "{}: {} · {}",
-                                translate(language, "status.running"),
-                                active_package.name,
-                                active_package.package_id
-                            )
-                        })
-                })
-            }),
-            |card, text| {
-                card.child(
-                    div()
-                        .text_size(px(11.0))
-                        .line_height(px(18.0))
-                        .text_color(p.alias_label_caption)
-                        .child(text),
-                )
-            },
-        )
-        .when_some(
-            row.listed.as_ref().and_then(|listed| {
                 let next = listed.next_package_id.as_ref()?;
                 (Some(next) != listed.current_package_id.as_ref()).then(|| {
                     (
@@ -1676,6 +1692,15 @@ fn panel_row(
                 )
             },
         )
+        .when_some(failure_text.cloned(), |card, message| {
+            card.child(
+                div()
+                    .text_size(px(12.0))
+                    .line_height(px(18.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(message),
+            )
+        })
         .when_some(action_error.cloned(), |card, message| {
             card.child(
                 div()
@@ -1685,15 +1710,6 @@ fn panel_row(
                     .child(message),
             )
         })
-        .when_some(failure_text.cloned(), |card, message| {
-            card.child(
-                div()
-                    .text_size(px(12.0))
-                    .line_height(px(18.0))
-                    .text_color(p.alias_state_error_primary)
-                    .child(format!("{}: {}", tr(language, "panel.runFailed"), message)),
-            )
-        })
         .when_some(render_failure_text.cloned(), |card, message| {
             card.child(
                 div()
@@ -1701,6 +1717,15 @@ fn panel_row(
                     .line_height(px(18.0))
                     .text_color(p.alias_state_error_primary)
                     .child(message),
+            )
+        })
+        .when_some(active_version_label.cloned(), |card, text| {
+            card.child(
+                div()
+                    .text_size(px(11.0))
+                    .line_height(px(18.0))
+                    .text_color(p.alias_label_caption)
+                    .child(text),
             )
         })
 }
@@ -1872,6 +1897,9 @@ pub fn configure_panel_view(
     view.failure_messages.clear();
     view.render_failure_messages.clear();
     view.action_errors.clear();
+    view.row_names.clear();
+    view.row_purposes.clear();
+    view.active_version_labels.clear();
     view.busy_plugins.clear();
     view.retry_requests.clear();
     view.rollback_requests.clear();
