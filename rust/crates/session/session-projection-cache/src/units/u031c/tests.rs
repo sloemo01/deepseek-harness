@@ -354,6 +354,27 @@ async fn predecessor_title_is_listing_only_and_never_serves_current_rows() {
 }
 
 #[dsh_prelude::tokio::test]
+async fn durable_document_preserves_checkpoint_row_insertion_order() {
+    let root = TempRoot::new("row-order");
+    let store = ProjectionCacheStore::open(&root.0).unwrap();
+    let record = CheckpointRecord {
+        identity: current_identity(42),
+        rows: rows([("z-last", row(3, json!(1))), ("a-first", row(4, json!(2)))]),
+    };
+    store.put("ordered", record).await.unwrap();
+    let text = fs::read_to_string(
+        root.0
+            .join(PROJECTION_CACHE_DOMAIN_NAME)
+            .join(PROJECTION_CACHE_TABLE)
+            .join("ordered.json"),
+    )
+    .unwrap();
+    let z_index = text.find("\"z-last\"").unwrap();
+    let a_index = text.find("\"a-first\"").unwrap();
+    assert!(z_index < a_index, "{text}");
+}
+
+#[dsh_prelude::tokio::test]
 async fn write_flushes_log_before_landing_a_current_durable_record() {
     let root = TempRoot::new("write");
     let (cache, flushes) = harness(&root).await;

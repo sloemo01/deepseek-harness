@@ -16,9 +16,32 @@ use dsh_prelude::serde_json::Value;
 pub const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 pub const SESSION_FORMAT_VERSION: u32 = 4;
 
+fn js_nonnegative_integer(value: &Value) -> Option<u64> {
+    if let Some(integer) = value.as_u64() {
+        return Some(integer);
+    }
+    let number = value.as_f64()?;
+    if number.is_finite() && number >= 0.0 && number.fract() == 0.0 && number <= u64::MAX as f64 {
+        Some(number as u64)
+    } else {
+        None
+    }
+}
+
+fn js_cursor_integer(value: &Value) -> Option<i64> {
+    if value.as_i64() == Some(-1) {
+        return Some(-1);
+    }
+    if let Some(number) = value.as_f64() {
+        if number == -1.0 {
+            return Some(-1);
+        }
+    }
+    js_nonnegative_integer(value).and_then(|integer| i64::try_from(integer).ok())
+}
+
 /// A non-negative safe integer identifying an event position.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", try_from = "u64", into = "u64")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SessionSeq(u64);
 
 impl SessionSeq {
@@ -44,11 +67,33 @@ impl From<SessionSeq> for u64 {
     }
 }
 
+impl Serialize for SessionSeq {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        serializer.serialize_u64(self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for SessionSeq {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+        js_nonnegative_integer(&value)
+            .and_then(|integer| Self::try_from(integer).ok())
+            .ok_or_else(|| {
+                dsh_prelude::serde::de::Error::custom(
+                    "SessionSeq must be a non-negative safe integer",
+                )
+            })
+    }
+}
+
 /// A non-negative safe integer identifying a log prefix length / event count.
-#[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
-)]
-#[serde(crate = "dsh_prelude::serde", try_from = "u64", into = "u64")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SessionLogOffset(u64);
 
 impl SessionLogOffset {
@@ -76,9 +121,33 @@ impl From<SessionLogOffset> for u64 {
     }
 }
 
+impl Serialize for SessionLogOffset {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        serializer.serialize_u64(self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for SessionLogOffset {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+        js_nonnegative_integer(&value)
+            .and_then(|integer| Self::try_from(integer).ok())
+            .ok_or_else(|| {
+                dsh_prelude::serde::de::Error::custom(
+                    "SessionLogOffset must be a non-negative safe integer",
+                )
+            })
+    }
+}
+
 /// Cursor over a Session log: `-1` when empty, or a valid `SessionSeq`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", try_from = "i64", into = "i64")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SessionSeqCursor(i64);
 
 impl SessionSeqCursor {
@@ -121,6 +190,31 @@ impl TryFrom<i64> for SessionSeqCursor {
 impl From<SessionSeqCursor> for i64 {
     fn from(value: SessionSeqCursor) -> Self {
         value.get()
+    }
+}
+
+impl Serialize for SessionSeqCursor {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        serializer.serialize_i64(self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for SessionSeqCursor {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+        js_cursor_integer(&value)
+            .and_then(|integer| Self::try_from(integer).ok())
+            .ok_or_else(|| {
+                dsh_prelude::serde::de::Error::custom(
+                    "SessionSeqCursor must be -1 or a non-negative safe integer",
+                )
+            })
     }
 }
 

@@ -355,24 +355,202 @@ fn read_record_document(path: &Path) -> Result<RecordRead, ProjectionCacheError>
 }
 
 /// Serialize one per-record document exactly like the JSON backend:
-/// two-space pretty JSON with a trailing newline.
+/// two-space pretty JSON with a trailing newline. Checkpoint rows are written
+/// in their preserved insertion order instead of relying on serializer map ordering.
 fn serialize_record_document(record: &CheckpointRecord) -> Result<String, ProjectionCacheError> {
-    let record = serde_json::to_value(record)
-        .map_err(|error| ProjectionCacheError::Serialization(error.to_string()))?;
-    serialize_record_value_document(record)
+    let mut out = String::from("{\n  \"version\": ");
+    out.push_str(&PROJECTION_CACHE_DOMAIN_SPEC.version.to_string());
+    out.push_str(",\n  \"record\": ");
+    write_checkpoint_record_json(record, &mut out, 2)?;
+    out.push_str("\n}\n");
+    Ok(out)
 }
 
 fn serialize_record_value_document(record: Value) -> Result<String, ProjectionCacheError> {
-    let mut document = serde_json::Map::new();
-    document.insert(
-        "version".to_owned(),
-        Value::from(PROJECTION_CACHE_DOMAIN_SPEC.version),
-    );
-    document.insert("record".to_owned(), record);
-    let mut text = serde_json::to_string_pretty(&Value::Object(document))
+    let mut out = String::from("{\n  \"version\": ");
+    out.push_str(&PROJECTION_CACHE_DOMAIN_SPEC.version.to_string());
+    out.push_str(",\n  \"record\": ");
+    write_json_value(&record, &mut out, 2)?;
+    out.push_str("\n}\n");
+    Ok(out)
+}
+
+fn write_checkpoint_record_json(
+    record: &CheckpointRecord,
+    out: &mut String,
+    indent: usize,
+) -> Result<(), ProjectionCacheError> {
+    out.push_str("{\n");
+    write_indent(out, indent + 2);
+    out.push_str("\"identity\": ");
+    write_identity_json(&record.identity, out, indent + 2)?;
+    out.push_str(",\n");
+    write_indent(out, indent + 2);
+    out.push_str("\"rows\": ");
+    write_rows_json(&record.rows, out, indent + 2)?;
+    out.push('\n');
+    write_indent(out, indent);
+    out.push('}');
+    Ok(())
+}
+
+fn write_identity_json(
+    identity: &super::spec::CheckpointIdentity,
+    out: &mut String,
+    indent: usize,
+) -> Result<(), ProjectionCacheError> {
+    let mut properties = Vec::new();
+    if let Some(version) = identity.format_version {
+        properties.push(("formatVersion", Value::from(version)));
+    }
+    properties.push(("createdAt", Value::from(identity.created_at)));
+    if let Some(cwd) = &identity.cwd {
+        properties.push(("cwd", Value::from(cwd.clone())));
+    }
+    if let Some(is_seeded) = identity.is_seeded {
+        properties.push(("isSeeded", Value::from(is_seeded)));
+    }
+    if let Some(inherited) = identity.inherited_event_count {
+        properties.push(("inheritedEventCount", Value::from(inherited.get())));
+    }
+    write_json_properties(&properties, out, indent)
+}
+
+fn write_rows_json(
+    rows: &super::spec::ProjectionCheckpoint,
+    out: &mut String,
+    indent: usize,
+) -> Result<(), ProjectionCacheError> {
+    if rows.is_empty() {
+        out.push_str("{}");
+        return Ok(());
+    }
+    out.push_str("{\n");
+    for (index, (key, row)) in rows.iter().enumerate() {
+        if index != 0 {
+            out.push_str(",\n");
+        }
+        write_indent(out, indent + 2);
+        write_json_string(key, out)?;
+        out.push_str(": ");
+        write_checkpoint_row_json(row, out, indent + 2)?;
+    }
+    out.push('\n');
+    write_indent(out, indent);
+    out.push('}');
+    Ok(())
+}
+
+fn write_checkpoint_row_json(
+    row: &super::spec::CheckpointRow,
+    out: &mut String,
+    indent: usize,
+) -> Result<(), ProjectionCacheError> {
+    out.push_str("{\n");
+    write_indent(out, indent + 2);
+    out.push_str("\"ver\": ");
+    out.push_str(&row.ver.to_string());
+    out.push_str(",\n");
+    write_indent(out, indent + 2);
+    out.push_str("\"seq\": ");
+    out.push_str(&row.seq.get().to_string());
+    out.push_str(",\n");
+    write_indent(out, indent + 2);
+    out.push_str("\"val\": ");
+    write_json_value(&row.val, out, indent + 2)?;
+    out.push('\n');
+    write_indent(out, indent);
+    out.push('}');
+    Ok(())
+}
+
+fn write_json_properties(
+    properties: &[(&str, Value)],
+    out: &mut String,
+    indent: usize,
+) -> Result<(), ProjectionCacheError> {
+    if properties.is_empty() {
+        out.push_str("{}");
+        return Ok(());
+    }
+    out.push_str("{\n");
+    for (index, (key, value)) in properties.iter().enumerate() {
+        if index != 0 {
+            out.push_str(",\n");
+        }
+        write_indent(out, indent + 2);
+        write_json_string(key, out)?;
+        out.push_str(": ");
+        write_json_value(value, out, indent + 2)?;
+    }
+    out.push('\n');
+    write_indent(out, indent);
+    out.push('}');
+    Ok(())
+}
+
+fn write_json_value(
+    value: &Value,
+    out: &mut String,
+    indent: usize,
+) -> Result<(), ProjectionCacheError> {
+    match value {
+        Value::Null => out.push_str("null"),
+        Value::Bool(value) => out.push_str(if *value { "true" } else { "false" }),
+        Value::Number(_) | Value::String(_) => {
+            let text = serde_json::to_string(value)
+                .map_err(|error| ProjectionCacheError::Serialization(error.to_string()))?;
+            out.push_str(&text);
+        }
+        Value::Array(values) => {
+            if values.is_empty() {
+                out.push_str("[]");
+            } else {
+                out.push_str("[\n");
+                for (index, item) in values.iter().enumerate() {
+                    if index != 0 {
+                        out.push_str(",\n");
+                    }
+                    write_indent(out, indent + 2);
+                    write_json_value(item, out, indent + 2)?;
+                }
+                out.push('\n');
+                write_indent(out, indent);
+                out.push(']');
+            }
+        }
+        Value::Object(object) => {
+            if object.is_empty() {
+                out.push_str("{}");
+            } else {
+                out.push_str("{\n");
+                for (index, (key, item)) in object.iter().enumerate() {
+                    if index != 0 {
+                        out.push_str(",\n");
+                    }
+                    write_indent(out, indent + 2);
+                    write_json_string(key, out)?;
+                    out.push_str(": ");
+                    write_json_value(item, out, indent + 2)?;
+                }
+                out.push('\n');
+                write_indent(out, indent);
+                out.push('}');
+            }
+        }
+    }
+    Ok(())
+}
+
+fn write_json_string(value: &str, out: &mut String) -> Result<(), ProjectionCacheError> {
+    let text = serde_json::to_string(value)
         .map_err(|error| ProjectionCacheError::Serialization(error.to_string()))?;
-    text.push('\n');
-    Ok(text)
+    out.push_str(&text);
+    Ok(())
+}
+
+fn write_indent(out: &mut String, spaces: usize) {
+    out.extend(std::iter::repeat_n(' ', spaces));
 }
 
 /// Atomically replace one document and fsync both file content and the parent
