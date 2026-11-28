@@ -34,7 +34,6 @@ Follow-up requirements:
 - "write backend whole thing in rust"
 - "put all agents in swe 2.1 free"
 - User authorized the only available free execution route: "Yes — use shared-VM agents, max 3 concurrent"
-- User decided plugin parity strategy: "Hybrid: native Rust core plus a JS compatibility bridge for existing plugins"
 """
 
 DOMAINS = [
