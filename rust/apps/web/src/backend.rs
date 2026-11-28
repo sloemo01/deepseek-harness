@@ -28,9 +28,10 @@ use dsh_api_session_controller::units::u003::wire::{
 };
 use dsh_api_workspace_controller::units::u005a::{
     WorkspaceArchiveSessionRequest, WorkspaceArchiveValue, WorkspaceBaseline,
-    WorkspaceCreateRequest, WorkspaceCreateValue, WorkspaceFollowFrame, WorkspacePinSessionRequest,
-    WorkspacePinValue, WorkspaceRenameRequest, WorkspaceUnarchiveSessionRequest,
-    WorkspaceUnpinSessionRequest, WorkspaceValue, WorkspaceView,
+    WorkspaceCreateRequest, WorkspaceCreateValue, WorkspaceDeleteRequest, WorkspaceDeleteValue,
+    WorkspaceFollowFrame, WorkspaceInsertBeforeRequest, WorkspaceInsertSessionBeforeRequest,
+    WorkspaceOrderValue, WorkspacePinSessionRequest, WorkspacePinValue, WorkspaceRenameRequest,
+    WorkspaceUnarchiveSessionRequest, WorkspaceUnpinSessionRequest, WorkspaceValue, WorkspaceView,
 };
 use dsh_core::events::EventEnvelope;
 use dsh_core::ids::{SessionId as CoreSessionId, SessionSeq};
@@ -56,6 +57,11 @@ fn failure(code: &str, message: impl Into<String>) -> RemoteFailure {
     RemoteFailure::with_details(code, message.into(), serde_json::Map::new())
 }
 
+fn failure_with_details(code: &str, message: impl Into<String>, details: Value) -> RemoteFailure {
+    let details = details.as_object().cloned().unwrap_or_default();
+    RemoteFailure::with_details(code, message.into(), details)
+}
+
 fn bad_request(message: impl Into<String>) -> RemoteFailure {
     failure("gateway/bad-request", message)
 }
@@ -65,7 +71,43 @@ fn internal(message: impl Into<String>) -> RemoteFailure {
 }
 
 fn workspace_failure(error: WorkspaceError) -> RemoteFailure {
-    failure("workspace/rejected", error.to_string())
+    match error {
+        WorkspaceError::UnknownSession(error) => failure_with_details(
+            "session/not-found",
+            error.to_string(),
+            json!({"sessionId": error.session_id.as_str()}),
+        ),
+        WorkspaceError::ActiveSession(error) => failure_with_details(
+            "workspace/session-active",
+            error.to_string(),
+            json!({"sessionId": error.session_id.as_str(), "activity": error.activity}),
+        ),
+        WorkspaceError::ArchivedSessionPin(error) => {
+            failure("gateway/bad-request", error.to_string())
+        }
+        WorkspaceError::OrderInvalid(error) => failure_with_details(
+            "workspace/not-found",
+            format!("Workspace \"{}\" not found", error.workspace_id.as_str()),
+            json!({"workspaceId": error.workspace_id.as_str()}),
+        ),
+        other => failure("workspace/rejected", other.to_string()),
+    }
+}
+
+fn workspace_not_found(workspace_id: &str) -> RemoteFailure {
+    failure_with_details(
+        "workspace/not-found",
+        format!("Workspace \"{workspace_id}\" not found"),
+        json!({"workspaceId": workspace_id}),
+    )
+}
+
+fn session_workspace_not_found(workspace_id: &str) -> RemoteFailure {
+    failure_with_details(
+        "workspace/not-found",
+        format!("workspace \"{workspace_id}\" not found"),
+        json!({"workspaceId": workspace_id}),
+    )
 }
 
 fn now_ms() -> i64 {
@@ -489,6 +531,17 @@ impl BrowserBackend {
         });
     }
 
+    fn emit_workspace_order(&self) {
+        self.emit_workspace(WorkspaceFollowFrame::Order {
+            workspace_ids: self
+                .workspace
+                .list()
+                .iter()
+                .map(|workspace| workspace.id.as_str().to_owned())
+                .collect(),
+        });
+    }
+
     fn emit_archive_pin(&self) {
         let baseline = self.baseline();
         self.emit_workspace(WorkspaceFollowFrame::Archived {
@@ -583,6 +636,10 @@ impl BrowserBackend {
     async fn workspace_initialize_default(&self) -> Result<Value, RemoteFailure> {
         let home = self.home.clone();
         let cwd = self.cwd.clone();
+        let default_id = self.workspace.snapshot().state.default_workspace_id;
+        let had_default = default_id
+            .as_ref()
+            .is_some_and(|id| self.workspace.get(id).is_some());
         let workspace = self
             .workspace
             .initialize_default(move || async move {
@@ -600,12 +657,16 @@ impl BrowserBackend {
             .await
             .map_err(workspace_failure)?;
         if let Some(workspace) = &workspace {
-            self.emit_workspace_upsert(workspace);
+            if !had_default {
+                self.emit_workspace_upsert(workspace);
+                self.emit_workspace_order();
+            }
+            encode(WorkspaceValue {
+                workspace: workspace_view(workspace),
+            })
+        } else {
+            Ok(Value::Null)
         }
-        encode(json!({
-            "workspace": workspace.as_ref().map(workspace_view),
-            "created": workspace.is_some(),
-        }))
     }
 
     async fn workspace_create(
@@ -625,12 +686,22 @@ impl BrowserBackend {
             .workspace
             .create(&request.path, None)
             .await
-            .map_err(workspace_failure)?;
+            .map_err(|error| {
+                failure_with_details(
+                    "workspace/invalid-path",
+                    format!("cannot create a Workspace at \"{}\": {error}", request.path),
+                    json!({"path": request.path}),
+                )
+            })?;
+        let created = before != Some(workspace.id.as_str().to_owned());
         let view = workspace_view(&workspace);
-        self.emit_workspace_upsert(&workspace);
+        if created {
+            self.emit_workspace_upsert(&workspace);
+            self.emit_workspace_order();
+        }
         encode(WorkspaceCreateValue {
             workspace: view,
-            created: before != Some(workspace.id.as_str().to_owned()),
+            created,
         })
     }
 
@@ -639,20 +710,124 @@ impl BrowserBackend {
         request: WorkspaceRenameRequest,
     ) -> Result<Value, RemoteFailure> {
         if request.title.trim().is_empty() {
-            return Err(bad_request("workspace/rename requires a non-empty title"));
+            return Err(bad_request("Workspace rename requires a non-blank title"));
         }
+        let title = request.title.trim().to_owned();
         let id =
             dsh_workspace_workspace::units::u036b::WorkspaceId::from(request.workspace_id.as_str());
-        let workspace = self.workspace.get(&id).ok_or_else(|| {
-            failure(
-                "workspace/not-found",
-                format!("unknown workspace '{}'", request.workspace_id),
-            )
-        })?;
-        workspace
-            .set_title(request.title)
+        let workspace = self
+            .workspace
+            .get(&id)
+            .ok_or_else(|| workspace_not_found(&request.workspace_id))?;
+        if title != workspace.title()
+            && self
+                .workspace
+                .list()
+                .iter()
+                .any(|candidate| candidate.id != workspace.id && candidate.title() == title)
+        {
+            return Err(failure_with_details(
+                "workspace/name-conflict",
+                format!("Workspace name '{title}' is already in use"),
+                json!({"name": title}),
+            ));
+        }
+        if title != workspace.title() {
+            workspace
+                .set_title(title)
+                .await
+                .map_err(workspace_failure)?;
+            self.emit_workspace_upsert(&workspace);
+        }
+        encode(WorkspaceValue {
+            workspace: workspace_view(&workspace),
+        })
+    }
+
+    async fn workspace_delete(
+        &self,
+        request: WorkspaceDeleteRequest,
+    ) -> Result<Value, RemoteFailure> {
+        let id =
+            dsh_workspace_workspace::units::u036b::WorkspaceId::from(request.workspace_id.as_str());
+        if !self
+            .workspace
+            .delete(&id)
             .await
-            .map_err(workspace_failure)?;
+            .map_err(workspace_failure)?
+        {
+            return Err(workspace_not_found(&request.workspace_id));
+        }
+        self.emit_workspace_order();
+        self.emit_workspace(WorkspaceFollowFrame::Remove {
+            workspace_id: request.workspace_id,
+        });
+        encode(WorkspaceDeleteValue { deleted: true })
+    }
+
+    async fn workspace_insert_before(
+        &self,
+        request: WorkspaceInsertBeforeRequest,
+    ) -> Result<Value, RemoteFailure> {
+        let id =
+            dsh_workspace_workspace::units::u036b::WorkspaceId::from(request.workspace_id.as_str());
+        let before = request
+            .before_workspace_id
+            .as_ref()
+            .map(|id| dsh_workspace_workspace::units::u036b::WorkspaceId::from(id.as_str()));
+        let workspace_ids = self
+            .workspace
+            .insert_before(&id, before.as_ref())
+            .await
+            .map_err(workspace_failure)?
+            .into_iter()
+            .map(|id| id.as_str().to_owned())
+            .collect::<Vec<_>>();
+        self.emit_workspace_order();
+        encode(WorkspaceOrderValue { workspace_ids })
+    }
+
+    async fn workspace_insert_session_before(
+        &self,
+        request: WorkspaceInsertSessionBeforeRequest,
+    ) -> Result<Value, RemoteFailure> {
+        let workspace_id =
+            dsh_workspace_workspace::units::u036b::WorkspaceId::from(request.workspace_id.as_str());
+        let workspace = self
+            .workspace
+            .get(&workspace_id)
+            .ok_or_else(|| workspace_not_found(&request.workspace_id))?;
+        workspace
+            .insert_session_before(
+                WorkspaceSessionId::from(request.session_id.as_str()),
+                request
+                    .before_session_id
+                    .as_ref()
+                    .map(|id| WorkspaceSessionId::from(id.as_str())),
+            )
+            .await
+            .map_err(|error| match error {
+                WorkspaceError::MoveInvalid(error) => {
+                    let mut details = serde_json::Map::new();
+                    details.insert(
+                        "workspaceId".to_owned(),
+                        json!(request.workspace_id.as_str()),
+                    );
+                    details.insert("sessionId".to_owned(), json!(request.session_id.as_str()));
+                    if let Some(before_session_id) = &request.before_session_id {
+                        details.insert(
+                            "beforeSessionId".to_owned(),
+                            json!(before_session_id.as_str()),
+                        );
+                    }
+                    failure_with_details(
+                        "workspace/move-invalid",
+                        error.to_string(),
+                        Value::Object(details),
+                    )
+                }
+                other => workspace_failure(other),
+            })?;
         self.emit_workspace_upsert(&workspace);
         encode(WorkspaceValue {
             workspace: workspace_view(&workspace),
@@ -802,66 +977,168 @@ impl BrowserBackend {
     }
 
     async fn session_create(&self, request: SessionCreateRequest) -> Result<Value, RemoteFailure> {
+        if request.workspace_id.is_some() && request.cwd.is_some() {
+            return Err(bad_request(
+                "session.create accepts workspaceId or cwd, not both",
+            ));
+        }
         let workspace = if let Some(workspace_id) = &request.workspace_id {
             let id =
                 dsh_workspace_workspace::units::u036b::WorkspaceId::from(workspace_id.as_str());
-            Some(self.workspace.get(&id).ok_or_else(|| {
-                failure(
-                    "workspace/not-found",
-                    format!("unknown workspace '{workspace_id}'"),
-                )
-            })?)
+            Some(
+                self.workspace
+                    .get(&id)
+                    .ok_or_else(|| session_workspace_not_found(workspace_id.as_str()))?,
+            )
         } else {
             None
         };
-        let cwd = if let Some(workspace) = &workspace {
-            workspace.path()
-        } else if let Some(cwd) = &request.cwd {
-            tokio::fs::canonicalize(cwd)
-                .await
-                .map_err(|error| {
-                    bad_request(format!("session cwd '{cwd}' does not resolve: {error}"))
-                })?
-                .display()
-                .to_string()
-        } else {
-            return Err(bad_request("session/create requires workspaceId or cwd"));
-        };
+        let cwd = workspace
+            .as_ref()
+            .map(|workspace| workspace.path())
+            .or_else(|| request.cwd.clone())
+            .unwrap_or_else(|| self.cwd.clone());
+        tokio::fs::create_dir_all(&cwd).await.map_err(|error| {
+            internal(format!(
+                "failed to ensure project directory \"{cwd}\": {error}"
+            ))
+        })?;
+        let cwd = tokio::fs::canonicalize(&cwd)
+            .await
+            .map_err(|error| {
+                internal(format!(
+                    "failed to ensure project directory \"{cwd}\": {error}"
+                ))
+            })?
+            .display()
+            .to_string();
         if !tokio::fs::metadata(&cwd)
             .await
-            .map_err(|error| bad_request(format!("session cwd '{cwd}' is unavailable: {error}")))?
+            .map_err(|error| internal(format!("session cwd '{cwd}' is unavailable: {error}")))?
             .is_dir()
         {
-            return Err(bad_request(format!(
-                "session cwd '{cwd}' is not a directory"
+            return Err(internal(format!(
+                "failed to ensure project directory \"{cwd}\": path is not a directory"
             )));
         }
-        let id = request
-            .session_id
-            .as_ref()
-            .map(|id| CoreSessionId::from(id.as_str()))
-            .unwrap_or_default();
-        let mut header = CoreSessionHeader::new(id.clone(), now_ms() as u64);
-        header.cwd = Some(cwd);
-        header.agent_preset = request.agent_preset.clone();
-        header
-            .validate(Some(&id))
-            .map_err(|error| bad_request(error.to_string()))?;
-        let handle = self
-            .persistence
-            .create(header.clone(), SessionPersistenceCreateOptions::default())
-            .await
-            .map_err(|error| failure("session/create-failed", error.to_string()))?;
-        handle
-            .flush()
-            .await
-            .map_err(|error| failure("session/create-failed", error.to_string()))?;
-        let handle: Arc<dyn SessionHandle> = Arc::from(handle);
-        self.handles
-            .lock()
-            .await
-            .insert(id.as_str().to_owned(), handle);
-        self.remember_stored_header(&header);
+
+        let mut reusable_agent_preset = None;
+        let mut reuse_id = None;
+        let mut named_exists = false;
+        if let Some(named) = &request.session_id {
+            let named_core = CoreSessionId::from(named.as_str());
+            named_exists = self
+                .persistence
+                .stat(&named_core)
+                .await
+                .map_err(|error| failure("session/create-failed", error.to_string()))?
+                .is_some()
+                || self.handles.lock().await.contains_key(named.as_str());
+            if named_exists {
+                let (stored_header, events) = self.read_session(named.as_str()).await?;
+                if stored_header.origin.is_some() {
+                    return Err(failure_with_details(
+                        "session/agent-busy",
+                        format!("session \"{named}\" is owned by subagent routing"),
+                        json!({"reason": "use subagent delivery for this child session"}),
+                    ));
+                }
+                if stored_header.cwd.as_deref() != Some(cwd.as_str()) {
+                    let message = match &stored_header.cwd {
+                        None => format!(
+                            "session \"{named}\" records no cwd and cannot be adopted for \"{cwd}\""
+                        ),
+                        Some(existing) => {
+                            format!("session \"{named}\" belongs to \"{existing}\", not \"{cwd}\"")
+                        }
+                    };
+                    return Err(failure_with_details(
+                        "session/conflict",
+                        message,
+                        json!({
+                            "sessionId": named.as_str(),
+                            "requestedCwd": cwd,
+                            "existingCwd": stored_header.cwd,
+                        }),
+                    ));
+                }
+                let archived = self
+                    .workspace
+                    .archived_session_ids()
+                    .iter()
+                    .any(|id| id.as_str() == named.as_str());
+                let member = workspace.as_ref().is_none_or(|workspace| {
+                    workspace
+                        .session_ids()
+                        .iter()
+                        .any(|id| id.as_str() == named.as_str())
+                });
+                let blank = !events.iter().any(|event| event.kind == "turn/start");
+                if !archived && member && blank {
+                    let already_open = self.handles.lock().await.contains_key(named.as_str());
+                    if already_open {
+                        reusable_agent_preset = stored_header.agent_preset.clone();
+                        reuse_id = Some(named_core);
+                    } else {
+                        match self
+                            .persistence
+                            .open(&named_core, SessionAccess::Write)
+                            .await
+                        {
+                            Ok(handle) => {
+                                let handle: Arc<dyn SessionHandle> = Arc::from(handle);
+                                self.handles
+                                    .lock()
+                                    .await
+                                    .insert(named.as_str().to_owned(), handle);
+                                reusable_agent_preset = stored_header.agent_preset.clone();
+                                reuse_id = Some(named_core);
+                            }
+                            Err(dsh_session_session_persistence::errors::SessionPersistenceError::AlreadyOwned { .. }) => {}
+                            Err(error) => {
+                                return Err(failure("session/create-failed", error.to_string()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let is_reuse = reuse_id.is_some();
+        let id = reuse_id.clone().unwrap_or_else(|| {
+            if let Some(named) = &request.session_id {
+                if named_exists {
+                    CoreSessionId::from(format!("session-{}", uuid::Uuid::new_v4()))
+                } else {
+                    CoreSessionId::from(named.as_str())
+                }
+            } else {
+                CoreSessionId::from(format!("session-{}", uuid::Uuid::new_v4()))
+            }
+        });
+        if !is_reuse {
+            let mut header = CoreSessionHeader::new(id.clone(), now_ms() as u64);
+            header.cwd = Some(cwd);
+            header.agent_preset = request.agent_preset.clone();
+            header
+                .validate(Some(&id))
+                .map_err(|error| bad_request(error.to_string()))?;
+            let handle = self
+                .persistence
+                .create(header.clone(), SessionPersistenceCreateOptions::default())
+                .await
+                .map_err(|error| failure("session/create-failed", error.to_string()))?;
+            handle
+                .flush()
+                .await
+                .map_err(|error| failure("session/create-failed", error.to_string()))?;
+            let handle: Arc<dyn SessionHandle> = Arc::from(handle);
+            self.handles
+                .lock()
+                .await
+                .insert(id.as_str().to_owned(), handle);
+            self.remember_stored_header(&header);
+        }
         if let Some(workspace) = &workspace {
             workspace
                 .attach_session(WorkspaceSessionId::from(id.as_str()))
@@ -871,7 +1148,7 @@ impl BrowserBackend {
         }
         encode(SessionCreateValue {
             session_id: id.as_str().into(),
-            agent_preset: request.agent_preset,
+            agent_preset: reusable_agent_preset.or(request.agent_preset),
         })
     }
 
@@ -1030,6 +1307,48 @@ pub fn compose_dispatcher_with_backend(backend: Arc<BrowserBackend>) -> TypertGa
             })
         })
     });
+    register_unary(&mut dispatcher, "workspace", "delete", vec!["request"], {
+        let backend = backend.clone();
+        Arc::new(move |args, _invocation| {
+            let backend = backend.clone();
+            Box::pin(async move {
+                let request = decode(&args, 0, "workspace/delete request")?;
+                backend.workspace_delete(request).await
+            })
+        })
+    });
+    register_unary(
+        &mut dispatcher,
+        "workspace",
+        "insertBefore",
+        vec!["request"],
+        {
+            let backend = backend.clone();
+            Arc::new(move |args, _invocation| {
+                let backend = backend.clone();
+                Box::pin(async move {
+                    let request = decode(&args, 0, "workspace/insertBefore request")?;
+                    backend.workspace_insert_before(request).await
+                })
+            })
+        },
+    );
+    register_unary(
+        &mut dispatcher,
+        "workspace",
+        "insertSessionBefore",
+        vec!["request"],
+        {
+            let backend = backend.clone();
+            Arc::new(move |args, _invocation| {
+                let backend = backend.clone();
+                Box::pin(async move {
+                    let request = decode(&args, 0, "workspace/insertSessionBefore request")?;
+                    backend.workspace_insert_session_before(request).await
+                })
+            })
+        },
+    );
     register_unary(
         &mut dispatcher,
         "workspace",
@@ -1164,4 +1483,200 @@ pub fn compose_dispatcher_with_backend(backend: Arc<BrowserBackend>) -> TypertGa
     });
 
     dispatcher
+}
+
+#[cfg(test)]
+mod backend_composition_tests {
+    use super::*;
+
+    fn test_root(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("dsh-web-backend-{name}-{}", uuid::Uuid::new_v4()))
+    }
+
+    async fn backend(root: &Path) -> Arc<BrowserBackend> {
+        std::fs::create_dir_all(root).unwrap();
+        BrowserBackend::open(root).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn initialize_default_returns_workspace_value_not_create_metadata() {
+        let root = test_root("initialize-shape");
+        let backend = backend(&root).await;
+        let value = backend.workspace_initialize_default().await.unwrap();
+        assert!(value.get("workspace").is_some(), "{value}");
+        assert!(value.get("created").is_none(), "{value}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn workspace_mutation_surface_includes_delete_and_ordering() {
+        let root = test_root("workspace-methods");
+        let backend = backend(&root).await;
+        let dispatcher = compose_dispatcher_with_backend(backend.clone());
+        for endpoint in [
+            "workspace/delete",
+            "workspace/insertBefore",
+            "workspace/insertSessionBefore",
+        ] {
+            assert!(dispatcher.claims_endpoint(endpoint), "missing {endpoint}");
+        }
+
+        let first_path = root.join("first");
+        let second_path = root.join("second");
+        std::fs::create_dir_all(&first_path).unwrap();
+        std::fs::create_dir_all(&second_path).unwrap();
+        let first = backend
+            .workspace_create(WorkspaceCreateRequest {
+                path: first_path.display().to_string(),
+            })
+            .await
+            .unwrap();
+        let second = backend
+            .workspace_create(WorkspaceCreateRequest {
+                path: second_path.display().to_string(),
+            })
+            .await
+            .unwrap();
+        let first_id = first["workspace"]["workspaceId"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let second_id = second["workspace"]["workspaceId"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let order = backend
+            .workspace_insert_before(WorkspaceInsertBeforeRequest {
+                workspace_id: first_id.clone().into(),
+                before_workspace_id: Some(second_id.clone().into()),
+            })
+            .await
+            .unwrap();
+        assert_eq!(
+            order["workspaceIds"],
+            json!([first_id.clone(), second_id.clone()])
+        );
+
+        for session_id in ["session-one", "session-two"] {
+            backend
+                .session_create(SessionCreateRequest {
+                    workspace_id: Some(first_id.clone().into()),
+                    cwd: None,
+                    session_id: Some(session_id.into()),
+                    agent_preset: None,
+                })
+                .await
+                .unwrap();
+        }
+        let workspace = backend
+            .workspace_insert_session_before(WorkspaceInsertSessionBeforeRequest {
+                workspace_id: first_id.clone().into(),
+                session_id: "session-one".into(),
+                before_session_id: Some("session-two".into()),
+            })
+            .await
+            .unwrap();
+        assert_eq!(
+            workspace["workspace"]["sessionIds"],
+            json!(["session-one", "session-two"])
+        );
+
+        let deleted = backend
+            .workspace_delete(WorkspaceDeleteRequest {
+                workspace_id: second_id.clone().into(),
+            })
+            .await
+            .unwrap();
+        assert_eq!(deleted, json!({"deleted": true}));
+        let error = backend
+            .workspace_delete(WorkspaceDeleteRequest {
+                workspace_id: second_id.into(),
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, "workspace/not-found");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn session_create_rejects_workspace_and_cwd_together() {
+        let root = test_root("create-conflict");
+        let backend = backend(&root).await;
+        let workspace_path = root.join("workspace");
+        std::fs::create_dir_all(&workspace_path).unwrap();
+        let workspace = backend
+            .workspace_create(WorkspaceCreateRequest {
+                path: workspace_path.display().to_string(),
+            })
+            .await
+            .unwrap();
+        let workspace_id = workspace["workspace"]["workspaceId"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let error = backend
+            .session_create(SessionCreateRequest {
+                workspace_id: Some(workspace_id.into()),
+                cwd: Some(workspace_path.display().to_string()),
+                session_id: None,
+                agent_preset: None,
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, "gateway/bad-request");
+        assert_eq!(
+            error.message,
+            "session.create accepts workspaceId or cwd, not both"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn session_create_reuses_named_blank_session_in_workspace() {
+        let root = test_root("blank-reuse");
+        let backend = backend(&root).await;
+        let workspace_path = root.join("workspace");
+        std::fs::create_dir_all(&workspace_path).unwrap();
+        let workspace = backend
+            .workspace_create(WorkspaceCreateRequest {
+                path: workspace_path.display().to_string(),
+            })
+            .await
+            .unwrap();
+        let workspace_id = workspace["workspace"]["workspaceId"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let request = SessionCreateRequest {
+            workspace_id: Some(workspace_id.into()),
+            cwd: None,
+            session_id: Some("session-blank".into()),
+            agent_preset: None,
+        };
+        let first = backend.session_create(request.clone()).await.unwrap();
+        let second = backend.session_create(request).await.unwrap();
+        assert_eq!(first["sessionId"], json!("session-blank"));
+        assert_eq!(second, first);
+        let sessions = backend.session_list().await.unwrap();
+        assert_eq!(sessions["items"].as_array().unwrap().len(), 1, "{sessions}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn session_create_defaults_to_host_working_directory() {
+        let root = test_root("create-default-cwd");
+        let backend = backend(&root).await;
+        let value = backend
+            .session_create(SessionCreateRequest {
+                workspace_id: None,
+                cwd: None,
+                session_id: Some("session-default-cwd".into()),
+                agent_preset: None,
+            })
+            .await
+            .unwrap();
+        assert_eq!(value["sessionId"], json!("session-default-cwd"));
+        let (_header, _events) = backend.read_session("session-default-cwd").await.unwrap();
+        let _ = std::fs::remove_dir_all(root);
+    }
 }
