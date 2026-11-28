@@ -52,6 +52,7 @@ pub enum Gesture {
     Close,
     SelectSection(String),
     OpenSection(String),
+    OpenOnboarding(String),
     OpenSettingsDocument,
     ToggleDeveloperTools(bool),
     SelectDesktopChannel(DesktopUpdateChannel),

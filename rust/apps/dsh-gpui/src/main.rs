@@ -13,7 +13,8 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use dsh_api_session_controller::units::u003::{
-    self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
+    self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionListPhase,
+    SessionReference, SessionTarget,
 };
 use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
@@ -42,9 +43,16 @@ use dsh_client_ui_schedule::units::u148a::copy::ScheduleCopy;
 use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
 use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
-    SettingsSectionRow, SettingsShellState,
+    SettingsOnboardingRegistry, SettingsSectionRow, SettingsShellState,
+    blank_hero_onboarding_active,
 };
-use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
+use dsh_client_ui_settings_models::units::u155b::{
+    CredentialOnboardingHost, DeepSeekOnboardingDialog, ModelsCopy, ModelsReply, ModelsStatus,
+    OfficialCredentialTarget, OnboardingComplete, OnboardingCredential, OnboardingProvider,
+};
+use dsh_client_ui_settings_models::units::u155c::{
+    ConfigurableProvider, CredentialInfo, RegisteredProvider, derive_key_ref,
+};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
@@ -318,6 +326,79 @@ impl HostBridge {
             let _ = events.send(HostEvent { method, result });
         });
     }
+
+    fn rpc_future(
+        &self,
+        method: &'static str,
+        args: Vec<Value>,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + 'static>> {
+        let Some(backend) = self.backend.clone() else {
+            return Box::pin(async move { Err("desktop backend is unavailable".into()) });
+        };
+        let (sender, receiver) = futures::channel::oneshot::channel();
+        self.runtime.spawn(async move {
+            let _ = sender.send(host_rpc(&backend, method, args).await);
+        });
+        Box::pin(async move {
+            receiver
+                .await
+                .unwrap_or_else(|_| Err("desktop host reply channel closed".into()))
+        })
+    }
+}
+
+fn json_contains_key(value: &Value, key: &str) -> bool {
+    match value {
+        Value::Object(entries) => {
+            entries.contains_key(key) || entries.values().any(|value| json_contains_key(value, key))
+        }
+        Value::Array(entries) => entries.iter().any(|value| json_contains_key(value, key)),
+        _ => false,
+    }
+}
+
+/// GPUI adapter from the Models onboarding seam to the authenticated Host RPC
+/// surface. Credential literals move only toward the Host; replies carry no key.
+struct NativeCredentialOnboardingHost {
+    bridge: HostBridge,
+    events: mpsc::Sender<HostEvent>,
+}
+
+impl CredentialOnboardingHost for NativeCredentialOnboardingHost {
+    fn reload_models(&self) {
+        self.bridge
+            .spawn_rpc("settings/describe", Vec::new(), self.events.clone());
+        self.bridge
+            .spawn_rpc("llm/listProviders", Vec::new(), self.events.clone());
+        self.bridge.spawn_rpc(
+            "llm/listConfigurableProviders",
+            Vec::new(),
+            self.events.clone(),
+        );
+        self.bridge
+            .spawn_rpc("session/modelCatalog", Vec::new(), self.events.clone());
+    }
+
+    fn store_credential(
+        &self,
+        reference: String,
+        value: String,
+    ) -> ModelsReply<Result<(), String>> {
+        let future = self.bridge.rpc_future(
+            "credentials/set",
+            vec![Value::String(reference), Value::String(value)],
+        );
+        Box::pin(async move { future.await.map(|_| ()) })
+    }
+
+    fn remove_credential(&self, reference: String) -> ModelsReply<Result<(), String>> {
+        let future = self
+            .bridge
+            .rpc_future("credentials/unset", vec![Value::String(reference)]);
+        Box::pin(async move { future.await.map(|_| ()) })
+    }
+
+    fn api_key_save_click(&self) {}
 }
 
 async fn host_rpc(
@@ -406,6 +487,14 @@ struct HarnessShell {
     settings_loading: bool,
     settings_writable: bool,
     settings_error: Option<String>,
+    onboarding_registry: SettingsOnboardingRegistry,
+    deepseek_onboarding: Option<Entity<DeepSeekOnboardingDialog>>,
+    llm_providers: Option<Result<Vec<RegisteredProvider>, String>>,
+    llm_configurable_providers: Option<Result<Vec<ConfigurableProvider>, String>>,
+    model_catalog: Option<Result<Value, String>>,
+    credential_descriptions: BTreeMap<String, CredentialInfo>,
+    credential_describe_error: Option<String>,
+    credential_describe_loading: bool,
     agent_presets: Option<Value>,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
@@ -628,6 +717,8 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
+        let mut onboarding_registry = SettingsOnboardingRegistry::default();
+        onboarding_registry.register("deepseek-official", 0);
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -645,6 +736,14 @@ impl HarnessShell {
             settings_loading: false,
             settings_writable: false,
             settings_error: None,
+            onboarding_registry,
+            deepseek_onboarding: None,
+            llm_providers: None,
+            llm_configurable_providers: None,
+            model_catalog: None,
+            credential_descriptions: BTreeMap::new(),
+            credential_describe_error: None,
+            credential_describe_loading: false,
             agent_presets: None,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
@@ -720,6 +819,7 @@ impl HarnessShell {
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
         this.request_settings_describe();
+        this.request_models_onboarding_data();
         this
     }
 
@@ -753,6 +853,155 @@ impl HarnessShell {
             .spawn_rpc("settings/describe", Vec::new(), self.host_events.clone());
     }
 
+    fn request_models_onboarding_data(&mut self) {
+        for method in [
+            "llm/listProviders",
+            "llm/listConfigurableProviders",
+            "session/modelCatalog",
+        ] {
+            self.host_bridge
+                .spawn_rpc(method, Vec::new(), self.host_events.clone());
+        }
+    }
+
+    fn onboarding_rows(&self) -> (ModelsStatus, Vec<OnboardingProvider>) {
+        let (Some(registered), Some(declared), Some(catalog)) = (
+            self.llm_providers.as_ref(),
+            self.llm_configurable_providers.as_ref(),
+            self.model_catalog.as_ref(),
+        ) else {
+            return (ModelsStatus::Loading, Vec::new());
+        };
+        if registered.is_err() || declared.is_err() || catalog.is_err() {
+            return (ModelsStatus::Error, Vec::new());
+        }
+        let registered = registered.as_ref().ok().cloned().unwrap_or_default();
+        let active = registered
+            .iter()
+            .map(|provider| provider.id.clone())
+            .collect::<std::collections::BTreeSet<_>>();
+        let account_available = catalog
+            .as_ref()
+            .ok()
+            .and_then(|catalog| catalog.get("groups"))
+            .and_then(Value::as_array)
+            .is_some_and(|groups| {
+                groups.iter().any(|group| {
+                    group.get("id").and_then(Value::as_str) == Some("deepseek-account")
+                        && group
+                            .get("models")
+                            .and_then(Value::as_array)
+                            .is_some_and(|models| !models.is_empty())
+                })
+            });
+        let mut rows = Vec::new();
+        if let Ok(declared) = declared.as_ref() {
+            for declaration in declared {
+                let value = self
+                    .settings_values
+                    .get(declaration.settings_ns.as_str())
+                    .and_then(|namespace| namespace.get("value"));
+                let mut profile = value;
+                for segment in &declaration.settings_path {
+                    profile = profile.and_then(|profile| profile.get(segment));
+                }
+                let explicit = profile
+                    .and_then(|profile| profile.get("apiKeyEnv"))
+                    .and_then(Value::as_str)
+                    .filter(|reference| !reference.is_empty())
+                    .map(str::to_owned);
+                let key_ref = explicit.unwrap_or_else(|| derive_key_ref(&declaration.provider));
+                let credential =
+                    self.credential_descriptions
+                        .get(&key_ref)
+                        .map(|info| OnboardingCredential {
+                            configured: info.configured,
+                            writable: info.writable,
+                        });
+                rows.push(OnboardingProvider {
+                    provider: declaration.provider.clone(),
+                    settings_ns: declaration.settings_ns.clone(),
+                    settings_path: declaration.settings_path.clone(),
+                    active: active.contains(&declaration.provider),
+                    account_available,
+                    key_ref: Some(key_ref),
+                    credential,
+                });
+            }
+        }
+        (ModelsStatus::Ready, rows)
+    }
+
+    fn onboarding_target(&self) -> Option<OfficialCredentialTarget> {
+        let declared = self.llm_configurable_providers.as_ref()?.as_ref().ok()?;
+        let declaration = declared.iter().find(|declaration| {
+            declaration.provider == "deepseek-official"
+                && declaration.settings_ns == "llm-deepseek"
+                && declaration.settings_path.is_empty()
+        })?;
+        let namespace = self.settings_values.get("llm-deepseek")?;
+        let profile = namespace.get("value");
+        let explicit = profile
+            .and_then(|profile| profile.get("apiKeyEnv"))
+            .and_then(Value::as_str)
+            .filter(|reference| !reference.is_empty())
+            .map(str::to_owned);
+        let reference = explicit.unwrap_or_else(|| derive_key_ref("deepseek-official"));
+        let credential = self.credential_descriptions.get(&reference);
+        let saved = credential.and_then(|info| {
+            info.configured
+                .then(|| (info.masked.clone().unwrap_or_default(), info.writable))
+        });
+        Some(OfficialCredentialTarget {
+            reference,
+            auth_hints: declaration
+                .native_auth
+                .clone()
+                .map(|auth| auth.env)
+                .unwrap_or_default(),
+            saved,
+            schema_path_resolved: namespace
+                .get("schema")
+                .is_some_and(|schema| json_contains_key(schema, "apiKeyEnv")),
+            retry_failure: None,
+        })
+    }
+
+    fn sync_models_onboarding(&mut self, cx: &mut Context<Self>) {
+        let (_, rows) = self.onboarding_rows();
+        let missing = rows
+            .iter()
+            .filter(|row| row.credential.is_none())
+            .map(|row| row.key_ref.clone())
+            .collect::<Vec<_>>();
+        if !missing.is_empty() && !self.credential_describe_loading {
+            self.credential_describe_loading = true;
+            self.host_bridge.spawn_rpc(
+                "credentials/describe",
+                vec![json!(missing)],
+                self.host_events.clone(),
+            );
+        }
+        cx.notify();
+    }
+
+    fn feed_deepseek_onboarding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(dialog) = self.deepseek_onboarding.clone() else {
+            return;
+        };
+        let (status, rows) = self.onboarding_rows();
+        let readiness = dsh_client_ui_settings_models::units::u155b::onboarding_readiness(
+            status,
+            &rows,
+            self.credential_describe_error.is_some() || self.settings_error.is_some(),
+            self.settings_writable,
+        );
+        let target = self.onboarding_target();
+        dialog.update(cx, |dialog, cx| {
+            dialog.update_snapshot(status, readiness, target, window, cx);
+        });
+    }
+
     fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
         match event.method {
             "settings/describe" => {
@@ -784,6 +1033,44 @@ impl HarnessShell {
             "settings/openSettingsDocument" => {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
+            }
+            "llm/listProviders" => {
+                self.llm_providers = Some(event.result.and_then(|value| {
+                    serde_json::from_value(value).map_err(|error| error.to_string())
+                }));
+                self.sync_models_onboarding(cx);
+            }
+            "llm/listConfigurableProviders" => {
+                self.llm_configurable_providers = Some(event.result.and_then(|value| {
+                    serde_json::from_value(value).map_err(|error| error.to_string())
+                }));
+                self.sync_models_onboarding(cx);
+            }
+            "session/modelCatalog" => {
+                self.model_catalog = Some(event.result);
+                self.sync_models_onboarding(cx);
+            }
+            "credentials/describe" => {
+                self.credential_describe_loading = false;
+                match event.result {
+                    Ok(value) => {
+                        self.credential_describe_error = None;
+                        if let Some(entries) = value.as_object() {
+                            for (reference, info) in entries {
+                                if let Ok(info) =
+                                    serde_json::from_value::<CredentialInfo>(info.clone())
+                                {
+                                    self.credential_descriptions.insert(reference.clone(), info);
+                                }
+                            }
+                        }
+                        self.sync_models_onboarding(cx);
+                    }
+                    Err(error) => {
+                        self.credential_describe_error = Some(error);
+                        self.sync_models_onboarding(cx);
+                    }
+                }
             }
             "agentPresets/list" => {
                 if let Ok(value) = event.result {
@@ -850,6 +1137,9 @@ impl HarnessShell {
         {
             self.session_log_upload = enabled;
         }
+        self.credential_descriptions.clear();
+        self.credential_describe_error = None;
+        self.sync_models_onboarding(cx);
     }
 
     fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
@@ -931,6 +1221,10 @@ impl HarnessShell {
                 self.settings_state.open();
                 self.request_section_data(&id);
                 self.settings_state.select(id);
+            }
+            G::OpenOnboarding(id) => {
+                self.settings_state.request_onboarding(id);
+                self.request_models_onboarding_data();
             }
             G::ToggleDeveloperTools(enabled) => {
                 self.developer_tools = enabled;
@@ -3330,6 +3624,34 @@ impl HarnessShell {
                     .child(detail),
             );
         }
+        if active == "models" {
+            let copy = ModelsCopy::current(cx);
+            let dispatch = self.settings_dispatch.clone();
+            let control = div()
+                .id("models-open-official-onboarding")
+                .px(px(10.0))
+                .py(px(4.0))
+                .rounded(px(radius::SM))
+                .bg(p.specific_selector)
+                .text_size(px(12.0))
+                .text_color(p.alias_label_primary)
+                .cursor_pointer()
+                .child(copy.text("edit"))
+                .on_click(move |_, window, cx| {
+                    dispatch(
+                        settings_shell::Gesture::OpenOnboarding("deepseek-official".into()),
+                        window,
+                        cx,
+                    );
+                })
+                .into_any_element();
+            body = body.child(self.settings_row(
+                copy.text("deepSeekAccount"),
+                Some(copy.text("intro").into()),
+                Some(control),
+                cx,
+            ));
+        }
         if active == "agent-presets" {
             if let Some(roster) = &self.agent_presets {
                 if let Some(presets) = roster.get("presets").and_then(Value::as_array) {
@@ -4135,6 +4457,61 @@ impl Render for HarnessShell {
             root = root.child(self.workspace_panel(files_width, window, cx));
         }
         root = root.child(self.open_toast.clone());
+        let onboarding_active = self
+            .runtime
+            .read(cx)
+            .sessions
+            .as_ref()
+            .is_some_and(|sessions| {
+                let list = sessions.list_snapshot();
+                let retained_blank = list
+                    .by_id
+                    .values()
+                    .find(|summary| {
+                        summary
+                            .retained_by
+                            .get("mainView")
+                            .or_else(|| summary.retained_by.get("main_view"))
+                            .copied()
+                            .unwrap_or(0)
+                            > 0
+                    })
+                    .map(|summary| summary.blank);
+                blank_hero_onboarding_active(list.phase == SessionListPhase::Ready, retained_blank)
+            });
+        let onboarding_steps = self.onboarding_registry.steps();
+        let onboarding_step = self
+            .settings_state
+            .coordinate_onboarding(&onboarding_steps, onboarding_active)
+            .cloned();
+        if let Some(step) = onboarding_step {
+            if step.id == "deepseek-official" {
+                let explicit =
+                    self.settings_state.requested_onboarding.as_deref() == Some(step.id.as_str());
+                if self.deepseek_onboarding.is_none() {
+                    let host = Rc::new(NativeCredentialOnboardingHost {
+                        bridge: self.host_bridge.clone(),
+                        events: self.host_events.clone(),
+                    });
+                    let dialog = cx
+                        .new(|cx| DeepSeekOnboardingDialog::new(host, false, explicit, window, cx));
+                    let subscription =
+                        cx.subscribe(&dialog, |this, _, _: &OnboardingComplete, cx| {
+                            this.settings_state.complete_onboarding("deepseek-official");
+                            this.request_models_onboarding_data();
+                            cx.notify();
+                        });
+                    self._subscriptions.push(subscription);
+                    self.deepseek_onboarding = Some(dialog);
+                }
+                self.feed_deepseek_onboarding(window, cx);
+                if let Some(dialog) = self.deepseek_onboarding.clone() {
+                    root = root.child(dialog);
+                }
+            }
+        } else if self.deepseek_onboarding.is_some() {
+            self.deepseek_onboarding = None;
+        }
         if self.settings_state.open {
             let rows = self.settings_rows(cx);
             let active = self
