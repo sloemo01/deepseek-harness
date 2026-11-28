@@ -23,7 +23,7 @@ use super::{
 };
 
 /// Preparation budget while the Host sends none.
-pub const ABSENT_RESOLUTION_TIMEOUT_MS: u64 = 1000;
+pub const ABSENT_RESOLUTION_TIMEOUT_MS: u64 = super::types::DEFAULT_RESOLUTION_TIMEOUT_MS;
 /// Repeated pointer gestures within this Euclidean distance toggle the same target.
 pub const REPEATED_GESTURE_DISTANCE_PX: f64 = 4.0;
 
@@ -77,6 +77,7 @@ pub struct MenuNoticeAction {
 
 /// Window-local menu capability. The controller owns the single shared popup,
 /// while independent embedded occurrences remain available through [`Self::resolve`].
+#[derive(Clone)]
 pub struct ContextMenuController {
     inner: Rc<ControllerInner>,
 }

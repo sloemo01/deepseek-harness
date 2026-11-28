@@ -234,6 +234,9 @@ fn canonical_json(value: &Value) -> Value {
     }
 }
 
+/// Preparation budget while the Host sends none.
+pub const DEFAULT_RESOLUTION_TIMEOUT_MS: u64 = 1000;
+
 /// Validated plugin configuration shared by the Host and Client faces.
 /// The browser consumes the volatile preparation budget through a live getter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -246,7 +249,7 @@ pub struct ContextMenuConfig {
 impl Default for ContextMenuConfig {
     fn default() -> Self {
         Self {
-            resolution_timeout_ms: 1000,
+            resolution_timeout_ms: DEFAULT_RESOLUTION_TIMEOUT_MS,
         }
     }
 }

@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use std::rc::Rc;
 
 use dsh_ui_prelude::{
@@ -16,6 +18,7 @@ type Content<T> = Rc<dyn Fn(&T, &App) -> Option<AnyElement>>;
 type Glyph = Rc<dyn Fn(&Icon, &App) -> Option<AnyElement>>;
 type Shortcut = Rc<dyn Fn(&str) -> Option<String>>;
 
+#[derive(Clone)]
 pub struct Renderers<T> {
     pub content: Content<T>,
     pub icon: Glyph,
@@ -50,6 +53,16 @@ fn copy(locale: Locale) -> (&'static str, &'static str) {
     }
 }
 
+/// Retained dismissal phase (`exiting` in the primitive menu surface).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MenuExit {
+    Dismiss,
+    Replace,
+}
+
+/// The menu was dismissed without selecting a data action.
+pub struct MenuClosed;
+
 pub struct Menu<T, A> {
     occurrence: Option<Occurrence<T, A>>,
     anchor: Point<Pixels>,
@@ -59,9 +72,13 @@ pub struct Menu<T, A> {
     highlight: Option<Path>,
     locale: Locale,
     renderers: Renderers<T>,
+    shown_at: Option<Instant>,
+    exiting: Option<(MenuExit, Instant)>,
+    reduced_motion: bool,
 }
 
 impl<T: 'static, A: 'static> EventEmitter<Execution<A>> for Menu<T, A> {}
+impl<T: 'static, A: 'static> EventEmitter<MenuClosed> for Menu<T, A> {}
 
 impl<T: 'static, A: 'static> Menu<T, A> {
     pub fn new(locale: Locale, renderers: Renderers<T>, cx: &mut Context<Self>) -> Self {
@@ -74,6 +91,9 @@ impl<T: 'static, A: 'static> Menu<T, A> {
             highlight: None,
             locale,
             renderers,
+            shown_at: None,
+            exiting: None,
+            reduced_motion: false,
         }
     }
 
@@ -84,13 +104,15 @@ impl<T: 'static, A: 'static> Menu<T, A> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.occurrence.is_none() {
+        if self.occurrence.is_none() && self.return_focus.is_none() {
             self.return_focus = window.focused(cx);
         }
         self.occurrence = Some(occurrence);
         self.anchor = anchor;
         self.submenu = None;
         self.highlight = None;
+        self.shown_at = Some(Instant::now());
+        self.exiting = None;
         window.focus(&self.focus);
         cx.notify();
     }
@@ -122,13 +144,59 @@ impl<T: 'static, A: 'static> Menu<T, A> {
         result
     }
 
-    pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.occurrence = None;
+    fn dismiss_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let was_open = self.occurrence.take().is_some();
         self.submenu = None;
         self.highlight = None;
+        self.shown_at = None;
+        self.exiting = None;
         if let Some(focus) = self.return_focus.take() {
             window.focus(&focus);
         }
+        cx.notify();
+        was_open
+    }
+
+    /// Close without selection and report that owner-controlled state must close too.
+    pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dismiss_view(window, cx) {
+            cx.emit(MenuClosed);
+        }
+    }
+
+    /// Preserve focus captured when asynchronous preparation began.
+    pub fn set_return_focus(&mut self, focus: Option<FocusHandle>) {
+        self.return_focus = focus;
+    }
+
+    /// Update locale copy and owner-provided row/content renderers.
+    pub fn configure(&mut self, locale: Locale, renderers: Renderers<T>, cx: &mut Context<Self>) {
+        self.locale = locale;
+        self.renderers = renderers;
+        cx.notify();
+    }
+
+    /// Replace rows in the embedded occurrence after a reactive resolution update.
+    pub fn replace_embedded_actions(&mut self, actions: Vec<Action<A>>, cx: &mut Context<Self>) {
+        if let Some(occurrence) = &mut self.occurrence {
+            occurrence.replace_embedded_actions(actions);
+            cx.notify();
+        }
+    }
+
+    /// Retain this occurrence in its short dismissal/replacement phase.
+    pub fn set_exiting(&mut self, exit: Option<MenuExit>, cx: &mut Context<Self>) {
+        let current = self.exiting.map(|(phase, _)| phase);
+        if current == exit {
+            return;
+        }
+        self.exiting = exit.map(|phase| (phase, Instant::now()));
+        cx.notify();
+    }
+
+    /// Match reduced-motion platform behavior for menu surface fades.
+    pub fn set_reduced_motion(&mut self, reduced: bool, cx: &mut Context<Self>) {
+        self.reduced_motion = reduced;
         cx.notify();
     }
 
@@ -211,7 +279,7 @@ impl<T: 'static, A: 'static> Menu<T, A> {
                 .as_mut()
                 .and_then(|occurrence| occurrence.select(&path.provider, &ids))
             {
-                self.close(window, cx);
+                self.dismiss_view(window, cx);
                 if execution.failure_label.is_none() {
                     execution.failure_label = Some(copy(self.locale).1.into());
                 }
@@ -286,6 +354,23 @@ impl<T: 'static, A: 'static> Menu<T, A> {
         }
         cx.stop_propagation();
     }
+}
+
+fn cubic_progress(progress: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
+    let sample = |t: f32, a: f32, b: f32| {
+        let u = 1.0 - t;
+        3.0 * u * u * t * a + 3.0 * u * t * t * b + t * t * t
+    };
+    let (mut low, mut high) = (0.0, 1.0);
+    for _ in 0..16 {
+        let t = (low + high) / 2.0;
+        if sample(t, x1, x2) < progress {
+            low = t;
+        } else {
+            high = t;
+        }
+    }
+    sample((low + high) / 2.0, y1, y2)
 }
 
 impl<T: 'static, A: 'static> Render for Menu<T, A> {
@@ -405,6 +490,44 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
                 })
                 .child(row)
         };
+        let opacity = if self.reduced_motion {
+            if self.exiting.is_some() { 0.0 } else { 1.0 }
+        } else if let Some((exit, started)) = self.exiting {
+            let duration = Duration::from_millis(match exit {
+                MenuExit::Dismiss => super::store::MENU_TRANSITION_DISMISS_MS,
+                MenuExit::Replace => super::store::MENU_TRANSITION_REPLACE_MS,
+            });
+            let elapsed = started.elapsed();
+            if elapsed >= duration {
+                0.0
+            } else {
+                window.request_animation_frame();
+                1.0 - cubic_progress(
+                    elapsed.as_secs_f32() / duration.as_secs_f32(),
+                    0.42,
+                    0.0,
+                    1.0,
+                    1.0,
+                )
+            }
+        } else if let Some(started) = self.shown_at {
+            let duration = Duration::from_millis(super::store::MENU_TRANSITION_ENTER_MS);
+            let elapsed = started.elapsed();
+            if elapsed >= duration {
+                1.0
+            } else {
+                window.request_animation_frame();
+                cubic_progress(
+                    elapsed.as_secs_f32() / duration.as_secs_f32(),
+                    0.0,
+                    0.0,
+                    0.58,
+                    1.0,
+                )
+            }
+        } else {
+            1.0
+        };
         let panel = div()
             .id("context-menu")
             .track_focus(&self.focus)
@@ -416,6 +539,7 @@ impl<T: 'static, A: 'static> Render for Menu<T, A> {
             .rounded(px(12.))
             .bg(p.specific_menu)
             .shadow(shadow)
+            .opacity(opacity)
             .on_key_down(cx.listener(Self::key))
             .on_mouse_down_out(cx.listener(|this, _, window, cx| this.close(window, cx)))
             .when(nested, |panel| {

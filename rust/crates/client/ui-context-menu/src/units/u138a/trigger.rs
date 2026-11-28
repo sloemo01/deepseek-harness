@@ -309,4 +309,14 @@ mod tests {
         );
         assert_eq!(calls.get(), 0);
     }
+    #[test]
+    fn external_trigger_recognition_walks_ancestors() {
+        let explicit = Rc::new(ExternalEventNode::explicit());
+        let child = ExternalEventNode::child_of(explicit);
+        assert!(is_context_menu_trigger(Some(&child)));
+        assert!(!is_context_menu_trigger(
+            Some(&ExternalEventNode::default())
+        ));
+        assert!(!is_context_menu_trigger(None));
+    }
 }

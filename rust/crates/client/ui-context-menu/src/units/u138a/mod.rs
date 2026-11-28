@@ -40,7 +40,10 @@ pub use types::{
     MenuPoint, MenuRun, MenuRunFuture, MenuShortcut, ShortcutCatalogEntry, encode_uri_component,
     menu_entries, menu_target_key, sync_fallible_run, sync_run,
 };
-pub use view::{Menu, Renderers};
+pub mod overlay;
+
+pub use overlay::ContextMenuOverlay;
+pub use view::{Menu, MenuClosed, MenuExit, Renderers};
 
 struct Provider {
     kind: String,
@@ -450,5 +453,26 @@ mod tests {
         assert_eq!(menu.settle(read, Some(vec![parent])), Settled::Published);
         assert!(menu.select("actions", &["parent", "child"]).is_none());
         assert_eq!(menu.actions().count(), 1);
+    }
+    #[test]
+    fn resolved_actions_partition_footer_rows_and_preserve_encoded_selection_ids() {
+        let items = vec![
+            types::MenuActionView {
+                id: "provider/pinned".into(),
+                label: "Pinned".into(),
+                after_content: Some(true),
+                ..Default::default()
+            },
+            types::MenuActionView {
+                id: "provider/main".into(),
+                label: "Main".into(),
+                ..Default::default()
+            },
+        ];
+        let converted = resolved_menu_actions(&items);
+        assert_eq!(converted[0].view.id, "provider/main");
+        assert_eq!(converted[0].run.as_deref(), Some("provider/main"));
+        assert_eq!(converted[1].view.id, "provider/pinned");
+        assert!(converted[1].view.after_content);
     }
 }
