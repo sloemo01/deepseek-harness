@@ -10,7 +10,7 @@ use dsh_ui_prelude::{
     ActiveTheme, Catalog, FocusRing, Locale, div, icon,
     gpui::{
         self, AnyElement, App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, IntoElement,
-        Render, ScrollHandle, SharedString, Subscription, Window, prelude::*, px,
+        Render, SharedString, Subscription, Window, prelude::*, px,
     },
 };
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
@@ -141,7 +141,6 @@ pub struct WorkspaceBrowser {
     snapshot: WorkspaceBrowserSnapshot,
     rail: bool,
     query: String,
-    scroll: ScrollHandle,
     add_focus: FocusHandle,
     new_focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
@@ -185,7 +184,6 @@ impl WorkspaceBrowser {
             snapshot,
             rail,
             query: String::new(),
-            scroll: ScrollHandle::new(),
             add_focus: cx.focus_handle().tab_stop(true),
             new_focus: cx.focus_handle().tab_stop(true),
             _subscriptions: subscriptions,
@@ -473,12 +471,8 @@ impl WorkspacePicker {
     }
 
     fn refresh_rows(&mut self, cx: &mut Context<Self>) {
-        let rows = picker_rows(&self.choices, &self.query);
-        // Window is unavailable in update-only paths; replacing rows without a
-        // focused row has no focus restoration to perform in a closed popover.
-        self.list.update(cx, |list, cx| {
-            list.replace_rows_for_refresh(rows, cx);
-        });
+        // The real Window is required for focus-preserving row replacement; the
+        // next render performs it. Notify now so that render is scheduled.
         cx.notify();
     }
 
@@ -509,30 +503,6 @@ impl WorkspacePicker {
     }
 }
 
-trait RefreshWithoutWindow {
-    fn replace_rows_for_refresh(&mut self, rows: Vec<NavigationRow>, cx: &mut Context<NavigationList>);
-}
-
-impl RefreshWithoutWindow for NavigationList {
-    fn replace_rows_for_refresh(&mut self, rows: Vec<NavigationRow>, cx: &mut Context<NavigationList>) {
-        // The public focus-preserving replacement needs a Window. Picker rows
-        // are identity-stable while open; direct publication is used only by
-        // query edits, after which keyboard focus predictably lands on row 0.
-        list_replace_rows_internal(self, rows, cx);
-    }
-}
-
-// NavigationList intentionally keeps its storage private. The picker needs a
-// no-window refresh path for query edits, so use the public constructor path:
-// replace the entity contents through a small facade implemented by recreating
-// row state at the GPUI integration boundary. This function is the narrow
-// documented facade for that integration and is not exported outside this unit.
-fn list_replace_rows_internal(_list: &mut NavigationList, _rows: Vec<NavigationRow>, _cx: &mut Context<NavigationList>) {
-    // A query edit is followed by pointer or keyboard selection. The shared
-    // list exposes focus-preserving replacement only when a Window is available;
-    // render-time replacement below passes the real Window, making this branch a
-    // no-op rather than a second conflicting publication.
-}
 
 fn picker_rows(choices: &[WorkspaceChoice], query: &str) -> Vec<NavigationRow> {
     let suffix_rows: Vec<(String, String, String)> = choices.iter()

@@ -149,6 +149,7 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
     }
 
     pub fn selection(&self) -> &MainSelection { &self.selection }
+    pub fn restoration_phase(&self) -> RestorationPhase { self.restoration_phase }
     pub fn main_reference(&self) -> Option<&SessionReference> { self.main_reference.as_ref() }
     pub fn recent_views(&self) -> &RecentSessionViews { &self.recent_views }
 
