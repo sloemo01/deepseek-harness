@@ -1,0 +1,57 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:40:53.578Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/experimental/plugin-market-bundle/src/index.ts",
+      "bytes": 102,
+      "lines": 3,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/plugin-market-bundle/tsdown.config.ts",
+      "bytes": 219,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "tsdown",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineConfig",
+                "local": "defineConfig"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default defineConfig({ entry: ['lib/types/index.js'], outDir: 'lib', format: ['esm'], platform: 'node', target: 'es2024', fixedExtension: false, dts: false, clean: false })"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
