@@ -121,10 +121,25 @@ fn node_syntax_error(stderr: &str) -> String {
     stderr.trim().to_owned()
 }
 
-/// Validate JavaScript syntax by parsing the exact async wrapper with the
-/// Node parser used by the PTC runtime. Nothing executes: `--check` is a
-/// parse-only invocation and the source is discarded after validation.
-pub fn assert_body_parses(body: &str, _name: &str) -> Result<(), WorkflowError> {
+const NODE_PARSE_HARNESS: &str = r#"const vm = require("node:vm");
+let input = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => { input += chunk });
+process.stdin.on("end", () => {
+  const request = JSON.parse(input);
+  try {
+    new vm.Script(request.body, { filename: request.filename, lineOffset: -1 });
+  } catch (error) {
+    console.log(String(error));
+    process.exit(1);
+  }
+});
+"#;
+
+/// Validate JavaScript syntax by constructing the same parse-only `vm.Script`
+/// as the TypeScript host. The one-line parser harness receives JSON on stdin
+/// and never executes the workflow body.
+pub fn assert_body_parses(body: &str, name: &str) -> Result<(), WorkflowError> {
     if has_meta_statement(body) {
         return Err(WorkflowError::new(
             "workflow meta rides the `meta` request field, not the script: remove the `export const meta = {...}` statement from the body",
@@ -132,9 +147,14 @@ pub fn assert_body_parses(body: &str, _name: &str) -> Result<(), WorkflowError> 
         ));
     }
     let wrapped = format!("(async () => {{\n{body}\n}})()");
+    let parser_input = serde_json::json!({
+        "body": wrapped,
+        "filename": format!("workflow:{name}"),
+    })
+    .to_string();
     let mut child = Command::new("node")
-        .arg("--check")
-        .arg("-")
+        .arg("-e")
+        .arg(NODE_PARSE_HARNESS)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -152,7 +172,7 @@ pub fn assert_body_parses(body: &str, _name: &str) -> Result<(), WorkflowError> 
         .stdin
         .as_mut()
         .expect("parser stdin was piped")
-        .write_all(wrapped.as_bytes())
+        .write_all(parser_input.as_bytes())
         .map_err(|error| {
             WorkflowError::with_cause(
                 format!("workflow script does not parse: unable to feed the Node parser: {error}"),
@@ -170,8 +190,13 @@ pub fn assert_body_parses(body: &str, _name: &str) -> Result<(), WorkflowError> 
     if output.status.success() {
         return Ok(());
     }
+    let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let detail = node_syntax_error(&stderr);
+    let detail = if stdout.trim().is_empty() {
+        node_syntax_error(&stderr)
+    } else {
+        stdout.trim().to_owned()
+    };
     Err(WorkflowError::with_cause(
         format!("workflow script does not parse: {detail}"),
         WorkflowErrorCode::ScriptParse,

@@ -1496,4 +1496,179 @@ mod tests {
         assert_eq!(observer.agent_ends.lock().expect("agent ends").len(), 1);
         run.dispose().await;
     }
+
+    struct LateSubagents {
+        entered: std::sync::atomic::AtomicBool,
+        publication: Mutex<Option<dsh_prelude::tokio::sync::oneshot::Sender<SubagentActivation>>>,
+        disposals: Arc<Mutex<usize>>,
+    }
+
+    impl LateSubagents {
+        fn new() -> Self {
+            Self {
+                entered: std::sync::atomic::AtomicBool::new(false),
+                publication: Mutex::new(None),
+                disposals: Arc::new(Mutex::new(0)),
+            }
+        }
+
+        fn activation(&self, child_id: &'static str) -> SubagentActivation {
+            let disposals = Arc::clone(&self.disposals);
+            SubagentActivation::new(
+                child_id,
+                child_id,
+                async {
+                    Ok(SubagentResult {
+                        output: Vec::new(),
+                        structured: None,
+                        stop_reason: "aborted".to_owned(),
+                    })
+                },
+                move || {
+                    let disposals = Arc::clone(&disposals);
+                    Box::pin(async move {
+                        *disposals.lock().expect("disposals") += 1;
+                        Ok(())
+                    })
+                },
+            )
+        }
+
+        fn publish(&self, activation: SubagentActivation) {
+            if let Some(sender) = self.publication.lock().expect("publication").take() {
+                let _ = sender.send(activation);
+            }
+        }
+    }
+
+    #[async_trait]
+    impl WorkflowSubagentRuntime for LateSubagents {
+        fn has_provider(&self, provider: &str) -> bool {
+            provider == "stub"
+        }
+
+        async fn start_activation(
+            &self,
+            _request: SubagentStartRequest,
+        ) -> Result<SubagentActivation, String> {
+            let (sender, receiver) = dsh_prelude::tokio::sync::oneshot::channel();
+            *self.publication.lock().expect("publication") = Some(sender);
+            self.entered
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+            receiver
+                .await
+                .map_err(|_| "late publication dropped".to_owned())
+        }
+    }
+
+    #[tokio::test]
+    async fn disposes_a_child_published_after_cancellation() {
+        let execute: ExecuteFn = Arc::new(|spec| {
+            let start_child = spec.bindings[0].functions["startChild"].clone();
+            Box::pin(async move {
+                let error = start_child(json!({"prompt":"child"}))
+                    .await
+                    .expect_err("late child is rejected");
+                assert!(error.contains("workflow child started after cancellation"));
+                Ok(completed_outcome())
+            })
+        });
+        let subagents = Arc::new(LateSubagents::new());
+        let run = start_run(
+            Arc::new(FakeRuntime { execute }),
+            subagents.clone(),
+            Arc::new(FakeObserver::default()),
+        );
+        while !subagents.entered.load(std::sync::atomic::Ordering::SeqCst) {
+            tokio::task::yield_now().await;
+        }
+        run.cancel("stop during child startup");
+        let activation = subagents.activation("late-child");
+        subagents.publish(activation);
+        assert_eq!(
+            run.result().await.stop_reason,
+            WorkflowStopReason::Cancelled
+        );
+        assert_eq!(*subagents.disposals.lock().expect("disposals"), 1);
+        run.dispose().await;
+    }
+
+    struct PendingResultSubagents {
+        disposals: Arc<Mutex<usize>>,
+    }
+
+    #[async_trait]
+    impl WorkflowSubagentRuntime for PendingResultSubagents {
+        fn has_provider(&self, provider: &str) -> bool {
+            provider == "stub"
+        }
+
+        async fn start_activation(
+            &self,
+            _request: SubagentStartRequest,
+        ) -> Result<SubagentActivation, String> {
+            let disposals = Arc::clone(&self.disposals);
+            Ok(SubagentActivation::new(
+                "output-pending",
+                "output-pending",
+                async { std::future::pending::<Result<SubagentResult, String>>().await },
+                move || {
+                    let disposals = Arc::clone(&disposals);
+                    Box::pin(async move {
+                        *disposals.lock().expect("disposals") += 1;
+                        Ok(())
+                    })
+                },
+            ))
+        }
+    }
+
+    #[tokio::test]
+    async fn settlement_releases_unawaited_child_output_waiters() {
+        let output_slot: Arc<Mutex<Option<tokio::task::JoinHandle<Result<Value, String>>>>> =
+            Arc::new(Mutex::new(None));
+        let output_slot_in_runtime = Arc::clone(&output_slot);
+        let execute: ExecuteFn = Arc::new(move |spec| {
+            let output_slot_in_runtime = Arc::clone(&output_slot_in_runtime);
+            let functions = spec
+                .bindings
+                .into_iter()
+                .next()
+                .expect("binding namespace")
+                .functions;
+            Box::pin(async move {
+                let child = functions["startChild"].clone()(json!({"prompt":"child"}))
+                    .await
+                    .expect("start child");
+                *output_slot_in_runtime.lock().expect("output wait slot") =
+                    Some(tokio::spawn(functions["childResult"].clone()(child)));
+                tokio::task::yield_now().await;
+                Ok(completed_outcome())
+            })
+        });
+        let subagents = Arc::new(PendingResultSubagents {
+            disposals: Arc::new(Mutex::new(0)),
+        });
+        let disposal_count = Arc::clone(&subagents.disposals);
+        let run = start_run(
+            Arc::new(FakeRuntime { execute }),
+            subagents,
+            Arc::new(FakeObserver::default()),
+        );
+        assert_eq!(
+            run.result().await.stop_reason,
+            WorkflowStopReason::Completed
+        );
+        assert_eq!(*disposal_count.lock().expect("disposals"), 1);
+        let output_error = output_slot
+            .lock()
+            .expect("output wait slot")
+            .take()
+            .expect("output wait was started")
+            .await
+            .expect("output waiter task")
+            .expect_err("workflow settlement aborts child output");
+        assert!(output_error.contains("workflow settled"));
+        run.dispose().await;
+    }
 }
