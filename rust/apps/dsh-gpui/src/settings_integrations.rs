@@ -1,0 +1,134 @@
+//! Host Remote adapters for settings-owned feature controllers.
+//!
+//! These adapters preserve generated positional arguments and Remote error
+//! codes/details. Secret values are never represented here; credential writes
+//! and redacted account/model metadata use the owning endpoints directly.
+
+use std::rc::Rc;
+
+use async_trait::async_trait;
+use dsh_client_ui_agent_preset::units::u154b::remote::{
+    AgentPresetsRemote, SettingsRemote as AgentPresetSettingsRemote,
+};
+use dsh_client_ui_agent_preset::units::u154b::types::{
+    AgentPresetDocument, AgentPresetRoster, RemoteError,
+};
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+
+use crate::{HostBridge, HostRpcError};
+
+fn remote_error(error: HostRpcError) -> RemoteError {
+    RemoteError {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+    }
+}
+
+fn decode<T: DeserializeOwned>(value: Value, method: &str) -> Result<T, RemoteError> {
+    serde_json::from_value(value).map_err(|error| RemoteError {
+        code: "gateway/result-invalid".into(),
+        message: format!("{method} returned an invalid result: {error}"),
+        details: json!({}),
+    })
+}
+
+/// `remote.agentPresets` over the authenticated positional Host transport.
+#[derive(Clone)]
+pub(crate) struct NativeAgentPresetsRemote {
+    bridge: HostBridge,
+}
+
+impl NativeAgentPresetsRemote {
+    pub(crate) fn new(bridge: HostBridge) -> Rc<Self> {
+        Rc::new(Self { bridge })
+    }
+
+    async fn call<T: DeserializeOwned>(
+        &self,
+        method: &'static str,
+        args: Vec<Value>,
+    ) -> Result<T, RemoteError> {
+        let value = self
+            .bridge
+            .rpc_local(method, args)
+            .await
+            .map_err(remote_error)?;
+        decode(value, method)
+    }
+}
+
+#[async_trait(?Send)]
+impl AgentPresetsRemote for NativeAgentPresetsRemote {
+    async fn list(&self) -> Result<AgentPresetRoster, RemoteError> {
+        self.call("agentPresets/list", Vec::new()).await
+    }
+
+    async fn read(&self, id: &str) -> Result<AgentPresetDocument, RemoteError> {
+        self.call("agentPresets/read", vec![json!(id)]).await
+    }
+
+    async fn select(
+        &self,
+        session_id: &dsh_client_ui_agent_preset::units::u154b::types::SessionId,
+        agent_preset: &str,
+    ) -> Result<String, RemoteError> {
+        self.call(
+            "agentPresets/select",
+            vec![json!(session_id.as_str()), json!(agent_preset)],
+        )
+        .await
+    }
+}
+
+/// `remote.settings.update` for the preset registry. Revisions are positional
+/// and omitted only when unfenced, matching the generated client wire.
+#[derive(Clone)]
+pub(crate) struct NativeSettingsUpdateRemote {
+    bridge: HostBridge,
+}
+
+impl NativeSettingsUpdateRemote {
+    pub(crate) fn new(bridge: HostBridge) -> Rc<Self> {
+        Rc::new(Self { bridge })
+    }
+}
+
+#[async_trait(?Send)]
+impl AgentPresetSettingsRemote for NativeSettingsUpdateRemote {
+    async fn update(
+        &self,
+        namespace: &str,
+        patch: Value,
+        expected_revision: Option<u64>,
+    ) -> Result<Value, RemoteError> {
+        let mut args = vec![json!(namespace), patch];
+        if let Some(revision) = expected_revision {
+            args.push(json!(revision));
+        }
+        let value = self
+            .bridge
+            .rpc_local("settings/update", args)
+            .await
+            .map_err(remote_error)?;
+        Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remote_error_preserves_code_message_and_details() {
+        let error = remote_error(HostRpcError {
+            code: "settings/conflict".into(),
+            message: "revision changed".into(),
+            details: json!({"ns":"agent-preset-registry","expected":7,"actual":8}),
+        });
+        assert_eq!(error.code, "settings/conflict");
+        assert_eq!(error.message, "revision changed");
+        assert_eq!(error.details["actual"], 8);
+    }
+}
