@@ -1,3 +1,9 @@
+mod interactive;
+
+pub use interactive::{
+    InteractiveChild, InteractiveProvider, InteractiveRead, InteractiveWrite, ManagedProcess,
+};
+
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 
