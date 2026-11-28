@@ -3,10 +3,12 @@ use dsh_ui_prelude::{
     composer::{ComposerInput, ComposerInputEvent, Draft, Motion},
     futures::{StreamExt, channel::mpsc},
     gpui::{
-        App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, FontWeight, IntoElement,
-        KeyDownEvent, Render, Stateful, Subscription, Task, Window, div, prelude::*, px,
+        self, App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
+        IntoElement, KeyDownEvent, Render, Stateful, Subscription, Task, Window, div, prelude::*,
+        px,
     },
     icon,
+    metrics::radius,
 };
 
 use super::{
@@ -63,10 +65,23 @@ fn wide_grapheme(grapheme: &str) -> bool {
         return false;
     };
     matches!(ch,
-        '\u{1100}'..='\u{11ff}' | '\u{2e80}'..='\u{2fdf}' | '\u{3000}'..='\u{30ff}' |
-        '\u{31f0}'..='\u{31ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' |
-        '\u{a960}'..='\u{a97f}' | '\u{ac00}'..='\u{d7ff}' | '\u{f900}'..='\u{faff}' |
-        '\u{ff00}'..='\u{ff60}' | '\u{ffe0}'..='\u{ffe6}' | '\u{20000}'..='\u{323af}'
+        '\u{1100}'..='\u{11ff}' | '\u{2e80}'..='\u{2e99}' | '\u{2e9b}'..='\u{2ef3}' |
+        '\u{2f00}'..='\u{2fd5}' | '\u{3000}'..='\u{303f}' | '\u{3041}'..='\u{3096}' |
+        '\u{309d}'..='\u{309f}' | '\u{30a1}'..='\u{30fa}' | '\u{30fd}'..='\u{30ff}' |
+        '\u{3131}'..='\u{318e}' | '\u{31f0}'..='\u{321e}' | '\u{3260}'..='\u{327e}' |
+        '\u{32d0}'..='\u{32fe}' | '\u{3300}'..='\u{3357}' | '\u{3400}'..='\u{4dbf}' |
+        '\u{4e00}'..='\u{9fff}' | '\u{a960}'..='\u{a97c}' | '\u{ac00}'..='\u{d7a3}' |
+        '\u{d7b0}'..='\u{d7c6}' | '\u{d7cb}'..='\u{d7fb}' | '\u{f900}'..='\u{fa6d}' |
+        '\u{fa70}'..='\u{fad9}' | '\u{ff00}'..='\u{ff60}' | '\u{ff66}'..='\u{ff6f}' |
+        '\u{ff71}'..='\u{ff9d}' | '\u{ffa0}'..='\u{ffbe}' | '\u{ffc2}'..='\u{ffc7}' |
+        '\u{ffca}'..='\u{ffcf}' | '\u{ffd2}'..='\u{ffd7}' | '\u{ffda}'..='\u{ffdc}' |
+        '\u{ffe0}'..='\u{ffe6}' | '\u{16fe2}'..='\u{16fe3}' | '\u{16ff0}'..='\u{16ff6}' |
+        '\u{1aff0}'..='\u{1aff3}' | '\u{1aff5}'..='\u{1affb}' | '\u{1affd}'..='\u{1affe}' |
+        '\u{1b000}'..='\u{1b122}' | '\u{1b132}' | '\u{1b150}'..='\u{1b152}' |
+        '\u{1b155}' | '\u{1b164}'..='\u{1b167}' | '\u{1f200}' |
+        '\u{20000}'..='\u{2a6df}' | '\u{2a700}'..='\u{2b81d}' | '\u{2b820}'..='\u{2cead}' |
+        '\u{2ceb0}'..='\u{2ebe0}' | '\u{2ebf0}'..='\u{2ee5d}' | '\u{2f800}'..='\u{2fa1d}' |
+        '\u{30000}'..='\u{3134a}' | '\u{31350}'..='\u{33479}'
     )
 }
 
@@ -342,7 +357,14 @@ impl CreatorCard {
         button(verb.wire(), primary, disabled, cx)
             .child(message(self.locale, key))
             .when(!disabled, |button| {
-                button.on_click(cx.listener(move |this, _, _, cx| this.run(verb, cx)))
+                button
+                    .on_click(cx.listener(move |this, _, _, cx| this.run(verb, cx)))
+                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                        if activation_key(event) {
+                            cx.stop_propagation();
+                            this.run(verb, cx);
+                        }
+                    }))
             })
     }
 }
@@ -352,6 +374,10 @@ fn location_key(location: Location) -> &'static str {
         Location::Slot(slot) => slot.wire(),
         Location::Custom => "custom",
     }
+}
+
+fn activation_key(event: &KeyDownEvent) -> bool {
+    !event.is_held && matches!(event.keystroke.key.as_str(), "enter" | "space")
 }
 
 fn button(id: &'static str, primary: bool, disabled: bool, cx: &App) -> Stateful<Div> {
@@ -364,7 +390,7 @@ fn button(id: &'static str, primary: bool, disabled: bool, cx: &App) -> Stateful
         .gap(px(4.))
         .h(px(28.))
         .px(px(10.))
-        .rounded(px(8.))
+        .rounded(px(radius::SM))
         .text_size(px(12.))
         .line_height(px(18.))
         .when(primary, |button| {
@@ -404,7 +430,7 @@ fn fold_toggle(id: &'static str, label: &'static str, cx: &App) -> Stateful<Div>
         .items_center()
         .justify_center()
         .min_h(px(24.))
-        .rounded(px(8.))
+        .rounded(px(radius::SM))
         .text_size(px(12.))
         .line_height(px(18.))
         .text_color(p.alias_label_primary)
@@ -420,17 +446,18 @@ fn fold_toggle(id: &'static str, label: &'static str, cx: &App) -> Stateful<Div>
 struct InfoTooltip(&'static str);
 
 impl Render for InfoTooltip {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = cx.theme().palette;
+        let width = window.viewport_size().width;
         div()
-            .max_w(px(300.))
-            .px(px(8.))
-            .py(px(4.))
-            .rounded(px(8.))
-            .bg(p.alias_button_elevated_fill)
-            .text_size(px(12.))
-            .line_height(px(18.))
-            .text_color(p.alias_label_primary)
+            .max_w((width - px(24.)).max(px(0.)).min(width * 0.5))
+            .px(px(7.))
+            .py(px(3.))
+            .rounded(px(radius::SM))
+            .bg(p.alias_tooltip_bg)
+            .text_size(px(13.))
+            .line_height(px(20.))
+            .text_color(p.alias_tooltip_label)
             .child(self.0)
     }
 }
@@ -455,7 +482,13 @@ impl Render for CreatorCard {
             .px(px(0.))
             .text_color(p.alias_label_secondary)
             .child(icon("warning-triangle-outline").size(14.))
-            .on_click(cx.listener(|this, _, _, cx| this.toggle_info(cx)));
+            .on_click(cx.listener(|this, _, _, cx| this.toggle_info(cx)))
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
+                if activation_key(event) {
+                    cx.stop_propagation();
+                    this.toggle_info(cx);
+                }
+            }));
         if !info {
             let label = text("creationInfo");
             info_button = info_button.tooltip(move |_, cx| cx.new(|_| InfoTooltip(label)).into());
@@ -529,7 +562,16 @@ impl Render for CreatorCard {
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.brief_expanded = !this.brief_expanded;
                         cx.notify();
-                    })),
+                    }))
+                    .on_key_down(cx.listener(
+                        |this, event: &KeyDownEvent, _, cx| {
+                            if activation_key(event) {
+                                cx.stop_propagation();
+                                this.brief_expanded = !this.brief_expanded;
+                                cx.notify();
+                            }
+                        },
+                    )),
                 ),
             );
         }
@@ -573,7 +615,16 @@ impl Render for CreatorCard {
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.initial_expanded = !this.initial_expanded;
                             cx.notify();
-                        })),
+                        }))
+                        .on_key_down(cx.listener(
+                            |this, event: &KeyDownEvent, _, cx| {
+                                if activation_key(event) {
+                                    cx.stop_propagation();
+                                    this.initial_expanded = !this.initial_expanded;
+                                    cx.notify();
+                                }
+                            },
+                        )),
                     ),
                 );
             }
@@ -629,9 +680,16 @@ impl Render for CreatorCard {
                 .child(icon("chevron-down-outline").size(14.))
                 .track_focus(&self.location_focus)
                 .when(!busy, |button| {
-                    button.on_click(
-                        cx.listener(|this, _, window, cx| this.toggle_locations(window, cx)),
-                    )
+                    button
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.toggle_locations(window, cx)),
+                        )
+                        .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                            if activation_key(event) {
+                                cx.stop_propagation();
+                                this.toggle_locations(window, cx);
+                            }
+                        }))
                 });
             let location_row = div()
                 .flex()
@@ -656,69 +714,99 @@ impl Render for CreatorCard {
                         .child(location_anchor)
                         .when(self.locations_open && !busy, |anchor| {
                             anchor.child(
-                                div()
-                                    .id("creator-location-menu")
-                                    .absolute()
-                                    .top(px(32.))
-                                    .left(px(0.))
-                                    .w(px(264.))
-                                    .max_w((window.viewport_size().width - px(24.)).max(px(0.)))
-                                    .track_focus(&self.menu_focus)
-                                    .p(px(4.))
-                                    .rounded(px(8.))
-                                    .bg(p.alias_bg_layer_2)
-                                    .border(px(0.5))
-                                    .border_color(p.alias_border_l1)
-                                    .shadow(cx.theme().elevation_prominent(p.alias_border_l1))
-                                    .on_key_down(cx.listener(
-                                        |this, key: &KeyDownEvent, window, cx| {
-                                            this.location_key(key, window, cx)
-                                        },
-                                    ))
-                                    .children(options.into_iter().map(|option| {
-                                        let key = location_key(option);
-                                        let selected = option == location;
-                                        div()
-                                            .id(key)
-                                            .flex()
-                                            .items_center()
-                                            .gap(px(5.))
-                                            .w_full()
-                                            .min_h(px(24.))
-                                            .px(px(6.))
-                                            .py(px(2.))
-                                            .rounded(px(8.))
-                                            .text_size(px(11.))
-                                            .line_height(px(17.))
-                                            .focusable()
-                                            .tab_index(0)
-                                            .cursor_pointer()
-                                            .when(self.location_highlight == Some(option), |row| {
-                                                row.bg(p.alias_interactive_bg_hover)
-                                            })
-                                            .hover(move |row| row.bg(p.alias_interactive_bg_hover))
-                                            .child(
-                                                div()
-                                                    .flex_1()
-                                                    .min_w_0()
-                                                    .flex()
-                                                    .flex_col()
-                                                    .gap(px(2.))
-                                                    .child(div().child(text(key)))
-                                                    .child(
-                                                        div()
-                                                            .text_size(px(12.))
-                                                            .text_color(p.alias_label_secondary)
-                                                            .child(text(&format!("{key}Hint"))),
-                                                    ),
-                                            )
-                                            .when(selected, |row| {
-                                                row.child(icon("check-outline").size(12.))
-                                            })
-                                            .on_click(cx.listener(move |this, _, window, cx| {
-                                                this.choose(option, window, cx)
-                                            }))
-                                    })),
+                                div().absolute().top(px(32.)).left(px(0.)).child(
+                                    gpui::deferred(
+                                        gpui::anchored().snap_to_window_with_margin(px(12.)).child(
+                                            div()
+                                                .id("creator-location-menu")
+                                                .w(px(264.))
+                                                .max_w(
+                                                    (window.viewport_size().width - px(24.))
+                                                        .max(px(0.)),
+                                                )
+                                                .max_h(
+                                                    (window.viewport_size().height - px(24.))
+                                                        .max(px(0.)),
+                                                )
+                                                .overflow_y_scroll()
+                                                .occlude()
+                                                .track_focus(&self.menu_focus)
+                                                .p(px(4.))
+                                                .rounded(px(radius::MD))
+                                                .bg(p.specific_menu)
+                                                .shadow(
+                                                    cx.theme()
+                                                        .elevation_prominent(p.alias_border_l1),
+                                                )
+                                                .on_key_down(cx.listener(
+                                                    |this, key: &KeyDownEvent, window, cx| {
+                                                        this.location_key(key, window, cx)
+                                                    },
+                                                ))
+                                                .children(options.into_iter().map(|option| {
+                                                    let key = location_key(option);
+                                                    let selected = option == location;
+                                                    div()
+                                                        .id(key)
+                                                        .flex()
+                                                        .items_center()
+                                                        .gap(px(5.))
+                                                        .w_full()
+                                                        .min_h(px(24.))
+                                                        .px(px(6.))
+                                                        .py(px(2.))
+                                                        .rounded(px(radius::SM))
+                                                        .text_size(px(11.))
+                                                        .line_height(px(17.))
+                                                        .text_color(p.alias_label_primary)
+                                                        .focusable()
+                                                        .tab_index(0)
+                                                        .cursor_pointer()
+                                                        .when(
+                                                            self.location_highlight == Some(option),
+                                                            |row| {
+                                                                row.bg(p.alias_interactive_bg_hover)
+                                                            },
+                                                        )
+                                                        .hover(move |row| {
+                                                            row.bg(p.alias_interactive_bg_hover)
+                                                        })
+                                                        .child(
+                                                            div()
+                                                                .flex_1()
+                                                                .min_w_0()
+                                                                .flex()
+                                                                .flex_col()
+                                                                .gap(px(2.))
+                                                                .line_height(px(16.5))
+                                                                .child(div().child(text(key)))
+                                                                .child(
+                                                                    div()
+                                                                        .text_size(px(12.))
+                                                                        .line_height(px(18.))
+                                                                        .text_color(
+                                                                            p.alias_label_secondary,
+                                                                        )
+                                                                        .child(text(&format!(
+                                                                            "{key}Hint"
+                                                                        ))),
+                                                                ),
+                                                        )
+                                                        .when(selected, |row| {
+                                                            row.child(
+                                                                icon("check-outline").size(12.),
+                                                            )
+                                                        })
+                                                        .on_click(cx.listener(
+                                                            move |this, _, window, cx| {
+                                                                this.choose(option, window, cx)
+                                                            },
+                                                        ))
+                                                })),
+                                        ),
+                                    )
+                                    .with_priority(1100),
+                                ),
                             )
                         }),
                 );
@@ -757,8 +845,9 @@ impl Render for CreatorCard {
                                 .py(px(8.))
                                 .border(px(0.5))
                                 .border_color(p.alias_border_l4)
-                                .rounded(px(8.))
+                                .rounded(px(radius::MD))
                                 .bg(p.alias_bg_layer_1)
+                                .text_color(p.alias_label_primary)
                                 .text_size(px(13.))
                                 .line_height(px(22.1))
                                 .children(
@@ -873,7 +962,7 @@ impl Render for CreatorCard {
                         .mx(px(20.))
                         .mt(px(12.))
                         .p(px(12.))
-                        .rounded(px(8.))
+                        .rounded(px(radius::MD))
                         .bg(p.alias_bg_module_platform)
                         .flex()
                         .flex_col()

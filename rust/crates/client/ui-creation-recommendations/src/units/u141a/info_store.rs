@@ -90,8 +90,21 @@ pub fn create_creation_info_store(storage: Option<Rc<dyn PreferenceStorage>>) ->
     let mut initial = false;
     if let Some(storage) = &storage {
         match storage.read(INFO_DISMISSED_KEY) {
-            Ok(Some(raw)) => match serde_json::from_str::<bool>(&raw) {
-                Ok(value) => initial = value,
+            Ok(Some(raw)) => match serde_json::from_str::<serde_json::Value>(&raw) {
+                // The source store trusts its whole JSON value after parsing.
+                // Preserve JavaScript truthiness even for externally corrupted
+                // values rather than imposing a bool schema it never had.
+                Ok(value) => {
+                    initial = match value {
+                        serde_json::Value::Null => false,
+                        serde_json::Value::Bool(value) => value,
+                        serde_json::Value::Number(value) => {
+                            value.as_f64().is_some_and(|value| value != 0.0)
+                        }
+                        serde_json::Value::String(value) => !value.is_empty(),
+                        serde_json::Value::Array(_) | serde_json::Value::Object(_) => true,
+                    }
+                }
                 Err(error) => tracing::warn!(%error, "creation notice rehydration failed"),
             },
             Ok(None) => {}
@@ -158,5 +171,29 @@ mod tests {
         assert!(!store.snapshot());
         store.set(true);
         assert!(store.snapshot());
+    }
+
+    #[test]
+    fn rehydrated_json_uses_javascript_truthiness_without_validation() {
+        for (raw, expected) in [
+            ("true", true),
+            ("false", false),
+            ("1", true),
+            ("0", false),
+            ("\"x\"", true),
+            ("\"\"", false),
+            ("null", false),
+            ("[]", true),
+        ] {
+            let memory = Rc::new(Memory::default());
+            memory
+                .0
+                .borrow_mut()
+                .insert(INFO_DISMISSED_KEY.into(), raw.into());
+            assert_eq!(
+                create_creation_info_store(Some(memory)).snapshot(),
+                expected
+            );
+        }
     }
 }
