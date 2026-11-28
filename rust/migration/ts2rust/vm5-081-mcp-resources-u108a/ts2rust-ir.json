@@ -1,0 +1,594 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:05:44.944Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/mcp/mcp-resources/src/index.ts",
+      "bytes": 5569,
+      "lines": 133,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-scope",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createScope",
+                "local": "createScope"
+              },
+              {
+                "imported": "NamedEntries",
+                "local": "NamedEntries"
+              },
+              {
+                "imported": "ScopedLayers",
+                "local": "ScopedLayers"
+              },
+              {
+                "imported": "scopeOf",
+                "local": "scopeOf"
+              },
+              {
+                "imported": "ScopeKey",
+                "local": "ScopeKey"
+              },
+              {
+                "imported": "ScopeLayer",
+                "local": "ScopeLayer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonValue",
+                "local": "JsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ToolArgsError",
+                "local": "ToolArgsError"
+              },
+              {
+                "imported": "ToolExecution",
+                "local": "ToolExecution"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-system-prompt",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./tools.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "registerResourceTools",
+                "local": "registerResourceTools"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "McpResourceRequest",
+        "McpResourceProvider",
+        "McpResourceRuntime"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    mcpResources: McpResourceRuntime\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    mcpResources: McpResourceRuntime\n  }\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "McpResourceRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type McpResourceRequest =\n  | { method: 'resources/list' | 'resources/templates/list'; cursor?: string }\n  | { method: 'resources/read'; uri: string }",
+          "aliasType": "| { method: 'resources/list' | 'resources/templates/list'; cursor?: string }\n  | { method: 'resources/read'; uri: string }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "McpResourceProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface McpResourceProvider {\n  /**\n   * Run an operation against one live connection generation. The resource tools\n   * dispatch in parallel, so one provider may receive several concurrent requests;\n   * each must settle independently.\n   * @param request - MCP resource method and parameters.\n   * @param exec - caller identity and cancellation for this invocation.\n   * @returns the protocol result as lossless JSON.\n   */\n  request(request: McpResourceRequest, exec: ToolExecution): Promise<JsonValue>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "request",
+              "modifiers": [],
+              "type": "Promise<JsonValue>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ResourceLayer",
+          "exported": false,
+          "modifiers": [],
+          "text": "class ResourceLayer implements ScopeLayer {\n  readonly servers = new NamedEntries<McpResourceProvider>(name =>\n    new Error(`MCP resource server \"${name}\" is already registered in this scope`))\n  disposeTools: (() => void | Promise<void>) | undefined\n\n  isEmpty(): boolean {\n    return this.servers.isEmpty()\n  }\n}",
+          "heritage": [
+            "implements ScopeLayer"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "servers",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new NamedEntries<McpResourceProvider>(name =>\n    new Error(`MCP resource server \"${name}\" is already registered in this scope`))"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposeTools",
+              "modifiers": [],
+              "type": "(() => void | Promise<void>) | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "isEmpty",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    return this.servers.isEmpty()\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "McpResourceRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class McpResourceRuntime extends Service {\n  /** Tool registry required by the resource consumer. */\n  static inject = ['tools']\n\n  private readonly layers = new ScopedLayers(() => new ResourceLayer(), () => undefined)\n  /** Shared tool registrations outlive any one server's registering context. */\n  private readonly selfCtx: Context\n\n  constructor(ctx: Context) {\n    super(ctx, 'mcpResources')\n    this.selfCtx = ctx\n\n    ctx.inject(['systemPrompt'], (inner) => {\n      inner.systemPrompt.section({\n        name: 'mcp-resource-servers',\n        order: inner.systemPrompt.getSectionOrder('MCP_SERVERS'),\n        interpolate: false,\n        text: ({ scope }) => {\n          const names = [...this.layers.merge(scope, layer => layer.servers).keys()].sort()\n          return names.length === 0 ? '' : '## MCP resource servers\\n\\n'\n            + 'Use list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names '\n            + `as the server argument: ${JSON.stringify(names)}.`\n        },\n        retirement: 'The instructions for mcp-resource-servers no longer apply.',\n      })\n    })\n  }\n\n  /**\n   * Register one server and expose resource tools while that scope has providers.\n   * @param server - configured server name, unique in this scope.\n   * @param provider - connection-owned resource operations.\n   * @returns the effect disposer for this exact registration.\n   */\n  register(server: string, provider: McpResourceProvider): () => void {\n    const ctx = this.ctx\n    const scope = scopeOf(ctx)\n    const dispose = ctx.effect(function* (this: McpResourceRuntime) {\n      let disposal: void | Promise<void>\n      // Tools disappear synchronously; Cordis owns any pending scoped-fiber teardown.\n      yield () => disposal\n      yield this.layers.effect(ctx, (layer) => {\n        const first = layer.servers.isEmpty()\n        const remove = layer.servers.insert(server, provider)\n        try {\n          if (first) layer.disposeTools = this.registerTools(scope)\n        } catch (error) {\n          remove()\n          throw error\n        }\n        return () => {\n          remove()\n          // oxlint-disable-next-line typescript/no-non-null-assertion -- successful provider registration owns the shared tools\n          if (layer.servers.isEmpty()) disposal = layer.disposeTools!()\n        }\n      }, { label: `mcpResources.provider(${server})` })\n    }.bind(this), `mcpResources.register(${server})`)\n    // oxlint-disable-next-line typescript/no-misused-promises -- visibility cleanup is synchronous; Cordis retains pending fiber disposal\n    return dispose\n  }\n\n  /** Own one scope's tools independently of its configured server plugins. */\n  private registerTools(scope: ScopeKey | undefined): () => void | Promise<void> {\n    const ctx = this.selfCtx\n    return ctx.effect(function* (this: McpResourceRuntime) {\n      let toolCtx = ctx\n      if (scope !== undefined) {\n        const owned = createScope(ctx, scope)\n        yield owned.rawDispose\n        toolCtx = owned.ctx\n      }\n      yield registerResourceTools(toolCtx, (server, request, exec) => this.request(server, request, exec))\n    }.bind(this), 'mcpResources.tools')\n  }\n\n  /** Resolve the caller-visible server before starting any network operation. */\n  private request(server: string, request: McpResourceRequest, exec: ToolExecution): Promise<JsonValue> {\n    const provider = this.layers.merge(exec.agent, layer => layer.servers).get(server)\n    if (!provider) throw new ToolArgsError([`server: MCP resource server \"${server}\" is unavailable in this agent's scope`])\n    return provider.request(request, exec)\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['tools']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "layers",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new ScopedLayers(() => new ResourceLayer(), () => undefined)"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "selfCtx",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Context",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'mcpResources')\n    this.selfCtx = ctx\n\n    ctx.inject(['systemPrompt'], (inner) => {\n      inner.systemPrompt.section({\n        name: 'mcp-resource-servers',\n        order: inner.systemPrompt.getSectionOrder('MCP_SERVERS'),\n        interpolate: false,\n        text: ({ scope }) => {\n          const names = [...this.layers.merge(scope, layer => layer.servers).keys()].sort()\n          return names.length === 0 ? '' : '## MCP resource servers\\n\\n'\n            + 'Use list_mcp_resources, list_mcp_resource_templates, or read_mcp_resource with one of these names '\n            + `as the server argument: ${JSON.stringify(names)}.`\n        },\n        retirement: 'The instructions for mcp-resource-servers no longer apply.',\n      })\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "server",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "provider",
+                  "type": "McpResourceProvider",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const ctx = this.ctx\n    const scope = scopeOf(ctx)\n    const dispose = ctx.effect(function* (this: McpResourceRuntime) {\n      let disposal: void | Promise<void>\n      // Tools disappear synchronously; Cordis owns any pending scoped-fiber teardown.\n      yield () => disposal\n      yield this.layers.effect(ctx, (layer) => {\n        const first = layer.servers.isEmpty()\n        const remove = layer.servers.insert(server, provider)\n        try {\n          if (first) layer.disposeTools = this.registerTools(scope)\n        } catch (error) {\n          remove()\n          throw error\n        }\n        return () => {\n          remove()\n          // oxlint-disable-next-line typescript/no-non-null-assertion -- successful provider registration owns the shared tools\n          if (layer.servers.isEmpty()) disposal = layer.disposeTools!()\n        }\n      }, { label: `mcpResources.provider(${server})` })\n    }.bind(this), `mcpResources.register(${server})`)\n    // oxlint-disable-next-line typescript/no-misused-promises -- visibility cleanup is synchronous; Cordis retains pending fiber disposal\n    return dispose\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "registerTools",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "() => void | Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "scope",
+                  "type": "ScopeKey | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void | Promise<void>",
+              "body": "{\n    const ctx = this.selfCtx\n    return ctx.effect(function* (this: McpResourceRuntime) {\n      let toolCtx = ctx\n      if (scope !== undefined) {\n        const owned = createScope(ctx, scope)\n        yield owned.rawDispose\n        toolCtx = owned.ctx\n      }\n      yield registerResourceTools(toolCtx, (server, request, exec) => this.request(server, request, exec))\n    }.bind(this), 'mcpResources.tools')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "request",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<JsonValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "server",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "request",
+                  "type": "McpResourceRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "exec",
+                  "type": "ToolExecution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<JsonValue>",
+              "body": "{\n    const provider = this.layers.merge(exec.agent, layer => layer.servers).get(server)\n    if (!provider) throw new ToolArgsError([`server: MCP resource server \"${server}\" is unavailable in this agent's scope`])\n    return provider.request(request, exec)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default McpResourceRuntime"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/mcp/mcp-resources/src/render.ts",
+      "bytes": 913,
+      "lines": 25,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonValue",
+                "local": "JsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "renderResourceResult"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderResourceResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function renderResourceResult(server: string, value: JsonValue): ContentBlock[] {\n  const rendered = JSON.stringify(value, (key, item: unknown) => {\n    if (key === 'blob' && typeof item === 'string') {\n      return `[binary resource: ${item.length} base64 characters; available to programmatic callers]`\n    }\n    return item\n  })\n  return [{ type: 'text', text: `MCP server: ${server}\\n${rendered}` }]\n}",
+          "params": [
+            {
+              "name": "server",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "JsonValue",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ContentBlock[]",
+          "body": "{\n  const rendered = JSON.stringify(value, (key, item: unknown) => {\n    if (key === 'blob' && typeof item === 'string') {\n      return `[binary resource: ${item.length} base64 characters; available to programmatic callers]`\n    }\n    return item\n  })\n  return [{ type: 'text', text: `MCP server: ${server}\\n${rendered}` }]\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/mcp/mcp-resources/src/tools.ts",
+      "bytes": 2942,
+      "lines": 69,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              },
+              {
+                "imported": "ToolExecution",
+                "local": "ToolExecution"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonValue",
+                "local": "JsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "McpResourceRequest",
+                "local": "McpResourceRequest"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./render.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "renderResourceResult",
+                "local": "renderResourceResult"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "registerResourceTools"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RequestResource",
+          "exported": false,
+          "modifiers": [],
+          "text": "type RequestResource = (server: string, request: McpResourceRequest, exec: ToolExecution) => Promise<JsonValue>",
+          "aliasType": "(server: string, request: McpResourceRequest, exec: ToolExecution) => Promise<JsonValue>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const listParameters = {\n  server: { type: 'string', required: true, description: 'Configured MCP server name.' },\n  cursor: { type: 'string', description: 'Continuation cursor returned by this server.' },\n} as const",
+          "variables": [
+            {
+              "name": "listParameters",
+              "type": null,
+              "initializer": "{\n  server: { type: 'string', required: true, description: 'Configured MCP server name.' },\n  cursor: { type: 'string', description: 'Continuation cursor returned by this server.' },\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const output = {\n  schema: { type: 'json' } as const,\n  render: (args: { server: string }, value: JsonValue) => renderResourceResult(args.server, value),\n}",
+          "variables": [
+            {
+              "name": "output",
+              "type": null,
+              "initializer": "{\n  schema: { type: 'json' } as const,\n  render: (args: { server: string }, value: JsonValue) => renderResourceResult(args.server, value),\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerResourceTools",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function registerResourceTools(ctx: Context, request: RequestResource): () => void {\n  // All three tools are read-only and parallel-safe; `McpResourceProvider.request` settles concurrent requests independently.\n  const dispose = ctx.effect(function* () {\n    yield ctx.tools.register(defineTool({\n      name: 'list_mcp_resources',\n      description: 'List resources available from an MCP server.',\n      parameters: listParameters,\n      output,\n      isConcurrencySafe: () => true,\n      execute: (args, exec) => request(args.server, {\n        method: 'resources/list', ...args.cursor === undefined ? {} : { cursor: args.cursor },\n      }, exec),\n    }))\n    yield ctx.tools.register(defineTool({\n      name: 'list_mcp_resource_templates',\n      description: 'List parameterized resource URI templates from an MCP server.',\n      parameters: listParameters,\n      output,\n      isConcurrencySafe: () => true,\n      execute: (args, exec) => request(args.server, {\n        method: 'resources/templates/list', ...args.cursor === undefined ? {} : { cursor: args.cursor },\n      }, exec),\n    }))\n    yield ctx.tools.register(defineTool({\n      name: 'read_mcp_resource',\n      description: 'Read an MCP resource by URI from the named server. Use a listed URI or an expanded resource template.',\n      parameters: {\n        server: listParameters.server,\n        uri: { type: 'string', required: true, description: 'Resource URI to read.' },\n      },\n      output,\n      isConcurrencySafe: () => true,\n      execute: (args, exec) => request(args.server, { method: 'resources/read', uri: args.uri }, exec),\n    }))\n  }, 'mcpResources.resourceTools')\n  // oxlint-disable-next-line typescript/no-misused-promises -- all collected tool disposers are synchronous\n  return dispose\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "request",
+              "type": "RequestResource",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => void",
+          "body": "{\n  // All three tools are read-only and parallel-safe; `McpResourceProvider.request` settles concurrent requests independently.\n  const dispose = ctx.effect(function* () {\n    yield ctx.tools.register(defineTool({\n      name: 'list_mcp_resources',\n      description: 'List resources available from an MCP server.',\n      parameters: listParameters,\n      output,\n      isConcurrencySafe: () => true,\n      execute: (args, exec) => request(args.server, {\n        method: 'resources/list', ...args.cursor === undefined ? {} : { cursor: args.cursor },\n      }, exec),\n    }))\n    yield ctx.tools.register(defineTool({\n      name: 'list_mcp_resource_templates',\n      description: 'List parameterized resource URI templates from an MCP server.',\n      parameters: listParameters,\n      output,\n      isConcurrencySafe: () => true,\n      execute: (args, exec) => request(args.server, {\n        method: 'resources/templates/list', ...args.cursor === undefined ? {} : { cursor: args.cursor },\n      }, exec),\n    }))\n    yield ctx.tools.register(defineTool({\n      name: 'read_mcp_resource',\n      description: 'Read an MCP resource by URI from the named server. Use a listed URI or an expanded resource template.',\n      parameters: {\n        server: listParameters.server,\n        uri: { type: 'string', required: true, description: 'Resource URI to read.' },\n      },\n      output,\n      isConcurrencySafe: () => true,\n      execute: (args, exec) => request(args.server, { method: 'resources/read', uri: args.uri }, exec),\n    }))\n  }, 'mcpResources.resourceTools')\n  // oxlint-disable-next-line typescript/no-misused-promises -- all collected tool disposers are synchronous\n  return dispose\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

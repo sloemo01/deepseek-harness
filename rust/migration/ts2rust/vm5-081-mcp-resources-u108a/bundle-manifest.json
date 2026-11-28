@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-081-mcp-resources-u108a",
+  "file_count": 3,
+  "files": [
+    "packages/mcp/mcp-resources/src/index.ts",
+    "packages/mcp/mcp-resources/src/render.ts",
+    "packages/mcp/mcp-resources/src/tools.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/mcp/mcp-resources/src/index.ts",
+      "lines": 133,
+      "bytes": 5569
+    },
+    {
+      "path": "packages/mcp/mcp-resources/src/render.ts",
+      "lines": 25,
+      "bytes": 913
+    },
+    {
+      "path": "packages/mcp/mcp-resources/src/tools.ts",
+      "lines": 69,
+      "bytes": 2942
+    }
+  ],
+  "interfaces": [
+    "McpResourceProvider"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "McpResourceRequest",
+    "RequestResource"
+  ],
+  "functions": [
+    "renderResourceResult",
+    "registerResourceTools"
+  ],
+  "jsxRoots": 0
+}
