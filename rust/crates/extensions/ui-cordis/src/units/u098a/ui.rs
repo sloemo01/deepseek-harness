@@ -1258,7 +1258,7 @@ impl Render for CordisPanelView {
                 })
                 .hover(|style| style.bg(p.alias_interactive_bg_hover))
                 .when(self.approval_count > 0, |badge| {
-                    badge.text_color(p.alias_state_business_primary)
+                    badge.bg(p.alias_interactive_bg_hover)
                 })
                 .on_click(cx.listener(|this, _, _, cx| {
                     let open = !this.open;
@@ -1576,33 +1576,68 @@ fn panel_row(
                         .text_color(p.alias_label_tertiary)
                         .child(purpose),
                 )
-                .children(actions.into_iter().flatten().map(|action| {
-                    let trigger = action.trigger.clone();
+                .child(
                     div()
-                        .id(SharedString::from(format!(
-                            "cordis-panel-{}-{}",
-                            row.plugin_id, action.id
-                        )))
-                        .w(px(28.0))
-                        .h(px(28.0))
+                        .flex_none()
                         .flex()
                         .items_center()
-                        .justify_center()
-                        .rounded_full()
-                        .text_color(p.alias_label_tertiary)
-                        .tooltip({
-                            let label = tr(language, action.label_key);
-                            move |_, cx| cx.new(|_| CordisTooltip(label.clone())).into()
-                        })
-                        .when(!action.disabled, |button| {
-                            button
-                                .cursor_pointer()
-                                .hover(|style| style.bg(p.alias_interactive_bg_hover))
-                                .on_click(move |_, _, _| trigger())
-                        })
-                        .when(action.disabled, |button| button.opacity(0.4))
-                        .child(icon(action.icon).size(14.0))
-                })),
+                        .gap(px(10.0))
+                        .children(actions.into_iter().flatten().map(|action| {
+                            let trigger = action.trigger.clone();
+                            let button = div()
+                                .id(SharedString::from(format!(
+                                    "cordis-panel-{}-{}",
+                                    row.plugin_id, action.id
+                                )))
+                                .w(px(28.0))
+                                .h(px(28.0))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded_full()
+                                .text_color(p.alias_label_tertiary)
+                                .tooltip({
+                                    let label = tr(language, action.label_key);
+                                    move |_, cx| cx.new(|_| CordisTooltip(label.clone())).into()
+                                })
+                                .when(!action.disabled, |button| {
+                                    button
+                                        .cursor_pointer()
+                                        .hover(|style| {
+                                            style
+                                                .bg(p.alias_interactive_bg_hover)
+                                                .text_color(p.alias_label_secondary)
+                                        })
+                                        .on_click(move |_, _, _| trigger())
+                                })
+                                .when(action.disabled, |button| button.opacity(0.4));
+                            if action.id == "approve-plugin" {
+                                button.child(
+                                    div()
+                                        .relative()
+                                        .w(px(17.0))
+                                        .h(px(14.0))
+                                        .child(
+                                            div()
+                                                .absolute()
+                                                .left(px(0.0))
+                                                .top(px(1.0))
+                                                .opacity(0.7)
+                                                .child(icon("check-outline").size(12.0)),
+                                        )
+                                        .child(
+                                            div()
+                                                .absolute()
+                                                .left(px(5.0))
+                                                .top(px(1.0))
+                                                .child(icon("check-outline").size(12.0)),
+                                        ),
+                                )
+                            } else {
+                                button.child(icon(action.icon).size(14.0))
+                            }
+                        })),
+                ),
         )
         .when_some(
             row.listed.as_ref().and_then(|listed| {
@@ -1749,7 +1784,7 @@ fn panel_text_button(
         .id(SharedString::from(id))
         .px(px(8.0))
         .h(px(22.0))
-        .rounded(px(6.0))
+        .rounded_full()
         .text_size(px(11.0))
         .line_height(px(22.0))
         .text_color(p.alias_label_secondary)
