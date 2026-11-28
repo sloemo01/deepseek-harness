@@ -1073,7 +1073,7 @@ mod tests {
         parent
             .append(SessionEventInput {
                 kind: "turn/end".into(),
-                data: json!({ "turn": 1 }),
+                data: json!({ "turn": 1, "reason": { "kind": "completed" } }),
                 surface_op: None,
                 source_event_seqs: None,
                 ignorable: None,
