@@ -13,8 +13,9 @@ pub use runtime::{
     runtime_variable_registration, should_handoff_browser, validate_web_mount,
 };
 pub use startup::{
-    PLUGIN_NAME as WEB_STARTUP_PLUGIN_NAME, TlsConfig, WEB_STARTUP_SERVICE, WebStartupError,
-    WebStartupValues, is_wildcard_host, parse_web_args, web_help,
+    PLUGIN_NAME as WEB_STARTUP_PLUGIN_NAME, Tls, TlsConfig, WEB_STARTUP_SERVICE, WebStartup,
+    WebStartupError, WebStartupValues, is_wildcard_host, parse_web_args, register_web_startup,
+    startup_values, web_help,
 };
 
 pub const NAME: &str = "@deepseek-ai/dsh-web-app";
