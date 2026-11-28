@@ -1,0 +1,112 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/client/TranslationBody.tsx",
+      "lines": 62,
+      "bytes": 3865,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/client/TranslationSettings.tsx",
+      "lines": 68,
+      "bytes": 4104,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/client/index.ts",
+      "lines": 22,
+      "bytes": 1033,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/client/locales.ts",
+      "lines": 180,
+      "bytes": 19107,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/client/mount.ts",
+      "lines": 130,
+      "bytes": 6722,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/client/preferences-form.ts",
+      "lines": 49,
+      "bytes": 2257,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/client/translation.ts",
+      "lines": 115,
+      "bytes": 4772,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/css-modules.d.ts",
+      "lines": 6,
+      "bytes": 154,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/index.ts",
+      "lines": 102,
+      "bytes": 5038,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/preferences.ts",
+      "lines": 13,
+      "bytes": 666,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/types.ts",
+      "lines": 29,
+      "bytes": 1231,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 156,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "TranslationBodyInjected",
+    "TranslationSettingsInjected",
+    "TranslationFormState",
+    "TranslationFormInjected",
+    "Fragment",
+    "TranslationState",
+    "Config",
+    "CotTranslationPreferences",
+    "CotTranslationSnapshot"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "TranslationBodyProps",
+    "TranslationSettingsProps",
+    "CotTranslationKey",
+    "TranslateText"
+  ],
+  "classes": [
+    "TranslationPreferencesForm",
+    "ReasoningTranslation",
+    "CotTranslationController"
+  ],
+  "functions": [
+    "TranslationBody",
+    "providerLabel",
+    "TranslationSettings",
+    "apply",
+    "formLabels",
+    "registerUi",
+    "mountTranslation",
+    "reasoningFragments"
+  ],
+  "jsxRoots": 2,
+  "typeConversionNotes": 15
+}
