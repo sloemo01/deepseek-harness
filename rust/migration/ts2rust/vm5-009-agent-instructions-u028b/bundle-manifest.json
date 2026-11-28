@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-009-agent-instructions-u028b",
+  "file_count": 6,
+  "files": [
+    "packages/context/agent-instructions/src/config.ts",
+    "packages/context/agent-instructions/src/digest.ts",
+    "packages/context/agent-instructions/src/files.ts",
+    "packages/context/agent-instructions/src/index.ts",
+    "packages/context/agent-instructions/src/render.ts",
+    "packages/context/agent-instructions/src/state.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
