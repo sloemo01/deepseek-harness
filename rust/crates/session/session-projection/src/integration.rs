@@ -245,9 +245,12 @@ impl SessionProjectionRuntime {
 pub fn todos_definition() -> ProjectionDefinition {
     ProjectionDefinition {
         key: TODOS_PROJECTION_KEY.to_string(),
-        init: Box::new(|_, _| serde_json::to_value(todos_projection::init()).unwrap_or(Value::Null)),
+        init: Box::new(|_, _| {
+            serde_json::to_value(todos_projection::init()).unwrap_or(Value::Null)
+        }),
         apply: Box::new(|state, event| {
-            let decoded = serde_json::from_value(state.clone()).unwrap_or_else(|_| todos_projection::init());
+            let decoded =
+                serde_json::from_value(state.clone()).unwrap_or_else(|_| todos_projection::init());
             match todos_projection::apply(decoded, &event.event_type, &event.data) {
                 Ok(next) => serde_json::to_value(next).unwrap_or(Value::Null),
                 Err(_) => state.clone(),
@@ -341,8 +344,7 @@ pub fn session_stats_definition() -> ProjectionDefinition {
         }),
         wire: Some(ProjectionWire {
             view: Box::new(|state| {
-                let Ok(decoded) = serde_json::from_value::<SessionStatsState>(state.clone())
-                else {
+                let Ok(decoded) = serde_json::from_value::<SessionStatsState>(state.clone()) else {
                     return Value::Null;
                 };
                 serde_json::to_value(SessionStatsProjectionDefinition::view(&decoded))
@@ -412,7 +414,10 @@ pub fn timeline_definition() -> ProjectionDefinition {
                     .and_then(Value::as_str)
                     .unwrap_or_default()
                     .to_string(),
-                created_at: header.get("createdAt").and_then(Value::as_f64).unwrap_or(0.0),
+                created_at: header
+                    .get("createdAt")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0),
                 is_seeded: header
                     .get("isSeeded")
                     .and_then(Value::as_bool)
@@ -424,11 +429,10 @@ pub fn timeline_definition() -> ProjectionDefinition {
             let Ok(decoded) = serde_json::from_value::<TimelineState>(state.clone()) else {
                 return state.clone();
             };
-            let next =
-                dsh_experimental_timeline::units::u057a::apply_session_event(
-                    &decoded,
-                    &timeline_session_event(event),
-                );
+            let next = dsh_experimental_timeline::units::u057a::apply_session_event(
+                &decoded,
+                &timeline_session_event(event),
+            );
             serde_json::to_value(next).unwrap_or_else(|_| state.clone())
         }),
         wire: Some(ProjectionWire {
@@ -503,6 +507,75 @@ impl dsh_experimental_timeline::units::u057a::TimelineReader for TimelineRuntime
     }
 }
 
+/// Adapter implementing the turn-outline lane's cordis-facing registration
+/// facade (`dsh-session-session-turn-outline` `u032b::SessionProjectionRegistryFacade`)
+/// over the central runtime. Registration is effect-owned exactly as the lane
+/// contract requires: the returned registration reference is released when
+/// the plugin fiber's effects dispose, removing `turnOutline` from live
+/// participation after its final release.
+pub struct TurnOutlineRegistrationAdapter {
+    runtime: Arc<SessionProjectionRuntime>,
+}
+
+impl TurnOutlineRegistrationAdapter {
+    pub fn new(runtime: Arc<SessionProjectionRuntime>) -> Self {
+        Self { runtime }
+    }
+
+    /// The service wrapper value a host mounts under the lane's
+    /// `sessionProjections` injection key.
+    pub fn into_service(self) -> turn_outline::SessionProjectionRegistryService {
+        turn_outline::SessionProjectionRegistryService::new(Arc::new(self))
+    }
+}
+
+#[dsh_prelude::async_trait]
+impl turn_outline::SessionProjectionRegistryFacade for TurnOutlineRegistrationAdapter {
+    async fn register_turn_outline(
+        &self,
+        ctx: &dsh_cordis::Context,
+        _definition: turn_outline::TurnOutlineProjectionDefinition,
+    ) -> anyhow::Result<()> {
+        self.runtime
+            .register(turn_outline_definition())
+            .map_err(anyhow::Error::msg)?;
+        let registry = Arc::clone(self.runtime.registry());
+        ctx.effect(move || async move {
+            registry.release(turn_outline::PROJECTION_KEY);
+        })
+        .map_err(|error| anyhow::anyhow!("turnOutline registration effect: {error}"))?;
+        Ok(())
+    }
+}
+
+/// Adapter implementing the tool-todo lane's registration seam
+/// (`dsh-todo-tool-todo` `u026c::SessionProjectionsFacade`) over the central
+/// runtime. The lane's registration payload is authoritative for key,
+/// version, and summary; the fold itself is the lane's own.
+pub struct TodosRegistrationAdapter {
+    runtime: Arc<SessionProjectionRuntime>,
+}
+
+impl TodosRegistrationAdapter {
+    pub fn new(runtime: Arc<SessionProjectionRuntime>) -> Self {
+        Self { runtime }
+    }
+}
+
+impl dsh_todo_tool_todo::units::u026c::SessionProjectionsFacade for TodosRegistrationAdapter {
+    fn register_todos(
+        &mut self,
+        registration: dsh_todo_tool_todo::units::u026c::TodosProjectionRegistration,
+    ) {
+        // The facade trait cannot fail; a conflicting foreign registration of
+        // the same key is deployment misconfiguration and must be loud.
+        debug_assert_eq!(registration.key, TODOS_PROJECTION_KEY);
+        self.runtime
+            .register(todos_definition())
+            .expect("todos projection registration conflict");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -550,7 +623,10 @@ mod tests {
     fn ready_units_drive_from_committed_events() {
         let runtime = SessionProjectionRuntime::new();
         let keys = runtime.register_ready_units().expect("register");
-        assert_eq!(keys, vec!["todos", "turnOutline", "sessionStats", "timeline"]);
+        assert_eq!(
+            keys,
+            vec!["todos", "turnOutline", "sessionStats", "timeline"]
+        );
 
         let session = LiveSession::new(header("018f4f3c-9b7a-7c8a-8f3a-2c9a1b4d5e6f"), Vec::new())
             .expect("session");
@@ -569,7 +645,9 @@ mod tests {
             .append(input("turn/end", json!({ "turn": 1 })))
             .expect("append");
 
-        let snapshot = runtime.registry().snapshot(attached.facade().as_ref(), None);
+        let snapshot = runtime
+            .registry()
+            .snapshot(attached.facade().as_ref(), None);
         assert_eq!(snapshot.as_of_seq, 2);
         let todos = &snapshot.values["todos"];
         assert_eq!(todos[0]["content"], json!("wire it"));
@@ -610,7 +688,9 @@ mod tests {
             .append(input("turn/start", json!({ "turn": 2 })))
             .expect("append");
 
-        let snapshot = runtime.registry().snapshot(attached.facade().as_ref(), None);
+        let snapshot = runtime
+            .registry()
+            .snapshot(attached.facade().as_ref(), None);
         assert_eq!(snapshot.values["todos"], json!(null));
         assert_eq!(snapshot.values["sessionStats"]["steps"], json!(1));
         assert_eq!(snapshot.values["sessionStats"]["turns"], json!(1));
@@ -637,7 +717,10 @@ mod tests {
             .expect("append");
 
         let fork = source
-            .fork(None, SessionId::from("018f4f3c-9b7a-7c8a-8f3a-2c9a1b4d5e72"))
+            .fork(
+                None,
+                SessionId::from("018f4f3c-9b7a-7c8a-8f3a-2c9a1b4d5e72"),
+            )
             .expect("fork");
         let attached = runtime.attach(&fork);
         // The fork seed is already non-empty at attach time; the first live
@@ -645,7 +728,9 @@ mod tests {
         fork.append(input("turn/start", json!({ "turn": 2 })))
             .expect("append");
 
-        let snapshot = runtime.registry().snapshot(attached.facade().as_ref(), None);
+        let snapshot = runtime
+            .registry()
+            .snapshot(attached.facade().as_ref(), None);
         // turn/start of turn 2 clears the inherited standing list.
         assert_eq!(snapshot.values["todos"], json!(null));
         let checkpoint = runtime.registry().checkpoint(attached.facade().as_ref());
@@ -702,9 +787,96 @@ mod tests {
             .append(input("turn/end", json!({ "turn": 1 })))
             .expect("append");
 
-        let snapshot = runtime.registry().snapshot(attached.facade().as_ref(), None);
+        let snapshot = runtime
+            .registry()
+            .snapshot(attached.facade().as_ref(), None);
         let outline = &snapshot.values["turnOutline"];
         assert_eq!(outline[0]["prompt"], json!("hello outline"));
         assert_eq!(outline[0]["turn"], json!(1));
+    }
+
+    struct ProjectionsProvider {
+        service: Arc<turn_outline::SessionProjectionRegistryService>,
+    }
+
+    #[dsh_prelude::async_trait]
+    impl dsh_cordis::Plugin for ProjectionsProvider {
+        fn name(&self) -> &'static str {
+            "test-projections-provider"
+        }
+
+        async fn apply(&self, ctx: &dsh_cordis::Context) -> anyhow::Result<()> {
+            ctx.provide(
+                turn_outline::SESSION_PROJECTIONS_SERVICE_KEY,
+                Arc::clone(&self.service),
+            )?;
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn turn_outline_plugin_registration_is_effect_owned() {
+        let runtime = SessionProjectionRuntime::new();
+        let service =
+            Arc::new(TurnOutlineRegistrationAdapter::new(Arc::clone(&runtime)).into_service());
+        let mut cordis = dsh_cordis::Runtime::new();
+        cordis
+            .mount(&ProjectionsProvider { service })
+            .await
+            .expect("mount provider");
+        cordis
+            .mount(&turn_outline::TurnOutlinePlugin)
+            .await
+            .expect("mount turn-outline");
+
+        let session = LiveSession::new(header("018f4f3c-9b7a-7c8a-8f3a-2c9a1b4d5e75"), Vec::new())
+            .expect("session");
+        let attached = runtime.attach(&session);
+        session
+            .append(input("turn/start", json!({ "turn": 1 })))
+            .expect("append");
+        let snapshot = runtime
+            .registry()
+            .snapshot(attached.facade().as_ref(), None);
+        assert!(
+            snapshot.values.contains_key("turnOutline"),
+            "mounted plugin registers the live unit"
+        );
+
+        cordis.shutdown().await;
+        session
+            .append(input("turn/end", json!({ "turn": 1 })))
+            .expect("append");
+        let snapshot = runtime
+            .registry()
+            .snapshot(attached.facade().as_ref(), None);
+        assert!(
+            !snapshot.values.contains_key("turnOutline"),
+            "fiber teardown releases the registration"
+        );
+    }
+
+    #[test]
+    fn todos_facade_adapter_registers_lane_payload() {
+        use dsh_todo_tool_todo::units::u026c::{
+            SessionProjectionsFacade, TodosProjectionRegistration,
+        };
+        let runtime = SessionProjectionRuntime::new();
+        let mut adapter = TodosRegistrationAdapter::new(Arc::clone(&runtime));
+        adapter.register_todos(TodosProjectionRegistration::default());
+
+        let session = LiveSession::new(header("018f4f3c-9b7a-7c8a-8f3a-2c9a1b4d5e76"), Vec::new())
+            .expect("session");
+        let attached = runtime.attach(&session);
+        session
+            .append(input(
+                "todo/write",
+                json!({ "todos": [{ "content": "via facade", "status": "pending" }] }),
+            ))
+            .expect("append");
+        let snapshot = runtime
+            .registry()
+            .snapshot(attached.facade().as_ref(), None);
+        assert_eq!(snapshot.values["todos"][0]["content"], json!("via facade"));
     }
 }

@@ -5000,6 +5000,8 @@ dependencies = [
 name = "dsh-session-session-projection"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "dsh-cordis",
  "dsh-core",
  "dsh-core-session",
  "dsh-experimental-timeline",
@@ -5009,6 +5011,7 @@ dependencies = [
  "dsh-todo-tool-todo",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
