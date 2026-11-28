@@ -259,7 +259,9 @@ pub enum WebCompression {
 pub enum WebServerError {
     #[error("webserver: host {0:?} is not a concrete IPv4 or IPv6 address literal")]
     HostNotLiteral(String),
-    #[error("webserver: host {0:?} is an unspecified (wildcard) address, which is not supported: binding every interface would expose remote code execution to the network; bind one concrete IPv4 or IPv6 address of a local interface instead")]
+    #[error(
+        "webserver: host {0:?} is an unspecified (wildcard) address, which is not supported: binding every interface would expose remote code execution to the network; bind one concrete IPv4 or IPv6 address of a local interface instead"
+    )]
     WildcardHost(String),
     #[error("webserver: duplicate {kind:?} route {path:?}")]
     DuplicateRoute { kind: WebRouteKind, path: String },
@@ -335,7 +337,8 @@ pub fn is_loopback_host(host: &str) -> bool {
 
 /// Canonical text of the address a bind literal names.
 pub fn normalize_bind_address(host: &str) -> Result<String, WebServerError> {
-    let parsed = parse_ip_literal(host).ok_or_else(|| WebServerError::HostNotLiteral(host.into()))?;
+    let parsed =
+        parse_ip_literal(host).ok_or_else(|| WebServerError::HostNotLiteral(host.into()))?;
     Ok(parsed.to_string())
 }
 
@@ -371,7 +374,8 @@ pub fn validate_config(config: &WebServerConfig) -> Result<(), WebServerError> {
     Ok(())
 }
 
-type AuthorizeHook = Arc<dyn Fn(&WebAuthRequest, WebAuthPolicy) -> Option<WebAdmission> + Send + Sync>;
+type AuthorizeHook =
+    Arc<dyn Fn(&WebAuthRequest, WebAuthPolicy) -> Option<WebAdmission> + Send + Sync>;
 type IndexInjectionHook = Arc<dyn Fn(&mut Vec<IndexInjection>, &WebPeer) + Send + Sync>;
 type IndexTap = Arc<dyn Fn(&str) -> String + Send + Sync>;
 
@@ -449,12 +453,18 @@ impl WebServer {
     }
 
     pub fn port(&self) -> Option<u16> {
-        *self.listened_port.lock().expect("webserver port mutex poisoned")
+        *self
+            .listened_port
+            .lock()
+            .expect("webserver port mutex poisoned")
     }
 
     /// Test/host-integration hook recording the bound port after listen.
     pub fn set_listened_port(&self, port: u16) {
-        *self.listened_port.lock().expect("webserver port mutex poisoned") = Some(port);
+        *self
+            .listened_port
+            .lock()
+            .expect("webserver port mutex poisoned") = Some(port);
     }
 
     pub fn host(&self) -> &str {
@@ -463,7 +473,11 @@ impl WebServer {
 
     /// The protocol the listener speaks.
     pub fn protocol(&self) -> &'static str {
-        if self.config.tls.is_some() { "https:" } else { "http:" }
+        if self.config.tls.is_some() {
+            "https:"
+        } else {
+            "http:"
+        }
     }
 
     /// The root URL local clients use to reach the bound listener.
@@ -471,9 +485,7 @@ impl WebServer {
         let Some(host) = bind_url_host(&self.config.host)? else {
             return Err(WebServerError::ZonedBindAddress(self.config.host.clone()));
         };
-        let port = self
-            .port()
-            .ok_or(WebServerError::OriginBeforeListen)?;
+        let port = self.port().ok_or(WebServerError::OriginBeforeListen)?;
         Ok(format!("{}//{host}:{port}", self.protocol()))
     }
 
@@ -750,7 +762,11 @@ pub fn url_pathname(url: &str) -> String {
         return match rest.find('/') {
             Some(at) => {
                 let path = &rest[at..];
-                if path.is_empty() { "/".into() } else { path.into() }
+                if path.is_empty() {
+                    "/".into()
+                } else {
+                    path.into()
+                }
             }
             None => "/".into(),
         };
@@ -786,7 +802,10 @@ mod tests {
         assert!(is_wildcard_host("0.0.0.0"));
         assert!(is_wildcard_host("::"));
         assert!(!is_wildcard_host("::1"));
-        assert_eq!(normalize_bind_address("::ffff:127.0.0.1").unwrap(), "127.0.0.1");
+        assert_eq!(
+            normalize_bind_address("::ffff:127.0.0.1").unwrap(),
+            "127.0.0.1"
+        );
     }
 
     #[tokio::test]
@@ -796,20 +815,27 @@ mod tests {
         let prefix = resource(|_, _| async { WebResponse::new(200, b"prefix".to_vec()) });
         let fallback = resource(|_, _| async { WebResponse::new(200, b"fallback".to_vec()) });
         let anonymous = WebAuthenticationRule::Fixed(WebAuthPolicy::Anonymous);
-        let _a = server.register(WebResourceRoute {
-            kind: WebRouteKind::Exact,
-            path: "/a".into(),
-            resource: exact,
-            auth: anonymous.clone(),
-        }).unwrap();
-        let _b = server.register(WebResourceRoute {
-            kind: WebRouteKind::Prefix,
-            path: "/a".into(),
-            resource: prefix,
-            auth: anonymous.clone(),
-        }).unwrap();
-        server.register_fallback(fallback, anonymous).unwrap();
-        let peer = WebPeer { id: "p".into(), signal: CancellationToken::new() };
+        let _a = server
+            .register(WebResourceRoute {
+                kind: WebRouteKind::Exact,
+                path: "/a".into(),
+                resource: exact,
+                auth: anonymous.clone(),
+            })
+            .unwrap();
+        let _b = server
+            .register(WebResourceRoute {
+                kind: WebRouteKind::Prefix,
+                path: "/a".into(),
+                resource: prefix,
+                auth: anonymous.clone(),
+            })
+            .unwrap();
+        let _fallback_guard = server.register_fallback(fallback, anonymous).unwrap();
+        let peer = WebPeer {
+            id: "p".into(),
+            signal: CancellationToken::new(),
+        };
         let read = |url: &str| WebResourceRequest {
             method: "GET".into(),
             url: url.into(),
@@ -817,8 +843,29 @@ mod tests {
             body: vec![],
             signal: None,
         };
-        assert_eq!(server.read_resource(read("http://x/a"), peer.clone()).await.unwrap().body, b"exact");
-        assert_eq!(server.read_resource(read("http://x/a/b"), peer.clone()).await.unwrap().body, b"prefix");
-        assert_eq!(server.read_resource(read("http://x/other"), peer).await.unwrap().body, b"fallback");
+        assert_eq!(
+            server
+                .read_resource(read("http://x/a"), peer.clone())
+                .await
+                .unwrap()
+                .body,
+            b"exact"
+        );
+        assert_eq!(
+            server
+                .read_resource(read("http://x/a/b"), peer.clone())
+                .await
+                .unwrap()
+                .body,
+            b"prefix"
+        );
+        assert_eq!(
+            server
+                .read_resource(read("http://x/other"), peer)
+                .await
+                .unwrap()
+                .body,
+            b"fallback"
+        );
     }
 }

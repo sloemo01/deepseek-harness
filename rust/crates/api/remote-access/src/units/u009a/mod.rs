@@ -30,10 +30,16 @@ pub struct Principal {
 
 impl Principal {
     pub fn owner() -> Self {
-        Self { kind: "owner".into(), data: Map::new() }
+        Self {
+            kind: "owner".into(),
+            data: Map::new(),
+        }
     }
     pub fn new(kind: impl Into<String>) -> Self {
-        Self { kind: kind.into(), data: Map::new() }
+        Self {
+            kind: kind.into(),
+            data: Map::new(),
+        }
     }
     fn canonical(&self) -> String {
         dsh_prelude::serde_json::to_string(self).expect("principal is JSON serializable")
@@ -50,10 +56,16 @@ pub struct RemoteAccessResource {
 
 impl RemoteAccessResource {
     pub fn global() -> Self {
-        Self { kind: "global".into(), id: None }
+        Self {
+            kind: "global".into(),
+            id: None,
+        }
     }
     pub fn typed(kind: impl Into<String>, id: impl Into<String>) -> Self {
-        Self { kind: kind.into(), id: Some(id.into()) }
+        Self {
+            kind: kind.into(),
+            id: Some(id.into()),
+        }
     }
 }
 
@@ -66,9 +78,17 @@ pub enum RemoteAccessDecision {
 }
 
 impl RemoteAccessDecision {
-    pub fn allow() -> Self { Self::Allow }
-    pub fn deny(reason: impl Into<String>) -> Self { Self::Deny { reason: reason.into() } }
-    pub fn is_allow(&self) -> bool { matches!(self, Self::Allow) }
+    pub fn allow() -> Self {
+        Self::Allow
+    }
+    pub fn deny(reason: impl Into<String>) -> Self {
+        Self::Deny {
+            reason: reason.into(),
+        }
+    }
+    pub fn is_allow(&self) -> bool {
+        matches!(self, Self::Allow)
+    }
 }
 
 /// A named action set over one resource kind.
@@ -80,7 +100,15 @@ pub struct RemoteAccessRole {
 }
 
 /// Binding condition request.
-pub type RemoteAccessCondition = Arc<dyn Fn(&str, &RemoteAccessResource, Option<&Map<String, Value>>) -> Result<RemoteAccessDecision, String> + Send + Sync>;
+pub type RemoteAccessCondition = Arc<
+    dyn Fn(
+            &str,
+            &RemoteAccessResource,
+            Option<&Map<String, Value>>,
+        ) -> Result<RemoteAccessDecision, String>
+        + Send
+        + Sync,
+>;
 
 /// One role on one resource. The condition is synchronous exactly as in the
 /// oracle; an `Err` is a policy failure, not a business denial.
@@ -125,8 +153,12 @@ pub enum RemoteAccessFrame {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         grants: Option<Vec<RemoteAccessGrant>>,
     },
-    Upsert { grant: RemoteAccessGrant },
-    Remove { resource: RemoteAccessResource },
+    Upsert {
+        grant: RemoteAccessGrant,
+    },
+    Remove {
+        resource: RemoteAccessResource,
+    },
 }
 
 /// Opening baseline convenience type.
@@ -170,7 +202,9 @@ impl RemoteAccessService {
     pub fn new() -> Arc<Self> {
         let (invalidations, _) = broadcast::channel(64);
         Arc::new(Self {
-            state: Arc::new(Mutex::new(State { policies: HashMap::new() })),
+            state: Arc::new(Mutex::new(State {
+                policies: HashMap::new(),
+            })),
             invalidations,
             lifetime: CancellationToken::new(),
         })
@@ -188,9 +222,17 @@ impl RemoteAccessService {
         }
         let mut state = self.state.lock().expect("remote access state poisoned");
         if state.policies.contains_key(&kind) {
-            return Err(format!("remote access: principal kind {kind:?} already has a policy"));
+            return Err(format!(
+                "remote access: principal kind {kind:?} already has a policy"
+            ));
         }
-        state.policies.insert(kind.clone(), RegisteredPolicy { kind: kind.clone(), policy });
+        state.policies.insert(
+            kind.clone(),
+            RegisteredPolicy {
+                kind: kind.clone(),
+                policy,
+            },
+        );
         drop(state);
         let _ = self.invalidations.send(());
         Ok(RemoteAccessPolicyGuard {
@@ -255,21 +297,34 @@ impl RemoteAccessService {
 
     /// Direct list filtering primitive: whether the endpoint action is allowed
     /// on one resource without call arguments.
-    pub fn allows(&self, principal: Option<&Principal>, action: &str, resource: &RemoteAccessResource) -> bool {
-        let Some(principal) = principal else { return true };
-        if principal.kind == "owner" { return true; }
+    pub fn allows(
+        &self,
+        principal: Option<&Principal>,
+        action: &str,
+        resource: &RemoteAccessResource,
+    ) -> bool {
+        let Some(principal) = principal else {
+            return true;
+        };
+        if principal.kind == "owner" {
+            return true;
+        }
         self.decide(RemoteAccessRequest {
             principal,
             action,
             resources: std::slice::from_ref(resource),
             args: None,
-        }).is_allow()
+        })
+        .is_allow()
     }
 
     /// The baseline a page opens with before its snapshot stream connects.
     pub fn snapshot_for(&self, principal: &Principal) -> RemoteAccessFrame {
         if principal.kind == "owner" {
-            return RemoteAccessFrame::Baseline { owner: true, grants: None };
+            return RemoteAccessFrame::Baseline {
+                owner: true,
+                grants: None,
+            };
         }
         RemoteAccessFrame::Baseline {
             owner: false,
@@ -279,9 +334,15 @@ impl RemoteAccessService {
 
     /// One grant per bound resource, in first-binding order. Event actions are excluded.
     pub fn grants_for(&self, principal: &Principal) -> Vec<RemoteAccessGrant> {
-        if principal.kind == "owner" { return Vec::new(); }
-        let Some(policy) = self.policy(&principal.kind) else { return Vec::new() };
-        let Ok(bindings) = policy.bindings(principal) else { return Vec::new() };
+        if principal.kind == "owner" {
+            return Vec::new();
+        }
+        let Some(policy) = self.policy(&principal.kind) else {
+            return Vec::new();
+        };
+        let Ok(bindings) = policy.bindings(principal) else {
+            return Vec::new();
+        };
         let mut order: Vec<RemoteAccessResource> = Vec::new();
         let mut actions: HashMap<RemoteAccessResource, Vec<String>> = HashMap::new();
         for binding in &bindings {
@@ -290,10 +351,21 @@ impl RemoteAccessService {
                 actions.insert(binding.resource.clone(), Vec::new());
             }
             for action in &binding.role.actions {
-                if action.starts_with("event:") { continue; }
-                let evaluation = evaluate(std::slice::from_ref(binding), action, &binding.resource, None);
-                if evaluation != Evaluation::Allow { continue; }
-                let list = actions.get_mut(&binding.resource).expect("resource inserted");
+                if action.starts_with("event:") {
+                    continue;
+                }
+                let evaluation = evaluate(
+                    std::slice::from_ref(binding),
+                    action,
+                    &binding.resource,
+                    None,
+                );
+                if evaluation != Evaluation::Allow {
+                    continue;
+                }
+                let list = actions
+                    .get_mut(&binding.resource)
+                    .expect("resource inserted");
                 if !list.contains(action) {
                     list.push(action.clone());
                 }
@@ -304,7 +376,10 @@ impl RemoteAccessService {
             let mut list = actions.remove(&resource).unwrap_or_default();
             list.sort();
             if !list.is_empty() {
-                grants.push(RemoteAccessGrant { resource, actions: list });
+                grants.push(RemoteAccessGrant {
+                    resource,
+                    actions: list,
+                });
             }
         }
         grants
@@ -370,8 +445,10 @@ enum Evaluation {
 
 impl PartialEq for Evaluation {
     fn eq(&self, other: &Self) -> bool {
-        matches!((self, other), (Self::Allow, Self::Allow) | (Self::Failed, Self::Failed))
-            || matches!((self, other), (Self::Refuse(a), Self::Refuse(b)) if a == b)
+        matches!(
+            (self, other),
+            (Self::Allow, Self::Allow) | (Self::Failed, Self::Failed)
+        ) || matches!((self, other), (Self::Refuse(a), Self::Refuse(b)) if a == b)
     }
 }
 
@@ -383,10 +460,18 @@ fn evaluate(
 ) -> Evaluation {
     let mut refusal = None;
     for binding in bindings {
-        if binding.resource != *resource || !binding.role.actions.iter().any(|candidate| candidate == action) {
+        if binding.resource != *resource
+            || !binding
+                .role
+                .actions
+                .iter()
+                .any(|candidate| candidate == action)
+        {
             continue;
         }
-        let Some(condition) = &binding.condition else { return Evaluation::Allow; };
+        let Some(condition) = &binding.condition else {
+            return Evaluation::Allow;
+        };
         match condition(action, resource, args) {
             Ok(RemoteAccessDecision::Allow) => return Evaluation::Allow,
             Ok(RemoteAccessDecision::Deny { reason }) => {
@@ -400,9 +485,13 @@ fn evaluate(
 
 /// Validate the opening baseline assigned to a page by the index injection row.
 pub fn parse_injected_baseline(value: Option<&Value>) -> Result<Option<RemoteAccessFrame>, String> {
-    let Some(value) = value else { return Ok(None); };
-    let frame: RemoteAccessFrame = dsh_prelude::serde_json::from_value(value.clone())
-        .map_err(|_| "remote access: the injected access snapshot is not a baseline frame".to_owned())?;
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let frame: RemoteAccessFrame =
+        dsh_prelude::serde_json::from_value(value.clone()).map_err(|_| {
+            "remote access: the injected access snapshot is not a baseline frame".to_owned()
+        })?;
     match frame {
         RemoteAccessFrame::Baseline { .. } => Ok(Some(frame)),
         _ => Err("remote access: the injected access snapshot is not a baseline frame".into()),
@@ -419,7 +508,9 @@ pub struct AccessSource {
 
 impl AccessSource {
     pub fn get(&self) -> bool {
-        let Some(state) = self.state.upgrade() else { return false; };
+        let Some(state) = self.state.upgrade() else {
+            return false;
+        };
         let state = state.lock().expect("client access state poisoned");
         answer(&state.snapshot, &self.kind, &self.id, &self.action)
     }
@@ -473,29 +564,44 @@ impl ClientAccessState {
     fn cached(self: &Arc<Self>, kind: &str, id: &str, action: &str) -> Arc<AccessSource> {
         let key = format!("{kind}\0{id}\0{action}");
         let mut sources = self.sources.lock().expect("client access sources poisoned");
-        sources.entry(key).or_insert_with(|| Arc::new(AccessSource {
-            state: Arc::downgrade(&self.inner),
-            kind: kind.into(),
-            id: id.into(),
-            action: action.into(),
-        })).clone()
+        sources
+            .entry(key)
+            .or_insert_with(|| {
+                Arc::new(AccessSource {
+                    state: Arc::downgrade(&self.inner),
+                    kind: kind.into(),
+                    id: id.into(),
+                    action: action.into(),
+                })
+            })
+            .clone()
     }
 
     pub fn subscribe(&self, listener: Arc<dyn Fn() + Send + Sync>) {
-        self.inner.lock().expect("client access state poisoned").listeners.push(listener);
+        self.inner
+            .lock()
+            .expect("client access state poisoned")
+            .listeners
+            .push(listener);
     }
 
     pub fn replace(&self, frame: RemoteAccessFrame) {
         match frame {
             RemoteAccessFrame::Baseline { owner: true, .. } => self.publish(AccessSnapshot::Owner),
-            RemoteAccessFrame::Baseline { owner: false, grants } => {
+            RemoteAccessFrame::Baseline {
+                owner: false,
+                grants,
+            } => {
                 let mut global = HashSet::new();
-                let mut resources: HashMap<String, HashMap<String, HashSet<String>>> = HashMap::new();
+                let mut resources: HashMap<String, HashMap<String, HashSet<String>>> =
+                    HashMap::new();
                 for grant in grants.unwrap_or_default() {
                     if grant.resource.kind == "global" {
                         global = grant.actions.into_iter().collect();
                     } else if let Some(id) = grant.resource.id {
-                        resources.entry(grant.resource.kind).or_default()
+                        resources
+                            .entry(grant.resource.kind)
+                            .or_default()
                             .insert(id, grant.actions.into_iter().collect());
                     }
                 }
@@ -508,15 +614,24 @@ impl ClientAccessState {
     pub fn update(&self, frame: RemoteAccessFrame) {
         let next = {
             let state = self.inner.lock().expect("client access state poisoned");
-            let AccessSnapshot::Granted { global, resources } = &state.snapshot else { return; };
+            let AccessSnapshot::Granted { global, resources } = &state.snapshot else {
+                return;
+            };
             let mut global = global.clone();
             let mut resources = resources.clone();
             match frame {
-                RemoteAccessFrame::Upsert { grant } => apply_grant(&mut global, &mut resources, grant, false),
-                RemoteAccessFrame::Remove { resource } => apply_grant(&mut global, &mut resources, RemoteAccessGrant {
-                    resource,
-                    actions: Vec::new(),
-                }, true),
+                RemoteAccessFrame::Upsert { grant } => {
+                    apply_grant(&mut global, &mut resources, grant, false)
+                }
+                RemoteAccessFrame::Remove { resource } => apply_grant(
+                    &mut global,
+                    &mut resources,
+                    RemoteAccessGrant {
+                        resource,
+                        actions: Vec::new(),
+                    },
+                    true,
+                ),
                 RemoteAccessFrame::Baseline { .. } => return,
             }
             AccessSnapshot::Granted { global, resources }
@@ -525,7 +640,11 @@ impl ClientAccessState {
     }
 
     pub fn owner(&self) -> bool {
-        self.inner.lock().expect("client access state poisoned").snapshot == AccessSnapshot::Owner
+        self.inner
+            .lock()
+            .expect("client access state poisoned")
+            .snapshot
+            == AccessSnapshot::Owner
     }
 
     /// Terminal stream failure: the owner keeps every answer; non-owner answers become false.
@@ -541,7 +660,9 @@ impl ClientAccessState {
             state.snapshot = snapshot;
             state.listeners.clone()
         };
-        for listener in listeners { listener(); }
+        for listener in listeners {
+            listener();
+        }
     }
 }
 
@@ -555,7 +676,9 @@ fn apply_grant(
         *global = grant.actions.into_iter().collect();
         return;
     }
-    let Some(id) = grant.resource.id else { return; };
+    let Some(id) = grant.resource.id else {
+        return;
+    };
     let kind = resources.entry(grant.resource.kind).or_default();
     if remove {
         kind.remove(&id);
@@ -572,7 +695,10 @@ fn answer(snapshot: &AccessSnapshot, kind: &str, id: &str, action: &str) -> bool
             if kind == "\0global" {
                 global.contains(action)
             } else {
-                resources.get(kind).and_then(|by_id| by_id.get(id)).is_some_and(|set| set.contains(action))
+                resources
+                    .get(kind)
+                    .and_then(|by_id| by_id.get(id))
+                    .is_some_and(|set| set.contains(action))
             }
         }
     }
@@ -591,7 +717,9 @@ impl WhenAllowedController {
         subscription: Arc<ClientAccessState>,
         callback: impl Fn() -> Vec<Box<dyn FnOnce() + Send>> + Send + Sync + 'static,
     ) -> Arc<Self> {
-        let controller = Arc::new(Self { dispose: Mutex::new(None) });
+        let controller = Arc::new(Self {
+            dispose: Mutex::new(None),
+        });
         let weak = Arc::downgrade(&controller);
         let active = Arc::new(Mutex::new(Vec::<Box<dyn FnOnce() + Send>>::new()));
         let active_for_listener = Arc::clone(&active);
@@ -599,11 +727,20 @@ impl WhenAllowedController {
         let callback_for_listener = Arc::clone(&callback);
         let source_for_listener = Arc::clone(&source);
         subscription.subscribe(Arc::new(move || {
-            let Some(controller) = weak.upgrade() else { return; };
-            if controller.dispose.lock().expect("whenAllowed poisoned").is_none() {
+            let Some(controller) = weak.upgrade() else {
+                return;
+            };
+            if controller
+                .dispose
+                .lock()
+                .expect("whenAllowed poisoned")
+                .is_none()
+            {
                 return;
             }
-            let mut active = active_for_listener.lock().expect("whenAllowed effects poisoned");
+            let mut active = active_for_listener
+                .lock()
+                .expect("whenAllowed effects poisoned");
             if source_for_listener.get() && active.is_empty() {
                 let mut installed = callback_for_listener();
                 installed.reverse();
@@ -658,18 +795,25 @@ mod tests {
         let service = RemoteAccessService::new();
         let _guard = service.register_policy("share", Arc::new(Policy)).unwrap();
         let principal = Principal::new("share");
-        assert!(service.decide(RemoteAccessRequest {
-            principal: &principal,
-            action: "session/read",
-            resources: &[RemoteAccessResource::typed("session", "s1")],
-            args: None,
-        }).is_allow());
-        assert_eq!(service.decide(RemoteAccessRequest {
-            principal: &principal,
-            action: "session/read",
-            resources: &[RemoteAccessResource::typed("session", "s2")],
-            args: None,
-        }), RemoteAccessDecision::deny("no-allow"));
+        assert!(
+            service
+                .decide(RemoteAccessRequest {
+                    principal: &principal,
+                    action: "session/read",
+                    resources: &[RemoteAccessResource::typed("session", "s1")],
+                    args: None,
+                })
+                .is_allow()
+        );
+        assert_eq!(
+            service.decide(RemoteAccessRequest {
+                principal: &principal,
+                action: "session/read",
+                resources: &[RemoteAccessResource::typed("session", "s2")],
+                args: None,
+            }),
+            RemoteAccessDecision::deny("no-allow")
+        );
     }
 
     #[test]

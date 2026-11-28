@@ -1516,6 +1516,12 @@ name = "dsh-account-deepseek-account"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -1531,7 +1537,13 @@ dependencies = [
 name = "dsh-acp-acp"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1554,14 +1566,28 @@ dependencies = [
 name = "dsh-api-job-controller"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
+ "async-trait",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
 name = "dsh-api-remote-access"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
+ "async-trait",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -1604,14 +1630,32 @@ dependencies = [
 name = "dsh-api-workspace-controller"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
+ "async-trait",
+ "chrono",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "uuid",
 ]
 
 [[package]]
 name = "dsh-api-workspace-files"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -1670,6 +1714,14 @@ name = "dsh-attachment-attachment-local"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "futures",
+ "image",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -3383,6 +3435,9 @@ name = "dsh-host-open-in-app"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -3403,7 +3458,13 @@ dependencies = [
 name = "dsh-host-webserver"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -3720,6 +3781,11 @@ name = "dsh-sdk-client"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -3734,6 +3800,10 @@ name = "dsh-sdk-server"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -8210,6 +8280,16 @@ checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
 dependencies = [
  "serde_core",
  "serde_derive",
+]
+
+[[package]]
+name = "serde_bytes"
+version = "0.11.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5d440709e79d88e51ac01c4b72fc6cb7314017bb7da9eeff678aa94c10e3ea8"
+dependencies = [
+ "serde",
+ "serde_core",
 ]
 
 [[package]]

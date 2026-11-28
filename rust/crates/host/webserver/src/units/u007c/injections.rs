@@ -64,7 +64,10 @@ fn render_row(row: &IndexInjection) -> (IndexInjectionPlacement, String) {
                 .replace('<', "\\u003c");
             (
                 IndexInjectionPlacement::Head,
-                format!("<script>globalThis[{name}] = {}</script>", json_for_script(value)),
+                format!(
+                    "<script>globalThis[{name}] = {}</script>",
+                    json_for_script(value)
+                ),
             )
         }
         IndexInjection::Script { placement, text } => {
@@ -81,9 +84,10 @@ fn render_row(row: &IndexInjection) -> (IndexInjectionPlacement, String) {
                 escape_html_attribute(src)
             ),
         ),
-        IndexInjection::Style { text } => {
-            (IndexInjectionPlacement::Head, format!("<style>{text}</style>"))
-        }
+        IndexInjection::Style { text } => (
+            IndexInjectionPlacement::Head,
+            format!("<style>{text}</style>"),
+        ),
         IndexInjection::Html { placement, html } => (*placement, html.clone()),
     }
 }
@@ -159,8 +163,13 @@ mod tests {
     fn renders_rows_in_regions_and_order() {
         let html = "<html><head data-x=\"1\"><title>x</title></head><body class=\"y\"><main></main></body></html>";
         let rows = vec![
-            IndexInjection::Global { name: "a<b".into(), value: json!({"x": "<script>"}) },
-            IndexInjection::Style { text: "body{margin:0}".into() },
+            IndexInjection::Global {
+                name: "a<b".into(),
+                value: json!({"x": "<script>"}),
+            },
+            IndexInjection::Style {
+                text: "body{margin:0}".into(),
+            },
             IndexInjection::ScriptSrc {
                 placement: IndexInjectionPlacement::Body,
                 src: "/boot.js?a=\"b\"".into(),

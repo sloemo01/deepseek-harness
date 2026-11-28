@@ -167,25 +167,59 @@ pub struct WorkspaceBaseline {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum WorkspaceFollowIncrement {
-    Replace { value: Box<WorkspaceBaseline> },
-    Upsert { workspace: Box<WorkspaceView> },
-    Remove { #[serde(rename = "workspaceId")] workspace_id: WorkspaceId },
-    Order { #[serde(rename = "workspaceIds")] workspace_ids: Vec<WorkspaceId> },
-    Archived { #[serde(rename = "archivedSessionIds")] archived_session_ids: Vec<SessionId> },
-    Pinned { #[serde(rename = "pinnedSessionIds")] pinned_session_ids: Vec<SessionId> },
+    Replace {
+        value: Box<WorkspaceBaseline>,
+    },
+    Upsert {
+        workspace: Box<WorkspaceView>,
+    },
+    Remove {
+        #[serde(rename = "workspaceId")]
+        workspace_id: WorkspaceId,
+    },
+    Order {
+        #[serde(rename = "workspaceIds")]
+        workspace_ids: Vec<WorkspaceId>,
+    },
+    Archived {
+        #[serde(rename = "archivedSessionIds")]
+        archived_session_ids: Vec<SessionId>,
+    },
+    Pinned {
+        #[serde(rename = "pinnedSessionIds")]
+        pinned_session_ids: Vec<SessionId>,
+    },
 }
 
 /// Workspace state stream frame; every generation starts with one baseline.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum WorkspaceFollowFrame {
-    Baseline { value: Box<WorkspaceBaseline> },
-    Replace { value: Box<WorkspaceBaseline> },
-    Upsert { workspace: Box<WorkspaceView> },
-    Remove { #[serde(rename = "workspaceId")] workspace_id: WorkspaceId },
-    Order { #[serde(rename = "workspaceIds")] workspace_ids: Vec<WorkspaceId> },
-    Archived { #[serde(rename = "archivedSessionIds")] archived_session_ids: Vec<SessionId> },
-    Pinned { #[serde(rename = "pinnedSessionIds")] pinned_session_ids: Vec<SessionId> },
+    Baseline {
+        value: Box<WorkspaceBaseline>,
+    },
+    Replace {
+        value: Box<WorkspaceBaseline>,
+    },
+    Upsert {
+        workspace: Box<WorkspaceView>,
+    },
+    Remove {
+        #[serde(rename = "workspaceId")]
+        workspace_id: WorkspaceId,
+    },
+    Order {
+        #[serde(rename = "workspaceIds")]
+        workspace_ids: Vec<WorkspaceId>,
+    },
+    Archived {
+        #[serde(rename = "archivedSessionIds")]
+        archived_session_ids: Vec<SessionId>,
+    },
+    Pinned {
+        #[serde(rename = "pinnedSessionIds")]
+        pinned_session_ids: Vec<SessionId>,
+    },
 }
 
 /// Stable Remote failure shape consumed by client state models.
@@ -206,9 +240,16 @@ pub enum RemoteResult<T> {
 }
 
 impl<T> RemoteResult<T> {
-    pub fn ok(value: T) -> Self { Self::Ok(value) }
-    pub fn is_ok(&self) -> bool { matches!(self, Self::Ok(_)) }
+    pub fn ok(value: T) -> Self {
+        Self::Ok(value)
+    }
+    pub fn is_ok(&self) -> bool {
+        matches!(self, Self::Ok(_))
+    }
     pub fn value(&self) -> Option<&T> {
-        match self { Self::Ok(value) => Some(value), Self::Err(_) => None }
+        match self {
+            Self::Ok(value) => Some(value),
+            Self::Err(_) => None,
+        }
     }
 }

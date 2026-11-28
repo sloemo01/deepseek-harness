@@ -23,29 +23,53 @@ pub struct AccountClientMetadata {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum SignInErrorCode { NoResponse, Network, Protocol, Expired, Storage }
+pub enum SignInErrorCode {
+    NoResponse,
+    Network,
+    Protocol,
+    Expired,
+    Storage,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum SignInAttemptPhase { Initializing, WaitingBrowser, Exchanging, Committing, Succeeded, Cancelled, Expired, Failed }
+pub enum SignInAttemptPhase {
+    Initializing,
+    WaitingBrowser,
+    Exchanging,
+    Committing,
+    Succeeded,
+    Cancelled,
+    Expired,
+    Failed,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignInAttemptView {
     pub id: String,
     pub phase: SignInAttemptPhase,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub authorize_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub expires_at: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub error_code: Option<SignInErrorCode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub authorize_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<SignInErrorCode>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AccountLinks { pub usage_url: String, pub top_up_url: String }
+pub struct AccountLinks {
+    pub usage_url: String,
+    pub top_up_url: String,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum AccountStatus { SignedOut, CredentialStored }
+pub enum AccountStatus {
+    SignedOut,
+    CredentialStored,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccountView {
@@ -67,14 +91,21 @@ pub struct AccountProfile {
     pub id: Option<String>,
     pub name: Option<String>,
     pub contact: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub avatar_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AccountCurrency { CNY, USD }
+pub enum AccountCurrency {
+    CNY,
+    USD,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AccountWallet { pub currency: AccountCurrency, pub balance: String }
+pub struct AccountWallet {
+    pub currency: AccountCurrency,
+    pub balance: String,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "lowercase")]
@@ -86,7 +117,10 @@ pub enum AccountProfileDetail {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "lowercase")]
 pub enum AccountBalanceDetail {
-    Ready { value: Vec<AccountWallet>, bonus_wallets: Vec<AccountWallet> },
+    Ready {
+        value: Vec<AccountWallet>,
+        bonus_wallets: Vec<AccountWallet>,
+    },
     Failed,
 }
 
@@ -98,7 +132,11 @@ pub struct AccountDetails {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AccountNotificationEvent { Displayed, CtaClicked, Dismissed }
+pub enum AccountNotificationEvent {
+    Displayed,
+    CtaClicked,
+    Dismissed,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AccountNotificationAction {
@@ -116,7 +154,8 @@ pub struct AccountNotification {
     pub title: String,
     pub body: String,
     pub actions: Vec<AccountNotificationAction>,
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub data: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -128,10 +167,18 @@ pub struct AccountNotificationBatch {
 
 #[derive(Debug, thiserror::Error, Clone, PartialEq, Eq)]
 #[error("{kind}")]
-pub struct PlatformAuthError { pub kind: &'static str }
+pub struct PlatformAuthError {
+    pub kind: &'static str,
+}
 impl PlatformAuthError {
-    pub fn protocol() -> Self { Self { kind: "protocol" } }
-    pub fn unauthorized() -> Self { Self { kind: "unauthorized" } }
+    pub fn protocol() -> Self {
+        Self { kind: "protocol" }
+    }
+    pub fn unauthorized() -> Self {
+        Self {
+            kind: "unauthorized",
+        }
+    }
 }
 
 /// Merge Cookie header pairs by case-sensitive name; later override pairs win
@@ -141,42 +188,73 @@ pub fn merge_platform_cookies(base: &str, override_cookies: &str) -> String {
     let mut cookies = HashMap::<String, String>::new();
     for header in [base, override_cookies] {
         for pair in header.split(';') {
-            let Some(separator) = pair.find('=') else { continue };
-            if separator == 0 { continue; }
+            let Some(separator) = pair.find('=') else {
+                continue;
+            };
+            if separator == 0 {
+                continue;
+            }
             let name = pair[..separator].trim().to_string();
             let value = pair[separator + 1..].trim().to_string();
-            if name.is_empty() { continue; }
-            if !cookies.contains_key(&name) { order.push(name.clone()); }
+            if name.is_empty() {
+                continue;
+            }
+            if !cookies.contains_key(&name) {
+                order.push(name.clone());
+            }
             cookies.insert(name, value);
         }
     }
-    order.into_iter().filter_map(|name| cookies.get(&name).map(|value| format!("{name}={value}"))).collect::<Vec<_>>().join("; ")
+    order
+        .into_iter()
+        .filter_map(|name| cookies.get(&name).map(|value| format!("{name}={value}")))
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 pub fn platform_wire_locale(locale: &str) -> &'static str {
-    if locale.to_ascii_lowercase().split(['-', '_']).next() == Some("zh") { "zh_CN" } else { "en_US" }
+    if locale.to_ascii_lowercase().split(['-', '_']).next() == Some("zh") {
+        "zh_CN"
+    } else {
+        "en_US"
+    }
 }
 
 pub fn desktop_client_headers(platform: Option<&str>) -> HashMap<&'static str, String> {
     let mut headers = HashMap::new();
     match platform {
-        Some("win32") => { headers.insert("x-client-platform", "desktop-win".into()); }
-        Some("darwin") => { headers.insert("x-client-platform", "desktop-mac".into()); }
+        Some("win32") => {
+            headers.insert("x-client-platform", "desktop-win".into());
+        }
+        Some("darwin") => {
+            headers.insert("x-client-platform", "desktop-mac".into());
+        }
         _ => {}
     }
     headers
 }
 
 /// Build Platform client identity headers. Bundle ID is intentionally empty.
-pub fn platform_client_headers(platform: Option<&str>, client: &AccountClientMetadata) -> HashMap<String, String> {
+pub fn platform_client_headers(
+    platform: Option<&str>,
+    client: &AccountClientMetadata,
+) -> HashMap<String, String> {
     let mut out = HashMap::from([
         ("x-client-bundle-id".to_string(), String::new()),
         ("x-client-platform".to_string(), "web".to_string()),
         ("x-client-version".to_string(), client.version.clone()),
-        ("x-client-locale".to_string(), platform_wire_locale(&client.locale).to_string()),
-        ("x-client-timezone-offset".to_string(), client.timezone_offset_seconds.to_string()),
+        (
+            "x-client-locale".to_string(),
+            platform_wire_locale(&client.locale).to_string(),
+        ),
+        (
+            "x-client-timezone-offset".to_string(),
+            client.timezone_offset_seconds.to_string(),
+        ),
     ]);
-    for (key, value) in desktop_client_headers(platform) { out.insert(key.into(), value); }
+    for (key, value) in desktop_client_headers(platform) {
+        out.insert(key.into(), value);
+    }
     out
 }
 
@@ -184,22 +262,34 @@ fn decimal_grammar(value: &str) -> bool {
     let bytes = value.as_bytes();
     let mut i = usize::from(bytes.first() == Some(&b'-'));
     let start = i;
-    while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
     let integer = i - start;
     let mut fraction = 0usize;
     if i < bytes.len() && bytes[i] == b'.' {
         i += 1;
         let before = i;
-        while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
+        while i < bytes.len() && bytes[i].is_ascii_digit() {
+            i += 1;
+        }
         fraction = i - before;
     }
-    if integer + fraction == 0 { return false; }
+    if integer + fraction == 0 {
+        return false;
+    }
     if i < bytes.len() && matches!(bytes[i], b'e' | b'E') {
         i += 1;
-        if i < bytes.len() && matches!(bytes[i], b'+' | b'-') { i += 1; }
+        if i < bytes.len() && matches!(bytes[i], b'+' | b'-') {
+            i += 1;
+        }
         let before = i;
-        while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
-        if i == before { return false; }
+        while i < bytes.len() && bytes[i].is_ascii_digit() {
+            i += 1;
+        }
+        if i == before {
+            return false;
+        }
     }
     i == bytes.len()
 }
@@ -209,10 +299,20 @@ pub fn project_profile(value: &Value) -> Result<AccountProfile, PlatformAuthErro
     let email = value.get("email").and_then(Value::as_str);
     let mobile = value.get("mobile").and_then(Value::as_str);
     let mobile_number = value.get("mobile_number").and_then(Value::as_str);
-    if email.is_none() && mobile.is_none() && mobile_number.is_none() { return Err(PlatformAuthError::protocol()); }
+    if email.is_none() && mobile.is_none() && mobile_number.is_none() {
+        return Err(PlatformAuthError::protocol());
+    }
     let identity = value.get("id_profile");
-    let name = identity.and_then(|v| v.get("name")).and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_string);
-    let avatar = identity.and_then(|v| v.get("picture")).and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_string);
+    let name = identity
+        .and_then(|v| v.get("name"))
+        .and_then(Value::as_str)
+        .filter(|v| !v.is_empty())
+        .map(str::to_string);
+    let avatar = identity
+        .and_then(|v| v.get("picture"))
+        .and_then(Value::as_str)
+        .filter(|v| !v.is_empty())
+        .map(str::to_string);
     Ok(AccountProfile {
         id: value.get("id").and_then(Value::as_str).map(str::to_string),
         avatar_url: avatar,
@@ -222,45 +322,81 @@ pub fn project_profile(value: &Value) -> Result<AccountProfile, PlatformAuthErro
 }
 
 /// Project wallet summaries while retaining decimal strings exactly.
-pub fn project_balance(value: &Value) -> Result<(Vec<AccountWallet>, Vec<AccountWallet>), PlatformAuthError> {
+pub fn project_balance(
+    value: &Value,
+) -> Result<(Vec<AccountWallet>, Vec<AccountWallet>), PlatformAuthError> {
     fn wallets(value: Option<&Value>) -> Result<Vec<AccountWallet>, PlatformAuthError> {
-        let Some(rows) = value.and_then(Value::as_array) else { return Err(PlatformAuthError::protocol()); };
-        rows.iter().map(|row| {
-            let currency = match row.get("currency").and_then(Value::as_str) {
-                Some("CNY") => AccountCurrency::CNY,
-                Some("USD") => AccountCurrency::USD,
-                _ => return Err(PlatformAuthError::protocol()),
-            };
-            let balance = row.get("balance").and_then(Value::as_str).filter(|value| decimal_grammar(value)).ok_or_else(PlatformAuthError::protocol)?;
-            Ok(AccountWallet { currency, balance: balance.into() })
-        }).collect()
+        let Some(rows) = value.and_then(Value::as_array) else {
+            return Err(PlatformAuthError::protocol());
+        };
+        rows.iter()
+            .map(|row| {
+                let currency = match row.get("currency").and_then(Value::as_str) {
+                    Some("CNY") => AccountCurrency::CNY,
+                    Some("USD") => AccountCurrency::USD,
+                    _ => return Err(PlatformAuthError::protocol()),
+                };
+                let balance = row
+                    .get("balance")
+                    .and_then(Value::as_str)
+                    .filter(|value| decimal_grammar(value))
+                    .ok_or_else(PlatformAuthError::protocol)?;
+                Ok(AccountWallet {
+                    currency,
+                    balance: balance.into(),
+                })
+            })
+            .collect()
     }
-    Ok((wallets(value.get("normal_wallets"))?, wallets(value.get("bonus_wallets"))?))
+    Ok((
+        wallets(value.get("normal_wallets"))?,
+        wallets(value.get("bonus_wallets"))?,
+    ))
 }
 
 /// Require HTTPS origins except loopback HTTP explicitly enabled for development.
-pub fn platform_origin(value: &str, allow_loopback_http: bool) -> Result<String, PlatformAuthError> {
+pub fn platform_origin(
+    value: &str,
+    allow_loopback_http: bool,
+) -> Result<String, PlatformAuthError> {
     if let Some(rest) = value.strip_prefix("https://") {
-        if !rest.is_empty() && !rest.contains(['/', '?', '#']) { return Ok(value.trim_end_matches('/').into()); }
+        if !rest.is_empty() && !rest.contains(['/', '?', '#']) {
+            return Ok(value.trim_end_matches('/').into());
+        }
     }
     if allow_loopback_http && value.starts_with("http://") {
         let host = value[7..].split(['/', '?', '#']).next().unwrap_or("");
         let host = host.split(':').next().unwrap_or(host);
-        if host == "localhost" || host == "127.0.0.1" || host == "[::1]" { return Ok(value.trim_end_matches('/').into()); }
+        if host == "localhost" || host == "127.0.0.1" || host == "[::1]" {
+            return Ok(value.trim_end_matches('/').into());
+        }
     }
     Err(PlatformAuthError::protocol())
 }
 
 /// Build browser URLs against the configured origin; account tokens never enter them.
 pub fn browser_url(_value: &str, origin: &str, path: &str, rewrite_origin: bool) -> String {
-    let path = if path.starts_with('/') { path } else { return path.into() };
-    if rewrite_origin { format!("{}{}", origin.trim_end_matches('/'), path) } else { path.into() }
+    let path = if path.starts_with('/') {
+        path
+    } else {
+        return path.into();
+    };
+    if rewrite_origin {
+        format!("{}{}", origin.trim_end_matches('/'), path)
+    } else {
+        path.into()
+    }
 }
 
 /// Only issuer-safe deployment headers may reach account API requests.
-pub fn platform_headers(values: HashMap<String, String>) -> Result<HashMap<String, String>, PlatformAuthError> {
+pub fn platform_headers(
+    values: HashMap<String, String>,
+) -> Result<HashMap<String, String>, PlatformAuthError> {
     for (name, value) in &values {
-        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') || value.bytes().any(|b| b == 0 || b == b'\r' || b == b'\n') {
+        if name.is_empty()
+            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            || value.bytes().any(|b| b == 0 || b == b'\r' || b == b'\n')
+        {
             return Err(PlatformAuthError::protocol());
         }
     }
@@ -276,24 +412,55 @@ pub struct SignInAttempts {
 impl SignInAttempts {
     pub fn begin(&self, id: String, authorize_url: Option<String>, expires_at: Option<u64>) {
         *self.latest.lock().expect("sign-in attempts poisoned") = Some(SignInAttemptView {
-            id, phase: SignInAttemptPhase::Initializing, authorize_url, expires_at, error_code: None,
+            id,
+            phase: SignInAttemptPhase::Initializing,
+            authorize_url,
+            expires_at,
+            error_code: None,
         });
     }
-    pub fn transition(&self, id: &str, phase: SignInAttemptPhase, error_code: Option<SignInErrorCode>) -> bool {
+    pub fn transition(
+        &self,
+        id: &str,
+        phase: SignInAttemptPhase,
+        error_code: Option<SignInErrorCode>,
+    ) -> bool {
         let mut latest = self.latest.lock().expect("sign-in attempts poisoned");
-        let Some(current) = latest.as_mut() else { return false; };
-        if current.id != id { return false; }
-        if matches!(current.phase, SignInAttemptPhase::Succeeded) && matches!(phase, SignInAttemptPhase::Cancelled | SignInAttemptPhase::Expired) { return false; }
+        let Some(current) = latest.as_mut() else {
+            return false;
+        };
+        if current.id != id {
+            return false;
+        }
+        if matches!(current.phase, SignInAttemptPhase::Succeeded)
+            && matches!(
+                phase,
+                SignInAttemptPhase::Cancelled | SignInAttemptPhase::Expired
+            )
+        {
+            return false;
+        }
         current.phase = phase;
         current.error_code = error_code;
         true
     }
-    pub fn latest(&self) -> Option<SignInAttemptView> { self.latest.lock().expect("sign-in attempts poisoned").clone() }
+    pub fn latest(&self) -> Option<SignInAttemptView> {
+        self.latest
+            .lock()
+            .expect("sign-in attempts poisoned")
+            .clone()
+    }
 }
 
 /// Exponential logout retry plan in milliseconds for attempts after the first.
 pub fn logout_retry_delays(policy: LogoutRetryPolicy) -> Vec<u64> {
-    (1..=policy.max_retries).map(|attempt| policy.delay_ms.saturating_mul(1u64 << attempt.saturating_sub(1))).collect()
+    (1..=policy.max_retries)
+        .map(|attempt| {
+            policy
+                .delay_ms
+                .saturating_mul(1u64 << attempt.saturating_sub(1))
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -311,7 +478,9 @@ pub async fn revoke_account_with(
     signal: CancellationToken,
 ) {
     for try_index in 0..=policy.max_retries {
-        if signal.is_cancelled() { return; }
+        if signal.is_cancelled() {
+            return;
+        }
         if try_index > 0 {
             let delay = policy.delay_ms.saturating_mul(1u64 << (try_index - 1));
             tokio::select! {
@@ -319,7 +488,9 @@ pub async fn revoke_account_with(
                 _ = signal.cancelled() => return,
             }
         }
-        if attempt(try_index).await.is_ok() { return; }
+        if attempt(try_index).await.is_ok() {
+            return;
+        }
     }
 }
 
@@ -331,10 +502,17 @@ pub struct AccountRequestCredential {
 }
 impl AccountRequestCredential {
     pub fn new(token: &str) -> Self {
-        Self { headers: HashMap::from([(ACCOUNT_TOKEN_HEADER.into(), token.into())]), revoked: CancellationToken::new() }
+        Self {
+            headers: HashMap::from([(ACCOUNT_TOKEN_HEADER.into(), token.into())]),
+            revoked: CancellationToken::new(),
+        }
     }
-    pub fn revoked(&self) -> CancellationToken { self.revoked.clone() }
-    pub fn revoke(&self) { self.revoked.cancel(); }
+    pub fn revoked(&self) -> CancellationToken {
+        self.revoked.clone()
+    }
+    pub fn revoke(&self) {
+        self.revoked.cancel();
+    }
 }
 
 #[cfg(test)]
@@ -342,7 +520,10 @@ mod tests {
     use super::*;
     #[test]
     fn cookies_merge_case_sensitively() {
-        assert_eq!(merge_platform_cookies("a=1; Theme=light", "a=2; b=3"), "a=2; Theme=light; b=3");
+        assert_eq!(
+            merge_platform_cookies("a=1; Theme=light", "a=2; b=3"),
+            "a=2; Theme=light; b=3"
+        );
     }
     #[test]
     fn decimals_include_bigjs_exponents() {

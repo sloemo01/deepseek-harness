@@ -17,14 +17,26 @@ pub type SessionId = String;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum JobStatus { Running, Stopping, Completed, Killed, Failed }
+pub enum JobStatus {
+    Running,
+    Stopping,
+    Completed,
+    Killed,
+    Failed,
+}
 impl JobStatus {
-    pub fn terminal(self) -> bool { !matches!(self, Self::Running | Self::Stopping) }
+    pub fn terminal(self) -> bool {
+        !matches!(self, Self::Running | Self::Stopping)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum JobChannel { Stdout, Stderr, Log }
+pub enum JobChannel {
+    Stdout,
+    Stderr,
+    Log,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -71,19 +83,29 @@ pub struct JobView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct JobListRequest { pub session_id: SessionId }
+pub struct JobListRequest {
+    pub session_id: SessionId,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
-pub enum JobListFrame { Rows { jobs: Vec<JobView> } }
+pub enum JobListFrame {
+    Rows { jobs: Vec<JobView> },
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct JobKillRequest { pub session_id: SessionId, pub job_id: JobId }
+pub struct JobKillRequest {
+    pub session_id: SessionId,
+    pub job_id: JobId,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "kebab-case")]
-pub enum JobKillValue { Requested, AlreadyFinished }
+pub enum JobKillValue {
+    Requested,
+    AlreadyFinished,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -98,9 +120,19 @@ pub struct JobFollowRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum JobFollowFrame {
-    Opened { job: Box<JobView>, from: u64 },
-    Output { chunks: Vec<JobChunk>, next: u64, #[serde(default, skip_serializing_if = "Option::is_none")] lossy: Option<bool> },
-    Status { job: Box<JobView> },
+    Opened {
+        job: Box<JobView>,
+        from: u64,
+    },
+    Output {
+        chunks: Vec<JobChunk>,
+        next: u64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lossy: Option<bool>,
+    },
+    Status {
+        job: Box<JobView>,
+    },
 }
 
 /// Non-consuming ring read used by observation.
@@ -124,15 +156,25 @@ pub enum JobRegistryEvent {
 pub trait JobRegistryFacade: Send + Sync {
     fn list(&self, session_id: &str) -> Vec<JobView>;
     fn get(&self, id: &str, session_id: Option<&str>) -> Result<JobView, String>;
-    fn read_at(&self, id: &str, offset: u64, session_id: Option<&str>) -> Result<JobRingRead, String>;
+    fn read_at(
+        &self,
+        id: &str,
+        offset: u64,
+        session_id: Option<&str>,
+    ) -> Result<JobRingRead, String>;
     fn subscribe(&self) -> broadcast::Receiver<JobRegistryEvent>;
     fn kill(&self, session_id: &str, id: &str) -> Result<JobKillValue, String>;
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct RowsOptions { pub flush_ms: u64 }
+pub struct RowsOptions {
+    pub flush_ms: u64,
+}
 #[derive(Debug, Clone, Copy)]
-pub struct ObserveJobOptions { pub flush_ms: u64, pub max_frame_bytes: usize }
+pub struct ObserveJobOptions {
+    pub flush_ms: u64,
+    pub max_frame_bytes: usize,
+}
 
 async fn sleep(ms: u64, signal: &CancellationToken) -> bool {
     tokio::select! {
@@ -175,7 +217,12 @@ pub fn stream_job_rows(
 }
 
 /// Split one read into output frames along the soft per-frame byte budget.
-pub fn output_frames(chunks: Vec<JobChunk>, next: u64, lossy: bool, max_frame_bytes: usize) -> Vec<JobFollowFrame> {
+pub fn output_frames(
+    chunks: Vec<JobChunk>,
+    next: u64,
+    lossy: bool,
+    max_frame_bytes: usize,
+) -> Vec<JobFollowFrame> {
     let mut out = Vec::new();
     let mut batch = Vec::new();
     let mut batch_bytes = 0usize;
@@ -184,7 +231,10 @@ pub fn output_frames(chunks: Vec<JobChunk>, next: u64, lossy: bool, max_frame_by
         batch_bytes += chunk.text.len();
         batch.push(chunk);
         if batch_bytes >= max_frame_bytes {
-            let end = batch.last().map(|last| last.at + last.text.len() as u64).unwrap_or(next);
+            let end = batch
+                .last()
+                .map(|last| last.at + last.text.len() as u64)
+                .unwrap_or(next);
             out.push(JobFollowFrame::Output {
                 chunks: std::mem::take(&mut batch),
                 next: end,
@@ -195,7 +245,11 @@ pub fn output_frames(chunks: Vec<JobChunk>, next: u64, lossy: bool, max_frame_by
         }
     }
     if !batch.is_empty() || flagged_lossy {
-        out.push(JobFollowFrame::Output { chunks: batch, next, lossy: flagged_lossy.then_some(true) });
+        out.push(JobFollowFrame::Output {
+            chunks: batch,
+            next,
+            lossy: flagged_lossy.then_some(true),
+        });
     }
     out
 }
@@ -299,30 +353,51 @@ pub struct ClientJobsModel {
 }
 
 impl Default for ClientJobsModel {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ClientJobsModel {
     pub fn new() -> Self {
-        Self { mutable: Mutex::new(JobsMutable::default()), listeners: Mutex::new(Vec::new()) }
+        Self {
+            mutable: Mutex::new(JobsMutable::default()),
+            listeners: Mutex::new(Vec::new()),
+        }
     }
     pub fn snapshot(&self) -> JobsSnapshot {
         let state = self.mutable.lock().expect("jobs model poisoned");
         JobsSnapshot {
             rows: state.rows.clone(),
-            observed: state.observed.iter().map(|(id, (view, _))| (id.clone(), view.clone())).collect(),
+            observed: state
+                .observed
+                .iter()
+                .map(|(id, (view, _))| (id.clone(), view.clone()))
+                .collect(),
         }
     }
     pub fn subscribe(&self, listener: Arc<dyn Fn() + Send + Sync>) {
-        self.listeners.lock().expect("jobs listeners poisoned").push(listener);
+        self.listeners
+            .lock()
+            .expect("jobs listeners poisoned")
+            .push(listener);
     }
     fn changed(&self) {
-        for listener in self.listeners.lock().expect("jobs listeners poisoned").clone() { listener(); }
+        for listener in self
+            .listeners
+            .lock()
+            .expect("jobs listeners poisoned")
+            .clone()
+        {
+            listener();
+        }
     }
     pub fn rows_replaced(&self, session_id: &str, jobs: Vec<JobView>) {
         let mut state = self.mutable.lock().expect("jobs model poisoned");
         if jobs.is_empty() {
-            if state.rows.remove(session_id).is_none() { return; }
+            if state.rows.remove(session_id).is_none() {
+                return;
+            }
         } else {
             state.rows.insert(session_id.into(), jobs);
         }
@@ -330,34 +405,65 @@ impl ClientJobsModel {
         self.changed();
     }
     pub fn rows_dropped(&self, session_id: &str) {
-        if self.mutable.lock().expect("jobs model poisoned").rows.remove(session_id).is_some() { self.changed(); }
+        if self
+            .mutable
+            .lock()
+            .expect("jobs model poisoned")
+            .rows
+            .remove(session_id)
+            .is_some()
+        {
+            self.changed();
+        }
     }
     pub fn cursor_of(&self, id: &str) -> Option<u64> {
-        self.mutable.lock().expect("jobs model poisoned").observed.get(id).and_then(|(_, cursor)| *cursor)
+        self.mutable
+            .lock()
+            .expect("jobs model poisoned")
+            .observed
+            .get(id)
+            .and_then(|(_, cursor)| *cursor)
     }
     pub fn observe_opened(&self, id: &str, job: &JobView, from: u64) {
         let mut state = self.mutable.lock().expect("jobs model poisoned");
         let existing = state.observed.get(id);
         let fresh_past_head = existing.is_none_or(|(view, _)| view.text.is_empty()) && from > 0;
-        let (text, prior_gap) = existing.map(|(view, _)| (view.text.clone(), view.gap_before)).unwrap_or_default();
-        state.observed.insert(id.into(), (ObservedJob {
-            job_id: id.into(),
-            text,
-            gap_before: prior_gap || from < job.output.earliest || fresh_past_head,
-            streaming: true,
-            error: None,
-        }, Some(from)));
+        let (text, prior_gap) = existing
+            .map(|(view, _)| (view.text.clone(), view.gap_before))
+            .unwrap_or_default();
+        state.observed.insert(
+            id.into(),
+            (
+                ObservedJob {
+                    job_id: id.into(),
+                    text,
+                    gap_before: prior_gap || from < job.output.earliest || fresh_past_head,
+                    streaming: true,
+                    error: None,
+                },
+                Some(from),
+            ),
+        );
         drop(state);
         self.changed();
     }
     pub fn observe_output(&self, id: &str, chunks: &[JobChunk], next: u64, lossy: bool) {
         let mut state = self.mutable.lock().expect("jobs model poisoned");
-        let Some((view, cursor)) = state.observed.get_mut(id) else { return; };
-        view.text.push_str(&chunks.iter().map(|chunk| chunk.text.as_str()).collect::<String>());
+        let Some((view, cursor)) = state.observed.get_mut(id) else {
+            return;
+        };
+        view.text.push_str(
+            &chunks
+                .iter()
+                .map(|chunk| chunk.text.as_str())
+                .collect::<String>(),
+        );
         view.gap_before |= lossy || chunks.iter().any(|chunk| chunk.gap_before == Some(true));
         if view.text.len() > RENDER_TAIL_LIMIT {
             let mut cut = view.text.len() - RENDER_TAIL_LIMIT;
-            while !view.text.is_char_boundary(cut) { cut += 1; }
+            while !view.text.is_char_boundary(cut) {
+                cut += 1;
+            }
             view.text.drain(..cut);
             view.gap_before = true;
         }
@@ -366,7 +472,13 @@ impl ClientJobsModel {
         self.changed();
     }
     pub fn observe_settled(&self, id: &str) {
-        if let Some((view, _)) = self.mutable.lock().expect("jobs model poisoned").observed.get_mut(id) {
+        if let Some((view, _)) = self
+            .mutable
+            .lock()
+            .expect("jobs model poisoned")
+            .observed
+            .get_mut(id)
+        {
             view.streaming = false;
             self.changed();
         }
@@ -378,20 +490,42 @@ impl ClientJobsModel {
             view.streaming = false;
             view.error = Some(error);
         } else {
-            state.observed.insert(id.into(), (ObservedJob {
-                job_id: id.into(), text: String::new(), gap_before: false, streaming: false, error: Some(error),
-            }, None));
+            state.observed.insert(
+                id.into(),
+                (
+                    ObservedJob {
+                        job_id: id.into(),
+                        text: String::new(),
+                        gap_before: false,
+                        streaming: false,
+                        error: Some(error),
+                    },
+                    None,
+                ),
+            );
         }
         drop(state);
         self.changed();
     }
     pub fn observe_stopped(&self, id: &str) {
-        if self.mutable.lock().expect("jobs model poisoned").observed.remove(id).is_some() { self.changed(); }
+        if self
+            .mutable
+            .lock()
+            .expect("jobs model poisoned")
+            .observed
+            .remove(id)
+            .is_some()
+        {
+            self.changed();
+        }
     }
 }
 
 /// Human kill passthrough; registry business state converges through streams.
-pub async fn kill_job(registry: Arc<dyn JobRegistryFacade>, request: JobKillRequest) -> Result<JobKillValue, String> {
+pub async fn kill_job(
+    registry: Arc<dyn JobRegistryFacade>,
+    request: JobKillRequest,
+) -> Result<JobKillValue, String> {
     registry.kill(&request.session_id, &request.job_id)
 }
 
@@ -400,12 +534,41 @@ mod tests {
     use super::*;
     #[test]
     fn frame_budget_preserves_oversized_chunks() {
-        let frames = output_frames(vec![
-            JobChunk { at: 0, text: "abcd".into(), channel: None, gap_before: None },
-            JobChunk { at: 4, text: "ef".into(), channel: None, gap_before: None },
-        ], 6, true, 3);
+        let frames = output_frames(
+            vec![
+                JobChunk {
+                    at: 0,
+                    text: "abcd".into(),
+                    channel: None,
+                    gap_before: None,
+                },
+                JobChunk {
+                    at: 4,
+                    text: "ef".into(),
+                    channel: None,
+                    gap_before: None,
+                },
+            ],
+            6,
+            true,
+            3,
+        );
         assert_eq!(frames.len(), 2);
-        assert!(matches!(frames[0], JobFollowFrame::Output { next: 4, lossy: Some(true), .. }));
-        assert!(matches!(frames[1], JobFollowFrame::Output { next: 6, lossy: None, .. }));
+        assert!(matches!(
+            frames[0],
+            JobFollowFrame::Output {
+                next: 4,
+                lossy: Some(true),
+                ..
+            }
+        ));
+        assert!(matches!(
+            frames[1],
+            JobFollowFrame::Output {
+                next: 6,
+                lossy: None,
+                ..
+            }
+        ));
     }
 }

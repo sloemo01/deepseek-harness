@@ -12,15 +12,36 @@ use super::types::*;
 #[async_trait]
 pub trait WorkspaceRemote: Send + Sync {
     async fn create(&self, input: WorkspaceCreateRequest) -> RemoteResult<WorkspaceCreateValue>;
-    async fn initialize_default(&self, signal: Option<CancellationToken>) -> RemoteResult<Option<WorkspaceValue>>;
+    async fn initialize_default(
+        &self,
+        signal: Option<CancellationToken>,
+    ) -> RemoteResult<Option<WorkspaceValue>>;
     async fn rename(&self, input: WorkspaceRenameRequest) -> RemoteResult<WorkspaceValue>;
     async fn delete(&self, input: WorkspaceDeleteRequest) -> RemoteResult<WorkspaceDeleteValue>;
-    async fn insert_before(&self, input: WorkspaceInsertBeforeRequest) -> RemoteResult<WorkspaceOrderValue>;
-    async fn insert_session_before(&self, input: WorkspaceInsertSessionBeforeRequest) -> RemoteResult<WorkspaceValue>;
-    async fn archive_session(&self, input: WorkspaceArchiveSessionRequest) -> RemoteResult<WorkspaceArchiveValue>;
-    async fn unarchive_session(&self, input: WorkspaceUnarchiveSessionRequest) -> RemoteResult<WorkspaceArchiveValue>;
-    async fn pin_session(&self, input: WorkspacePinSessionRequest) -> RemoteResult<WorkspacePinValue>;
-    async fn unpin_session(&self, input: WorkspaceUnpinSessionRequest) -> RemoteResult<WorkspacePinValue>;
+    async fn insert_before(
+        &self,
+        input: WorkspaceInsertBeforeRequest,
+    ) -> RemoteResult<WorkspaceOrderValue>;
+    async fn insert_session_before(
+        &self,
+        input: WorkspaceInsertSessionBeforeRequest,
+    ) -> RemoteResult<WorkspaceValue>;
+    async fn archive_session(
+        &self,
+        input: WorkspaceArchiveSessionRequest,
+    ) -> RemoteResult<WorkspaceArchiveValue>;
+    async fn unarchive_session(
+        &self,
+        input: WorkspaceUnarchiveSessionRequest,
+    ) -> RemoteResult<WorkspaceArchiveValue>;
+    async fn pin_session(
+        &self,
+        input: WorkspacePinSessionRequest,
+    ) -> RemoteResult<WorkspacePinValue>;
+    async fn unpin_session(
+        &self,
+        input: WorkspaceUnpinSessionRequest,
+    ) -> RemoteResult<WorkspacePinValue>;
 }
 
 /// Monotone Workspace-list arrival lifecycle.
@@ -121,7 +142,11 @@ impl ClientWorkspaceModel {
     }
 
     fn notify(&self) {
-        let listeners = self.listeners.lock().expect("workspace listeners poisoned").clone();
+        let listeners = self
+            .listeners
+            .lock()
+            .expect("workspace listeners poisoned")
+            .clone();
         for listener in listeners {
             listener();
         }
@@ -160,7 +185,10 @@ impl ClientWorkspaceModel {
         }
     }
 
-    pub async fn create(&self, input: WorkspaceCreateRequest) -> RemoteResult<WorkspaceCreateValue> {
+    pub async fn create(
+        &self,
+        input: WorkspaceCreateRequest,
+    ) -> RemoteResult<WorkspaceCreateValue> {
         let result = self.remote.create(input).await;
         if let Some(value) = result.value() {
             self.upsert(value.workspace.clone());
@@ -168,7 +196,10 @@ impl ClientWorkspaceModel {
         result
     }
 
-    pub async fn initialize_default(&self, signal: Option<CancellationToken>) -> RemoteResult<Option<WorkspaceValue>> {
+    pub async fn initialize_default(
+        &self,
+        signal: Option<CancellationToken>,
+    ) -> RemoteResult<Option<WorkspaceValue>> {
         let result = self.remote.initialize_default(signal).await;
         if let Some(Some(value)) = result.value() {
             self.upsert(value.workspace.clone());
@@ -176,22 +207,35 @@ impl ClientWorkspaceModel {
         result
     }
 
-    pub async fn rename(&self, workspace_id: impl Into<String>, title: impl Into<String>) -> RemoteResult<WorkspaceValue> {
-        let result = self.remote.rename(WorkspaceRenameRequest {
-            workspace_id: workspace_id.into(),
-            title: title.into(),
-        }).await;
+    pub async fn rename(
+        &self,
+        workspace_id: impl Into<String>,
+        title: impl Into<String>,
+    ) -> RemoteResult<WorkspaceValue> {
+        let result = self
+            .remote
+            .rename(WorkspaceRenameRequest {
+                workspace_id: workspace_id.into(),
+                title: title.into(),
+            })
+            .await;
         if let Some(value) = result.value() {
             self.upsert(value.workspace.clone());
         }
         result
     }
 
-    pub async fn delete(&self, workspace_id: impl Into<String>) -> RemoteResult<WorkspaceDeleteValue> {
+    pub async fn delete(
+        &self,
+        workspace_id: impl Into<String>,
+    ) -> RemoteResult<WorkspaceDeleteValue> {
         let workspace_id = workspace_id.into();
-        let result = self.remote.delete(WorkspaceDeleteRequest {
-            workspace_id: workspace_id.clone(),
-        }).await;
+        let result = self
+            .remote
+            .delete(WorkspaceDeleteRequest {
+                workspace_id: workspace_id.clone(),
+            })
+            .await;
         if result.is_ok() {
             self.remove(&workspace_id);
         }
@@ -211,17 +255,28 @@ impl ClientWorkspaceModel {
             (
                 state.order_request_generation,
                 state.order_frame_generation,
-                state.items.iter().map(|item| item.workspace_id.clone()).collect::<Vec<_>>(),
+                state
+                    .items
+                    .iter()
+                    .map(|item| item.workspace_id.clone())
+                    .collect::<Vec<_>>(),
             )
         };
-        self.install_order(insert_id_before(&local_order, &workspace_id, before_workspace_id.as_deref()), false);
-        let result = self.remote.insert_before(WorkspaceInsertBeforeRequest {
-            workspace_id,
-            before_workspace_id,
-        }).await;
+        self.install_order(
+            insert_id_before(&local_order, &workspace_id, before_workspace_id.as_deref()),
+            false,
+        );
+        let result = self
+            .remote
+            .insert_before(WorkspaceInsertBeforeRequest {
+                workspace_id,
+                before_workspace_id,
+            })
+            .await;
         let install = {
             let state = self.lock();
-            request_generation == state.order_request_generation && frame_generation == state.order_frame_generation
+            request_generation == state.order_request_generation
+                && frame_generation == state.order_frame_generation
         };
         if install {
             match result.value() {
@@ -241,28 +296,38 @@ impl ClientWorkspaceModel {
         session_id: impl Into<String>,
         before_session_id: Option<String>,
     ) -> RemoteResult<WorkspaceValue> {
-        let result = self.remote.insert_session_before(WorkspaceInsertSessionBeforeRequest {
-            workspace_id: workspace_id.into(),
-            session_id: session_id.into(),
-            before_session_id,
-        }).await;
+        let result = self
+            .remote
+            .insert_session_before(WorkspaceInsertSessionBeforeRequest {
+                workspace_id: workspace_id.into(),
+                session_id: session_id.into(),
+                before_session_id,
+            })
+            .await;
         if let Some(value) = result.value() {
             self.upsert(value.workspace.clone());
         }
         result
     }
 
-    pub async fn archive_session(&self, session_id: impl Into<String>, stop_activity: bool) -> RemoteResult<WorkspaceArchiveValue> {
+    pub async fn archive_session(
+        &self,
+        session_id: impl Into<String>,
+        stop_activity: bool,
+    ) -> RemoteResult<WorkspaceArchiveValue> {
         let session_id = session_id.into();
         let request_seq = {
             let mut state = self.lock();
             state.archive_request_seq += 1;
             state.archive_request_seq
         };
-        let result = self.remote.archive_session(WorkspaceArchiveSessionRequest {
-            session_id: session_id.clone(),
-            stop_activity: stop_activity.then_some(true),
-        }).await;
+        let result = self
+            .remote
+            .archive_session(WorkspaceArchiveSessionRequest {
+                session_id: session_id.clone(),
+                stop_activity: stop_activity.then_some(true),
+            })
+            .await;
         if let Some(value) = result.value() {
             let current = self.lock().archive_request_seq;
             if request_seq == current {
@@ -274,15 +339,21 @@ impl ClientWorkspaceModel {
         result
     }
 
-    pub async fn unarchive_session(&self, session_id: impl Into<String>) -> RemoteResult<WorkspaceArchiveValue> {
+    pub async fn unarchive_session(
+        &self,
+        session_id: impl Into<String>,
+    ) -> RemoteResult<WorkspaceArchiveValue> {
         let request_seq = {
             let mut state = self.lock();
             state.archive_request_seq += 1;
             state.archive_request_seq
         };
-        let result = self.remote.unarchive_session(WorkspaceUnarchiveSessionRequest {
-            session_id: session_id.into(),
-        }).await;
+        let result = self
+            .remote
+            .unarchive_session(WorkspaceUnarchiveSessionRequest {
+                session_id: session_id.into(),
+            })
+            .await;
         if let Some(value) = result.value()
             && request_seq == self.lock().archive_request_seq
         {
@@ -291,15 +362,21 @@ impl ClientWorkspaceModel {
         result
     }
 
-    pub async fn pin_session(&self, session_id: impl Into<String>) -> RemoteResult<WorkspacePinValue> {
+    pub async fn pin_session(
+        &self,
+        session_id: impl Into<String>,
+    ) -> RemoteResult<WorkspacePinValue> {
         let request_seq = {
             let mut state = self.lock();
             state.pin_request_seq += 1;
             state.pin_request_seq
         };
-        let result = self.remote.pin_session(WorkspacePinSessionRequest {
-            session_id: session_id.into(),
-        }).await;
+        let result = self
+            .remote
+            .pin_session(WorkspacePinSessionRequest {
+                session_id: session_id.into(),
+            })
+            .await;
         if let Some(value) = result.value()
             && request_seq == self.lock().pin_request_seq
         {
@@ -308,15 +385,21 @@ impl ClientWorkspaceModel {
         result
     }
 
-    pub async fn unpin_session(&self, session_id: impl Into<String>) -> RemoteResult<WorkspacePinValue> {
+    pub async fn unpin_session(
+        &self,
+        session_id: impl Into<String>,
+    ) -> RemoteResult<WorkspacePinValue> {
         let request_seq = {
             let mut state = self.lock();
             state.pin_request_seq += 1;
             state.pin_request_seq
         };
-        let result = self.remote.unpin_session(WorkspaceUnpinSessionRequest {
-            session_id: session_id.into(),
-        }).await;
+        let result = self
+            .remote
+            .unpin_session(WorkspaceUnpinSessionRequest {
+                session_id: session_id.into(),
+            })
+            .await;
         if let Some(value) = result.value()
             && request_seq == self.lock().pin_request_seq
         {
@@ -358,7 +441,9 @@ impl ClientWorkspaceModel {
                 true
             }
         };
-        if changed { self.notify(); }
+        if changed {
+            self.notify();
+        }
     }
 
     fn install_pinned(&self, ids: Vec<SessionId>) {
@@ -372,7 +457,9 @@ impl ClientWorkspaceModel {
                 true
             }
         };
-        if changed { self.notify(); }
+        if changed {
+            self.notify();
+        }
     }
 
     fn install_order(&self, workspace_ids: Vec<WorkspaceId>, committed: bool) {
@@ -381,7 +468,12 @@ impl ClientWorkspaceModel {
             if committed {
                 state.committed_order = workspace_ids.clone();
             }
-            let rank = |id: &str| workspace_ids.iter().position(|candidate| candidate == id).unwrap_or(usize::MAX);
+            let rank = |id: &str| {
+                workspace_ids
+                    .iter()
+                    .position(|candidate| candidate == id)
+                    .unwrap_or(usize::MAX)
+            };
             let mut items = state.items.clone();
             items.sort_by_key(|item| rank(&item.workspace_id));
             if items == state.items {
@@ -392,7 +484,9 @@ impl ClientWorkspaceModel {
                 true
             }
         };
-        if changed { self.notify(); }
+        if changed {
+            self.notify();
+        }
     }
 
     fn upsert(&self, view: WorkspaceView) {
@@ -401,7 +495,10 @@ impl ClientWorkspaceModel {
             if state.removed_ids.contains(&view.workspace_id) {
                 false
             } else {
-                let index = state.items.iter().position(|item| item.workspace_id == view.workspace_id);
+                let index = state
+                    .items
+                    .iter()
+                    .position(|item| item.workspace_id == view.workspace_id);
                 if let Some(index) = index {
                     let installed = &state.items[index];
                     if parse_time(&view.updated_at) < parse_time(&installed.updated_at) {
@@ -419,7 +516,9 @@ impl ClientWorkspaceModel {
                 true
             }
         };
-        if changed { self.notify(); }
+        if changed {
+            self.notify();
+        }
     }
 
     fn remove(&self, workspace_id: &str) {
@@ -435,7 +534,9 @@ impl ClientWorkspaceModel {
             }
             changed
         };
-        if changed { self.notify(); }
+        if changed {
+            self.notify();
+        }
     }
 
     fn install_views(&self, views: Vec<WorkspaceView>) {
@@ -502,7 +603,11 @@ fn parse_time(value: &str) -> i64 {
 }
 
 /// DOM-insertBefore-like id order helper used by optimistic reordering.
-pub fn insert_id_before(ids: &[WorkspaceId], id: &str, before_id: Option<&str>) -> Vec<WorkspaceId> {
+pub fn insert_id_before(
+    ids: &[WorkspaceId],
+    id: &str,
+    before_id: Option<&str>,
+) -> Vec<WorkspaceId> {
     if !ids.iter().any(|candidate| candidate == id)
         || before_id.is_some_and(|before| !ids.iter().any(|candidate| candidate == before))
         || before_id == Some(id)
