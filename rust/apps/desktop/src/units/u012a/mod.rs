@@ -1,10 +1,27 @@
-//! Native Desktop activation, window decisions, and update policy.
+//! Native Desktop activation, window decisions, update policy, and update UI.
 
+mod assets;
+mod mandatory_frame;
+mod update_dialog;
 mod updates;
 mod window;
 
+pub use assets::{
+    UPDATE_CLOSE_ASSET, UPDATE_CLOSE_SVG, UPDATE_SPINNER_ASSET, UPDATE_SPINNER_SVG,
+    UpdateDialogAssets,
+};
 pub use dsh_host::control::DESKTOP_HOST_PROTOCOL_VERSION;
 pub use dsh_host::instance::{Activation, DEEP_LINK_SCHEME, deep_link};
+pub use mandatory_frame::{
+    MANDATORY_ACTION_MESSAGE, MANDATORY_CONNECT_MESSAGE, MANDATORY_FRAME_ORIGIN,
+    MANDATORY_RESULT_MESSAGE, MANDATORY_STATE_MESSAGE, MandatoryActionError,
+    MandatoryActionPostError, MandatoryActionRequest, MandatoryActionResult, MandatoryConnectProof,
+    MandatoryFramePort, MandatoryUpdateAction, MandatoryUpdateFrame,
+};
+pub use update_dialog::{
+    UpdateDialog, UpdateDialogApplyOutcome, UpdateDialogInteraction, UpdateDialogResponse,
+    UpdateDialogView,
+};
 pub use updates::*;
 pub use window::*;
 
