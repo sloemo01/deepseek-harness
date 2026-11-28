@@ -537,12 +537,18 @@ pub async fn tree_blob(
     };
     let header = &entry[..tab];
     let parts: Vec<&str> = header.split_whitespace().collect();
-    if parts.len() != 4 || parts[1] != "blob" {
+    if parts.len() != 4
+        || !parts[0].chars().all(|ch| ch.is_ascii_digit())
+        || parts[1] != "blob"
+        || !parts[2]
+            .chars()
+            .all(|ch| ch.is_ascii_digit() || ('a'..='f').contains(&ch))
+    {
         return Ok(None);
     }
-    let size = parts[3]
-        .parse::<usize>()
-        .map_err(|_| GitError::Failed(format!("malformed git ls-tree entry: {entry}")))?;
+    let Ok(size) = parts[3].parse::<usize>() else {
+        return Ok(None);
+    };
     Ok(Some(TreeBlob {
         oid: parts[2].to_string(),
         size,

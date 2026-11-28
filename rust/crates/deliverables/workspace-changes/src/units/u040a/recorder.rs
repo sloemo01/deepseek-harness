@@ -1255,4 +1255,153 @@ mod tests {
         assert!(recorder.summary(1).is_none());
         let _ = std::fs::remove_dir_all(&base);
     }
+    #[tokio::test]
+    async fn captured_oversized_and_binary_files_are_listed_without_lines() {
+        let base =
+            std::env::temp_dir().join(format!("dsh-recorder-bounds-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let cwd = base.join("cwd");
+        std::fs::create_dir_all(&cwd).unwrap();
+        std::fs::write(cwd.join("grows.txt"), b"small\n").unwrap();
+        std::fs::write(cwd.join("huge.txt"), b"aaaaaaaaaaaaaaaaaaaa").unwrap();
+        std::fs::write(cwd.join("mixed.dat"), [65, 0, 66]).unwrap();
+        let warnings = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let mut env = recorder_env(&base, None, warnings.clone());
+        env.max_file_bytes = 16;
+        let recorder = TurnRecorder::new(
+            cwd.to_string_lossy().into_owned(),
+            env,
+            Arc::new(TestEmitter {
+                next: std::sync::atomic::AtomicU64::new(1),
+            }),
+        );
+        recorder.start(1);
+        recorder.settled().await;
+        let mutate = async |name: &str, bytes: &[u8]| {
+            recorder.capture(cwd.join(name).to_string_lossy().into_owned());
+            recorder.settled().await;
+            std::fs::write(cwd.join(name), bytes).unwrap();
+            recorder.observe(1, 2);
+        };
+        mutate("grows.txt", &[b'x'; 17]).await;
+        mutate("huge.txt", &[b'b'; 20]).await;
+        mutate("mixed.dat", &[b'x'; 17]).await;
+        mutate("shrinks.txt", b"x").await;
+        mutate("bin.dat", &[65, 0, 66]).await;
+        recorder.capture(cwd.join("dir").to_string_lossy().into_owned());
+        recorder.settled().await;
+        std::fs::create_dir(cwd.join("dir")).unwrap();
+        recorder.observe(1, 3);
+        recorder.stopping(1).await;
+
+        let summary = recorder.summary(1).expect("summary recorded");
+        assert_eq!(
+            summary
+                .files
+                .iter()
+                .map(|file| file.display.as_str())
+                .collect::<Vec<_>>(),
+            vec![
+                "bin.dat",
+                "grows.txt",
+                "huge.txt",
+                "mixed.dat",
+                "shrinks.txt"
+            ]
+        );
+        assert_eq!(summary.files[0].binary, Some(true));
+        for index in 1..4 {
+            assert_eq!(summary.files[index].oversized, Some(true));
+            assert_eq!(
+                (summary.files[index].added, summary.files[index].deleted),
+                (0, 0)
+            );
+        }
+        assert_eq!((summary.files[4].added, summary.files[4].deleted), (1, 0));
+        assert!(matches!(
+            recorder.diff(1, 0, &Cancellation::default()).await.unwrap(),
+            Some(WorkspaceFileDiff::Binary { .. })
+        ));
+        for index in 1..4 {
+            assert!(matches!(
+                recorder
+                    .diff(1, index, &Cancellation::default())
+                    .await
+                    .unwrap(),
+                Some(WorkspaceFileDiff::Oversized { .. })
+            ));
+        }
+        assert!(
+            warnings.lock().unwrap().is_empty(),
+            "warnings: {:?}",
+            warnings.lock().unwrap()
+        );
+        recorder.dispose().await;
+        let _ = std::fs::remove_dir_all(&base);
+    }
+    #[tokio::test]
+    async fn nested_gitlinks_never_enter_the_summary() {
+        let base =
+            std::env::temp_dir().join(format!("dsh-recorder-gitlink-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let cwd = base.join("repo");
+        std::fs::create_dir_all(&cwd).unwrap();
+        fixture_git(&cwd, &["init", "-q", "-b", "main"]);
+        std::fs::write(cwd.join("same.txt"), b"same\n").unwrap();
+        fixture_git(&cwd, &["add", "-A"]);
+        fixture_git(&cwd, &["commit", "-q", "-m", "init"]);
+        let sub = cwd.join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        fixture_git(&sub, &["init", "-q", "-b", "main"]);
+        std::fs::write(sub.join("inner.txt"), b"inner\n").unwrap();
+        fixture_git(&sub, &["add", "-A"]);
+        fixture_git(&sub, &["commit", "-q", "-m", "inner"]);
+        fixture_git(&cwd, &["add", "sub"]);
+        fixture_git(&cwd, &["commit", "-q", "-m", "gitlink"]);
+
+        let warnings = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let runner = Arc::new(GitRunner::new(
+            "git",
+            super::super::git::GitLimits {
+                timeout_ms: 30_000,
+                output_max_bytes: 1024 * 1024,
+            },
+        ));
+        let recorder = TurnRecorder::new(
+            cwd.to_string_lossy().into_owned(),
+            recorder_env(&base, Some(runner), warnings.clone()),
+            Arc::new(TestEmitter {
+                next: std::sync::atomic::AtomicU64::new(1),
+            }),
+        );
+        recorder.start(1);
+        recorder.settled().await;
+        for (path, bytes) in [
+            (sub.join("inner.txt"), &b"inner\nedited\n"[..]),
+            (cwd.join("top.txt"), &b"top\n"[..]),
+            (cwd.join("same.txt"), &b"same\n"[..]),
+        ] {
+            recorder.capture(path.to_string_lossy().into_owned());
+            recorder.settled().await;
+            std::fs::write(path, bytes).unwrap();
+            recorder.observe(1, 2);
+        }
+        recorder.stopping(1).await;
+        let summary = recorder.summary(1).expect("summary recorded");
+        assert_eq!(
+            summary
+                .files
+                .iter()
+                .map(|file| file.display.as_str())
+                .collect::<Vec<_>>(),
+            vec!["top.txt"]
+        );
+        assert!(
+            warnings.lock().unwrap().is_empty(),
+            "warnings: {:?}",
+            warnings.lock().unwrap()
+        );
+        recorder.dispose().await;
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }

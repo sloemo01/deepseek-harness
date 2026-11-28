@@ -206,6 +206,7 @@ pub async fn resolve_git(signal: &Cancellation) -> Option<String> {
         () = signal.cancelled() => {
             drop(wait);
             let _ = child.start_kill();
+            let _ = child.wait().await;
             None
         }
     }?;

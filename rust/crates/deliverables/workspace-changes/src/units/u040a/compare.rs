@@ -172,7 +172,7 @@ fn diff_lines(
     let old_len = old_tokens.len() as isize;
     let mut edit_length = 1isize;
     let max_edit_length = new_len + old_len;
-    let abort_after = Instant::now() + timeout;
+    let abort_after = Instant::now().checked_add(timeout);
     let mut best_path: HashMap<isize, PathEnd> = HashMap::new();
     best_path.insert(
         0,
@@ -195,7 +195,9 @@ fn diff_lines(
     let mut min_diagonal_to_consider = isize::MIN;
     let mut max_diagonal_to_consider = isize::MAX;
 
-    while edit_length <= max_edit_length && Instant::now() <= abort_after {
+    while edit_length <= max_edit_length
+        && abort_after.is_none_or(|deadline| Instant::now() <= deadline)
+    {
         let lower = if min_diagonal_to_consider == isize::MIN {
             -edit_length
         } else {
