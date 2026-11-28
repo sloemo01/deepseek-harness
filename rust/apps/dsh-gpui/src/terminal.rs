@@ -579,6 +579,8 @@ pub struct TerminalManager {
     next: u64,
     events_tx: SyncSender<TerminalEvent>,
     events_rx: Receiver<TerminalEvent>,
+    font_family: Option<String>,
+    font_size: u32,
 }
 
 impl Default for TerminalManager {
@@ -589,6 +591,8 @@ impl Default for TerminalManager {
             next: 0,
             events_tx,
             events_rx,
+            font_family: None,
+            font_size: 13,
         }
     }
 }
@@ -602,6 +606,24 @@ impl Drop for TerminalManager {
 }
 
 impl TerminalManager {
+    pub fn set_font(&mut self, family: Option<String>, size: Option<u32>) {
+        self.font_family = family;
+        if let Some(size) = size {
+            self.font_size = size;
+        }
+    }
+
+    pub fn font_family(&self) -> &str {
+        self.font_family
+            .as_deref()
+            .filter(|family| !family.is_empty())
+            .unwrap_or("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
+    }
+
+    pub fn font_size(&self) -> u32 {
+        self.font_size.clamp(10, 20)
+    }
+
     pub fn create(
         &mut self,
         shell_path: Option<&str>,

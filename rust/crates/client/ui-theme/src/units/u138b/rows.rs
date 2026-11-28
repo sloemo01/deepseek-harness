@@ -3,18 +3,19 @@
 use std::sync::Arc;
 
 use dsh_ui_prelude::{
+    ActiveTheme, FocusRing,
     composer::{ComposerInput, ComposerInputEvent, Draft},
     gpui::{
-        self, div, prelude::*, px, Context, Entity, FocusHandle, Focusable, Render, Subscription,
-        Window,
+        self, Context, Entity, FocusHandle, Focusable, Render, Subscription, Window, div,
+        prelude::*, px,
     },
-    icon, ActiveTheme, FocusRing,
+    icon,
 };
 
 use crate::units::u138a::{
     locales,
     runtime::ThemeRuntime,
-    settings::{normalize_font_family, FontRole, ThemePreference},
+    settings::{FontRole, ThemePreference, normalize_font_family},
 };
 
 fn key(role: FontRole, suffix: &str) -> String {

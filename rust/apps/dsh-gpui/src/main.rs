@@ -7,7 +7,7 @@ mod terminal;
 mod workspace_files;
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
@@ -20,7 +20,10 @@ use dsh_client_central_workflows::{
     register_central_definitions,
 };
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
-use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
+use dsh_client_ui_chat::units::u115a::{
+    locale::t as chat_copy,
+    transcript::{Row, render_row, rows},
+};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -35,7 +38,10 @@ use dsh_client_ui_open_in_app::units::u169a::{
         OpenTargetSpec, Report, toast::OpenInAppToast,
     },
 };
-use dsh_client_ui_permission_presets::units::u147b::copy as permission_copy;
+use dsh_client_ui_permission_presets::units::u147b::{
+    self as permission_domain, Directory as PermissionDirectory, Mutation as PermissionMutation,
+    Picker as PermissionPicker, Preset as PermissionPreset, Surface as PermissionSurface,
+};
 use dsh_client_ui_plugin_manager::units::u153b::presentation::translate as plugin_copy;
 use dsh_client_ui_reference::units::u147c::{Kind as ReferenceKind, format_mention, next_mention};
 use dsh_client_ui_schedule::units::u148a::copy::ScheduleCopy;
@@ -45,7 +51,9 @@ use dsh_client_ui_settings_general::units::u158a::{
     SettingsSectionRow, SettingsShellState,
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
-use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
+use dsh_client_ui_settings_session_log::units::u152c::{
+    UploadForm, UploadFormSnapshot, UploadPreference, UploadToast,
+};
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
 };
@@ -73,7 +81,10 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
     TerminalPhase, TerminalProcessState, TerminalStatus, TerminalViewState, fit_grid,
     status_locale_key, terminal_copy, terminal_status,
 };
-use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
+use dsh_client_ui_theme::units::u138a::{
+    ThemeRuntime, ThemeSettings, ThemeSettingsStore, locales::t as theme_copy,
+};
+use dsh_client_ui_theme::units::u138b::{AppearanceRow, FontSettingsGroup};
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
 use dsh_client_ui_workspace::units::u163a::stores::SessionGroupBy;
 use dsh_client_ui_workspace::units::u163a::tree::{SearchResultNode, SessionNode};
@@ -120,6 +131,8 @@ actions!(
         ToggleTerminal,
         NewTerminal,
         OpenSettings,
+        IncreaseFontSize,
+        DecreaseFontSize,
         Quit
     ]
 );
@@ -304,18 +317,87 @@ struct HostEvent {
     result: Result<Value, String>,
 }
 
+#[derive(Debug)]
+enum ShellEvent {
+    Host(HostEvent),
+    ThemeWrite {
+        field: String,
+        value: Value,
+    },
+    ThemeSnapshot(dsh_client_ui_theme::units::u138a::ThemeSnapshot),
+    SessionLogWrite {
+        enabled: bool,
+        reply: tokio::sync::oneshot::Sender<bool>,
+    },
+}
+
+struct NativeThemeSettingsStore {
+    events: mpsc::Sender<ShellEvent>,
+}
+
+impl ThemeSettingsStore for NativeThemeSettingsStore {
+    fn snapshot(&self) -> Option<ThemeSettings> {
+        None
+    }
+
+    fn set_field(&self, field: &str, value: Value) -> Result<(), String> {
+        self.events
+            .send(ShellEvent::ThemeWrite {
+                field: field.to_owned(),
+                value,
+            })
+            .map_err(|_| "theme settings event channel is closed".to_owned())
+    }
+
+    fn subscribe(&self, _listener: Box<dyn Fn() + Send + Sync>) -> Box<dyn Fn() + Send + Sync> {
+        Box::new(|| {})
+    }
+}
+
+struct NativeUploadForm {
+    events: mpsc::Sender<ShellEvent>,
+    executor: gpui::ForegroundExecutor,
+}
+
+impl UploadForm for NativeUploadForm {
+    fn set_enabled(&self, enabled: bool) -> gpui::Task<dsh_ui_prelude::anyhow::Result<bool>> {
+        let (reply, rx) = tokio::sync::oneshot::channel();
+        if self
+            .events
+            .send(ShellEvent::SessionLogWrite { enabled, reply })
+            .is_err()
+        {
+            return gpui::Task::ready(Err(dsh_ui_prelude::anyhow::anyhow!(
+                "session-log settings channel is closed"
+            )));
+        }
+        self.executor.spawn(async move {
+            rx.await
+                .map_err(|_| dsh_ui_prelude::anyhow::anyhow!("session-log write was dropped"))
+        })
+    }
+}
+
+#[derive(Debug)]
+struct QueuedSettingMutation {
+    ns: String,
+    key: String,
+    value: Value,
+    completion: Option<tokio::sync::oneshot::Sender<bool>>,
+}
+
 impl HostBridge {
-    fn spawn_rpc(&self, method: &'static str, args: Vec<Value>, events: mpsc::Sender<HostEvent>) {
+    fn spawn_rpc(&self, method: &'static str, args: Vec<Value>, events: mpsc::Sender<ShellEvent>) {
         let Some(backend) = self.backend.clone() else {
-            let _ = events.send(HostEvent {
+            let _ = events.send(ShellEvent::Host(HostEvent {
                 method,
                 result: Err("desktop backend is unavailable".into()),
-            });
+            }));
             return;
         };
         self.runtime.spawn(async move {
             let result = host_rpc(&backend, method, args).await;
-            let _ = events.send(HostEvent { method, result });
+            let _ = events.send(ShellEvent::Host(HostEvent { method, result }));
         });
     }
 }
@@ -383,6 +465,76 @@ async fn host_rpc(
     }
 }
 
+fn action_cards_copy(locale: Locale, key: &str) -> &'static str {
+    let row = match key {
+        "settings.title" => [
+            "Personalized recommendations",
+            "个性化推荐",
+            "パーソナライズされたおすすめ",
+            "Recomendaciones personalizadas",
+            "Recommandations personnalisées",
+            "Personalisierte Empfehlungen",
+            "Персональные рекомендации",
+            "Recomendações personalizadas",
+        ],
+        "settings.description" => [
+            "Shows recommendation cards below the answer for what you want from DSH",
+            "针对你对 DSH 的个性化需求，在回答下方展示推荐卡片",
+            "DSH に対するあなた個人のニーズに合わせて、回答の下におすすめカードを表示します",
+            "Muestra tarjetas de recomendación debajo de la respuesta para tus necesidades personalizadas en DSH",
+            "Affiche des cartes de recommandation sous la réponse pour vos besoins personnalisés dans DSH",
+            "Zeigt für Ihre individuellen Anforderungen an DSH Empfehlungskarten unter der Antwort an",
+            "Показывает карточки рекомендаций под ответом с учетом ваших индивидуальных потребностей в DSH",
+            "Mostra cartões de recomendação abaixo da resposta para suas necessidades personalizadas no DSH",
+        ],
+        _ => return "",
+    };
+    row[Locale::ALL.iter().position(|candidate| *candidate == locale).unwrap_or(0)]
+}
+
+fn parse_permission_catalog(value: Value) -> Result<permission_domain::Catalog, String> {
+    let presets = |key: &str| -> Result<Vec<PermissionPreset>, String> {
+        value
+            .get(key)
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("permission catalog missing {key}"))?
+            .iter()
+            .map(|preset| {
+                Ok(PermissionPreset {
+                    value: preset
+                        .get("value")
+                        .or_else(|| preset.get("id"))
+                        .and_then(Value::as_str)
+                        .ok_or_else(|| "permission preset missing value".to_owned())?
+                        .to_owned(),
+                    name: preset
+                        .get("name")
+                        .or_else(|| preset.get("label"))
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                    description: preset
+                        .get("description")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
+                })
+            })
+            .collect()
+    };
+    let session_options = presets("options").or_else(|_| presets("sessionOptions"))?;
+    let default_options = presets("defaultOptions")?;
+    let default_preset = value
+        .get("defaultPreset")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "permission catalog missing defaultPreset".to_owned())?
+        .to_owned();
+    Ok(permission_domain::Catalog {
+        session_options,
+        default_options,
+        default_preset,
+    })
+}
+
 struct FileOperationState {
     kind: FileOperationKind,
     target: String,
@@ -401,11 +553,33 @@ struct HarnessShell {
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
     host_bridge: HostBridge,
-    host_events: mpsc::Sender<HostEvent>,
+    host_events: mpsc::Sender<ShellEvent>,
     settings_values: BTreeMap<String, Value>,
     settings_loading: bool,
     settings_writable: bool,
     settings_error: Option<String>,
+    settings_write_queue: VecDeque<QueuedSettingMutation>,
+    settings_write_active_ns: Option<String>,
+    settings_write_completion: Option<tokio::sync::oneshot::Sender<bool>>,
+    session_log_preference: Entity<UploadPreference>,
+    session_log_toast: Entity<UploadToast>,
+    theme_runtime: Arc<ThemeRuntime>,
+    theme_appearance_row: Entity<AppearanceRow>,
+    theme_font_group: Entity<FontSettingsGroup>,
+    permission_directory: PermissionDirectory<String>,
+    permission_picker: Entity<PermissionPicker>,
+    permission_read: Option<permission_domain::Read>,
+    permission_mutation: Option<PermissionMutation>,
+    selector_open: Option<&'static str>,
+    transcript_view_mode: String,
+    collapse_timing: String,
+    folded_replies: String,
+    performance_usage: String,
+    link_opening: String,
+    busy_enter: String,
+    action_cards_enabled: bool,
+    developer_tools_failed: bool,
+    session_log_notice: Option<&'static str>,
     agent_presets: Option<Value>,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
@@ -628,6 +802,50 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
+        let theme_store = Arc::new(NativeThemeSettingsStore {
+            events: host_events.clone(),
+        });
+        let theme_runtime = ThemeRuntime::new(
+            Some(theme_store),
+            matches!(
+                window.appearance(),
+                gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark
+            ),
+            None,
+        );
+        let theme_events = host_events.clone();
+        let _theme_subscription = theme_runtime.subscribe(move |snapshot| {
+            let _ = theme_events.send(ShellEvent::ThemeSnapshot(snapshot));
+        });
+        std::mem::forget(_theme_subscription);
+        let theme_appearance_row =
+            cx.new(|cx| AppearanceRow::new(theme_runtime.clone(), locale.code(), cx));
+        let theme_font_group =
+            cx.new(|cx| FontSettingsGroup::new(theme_runtime.clone(), locale.code(), window, cx));
+        let permission_picker = cx.new(|cx| {
+            PermissionPicker::new(
+                PermissionSurface::Settings {
+                    configured: None,
+                    revision: 0,
+                    writable: false,
+                },
+                locale,
+                cx,
+            )
+        });
+        let permission_events = cx.subscribe(&permission_picker, |this, _, mutation, cx| {
+            this.permission_mutation = Some(mutation.clone());
+            this.persist_setting("permission", "defaultPreset", json!(mutation.preset));
+            cx.notify();
+        });
+        let upload_form = Rc::new(NativeUploadForm {
+            events: host_events.clone(),
+            executor: cx.foreground_executor().clone(),
+        });
+        let session_log_preference = cx.new(|cx| UploadPreference::new(upload_form, cx));
+        let session_log_toast =
+            cx.new(|cx| UploadToast::new(session_log_preference.clone(), false, cx));
+        let session_log_events = cx.observe(&session_log_preference, |_, _, cx| cx.notify());
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -645,6 +863,28 @@ impl HarnessShell {
             settings_loading: false,
             settings_writable: false,
             settings_error: None,
+            settings_write_queue: VecDeque::new(),
+            settings_write_active_ns: None,
+            settings_write_completion: None,
+            session_log_preference,
+            session_log_toast,
+            theme_runtime,
+            theme_appearance_row,
+            theme_font_group,
+            permission_directory: PermissionDirectory::default(),
+            permission_picker,
+            permission_read: None,
+            permission_mutation: None,
+            selector_open: None,
+            transcript_view_mode: "detailed".into(),
+            collapse_timing: "completion".into(),
+            folded_replies: "all".into(),
+            performance_usage: "detailed".into(),
+            link_opening: "sidebar".into(),
+            busy_enter: "queue".into(),
+            action_cards_enabled: true,
+            developer_tools_failed: false,
+            session_log_notice: None,
             agent_presets: None,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
@@ -713,6 +953,8 @@ impl HarnessShell {
                 terminal_shutdown,
                 files_events,
                 document_events,
+                permission_events,
+                session_log_events,
             ],
         };
         this.refresh_workspace(cx);
@@ -720,10 +962,11 @@ impl HarnessShell {
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
         this.request_settings_describe();
+        this.request_permission_catalog();
         this
     }
 
-    fn start_host_listener(&mut self, rx: mpsc::Receiver<HostEvent>, cx: &mut Context<Self>) {
+    fn start_host_listener(&mut self, rx: mpsc::Receiver<ShellEvent>, cx: &mut Context<Self>) {
         cx.spawn(async move |entity, cx| {
             loop {
                 let mut events = Vec::new();
@@ -733,7 +976,7 @@ impl HarnessShell {
                 if !events.is_empty() {
                     let _ = entity.update(cx, |this, cx| {
                         for event in events {
-                            this.apply_host_event(event, cx);
+                            this.apply_shell_event(event, cx);
                         }
                         cx.notify();
                     });
@@ -753,6 +996,59 @@ impl HarnessShell {
             .spawn_rpc("settings/describe", Vec::new(), self.host_events.clone());
     }
 
+    fn apply_shell_event(&mut self, event: ShellEvent, cx: &mut Context<Self>) {
+        match event {
+            ShellEvent::Host(event) => self.apply_host_event(event, cx),
+            ShellEvent::ThemeWrite { field, value } => {
+                self.persist_setting("ui-theme", &field, value);
+            }
+            ShellEvent::ThemeSnapshot(snapshot) => {
+                let preference = match snapshot.preference {
+                    dsh_client_ui_theme::units::u138a::ThemePreference::Light => {
+                        dsh_ui_prelude::ThemePreference::Light
+                    }
+                    dsh_client_ui_theme::units::u138a::ThemePreference::Dark => {
+                        dsh_ui_prelude::ThemePreference::Dark
+                    }
+                    dsh_client_ui_theme::units::u138a::ThemePreference::System => {
+                        dsh_ui_prelude::ThemePreference::System
+                    }
+                };
+                cx.update_global::<Theme, _>(|theme, cx| {
+                    theme.set_preference(preference);
+                    let mut typography =
+                        dsh_ui_prelude::theme::Typography::for_platform(theme.platform);
+                    typography.resolve_installed(cx);
+                    typography.content_font_size = snapshot.font_sizes.text as f32;
+                    typography.code_font_size = snapshot.font_sizes.code as f32;
+                    if !snapshot.font_families.text.is_empty() {
+                        typography.text_family = snapshot.font_families.text.clone().into();
+                    }
+                    if !snapshot.font_families.code.is_empty() {
+                        typography.code_family = snapshot.font_families.code.clone().into();
+                    }
+                    theme.typography = typography;
+                });
+                self.terminal_manager.set_font(
+                    if snapshot.font_families.terminal.is_empty() {
+                        None
+                    } else {
+                        Some(snapshot.font_families.terminal.clone())
+                    },
+                    Some(snapshot.font_sizes.terminal),
+                );
+            }
+            ShellEvent::SessionLogWrite { enabled, reply } => {
+                self.persist_setting_with_completion(
+                    "session-log-deepseek",
+                    "enabled",
+                    json!(enabled),
+                    Some(reply),
+                );
+            }
+        }
+    }
+
     fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
         match event.method {
             "settings/describe" => {
@@ -769,18 +1065,64 @@ impl HarnessShell {
                     }
                 }
             }
-            "settings/mutate" => match event.result {
-                Ok(value) => {
-                    self.settings_error = None;
-                    if let Some(ns) = value.get("ns").and_then(Value::as_str) {
-                        self.settings_values.insert(ns.to_owned(), value);
+            "settings/mutate" => {
+                let active_ns = self.settings_write_active_ns.take();
+                let completion = self.settings_write_completion.take();
+                match event.result {
+                    Ok(value) => {
+                        self.settings_error = None;
+                        if let Some(ns) = value.get("ns").and_then(Value::as_str) {
+                            self.settings_values.insert(ns.to_owned(), value.clone());
+                            self.apply_settings_namespace(ns, cx);
+                            if active_ns.as_deref() == Some("permission")
+                                && let Some(mutation) = self.permission_mutation.clone()
+                            {
+                                self.permission_picker
+                                    .update(cx, |picker, cx| picker.settle(&mutation, cx));
+                                self.permission_mutation = None;
+                            }
+                            if active_ns.as_deref() == Some("session-log-deepseek") {
+                                self.session_log_notice = Some("saved");
+                            }
+                            if active_ns.as_deref() == Some("ui-settings") {
+                                self.developer_tools_failed = false;
+                                self.track_developer_tools_toggle();
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        self.settings_error = Some(error);
+                        if active_ns.as_deref() == Some("permission")
+                            && let Some(mutation) = self.permission_mutation.clone()
+                        {
+                            self.permission_picker
+                                .update(cx, |picker, cx| picker.settle(&mutation, cx));
+                            self.permission_mutation = None;
+                        }
+                        if active_ns.as_deref() == Some("session-log-deepseek") {
+                            self.session_log_notice = Some("failed");
+                        }
+                        if active_ns.as_deref() == Some("ui-settings") {
+                            self.developer_tools_failed = true;
+                        }
+                        self.request_settings_describe();
                     }
                 }
-                Err(error) => {
-                    self.settings_error = Some(error);
-                    self.request_settings_describe();
+                if let Some(completion) = completion {
+                    let _ = completion.send(self.settings_error.is_none());
                 }
-            },
+                self.pump_settings_writes();
+            }
+            "permissionPresets/catalog" => {
+                if let Some(read) = self.permission_read {
+                    let accepted = self
+                        .permission_directory
+                        .settle(read, event.result.and_then(parse_permission_catalog));
+                    if accepted {
+                        self.project_permission_picker(cx);
+                    }
+                }
+            }
             "settings/openSettingsDocument" => {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
@@ -812,9 +1154,12 @@ impl HarnessShell {
                 if let Some(ns) = namespace.get("ns").and_then(Value::as_str) {
                     self.settings_values
                         .insert(ns.to_owned(), namespace.clone());
+                    self.apply_settings_namespace(ns, cx);
                 }
             }
         }
+        self.project_permission_picker(cx);
+        self.sync_session_log_form(cx);
         if let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) {
             if let Some(locale) = Locale::ALL
                 .iter()
@@ -856,19 +1201,210 @@ impl HarnessShell {
         self.settings_values.get(ns)?.get("value")?.get(key)
     }
 
-    fn persist_setting(&mut self, ns: &'static str, key: &'static str, value: Value) {
+    fn persist_setting(&mut self, ns: &str, key: &str, value: Value) {
+        if !self.settings_writable {
+            return;
+        }
+        self.persist_setting_with_completion(ns, key, value, None);
+    }
+
+    fn persist_setting_with_completion(
+        &mut self,
+        ns: &str,
+        key: &str,
+        value: Value,
+        completion: Option<tokio::sync::oneshot::Sender<bool>>,
+    ) {
+        if !self.settings_writable {
+            if let Some(completion) = completion {
+                let _ = completion.send(false);
+            }
+            return;
+        }
+        self.settings_write_queue.push_back(QueuedSettingMutation {
+            ns: ns.to_owned(),
+            key: key.to_owned(),
+            value,
+            completion,
+        });
+        self.pump_settings_writes();
+    }
+
+    fn pump_settings_writes(&mut self) {
+        if self.settings_write_active_ns.is_some() {
+            return;
+        }
+        let Some(write) = self.settings_write_queue.pop_front() else {
+            return;
+        };
         let revision = self
             .settings_values
-            .get(ns)
+            .get(&write.ns)
             .and_then(|namespace| namespace.get("revision"))
             .and_then(Value::as_u64);
-        let ops = json!([{ "op": "set", "path": [key], "value": value }]);
-        let mut args = vec![json!(ns), ops];
+        let ops = json!([{ "op": "set", "path": [write.key], "value": write.value }]);
+        let mut args = vec![json!(write.ns), ops];
         if let Some(revision) = revision {
             args.push(json!(revision));
         }
+        self.settings_write_active_ns = Some(write.ns);
+        self.settings_write_completion = write.completion;
         self.host_bridge
             .spawn_rpc("settings/mutate", args, self.host_events.clone());
+    }
+
+    fn settings_busy(&self, ns: &str) -> bool {
+        self.settings_write_active_ns.as_deref() == Some(ns)
+            || self.settings_write_queue.iter().any(|write| write.ns == ns)
+    }
+
+    fn namespace_served(&self, ns: &str) -> bool {
+        self.settings_values.contains_key(ns)
+    }
+
+    fn namespace_writable(&self, ns: &str) -> bool {
+        self.settings_values
+            .get(ns)
+            .and_then(|namespace| namespace.get("writable"))
+            .and_then(Value::as_bool)
+            .unwrap_or(self.settings_writable)
+    }
+
+    fn sync_session_log_form(&mut self, cx: &mut Context<Self>) {
+        let served = self.namespace_served("session-log-deepseek");
+        let snapshot = UploadFormSnapshot {
+            served,
+            ready: served && !self.settings_loading,
+            writable: served && self.namespace_writable("session-log-deepseek"),
+            enabled: if served {
+                Some(self.session_log_upload)
+            } else {
+                None
+            },
+        };
+        self.session_log_preference.update(cx, |preference, cx| {
+            preference.update_form(snapshot, cx);
+        });
+    }
+
+    fn apply_settings_namespace(&mut self, ns: &str, cx: &mut Context<Self>) {
+        match ns {
+            "ui-theme" => {
+                if let Some(value) = self
+                    .settings_values
+                    .get(ns)
+                    .and_then(|namespace| namespace.get("value"))
+                    && let Ok(settings) = serde_json::from_value::<ThemeSettings>(value.clone())
+                {
+                    self.theme_runtime.adopt(settings);
+                }
+            }
+            "ui-chat" => {
+                self.transcript_view_mode = self
+                    .setting(ns, "transcriptView")
+                    .and_then(Value::as_str)
+                    .unwrap_or("detailed")
+                    .to_owned();
+                self.collapse_timing = self
+                    .setting(ns, "collapseTiming")
+                    .and_then(Value::as_str)
+                    .unwrap_or("completion")
+                    .to_owned();
+                self.folded_replies = self
+                    .setting(ns, "foldedReplies")
+                    .and_then(Value::as_str)
+                    .unwrap_or("all")
+                    .to_owned();
+                self.performance_usage = self
+                    .setting(ns, "performanceUsage")
+                    .and_then(Value::as_str)
+                    .unwrap_or("detailed")
+                    .to_owned();
+                self.link_opening = self
+                    .setting(ns, "linkOpening")
+                    .and_then(Value::as_str)
+                    .unwrap_or("sidebar")
+                    .to_owned();
+            }
+            "ui-conversation" => {
+                self.busy_enter = self
+                    .setting(ns, "busyEnter")
+                    .and_then(Value::as_str)
+                    .unwrap_or("queue")
+                    .to_owned();
+            }
+            "ui-settings" => {
+                self.developer_tools = self
+                    .setting(ns, "enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+            }
+            "session-log-deepseek" => {
+                self.session_log_upload = self
+                    .setting(ns, "enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                self.sync_session_log_form(cx);
+            }
+            "action-cards" => {
+                self.action_cards_enabled = self
+                    .setting(ns, "enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+            }
+            "permission" => self.project_permission_picker(cx),
+            _ => {}
+        }
+    }
+
+    fn request_permission_catalog(&mut self) {
+        if let Some(read) = self.permission_directory.connect(Some(1)) {
+            self.permission_read = Some(read);
+            self.host_bridge.spawn_rpc(
+                "permissionPresets/catalog",
+                Vec::new(),
+                self.host_events.clone(),
+            );
+        }
+    }
+
+    fn project_permission_picker(&mut self, cx: &mut Context<Self>) {
+        let configured = self
+            .setting("permission", "defaultPreset")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let revision = self
+            .settings_values
+            .get("permission")
+            .and_then(|namespace| namespace.get("revision"))
+            .and_then(Value::as_u64);
+        let writable = self.namespace_writable("permission");
+        let catalog = self.permission_directory.value().cloned();
+        let locale = cx.global::<Catalog>().locale();
+        self.permission_picker.update(cx, |picker, cx| {
+            picker.project(
+                catalog,
+                PermissionSurface::Settings {
+                    configured,
+                    revision: revision.unwrap_or(0),
+                    writable,
+                },
+                locale,
+                cx,
+            );
+        });
+    }
+
+    fn track_developer_tools_toggle(&self) {
+        self.host_bridge.spawn_rpc(
+            "productAnalytics/report",
+            vec![json!({
+                "eventName": "code_work_view_toggle",
+                "attributes": { "is_enabled": self.developer_tools },
+                "timestamp": chrono::Utc::now().timestamp_millis(),
+            })],
+            self.host_events.clone(),
+        );
     }
 
     fn request_section_data(&mut self, section: &str) {
@@ -933,7 +1469,6 @@ impl HarnessShell {
                 self.settings_state.select(id);
             }
             G::ToggleDeveloperTools(enabled) => {
-                self.developer_tools = enabled;
                 self.persist_setting("ui-settings", "enabled", json!(enabled));
             }
             G::OpenSettingsDocument => {
@@ -954,6 +1489,7 @@ impl HarnessShell {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
                 self.request_settings_describe();
             }
+            _ => {}
         }
         cx.notify();
     }
@@ -2776,9 +3312,11 @@ impl HarnessShell {
                     } else {
                         p.alias_label_secondary
                     })
-                    .font_family("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
-                    .text_size(px(13.0))
-                    .line_height(px(18.0))
+                    .font_family(SharedString::from(
+                        self.terminal_manager.font_family().to_owned(),
+                    ))
+                    .text_size(px(self.terminal_manager.font_size() as f32))
+                    .line_height(px((self.terminal_manager.font_size() as f32) * 1.4))
                     .track_focus(&self.terminal_focus)
                     .focus_ring(cx)
                     .on_key_down(cx.listener(Self::terminal_key))
@@ -3096,32 +3634,206 @@ impl HarnessShell {
             .into_any_element()
     }
 
+    fn increase_font_size(
+        &mut self,
+        _: &IncreaseFontSize,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.theme_runtime.adjust_font_sizes(1);
+        cx.notify();
+    }
+
+    fn decrease_font_size(
+        &mut self,
+        _: &DecreaseFontSize,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.theme_runtime.adjust_font_sizes(-1);
+        cx.notify();
+    }
+
+    fn select_general_setting(&mut self, id: &str, value: &str, cx: &mut Context<Self>) {
+        self.selector_open = None;
+        match id {
+            "language" => {
+                if let Some(locale) = Locale::ALL
+                    .iter()
+                    .copied()
+                    .find(|locale| locale.code() == value)
+                {
+                    cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(locale));
+                    self.persist_setting("locale", "preference", json!(value));
+                }
+            }
+            "transcript" => {
+                self.transcript_view_mode = value.to_owned();
+                self.persist_setting("ui-chat", "transcriptView", json!(value));
+            }
+            "collapse" => {
+                self.collapse_timing = value.to_owned();
+                self.persist_setting("ui-chat", "collapseTiming", json!(value));
+            }
+            "folded" => {
+                self.folded_replies = value.to_owned();
+                self.persist_setting("ui-chat", "foldedReplies", json!(value));
+            }
+            "performance" => {
+                self.performance_usage = value.to_owned();
+                self.persist_setting("ui-chat", "performanceUsage", json!(value));
+            }
+            "link-opening" => {
+                self.link_opening = value.to_owned();
+                self.persist_setting("ui-chat", "linkOpening", json!(value));
+            }
+            "busy-enter" => {
+                self.busy_enter = value.to_owned();
+                self.persist_setting("ui-conversation", "busyEnter", json!(value));
+            }
+            _ => {}
+        }
+        cx.notify();
+    }
+
+    fn selector_control(
+        &self,
+        id: &'static str,
+        selected: &str,
+        options: Vec<(&'static str, SharedString)>,
+        disabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let p = cx.theme().palette;
+        let open = self.selector_open == Some(id) && !disabled;
+        let selected_label = options
+            .iter()
+            .find(|(value, _)| *value == selected)
+            .map(|(_, label)| label.clone())
+            .unwrap_or_else(|| SharedString::from(selected.to_owned()));
+        let mut root = div().relative().child(
+            div()
+                .id(ElementId::Name(format!("settings-{id}").into()))
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .h(px(34.0))
+                .px(px(12.0))
+                .rounded(px(radius::MD))
+                .bg(p.alias_bg_module_platform)
+                .when(disabled, |style| style.opacity(0.45))
+                .when(!disabled, |style| {
+                    style
+                        .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                        .cursor_pointer()
+                })
+                .text_size(px(13.0))
+                .text_color(p.alias_label_primary)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if !disabled {
+                        this.selector_open = if this.selector_open == Some(id) {
+                            None
+                        } else {
+                            Some(id)
+                        };
+                        cx.notify();
+                    }
+                }))
+                .child(selected_label)
+                .child(
+                    icon("chevron-down-outline")
+                        .size(12.0)
+                        .color(p.alias_label_secondary),
+                ),
+        );
+        if open {
+            let menu = div()
+                .absolute()
+                .top(px(38.0))
+                .right(px(0.0))
+                .min_w(px(180.0))
+                .py(px(4.0))
+                .rounded(px(10.0))
+                .border(px(1.0))
+                .border_color(p.alias_border_l2)
+                .bg(p.alias_bg_overlay)
+                .shadow_md()
+                .children(options.into_iter().map(|(value, label)| {
+                    let selected = value == selected;
+                    div()
+                        .id(ElementId::Name(format!("settings-{id}-{value}").into()))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .h(px(32.0))
+                        .px(px(12.0))
+                        .cursor_pointer()
+                        .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                        .text_size(px(13.0))
+                        .text_color(p.alias_label_primary)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.select_general_setting(id, value, cx);
+                        }))
+                        .child(label)
+                        .when(selected, |style| {
+                            style.child(
+                                icon("check-outline")
+                                    .size(12.0)
+                                    .color(p.alias_brand_primary),
+                            )
+                        })
+                }));
+            root = root.child(menu);
+        }
+        root.into_any_element()
+    }
+
+    fn settings_toggle(
+        &self,
+        id: &'static str,
+        enabled: bool,
+        disabled: bool,
+        on_click: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let p = cx.theme().palette;
+        div()
+            .id(id)
+            .flex()
+            .items_center()
+            .w(px(36.0))
+            .h(px(20.0))
+            .p(px(2.0))
+            .rounded(px(radius::PILL))
+            .when(disabled, |style| style.opacity(0.45))
+            .when(!disabled, |style| style.cursor_pointer())
+            .bg(if enabled {
+                p.alias_brand_primary
+            } else {
+                p.alias_border_l1
+            })
+            .when(enabled, |d| d.justify_end())
+            .when(!enabled, |d| d.justify_start())
+            .child(
+                div()
+                    .size(px(16.0))
+                    .rounded(px(radius::PILL))
+                    .bg(p.alias_label_on_color),
+            )
+            .on_click(cx.listener(move |this, _, _, cx| {
+                if !disabled {
+                    on_click(this, cx);
+                }
+            }))
+            .into_any_element()
+    }
+
     fn general_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
         let locale = cx.global::<Catalog>().locale();
         let language = locale.code();
         let p = cx.theme().palette;
-        let mut col = div().flex().flex_col().w_full();
+        let mut col = div().flex().flex_col().w_full().relative();
 
-        let language_label = match locale {
-            Locale::Zh => "中文",
-            Locale::En => "English",
-            Locale::Ja => "日本語",
-            Locale::Es => "Español",
-            Locale::Fr => "Français",
-            Locale::De => "Deutsch",
-            Locale::Ru => "Русский",
-            Locale::Pt => "Português",
-        };
-        let language_title = match locale {
-            Locale::Zh => "语言",
-            Locale::Ja => "言語",
-            Locale::Es => "Idioma",
-            Locale::Fr => "Langue",
-            Locale::De => "Sprache",
-            Locale::Ru => "Язык",
-            Locale::Pt => "Idioma",
-            Locale::En => "Language",
-        };
         if self.settings_loading {
             col = col.child(
                 div()
@@ -3141,141 +3853,282 @@ impl HarnessShell {
             );
         }
 
+        // order 0: language
+        let language_title = match locale {
+            Locale::Zh => "语言",
+            Locale::Ja => "言語",
+            Locale::Es => "Idioma",
+            Locale::Fr => "Langue",
+            Locale::De => "Sprache",
+            Locale::Ru => "Язык",
+            Locale::Pt => "Idioma",
+            Locale::En => "Language",
+        };
+        let language_options = Locale::ALL
+            .iter()
+            .map(|candidate| {
+                let label = match candidate {
+                    Locale::Zh => "中文",
+                    Locale::En => "English",
+                    Locale::Ja => "日本語",
+                    Locale::Es => "Español",
+                    Locale::Fr => "Français",
+                    Locale::De => "Deutsch",
+                    Locale::Ru => "Русский",
+                    Locale::Pt => "Português",
+                };
+                (candidate.code(), SharedString::from(label))
+            })
+            .collect();
         col = col.child(self.settings_row(
             language_title,
             None,
-            Some(self.settings_button(
-                "settings-language",
-                language_label.into(),
-                |this, _, cx| {
-                    if this.settings_writable {
-                        this.cycle_locale(cx);
-                    }
-                },
+            Some(self.selector_control(
+                "language",
+                locale.code(),
+                language_options,
+                !self.settings_writable || self.settings_busy("locale"),
                 cx,
             )),
             cx,
         ));
 
-        let appearance = match cx.theme().preference {
-            dsh_ui_prelude::ThemePreference::System => theme_copy(language, "appearance.system"),
-            dsh_ui_prelude::ThemePreference::Light => theme_copy(language, "appearance.light"),
-            dsh_ui_prelude::ThemePreference::Dark => theme_copy(language, "appearance.dark"),
-        };
-        col = col.child(self.settings_row(
-            theme_copy(language, "appearance.title"),
-            None,
-            Some(self.settings_button(
-                "settings-appearance",
-                appearance.into(),
-                |this, _, cx| {
-                    if this.settings_writable {
-                        this.cycle_appearance(cx);
-                    }
-                },
-                cx,
-            )),
-            cx,
-        ));
+        // order -20: permission preset, only while its settings namespace is served.
+        if self.namespace_served("permission") {
+            col = col.child(self.permission_picker.clone());
+        }
 
-        let dev_title = settings_shell::copy(locale, "developerTools.title");
-        let dev_description = settings_shell::copy(locale, "developerTools.description");
-        let toggle_label = if self.developer_tools {
-            cx.t(ns::COMMON, "close")
-        } else {
-            cx.t(ns::COMMON, "ok")
-        };
-        let enabled = self.developer_tools;
-        col = col.child(
-            self.settings_row(
-                dev_title,
-                Some(dev_description.into()),
-                Some(
+        // order 10/11: native appearance cubes plus the disclosure-driven font group.
+        col = col.child(self.theme_appearance_row.clone());
+        col = col.child(self.theme_font_group.clone());
+
+        // order 12: chat transcript presentation selectors.
+        let chat_writable = self.namespace_served("ui-chat")
+            && self.namespace_writable("ui-chat")
+            && !self.settings_busy("ui-chat");
+        if self.namespace_served("ui-chat") {
+            let transcript_options = [
+                ("compact", "settings.transcript.compact"),
+                ("standard", "settings.transcript.standard"),
+                ("detailed", "settings.transcript.detailed"),
+                ("verbose", "settings.transcript.verbose"),
+            ]
+            .into_iter()
+            .map(|(value, key)| (value, SharedString::from(chat_copy(locale, key))))
+            .collect();
+            col = col.child(self.settings_row(
+                chat_copy(locale, "settings.transcript.title"),
+                Some(chat_copy(locale, "settings.transcript.description").into()),
+                Some(self.selector_control(
+                    "transcript",
+                    &self.transcript_view_mode,
+                    transcript_options,
+                    !chat_writable,
+                    cx,
+                )),
+                cx,
+            ));
+            let collapse_options = [
+                ("completion", "settings.collapse.completion"),
+                ("next-input", "settings.collapse.nextInput"),
+            ]
+            .into_iter()
+            .map(|(value, key)| (value, SharedString::from(chat_copy(locale, key))))
+            .collect();
+            col = col.child(self.settings_row(
+                chat_copy(locale, "settings.collapse.title"),
+                Some(chat_copy(locale, "settings.collapse.description").into()),
+                Some(self.selector_control(
+                    "collapse",
+                    &self.collapse_timing,
+                    collapse_options,
+                    !chat_writable,
+                    cx,
+                )),
+                cx,
+            ));
+            if self.transcript_view_mode != "verbose" {
+                let folded_options = [
+                    ("all", "settings.foldedReplies.all"),
+                    ("final", "settings.foldedReplies.final"),
+                ]
+                .into_iter()
+                .map(|(value, key)| (value, SharedString::from(chat_copy(locale, key))))
+                .collect();
+                col = col.child(self.settings_row(
+                    chat_copy(locale, "settings.foldedReplies.title"),
+                    Some(chat_copy(locale, "settings.foldedReplies.description").into()),
+                    Some(self.selector_control(
+                        "folded",
+                        &self.folded_replies,
+                        folded_options,
+                        !chat_writable,
+                        cx,
+                    )),
+                    cx,
+                ));
+            }
+        }
+
+        // order 15: developer tools.
+        if self.namespace_served("ui-settings") {
+            let enabled = self.developer_tools;
+            let disabled =
+                !self.namespace_writable("ui-settings") || self.settings_busy("ui-settings");
+            col = col.child(self.settings_row(
+                settings_shell::copy(locale, "developerTools.title"),
+                Some(settings_shell::copy(locale, "developerTools.description").into()),
+                Some(self.settings_toggle(
+                    "settings-developer-tools",
+                    enabled,
+                    disabled,
+                    move |this, cx| {
+                        this.persist_setting("ui-settings", "enabled", json!(!enabled));
+                        cx.notify();
+                    },
+                    cx,
+                )),
+                cx,
+            ));
+            if self.developer_tools_failed {
+                col = col.child(
                     div()
-                        .id("settings-developer-tools")
-                        .flex()
-                        .items_center()
-                        .w(px(36.0))
-                        .h(px(20.0))
-                        .p(px(2.0))
-                        .rounded(px(radius::PILL))
-                        .cursor_pointer()
-                        .bg(if enabled {
-                            p.alias_brand_primary
-                        } else {
-                            p.alias_border_l1
-                        })
-                        .when(enabled, |d| d.justify_end())
-                        .when(!enabled, |d| d.justify_start())
-                        .child(
-                            div()
-                                .size(px(16.0))
-                                .rounded(px(radius::PILL))
-                                .bg(p.alias_label_on_color),
+                        .py(px(4.0))
+                        .text_size(px(12.0))
+                        .text_color(p.alias_state_error_primary)
+                        .child(cx.t(ns::COMMON, "load.failed")),
+                );
+            }
+        }
+
+        // order 17: link opening. The native shell always has a browser-capable host bridge.
+        if self.namespace_served("ui-chat") {
+            let link_options = [
+                ("sidebar", "settings.links.sidebar"),
+                ("new-tab", "settings.links.newTab"),
+            ]
+            .into_iter()
+            .map(|(value, key)| (value, SharedString::from(chat_copy(locale, key))))
+            .collect();
+            col = col.child(self.settings_row(
+                chat_copy(locale, "settings.links.title"),
+                Some(chat_copy(locale, "settings.links.description").into()),
+                Some(self.selector_control(
+                    "link-opening",
+                    &self.link_opening,
+                    link_options,
+                    !chat_writable,
+                    cx,
+                )),
+                cx,
+            ));
+        }
+
+        // order 20: busy Enter delivery.
+        if self.namespace_served("ui-conversation") {
+            let enter_options = [
+                ("queue", "settings.enter.queue"),
+                ("steer", "settings.enter.steer"),
+            ]
+            .into_iter()
+            .map(|(value, key)| {
+                (
+                    value,
+                    SharedString::from(dsh_client_ui_conversation::units::u117a::l10n::t(
+                        language,
+                        key,
+                        &[],
+                    )),
+                )
+            })
+            .collect();
+            col = col.child(
+                self.settings_row(
+                    dsh_client_ui_conversation::units::u117a::l10n::t(
+                        language,
+                        "settings.enter.title",
+                        &[],
+                    ),
+                    Some(
+                        dsh_client_ui_conversation::units::u117a::l10n::t(
+                            language,
+                            "settings.enter.description",
+                            &[],
                         )
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.developer_tools = !this.developer_tools;
-                            cx.notify();
-                        }))
-                        .into_any_element(),
+                        .into(),
+                    ),
+                    Some(self.selector_control(
+                        "busy-enter",
+                        &self.busy_enter,
+                        enter_options,
+                        !self.namespace_writable("ui-conversation")
+                            || self.settings_busy("ui-conversation"),
+                        cx,
+                    )),
+                    cx,
                 ),
-                cx,
-            ),
-        );
-        let _ = toggle_label;
+            );
+        }
 
-        col = col.child(
-            self.settings_row(
-                permission_copy::settings(locale, "title"),
-                Some(permission_copy::settings(locale, "description").into()),
-                Some(
-                    div()
-                        .text_size(px(13.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(permission_copy::settings(locale, "preset.workspaceWrite"))
-                        .into_any_element(),
-                ),
+        // order 30: performance and usage.
+        if self.namespace_served("ui-chat") {
+            let performance_options = [
+                ("compact", "settings.performance.compact"),
+                ("detailed", "settings.performance.detailed"),
+            ]
+            .into_iter()
+            .map(|(value, key)| (value, SharedString::from(chat_copy(locale, key))))
+            .collect();
+            col = col.child(self.settings_row(
+                chat_copy(locale, "settings.performance.title"),
+                Some(chat_copy(locale, "settings.performance.description").into()),
+                Some(self.selector_control(
+                    "performance",
+                    &self.performance_usage,
+                    performance_options,
+                    !chat_writable,
+                    cx,
+                )),
                 cx,
-            ),
-        );
+            ));
+        }
 
-        col = col.child(
-            self.settings_row(
-                session_log_copy(locale, "title").unwrap_or("Session log"),
-                Some(session_log_copy(locale, "description").unwrap_or("").into()),
-                Some(
-                    div()
-                        .id("settings-session-log-upload")
-                        .flex()
-                        .items_center()
-                        .w(px(36.0))
-                        .h(px(20.0))
-                        .p(px(2.0))
-                        .rounded(px(radius::PILL))
-                        .cursor_pointer()
-                        .bg(if self.session_log_upload {
-                            p.alias_brand_primary
-                        } else {
-                            p.alias_border_l1
-                        })
-                        .when(self.session_log_upload, |d| d.justify_end())
-                        .when(!self.session_log_upload, |d| d.justify_start())
-                        .child(
-                            div()
-                                .size(px(16.0))
-                                .rounded(px(radius::PILL))
-                                .bg(p.alias_label_on_color),
+        // order 40: action cards, registered only while its owning namespace is served.
+        if self.namespace_served("action-cards") {
+            let enabled = self.action_cards_enabled;
+            let disabled =
+                !self.namespace_writable("action-cards") || self.settings_busy("action-cards");
+            col = col.child(
+                self.settings_row(
+                    dsh_client_ui_action_cards::units::u142a::lookup(locale, "settings.title")
+                        .unwrap_or("Action cards"),
+                    Some(
+                        dsh_client_ui_action_cards::units::u142a::lookup(
+                            locale,
+                            "settings.description",
                         )
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.session_log_upload = !this.session_log_upload;
+                        .unwrap_or("")
+                        .into(),
+                    ),
+                    Some(self.settings_toggle(
+                        "settings-action-cards",
+                        enabled,
+                        disabled,
+                        move |this, cx| {
+                            this.persist_setting("action-cards", "enabled", json!(!enabled));
                             cx.notify();
-                        }))
-                        .into_any_element(),
+                        },
+                        cx,
+                    )),
+                    cx,
                 ),
-                cx,
-            ),
-        );
+            );
+        }
 
+        // order 90: session-log upload, registered only while served.
+        col = col.child(self.session_log_preference.clone());
+
+        // order 100: current version.
         col.child(
             self.settings_row(
                 settings_shell::copy(locale, "version.label"),
@@ -4107,6 +4960,8 @@ impl Render for HarnessShell {
             .on_action(cx.listener(Self::new_terminal))
             .on_action(cx.listener(Self::toggle_files))
             .on_action(cx.listener(Self::open_settings))
+            .on_action(cx.listener(Self::increase_font_size))
+            .on_action(cx.listener(Self::decrease_font_size))
             .on_action(cx.listener(|_, _: &FocusNext, window, _| window.focus_next()))
             .on_action(cx.listener(|_, _: &FocusPrevious, window, _| window.focus_prev()))
             .capture_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| {
@@ -4135,6 +4990,7 @@ impl Render for HarnessShell {
             root = root.child(self.workspace_panel(files_width, window, cx));
         }
         root = root.child(self.open_toast.clone());
+        root = root.child(self.session_log_toast.clone());
         if self.settings_state.open {
             let rows = self.settings_rows(cx);
             let active = self
@@ -4309,6 +5165,9 @@ fn main() {
             KeyBinding::new("secondary-t", NewTerminal, None),
             KeyBinding::new("secondary-shift-f", ToggleFiles, None),
             KeyBinding::new("secondary-comma", OpenSettings, None),
+            KeyBinding::new("secondary-=", IncreaseFontSize, None),
+            KeyBinding::new("secondary-shift-=", IncreaseFontSize, None),
+            KeyBinding::new("secondary--", DecreaseFontSize, None),
             KeyBinding::new("cmd-q", Quit, None),
         ]);
         {
