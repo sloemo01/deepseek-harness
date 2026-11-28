@@ -158,11 +158,7 @@ pub fn estimate_message(message: &Value) -> u64 {
 /// drops empty or absent tool lists — exactly the inputs this function
 /// already prices to zero — so reading the raw header is observationally
 /// identical.
-pub fn estimate_tools_tokens(header: Option<&Value>) -> u64 {
-    let tools = header.and_then(|header| header.get("tools"));
-    let Some(tools) = tools else {
-        return 0;
-    };
+pub fn estimate_tools_schema_value(tools: &Value) -> u64 {
     let Some(list) = tools.as_array() else {
         return 0;
     };
@@ -170,6 +166,14 @@ pub fn estimate_tools_tokens(header: Option<&Value>) -> u64 {
         return 0;
     }
     ceil_div(stringify_len(tools), CHARS_PER_TOKEN) + BLOCK_OVERHEAD
+}
+
+pub fn estimate_tools_tokens(header: Option<&Value>) -> u64 {
+    let tools = header.and_then(|header| header.get("tools"));
+    let Some(tools) = tools else {
+        return 0;
+    };
+    estimate_tools_schema_value(tools)
 }
 
 #[cfg(test)]

@@ -5027,7 +5027,6 @@ version = "0.0.0"
 dependencies = [
  "dsh-llm-llm",
  "dsh-prelude",
- "dsh-session-session-projection",
  "serde",
  "serde_json",
 ]
@@ -5365,7 +5364,6 @@ dependencies = [
  "async-trait",
  "dsh-core-session",
  "dsh-prelude",
- "dsh-session-session-projection",
  "futures",
  "serde",
  "serde_json",
@@ -5563,7 +5561,9 @@ dependencies = [
  "dsh-core",
  "dsh-core-session",
  "dsh-experimental-timeline",
+ "dsh-llm-token-meter",
  "dsh-prelude",
+ "dsh-session-query-session-query",
  "dsh-session-session-stats",
  "dsh-session-session-turn-outline",
  "dsh-todo-tool-todo",

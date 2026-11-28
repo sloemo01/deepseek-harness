@@ -11,7 +11,9 @@ dsh-cordis = { path = "../../cordis" }
 dsh-core = { path = "../../core" }
 dsh-core-session = { path = "../../core/session" }
 dsh-experimental-timeline = { path = "../../experimental/timeline" }
+dsh-llm-token-meter = { path = "../../llm/token-meter" }
 dsh-prelude = { path = "../../prelude" }
+dsh-session-query-session-query = { path = "../../session-query/session-query" }
 dsh-session-session-stats = { path = "../session-stats" }
 dsh-session-session-turn-outline = { path = "../session-turn-outline" }
 dsh-todo-tool-todo = { path = "../../todo/tool-todo" }

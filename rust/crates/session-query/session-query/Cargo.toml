@@ -8,7 +8,6 @@ publish = false
 [dependencies]
 dsh-core-session = { path = "../../core/session" }
 dsh-prelude = { path = "../../prelude" }
-dsh-session-session-projection = { path = "../../session/session-projection" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

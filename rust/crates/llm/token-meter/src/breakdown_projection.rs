@@ -10,19 +10,18 @@
 //!
 //! Rust port notes (evidence-backed deviations):
 //! - The oracle throws on a metered replacement naming another range than its
-//!   claim and on a system message replacing a metered range. The pure
-//!   `SessionProjection::apply` trait is infallible, so those producer
-//!   contract violations panic with the oracle's messages verbatim.
+//!   claim and on a system message replacing a metered range. The typed
+//!   adapter returns those errors, while the infallible registry adapter
+//!   panics with the oracle's messages verbatim.
 //! - The breakdown object identity optimization of the TypeScript fold is
 //!   moot: Rust change detection uses deep equality, so rebuilding an equal
 //!   breakdown object publishes the same value and suppresses notifications
 //!   identically.
 
-use std::collections::BTreeSet;
-use std::sync::Arc;
-
-use dsh_session_session_projection::units::u038a::{ProjectionEvent, SessionProjection};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
+
+use crate::units::u090b::event::TokenMeterEvent;
 
 use crate::estimate::{estimate_message, estimate_tools_tokens};
 use crate::surface_projection::{derive_event_message, is_surface_event};
@@ -168,7 +167,7 @@ impl BreakdownState {
 }
 
 /// The inclusive replace range of one surface event, or `None` for an append.
-fn replace_range(event: &ProjectionEvent) -> Option<(u64, u64)> {
+fn replace_range(event: &TokenMeterEvent) -> Option<(u64, u64)> {
     let op = event.surface_op.as_ref()?;
     if op.get("op").and_then(Value::as_str) != Some("replace") {
         return None;
@@ -182,16 +181,15 @@ fn replace_range(event: &ProjectionEvent) -> Option<(u64, u64)> {
 /// (signed arithmetic exactly like the JavaScript number; `withTotals`
 /// clamps).
 ///
-/// # Panics
-/// Panics with the oracle's message verbatim when a metered replacement
-/// names another range than its claim, or puts a system message in place of
-/// a metered range.
+/// Returns the oracle's message verbatim when a metered replacement names
+/// another range than its claim, or puts a system message in place of a
+/// metered range.
 fn place_surface_event(
     state: &BreakdownState,
     claim: Option<&BreakdownClaim>,
-    event: &ProjectionEvent,
+    event: &TokenMeterEvent,
     tokens: u64,
-) -> (Vec<SystemNode>, i64) {
+) -> Result<(Vec<SystemNode>, i64), String> {
     let node = SystemNode {
         seq: event.seq,
         tokens,
@@ -205,20 +203,20 @@ fn place_surface_event(
         } else {
             state.systems.clone()
         };
-        return (systems, state.surface_tokens as i64 + tokens as i64);
+        return Ok((systems, state.surface_tokens as i64 + tokens as i64));
     };
     if let Some(claim) = claim {
         if claim.start != start_seq || claim.end != end_seq {
-            panic!(
+            return Err(format!(
                 "context breakdown: replace at seq {} over range {start_seq}-{end_seq} has no adjacent shadow price (armed claim covers {}-{})",
                 event.seq, claim.start, claim.end,
-            );
+            ));
         }
         if is_system {
-            panic!(
+            return Err(format!(
                 "context breakdown: replace at seq {} puts a system message in place of a metered range; its order among the surviving system prompts is unknown",
                 event.seq,
-            );
+            ));
         }
         let shadowed: BTreeSet<u64> = claim.system_seqs.iter().copied().collect();
         let systems = state
@@ -227,10 +225,10 @@ fn place_surface_event(
             .copied()
             .filter(|system| !shadowed.contains(&system.seq))
             .collect();
-        return (
+        return Ok((
             systems,
             state.surface_tokens as i64 + tokens as i64 - claim.tokens as i64,
-        );
+        ));
     }
     let index = if start_seq == end_seq {
         state
@@ -246,7 +244,7 @@ fn place_surface_event(
         // Bounded state cannot price an unmetered non-system range, so it
         // folds at zero delta; current producers meter every such
         // replacement.
-        return (state.systems.clone(), state.surface_tokens as i64);
+        return Ok((state.systems.clone(), state.surface_tokens as i64));
     }
     let index = index as usize;
     let replaced = state.systems[index];
@@ -256,10 +254,10 @@ fn place_surface_event(
     } else {
         systems.remove(index);
     }
-    (
+    Ok((
         systems,
         state.surface_tokens as i64 + tokens as i64 - replaced.tokens as i64,
-    )
+    ))
 }
 
 fn is_object_with_keys_within(value: &Value, allowed: &[&str]) -> bool {
@@ -307,27 +305,25 @@ impl ContextBreakdownProjectionUnit {
     }
 }
 
-/// Constructor mirroring the oracle's exported
-/// `contextBreakdownProjectionDefinition`; the returned unit is ready for
-/// `ProjectionRegistry::register`.
-pub fn context_breakdown_projection_definition() -> Arc<dyn SessionProjection> {
-    Arc::new(ContextBreakdownProjectionUnit::new())
+/// Constructor mirroring the oracle's exported `contextBreakdownProjectionDefinition`.
+pub fn context_breakdown_projection_definition() -> ContextBreakdownProjectionUnit {
+    ContextBreakdownProjectionUnit::new()
 }
 
-impl SessionProjection for ContextBreakdownProjectionUnit {
-    fn id(&self) -> &str {
+impl ContextBreakdownProjectionUnit {
+    pub fn id(&self) -> &str {
         CONTEXT_BREAKDOWN_PROJECTION_KEY
     }
 
-    fn version(&self) -> u32 {
+    pub fn version(&self) -> u32 {
         CONTEXT_BREAKDOWN_STATE_VERSION
     }
 
-    fn initial_state(&self) -> Value {
+    pub fn initial_state(&self) -> Value {
         BreakdownState::default().to_json()
     }
 
-    fn apply(&self, state: &Value, event: &ProjectionEvent) -> Value {
+    pub fn try_apply(&self, state: &Value, event: &TokenMeterEvent) -> Result<Value, String> {
         let before = BreakdownState::from_json(state);
         if event.kind == "compaction/summary" || event.kind == "compaction/prune" {
             let shadowed: BTreeSet<u64> = event
@@ -365,7 +361,7 @@ impl SessionProjection for ContextBreakdownProjectionUnit {
                     .map(|system| system.seq)
                     .collect(),
             });
-            return next.to_json();
+            return Ok(next.to_json());
         }
         // A claim prices only the event immediately after its metering event.
         let mut unclaimed = before.clone();
@@ -373,23 +369,28 @@ impl SessionProjection for ContextBreakdownProjectionUnit {
         if event.kind == "request/header" {
             let tools_tokens = estimate_tools_tokens(event.data.get("header"));
             if tools_tokens == unclaimed.tools_tokens {
-                return unclaimed.to_json();
+                return Ok(unclaimed.to_json());
             }
             unclaimed.tools_tokens = tools_tokens;
-            return unclaimed.to_json();
+            return Ok(unclaimed.to_json());
         }
         if !is_surface_event(event) {
-            return unclaimed.to_json();
+            return Ok(unclaimed.to_json());
         }
         let tokens = derive_event_message(event)
             .map(|message| estimate_message(&message))
             .unwrap_or(0);
         let (systems, surface_tokens) =
-            place_surface_event(&unclaimed, before.claim.as_ref(), event, tokens);
-        unclaimed.with_totals(systems, surface_tokens).to_json()
+            place_surface_event(&unclaimed, before.claim.as_ref(), event, tokens)?;
+        Ok(unclaimed.with_totals(systems, surface_tokens).to_json())
     }
 
-    fn validate_state(&self, state: &Value) -> bool {
+    pub fn apply(&self, state: &Value, event: &TokenMeterEvent) -> Value {
+        self.try_apply(state, event)
+            .unwrap_or_else(|message| panic!("{message}"))
+    }
+
+    pub fn validate_state(&self, state: &Value) -> bool {
         if !is_object_with_keys_within(state, &["systems", "surfaceTokens", "claim", "breakdown"]) {
             return false;
         }
@@ -411,19 +412,19 @@ impl SessionProjection for ContextBreakdownProjectionUnit {
         state.get("breakdown").is_some_and(is_valid_breakdown)
     }
 
-    fn has_wire_view(&self) -> bool {
+    pub fn has_wire_view(&self) -> bool {
         true
     }
 
-    fn wire_view(&self, state: &Value) -> Option<Value> {
+    pub fn wire_view(&self, state: &Value) -> Option<Value> {
         state.get("breakdown").cloned()
     }
 
-    fn validate_view(&self, view: &Value) -> bool {
+    pub fn validate_view(&self, view: &Value) -> bool {
         is_valid_breakdown(view)
     }
 
-    fn wire_summary(&self) -> bool {
+    pub fn wire_summary(&self) -> bool {
         false
     }
 }
@@ -432,14 +433,10 @@ impl SessionProjection for ContextBreakdownProjectionUnit {
 mod tests {
     use super::*;
 
-    fn event(seq: u64, kind: &str, data: Value, surface_op: Option<Value>) -> ProjectionEvent {
-        ProjectionEvent {
-            kind: kind.to_owned(),
-            seq,
-            time: seq as i64,
-            data,
-            surface_op,
-        }
+    fn event(seq: u64, kind: &str, data: Value, surface_op: Option<Value>) -> TokenMeterEvent {
+        let mut event = TokenMeterEvent::new(kind, seq, data);
+        event.surface_op = surface_op;
+        event
     }
 
     fn user_message_data(text: &str) -> Value {
@@ -450,7 +447,7 @@ mod tests {
         })
     }
 
-    fn append_user(seq: u64, text: &str) -> ProjectionEvent {
+    fn append_user(seq: u64, text: &str) -> TokenMeterEvent {
         event(
             seq,
             "user/message",
@@ -459,7 +456,7 @@ mod tests {
         )
     }
 
-    fn append_system(seq: u64, text: &str) -> ProjectionEvent {
+    fn append_system(seq: u64, text: &str) -> TokenMeterEvent {
         event(
             seq,
             "system/message",
@@ -476,7 +473,7 @@ mod tests {
         )
     }
 
-    fn replace(seq: u64, kind: &str, data: Value, start: u64, end: u64) -> ProjectionEvent {
+    fn replace(seq: u64, kind: &str, data: Value, start: u64, end: u64) -> TokenMeterEvent {
         event(
             seq,
             kind,
@@ -491,7 +488,7 @@ mod tests {
         end: u64,
         shadowed: &[u64],
         tokens: u64,
-    ) -> ProjectionEvent {
+    ) -> TokenMeterEvent {
         event(
             seq,
             "compaction/summary",
@@ -504,7 +501,7 @@ mod tests {
         )
     }
 
-    fn apply_all(unit: &ContextBreakdownProjectionUnit, events: &[ProjectionEvent]) -> Value {
+    fn apply_all(unit: &ContextBreakdownProjectionUnit, events: &[TokenMeterEvent]) -> Value {
         let mut state = unit.initial_state();
         for ev in events {
             state = unit.apply(&state, ev);

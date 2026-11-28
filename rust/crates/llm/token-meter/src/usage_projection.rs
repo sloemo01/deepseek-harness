@@ -2,11 +2,10 @@
 //!
 //! Native port of `tokenUsageProjectionDefinition` from
 //! `packages/llm/token-meter/src/usage-projection.ts` (state version 2). This
-//! module is the fold OWNER: it implements the `SessionProjection` unit trait
-//! of `dsh-session-session-projection` unit `u038a` so any projection runtime
-//! (the registry in that crate, or the integration-layer
-//! `SessionProjectionRuntime` on the hardening branch) can register it. This
-//! module itself registers nothing; registration is host wiring.
+//! module is the fold OWNER. It is deliberately independent of the
+//! session-projection crate so the integration layer can depend on this crate
+//! without a package cycle; `SessionProjectionRuntime` adapts the plain-JSON
+//! unit methods below onto the central registry contract.
 //!
 //! Behavioral contract (oracle-faithful):
 //! - Each durable Assistant settlement (`assistant/message` or
@@ -35,10 +34,11 @@
 //!   event contract upstream already excludes such payloads, so ignoring them
 //!   is observationally identical on valid logs.
 
-use std::sync::Arc;
-
-use dsh_session_session_projection::units::u038a::{ProjectionEvent, SessionProjection};
+use dsh_llm_llm::units::u085a::TokenUsage;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+
+use crate::units::u090b::event::TokenMeterEvent;
 
 /// Projection key owned by this unit (`SessionProjectionMap['tokenUsage']`).
 pub const TOKEN_USAGE_PROJECTION_KEY: &str = "tokenUsage";
@@ -49,7 +49,8 @@ pub const TOKEN_USAGE_STATE_VERSION: u32 = 2;
 /// The four disjoint accumulated buckets of one usage sample or of the
 /// running totals. Reasoning tokens are already included in `output_tokens`
 /// and are never accumulated again.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct TokenUsageBuckets {
     pub uncached_input_tokens: u64,
     pub output_tokens: u64,
@@ -58,6 +59,36 @@ pub struct TokenUsageBuckets {
 }
 
 impl TokenUsageBuckets {
+    pub fn zero() -> Self {
+        Self::default()
+    }
+
+    pub fn from_usage(usage: &TokenUsage) -> Self {
+        Self {
+            uncached_input_tokens: usage.input_tokens,
+            output_tokens: usage.output_tokens,
+            cache_read_tokens: usage.cache_read_tokens.unwrap_or(0),
+            cache_write_tokens: usage.cache_write_tokens.unwrap_or(0),
+        }
+    }
+
+    /// Prompt-side provider traffic: input plus cache reads/writes, excluding output.
+    pub fn prompt_side_tokens(&self) -> u64 {
+        self.uncached_input_tokens
+            .saturating_add(self.cache_read_tokens)
+            .saturating_add(self.cache_write_tokens)
+    }
+
+    /// Disjoint bucket sum, with reasoning already included in output.
+    pub fn total_tokens(&self) -> u64 {
+        self.prompt_side_tokens().saturating_add(self.output_tokens)
+    }
+
+    /// `totals - previous + next` per bucket; saturating (see module notes).
+    pub fn add_replacing(&self, previous: Option<&Self>, next: &Self) -> Self {
+        Self::add_replacing_totals(*self, previous.copied(), *next)
+    }
+
     fn to_json(self) -> Value {
         json!({
             "uncachedInputTokens": self.uncached_input_tokens,
@@ -76,8 +107,7 @@ impl TokenUsageBuckets {
         })
     }
 
-    /// `totals - previous + next` per bucket; saturating (see module notes).
-    fn add_replacing(totals: Self, previous: Option<Self>, next: Self) -> Self {
+    fn add_replacing_totals(totals: Self, previous: Option<Self>, next: Self) -> Self {
         let shift =
             |total: u64, prior: u64, added: u64| total.saturating_sub(prior).saturating_add(added);
         let previous = previous.unwrap_or_default();
@@ -102,6 +132,30 @@ impl TokenUsageBuckets {
                 previous.cache_write_tokens,
                 next.cache_write_tokens,
             ),
+        }
+    }
+}
+
+/// Latest `(turn, step)` replacement slot and the buckets it contributed.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TokenUsageLast {
+    pub turn: u64,
+    pub step: u64,
+    pub buckets: TokenUsageBuckets,
+}
+
+/// Internal persisted token-usage fold state.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TokenUsageState {
+    pub totals: TokenUsageBuckets,
+    pub last: Option<TokenUsageLast>,
+}
+
+impl Default for TokenUsageState {
+    fn default() -> Self {
+        Self {
+            totals: TokenUsageBuckets::zero(),
+            last: None,
         }
     }
 }
@@ -177,7 +231,7 @@ fn last_usage_chunk(stream: &Value) -> Option<&Value> {
 /// The usage one durable Assistant settlement reports for its attempt, if any
 /// (`usageOf` in the oracle). Shared with the context-pressure unit, whose
 /// sample stamping reads the exact same payload.
-pub fn usage_of(event: &ProjectionEvent) -> Option<TokenUsageBuckets> {
+pub fn usage_of(event: &TokenMeterEvent) -> Option<TokenUsageBuckets> {
     if event.kind == "assistant/message" {
         if let Some(usage) = event.data.get("usage") {
             return buckets_from_usage(usage);
@@ -236,27 +290,25 @@ impl TokenUsageProjectionUnit {
     }
 }
 
-/// Constructor mirroring the oracle's exported
-/// `tokenUsageProjectionDefinition`; the returned unit is ready for
-/// `ProjectionRegistry::register`.
-pub fn token_usage_projection_definition() -> Arc<dyn SessionProjection> {
-    Arc::new(TokenUsageProjectionUnit::new())
+/// Constructor mirroring the oracle's exported `tokenUsageProjectionDefinition`.
+pub fn token_usage_projection_definition() -> TokenUsageProjectionUnit {
+    TokenUsageProjectionUnit::new()
 }
 
-impl SessionProjection for TokenUsageProjectionUnit {
-    fn id(&self) -> &str {
+impl TokenUsageProjectionUnit {
+    pub fn id(&self) -> &str {
         TOKEN_USAGE_PROJECTION_KEY
     }
 
-    fn version(&self) -> u32 {
+    pub fn version(&self) -> u32 {
         TOKEN_USAGE_STATE_VERSION
     }
 
-    fn initial_state(&self) -> Value {
+    pub fn initial_state(&self) -> Value {
         write_state(TokenUsageBuckets::default(), None)
     }
 
-    fn apply(&self, state: &Value, event: &ProjectionEvent) -> Value {
+    pub fn apply(&self, state: &Value, event: &TokenMeterEvent) -> Value {
         if event.kind == "llm/retry-started" {
             let turn = event.data.get("turn").and_then(Value::as_u64);
             let step = event.data.get("step").and_then(Value::as_u64);
@@ -297,12 +349,12 @@ impl SessionProjection for TokenUsageProjectionUnit {
             return state.clone();
         }
         write_state(
-            TokenUsageBuckets::add_replacing(totals, previous, buckets),
+            TokenUsageBuckets::add_replacing_totals(totals, previous, buckets),
             Some((turn, step, buckets)),
         )
     }
 
-    fn validate_state(&self, state: &Value) -> bool {
+    pub fn validate_state(&self, state: &Value) -> bool {
         if !exact_keys(state, &["totals", "last"]) {
             return false;
         }
@@ -321,15 +373,15 @@ impl SessionProjection for TokenUsageProjectionUnit {
         }
     }
 
-    fn has_wire_view(&self) -> bool {
+    pub fn has_wire_view(&self) -> bool {
         true
     }
 
-    fn wire_view(&self, state: &Value) -> Option<Value> {
+    pub fn wire_view(&self, state: &Value) -> Option<Value> {
         state.get("totals").cloned()
     }
 
-    fn validate_view(&self, view: &Value) -> bool {
+    pub fn validate_view(&self, view: &Value) -> bool {
         is_buckets_shape(view)
     }
 }
@@ -338,14 +390,8 @@ impl SessionProjection for TokenUsageProjectionUnit {
 mod tests {
     use super::*;
 
-    fn event(seq: u64, kind: &str, data: Value) -> ProjectionEvent {
-        ProjectionEvent {
-            kind: kind.to_owned(),
-            seq,
-            time: seq as i64,
-            data,
-            surface_op: None,
-        }
+    fn event(seq: u64, kind: &str, data: Value) -> TokenMeterEvent {
+        TokenMeterEvent::new(kind, seq, data)
     }
 
     fn usage(input: u64, output: u64) -> Value {

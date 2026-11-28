@@ -24,15 +24,13 @@
 //!   state validation rejects a negative persisted value, so a corrupted
 //!   checkpoint is discarded and refolded rather than clamped.
 //! - The oracle throws on a shadow-price contract violation mid-fold. The
-//!   pure `SessionProjection::apply` trait is infallible, so the violation
+//!   typed adapter returns that error, while the infallible registry adapter
 //!   panics with the oracle's message verbatim — the same fail-loud
-//!   producer-violation semantics, since a panic in Rust is the analogue of
-//!   an uncaught throw crossing the fold boundary.
+//!   producer-violation semantics at the registry boundary.
 
-use std::sync::Arc;
-
-use dsh_session_session_projection::units::u038a::{ProjectionEvent, SessionProjection};
 use serde_json::{Value, json};
+
+use crate::units::u090b::event::TokenMeterEvent;
 
 use crate::surface_projection::{ShadowPriceClaim, fold_surface_projection};
 use crate::usage_projection::usage_of;
@@ -118,30 +116,27 @@ impl ContextPressureProjectionUnit {
     }
 }
 
-/// Constructor mirroring the oracle's exported
-/// `contextPressureProjectionDefinition`; the returned unit is ready for
-/// `ProjectionRegistry::register`.
-pub fn context_pressure_projection_definition() -> Arc<dyn SessionProjection> {
-    Arc::new(ContextPressureProjectionUnit::new())
+/// Constructor mirroring the oracle's exported `contextPressureProjectionDefinition`.
+pub fn context_pressure_projection_definition() -> ContextPressureProjectionUnit {
+    ContextPressureProjectionUnit::new()
 }
 
-impl SessionProjection for ContextPressureProjectionUnit {
-    fn id(&self) -> &str {
+impl ContextPressureProjectionUnit {
+    pub fn id(&self) -> &str {
         CONTEXT_PRESSURE_PROJECTION_KEY
     }
 
-    fn version(&self) -> u32 {
+    pub fn version(&self) -> u32 {
         CONTEXT_PRESSURE_STATE_VERSION
     }
 
-    fn initial_state(&self) -> Value {
+    pub fn initial_state(&self) -> Value {
         PressureState::default().to_json()
     }
 
-    fn apply(&self, state: &Value, event: &ProjectionEvent) -> Value {
+    pub fn try_apply(&self, state: &Value, event: &TokenMeterEvent) -> Result<Value, String> {
         let before = PressureState::from_json(state);
-        let fold = fold_surface_projection(before.claim.as_ref(), event)
-            .unwrap_or_else(|message| panic!("{message}"));
+        let fold = fold_surface_projection(before.claim.as_ref(), event)?;
         let mut next = before;
         if event.kind == "request/context" {
             let context_window = event.data.get("contextWindow").and_then(Value::as_u64);
@@ -165,13 +160,18 @@ impl SessionProjection for ContextPressureProjectionUnit {
         // claim bookkeeping: no claim before or after this event leaves the
         // state as is.
         if before.claim.is_none() && fold.claim.is_none() {
-            return next.to_json();
+            return Ok(next.to_json());
         }
         next.claim = fold.claim;
-        next.to_json()
+        Ok(next.to_json())
     }
 
-    fn validate_state(&self, state: &Value) -> bool {
+    pub fn apply(&self, state: &Value, event: &TokenMeterEvent) -> Value {
+        self.try_apply(state, event)
+            .unwrap_or_else(|message| panic!("{message}"))
+    }
+
+    pub fn validate_state(&self, state: &Value) -> bool {
         if !is_object_with_keys_within(
             state,
             &[
@@ -210,11 +210,11 @@ impl SessionProjection for ContextPressureProjectionUnit {
         true
     }
 
-    fn has_wire_view(&self) -> bool {
+    pub fn has_wire_view(&self) -> bool {
         true
     }
 
-    fn wire_view(&self, state: &Value) -> Option<Value> {
+    pub fn wire_view(&self, state: &Value) -> Option<Value> {
         let parsed = PressureState::from_json(state);
         let mut view = serde_json::Map::new();
         if let Some(context_window) = parsed.context_window {
@@ -230,7 +230,7 @@ impl SessionProjection for ContextPressureProjectionUnit {
         Some(Value::Object(view))
     }
 
-    fn validate_view(&self, view: &Value) -> bool {
+    pub fn validate_view(&self, view: &Value) -> bool {
         if !is_object_with_keys_within(
             view,
             &["pressureTokens", "projectedTokens", "contextWindow"],
@@ -252,7 +252,7 @@ impl SessionProjection for ContextPressureProjectionUnit {
         true
     }
 
-    fn wire_summary(&self) -> bool {
+    pub fn wire_summary(&self) -> bool {
         false
     }
 }
@@ -261,17 +261,13 @@ impl SessionProjection for ContextPressureProjectionUnit {
 mod tests {
     use super::*;
 
-    fn event(seq: u64, kind: &str, data: Value, surface_op: Option<Value>) -> ProjectionEvent {
-        ProjectionEvent {
-            kind: kind.to_owned(),
-            seq,
-            time: seq as i64,
-            data,
-            surface_op,
-        }
+    fn event(seq: u64, kind: &str, data: Value, surface_op: Option<Value>) -> TokenMeterEvent {
+        let mut event = TokenMeterEvent::new(kind, seq, data);
+        event.surface_op = surface_op;
+        event
     }
 
-    fn append_user(seq: u64, text: &str) -> ProjectionEvent {
+    fn append_user(seq: u64, text: &str) -> TokenMeterEvent {
         event(
             seq,
             "user/message",
@@ -291,7 +287,7 @@ mod tests {
         output: u64,
         turn: u64,
         step: u64,
-    ) -> ProjectionEvent {
+    ) -> TokenMeterEvent {
         event(
             seq,
             "assistant/message",
@@ -310,7 +306,7 @@ mod tests {
         )
     }
 
-    fn record_context(seq: u64, context_window: Option<u64>) -> ProjectionEvent {
+    fn record_context(seq: u64, context_window: Option<u64>) -> TokenMeterEvent {
         let data = match context_window {
             Some(window) => {
                 json!({ "provider": "mock", "model": "small", "contextWindow": window })
@@ -326,7 +322,7 @@ mod tests {
         end: u64,
         shadowed: &[u64],
         tokens: u64,
-    ) -> ProjectionEvent {
+    ) -> TokenMeterEvent {
         event(
             seq,
             "compaction/summary",
@@ -339,7 +335,7 @@ mod tests {
         )
     }
 
-    fn replace_user(seq: u64, start: u64, end: u64, text: &str) -> ProjectionEvent {
+    fn replace_user(seq: u64, start: u64, end: u64, text: &str) -> TokenMeterEvent {
         event(
             seq,
             "user/message",
@@ -352,7 +348,7 @@ mod tests {
         )
     }
 
-    fn apply_all(unit: &ContextPressureProjectionUnit, events: &[ProjectionEvent]) -> Value {
+    fn apply_all(unit: &ContextPressureProjectionUnit, events: &[TokenMeterEvent]) -> Value {
         let mut state = unit.initial_state();
         for ev in events {
             state = unit.apply(&state, ev);
