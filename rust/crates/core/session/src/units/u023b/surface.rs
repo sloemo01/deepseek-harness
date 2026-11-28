@@ -116,23 +116,28 @@ pub fn derive_event_message(
     projected_messages: Option<&ProjectedMessages>,
 ) -> Option<Message> {
     if let Some(projected) = projected_messages.and_then(|messages| messages.get(&event.seq)) {
-        return Some(projected.clone());
+        return (!projected.is_null()).then(|| projected.clone());
     }
     match event.kind.as_str() {
-        "user/message" => Some(event.data.clone()),
+        "user/message" => (!event.data.is_null()).then(|| event.data.clone()),
         "system/message" | "developer/message" | "assistant/message" => {
             let message = event.data.get("message")?.clone();
-            if message
-                .get("content")
-                .and_then(Value::as_array)
-                .is_some_and(Vec::is_empty)
+            if message.is_null()
+                || message
+                    .get("content")
+                    .and_then(Value::as_array)
+                    .is_some_and(Vec::is_empty)
             {
                 None
             } else {
                 Some(message)
             }
         }
-        "tool/result" => event.data.get("message").cloned(),
+        "tool/result" => event
+            .data
+            .get("message")
+            .filter(|message| !message.is_null())
+            .cloned(),
         _ => None,
     }
 }
@@ -627,7 +632,62 @@ fn replacement_range(
 }
 
 fn structural_json_equal(a: &Value, b: &Value) -> bool {
-    a == b
+    match (a, b) {
+        (Value::Null, Value::Null) => true,
+        (Value::Bool(left), Value::Bool(right)) => left == right,
+        // JavaScript has one numeric type: JSON spellings such as `1` and
+        // `1.0` are the same value before structural comparison.
+        (Value::Number(left), Value::Number(right)) => left.as_f64() == right.as_f64(),
+        (Value::String(left), Value::String(right)) => left == right,
+        (Value::Array(left), Value::Array(right)) => {
+            left.len() == right.len()
+                && left
+                    .iter()
+                    .zip(right.iter())
+                    .all(|(left, right)| structural_json_equal(left, right))
+        }
+        (Value::Object(left), Value::Object(right)) => {
+            left.len() == right.len()
+                && left.iter().all(|(key, left_value)| {
+                    right
+                        .get(key)
+                        .is_some_and(|right_value| structural_json_equal(left_value, right_value))
+                })
+        }
+        _ => false,
+    }
+}
+
+fn spread_json_object(value: Option<&Value>) -> dsh_prelude::serde_json::Map<String, Value> {
+    let mut object = dsh_prelude::serde_json::Map::new();
+    match value {
+        Some(Value::Object(entries)) => {
+            for (key, value) in entries {
+                object.insert(key.clone(), value.clone());
+            }
+        }
+        Some(Value::Array(entries)) => {
+            for (index, value) in entries.iter().enumerate() {
+                object.insert(index.to_string(), value.clone());
+            }
+        }
+        Some(Value::String(text)) => {
+            for (index, unit) in text.encode_utf16().enumerate() {
+                object.insert(
+                    index.to_string(),
+                    Value::String(String::from_utf16_lossy(&[unit])),
+                );
+            }
+        }
+        _ => {}
+    }
+    object
+}
+
+fn normalized_tool_message(value: Option<&Value>) -> Value {
+    let mut object = spread_json_object(value);
+    object.insert("content".into(), Value::Null);
+    Value::Object(object)
 }
 
 fn assert_tool_result_rewrite(
@@ -649,21 +709,20 @@ fn assert_tool_result_rewrite(
             return Err("tool/result surface replacement must target a current tool/result".into());
         }
         let original = original.expect("checked above");
-        let mut original_rest = original.data.clone();
-        let mut replacement_rest = event.data.clone();
-        if let Some(message) = original_rest
-            .get_mut("message")
-            .and_then(Value::as_object_mut)
-        {
-            message.insert("content".into(), Value::Null);
-        }
-        if let Some(message) = replacement_rest
-            .get_mut("message")
-            .and_then(Value::as_object_mut)
-        {
-            message.insert("content".into(), Value::Null);
-        }
-        if !structural_json_equal(&original_rest, &replacement_rest) {
+        let mut original_rest = spread_json_object(Some(&original.data));
+        let mut replacement_rest = spread_json_object(Some(&event.data));
+        original_rest.insert(
+            "message".into(),
+            normalized_tool_message(original.data.get("message")),
+        );
+        replacement_rest.insert(
+            "message".into(),
+            normalized_tool_message(event.data.get("message")),
+        );
+        if !structural_json_equal(
+            &Value::Object(original_rest),
+            &Value::Object(replacement_rest),
+        ) {
             return Err("tool/result surface replacement may change only content".into());
         }
     }
@@ -969,8 +1028,9 @@ impl SurfaceManager {
         let events = self.read_log()?;
         let registered = self.registered_projections()?;
         let len = events.len() as u64;
-        let last_processed_seq =
-            self.base_seq.get() as i64 + len as i64 + candidates.len() as i64 - 1;
+        let raw_last_processed =
+            self.base_seq.get() as i128 + len as i128 + candidates.len() as i128 - 1;
+        let last_processed_seq = super::types::session_seq(raw_last_processed as f64)?.get() as i64;
         let fast_path = candidates.iter().all(|event| {
             (event.surface_op.is_none()
                 || event.surface_op.as_ref().and_then(Value::as_str) == Some("append"))
@@ -1264,6 +1324,28 @@ mod tests {
     }
 
     #[test]
+    fn tool_result_rewrite_compares_numbers_as_javascript_numbers() {
+        let original = ev(
+            "tool/result",
+            0,
+            json!({"turn":1,"step":1,"message":{"id":"t","role":"tool","source":{"kind":"tool","callId":"c"},"toolCallId":"c","content":[],"isError":false}}),
+            Some(json!("append")),
+            None,
+        );
+        let mut changed = original.data.clone();
+        changed["turn"] = json!(1.0);
+        changed["message"]["content"] = json!([{"type":"text","text":"rewritten"}]);
+        let replacement = ev(
+            "tool/result",
+            1,
+            changed,
+            Some(json!({"op":"replace","startSeq":0,"endSeq":0})),
+            Some(json!([0])),
+        );
+        assert!(fold_surface(&[original, replacement], &[]).is_ok());
+    }
+
+    #[test]
     fn validates_next_before_commit_and_processes_delta() {
         let log = shared_session_log();
         let mut manager = SurfaceManager::new(
@@ -1303,6 +1385,20 @@ mod tests {
             messages.insert(source.seq, message);
             Ok(messages)
         }
+    }
+
+    #[test]
+    fn empty_batch_on_empty_log_uses_session_seq_constructor_error() {
+        let log = shared_session_log();
+        let mut manager = SurfaceManager::new(
+            log,
+            SessionLogOffset::ZERO,
+            shared_message_projections(Vec::new()),
+        );
+        assert_eq!(
+            manager.prepare_batch(&[]).err().unwrap(),
+            "SessionSeq must be a non-negative safe integer, got -1"
+        );
     }
 
     #[test]

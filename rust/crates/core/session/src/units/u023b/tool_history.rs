@@ -11,7 +11,7 @@ use dsh_core::ids::SessionSeq;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::Value;
 
-use super::types::SessionEvent;
+use super::types::{SessionEvent, canonical_json_string};
 
 /// One resolved historical tool-update record.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,7 +50,7 @@ fn json_u64(value: &Value) -> Option<u64> {
 }
 
 fn serialized(tool: &Value) -> String {
-    dsh_prelude::serde_json::to_string(tool).unwrap_or_else(|_| "null".to_owned())
+    canonical_json_string(tool)
 }
 
 /// Folds committed headers and developer messages independently of model capability.
@@ -249,6 +249,28 @@ mod tests {
         assert_eq!(history.tools, vec![search]);
         assert_eq!(history.updates[0].message_id, "m");
         assert_eq!(history.updates[0].additions, vec![fetch]);
+    }
+
+    #[test]
+    fn numeric_json_spellings_do_not_redeclare_tools() {
+        let integer = json!({"name":"search","description":"Search","parameters":{"x":1}});
+        let float = json!({"name":"search","description":"Search","parameters":{"x":1.0}});
+        let mut projection = ToolHistoryProjection::new();
+        projection
+            .apply(&event(
+                "request/header",
+                0,
+                json!({"reason":"initial","header":{"tools":[integer.clone()]}}),
+            ))
+            .unwrap();
+        projection
+            .apply(&event(
+                "request/header",
+                1,
+                json!({"reason":"change","header":{"tools":[float]}}),
+            ))
+            .unwrap();
+        assert_eq!(projection.snapshot().tools, vec![integer]);
     }
 
     #[test]

@@ -18,6 +18,7 @@ use crate::units::u023b::surface::{
 };
 use crate::units::u023b::types::{
     SESSION_FORMAT_VERSION, SessionHeader, SessionHeaderMeta, SessionSeedEventState,
+    canonical_json_string,
 };
 
 /// Construction mode: borrowed events are copied like `Session.create`; event
@@ -49,28 +50,13 @@ fn js_string(value: Option<&Value>) -> String {
         None => "undefined".into(),
         Some(Value::Null) => "null".into(),
         Some(Value::Bool(v)) => v.to_string(),
-        Some(Value::Number(v)) => {
-            if let Some(number) = v.as_f64()
-                && number == 0.0
-            {
-                "0".into()
-            } else if let Some(number) = v.as_f64()
-                && number.fract() == 0.0
-                && number.abs() < 1e21
-            {
-                format!("{number:.0}")
-            } else {
-                v.to_string()
-            }
-        }
+        Some(number @ Value::Number(_)) => canonical_json_string(number),
         Some(Value::String(v)) => v.clone(),
         Some(Value::Array(items)) => items
             .iter()
             .map(|item| match item {
-                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {
-                    js_string(Some(item))
-                }
-                Value::Array(_) | Value::Object(_) => String::new(),
+                Value::Null => String::new(),
+                _ => js_string(Some(item)),
             })
             .collect::<Vec<_>>()
             .join(","),
