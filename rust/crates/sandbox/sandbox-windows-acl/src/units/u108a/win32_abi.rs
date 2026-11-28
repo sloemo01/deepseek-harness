@@ -1,0 +1,65 @@
+//! ACL/token-specific Win32 constants, preserved with their exact values.
+
+pub const PROCESS_QUERY_INFORMATION: u32 = 0x0400;
+pub const TOKEN_ASSIGN_PRIMARY: u32 = 0x0001;
+pub const TOKEN_DUPLICATE: u32 = 0x0002;
+pub const TOKEN_QUERY: u32 = 0x0008;
+pub const TOKEN_ADJUST_DEFAULT: u32 = 0x0080;
+pub const SE_GROUP_LOGON_ID: u32 = 0xC0000000;
+pub const STANDARD_RIGHTS_WRITE: u32 = 0x00020000;
+pub const FILE_GENERIC_WRITE: u32 = 0x00120116;
+pub const DELETE: u32 = 0x00010000;
+pub const FILE_DELETE_CHILD: u32 = 0x0040;
+/// Capability-SID access mask granting write, delete, and child deletion while
+/// excluding WRITE_DAC/WRITE_OWNER escape rights.
+pub const GRANT_MASK: u32 =
+    (FILE_GENERIC_WRITE | DELETE | FILE_DELETE_CHILD) & !STANDARD_RIGHTS_WRITE;
+pub const FILE_ALL_ACCESS: u32 = 0x1F01FF;
+pub const DISABLE_MAX_PRIVILEGE: u32 = 0x1;
+pub const LUA_TOKEN: u32 = 0x4;
+pub const WRITE_RESTRICTED: u32 = 0x8;
+pub const WIN_WORLD_SID: u32 = 1;
+pub const TOKEN_GROUPS: u32 = 2;
+pub const TOKEN_DEFAULT_DACL: u32 = 6;
+pub const DACL_SECURITY_INFORMATION: u32 = 0x00000004;
+pub const LABEL_SECURITY_INFORMATION: u32 = 0x00000010;
+pub const SYSTEM_MANDATORY_LABEL_ACE_TYPE: u8 = 0x11;
+pub const SYSTEM_MANDATORY_LABEL_NO_WRITE_UP: u32 = 0x00000001;
+pub const TOKEN_INTEGRITY_LEVEL: u32 = 25;
+pub const SE_GROUP_INTEGRITY: u32 = 0x00000020;
+pub const WIN_LOW_LABEL_SID: u32 = 66;
+pub const TOKEN_MANDATORY_LABEL_SIZE: usize = 16;
+pub const ACL_HEADER_SIZE: usize = 8;
+pub const MANDATORY_ACE_OVERHEAD: usize = 8;
+pub const ACL_REVISION: u8 = 2;
+pub const LPTR: u32 = 0x0040;
+pub const SE_FILE_OBJECT: u32 = 1;
+pub const TRUSTEE_IS_UNKNOWN: u32 = 0;
+pub const TRUSTEE_IS_SID: u32 = 0;
+pub const NO_MULTIPLE_TRUSTEE: u32 = 0;
+pub const GRANT_ACCESS: u32 = 1;
+pub const DENY_ACCESS: u32 = 3;
+pub const REVOKE_ACCESS: u32 = 4;
+pub const SUB_CONTAINERS_AND_OBJECTS_INHERIT: u32 = 0x3;
+pub const CONTAINER_INHERIT_ACE: u32 = 0x2;
+pub const MAX_PATH: usize = 260;
+pub const ERROR_SUCCESS: u32 = 0;
+pub const ERROR_LOCK_VIOLATION: u32 = 33;
+pub const GENERIC_READ: u32 = 0x80000000;
+pub const GENERIC_WRITE: u32 = 0x40000000;
+pub const FILE_SHARE_READ: u32 = 0x00000001;
+pub const FILE_SHARE_WRITE: u32 = 0x00000002;
+pub const FILE_SHARE_DELETE: u32 = 0x00000004;
+pub const OPEN_ALWAYS: u32 = 4;
+pub const LOCKFILE_EXCLUSIVE_LOCK: u32 = 0x2;
+pub const LOCKFILE_FAIL_IMMEDIATELY: u32 = 0x1;
+pub const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
+pub const ACCESS_DENIED_ACE_TYPE: u8 = 1;
+pub const SID_MAX_SUB_AUTHORITIES: usize = 15;
+pub const INHERITED_ACE: u8 = 0x10;
+pub const SECURITY_MAX_SID_SIZE: usize = 68;
+pub const SID_AND_ATTRIBUTES_SIZE: usize = 16;
+pub const TOKEN_GROUPS_OFFSET: usize = 8;
+pub const EXPLICIT_ACCESS_W_SIZE: usize = 48;
+pub const TRUSTEE_W_OFFSET: usize = 16;
+pub const TRUSTEE_W_PTSTRNAME_OFFSET: usize = 24;
