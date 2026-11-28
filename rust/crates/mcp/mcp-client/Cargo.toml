@@ -18,9 +18,15 @@ tokio-util = { version = "0.7", features = ["codec"] }
 reqwest = { workspace = true }
 dsh-attachment-attachment = { path = "../../attachment/attachment" }
 dsh-core-tools = { path = "../../core/tools" }
+dsh-core-agent = { path = "../../core/agent" }
+dsh-core-scope = { path = "../../core/scope" }
 dsh-credentials-credentials = { path = "../../credentials/credentials" }
 dsh-credentials-authorization = { path = "../../credentials/authorization" }
 async-trait = { workspace = true }
 jsonschema = { version = "0.63", default-features = false }
 url = "2"
 uuid = { workspace = true }
+
+[dev-dependencies]
+dsh-core = { path = "../../core" }
+dsh-core-session = { path = "../../core/session" }

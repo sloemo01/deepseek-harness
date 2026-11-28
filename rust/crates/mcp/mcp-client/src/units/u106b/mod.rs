@@ -8,6 +8,7 @@
 //! `tool_runtime` and `server_context` rather than duplicated implementations.
 
 pub mod diagnostic;
+pub mod live_agent;
 pub mod oauth;
 pub mod probe;
 pub mod server_context;
@@ -20,6 +21,7 @@ pub mod transport;
 pub mod types;
 
 pub use diagnostic::*;
+pub use live_agent::*;
 pub use oauth::*;
 pub use probe::*;
 pub use server_context::*;

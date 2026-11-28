@@ -424,6 +424,16 @@ impl LiveSession {
         self.token
     }
 
+    /// Process-unique identity of this exact live Session object.
+    ///
+    /// Clones of one `LiveSession` share the value because they share the log;
+    /// independently constructed sessions never do, even when they carry the
+    /// same durable Session id. This is the native analogue of JavaScript
+    /// object identity at seams the oracle keys with `WeakMap<Session, _>`.
+    pub fn object_id(&self) -> u64 {
+        self.token
+    }
+
     pub fn id(&self) -> SessionId {
         self.inner
             .read()

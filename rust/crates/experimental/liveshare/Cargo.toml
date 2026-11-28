@@ -10,6 +10,8 @@ dsh-api-session-controller = { path = "../../api/session-controller" }
 dsh-core-session = { path = "../../core/session" }
 tracing = "0.1"
 dsh-prelude = { path = "../../prelude" }
+dsh-core = { path = "../../core" }
+dsh-core-agent = { path = "../../core/agent" }
 dsh-experimental-liveshare-protocol = { path = "../liveshare-protocol" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-util-official-bundles = { path = "../../util/official-bundles" }

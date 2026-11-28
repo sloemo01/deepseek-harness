@@ -7,9 +7,11 @@
 pub mod controller;
 pub mod cordis_events;
 pub mod fork_enforcement;
+pub mod live_lookup;
 pub mod tunnel_supervision;
 
 pub use controller::{CoreSessionLookup, CoreSessionTitleLookup};
 pub use cordis_events::*;
 pub use fork_enforcement::*;
+pub use live_lookup::*;
 pub use tunnel_supervision::*;
