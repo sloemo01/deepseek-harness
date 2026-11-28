@@ -170,6 +170,7 @@ pub enum SandboxEnforcement {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RunnerFailureRule {
+    pub fatal_signatures: Vec<String>,
     #[serde(
         default,
         deserialize_with = "strict_optional_integer_vec",
@@ -177,7 +178,6 @@ pub struct RunnerFailureRule {
         skip_serializing_if = "Option::is_none"
     )]
     pub allowed_exit_codes: Option<Vec<f64>>,
-    pub fatal_signatures: Vec<String>,
     #[serde(
         default,
         deserialize_with = "strict_optional_vec",
@@ -1062,6 +1062,16 @@ mod tests {
         assert_eq!(
             serde_json::to_value(rule).unwrap(),
             json!({"fatalSignatures":["fatal"]})
+        );
+
+        let complete = RunnerFailureRule {
+            fatal_signatures: vec!["fatal".into()],
+            allowed_exit_codes: Some(vec![1.0]),
+            informational_lines: Some(vec!["notice".into()]),
+        };
+        assert_eq!(
+            serde_json::to_string(&complete).unwrap(),
+            r#"{"fatalSignatures":["fatal"],"allowedExitCodes":[1],"informationalLines":["notice"]}"#
         );
     }
 }
