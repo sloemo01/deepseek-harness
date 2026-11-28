@@ -49,7 +49,15 @@ impl IndexRenderer<StaticPeer> for WebIndexRenderer {
         html: &str,
         peer: &StaticPeer,
     ) -> Result<String, dsh_prelude::anyhow::Error> {
-        Ok(self.webserver.render_index(html, &peer.0))
+        // The Rust/WASM product has no handwritten JavaScript bootstrap. The
+        // legacy webserver renderer appends one even for an empty injection
+        // table, so an empty table is passed through unchanged here. Nonempty
+        // extension tables retain the integrated webserver semantics.
+        if self.webserver.collect_index_injections(&peer.0).is_empty() {
+            Ok(self.webserver.apply_index_taps(html))
+        } else {
+            Ok(self.webserver.render_index(html, &peer.0))
+        }
     }
 }
 
@@ -388,7 +396,9 @@ mod tests {
         assert!(index.headers().contains_key("content-security-policy"));
         assert_eq!(index.headers()["x-content-type-options"], "nosniff");
         let html = to_bytes(index.into_body(), 4096).await.unwrap();
-        assert!(String::from_utf8_lossy(&html).contains("<base href=\"./\">"));
+        let html = String::from_utf8_lossy(&html);
+        assert!(html.contains("<base href=\"./\">"));
+        assert!(!html.contains("__DSH_BOOT_READY__"));
     }
 
     #[tokio::test]
