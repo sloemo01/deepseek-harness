@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-027-http-proxy-u081b",
+  "file_count": 3,
+  "files": [
+    "packages/util/http-proxy/src/index.ts",
+    "packages/util/http-proxy/src/install.ts",
+    "packages/util/http-proxy/src/policy.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

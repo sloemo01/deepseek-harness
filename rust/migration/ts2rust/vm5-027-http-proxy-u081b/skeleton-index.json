@@ -1,0 +1,56 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/util/http-proxy/src/index.ts",
+      "lines": 27,
+      "bytes": 1076
+    },
+    {
+      "path": "packages/util/http-proxy/src/install.ts",
+      "lines": 369,
+      "bytes": 17545
+    },
+    {
+      "path": "packages/util/http-proxy/src/policy.ts",
+      "lines": 344,
+      "bytes": 15272
+    }
+  ],
+  "interfaces": [
+    "DispatcherOptions",
+    "EnvLookup",
+    "ProxyPolicy",
+    "ProxyDiagnostic",
+    "ProxyResolution"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ProxyRoute",
+    "ProxyCandidate"
+  ],
+  "functions": [
+    "h2Options",
+    "proxyRouteFor",
+    "applyPolicyEnv",
+    "snapshotProxyEnv",
+    "writeProxyEnv",
+    "createPolicyDispatcher",
+    "installGlobalProxy",
+    "proxyEnvironmentForChild",
+    "installProxyFromEnvironment",
+    "createRouteDispatcher",
+    "clearedProxyEnv",
+    "readEnv",
+    "acceptProxyUrl",
+    "isSupportedProxyUrl",
+    "resolveScheme",
+    "withLoopback",
+    "splitHostPort",
+    "isLoopbackHost",
+    "bypassesProxy",
+    "resolveProxyPolicy",
+    "proxyForUrl"
+  ],
+  "jsxRoots": 0
+}
