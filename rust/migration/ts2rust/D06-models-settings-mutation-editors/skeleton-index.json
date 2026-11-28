@@ -1,0 +1,82 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-settings-models/src/client/ModelsSection.tsx",
+      "lines": 760,
+      "bytes": 35123,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-models/src/client/index.ts",
+      "lines": 168,
+      "bytes": 7652,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-models/tests/components.client.spec.tsx",
+      "lines": 2670,
+      "bytes": 134095,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "ModelsSectionInjected",
+    "ProviderIdentity",
+    "EditorTarget",
+    "AddableRow",
+    "CatalogDraft",
+    "ProviderEditorRenderProps"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "AddMode",
+    "ModelsChildSlots",
+    "ModelsRenderSlot",
+    "ModelsSectionProps",
+    "ModelsSectionFace",
+    "RefusalCode",
+    "PageContext",
+    "RenderSlotCall"
+  ],
+  "classes": [],
+  "functions": [
+    "renderProviderEditor",
+    "removeProviderProfile",
+    "needsSetup",
+    "keyConfiguredOf",
+    "targetOf",
+    "providerTargetLabel",
+    "providerCopy",
+    "ModelsSection",
+    "Loaded",
+    "refreshIfLoaded",
+    "apply",
+    "t",
+    "openaiCopy",
+    "deepSeekCopy",
+    "expandRow",
+    "capacityInputs",
+    "wireNamespaces",
+    "remoteOk",
+    "REFUSALS_'credential/rejected'",
+    "REFUSALS_'gateway/internal'",
+    "REFUSALS_'settings/conflict'",
+    "REFUSALS_'settings/rejected'",
+    "remoteFail",
+    "scriptedFace",
+    "ctxWith",
+    "operationsWith",
+    "piAiNamespaceWith",
+    "renderPiAiEditor",
+    "authHelpText",
+    "stubRenderSlot",
+    "cardSeatCalls",
+    "mountFace",
+    "mountSection",
+    "mountFirstRun",
+    "mountDeepSeekCard"
+  ],
+  "jsxRoots": 28,
+  "typeConversionNotes": 20
+}
