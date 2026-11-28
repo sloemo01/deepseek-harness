@@ -1,0 +1,915 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'main'> & PropsLocale<'pluginManager'> & PropsRenderSlots< | 'plugins.item' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation' | 'plugins.add.actions' | 'plugins.tab' | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section' > & PropsRenderFactories & InjectFace<PluginManagerFace & PluginHeaderLayoutFace> & InjectFace<ClientSyncFace> & PropsStore<ReturnType<typeof createNavigationStore>>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PluginManagerPageProps"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly clientSync: ObservableSnapshot<ClientEntryState> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ClientSyncFace.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ClientSyncFace.retryClient"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PluginManagerPageProps['renderSlot']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RenderConfig"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PluginManagerFace['resolveText']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ResolveText"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PluginManagerPageProps['renderFactorySlot']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RenderFactory"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PackageRow['phase']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RowPhase"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ t, disabled, openInstall, renderSlot }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "AddPluginMenu"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly t: Translate readonly disabled: boolean readonly openInstall: () => void readonly renderSlot: RenderConfig }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AddPluginMenu"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(row: PackageRow) => boolean",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "RowToggles.busy"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(row: PackageRow, enabled: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "RowToggles.onSetEnabled"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(row: PackageRow) => boolean",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "RowConfigure.has"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(row: PackageRow) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "RowConfigure.open"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ src, row = false, size = row ? ROW_ARTWORK_SIZE : CARD_ARTWORK_SIZE }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PackageArtwork"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly src: string | undefined readonly row?: boolean readonly size?: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "PackageArtwork"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ row, title, t, busy, onChange }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "RowSwitch"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly row: PackageRow readonly title: string readonly t: Translate readonly busy: boolean readonly onChange: (enabled: boolean) => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "RowSwitch"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ error, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "MetadataError"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly error: string | undefined; readonly t: Translate }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "MetadataError"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ error, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "RuntimeError"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly error: string | undefined; readonly t: Translate }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "RuntimeError"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ rows, t, resolveText, toggle, configure }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "RowsSection"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly rows: readonly PackageRow[] readonly t: Translate readonly resolveText: ResolveText readonly toggle?: RowToggles | undefined readonly configure?: RowConfigure | undefined }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "RowsSection"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ pkg, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "SourceSection"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly pkg: PackageView; readonly t: Translate }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SourceSection"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ pkg, title, t, busy, onSetEnabled }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "EnableSwitch"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly pkg: PackageView readonly title: string readonly t: Translate readonly busy: boolean readonly onSetEnabled: (enabled: boolean) => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "EnableSwitch"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ status, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "StatusTag"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly status: PackageStatus; readonly t: Translate }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "StatusTag"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ title, t, onOpen, icon, tags, description, end }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "CardHead"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly title: string readonly t: Translate readonly onOpen: () => void readonly icon: ReactNode readonly tags?: ReactNode readonly description: ReactNode readonly end?: ReactNode }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "CardHead"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ label }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ListSkeleton"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly label: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ListSkeleton"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ crumbLabel, crumbText, onBack, icon, actions }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DetailTop"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly crumbLabel: string readonly crumbText: string readonly onBack: () => void readonly icon: ReactNode readonly actions?: ReactNode }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "DetailTop"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PluginManagerState['versions']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "updatesNote"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ text: string; tone?: 'info' | 'error' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "updatesNote"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ pkg, t, resolveText, busy, highlighted, newer, onOpen, onSetEnabled }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PackageCard"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly pkg: PackageView /** The newer registry version a version check offers. */ readonly newer: string | undefined readonly t: Translate readonly resolveText: ResolveText readonly busy: boolean readonly highlighted: boolean readonly onOpen: () => void readonly onSetEnabled: (enabled: boolean) => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PackageCard"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ item, t, onOpen, renderSlot }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ItemCard"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly item: OfficialItem readonly t: Translate readonly onOpen: () => void readonly renderSlot: RenderConfig }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ItemCard"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ item, t, onBack, renderSlot, form }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ItemDetail"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly item: OfficialItem readonly t: Translate readonly onBack: () => void readonly renderSlot: RenderConfig readonly form: ConfigPageForm | undefined }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ItemDetail"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ pkg, row, t, resolveText, onBack, renderSlot, renderFactory, form, sections }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "RowDetail"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly pkg: PackageView readonly row: PackageRow readonly t: Translate readonly resolveText: ResolveText readonly onBack: () => void readonly renderSlot: RenderConfig readonly renderFactory: RenderFactory readonly form: ConfigPageForm | undefined /** The settings pages the row's module registered, shown when the row registers no configuration of its own. */ readonly sections: readonly SettingsSectionItem[] }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "RowDetail"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactory, inMore, versions, detail,\n  onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PackageDetail"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly pkg: PackageView /** The package's version check, when one started. */ readonly versions: VersionCheck | undefined /** The bundle's detail document section, shown first among the page's sections. */ readonly detail: ReactNode readonly t: Translate readonly resolveText: ResolveText readonly busy: boolean /** Whether a row has a write in flight. */ readonly rowBusy: (row: PackageRow) => boolean /** Whether the bundle registered a configuration of its own. */ readonly configured: boolean readonly configure: RowConfigure /** * The settings pages the bundle's own package registered, shown when the bundle has no configuration and no listed * row's module is that package. */ readonly sections: readonly SettingsSectionItem[] readonly renderSlot: RenderConfig readonly renderFactory: RenderFactory readonly inMore: boolean readonly onBack: () => void readonly onSetEnabled: (enabled: boolean) => void readonly onUninstall: () => void readonly onUpdate: () => void readonly onSetRowEnabled: (row: PackageRow, enabled: boolean) => void /** Check a package's versions unless a check already started. */ readonly onEnsureVersions: (packageName: string) => void readonly onCheckVersions: () => void /** Ask before installing one listed newer version. */ readonly onUpdateVersion: (version: string) => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PackageDetail"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "InstallState['failure']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "failureText"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'attempts' | 'subject' | 'registries'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "failureText"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ lines, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "SubjectBlock"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly lines: SubjectLines; readonly t: Translate }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SubjectBlock"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ subject, confirmed, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "SubjectCard"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly subject: InstallSubject readonly confirmed: InstallState['confirmed'] readonly t: Translate }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SubjectCard"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  install, t, onClose, onEditSpec, onRun, onCancel, onReconcile, onToggleDetails, onEnableNow, onApproveBuilds,\n  onToggleRegistry, onChooseRegistry, onChangeRegistry, onUseGithubMirror,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "InstallDialog"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly install: InstallState readonly t: Translate readonly onClose: () => void readonly onEditSpec: (text: string) => void readonly onRun: () => void readonly onCancel: () => void readonly onReconcile: () => void readonly onToggleDetails: () => void readonly onEnableNow: () => void readonly onApproveBuilds: () => void readonly onToggleRegistry: () => void readonly onChooseRegistry: (choice: RegistryChoice) => void /** From the failed screen: back to the spec with the registry options unfolded. */ readonly onChangeRegistry: () => void readonly onUseGithubMirror: () => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "InstallDialog"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ name, t, onConfirm, onCancel }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ConfirmDialog"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ readonly name: string readonly t: Translate readonly onConfirm: () => void readonly onCancel: () => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConfirmDialog"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'restart'; readonly packageName: string; readonly reason: RestartReason | undefined; readonly seq: number } | { readonly kind: 'overridden'; readonly packageName: string; readonly seq: number } | { readonly kind: 'cancelled'; readonly seq: number } | { readonly kind: 'refresh-failed'; readonly seq: number } | { readonly kind: 'install'; readonly outcome: 'done' | 'failed' | 'unconfirmed' | 'applying' | 'unknown'; readonly seq: number } | { readonly kind: 'failed' /** What was being done when it failed. */ readonly action: FailedAction /** The Host's refusal, when the Host refused; absent when the transport failed. */ readonly code?: ManagementError['code'] /** The Host's diagnostic or the transport's words, shown verbatim; empty when the code says it all. */ readonly reason: string /** The packages an `incompatible-version` refusal names. */ readonly incompatible?: readonly IncompatiblePlugin[] readonly packageName?: string readonly seq: number }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "ManagerNotice"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PluginInfo['fiberPhase']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PackageRow.phase"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "BundleInfo['availability']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PackageView.availability"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "BundleInfo['installTarget']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PackageView.installTarget"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "BundleInfo['update']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PackageView.update"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Extract<PluginSpecInspection, { status: 'accepted' }> & { readonly spec: string /** The installation already provides this bundle; only explicit enablement remains. */ readonly bundled?: true /** Explicit selection for a catalog toggle or update; typed installation offers enablement afterward. */ readonly selection?: boolean /** Save an exact dependency version through the generic installer. */ readonly saveExact?: boolean }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "InstallSubject"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'offered'; readonly registry: Registry } | { readonly kind: 'custom'; readonly url: string }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "RegistryChoice"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "PluginInspectProblem | 'shipped'",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "InstallInputError.problem"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly title: string; readonly version: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "InstallState.confirmed"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly registries: readonly Registry[]; readonly total: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "InstallState.attempts"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'idle' | 'checking' | 'starting' | 'running' | 'cancelling' | 'applying' | 'unconfirmed' | 'unknown' | 'done' | 'failed'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "InstallState.phase"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly reason: string readonly code?: ManagementError['code'] /** The packages an `incompatible-version` refusal names. */ readonly incompatible?: readonly IncompatiblePlugin[] readonly kind?: PluginInstallFailureKind /** The step the failed change reached; `enable` means the installation finished and applying the bundle failed. */ readonly stage?: ChangeResult['stage'] /** Whether the failed change also asked to enable the installed bundle; an enable-stage sentence needs both. */ readonly enabled?: boolean /** What the last failed run could not reach, as the Host attributed it: the registry, or the spec's own host. */ readonly failedAt?: 'registry' | 'spec-host' readonly pendingBuilds?: readonly string[] readonly uncertainty?: 'result' | 'cancellation' | 'acceptance' } | null",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "InstallState.failure"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "InstallState['phase']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "isInstallPending"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly phase: 'checking' } | { readonly phase: 'done'; readonly list: PluginVersionList; readonly checkedAt: number }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "VersionCheck"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'registry'; readonly registry: Registry } | { readonly kind: 'git'; readonly spec: string }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "UpdateSource"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'confirm' | 'running' | 'done'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "UpdateState.phase"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'idle' | 'loading' | 'ready' | 'error' | 'unavailable'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "PluginManagerState.status"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'idle' | 'refreshing' | 'failed'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "PluginManagerState.refreshStatus"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(text: LocalizedText) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.resolveText"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ConfigForms['get']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PluginManagerFace.configForm"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Shared accepted configuration values. */ configurations: SettingsDescribeFace /** Tab snapshot bound by the renderer as usePluginManager. */ pluginManager: SnapshotStore<PluginManagerState> /** The plugins carrying configuration, bound by the renderer as useConfigLedger. */ configLedger: HostObservable<ConfigLedger> /** Tabs other plugins contribute, bound by the renderer as usePluginTabs. */ pluginTabs: HostObservable<readonly PluginTab[]> /** Bundle detail reads, bound by the renderer as useBundleDetails. */ bundleDetails: SnapshotStore<BundleDetailsState> /** The active locale, bound as useLocale, for the language detail documents are read in. */ locale: HostObservable<LocaleSnapshot> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "PluginManagerFace.hooks"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "BundleDetailController['load']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PluginManagerFace.loadDetail"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "BundleDetailController['retry']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PluginManagerFace.retryDetail"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "BundleDetailController['image']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PluginManagerFace.detailImage"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.ensure"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.refresh"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.openInstall"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(target: PluginTabInstall) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.installFrom"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.closeInstall"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(text: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.editInstallSpec"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.runInstall"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.toggleRegistryOptions"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(choice: RegistryChoice) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.chooseRegistry"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.changeRegistry"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.useGithubMirror"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.approveBuildsAndRetry"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.cancelInstall"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.reconcileInstall"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.toggleInstallDetails"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.enableInstalled"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.clearHighlight"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(packageName: string, enabled: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.setEnabled"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(packageName: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.update"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(packageName: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.uninstall"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.confirm"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.cancelConfirm"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(entryId: PluginEntryId, enabled: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.setRowEnabled"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.dismissNotice"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(packageName: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.checkVersions"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(packageName: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.ensureVersions"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(packageName: string, version: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.openUpdate"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(target: PluginTabUpdate) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.openGitUpdate"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.runUpdate"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.closeUpdate"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerFace.toggleUpdateOutput"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: { readonly code: string; readonly message: string; readonly details?: unknown } }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "Answer"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ManagementError['code']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RemoteAnswerError.new"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChangeResult['failedAt']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "failureOf"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChangeResult['stage']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "failureOf"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChangeResult['enabled']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "failureOf"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "InstallState['failure']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "failureOf"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ action: FailedAction; packageName?: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "failedNotice"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ waitingForStart: boolean }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "InstallRequest.cancellation"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerController.pendingConfirm"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ input: string; started: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "PluginManagerController.analyticsAttempt"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PluginManagerFace['resolveText']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PluginManagerController.inject"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "BundleInfo['installTarget']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PluginManagerController.openCatalogInstall"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "NonNullable<InstallState['failure']>['uncertainty'] & string",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PluginManagerController.installUncertain"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "InstallRequest['cancellation']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PluginManagerController.sendCancellation"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Extract<ManagerNotice, { kind: 'install' }>['outcome']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PluginManagerController.notifyHiddenInstall"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ action: FailedAction; packageName?: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "PluginManagerController.run"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginManagerController.run"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'success' | 'failed' | 'cancelled' | 'unknown'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "PluginManagerController.finishAnalytics"
+    }
+  ]
+}

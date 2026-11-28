@@ -1,6 +1,7 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod plugin_manager;
 mod remote;
 mod resilience;
 mod settings_integrations;
@@ -205,6 +206,7 @@ use dsh_ui_prelude::{
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
 use futures::future::{FutureExt, LocalBoxFuture};
+use futures::{SinkExt, StreamExt};
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
 use settings_integrations::{
@@ -1226,6 +1228,131 @@ impl HostBridge {
         self.runtime.spawn(async move {
             let result = host_rpc_named(&backend, method, args).await;
             let _ = events.send(HostEvent { method, result });
+    /// Object-shaped generated-Remote call used by namespaces whose public
+    /// parameters are named, as Typert serializes them in the oracle client.
+    pub(crate) fn rpc_local_object(
+        &self,
+        method: &'static str,
+        args: Value,
+    ) -> LocalBoxFuture<'static, Result<Value, HostRpcError>> {
+        let Some(backend) = self.backend.clone() else {
+            return async move { Err(HostRpcError::transport("desktop backend is unavailable")) }
+                .boxed_local();
+        };
+        let task = self
+            .runtime
+            .spawn(async move { host_rpc_typed_value(&backend, method, args).await });
+        async move {
+            task.await
+                .map_err(|error| HostRpcError::transport(format!("Host task failed: {error}")))?
+        }
+        .boxed_local()
+    }
+
+    /// Subscribe to the Host `$events` stream and republish each emit frame on
+    /// the shell's local event channel. The stream reconnects with bounded
+    /// backoff so restart/sync notices survive Host reloads.
+    pub(crate) fn spawn_events_stream(&self, events: mpsc::Sender<HostEvent>) {
+        let Some(backend) = self.backend.clone() else {
+            return;
+        };
+        self.runtime.spawn(async move {
+            let mut failures = 0_u32;
+            loop {
+                let connected: Result<(), String> = async {
+                    let Some((_, process_backend)) = backend.host() else {
+                        return Err("desktop backend is not ready".to_owned());
+                    };
+                    let process = process_backend
+                        .process()
+                        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+                    let mut ready_receiver = process.ready_receiver();
+                    let ready = ready_receiver
+                        .wait_for(Option::is_some)
+                        .await
+                        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+                        .clone()
+                        .expect("ready receiver settled")
+                        .map_err(|error| error.to_string())?;
+                    let mut url = format!("{}/api/remote.mux", ready.url.trim_end_matches('/'));
+                    if let Some(rest) = url.strip_prefix("https://") {
+                        url = format!("wss://{rest}");
+                    } else if let Some(rest) = url.strip_prefix("http://") {
+                        url = format!("ws://{rest}");
+                    }
+                    let request = tokio_tungstenite::tungstenite::http::Request::builder()
+                        .uri(url)
+                        .header("cookie", ready.authentication_cookie)
+                        .header("origin", ready.url)
+                        .body(())
+                        .map_err(|error| error.to_string())?;
+                    let (socket, _) = tokio_tungstenite::connect_async(request)
+                        .await
+                        .map_err(|error| error.to_string())?;
+                    let (mut writer, mut reader) = socket.split();
+                    let open = json!({
+                        "type": "open",
+                        "streamId": uuid::Uuid::new_v4().to_string(),
+                        "endpoint": "$events",
+                        "payload": { "args": {} },
+                    });
+                    writer
+                        .send(tokio_tungstenite::tungstenite::Message::Text(
+                            open.to_string().into(),
+                        ))
+                        .await
+                        .map_err(|error| error.to_string())?;
+                    // A replacement generation cannot replay notifications missed while
+                    // the socket was down. Ask lifecycle subscribers to reconcile their
+                    // baseline once the new logical stream is open.
+                    let _ = events.send(HostEvent {
+                        method: "$events",
+                        result: Ok(json!({
+                            "event": "plugin-manager/changed",
+                            "args": [{ "reason": "connection-replaced" }],
+                        })),
+                    });
+                    while let Some(message) = reader.next().await {
+                        let Ok(tokio_tungstenite::tungstenite::Message::Text(text)) = message
+                        else {
+                            continue;
+                        };
+                        let Ok(frame) = serde_json::from_str::<Value>(&text) else {
+                            continue;
+                        };
+                        if frame.get("type").and_then(Value::as_str) != Some("item") {
+                            continue;
+                        }
+                        let value = frame.get("value").cloned().unwrap_or(Value::Null);
+                        if value.get("type").and_then(Value::as_str) != Some("emit") {
+                            continue;
+                        }
+                        if events
+                            .send(HostEvent {
+                                method: "$events",
+                                result: Ok(json!({
+                                    "event": value.get("event").cloned().unwrap_or(Value::Null),
+                                    "args": value.get("args").cloned().unwrap_or(Value::Null),
+                                })),
+                            })
+                            .is_err()
+                        {
+                            return Err("shell event receiver closed".to_owned());
+                        }
+                    }
+                    Err("Host events stream closed".to_owned())
+                }
+                .await;
+                if connected
+                    .as_ref()
+                    .err()
+                    .is_some_and(|error| error == "shell event receiver closed")
+                {
+                    break;
+                }
+                failures = failures.saturating_add(1).min(6);
+                tokio::time::sleep(Duration::from_millis(250 * u64::from(failures))).await;
+            }
         });
     }
 
@@ -1371,6 +1498,10 @@ pub(crate) async fn host_rpc_typed_object(
 }
 
 async fn host_rpc_payload(
+    host_rpc_typed_value(backend, method, Value::Array(args)).await
+}
+
+pub(crate) async fn host_rpc_typed_value(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Value,
@@ -1667,7 +1798,7 @@ struct HarnessShell {
     agent_preset_form: AgentPresetSnapshotStore<PresetFormSnapshot>,
     _agent_preset_section_observation:
         dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
-    plugin_bundles: Option<Value>,
+    plugin_manager_surface: Entity<plugin_manager::PluginManagerSurface>,
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
     session_log_upload: bool,
@@ -2428,6 +2559,15 @@ impl HarnessShell {
             persistence: shortcut_persistence,
             copy: shortcut_copy,
         };
+        let plugin_manager_surface = cx.new(|cx| {
+            plugin_manager::PluginManagerSurface::new(
+                host_bridge.clone(),
+                locale,
+                f32::from(window.viewport_size().width),
+                window,
+                cx,
+            )
+        });
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -2484,6 +2624,7 @@ impl HarnessShell {
             _agent_preset_seat_observation: agent_preset_seat_observation,
             _agent_preset_roster_observation: agent_preset_roster_observation,
             plugin_bundles: None,
+            plugin_manager_surface,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
             session_log_upload: false,
@@ -2587,6 +2728,8 @@ impl HarnessShell {
         this.start_host_listener(host_rx, cx);
         this.start_running_clock(cx);
         this.start_account_stream(cx);
+        this.host_bridge
+            .spawn_events_stream(this.host_events.clone());
         this.refresh_account_data(cx);
         this.request_settings_describe();
         this
@@ -2734,6 +2877,18 @@ impl HarnessShell {
     }
 
     fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
+        if event.method == "$events" {
+            if let Ok(value) = event.result {
+                let name = value.get("event").and_then(Value::as_str).unwrap_or("");
+                let args = value.get("args").cloned().unwrap_or(Value::Null);
+                if name.starts_with("plugin-manager/") {
+                    self.plugin_manager_surface.update(cx, |surface, cx| {
+                        surface.host_event(name, &args, cx);
+                    });
+                }
+            }
+            return;
+        }
         match event.method {
             "settings/describe" => {
                 self.settings_loading = false;
@@ -2924,6 +3079,9 @@ impl HarnessShell {
                     self.compaction_cancellations
                         .borrow_mut()
                         .remove(&(row_seq, epoch));
+            "agentPresets/list" => {
+                if let Ok(value) = event.result {
+                    self.agent_presets = Some(value);
                 }
             }
             _ => {}
@@ -3847,6 +4005,8 @@ impl HarnessShell {
             "models" => self.ensure_models_loaded(cx),
             "plugins" if self.plugin_bundles.is_none() => self.host_bridge.spawn_rpc(
                 "pluginManager/listBundles",
+            "agent-presets" if self.agent_presets.is_none() => self.host_bridge.spawn_rpc(
+                "agentPresets/list",
                 Vec::new(),
                 self.host_events.clone(),
             ),
@@ -7842,6 +8002,43 @@ impl HarnessShell {
                                     cx,
                                 ),
                             );
+        if active == "agent-presets" {
+            if let Some(roster) = &self.agent_presets {
+                if let Some(presets) = roster.get("presets").and_then(Value::as_array) {
+                    for preset in presets {
+                        let id = preset.get("id").and_then(Value::as_str).unwrap_or("");
+                        let copy = AgentPresetCopy::new(locale);
+                        let builtin = match id {
+                            "standard" => Some(copy.t("presetStandardName")),
+                            "ptc" => Some(copy.t("presetPtcName")),
+                            "minimal" => Some(copy.t("presetMinimalName")),
+                            "cordis" => Some(copy.t("presetCordisName")),
+                            _ => None,
+                        };
+                        let name = builtin.unwrap_or_else(|| {
+                            SharedString::from(
+                                preset
+                                    .get("name")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or(id)
+                                    .to_owned(),
+                            )
+                        });
+                        let description = preset
+                            .get("description")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| copy.t("noDescription").to_string());
+                        let mut row = self.settings_row(name, Some(description.into()), None, cx);
+                        if preset.get("broken").and_then(Value::as_str).is_some() {
+                            row = row.child(
+                                div()
+                                    .text_size(px(12.0))
+                                    .text_color(p.alias_state_error_primary)
+                                    .child(copy.t("brokenBadge")),
+                            );
+                        }
+                        body = body.child(row);
                     }
                 }
             } else {
@@ -7868,6 +8065,24 @@ impl HarnessShell {
         registry
             .render_in_context(active, self, window, cx)
             .unwrap_or_else(|| div().into_any_element())
+        match active.unwrap_or("general") {
+            "general" => self.general_settings_body(cx).into_any_element(),
+            "models" => self.models_settings_body(cx).into_any_element(),
+            "account" => self
+                .account_ui
+                .update(cx, |ui, cx| ui.render_section(window, cx)),
+            "plugins" => self.plugin_manager_surface.clone().into_any_element(),
+            "agent-presets" => {
+                let state = Self::agent_preset_view_state(
+                    &self.agent_preset_section_controller.store().snapshot(),
+                );
+                self.agent_preset_section.update(cx, |view, cx| {
+                    view.update(state, self.developer_tools, window, cx);
+                });
+                self.agent_preset_section.clone().into_any_element()
+            }
+            other => self.simple_settings_body(other, cx).into_any_element(),
+        }
     }
 
     fn workspace_panel(

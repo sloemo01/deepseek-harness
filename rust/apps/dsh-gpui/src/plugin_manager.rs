@@ -1,896 +1,766 @@
-//! GPUI plugin lifecycle surface backed by the Host plugin-manager remote namespace.
+//! GPUI composition of the migrated plugin-manager store and exact native page.
+//!
+//! This entity is intentionally thin: user gestures enter the reducer `Manager`,
+//! the reducer emits transport-neutral effects, and this adapter performs those
+//! effects against the Host remote namespace using object-shaped Typert args.
 
-use std::collections::{BTreeMap, HashMap};
-use std::sync::mpsc;
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use dsh_client_ui_plugin_manager::units::u159a::{NoCommon, PluginManagerCopy};
-use dsh_ui_prelude::ActiveTheme;
-use dsh_ui_prelude::composer::{ComposerInput, Draft};
-use dsh_ui_prelude::gpui::{
-    App, Context, Entity, FontWeight, Render, SharedString, Window, div, prelude::*, px,
+use dsh_client_ui_plugin_manager::units::{
+    u151a::{
+        Dispatch, PageGesture, PageInput, SlotContent, page_model::toast_hold_ms,
+        render_plugin_manager_page,
+    },
+    u153a::{config_ledger::ConfigLedger, view::RefreshToast},
+    u153b::{
+        effects::{Action, Analytics, Effect, Event},
+        manager::Manager,
+        navigation::Navigation,
+        presentation::{notice_text, translate},
+        protocol::{RequestId, TransportError},
+        state::{Notice, NoticeKind, RegistryChoice},
+        wire,
+    },
+    u153c::{slots::Tab, versions::Disclosure},
+};
+use dsh_ui_prelude::{
+    ActiveTheme, Locale,
+    composer::ComposerInput,
+    gpui::{AnyElement, Context, Entity, Render, Subscription, Timer, Window, prelude::*},
+    icon,
+    metrics::radius,
+    px,
 };
 use serde_json::{Value, json};
 
-use crate::{HostBridge, HostEvent};
+use crate::{HostBridge, HostRpcError};
 
-fn tr(cx: &App, key: &str) -> String {
-    PluginManagerCopy::from_app(cx).t_key(key, None, &NoCommon)
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
 }
 
-fn tr_with(cx: &App, key: &str, params: &[(&str, &str)]) -> String {
-    PluginManagerCopy::from_app(cx).t_key(key, Some(params), &NoCommon)
-}
-
-fn text<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
-    value.get(key).and_then(Value::as_str)
-}
-
-fn localized(value: Option<&Value>) -> Option<String> {
-    let value = value?;
-    if let Some(text) = value.as_str() {
-        return Some(text.to_owned());
+fn css_ease(progress: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
+    let bezier = |t: f32, a, b| {
+        let inverse = 1.0 - t;
+        3.0 * inverse * inverse * t * a + 3.0 * inverse * t * t * b + t * t * t
+    };
+    let (mut low, mut high) = (0.0, 1.0);
+    for _ in 0..12 {
+        let t = (low + high) / 2.0;
+        if bezier(t, a.0, b.0) < progress {
+            low = t;
+        } else {
+            high = t;
+        }
     }
-    value
-        .get("en")
-        .and_then(Value::as_str)
-        .or_else(|| value.as_object()?.values().find_map(Value::as_str))
-        .map(str::to_owned)
+    bezier((low + high) / 2.0, a.1, b.1)
 }
 
-fn error_text(value: &Value) -> Option<String> {
-    let error = value.get("error")?;
-    error
-        .get("diagnostic")
-        .and_then(Value::as_str)
-        .or_else(|| error.get("message").and_then(Value::as_str))
-        .or_else(|| error.get("code").and_then(Value::as_str))
-        .map(str::to_owned)
-}
-
-fn result_error(value: &Value) -> Option<String> {
-    if value.get("ok").and_then(Value::as_bool) == Some(false) {
-        return value
-            .get("error")
-            .and_then(error_text)
-            .or_else(|| {
-                value
-                    .get("error")
-                    .and_then(|e| text(e, "code"))
-                    .map(str::to_owned)
-            })
-            .or_else(|| Some("operation-error".to_owned()));
+fn transport(error: HostRpcError) -> TransportError {
+    TransportError {
+        code: error.code,
+        message: error.message,
     }
-    value.get("error").and_then(error_text)
 }
 
-/// Native plugin lifecycle controller. It keeps the wire payloads typed as JSON at
-/// the transport edge and performs the same remote operations as the oracle page.
+fn registry_file() -> Option<std::path::PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join(".config"))
+        })
+        .or_else(|| std::env::var_os("APPDATA").map(std::path::PathBuf::from))?;
+    Some(base.join("dsh").join("plugin-manager.json"))
+}
+
+fn read_registry_choice() -> Option<RegistryChoice> {
+    let value = std::fs::read_to_string(registry_file()?).ok()?;
+    let value = serde_json::from_str::<Value>(&value).ok()?;
+    match value.get("kind").and_then(Value::as_str) {
+        Some("offered") => Some(RegistryChoice::Offered(
+            value
+                .get("registry")
+                .and_then(|registry| {
+                    if registry.is_null() {
+                        Some(None)
+                    } else {
+                        registry.as_str().map(|text| Some(text.to_owned()))
+                    }
+                })
+                .unwrap_or(None),
+        )),
+        Some("custom") => value
+            .get("url")
+            .and_then(Value::as_str)
+            .map(|url| RegistryChoice::Custom(url.to_owned())),
+        _ => None,
+    }
+}
+
+fn write_registry_choice(choice: &RegistryChoice) {
+    let Some(path) = registry_file() else { return };
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let value = match choice {
+        RegistryChoice::Offered(registry) => json!({ "kind": "offered", "registry": registry }),
+        RegistryChoice::Custom(url) => json!({ "kind": "custom", "url": url }),
+    };
+    let _ = std::fs::write(path, value.to_string());
+}
+
 pub struct PluginManagerSurface {
-    bridge: HostBridge,
-    events: mpsc::Sender<HostEvent>,
-    bundles: Vec<Value>,
-    entries: Vec<Value>,
-    loading: bool,
-    error: Option<String>,
-    notice: Option<String>,
-    selected: Option<String>,
-    install_open: bool,
-    install_editor: Entity<ComposerInput>,
-    install_request: Option<String>,
-    install_lines: Vec<String>,
-    pending_builds: Vec<String>,
-    pending_spec: Option<String>,
-    confirm_remove: Option<String>,
-    versions: HashMap<String, Value>,
-    pending_versions: Option<String>,
-    busy: BTreeMap<String, bool>,
+    host_bridge: HostBridge,
+    manager: Manager,
+    navigation: Navigation,
+    ledger: ConfigLedger,
+    tabs: Vec<Tab>,
+    locale: Locale,
+    dispatch: Dispatch,
+    install_spec_editor: Option<Entity<ComposerInput>>,
+    install_spec_subscription: Option<Subscription>,
+    install_registry_editor: Option<Entity<ComposerInput>>,
+    install_registry_subscription: Option<Subscription>,
+    row_filter_editors: HashMap<String, Entity<ComposerInput>>,
+    row_filter_subscriptions: HashMap<String, Subscription>,
+    row_filters: HashMap<String, String>,
+    version_disclosures: HashMap<String, Disclosure>,
+    install_guide_open: bool,
+    notice_started: Option<(u64, Instant)>,
+    refresh_toast: RefreshToast,
+    activated: Option<String>,
+    viewport_width: f32,
 }
 
 impl PluginManagerSurface {
     pub fn new(
-        bridge: HostBridge,
-        events: mpsc::Sender<HostEvent>,
-        window: &mut Window,
+        host_bridge: HostBridge,
+        locale: Locale,
+        viewport_width: f32,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let _ = window;
-        let install_editor =
-            cx.new(|cx| ComposerInput::new(Draft::new(""), "plugin-manager-install-spec", cx));
+        static REQUESTS: AtomicU64 = AtomicU64::new(1);
+        let manager = Manager::new(
+            read_registry_choice(),
+            move || {
+                let sequence = REQUESTS.fetch_add(1, AtomicOrdering::Relaxed);
+                RequestId(format!("gpui-{sequence}-{}", uuid::Uuid::new_v4()))
+            },
+            |left, right| left.cmp(right),
+        );
+
+        let entity = cx.entity();
+        let dispatch: Dispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = entity.update(cx, |surface, cx| surface.gesture(gesture, cx));
+        });
         let mut this = Self {
-            bridge,
-            events,
-            bundles: Vec::new(),
-            entries: Vec::new(),
-            loading: false,
-            error: None,
-            notice: None,
-            selected: None,
-            install_open: false,
-            install_editor,
-            install_request: None,
-            install_lines: Vec::new(),
-            pending_builds: Vec::new(),
-            pending_spec: None,
-            confirm_remove: None,
-            versions: HashMap::new(),
-            pending_versions: None,
-            busy: BTreeMap::new(),
+            host_bridge,
+            manager,
+            navigation: Navigation::default(),
+            ledger: ConfigLedger::default(),
+            tabs: Vec::new(),
+            locale,
+            dispatch,
+            install_spec_editor: None,
+            install_spec_subscription: None,
+            install_registry_editor: None,
+            install_registry_subscription: None,
+            row_filter_editors: HashMap::new(),
+            row_filter_subscriptions: HashMap::new(),
+            row_filters: HashMap::new(),
+            version_disclosures: HashMap::new(),
+            install_guide_open: false,
+            notice_started: None,
+            refresh_toast: RefreshToast::default(),
+            activated: None,
+            viewport_width,
         };
-        this.refresh(cx);
+        let effects = this.manager.act(Action::Load, now_ms());
+        this.run_effects(effects, cx);
         this
     }
 
-    fn call(&self, method: &'static str, args: Value) {
-        self.bridge
-            .spawn_rpc_object(method, args, self.events.clone());
+    pub fn host_event(&mut self, name: &str, args: &Value, cx: &mut Context<Self>) {
+        let first = args.as_array().and_then(|values| values.first()).cloned();
+        let event = match (name, first) {
+            ("plugin-manager/install-state", Some(value)) => {
+                wire::install_progress(value).ok().map(Event::Progress)
+            }
+            ("plugin-manager/install-log", Some(value)) => {
+                wire::install_log(value).ok().map(Event::Log)
+            }
+            ("plugin-manager/update-state", Some(value)) => wire::update_progress(value)
+                .ok()
+                .map(|(request, step)| Event::UpdateProgress(request, step)),
+            ("plugin-manager/changed", _) => {
+                let effects = self.manager.host_changed();
+                self.run_effects(effects, cx);
+                return;
+            }
+            _ => None,
+        };
+        if let Some(event) = event {
+            self.receive(event, cx);
+        }
     }
 
-    pub fn refresh(&mut self, cx: &mut Context<Self>) {
-        self.loading = true;
-        self.error = None;
-        self.call("pluginInventory/list", json!({}));
-        self.call("pluginManager/listBundles", json!({}));
-        self.call("pluginManager/listPlugins", json!({}));
-        cx.notify();
+    fn gesture(&mut self, gesture: PageGesture, cx: &mut Context<Self>) {
+        match gesture {
+            PageGesture::Manager(action) => self.act(action, cx),
+            PageGesture::Navigate(view) => {
+                self.navigation.set_view(view);
+                cx.notify();
+                self.ensure_inputs(cx);
+            }
+            PageGesture::Tab(tab) => {
+                self.navigation.set_tab(tab);
+                cx.notify();
+            }
+            PageGesture::Activate(name) => {
+                self.activated = name;
+                cx.notify();
+            }
+            PageGesture::VersionDisclosure {
+                package,
+                prereleases,
+            } => {
+                let disclosure = self
+                    .version_disclosures
+                    .entry(package)
+                    .or_insert(Disclosure {
+                        open: false,
+                        prereleases: false,
+                    });
+                if prereleases {
+                    disclosure.prereleases = !disclosure.prereleases;
+                } else {
+                    disclosure.toggle();
+                }
+                cx.notify();
+            }
+            PageGesture::InstallGuideToggle => {
+                self.install_guide_open = !self.install_guide_open;
+                cx.notify();
+            }
+        }
     }
 
-    pub fn handle_rpc(
-        &mut self,
-        method: &str,
-        result: Result<Value, String>,
+    fn act(&mut self, action: Action, cx: &mut Context<Self>) {
+        let effects = self.manager.act(action, now_ms());
+        self.run_effects(effects, cx);
+        self.ensure_inputs(cx);
+    }
+
+    fn receive(&mut self, event: Event, cx: &mut Context<Self>) {
+        let effects = self.manager.receive(event, now_ms());
+        self.run_effects(effects, cx);
+        self.ensure_inputs(cx);
+    }
+
+    fn run_effects(&mut self, effects: Vec<Effect>, cx: &mut Context<Self>) {
+        for effect in effects {
+            self.run_effect(effect, cx);
+        }
+    }
+
+    fn answer<T>(
+        result: Result<Value, HostRpcError>,
+        decode: impl FnOnce(Value) -> Result<T, TransportError>,
+    ) -> Result<T, TransportError> {
+        match result {
+            Ok(value) => decode(value),
+            Err(error) => Err(transport(error)),
+        }
+    }
+
+    fn settle<T>(
         cx: &mut Context<Self>,
-    ) {
-        match method {
-            "pluginManager/listBundles" => match result {
-                Ok(value) => {
-                    self.bundles = value.as_array().cloned().unwrap_or_default();
-                    self.loading = false;
-                    self.error = None;
-                }
-                Err(error) => {
-                    self.loading = false;
-                    self.error = Some(error);
-                }
-            },
-            "pluginManager/listPlugins" => {
-                if let Ok(value) = result {
-                    self.entries = value.as_array().cloned().unwrap_or_default();
-                }
+        call: futures::future::LocalBoxFuture<'static, Result<Value, HostRpcError>>,
+        decode: impl FnOnce(Value) -> Result<T, TransportError> + 'static,
+        event: impl FnOnce(Result<T, TransportError>) -> Event + 'static,
+    ) where
+        T: 'static,
+    {
+        cx.spawn(async move |this, cx| {
+            let answer = Self::answer(call.await, decode);
+            let event = event(answer);
+            let _ = this.update(cx, |surface, cx| surface.receive(event, cx));
+        })
+        .detach();
+    }
+
+    fn run_effect(&mut self, effect: Effect, cx: &mut Context<Self>) {
+        match effect {
+            Effect::ReadInventory(ticket) => {
+                let call = self
+                    .host_bridge
+                    .rpc_local_object("pluginInventory/list", json!({}));
+                Self::settle(cx, call, wire::management_available, move |answer| {
+                    Event::Inventory(ticket, answer)
+                });
             }
-            "pluginInventory/list" => {
-                if let Err(error) = result {
-                    self.notice = Some(error);
-                }
-            }
-            "pluginManager/setBundleEnabled" | "pluginManager/setPluginEnabled" => {
-                if let Ok(value) = result {
-                    if let Some(error) = result_error(&value) {
-                        self.notice = Some(error);
-                    }
-                } else if let Err(error) = result {
-                    self.notice = Some(error);
-                }
-                self.busy.clear();
-                self.refresh(cx);
-                return;
-            }
-            "pluginManager/removeBundle" => {
-                match result {
-                    Ok(value) => {
-                        if let Some(error) = result_error(&value) {
-                            self.notice = Some(error);
+            Effect::ReadPackages(ticket) => {
+                let bundles = self
+                    .host_bridge
+                    .rpc_local_object("pluginManager/listBundles", json!({}));
+                let plugins = self
+                    .host_bridge
+                    .rpc_local_object("pluginManager/listPlugins", json!({}));
+                cx.spawn(async move |this, cx| {
+                    let (bundles, plugins) = futures::future::join(bundles, plugins).await;
+                    let answer = match (bundles, plugins) {
+                        (Ok(bundles), Ok(plugins)) => {
+                            match (wire::bundles(bundles), wire::plugins(plugins)) {
+                                (Ok(bundles), Ok(plugins)) => Ok((bundles, plugins)),
+                                (Err(error), _) | (_, Err(error)) => Err(error),
+                            }
                         }
-                    }
-                    Err(error) => self.notice = Some(error),
-                }
-                self.confirm_remove = None;
-                self.refresh(cx);
-                return;
+                        (Err(error), _) | (_, Err(error)) => Err(transport(error)),
+                    };
+                    let _ = this.update(cx, |surface, cx| {
+                        surface.receive(Event::Packages(ticket, answer), cx)
+                    });
+                })
+                .detach();
             }
-            "pluginManager/installBundle" => match result {
-                Ok(value) => {
-                    if let Some(error) = result_error(&value) {
-                        self.install_lines.push(error);
-                    } else {
-                        self.install_lines.push(tr(cx, "installApplying"));
-                    }
-                    if let Some(request) = self.install_request.clone() {
-                        self.call(
-                            "pluginManager/waitForInstall",
-                            json!({ "requestId": request }),
-                        );
-                    }
-                }
-                Err(error) => self.install_lines.push(error),
-            },
-            "pluginManager/waitForInstall" => {
-                if let Err(error) = result {
-                    self.install_lines.push(error);
-                }
-                self.refresh(cx);
-                return;
+            Effect::WaitRefresh { ticket, delay_ms } => {
+                cx.spawn(async move |this, cx| {
+                    Timer::after(Duration::from_millis(delay_ms)).await;
+                    let _ = this.update(cx, |surface, cx| {
+                        surface.receive(Event::RefreshTimer(ticket), cx)
+                    });
+                })
+                .detach();
             }
-            "pluginManager/listVersions" => {
-                if let Some(package) = self.pending_versions.take() {
-                    match result {
-                        Ok(value) => {
-                            self.versions.insert(package, value);
-                        }
-                        Err(error) => self.notice = Some(error),
-                    }
-                }
+            Effect::ReadRegistries(ticket) => {
+                let call = self
+                    .host_bridge
+                    .rpc_local_object("pluginManager/registries", json!({}));
+                Self::settle(cx, call, wire::registries, move |answer| {
+                    Event::Registries(ticket, answer)
+                });
             }
-            "pluginManager/updateBundle" => {
-                match result {
-                    Ok(value) => {
-                        if let Some(error) = result_error(&value) {
-                            self.notice = Some(error);
-                        }
-                    }
-                    Err(error) => self.notice = Some(error),
-                }
-                self.refresh(cx);
-                return;
+            Effect::ProbeFastest(ticket) => {
+                let call = self
+                    .host_bridge
+                    .rpc_local_object("pluginRegistryProbe/fastest", json!({}));
+                Self::settle(cx, call, wire::fastest, move |answer| {
+                    Event::Fastest(ticket, answer)
+                });
             }
-            _ => {}
+            Effect::Inspect {
+                ticket,
+                spec,
+                registry,
+            } => {
+                let call = self.host_bridge.rpc_local_object(
+                    "pluginManager/inspect",
+                    json!({ "spec": spec, "options": { "registry": registry } }),
+                );
+                Self::settle(cx, call, wire::inspection, move |answer| {
+                    Event::Inspected(ticket, answer)
+                });
+            }
+            Effect::AbortInspect(_) => {
+                // Unary HTTP inspection cannot be aborted by this transport; the
+                // reducer's ticket check discards the late reply, exactly as an
+                // aborted oracle promise never settles into the store.
+            }
+            Effect::Install {
+                request,
+                spec,
+                enabled,
+                registry,
+                save_exact,
+                approved_builds,
+            } => {
+                let mut options = json!({
+                    "enabled": enabled,
+                    "requestId": request.0.clone(),
+                    "registry": registry,
+                });
+                if let Some(save_exact) = save_exact {
+                    options["saveExact"] = json!(save_exact);
+                }
+                if let Some(approved_builds) = approved_builds {
+                    options["approvedBuilds"] = json!(approved_builds);
+                }
+                let call = self.host_bridge.rpc_local_object(
+                    "pluginManager/installBundle",
+                    json!({ "spec": spec, "options": options }),
+                );
+                Self::settle(cx, call, wire::change, move |answer| {
+                    Event::Installed(request, answer)
+                });
+            }
+            Effect::WaitForInstall(request) => {
+                let call = self.host_bridge.rpc_local_object(
+                    "pluginManager/waitForInstall",
+                    json!({ "requestId": request.0.clone() }),
+                );
+                Self::settle(cx, call, wire::optional_change, move |answer| {
+                    Event::Reconciled(request, answer)
+                });
+            }
+            Effect::CancelInstall(request, ticket) => {
+                let call = self.host_bridge.rpc_local_object(
+                    "pluginManager/cancelInstall",
+                    json!({ "requestId": request.0.clone() }),
+                );
+                Self::settle(cx, call, wire::cancellation, move |answer| {
+                    Event::Cancelled(request, ticket, answer)
+                });
+            }
+            Effect::SetEnabled {
+                ticket,
+                package,
+                enabled,
+            } => {
+                let call = self.host_bridge.rpc_local_object(
+                    "pluginManager/setBundleEnabled",
+                    json!({ "name": package, "enabled": enabled }),
+                );
+                Self::settle(cx, call, wire::change, move |answer| {
+                    Event::Changed(ticket, answer)
+                });
+            }
+            Effect::SetRowEnabled {
+                ticket,
+                entry,
+                enabled,
+            } => {
+                let call = self.host_bridge.rpc_local_object(
+                    "pluginManager/setPluginEnabled",
+                    json!({ "entryId": entry.0, "enabled": enabled }),
+                );
+                Self::settle(cx, call, wire::change, move |answer| {
+                    Event::Changed(ticket, answer)
+                });
+            }
+            Effect::Remove { ticket, package } => {
+                let call = self
+                    .host_bridge
+                    .rpc_local_object("pluginManager/removeBundle", json!({ "name": package }));
+                Self::settle(cx, call, wire::change, move |answer| {
+                    Event::Changed(ticket, answer)
+                });
+            }
+            Effect::ListVersions { ticket, package } => {
+                let call = self.host_bridge.rpc_local_object(
+                    "pluginManager/listVersions",
+                    json!({ "name": package, "options": {} }),
+                );
+                Self::settle(cx, call, wire::versions, move |answer| {
+                    Event::Versions(ticket, answer)
+                });
+            }
+            Effect::Update {
+                request,
+                package,
+                version,
+                source,
+            } => {
+                let options = match source {
+                    dsh_client_ui_plugin_manager::units::u153b::state::UpdateSource::Registry(
+                        registry,
+                    ) => {
+                        json!({ "registry": registry, "requestId": request.0.clone() })
+                    }
+                    dsh_client_ui_plugin_manager::units::u153b::state::UpdateSource::Git {
+                        spec,
+                    } => {
+                        json!({ "spec": spec, "requestId": request.0.clone() })
+                    }
+                };
+                let call = self.host_bridge.rpc_local_object(
+                    "pluginManager/updateBundle",
+                    json!({ "name": package, "version": version, "options": options }),
+                );
+                Self::settle(cx, call, wire::update_result, move |answer| {
+                    Event::Updated(request, answer)
+                });
+            }
+            Effect::RememberRegistry(choice) => write_registry_choice(&choice),
+            Effect::Analytics(event) => self.analytics(event),
+            Effect::InvalidateDetails => {
+                // Detail documents are read through the sibling controller when a
+                // document slot is mounted; the reducer still owns this hook.
+            }
+            Effect::DisposeDetails => {
+                // Detail documents are not mounted by this shell integration yet.
+                // Install editors are lifecycle-controlled by `install.open` in
+                // `ensure_inputs`, so this reducer hook must not clear them.
+            }
         }
-        cx.notify();
     }
 
-    pub fn handle_host_event(&mut self, event: &str, args: &Value, cx: &mut Context<Self>) {
-        match event {
-            "plugin-manager/changed" => self.refresh(cx),
-            "plugin-manager/install-log" => {
-                let chunk = args
-                    .as_array()
-                    .and_then(|a| a.first())
-                    .cloned()
-                    .unwrap_or(Value::Null);
-                let request = text(&chunk, "requestId").map(str::to_owned);
-                if self.install_request.is_none() || request == self.install_request {
-                    if let Some(line) = text(&chunk, "text") {
-                        self.install_lines.push(line.to_owned());
-                        cx.notify();
-                    }
-                }
-            }
-            "plugin-manager/install-state" | "plugin-manager/update-state" => {
-                let state = args
-                    .as_array()
-                    .and_then(|a| a.first())
-                    .cloned()
-                    .unwrap_or(Value::Null);
-                let request = text(&state, "requestId").map(str::to_owned);
-                if self.install_request.is_none() || request == self.install_request {
-                    if let Some(phase) = text(&state, "phase").or_else(|| text(&state, "step")) {
-                        self.install_lines.push(phase.to_owned());
-                        cx.notify();
-                    }
-                }
-            }
-            _ => {}
-        }
+    fn analytics(&self, event: Analytics) {
+        let _ = event;
     }
 
-    fn set_bundle_enabled(&mut self, name: String, enabled: bool, cx: &mut Context<Self>) {
-        self.busy.insert(name.clone(), true);
-        self.call(
-            "pluginManager/setBundleEnabled",
-            json!({ "name": name, "enabled": enabled }),
-        );
-        cx.notify();
+    fn input(&mut self, initial: &str, cx: &mut Context<Self>) -> Entity<ComposerInput> {
+        cx.new(|cx| ComposerInput::new(dsh_ui_prelude::composer::Draft::new(initial), "", cx))
     }
 
-    fn set_row_enabled(&mut self, id: String, enabled: bool, cx: &mut Context<Self>) {
-        self.busy.insert(id.clone(), true);
-        self.call(
-            "pluginManager/setPluginEnabled",
-            json!({ "id": id, "enabled": enabled }),
-        );
-        cx.notify();
+    fn notice_copy(&self, notice: &Notice) -> String {
+        let language = self.locale.code();
+        notice_text(notice, &|key, values| translate(language, key, values))
     }
 
-    fn run_install(&mut self, cx: &mut Context<Self>) {
-        let spec = self
-            .install_editor
-            .read(cx)
-            .draft()
-            .text()
-            .trim()
-            .to_owned();
-        if spec.is_empty() {
+    fn arm_notice_timer(&mut self, sequence: u64, hold: Duration, cx: &mut Context<Self>) {
+        if self
+            .notice_started
+            .is_some_and(|(active, _)| active == sequence)
+        {
             return;
         }
-        let request = uuid::Uuid::new_v4().to_string();
-        self.install_request = Some(request.clone());
-        self.pending_spec = Some(spec.clone());
-        self.pending_builds.clear();
-        self.install_lines.clear();
-        self.install_lines.push(tr(cx, "installChecking"));
-        self.call(
-            "pluginManager/installBundle",
-            json!({
-                "spec": spec,
-                "options": { "enabled": true, "requestId": request }
-            }),
-        );
-        cx.notify();
-    }
-
-    fn approve_builds_and_retry(&mut self, cx: &mut Context<Self>) {
-        let Some(spec) = self.pending_spec.clone() else {
-            return;
-        };
-        if self.pending_builds.is_empty() {
-            return;
-        }
-        let request = uuid::Uuid::new_v4().to_string();
-        self.install_request = Some(request.clone());
-        self.install_lines.push(tr(cx, "installChecking"));
-        self.call(
-            "pluginManager/installBundle",
-            json!({
-                "spec": spec,
-                "options": {
-                    "enabled": true,
-                    "requestId": request,
-                    "approvedBuilds": self.pending_builds,
+        self.notice_started = Some((sequence, Instant::now()));
+        cx.spawn(async move |this, cx| {
+            Timer::after(hold + Duration::from_secs(1)).await;
+            let _ = this.update(cx, |surface, cx| {
+                let current = surface
+                    .manager
+                    .snapshot()
+                    .notice
+                    .as_ref()
+                    .is_some_and(|notice| notice.seq == sequence);
+                if current {
+                    surface.act(Action::DismissNotice, cx);
                 }
-            }),
-        );
-        cx.notify();
+            });
+        })
+        .detach();
     }
 
-    fn cancel_install(&mut self, cx: &mut Context<Self>) {
-        if let Some(request) = self.install_request.clone() {
-            self.call(
-                "pluginManager/cancelInstall",
-                json!({ "requestId": request }),
-            );
-            self.install_lines.push(tr(cx, "installCancelling"));
-            cx.notify();
+    fn action_toast(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        const FADE: Duration = Duration::from_secs(1);
+        const ENTER: Duration = Duration::from_millis(160);
+        let notice = self.manager.snapshot().notice.clone()?;
+        if matches!(notice.kind, NoticeKind::RefreshFailed) {
+            self.notice_started = None;
+            return None;
         }
-    }
-
-    fn check_versions(&mut self, package: String, cx: &mut Context<Self>) {
-        self.pending_versions = Some(package.clone());
-        self.call(
-            "pluginManager/listVersions",
-            json!({ "name": package, "options": {} }),
-        );
-        cx.notify();
-    }
-
-    fn update_bundle(&mut self, package: String, cx: &mut Context<Self>) {
-        let version = self
-            .versions
-            .get(&package)
-            .and_then(|versions| versions.get("versions"))
-            .and_then(Value::as_array)
-            .and_then(|versions| versions.first())
-            .and_then(|version| text(version, "version"))
-            .map(str::to_owned);
-        let Some(version) = version else {
-            self.check_versions(package, cx);
-            return;
-        };
-        let request = uuid::Uuid::new_v4().to_string();
-        self.call(
-            "pluginManager/updateBundle",
-            json!({
-                "name": package,
-                "version": version,
-                "options": { "requestId": request }
-            }),
-        );
-        cx.notify();
-    }
-
-    fn row_ui(&mut self, row: &Value, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = cx.theme().palette;
-        let id = text(row, "entryId").unwrap_or_default().to_owned();
-        let module = text(row, "moduleName").unwrap_or_default().to_owned();
-        let name = localized(row.get("meta").and_then(|m| m.get("title")))
-            .unwrap_or_else(|| module.clone());
-        let enabled = row.get("enabled").and_then(Value::as_bool).unwrap_or(false);
-        let click_id = id.clone();
-        div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(8.0))
-            .py(px(5.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(name)
-                    .text_color(p.alias_label_primary),
+        let text = self.notice_copy(&notice);
+        let hold = Duration::from_millis(toast_hold_ms(&text));
+        self.arm_notice_timer(notice.seq, hold, cx);
+        let (_, started) = self.notice_started.expect("notice timer armed");
+        let elapsed = started.elapsed();
+        if elapsed >= hold + FADE {
+            return None;
+        }
+        let entrance = if elapsed < ENTER {
+            window.request_animation_frame();
+            css_ease(
+                elapsed.as_secs_f32() / ENTER.as_secs_f32(),
+                (0.0, 0.0),
+                (0.58, 1.0),
             )
-            .child(
-                div()
-                    .id(SharedString::from(format!("plugin-row-toggle-{id}")))
-                    .px(px(8.0))
-                    .py(px(3.0))
-                    .rounded(px(6.0))
-                    .border_1()
-                    .border_color(p.alias_interactive_bg_hover)
-                    .text_color(p.alias_label_primary)
-                    .child(if enabled {
-                        tr(cx, "disable")
-                    } else {
-                        tr(cx, "enable")
-                    })
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.set_row_enabled(click_id.clone(), !enabled, cx);
-                    })),
+        } else {
+            1.0
+        };
+        let exit = if elapsed >= hold {
+            window.request_animation_frame();
+            1.0 - css_ease(
+                (elapsed - hold).as_secs_f32() / FADE.as_secs_f32(),
+                (0.25, 0.1),
+                (0.25, 1.0),
             )
-    }
-
-    fn bundle_ui(&mut self, bundle: &Value, cx: &mut Context<Self>) -> impl IntoElement {
+        } else {
+            1.0
+        };
         let p = cx.theme().palette;
-        let name = text(bundle, "name").unwrap_or_default().to_owned();
-        let meta_title = localized(bundle.get("meta").and_then(|m| m.get("title")));
-        let description = localized(bundle.get("meta").and_then(|m| m.get("description")))
-            .or_else(|| text(bundle, "description").map(str::to_owned));
-        let title = meta_title.unwrap_or_else(|| name.clone());
-        let enabled = bundle
-            .get("enabled")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let removable = bundle
-            .get("removable")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let updatable = bundle.get("update").is_some();
-        let error = error_text(bundle);
-        let expanded = self.selected.as_deref() == Some(name.as_str());
-        let select_name = name.clone();
-        let toggle_name = name.clone();
-        let check_name = name.clone();
-        let update_name = name.clone();
-        let remove_name = name.clone();
-        let rows: Vec<Value> = bundle
-            .get("rows")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let mut card = div()
-            .flex()
-            .flex_col()
-            .gap(px(7.0))
-            .w_full()
-            .p(px(12.0))
-            .rounded(px(10.0))
-            .border_1()
-            .border_color(p.alias_interactive_bg_hover)
-            .bg(p.alias_bg_layer_1)
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .child(
-                                div()
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .text_color(p.alias_label_primary)
-                                    .child(title),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(11.0))
-                                    .text_color(p.alias_label_secondary)
-                                    .child(name.clone()),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .id(SharedString::from(format!("plugin-select-{select_name}")))
-                            .px(px(7.0))
-                            .py(px(3.0))
-                            .rounded(px(6.0))
-                            .text_color(p.alias_label_secondary)
-                            .child(if expanded {
-                                tr(cx, "close")
-                            } else {
-                                tr(cx, "detailTitle")
-                            })
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.selected =
-                                    if this.selected.as_deref() == Some(select_name.as_str()) {
-                                        None
-                                    } else {
-                                        Some(select_name.clone())
-                                    };
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        div()
-                            .id(SharedString::from(format!("plugin-toggle-{toggle_name}")))
-                            .px(px(7.0))
-                            .py(px(3.0))
-                            .rounded(px(6.0))
-                            .bg(if enabled {
-                                p.alias_state_business_tertiary
-                            } else {
-                                p.alias_interactive_bg_hover
-                            })
-                            .text_color(p.alias_label_primary)
-                            .child(if enabled {
-                                tr(cx, "disable")
-                            } else {
-                                tr(cx, "enable")
-                            })
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.set_bundle_enabled(toggle_name.clone(), !enabled, cx);
-                            })),
-                    ),
-            );
-        if let Some(description) = description {
-            card = card.child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(p.alias_label_secondary)
-                    .child(description),
-            );
-        }
-        if let Some(error) = error {
-            card = card.child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(p.alias_state_error_primary)
-                    .child(error),
-            );
-        }
-        card = card.child(
-            div()
+        Some(
+            dsh_ui_prelude::div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(px(40.0 - 6.0 * (1.0 - entrance)))
                 .flex()
-                .items_center()
-                .gap(px(6.0))
-                .when(updatable, |d| {
-                    d.child(
-                        div()
-                            .id(SharedString::from(format!("plugin-versions-{check_name}")))
-                            .px(px(7.0))
-                            .py(px(3.0))
-                            .rounded(px(6.0))
-                            .border_1()
-                            .border_color(p.alias_interactive_bg_hover)
-                            .child(tr(cx, "versionsCheck"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.check_versions(check_name.clone(), cx)
-                            })),
-                    )
-                    .child(
-                        div()
-                            .id(SharedString::from(format!("plugin-update-{update_name}")))
-                            .px(px(7.0))
-                            .py(px(3.0))
-                            .rounded(px(6.0))
-                            .border_1()
-                            .border_color(p.alias_interactive_bg_hover)
-                            .child(tr(cx, "update"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.update_bundle(update_name.clone(), cx)
-                            })),
-                    )
-                })
-                .when(removable, |d| {
-                    d.child(
-                        div()
-                            .id(SharedString::from(format!("plugin-remove-{remove_name}")))
-                            .px(px(7.0))
-                            .py(px(3.0))
-                            .rounded(px(6.0))
-                            .border_1()
-                            .border_color(p.alias_state_error_primary)
-                            .text_color(p.alias_state_error_primary)
-                            .child(tr(cx, "uninstall"))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.confirm_remove = Some(remove_name.clone());
-                                cx.notify();
-                            })),
-                    )
-                }),
-        );
-        if let Some(versions) = self.versions.get(&name) {
-            let version_rows = versions
-                .get("versions")
-                .and_then(Value::as_array)
-                .map(|rows| {
-                    rows.iter()
-                        .filter_map(|v| text(v, "version"))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                })
-                .unwrap_or_else(|| tr(cx, "versionsUnavailable"));
-            card = card.child(
-                div()
-                    .text_size(px(11.0))
-                    .text_color(p.alias_label_secondary)
-                    .child(version_rows),
-            );
+                .justify_center()
+                .px(px(24.0))
+                .child(
+                    dsh_ui_prelude::div()
+                        .flex()
+                        .items_center()
+                        .gap(px(10.0))
+                        .max_w(px(640.0))
+                        .min_w_0()
+                        .px(px(16.0))
+                        .py(px(12.0))
+                        .rounded(px(radius::LG))
+                        .bg(p.alias_toast_bg)
+                        .text_color(p.alias_toast_label)
+                        .text_size(px(14.0))
+                        .line_height(px(22.0))
+                        .opacity(entrance * exit)
+                        .child(icon("warning-outline").color(p.alias_state_warn_label))
+                        .child(dsh_ui_prelude::div().min_w_0().child(text)),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn ensure_inputs(&mut self, cx: &mut Context<Self>) {
+        let install = self.manager.snapshot().install.clone();
+        if install.open {
+            if self.install_spec_editor.is_none() {
+                let editor = self.input(&install.spec, cx);
+                let subscription = cx.subscribe(&editor, |this, editor, event, cx| {
+                    if matches!(
+                        event,
+                        dsh_ui_prelude::composer::ComposerInputEvent::DraftChanged
+                    ) {
+                        let text = editor.read(cx).draft().text().to_owned();
+                        this.act(Action::EditInstall(text), cx);
+                    }
+                });
+                self.install_spec_subscription = Some(subscription);
+                self.install_spec_editor = Some(editor);
+            }
+            if install.registry_open && self.install_registry_editor.is_none() {
+                let initial = match &install.registry {
+                    RegistryChoice::Custom(url) => url.clone(),
+                    RegistryChoice::Offered(_) => String::new(),
+                };
+                let editor = self.input(&initial, cx);
+                let subscription = cx.subscribe(&editor, |this, editor, event, cx| {
+                    if matches!(
+                        event,
+                        dsh_ui_prelude::composer::ComposerInputEvent::DraftChanged
+                    ) {
+                        let text = editor.read(cx).draft().text().to_owned();
+                        this.act(Action::ChooseRegistry(RegistryChoice::Custom(text)), cx);
+                    }
+                });
+                self.install_registry_subscription = Some(subscription);
+                self.install_registry_editor = Some(editor);
+            }
+            if !install.registry_open {
+                self.install_registry_editor = None;
+                self.install_registry_subscription = None;
+            }
+            if let Some(editor) = self.install_spec_editor.clone() {
+                let current = editor.read(cx).draft().text().to_owned();
+                if current != install.spec {
+                    editor.update(cx, |editor, cx| {
+                        editor.set_draft(dsh_ui_prelude::composer::Draft::new(&install.spec), cx)
+                    });
+                }
+            }
+            if let Some(editor) = self.install_registry_editor.clone() {
+                let wanted = match &install.registry {
+                    RegistryChoice::Custom(url) => url.clone(),
+                    RegistryChoice::Offered(_) => String::new(),
+                };
+                if editor.read(cx).draft().text() != wanted {
+                    editor.update(cx, |editor, cx| {
+                        editor.set_draft(dsh_ui_prelude::composer::Draft::new(&wanted), cx)
+                    });
+                }
+            }
+        } else {
+            self.install_spec_editor = None;
+            self.install_spec_subscription = None;
+            self.install_registry_editor = None;
+            self.install_registry_subscription = None;
         }
-        if expanded {
-            let mut details = div().flex().flex_col().pl(px(10.0)).child(
-                div()
-                    .text_size(px(11.0))
-                    .text_color(p.alias_label_secondary)
-                    .child(tr(cx, "partsTitle")),
-            );
-            for row in rows {
-                let entry_id = text(&row, "entryId").map(str::to_owned);
-                let mut joined = row.clone();
-                if let Some(entry_id) = entry_id.as_ref() {
-                    if let Some(entry) = self
-                        .entries
-                        .iter()
-                        .find(|entry| text(entry, "entryId") == Some(entry_id))
-                    {
-                        if let Some(enabled) = entry.get("enabled").cloned() {
-                            joined["enabled"] = enabled;
-                        }
-                        if entry.get("diagnostic").is_some() {
-                            joined["diagnostic"] =
-                                entry.get("diagnostic").cloned().unwrap_or(Value::Null);
-                        }
+
+        let mut needed = Vec::new();
+        for package in &self.manager.snapshot().packages {
+            if package.rows.len() > 10 && !self.row_filter_editors.contains_key(&package.name) {
+                needed.push(package.name.clone());
+            }
+        }
+        for package in needed {
+            let editor = self.input("", cx);
+            let key = package.clone();
+            let subscription = cx.subscribe(&editor, move |this, editor, event, cx| {
+                if matches!(
+                    event,
+                    dsh_ui_prelude::composer::ComposerInputEvent::DraftChanged
+                ) {
+                    let text = editor.read(cx).draft().text().to_owned();
+                    if text.len() <= 4096 {
+                        this.row_filters.insert(key.clone(), text);
+                        cx.notify();
                     }
                 }
-                details = details.child(self.row_ui(&joined, cx));
-            }
-            card = card.child(details);
+            });
+            self.row_filter_subscriptions
+                .insert(package.clone(), subscription);
+            self.row_filter_editors.insert(package, editor);
         }
-        card
+        let names: std::collections::HashSet<&str> = self
+            .manager
+            .snapshot()
+            .packages
+            .iter()
+            .map(|package| package.name.as_str())
+            .collect();
+        self.row_filter_editors
+            .retain(|package, _| names.contains(package.as_str()));
+        self.row_filter_subscriptions
+            .retain(|package, _| names.contains(package.as_str()));
+        let editor_keys: std::collections::HashSet<String> =
+            self.row_filter_editors.keys().cloned().collect();
+        self.row_filters
+            .retain(|package, _| editor_keys.contains(package));
     }
 }
 
 impl Render for PluginManagerSurface {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = cx.theme().palette;
-        let mut list = div().flex().flex_col().gap(px(10.0)).w_full();
-        if self.loading {
-            list = list.child(
-                div()
-                    .text_color(p.alias_label_secondary)
-                    .child(tr(cx, "detailLoading")),
-            );
+        self.viewport_width = f32::from(_window.viewport_size().width);
+        self.ensure_inputs(cx);
+        let input = PageInput {
+            snapshot: self.manager.snapshot(),
+            navigation: &self.navigation,
+            ledger: &self.ledger,
+            tabs: &self.tabs,
+            locale: self.locale,
+            viewport_width: self.viewport_width,
+            slots: SlotContent::default(),
+            row_filters: &self.row_filters,
+            version_disclosures: &self.version_disclosures,
+            install_guide_open: self.install_guide_open,
+            install_spec_editor: self.install_spec_editor.clone(),
+            install_registry_editor: self.install_registry_editor.clone(),
+            row_filter_editors: &self.row_filter_editors,
+            activated: self.activated.as_deref(),
+        };
+        let refresh_sequence = self
+            .manager
+            .snapshot()
+            .notice
+            .as_ref()
+            .filter(|notice| matches!(notice.kind, NoticeKind::RefreshFailed))
+            .map(|notice| notice.seq);
+        let page = render_plugin_manager_page(input, self.dispatch.clone(), cx);
+        let toast = self.action_toast(_window, cx);
+        let dismiss = self.dispatch.clone();
+        let refresh_toast = self.refresh_toast.render(
+            refresh_sequence,
+            self.locale,
+            false,
+            Rc::new(move |_, window, cx| {
+                dismiss(PageGesture::Manager(Action::DismissNotice), window, cx);
+            }),
+            _window,
+            cx,
+        );
+        let mut root = dsh_ui_prelude::div().size_full().relative().child(page);
+        if let Some(toast) = toast {
+            root = root.child(toast);
         }
-        if let Some(error) = self.error.clone() {
-            list = list.child(div().text_color(p.alias_state_error_primary).child(error));
-        }
-        if let Some(notice) = self.notice.clone() {
-            list = list.child(div().text_color(p.alias_state_error_primary).child(notice));
-        }
-        if self.bundles.is_empty() && !self.loading {
-            list = list.child(
-                div()
-                    .text_color(p.alias_label_secondary)
-                    .child(tr(cx, "empty")),
-            );
-        }
-        let bundles = self.bundles.clone();
-        for bundle in &bundles {
-            list = list.child(self.bundle_ui(bundle, cx));
-        }
-        let mut root = div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_h_0()
-            .w_full()
-            .px(px(28.0))
-            .py(px(18.0))
-            .gap(px(14.0))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(px(20.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(tr(cx, "crumbRoot")),
-                    )
-                    .child(
-                        div()
-                            .id("plugin-refresh")
-                            .px(px(9.0))
-                            .py(px(5.0))
-                            .rounded(px(7.0))
-                            .border_1()
-                            .border_color(p.alias_interactive_bg_hover)
-                            .child(tr(cx, "refresh"))
-                            .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
-                    )
-                    .child(div().w(px(8.0)))
-                    .child(
-                        div()
-                            .id("plugin-open-install")
-                            .px(px(9.0))
-                            .py(px(5.0))
-                            .rounded(px(7.0))
-                            .bg(p.alias_state_business_tertiary)
-                            .child(tr(cx, "addPlugin"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.install_open = true;
-                                cx.notify();
-                            })),
-                    ),
-            )
-            .child(div().flex_1().min_h_0().child(list));
-        if self.install_open {
-            let mut dialog = div()
-                .absolute()
-                .inset_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(gpui::rgba(0x00000088))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(10.0))
-                        .w(px(560.0))
-                        .p(px(16.0))
-                        .rounded(px(12.0))
-                        .bg(p.alias_bg_base)
-                        .border_1()
-                        .border_color(p.alias_interactive_bg_hover)
-                        .child(
-                            div()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(tr(cx, "installTitle")),
-                        )
-                        .child(self.install_editor.clone())
-                        .child(
-                            div()
-                                .flex()
-                                .justify_end()
-                                .gap(px(8.0))
-                                .child(
-                                    div()
-                                        .id("plugin-install-cancel")
-                                        .px(px(9.0))
-                                        .py(px(5.0))
-                                        .rounded(px(7.0))
-                                        .child(tr(cx, "cancel"))
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            this.install_open = false;
-                                            cx.notify();
-                                        })),
-                                )
-                                .child(
-                                    div()
-                                        .id("plugin-install-run")
-                                        .px(px(9.0))
-                                        .py(px(5.0))
-                                        .rounded(px(7.0))
-                                        .bg(p.alias_state_business_tertiary)
-                                        .child(tr(cx, "install"))
-                                        .on_click(
-                                            cx.listener(|this, _, _, cx| this.run_install(cx)),
-                                        ),
-                                )
-                                .when(!self.pending_builds.is_empty(), |d| {
-                                    d.child(
-                                        div()
-                                            .id("plugin-install-approve-builds")
-                                            .px(px(9.0))
-                                            .py(px(5.0))
-                                            .rounded(px(7.0))
-                                            .bg(p.alias_state_business_tertiary)
-                                            .child(tr(cx, "installApproveAndRetry"))
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.approve_builds_and_retry(cx);
-                                            })),
-                                    )
-                                })
-                                .child(
-                                    div()
-                                        .id("plugin-install-abort")
-                                        .px(px(9.0))
-                                        .py(px(5.0))
-                                        .rounded(px(7.0))
-                                        .child(tr(cx, "installCancel"))
-                                        .on_click(
-                                            cx.listener(|this, _, _, cx| this.cancel_install(cx)),
-                                        ),
-                                ),
-                        ),
-                );
-            if !self.install_lines.is_empty() {
-                let lines = self.install_lines.join("\n");
-                dialog = dialog.child(
-                    div()
-                        .absolute()
-                        .bottom(px(24.0))
-                        .right(px(24.0))
-                        .w(px(520.0))
-                        .max_h(px(220.0))
-                        .p(px(12.0))
-                        .rounded(px(10.0))
-                        .bg(p.alias_bg_layer_1)
-                        .border_1()
-                        .border_color(p.alias_interactive_bg_hover)
-                        .text_size(px(11.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(lines),
-                );
-            }
-            root = root.child(dialog);
-        }
-        if let Some(name) = self.confirm_remove.clone() {
-            root = root.child(
-                div()
-                    .absolute()
-                    .inset_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .bg(gpui::rgba(0x00000088))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(12.0))
-                            .w(px(420.0))
-                            .p(px(16.0))
-                            .rounded(px(12.0))
-                            .bg(p.alias_bg_base)
-                            .child(div().font_weight(FontWeight::SEMIBOLD).child(tr_with(
-                                cx,
-                                "confirmUninstallTitle",
-                                &[("name", &name)],
-                            )))
-                            .child(
-                                div()
-                                    .text_color(p.alias_label_secondary)
-                                    .child(tr(cx, "confirmUninstallDescription")),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .justify_end()
-                                    .gap(px(8.0))
-                                    .child(
-                                        div()
-                                            .id("plugin-remove-cancel")
-                                            .px(px(9.0))
-                                            .py(px(5.0))
-                                            .child(tr(cx, "cancel"))
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.confirm_remove = None;
-                                                cx.notify();
-                                            })),
-                                    )
-                                    .child(
-                                        div()
-                                            .id("plugin-remove-confirm")
-                                            .px(px(9.0))
-                                            .py(px(5.0))
-                                            .rounded(px(7.0))
-                                            .bg(p.alias_state_error_primary)
-                                            .child(tr(cx, "confirmUninstall"))
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.call(
-                                                    "pluginManager/removeBundle",
-                                                    json!({ "name": name }),
-                                                );
-                                                cx.notify();
-                                            })),
-                                    ),
-                            ),
-                    ),
-            );
+        if let Some(toast) = refresh_toast {
+            root = root.child(toast);
         }
         root
     }
