@@ -14,4 +14,5 @@ pub use model::{
     WorkspaceRemote, WorkspaceSnapshot, insert_id_before,
 };
 pub use service::*;
+pub use tokio_util::sync::CancellationToken;
 pub use types::*;
