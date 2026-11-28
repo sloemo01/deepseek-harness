@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-066-mcp-account-u107b",
+  "file_count": 4,
+  "files": [
+    "packages/mcp/mcp-account/src/account.ts",
+    "packages/mcp/mcp-account/src/index.ts",
+    "packages/mcp/mcp-account/src/locales.ts",
+    "packages/mcp/mcp-account/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
