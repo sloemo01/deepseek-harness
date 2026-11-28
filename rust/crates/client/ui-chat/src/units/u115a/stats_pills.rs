@@ -573,6 +573,36 @@ fn stat_dialog(model: &StatPillModel, dispatch: &StatsPillDispatch, cx: &App) ->
     deferred(panel).into_any_element()
 }
 
+fn pinned_stat_tooltip(
+    text: &str,
+    stat: StatId,
+    dispatch: &StatsPillDispatch,
+    cx: &App,
+) -> AnyElement {
+    let palette = cx.theme().palette;
+    let close = dispatch.clone();
+    let tip = div()
+        .id(SharedString::from(format!(
+            "composer-stat-tooltip-{}",
+            stat.as_str()
+        )))
+        .absolute()
+        .bottom(relative(1.0))
+        .left_0()
+        .mb(px(6.0))
+        .px(px(7.0))
+        .py(px(3.0))
+        .rounded(px(6.0))
+        .bg(palette.alias_tooltip_bg)
+        .text_color(palette.alias_tooltip_label)
+        .text_size(px(13.0))
+        .line_height(px(20.0))
+        .whitespace_nowrap()
+        .child(text.to_owned())
+        .on_mouse_down_out(move |_, window, cx| close(StatsPillGesture::Close(stat), window, cx));
+    deferred(tip).into_any_element()
+}
+
 /// Render one replacement-compatible dock pill component.
 pub fn render_stat_pill(
     model: &StatPillModel,
@@ -583,7 +613,9 @@ pub fn render_stat_pill(
     let p = cx.theme().palette;
     let stat = model.stat;
     let click = dispatch.clone();
+    let pin = dispatch.clone();
     let escape = dispatch.clone();
+    let visual_open = open && model.interactive;
     let mut pill = div()
         .id(SharedString::from(format!(
             "composer-stat-{}",
@@ -596,12 +628,12 @@ pub fn render_stat_pill(
         .px(px(8.0))
         .py(px(1.0))
         .rounded(px(6.0))
-        .text_color(if open {
+        .text_color(if visual_open {
             p.alias_label_secondary
         } else {
             p.alias_label_tertiary
         })
-        .when(open, |style| style.bg(p.alias_interactive_bg_hover))
+        .when(visual_open, |style| style.bg(p.alias_interactive_bg_hover))
         .text_size(px(12.0))
         .line_height(px(20.0))
         .whitespace_nowrap()
@@ -624,6 +656,10 @@ pub fn render_stat_pill(
                     escape(StatsPillGesture::Close(stat), window, cx);
                 }
             });
+    } else {
+        pill = pill
+            .cursor_pointer()
+            .on_click(move |_, window, cx| pin(StatsPillGesture::Toggle(stat), window, cx));
     }
     let label = SharedString::from(model.text.clone());
     let pill = if open {
@@ -634,6 +670,8 @@ pub fn render_stat_pill(
     let mut root = div().relative().flex().flex_none().min_w_0().child(pill);
     if open && model.interactive {
         root = root.child(stat_dialog(model, dispatch, cx));
+    } else if open {
+        root = root.child(pinned_stat_tooltip(&model.text, stat, dispatch, cx));
     }
     root.into_any_element()
 }

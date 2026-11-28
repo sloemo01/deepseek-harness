@@ -313,6 +313,8 @@ pub fn render_context_meter(
     let toggle = dispatch.clone();
     let close = dispatch.clone();
     let tooltip_label = SharedString::from(aria.clone());
+    let hover_bg = palette.alias_interactive_bg_hover;
+    let hover_label = palette.alias_label_secondary;
     let trigger = div()
         .id("context-meter-trigger")
         .flex()
@@ -322,6 +324,7 @@ pub fn render_context_meter(
         .py(px(metrics::TRIGGER_PADDING_Y))
         .rounded(px(8.0))
         .cursor_pointer()
+        .hover(move |style| style.bg(hover_bg).text_color(hover_label))
         .focusable()
         .tab_index(0)
         .focus_ring(cx)
