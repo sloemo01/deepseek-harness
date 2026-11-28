@@ -8,4 +8,4 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
-serde_json = { workspace = true }
+katex-native = "0.1.1"
