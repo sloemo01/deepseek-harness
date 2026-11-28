@@ -1,5 +1,7 @@
 //! Transport-neutral client Connection protocol.
 
+pub mod recovery;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use dsh_prelude::{
