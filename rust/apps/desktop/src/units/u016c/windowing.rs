@@ -11,6 +11,28 @@ pub const SCHEME: &str = "dsh-app";
 pub const APPLICATION_URL: &str = "dsh-app://app/";
 pub const WINDOWS_TITLEBAR_HEIGHT: f32 = 40.0;
 
+/// Privileges registered before application startup. `supportFetchAPI` keeps
+/// Electron's exact camel-case spelling in the stable wire-facing name while
+/// the Rust field uses idiomatic snake case.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SchemePrivileges {
+    pub standard: bool,
+    pub secure: bool,
+    pub support_fetch_api: bool,
+    pub cors_enabled: bool,
+    pub stream: bool,
+    pub code_cache: bool,
+}
+
+pub const APPLICATION_SCHEME_PRIVILEGES: SchemePrivileges = SchemePrivileges {
+    standard: true,
+    secure: true,
+    support_fetch_api: true,
+    cors_enabled: true,
+    stream: true,
+    code_cache: true,
+};
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DesktopPlatform {
     Macos,

@@ -6,7 +6,7 @@ use crate::units::u016b::{
     DesktopMessages, desktop_update_ready_confirmation, format_desktop_message,
 };
 
-use super::update_prompt::{FailedOperation, UpdatePhase, UpdatePromptState};
+use super::update_prompt::{FailedOperation, UpdatePhase};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum InstallConfirmationKind {

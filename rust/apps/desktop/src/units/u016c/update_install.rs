@@ -125,14 +125,15 @@ async fn inspect_host(
             None,
         ));
     };
-    let Some(process) = host.process() else {
-        return Err(preparation(
-            UpdatePreparationFailureKind::TasksUnavailable,
-            messages,
-            None,
-        ));
-    };
-    let active = process
+    let active = host
+        .process()
+        .ok_or_else(|| {
+            preparation(
+                UpdatePreparationFailureKind::TasksUnavailable,
+                messages,
+                None,
+            )
+        })?
         .update_tasks(UpdateTaskAction::Inspect)
         .await
         .map_err(host_error)?;
