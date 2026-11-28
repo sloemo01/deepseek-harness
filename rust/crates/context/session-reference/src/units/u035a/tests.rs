@@ -74,6 +74,17 @@ fn snapshot(id_text: &str, events: Vec<SurfaceEvent>) -> SessionSurfaceSnapshot 
 
 #[test]
 fn canonical_uris_and_mentions_match_the_oracle_contract() {
+    assert_eq!(encode_session_reference_uri(&id("")), "dsh-session:IiI");
+    assert_eq!(encode_session_reference_uri(&id("é")), "dsh-session:IsOpIg");
+    assert_eq!(
+        encode_session_reference_uri(&id("\n")),
+        "dsh-session:IlxuIg"
+    );
+    assert_eq!(
+        encode_session_reference_uri(&id("💩")),
+        "dsh-session:IvCfkqki"
+    );
+
     let session_id = id("源]会话\\id");
     let uri = encode_session_reference_uri(&session_id);
     assert_eq!(decode_session_reference_uri(&uri).unwrap(), session_id);
@@ -248,6 +259,17 @@ fn retention_matches_oracle_exact_truncation_fixture() {
 }
 
 #[test]
+fn tiny_preview_retains_empty_text_and_exact_original_byte_count() {
+    let text = "😀".repeat(300);
+    let original_bytes = text.len() as u64;
+    let surface = snapshot("source", vec![user_event(0, &text, json!({"kind":"user"}))]);
+    let retained = retain_referenced_session(&surface, "source", 140).unwrap();
+    assert_eq!(retained.data.conversation[0].text, "");
+    assert_eq!(retained.stats.omitted_bytes, original_bytes);
+    assert!(stringify_tag_safe_json(&retained.data).unwrap().len() <= 140);
+}
+
+#[test]
 fn transcript_uses_exact_warning_metadata_and_unicode_chunks() {
     let data = ReferencedSessionData {
         session_id: id("source"),
@@ -329,6 +351,49 @@ fn normalize_deduplicates_before_cap_and_preserves_empty_labels() {
         array.message,
         "session reference must contain a string sessionId and optional string label"
     );
+}
+
+#[test]
+fn invalid_config_rejects_exact_bounds_before_use() {
+    for config in [
+        Config {
+            max_references: Some(0),
+            ..Config::default()
+        },
+        Config {
+            max_references: Some(4),
+            ..Config::default()
+        },
+        Config {
+            candidate_limit: Some(0),
+            ..Config::default()
+        },
+        Config {
+            max_reference_bytes: Some(0),
+            ..Config::default()
+        },
+        Config {
+            reference_context_fraction: Some(-0.1),
+            ..Config::default()
+        },
+        Config {
+            reference_context_fraction: Some(1.1),
+            ..Config::default()
+        },
+        Config {
+            reference_context_fraction: Some(f64::NAN),
+            ..Config::default()
+        },
+        Config {
+            reference_context_fraction: Some(f64::INFINITY),
+            ..Config::default()
+        },
+    ] {
+        let error = SessionReferenceResolver::new(config, SessionReferenceDependencies::default())
+            .err()
+            .unwrap();
+        assert_eq!(error.code, SessionReferenceErrorCode::InvalidConfig);
+    }
 }
 
 struct FakeQuery {
@@ -431,6 +496,103 @@ fn prepare_creates_bounded_untrusted_context_and_durable_source_facts() {
     assert!(!text.contains("## Reference omissions"));
 }
 
+struct AbortingQuery {
+    token: CancellationToken,
+}
+
+#[dsh_prelude::async_trait]
+impl SessionQueryPort for AbortingQuery {
+    async fn list_sessions(&self) -> Result<Vec<SessionRecord>, String> {
+        Ok(Vec::new())
+    }
+
+    async fn read_surface(
+        &self,
+        _session_id: &SessionId,
+    ) -> Result<SessionSurfaceSnapshot, String> {
+        self.token.abort("cancelled during read");
+        Err("read interrupted".to_owned())
+    }
+}
+
+#[test]
+fn cancellation_wins_over_a_coincident_read_failure() {
+    let token = CancellationToken::new();
+    let dependencies = SessionReferenceDependencies {
+        session_query: Some(Arc::new(AbortingQuery {
+            token: token.clone(),
+        })),
+        projections: None,
+        llm: None,
+        spill_store: None,
+    };
+    let resolver = SessionReferenceResolver::new(Config::default(), dependencies).unwrap();
+    let target = ReferenceTargetAgent::from_header(&header("target", None, 1));
+    let error = block_on(resolver.prepare(
+        &target,
+        Vec::new(),
+        vec![SessionReferenceInput::unlabelled(id("source"))],
+        "seed",
+        "seed",
+        Some(&token),
+    ))
+    .unwrap_err();
+    let SessionReferenceFailure::Reference(error) = error else {
+        panic!("expected typed cancellation");
+    };
+    assert_eq!(error.code, SessionReferenceErrorCode::Cancelled);
+    assert_eq!(error.cause.as_deref(), Some("cancelled during read"));
+}
+
+#[test]
+fn read_failures_are_wrapped_and_preaborted_prepare_does_not_read() {
+    let surface = snapshot("source", Vec::new());
+    let dependencies = resolver_dependencies(
+        Vec::new(),
+        [("source".to_owned(), surface)].into_iter().collect(),
+        None,
+    );
+    let resolver = SessionReferenceResolver::new(Config::default(), dependencies).unwrap();
+    let target = ReferenceTargetAgent::from_header(&header("target", None, 1));
+    let error = block_on(resolver.prepare(
+        &target,
+        Vec::new(),
+        vec![SessionReferenceInput::unlabelled(id("missing"))],
+        "seed",
+        "seed",
+        None,
+    ))
+    .unwrap_err();
+    let SessionReferenceFailure::Reference(error) = error else {
+        panic!("expected typed read failure");
+    };
+    assert_eq!(error.code, SessionReferenceErrorCode::ReadFailed);
+    assert!(
+        error
+            .message
+            .starts_with("failed to read referenced session: missing session missing")
+    );
+
+    let token = CancellationToken::new();
+    token.abort("host cancelled");
+    let error = block_on(resolver.prepare(
+        &target,
+        Vec::new(),
+        vec![SessionReferenceInput::unlabelled(id("source"))],
+        "seed",
+        "seed",
+        Some(&token),
+    ))
+    .unwrap_err();
+    assert!(matches!(
+        error,
+        SessionReferenceFailure::Reference(SessionReferenceError {
+            code: SessionReferenceErrorCode::Cancelled,
+            ..
+        })
+    ));
+}
+
 #[test]
 fn truncated_prepare_spills_full_snapshot_and_reports_omission() {
     let surface = snapshot(
@@ -482,6 +644,277 @@ fn truncated_prepare_spills_full_snapshot_and_reports_omission() {
     assert!(saves[0].content.contains("large fact"));
 }
 
+struct FakeLlm {
+    result: Mutex<Result<LlmResolvedModelInfo, LlmResolutionError>>,
+    calls: Mutex<Vec<(String, String, bool)>>,
+}
+
+#[dsh_prelude::async_trait]
+impl LlmPort for FakeLlm {
+    async fn resolve_model_info(
+        &self,
+        provider: &str,
+        model: &str,
+        signal: Option<CancellationToken>,
+    ) -> Result<LlmResolvedModelInfo, LlmResolutionError> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((provider.to_owned(), model.to_owned(), signal.is_some()));
+        self.result.lock().unwrap().clone()
+    }
+}
+
+fn llm_info(context_window: Option<u64>) -> LlmResolvedModelInfo {
+    LlmResolvedModelInfo {
+        context: context_window.map(|context_window| LlmModelContext { context_window }),
+    }
+}
+
+struct FailingSpill;
+
+#[dsh_prelude::async_trait]
+impl SpillStore for FailingSpill {
+    async fn save_text(&self, _input: SaveTextSpill) -> Result<SpillRef, String> {
+        Err("disk full".to_owned())
+    }
+}
+
+#[test]
+fn unavailable_spill_reports_configured_or_failed_storage_without_locator() {
+    for use_store in [false, true] {
+        let surface = snapshot(
+            "source",
+            vec![user_event(0, &"界".repeat(500), json!({"kind":"user"}))],
+        );
+        let mut dependencies = resolver_dependencies(
+            Vec::new(),
+            [("source".to_owned(), surface)].into_iter().collect(),
+            None,
+        );
+        if use_store {
+            dependencies.spill_store = Some(Arc::new(FailingSpill));
+        }
+        let resolver = SessionReferenceResolver::new(
+            Config {
+                max_reference_bytes: Some(180),
+                ..Config::default()
+            },
+            dependencies,
+        )
+        .unwrap();
+        let target = ReferenceTargetAgent::from_header(&header("target", None, 1));
+        let prompt = block_on(resolver.prepare(
+            &target,
+            Vec::new(),
+            vec![SessionReferenceInput::unlabelled(id("source"))],
+            "seed",
+            "seed",
+            None,
+        ))
+        .unwrap()
+        .additional_context
+        .unwrap()
+        .content[0]
+            .text
+            .clone()
+            .unwrap();
+        assert!(prompt.contains("\"status\":\"unavailable\""));
+        assert!(prompt.contains(if use_store {
+            "save-failed"
+        } else {
+            "storage-not-configured"
+        }));
+        assert!(!prompt.contains("\"locator\""));
+    }
+}
+
+#[test]
+fn model_relative_budget_uses_route_capacity_and_exact_floor() {
+    let surface = snapshot(
+        "source",
+        vec![user_event(0, &"x".repeat(250_000), json!({"kind":"user"}))],
+    );
+    let llm = Arc::new(FakeLlm {
+        result: Mutex::new(Ok(llm_info(Some(200_001)))),
+        calls: Mutex::new(Vec::new()),
+    });
+    let mut dependencies = resolver_dependencies(
+        Vec::new(),
+        [("source".to_owned(), surface)].into_iter().collect(),
+        None,
+    );
+    dependencies.llm = Some(llm.clone());
+    let resolver = SessionReferenceResolver::new(Config::default(), dependencies).unwrap();
+    let target = ReferenceTargetAgent::from_header(&header("target", None, 1));
+    let result = block_on(resolver.prepare(
+        &target,
+        Vec::new(),
+        vec![SessionReferenceInput::unlabelled(id("source"))],
+        "seed",
+        "seed-large",
+        None,
+    ))
+    .unwrap();
+    let prompt = result.additional_context.unwrap().content[0]
+        .text
+        .clone()
+        .unwrap();
+    let json_start = prompt
+        .find(
+            "<referenced-sessions>
+",
+        )
+        .unwrap()
+        + "<referenced-sessions>
+"
+        .len();
+    let json_end = prompt
+        .find(
+            "
+</referenced-sessions>",
+        )
+        .unwrap();
+    let data: Value = dsh_prelude::serde_json::from_str(&prompt[json_start..json_end]).unwrap();
+    let serialized = stringify_tag_safe_json(&data[0]).unwrap();
+    assert_eq!(serialized.len(), 160_000);
+    assert_eq!(
+        llm.calls.lock().unwrap().as_slice(),
+        &[("seed".to_owned(), "seed-large".to_owned(), false)]
+    );
+}
+
+#[test]
+fn model_budget_falls_back_only_for_no_adapter_and_propagates_other_errors() {
+    let surface = snapshot(
+        "source",
+        vec![user_event(0, &"x".repeat(80_000), json!({"kind":"user"}))],
+    );
+    let make = |result| {
+        let llm = Arc::new(FakeLlm {
+            result: Mutex::new(result),
+            calls: Mutex::new(Vec::new()),
+        });
+        let mut dependencies = resolver_dependencies(
+            Vec::new(),
+            [("source".to_owned(), surface.clone())]
+                .into_iter()
+                .collect(),
+            None,
+        );
+        dependencies.llm = Some(llm);
+        SessionReferenceResolver::new(Config::default(), dependencies).unwrap()
+    };
+    let target = ReferenceTargetAgent::from_header(&header("target", None, 1));
+    let reference = vec![SessionReferenceInput::unlabelled(id("source"))];
+
+    let absent_adapter = make(Err(LlmResolutionError::no_adapter("no route")));
+    let result = block_on(absent_adapter.prepare(
+        &target,
+        Vec::new(),
+        reference.clone(),
+        "seed",
+        "seed",
+        None,
+    ));
+    assert!(result.is_ok());
+
+    let failure = LlmResolutionError {
+        code: "INVALID_MODEL_CONTEXT".to_owned(),
+        message: "invalid model context".to_owned(),
+    };
+    let failing = make(Err(failure.clone()));
+    let error = block_on(failing.prepare(&target, Vec::new(), reference, "seed", "seed", None))
+        .unwrap_err();
+    assert_eq!(error, SessionReferenceFailure::Llm(failure));
+}
+
+struct FixedProjections {
+    attached: std::collections::HashSet<String>,
+    live: std::collections::HashMap<String, ProjectionSnapshot>,
+    cached: std::collections::HashMap<String, ProjectionSnapshot>,
+}
+
+impl SessionProjectionPort for FixedProjections {
+    fn live_snapshot(&self, session_id: &SessionId) -> Option<ProjectionSnapshot> {
+        self.live.get(session_id.as_str()).cloned()
+    }
+
+    fn cached_snapshot(&self, header: &SessionHeader) -> Option<ProjectionSnapshot> {
+        self.cached.get(header.id.as_str()).cloned()
+    }
+
+    fn is_attached(&self, session_id: &SessionId) -> bool {
+        self.attached.contains(session_id.as_str())
+    }
+}
+
+#[test]
+fn candidate_labels_prefer_live_projection_and_subagent_display_label() {
+    let records = vec![
+        SessionRecord {
+            header: header("live", Some("/same"), 10),
+            live: true,
+            persisted: true,
+            format_status: None,
+        },
+        SessionRecord {
+            header: header("child", Some("/same"), 20),
+            live: false,
+            persisted: true,
+            format_status: None,
+        },
+    ];
+    let mut dependencies = resolver_dependencies(records, Default::default(), None);
+    dependencies.projections = Some(Arc::new(FixedProjections {
+        attached: ["live".to_owned()].into_iter().collect(),
+        live: [(
+            "live".to_owned(),
+            ProjectionSnapshot {
+                title: Some("Renamed mid turn".to_owned()),
+                subagent: None,
+            },
+        )]
+        .into_iter()
+        .collect(),
+        cached: [(
+            "child".to_owned(),
+            ProjectionSnapshot {
+                title: Some("Investigate startup".to_owned()),
+                subagent: Some(SubagentProjection {
+                    mode: "continuable".to_owned(),
+                    label: Some("researcher".to_owned()),
+                    seq: 2,
+                }),
+            },
+        )]
+        .into_iter()
+        .collect(),
+    }));
+    let resolver = SessionReferenceResolver::new(Config::default(), dependencies).unwrap();
+    let target = ReferenceTargetAgent::from_header(&header("target", Some("/same"), 1));
+
+    let renamed = block_on(resolver.list_candidates(&target, "renamed", None, None)).unwrap();
+    assert_eq!(renamed.len(), 1);
+    assert_eq!(renamed[0].label, "Renamed mid turn");
+    assert_eq!(
+        renamed[0].display_title.as_deref(),
+        Some("Renamed mid turn")
+    );
+
+    let researcher = block_on(resolver.list_candidates(&target, "researcher", None, None)).unwrap();
+    assert_eq!(researcher.len(), 1);
+    assert_eq!(researcher[0].label, "Investigate startup");
+    assert_eq!(researcher[0].display_title.as_deref(), Some("researcher"));
+    let mentions =
+        block_on(resolver.remote_export_candidates(&target, "researcher", None)).unwrap();
+    assert!(
+        mentions[0]
+            .mention
+            .starts_with("@[researcher](dsh-session:")
+    );
+}
+
 #[test]
 fn candidates_rank_workspace_then_search_order_and_export_mentions() {
     let records = vec![
@@ -518,6 +951,46 @@ fn candidates_rank_workspace_then_search_order_and_export_mentions() {
     assert!(candidates[0].same_workspace);
     let mentions = block_on(resolver.remote_export_candidates(&target, "same", None)).unwrap();
     assert!(mentions[0].mention.starts_with("@[same](dsh-session:"));
+}
+
+#[test]
+fn pre_step_decision_passes_rejections_and_preserves_series_boundary() {
+    let surface = snapshot(
+        "source",
+        vec![user_event(0, "fact", json!({"kind":"user"}))],
+    );
+    let dependencies = resolver_dependencies(
+        Vec::new(),
+        [("source".to_owned(), surface)].into_iter().collect(),
+        None,
+    );
+    let resolver = SessionReferenceResolver::new(Config::default(), dependencies).unwrap();
+    let target = ReferenceTargetAgent::from_header(&header("target", None, 1));
+    let malformed = UserMessage::new(
+        vec![ContentBlock::text("@[bad](dsh-session:not-canonical)")],
+        json!({"kind":"user"}),
+    );
+    let rejected = block_on(resolver.prepare_pre_step_decision(
+        &target,
+        PreStepDecision::Reject,
+        "seed",
+        "seed",
+        None,
+    ))
+    .unwrap();
+    assert_eq!(rejected, PreStepDecision::Reject);
+
+    let enter = block_on(resolver.prepare_pre_step_decision(
+        &target,
+        PreStepDecision::Enter {
+            messages: vec![malformed],
+            starts_request_series: true,
+        },
+        "seed",
+        "seed",
+        None,
+    ));
+    assert!(enter.is_err());
 }
 
 #[test]

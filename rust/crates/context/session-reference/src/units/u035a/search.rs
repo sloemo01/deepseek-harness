@@ -41,6 +41,11 @@ fn strip(value: &str) -> String {
         .collect()
 }
 
+/// JavaScript `\s`: Unicode White_Space plus U+FEFF.
+fn javascript_whitespace(char: char) -> bool {
+    char.is_whitespace() || char == '\u{feff}'
+}
+
 fn fold(value: &str) -> String {
     strip(value).to_lowercase()
 }
@@ -234,7 +239,8 @@ impl<T: Clone> TextSearchIndex<T> {
     /// Filter and rank indexed items by a query. Blank queries return build order.
     pub fn search(&self, query: &str) -> Vec<T> {
         let terms: Vec<(String, String)> = query
-            .split_whitespace()
+            .trim_matches(javascript_whitespace)
+            .split(javascript_whitespace)
             .map(|term| {
                 let stripped = strip(term);
                 let folded = stripped.to_lowercase();

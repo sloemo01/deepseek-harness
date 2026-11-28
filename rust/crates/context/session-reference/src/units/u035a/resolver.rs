@@ -8,7 +8,8 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use dsh_prelude::futures::future::{join_all, try_join_all};
+use dsh_prelude::futures::future::join_all;
+use dsh_prelude::futures::stream::{FuturesUnordered, StreamExt};
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{Map, Value, json};
 use dsh_prelude::tokio::sync::Notify;
@@ -128,11 +129,18 @@ where
     // their results are never published after cancellation.
     let mut task = dsh_prelude::tokio::spawn(work);
     dsh_prelude::tokio::select! {
-        result = &mut task => match result {
-            Ok(inner) => inner.map_err(Into::into),
-            Err(error) => panic!("session-reference background operation panicked: {error}"),
-        },
+        biased;
         _ = signal.notified() => Err(SessionReferenceFailure::Reference(cancelled(signal))),
+        result = &mut task => {
+            if signal.is_aborted() {
+                Err(SessionReferenceFailure::Reference(cancelled(signal)))
+            } else {
+                match result {
+                    Ok(inner) => inner.map_err(Into::into),
+                    Err(error) => panic!("session-reference background operation panicked: {error}"),
+                }
+            }
+        },
     }
 }
 
@@ -305,6 +313,39 @@ fn candidate_rank(candidate_cwd: Option<&str>, target_cwd: Option<&str>) -> u8 {
     if candidate_cwd.is_none() { 1 } else { 2 }
 }
 
+/// Read snapshots with JavaScript `Promise.all` lifecycle semantics: the first
+/// rejection settles the aggregate, while sibling reads already started are
+/// detached rather than cancelled.
+async fn read_surfaces_like_promise_all(
+    query: Arc<dyn SessionQueryPort>,
+    inputs: &[SessionReferenceInput],
+) -> Result<Vec<SessionSurfaceSnapshot>, String> {
+    let mut pending = FuturesUnordered::new();
+    for (index, input) in inputs.iter().enumerate() {
+        let query = query.clone();
+        let session_id = input.session_id.clone();
+        pending.push(dsh_prelude::tokio::spawn(async move {
+            (index, query.read_surface(&session_id).await)
+        }));
+    }
+    let mut snapshots: Vec<Option<SessionSurfaceSnapshot>> =
+        (0..inputs.len()).map(|_| None).collect();
+    while let Some(joined) = pending.next().await {
+        let (index, result) = match joined {
+            Ok(value) => value,
+            Err(error) => panic!("session-reference read panicked: {error}"),
+        };
+        match result {
+            Ok(snapshot) => snapshots[index] = Some(snapshot),
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(snapshots
+        .into_iter()
+        .map(|snapshot| snapshot.expect("every pending read completed"))
+        .collect())
+}
+
 struct PreparedSource {
     snapshot: SessionSurfaceSnapshot,
     input: SessionReferenceInput,
@@ -315,6 +356,18 @@ struct RenderedSource {
     full_data: ReferencedSessionData,
     stats: ReferenceRetentionStats,
     captured_format_version: u64,
+}
+
+/// Whether and with which messages the loop enters a proposed step. This is
+/// the narrow decision shape the oracle's `agent/pre-step` effect transforms;
+/// cordis wiring itself belongs to the integration lane that owns the event.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PreStepDecision {
+    Reject,
+    Enter {
+        messages: Vec<UserMessage>,
+        starts_request_series: bool,
+    },
 }
 
 /// Exact-read consumer that prepares immutable cross-session message context.
@@ -556,15 +609,13 @@ impl SessionReferenceResolver {
         assert_not_cancelled(signal).map_err(SessionReferenceFailure::Reference)?;
 
         let query = self.session_query()?.clone();
-        let reads: Vec<_> = inputs
-            .iter()
-            .map(|input| {
-                let query = query.clone();
-                let session_id = input.session_id.clone();
-                async move { query.read_surface(&session_id).await }
-            })
-            .collect();
-        let snapshots = match settle_with_cancellation(try_join_all(reads), signal).await {
+        let read_inputs = inputs.clone();
+        let snapshots = match settle_with_cancellation(
+            async move { read_surfaces_like_promise_all(query, &read_inputs).await },
+            signal,
+        )
+        .await
+        {
             Ok(snapshots) => snapshots,
             Err(SessionReferenceFailure::Reference(error))
                 if error.code == SessionReferenceErrorCode::Cancelled =>
@@ -576,6 +627,9 @@ impl SessionReferenceResolver {
             }
             Err(SessionReferenceFailure::Llm(error)) => return Err(error.into()),
             Err(SessionReferenceFailure::Foreign(message)) => {
+                if signal.is_some_and(CancellationToken::is_aborted) {
+                    return Err(cancelled(signal.expect("checked Some")).into());
+                }
                 return Err(SessionReferenceError::with_cause(
                     format!("failed to read referenced session: {message}"),
                     SessionReferenceErrorCode::ReadFailed,
@@ -725,6 +779,31 @@ impl SessionReferenceResolver {
             .into_iter()
             .collect::<Result<Vec<_>, _>>()?;
         Ok(grouped.into_iter().flatten().collect())
+    }
+
+    /// Apply the resolver's pre-step transformation to an already-produced
+    /// downstream decision. Rejections pass through untouched; entered steps
+    /// keep their series boundary while direct mentions are expanded.
+    pub async fn prepare_pre_step_decision(
+        &self,
+        agent: &ReferenceTargetAgent,
+        decision: PreStepDecision,
+        provider: &str,
+        model: &str,
+        signal: Option<&CancellationToken>,
+    ) -> Result<PreStepDecision, SessionReferenceFailure> {
+        match decision {
+            PreStepDecision::Reject => Ok(PreStepDecision::Reject),
+            PreStepDecision::Enter {
+                messages,
+                starts_request_series,
+            } => Ok(PreStepDecision::Enter {
+                messages: self
+                    .prepare_direct_messages(agent, messages, provider, model, signal)
+                    .await?,
+                starts_request_series,
+            }),
+        }
     }
 }
 
