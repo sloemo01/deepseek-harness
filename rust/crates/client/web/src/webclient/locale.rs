@@ -28,6 +28,28 @@ pub enum BrowserCopyKey {
 }
 
 impl BrowserCopyKey {
+    /// Every typed browser-shell copy key, in declaration order.
+    pub const ALL: [Self; 16] = [
+        Self::ChatView,
+        Self::ImageOpen,
+        Self::ImageLoading,
+        Self::ImageFailed,
+        Self::ImageDialog,
+        Self::ImageClose,
+        Self::LoadingHistory,
+        Self::LoadOlder,
+        Self::LoadingOlder,
+        Self::ProcessingOlder,
+        Self::RetryOlder,
+        Self::HistoryStart,
+        Self::ToBottom,
+        Self::TurnNavigationLabel,
+        Self::TurnNavigationJump,
+        Self::TurnNavigationJumpLoad,
+    ];
+}
+
+impl BrowserCopyKey {
     /// `(namespace, key)` in the generated client dictionaries.
     pub const fn dictionary_key(self) -> (&'static str, &'static str) {
         use BrowserCopyKey::*;
@@ -77,14 +99,14 @@ pub fn resolve_browser_locale(preference: Option<&str>, languages: &[&str]) -> L
 
 /// Browser-shell localization owner. The catalog is value state, so locale
 /// changes are explicit and testable without a toolkit application global.
+///
+/// Memory contract: the generated lookup table is immutable and finite after
+/// construction, contains no user/content cache, and is dropped with this
+/// owner. The type deliberately is not `Clone`: cloning would copy the whole
+/// generated catalog and turn renderer/object duplication into hidden linear
+/// memory growth. Browser shell code creates one owner and passes references.
 pub struct BrowserLocalizer {
     catalog: Catalog,
-}
-
-impl Clone for BrowserLocalizer {
-    fn clone(&self) -> Self {
-        Self::new(self.locale())
-    }
 }
 
 impl BrowserLocalizer {
@@ -169,25 +191,8 @@ mod tests {
 
     #[test]
     fn every_typed_key_exists_in_every_shipped_locale() {
-        const KEYS: &[BrowserCopyKey] = &[
-            BrowserCopyKey::ChatView,
-            BrowserCopyKey::ImageOpen,
-            BrowserCopyKey::ImageLoading,
-            BrowserCopyKey::ImageFailed,
-            BrowserCopyKey::ImageDialog,
-            BrowserCopyKey::ImageClose,
-            BrowserCopyKey::LoadingHistory,
-            BrowserCopyKey::LoadOlder,
-            BrowserCopyKey::LoadingOlder,
-            BrowserCopyKey::ProcessingOlder,
-            BrowserCopyKey::RetryOlder,
-            BrowserCopyKey::HistoryStart,
-            BrowserCopyKey::ToBottom,
-            BrowserCopyKey::TurnNavigationLabel,
-            BrowserCopyKey::TurnNavigationJump,
-            BrowserCopyKey::TurnNavigationJumpLoad,
-        ];
-        for key in KEYS {
+        let keys = BrowserCopyKey::ALL;
+        for key in keys {
             let (namespace, dictionary_key) = key.dictionary_key();
             for locale in Locale::ALL {
                 let localizer = BrowserLocalizer::new(locale);

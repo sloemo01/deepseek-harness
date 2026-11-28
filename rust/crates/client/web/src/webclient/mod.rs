@@ -9,6 +9,7 @@ pub mod accessibility;
 pub mod app;
 pub mod boot;
 pub mod locale;
+pub mod memory;
 pub mod styling;
 pub mod theme;
 
@@ -16,6 +17,7 @@ pub use accessibility::{AccessibilityAdapter, AccessibilityNode, LiveRegion, Sem
 pub use app::{boot_accessibility, navigation_accessibility};
 pub use boot::validate_product_injections;
 pub use locale::{BrowserCopyKey, BrowserLocalizer};
+pub use memory::{BrowserShellMemoryProfile, MemoryBudgetViolation, validate_memory_budget};
 pub use styling::{
     BASE_STYLESHEET, BRAND_FONT_STYLESHEET, InlineStyleViolation, REQUIRED_STYLESHEETS,
     StylesheetAsset, validate_no_inline_styles, validate_stylesheet_inputs,
