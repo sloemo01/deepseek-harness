@@ -146,8 +146,6 @@ pub fn match_ranges(name: &str, query: &str) -> Vec<(usize, usize)> {
         positions.push((ch, utf16_at));
         utf16_at += ch.len_utf16();
     }
-    positions.push(('\0', utf16_at));
-    positions.pop();
     // Keep one `(char, utf16_start)` per char and compute the total separately.
     let total_utf16 = utf16_len(name);
     let query_folded: Vec<char> = query.chars().map(simple_fold).collect();

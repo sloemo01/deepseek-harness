@@ -352,7 +352,9 @@ pub fn locate_file(tree: &FilesTreeState, relative_path: &str) -> TreeFileLocati
 /// An absolute `/`-separated path relative to a tree's root.
 pub fn under_root(path: &str, root: &str) -> Option<String> {
     let prefix = format!("{}/", root.replace('\\', "/").trim_end_matches('/'));
-    let head = &path[..prefix.len().min(path.len())];
+    let Some(head) = path.get(..prefix.len().min(path.len())) else {
+        return None;
+    };
     let caseless = windows_root(&prefix);
     let matches = if caseless {
         head.to_lowercase() == prefix.to_lowercase()
