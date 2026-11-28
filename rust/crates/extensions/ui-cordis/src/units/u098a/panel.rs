@@ -754,3 +754,46 @@ mod projection_tests {
         assert!(model.retry_request().is_none());
     }
 }
+
+/// Project every merged row in one pass, mirroring the React component's
+/// per-row derivation while keeping toolkit state outside the model.
+pub fn project_panel_rows(
+    rows: &[RowView],
+    selected: &HashMap<CordisDynamicPluginId, CordisDynamicPackageId>,
+    loaded: &[DynamicCordisLivePackage],
+    pending: &std::collections::BTreeSet<CordisDynamicPluginId>,
+    failures: &super::ordered_map::OrderedMap<CordisDynamicPluginId, CordisRunFailure>,
+    render_failures: &super::ordered_map::OrderedMap<
+        CordisDynamicPluginId,
+        DynamicCordisRenderFailure,
+    >,
+    action_errors: &HashMap<CordisDynamicPluginId, String>,
+    language: CordisLanguage,
+) -> Vec<PanelRowModel> {
+    rows.iter()
+        .map(|row| {
+            PanelRowModel::project(
+                row,
+                selected,
+                loaded,
+                pending,
+                failures.get(&row.plugin_id),
+                render_failures.get(&row.plugin_id),
+                action_errors.get(&row.plugin_id).map(String::as_str),
+                language,
+            )
+        })
+        .collect()
+}
+
+/// Merge inventory and runner activity, then apply the panel's approval-first
+/// ordering. This is the exact row pipeline before session grouping.
+pub fn ordered_row_views(
+    inventory_rows: &[DynamicCordisInventoryRow],
+    active_runs: &super::ordered_map::OrderedMap<CordisDynamicPluginId, CordisRunActivity>,
+) -> Vec<RowView> {
+    blocking_first(&row_views(
+        inventory_rows,
+        &active_runs.iter().collect::<Vec<_>>(),
+    ))
+}
