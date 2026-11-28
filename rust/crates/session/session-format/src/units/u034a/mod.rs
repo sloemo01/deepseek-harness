@@ -1229,7 +1229,7 @@ impl SessionFormatRestore for MigratingSessionFormatRestore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use dsh_prelude::serde_json::json;
 
     fn header(version: u64) -> SessionFormatHeader {
         let mut object = SessionFormatHeader::new();

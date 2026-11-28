@@ -175,15 +175,6 @@ impl JsonlSessionPersistence {
         )
     }
 
-    fn read_scan(
-        &self,
-        header: &SessionHeader,
-    ) -> Result<crate::SessionLogScan, SessionPersistenceError> {
-        let path = self.target_path(header)?;
-        let bytes = read_physical(&path, self.compression)?;
-        scan_log(&bytes)
-    }
-
     fn find_header_by_id(
         &self,
         id: &SessionId,
@@ -219,7 +210,6 @@ struct HandleState {
     closed: bool,
     access: SessionAccess,
     path: PathBuf,
-    header: SessionHeader,
     inherited: u64,
     lease: Option<JsonlWriteLease>,
 }
@@ -445,7 +435,6 @@ impl SessionPersistence for JsonlSessionPersistence {
             closed: false,
             access,
             path,
-            header: header.clone(),
             inherited: scan.inherited_event_count.get(),
             lease,
         }));

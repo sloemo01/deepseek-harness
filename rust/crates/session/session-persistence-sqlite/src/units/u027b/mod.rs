@@ -280,9 +280,7 @@ impl SqliteSessionPersistence {
 struct HandleState {
     closed: bool,
     access: SessionAccess,
-    trace_uuid: String,
     segment_uuid: String,
-    header: SessionHeader,
     inherited: u64,
 }
 
@@ -527,9 +525,7 @@ impl SessionPersistence for SqliteSessionPersistence {
         let state = Arc::new(Mutex::new(HandleState {
             closed: false,
             access,
-            trace_uuid,
             segment_uuid,
-            header: header.clone(),
             inherited,
         }));
         if access == SessionAccess::Write {
