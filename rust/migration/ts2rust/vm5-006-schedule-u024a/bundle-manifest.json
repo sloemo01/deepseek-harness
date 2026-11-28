@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-006-schedule-u024a",
+  "file_count": 9,
+  "files": [
+    "packages/schedule/schedule/src/client.ts",
+    "packages/schedule/schedule/src/delivery-history.ts",
+    "packages/schedule/schedule/src/domain.ts",
+    "packages/schedule/schedule/src/index.ts",
+    "packages/schedule/schedule/src/runtime.ts",
+    "packages/schedule/schedule/src/storage.ts",
+    "packages/schedule/schedule/src/types.ts",
+    "packages/schedule/schedule/src/update.ts",
+    "packages/schedule/schedule/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
