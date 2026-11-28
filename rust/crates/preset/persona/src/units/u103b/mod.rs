@@ -451,6 +451,10 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(spy.state.suppressions.load(Ordering::SeqCst), 0);
+            let sections = spy.state.sections.lock().unwrap();
+            assert!(!sections[0].complete);
+            assert_eq!(sections[1].text, "");
+            drop(sections);
             runtime.shutdown().await;
         });
     }
