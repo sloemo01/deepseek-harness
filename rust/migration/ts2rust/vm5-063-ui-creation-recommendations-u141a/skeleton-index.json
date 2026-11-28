@@ -1,0 +1,62 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-creation-recommendations/src/client/Card.tsx",
+      "lines": 161,
+      "bytes": 9588
+    },
+    {
+      "path": "packages/client/ui-creation-recommendations/src/client/index.ts",
+      "lines": 3,
+      "bytes": 100
+    },
+    {
+      "path": "packages/client/ui-creation-recommendations/src/client/info-store.ts",
+      "lines": 9,
+      "bytes": 431
+    },
+    {
+      "path": "packages/client/ui-creation-recommendations/src/client/locales.ts",
+      "lines": 398,
+      "bytes": 25604
+    },
+    {
+      "path": "packages/client/ui-creation-recommendations/src/client/mount.ts",
+      "lines": 29,
+      "bytes": 1349
+    },
+    {
+      "path": "packages/client/ui-creation-recommendations/src/css-modules.d.ts",
+      "lines": 5,
+      "bytes": 109
+    },
+    {
+      "path": "packages/client/ui-creation-recommendations/src/index.ts",
+      "lines": 5,
+      "bytes": 182
+    },
+    {
+      "path": "packages/client/ui-creation-recommendations/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 135
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "PageCardProps",
+    "LocationChoice",
+    "CardVerb",
+    "RecommendationKey"
+  ],
+  "functions": [
+    "keyOf",
+    "LocationPicker",
+    "PageCardBody",
+    "createCreationInfoStore",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 2
+}

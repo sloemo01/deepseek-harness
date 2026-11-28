@@ -1,23 +1,24 @@
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing, Locale,
-    composer::{ComposerInput, ComposerInputEvent, Draft},
+    composer::{ComposerInput, ComposerInputEvent, Draft, Motion},
+    futures::{StreamExt, channel::mpsc},
     gpui::{
-        App, Context, Div, Entity, EventEmitter, Focusable, FontWeight, IntoElement, KeyDownEvent,
-        Render, Stateful, Subscription, Window, div, prelude::*, px,
+        App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, FontWeight, IntoElement,
+        KeyDownEvent, Render, Stateful, Subscription, Task, Window, div, prelude::*, px,
     },
     icon,
 };
 
 use super::{
-    CUSTOM_MAX_UTF16, Command, Form, Location, Phase, Projection, Slot, Verb, copy::message,
+    CUSTOM_MAX_UTF16, Command, Form, Location, PageData, Phase, Projection, Reply, Slot, Verb,
+    copy::{frame_message, message},
+    info_store::{CreationInfoStore, CreationInfoSubscription},
 };
 
 pub struct CreatorDetails {
     pub title: String,
     pub brief: String,
     pub initial_content: Option<String>,
-    pub source_retained: bool,
-    pub application_status: Option<&'static str>,
 }
 
 pub struct Preference;
@@ -25,14 +26,19 @@ pub struct Preference;
 pub struct CreatorCard {
     details: CreatorDetails,
     form: Form,
+    decision_present: bool,
     phase: Option<Phase>,
     proposed_slot: Slot,
-    applied_slot: Option<Slot>,
-    applied_custom: Option<String>,
-    dismissed: bool,
+    receipt: Option<PageData>,
+    info_store: CreationInfoStore,
+    _info_observation: InfoObservation,
     locale: Locale,
-    expanded: bool,
+    brief_expanded: bool,
+    initial_expanded: bool,
     locations_open: bool,
+    location_highlight: Option<Location>,
+    location_focus: FocusHandle,
+    menu_focus: FocusHandle,
     editor: Option<(Entity<ComposerInput>, Subscription)>,
 }
 
@@ -50,51 +56,201 @@ fn limit_custom(text: &str) -> &str {
     text
 }
 
+/// Whether the first scalar of a grapheme is in a script or punctuation range
+/// the source counts as two Latin-letter widths.
+fn wide_grapheme(grapheme: &str) -> bool {
+    let Some(ch) = grapheme.chars().next() else {
+        return false;
+    };
+    matches!(ch,
+        '\u{1100}'..='\u{11ff}' | '\u{2e80}'..='\u{2fdf}' | '\u{3000}'..='\u{30ff}' |
+        '\u{31f0}'..='\u{31ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' |
+        '\u{a960}'..='\u{a97f}' | '\u{ac00}'..='\u{d7ff}' | '\u{f900}'..='\u{faff}' |
+        '\u{ff00}'..='\u{ff60}' | '\u{ffe0}'..='\u{ffe6}' | '\u{20000}'..='\u{323af}'
+    )
+}
+
+/// Segments text with the same Unicode implementation used by the shared
+/// native text input, without exposing caret state to this card.
+fn graphemes(text: &str) -> Vec<&str> {
+    let mut draft = Draft::new(text);
+    draft.select_to(0, false);
+    let mut parts = Vec::new();
+    loop {
+        let start = draft.caret();
+        draft.move_caret(Motion::Right, false);
+        let end = draft.caret();
+        if end == start {
+            break;
+        }
+        parts.push(&text[start..end]);
+    }
+    parts
+}
+
+/// Preview omitted by the shared folded-text contract. The compacted preview,
+/// not the full text, is measured; wide graphemes count twice.
+fn folded_preview(text: &str) -> Option<String> {
+    let compact = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let characters = graphemes(&compact);
+    let mut width = 0;
+    for (index, character) in characters.iter().enumerate() {
+        width += if wide_grapheme(character) { 2 } else { 1 };
+        if width > 260 {
+            return Some(format!("{}…", characters[..index].concat().trim_end()));
+        }
+    }
+    None
+}
+
+/// Keeps the native entity subscribed to the shared preference store. The
+/// channel coalesces synchronous store bursts into one GPUI notification.
+struct InfoObservation {
+    _subscription: CreationInfoSubscription,
+    _task: Task<()>,
+}
+
+fn observe_info_store(store: &CreationInfoStore, cx: &mut Context<CreatorCard>) -> InfoObservation {
+    let (tx, mut rx) = mpsc::unbounded::<()>();
+    let subscription = store.subscribe(std::rc::Rc::new(move || {
+        let _ = tx.unbounded_send(());
+    }));
+    let task = cx.spawn(async move |this, cx| {
+        while rx.next().await.is_some() {
+            while rx.try_recv().is_ok() {}
+            if this.update(cx, |_, cx| cx.notify()).is_err() {
+                break;
+            }
+        }
+    });
+    InfoObservation {
+        _subscription: subscription,
+        _task: task,
+    }
+}
+
 impl CreatorCard {
     pub fn new(
         details: CreatorDetails,
         proposed_slot: Slot,
         locale: Locale,
-        dismissed: bool,
+        info_store: CreationInfoStore,
+        cx: &mut Context<Self>,
     ) -> Self {
+        let info_observation = observe_info_store(&info_store, cx);
         Self {
             details,
             form: Form::default(),
+            decision_present: false,
             phase: None,
             proposed_slot,
-            applied_slot: None,
-            applied_custom: None,
-            dismissed,
+            receipt: None,
+            info_store,
+            _info_observation: info_observation,
             locale,
-            expanded: false,
+            brief_expanded: false,
+            initial_expanded: false,
             locations_open: false,
+            location_highlight: None,
+            location_focus: cx.focus_handle(),
+            menu_focus: cx.focus_handle(),
             editor: None,
         }
     }
 
-    pub fn project(
-        &mut self,
-        projection: Projection<'_>,
-        locale: Locale,
-        dismissed: bool,
-        cx: &mut Context<Self>,
-    ) {
+    fn dismissed(&self) -> bool {
+        self.info_store.snapshot()
+    }
+
+    fn projection_with<'a>(&self, data: Option<&'a PageData>) -> Projection<'a> {
+        Projection {
+            decision_present: self.decision_present,
+            phase: self.phase,
+            proposed_slot: self.proposed_slot,
+            data,
+        }
+    }
+
+    pub fn project(&mut self, projection: Projection<'_>, locale: Locale, cx: &mut Context<Self>) {
+        self.decision_present = projection.decision_present;
         self.phase = projection.phase;
-        self.applied_slot = projection.applied_slot;
-        self.applied_custom = projection.applied_custom.map(str::to_owned);
+        self.receipt = projection.data.cloned();
         self.proposed_slot = projection.proposed_slot;
         self.locale = locale;
-        self.dismissed = dismissed;
         if !projection.offer() {
             self.locations_open = false;
+            self.location_highlight = None;
             self.editor = None;
         }
         cx.notify();
     }
 
-    pub fn settle(&mut self, command: Command, error_key: Option<String>, cx: &mut Context<Self>) {
-        if self.form.settle(command, error_key) {
+    pub fn settle(&mut self, command: Command, reply: Reply, cx: &mut Context<Self>) {
+        if self.form.settle(command, reply) {
             cx.notify();
+        }
+    }
+
+    fn close_locations(
+        &mut self,
+        restore_focus: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.locations_open = false;
+        self.location_highlight = None;
+        if restore_focus {
+            window.focus(&self.location_focus);
+        }
+        cx.notify();
+    }
+
+    fn toggle_locations(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.locations_open = !self.locations_open;
+        if self.locations_open {
+            self.location_highlight = Some(Location::Slot(Slot::RightSidebar));
+            window.focus(&self.menu_focus);
+        } else {
+            self.location_highlight = None;
+        }
+        cx.notify();
+    }
+
+    fn location_key(&mut self, key: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        const OPTIONS: [Location; 4] = [
+            Location::Slot(Slot::RightSidebar),
+            Location::Slot(Slot::Page),
+            Location::Slot(Slot::LeftSidebar),
+            Location::Custom,
+        ];
+        let name = key.keystroke.key.as_str();
+        if name == "escape" || (name == "tab" && key.keystroke.modifiers.shift) {
+            self.close_locations(true, window, cx);
+            cx.stop_propagation();
+            return;
+        }
+        if matches!(name, "up" | "down" | "home" | "end") {
+            let current = self
+                .location_highlight
+                .and_then(|current| OPTIONS.into_iter().position(|option| option == current));
+            let len = OPTIONS.len();
+            let next = match name {
+                "home" => 0,
+                "end" => len - 1,
+                "up" => current.map_or(len - 1, |index| (index + len - 1) % len),
+                _ => current.map_or(0, |index| (index + 1) % len),
+            };
+            self.location_highlight = Some(OPTIONS[next]);
+            cx.notify();
+            cx.stop_propagation();
+            return;
+        }
+        if matches!(name, "enter" | "space" | "tab") && !key.is_held {
+            let location = self
+                .location_highlight
+                .unwrap_or(Location::Slot(Slot::RightSidebar));
+            self.choose(location, window, cx);
+            cx.stop_propagation();
         }
     }
 
@@ -104,11 +260,14 @@ impl CreatorCard {
         }
         self.form.select(location);
         self.locations_open = false;
+        self.location_highlight = None;
         if location == Location::Custom {
             self.ensure_editor(window, cx);
             if let Some((editor, _)) = &self.editor {
                 window.focus(&editor.read(cx).focus_handle(cx));
             }
+        } else {
+            window.focus(&self.location_focus);
         }
         cx.notify();
     }
@@ -119,9 +278,11 @@ impl CreatorCard {
         }
         let text = self
             .form
-            .custom
-            .as_deref()
-            .or(self.applied_custom.as_deref())
+            .custom()
+            .or(self
+                .receipt
+                .as_ref()
+                .and_then(|data| data.custom_location.as_deref()))
             .unwrap_or_default();
         let draft = Draft::new(limit_custom(text));
         let label = message(self.locale, "customPlaceholder");
@@ -141,21 +302,33 @@ impl CreatorCard {
     }
 
     fn run(&mut self, verb: Verb, cx: &mut Context<Self>) {
-        let projection = Projection {
-            phase: self.phase,
-            proposed_slot: self.proposed_slot,
-            applied_slot: self.applied_slot,
-            applied_custom: self.applied_custom.as_deref(),
-        };
-        let before = self.dismissed;
-        if let Some(command) = self.form.begin(&projection, verb, &mut self.dismissed) {
+        let receipt = self.receipt.clone();
+        let projection = self.projection_with(receipt.as_ref());
+        let before = self.dismissed();
+        let mut dismissed = before;
+        if let Some(command) = self.form.begin(&projection, verb, &mut dismissed) {
             self.locations_open = false;
-            if !before && self.dismissed {
+            self.location_highlight = None;
+            if !before && dismissed {
+                self.info_store.set(true);
                 cx.emit(Preference);
             }
             cx.emit(command);
             cx.notify();
         }
+    }
+
+    fn toggle_info(&mut self, cx: &mut Context<Self>) {
+        let receipt = self.receipt.clone();
+        let projection = self.projection_with(receipt.as_ref());
+        let before = self.dismissed();
+        let mut dismissed = before;
+        self.form.toggle_info(&projection, &mut dismissed);
+        if !before && dismissed {
+            self.info_store.set(true);
+            cx.emit(Preference);
+        }
+        cx.notify();
     }
 
     fn action(
@@ -174,21 +347,6 @@ impl CreatorCard {
     }
 }
 
-fn phase_key(phase: Phase) -> &'static str {
-    match phase {
-        Phase::Dismissed => "dismissed",
-        Phase::Creating => "creating",
-        Phase::Installing => "installing",
-        Phase::Cancelled => "cancelled",
-        Phase::Installed => "installed",
-        Phase::Kept => "kept",
-        Phase::Removed => "removed",
-        Phase::Failed => "failed",
-        Phase::Interrupted => "interrupted",
-        Phase::Unconfirmed => "unconfirmed",
-    }
-}
-
 fn location_key(location: Location) -> &'static str {
     match location {
         Location::Slot(slot) => slot.wire(),
@@ -198,71 +356,122 @@ fn location_key(location: Location) -> &'static str {
 
 fn button(id: &'static str, primary: bool, disabled: bool, cx: &App) -> Stateful<Div> {
     let p = cx.theme().palette;
+    let button = div()
+        .id(id)
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(px(4.))
+        .h(px(28.))
+        .px(px(10.))
+        .rounded(px(8.))
+        .text_size(px(12.))
+        .line_height(px(18.))
+        .when(primary, |button| {
+            button
+                .bg(p.alias_button_primary_fill)
+                .text_color(p.alias_label_primary_foreground)
+        });
+    if disabled {
+        return button.opacity(0.4);
+    }
+    button
+        .focusable()
+        .tab_index(0)
+        .focus_ring_inset(cx)
+        .cursor_pointer()
+        .hover(move |row| {
+            row.bg(if primary {
+                p.alias_button_primary_hover
+            } else {
+                p.alias_interactive_bg_hover
+            })
+        })
+        .active(move |row| {
+            row.bg(if primary {
+                p.alias_button_primary_dimmed
+            } else {
+                p.alias_interactive_bg_active
+            })
+        })
+}
+
+fn fold_toggle(id: &'static str, label: &'static str, cx: &App) -> Stateful<Div> {
+    let p = cx.theme().palette;
     div()
         .id(id)
         .flex()
         .items_center()
         .justify_center()
-        .gap(px(8.))
-        .min_h(px(28.))
-        .px(px(8.))
+        .min_h(px(24.))
         .rounded(px(8.))
-        .text_size(px(13.))
-        .when(primary, |button| {
-            button
-                .bg(p.alias_button_primary_fill)
-                .text_color(p.alias_label_on_color)
-        })
-        .when(disabled, |button| button.opacity(0.45))
-        .when(!disabled, |button| {
-            button
-                .focusable()
-                .tab_index(0)
-                .focus_ring_inset(cx)
-                .cursor_pointer()
-                .hover(move |row| {
-                    if primary {
-                        row.opacity(0.85)
-                    } else {
-                        row.bg(p.alias_interactive_bg_hover)
-                    }
-                })
-                .active(move |row| {
-                    if primary {
-                        row.opacity(0.75)
-                    } else {
-                        row.bg(p.alias_interactive_bg_active)
-                    }
-                })
-        })
+        .text_size(px(12.))
+        .line_height(px(18.))
+        .text_color(p.alias_label_primary)
+        .focusable()
+        .tab_index(0)
+        .focus_ring_inset(cx)
+        .cursor_pointer()
+        .hover(move |row| row.bg(p.alias_interactive_bg_hover))
+        .active(move |row| row.bg(p.alias_interactive_bg_active))
+        .child(label)
+}
+
+struct InfoTooltip(&'static str);
+
+impl Render for InfoTooltip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        div()
+            .max_w(px(300.))
+            .px(px(8.))
+            .py(px(4.))
+            .rounded(px(8.))
+            .bg(p.alias_button_elevated_fill)
+            .text_size(px(12.))
+            .line_height(px(18.))
+            .text_color(p.alias_label_primary)
+            .child(self.0)
+    }
 }
 
 impl Render for CreatorCard {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let projection = Projection {
-            phase: self.phase,
-            proposed_slot: self.proposed_slot,
-            applied_slot: self.applied_slot,
-            applied_custom: self.applied_custom.as_deref(),
-        };
+        let receipt = self.receipt.clone();
+        let projection = self.projection_with(receipt.as_ref());
         let p = cx.theme().palette;
         let location = self.form.location(&projection);
         let offer = projection.offer();
-        let info = self.form.info_open(&projection, self.dismissed);
+        let info = self.form.info_open(&projection, self.dismissed());
         let pending = self.form.pending();
         let busy = pending.is_some();
         if offer && location == Location::Custom {
             self.ensure_editor(window, cx);
         }
         let text = |key: &str| message(self.locale, key);
+
+        let mut info_button = button("creator-info", false, false, cx)
+            .w(px(28.))
+            .px(px(0.))
+            .text_color(p.alias_label_secondary)
+            .child(icon("warning-triangle-outline").size(14.))
+            .on_click(cx.listener(|this, _, _, cx| this.toggle_info(cx)));
+        if !info {
+            let label = text("creationInfo");
+            info_button = info_button.tooltip(move |_, cx| cx.new(|_| InfoTooltip(label)).into());
+        }
+
         let header = div()
             .flex()
+            .flex_wrap()
             .items_center()
             .justify_between()
-            .gap(px(8.))
+            .gap_x(px(12.))
+            .gap_y(px(8.))
             .px(px(20.))
             .pt(px(12.))
             .text_size(px(12.))
+            .line_height(px(18.))
             .text_color(p.alias_label_secondary)
             .child(
                 div()
@@ -270,102 +479,131 @@ impl Render for CreatorCard {
                     .items_center()
                     .gap(px(4.))
                     .child(text("heading"))
-                    .child(
-                        button("creator-info", false, false, cx)
-                            .w(px(28.))
-                            .child(icon("info-outline").size(14.))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                let projection = Projection {
-                                    phase: this.phase,
-                                    proposed_slot: this.proposed_slot,
-                                    applied_slot: this.applied_slot,
-                                    applied_custom: this.applied_custom.as_deref(),
-                                };
-                                let before = this.dismissed;
-                                this.form.toggle_info(&projection, &mut this.dismissed);
-                                if !before && this.dismissed {
-                                    cx.emit(Preference);
-                                }
-                                cx.notify();
-                            })),
-                    ),
+                    .child(info_button),
             )
             .children(self.phase.map(|phase| {
                 div()
                     .text_color(p.alias_label_primary)
-                    .child(text(phase_key(phase)))
+                    .child(text(phase.wire()))
             }));
-        let location_name = text(location_key(location));
-        let mut body = div()
-            .px(px(20.))
-            .pt(px(12.))
-            .pb(px(20.))
-            .child(
-                div()
-                    .text_size(px(16.))
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(self.details.title.clone()),
-            )
-            .child(
-                div()
-                    .mt(px(8.))
-                    .text_size(px(13.))
-                    .line_height(px(22.1))
-                    .text_color(p.alias_label_secondary)
-                    .child(self.details.brief.clone()),
+
+        let mut body = div().px(px(20.)).pt(px(12.)).pb(px(20.)).child(
+            div()
+                .text_size(px(16.))
+                .line_height(px(24.))
+                .font_weight(FontWeight::MEDIUM)
+                .child(self.details.title.clone()),
+        );
+
+        let brief_preview = folded_preview(&self.details.brief);
+        let brief = if self.brief_expanded {
+            self.details.brief.clone()
+        } else {
+            brief_preview
+                .clone()
+                .unwrap_or_else(|| self.details.brief.clone())
+        };
+        body = body.child(
+            div()
+                .mt(px(8.))
+                .text_size(px(13.))
+                .line_height(px(22.1))
+                .text_color(p.alias_label_secondary)
+                .child(brief),
+        );
+        if brief_preview.is_some() {
+            body = body.child(
+                div().mt(px(8.)).child(
+                    fold_toggle(
+                        "creator-brief-expand",
+                        frame_message(
+                            self.locale,
+                            if self.brief_expanded {
+                                "collapseBrief"
+                            } else {
+                                "expandBrief"
+                            },
+                        ),
+                        cx,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.brief_expanded = !this.brief_expanded;
+                        cx.notify();
+                    })),
+                ),
             );
+        }
+
         if let Some(initial) = &self.details.initial_content {
-            let long = initial.chars().nth(260).is_some();
-            let shown = if long && !self.expanded {
-                initial.chars().take(260).chain(['…']).collect()
-            } else {
+            let preview = folded_preview(initial);
+            let shown = if self.initial_expanded {
                 initial.clone()
+            } else {
+                preview.clone().unwrap_or_else(|| initial.clone())
             };
-            body = body.child(
-                div()
-                    .mt(px(12.))
-                    .text_size(px(12.))
-                    .text_color(p.alias_label_secondary)
-                    .child(div().child(text("initialContent")))
-                    .child(div().mt(px(4.)).text_size(px(13.)).child(shown))
-                    .when(long, |section| {
-                        section.child(
-                            button("creator-initial-expand", false, false, cx)
-                                .child(text(if self.expanded {
-                                    "collapseContent"
-                                } else {
-                                    "expandContent"
-                                }))
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.expanded = !this.expanded;
-                                    cx.notify();
-                                })),
+            let mut section = div()
+                .mt(px(12.))
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .line_height(px(19.2))
+                        .text_color(p.alias_label_secondary)
+                        .child(text("initialContent")),
+                )
+                .child(
+                    div()
+                        .mt(px(8.))
+                        .text_size(px(13.))
+                        .line_height(px(22.1))
+                        .text_color(p.alias_label_secondary)
+                        .child(shown),
+                );
+            if preview.is_some() {
+                section = section.child(
+                    div().mt(px(8.)).child(
+                        fold_toggle(
+                            "creator-initial-expand",
+                            text(if self.initial_expanded {
+                                "collapseContent"
+                            } else {
+                                "expandContent"
+                            }),
+                            cx,
                         )
-                    }),
-            );
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.initial_expanded = !this.initial_expanded;
+                            cx.notify();
+                        })),
+                    ),
+                );
+            }
+            body = body.child(section);
         }
-        for status in [self.details.application_status, self.form.error()]
-            .into_iter()
-            .flatten()
+
+        if self.phase != Some(Phase::Failed)
+            && let Some(application) = receipt.as_ref().and_then(|data| data.application)
+            && let Some(key) = application.status_key()
         {
-            let label = text(status);
             body = body.child(
                 div()
                     .mt(px(12.))
                     .text_size(px(12.))
+                    .line_height(px(19.2))
                     .text_color(p.alias_label_secondary)
-                    .child(if label.is_empty() {
-                        text("unknown")
-                    } else {
-                        label
-                    }),
+                    .child(text(key)),
             );
         }
-        let divider = div()
-            .mt(px(16.))
-            .pt(px(12.))
-            .border_t(px(0.5))
-            .border_color(p.alias_border_l1);
+        if let Some(key) = self.form.error() {
+            body = body.child(
+                div()
+                    .mt(px(12.))
+                    .text_size(px(12.))
+                    .line_height(px(19.2))
+                    .text_color(p.alias_label_secondary)
+                    .child(text(key)),
+            );
+        }
+
         if offer {
             let options = [
                 Location::Slot(Slot::RightSidebar),
@@ -373,123 +611,202 @@ impl Render for CreatorCard {
                 Location::Slot(Slot::LeftSidebar),
                 Location::Custom,
             ];
-            let blocked = busy
-                || (location == Location::Custom
-                    && self
-                        .form
-                        .custom
-                        .as_deref()
-                        .or(self.applied_custom.as_deref())
-                        .is_none_or(|value| value.trim().is_empty()));
-            body = body.child(
-                divider
-                    .pt(px(16.))
-                    .flex()
-                    .flex_col()
-                    .gap(px(12.))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(8.))
-                            .child(div().text_size(px(12.)).child(text("location")))
-                            .child(
-                                button("creator-location", false, busy, cx)
-                                    .border(px(0.5))
-                                    .border_color(p.alias_border_l2)
-                                    .child(location_name)
-                                    .child(icon("chevron-down-outline").size(14.))
-                                    .when(!busy, |button| {
-                                        button.on_click(cx.listener(|this, _, _, cx| {
-                                            this.locations_open = !this.locations_open;
-                                            cx.notify();
-                                        }))
-                                    }),
-                            ),
+            let custom_text = self
+                .form
+                .custom()
+                .or(receipt
+                    .as_ref()
+                    .and_then(|data| data.custom_location.as_deref()))
+                .unwrap_or_default();
+            let blocked = busy || (location == Location::Custom && custom_text.trim().is_empty());
+            let location_name = text(location_key(location));
+            let location_anchor = button("creator-location", false, busy, cx)
+                .gap(px(8.))
+                .text_size(px(13.))
+                .border(px(0.5))
+                .border_color(p.alias_border_l3)
+                .child(location_name)
+                .child(icon("chevron-down-outline").size(14.))
+                .track_focus(&self.location_focus)
+                .when(!busy, |button| {
+                    button.on_click(
+                        cx.listener(|this, _, window, cx| this.toggle_locations(window, cx)),
                     )
-                    .when(self.locations_open && !busy, |controls| {
-                        controls.child(
-                            div()
-                                .id("creator-location-menu")
-                                .w(px(264.))
-                                .max_w_full()
-                                .p(px(4.))
-                                .rounded(px(8.))
-                                .bg(p.alias_bg_layer_2)
-                                .on_key_down(cx.listener(|this, key: &KeyDownEvent, _, cx| {
-                                    if key.keystroke.key == "escape" {
-                                        this.locations_open = false;
-                                        cx.notify();
-                                        cx.stop_propagation();
-                                    }
-                                }))
-                                .children(options.into_iter().map(|option| {
-                                    let key = location_key(option);
-                                    button(key, false, false, cx)
-                                        .w_full()
-                                        .justify_start()
-                                        .child(
-                                            div().p(px(4.)).child(div().child(text(key))).child(
-                                                div()
-                                                    .text_size(px(12.))
-                                                    .text_color(p.alias_label_secondary)
-                                                    .child(text(&format!("{key}Hint"))),
-                                            ),
-                                        )
-                                        .on_click(cx.listener(move |this, _, window, cx| {
-                                            this.choose(option, window, cx)
-                                        }))
-                                })),
-                        )
-                    })
-                    .when(location == Location::Custom, |controls| {
-                        controls.child(
-                            div().text_size(px(12.)).child(text("customLabel")).child(
+                });
+            let location_row = div()
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .min_w_0()
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .line_height(px(19.2))
+                        .text_color(p.alias_label_secondary)
+                        .child(text("location")),
+                )
+                .child(
+                    div()
+                        .relative()
+                        .on_mouse_down_out(cx.listener(|this, _, window, cx| {
+                            if this.locations_open {
+                                this.close_locations(false, window, cx);
+                            }
+                        }))
+                        .child(location_anchor)
+                        .when(self.locations_open && !busy, |anchor| {
+                            anchor.child(
                                 div()
-                                    .min_h(px(72.))
-                                    .px(px(10.))
-                                    .py(px(8.))
-                                    .border(px(0.5))
-                                    .border_color(p.alias_border_l4)
+                                    .id("creator-location-menu")
+                                    .absolute()
+                                    .top(px(32.))
+                                    .left(px(0.))
+                                    .w(px(264.))
+                                    .max_w((window.viewport_size().width - px(24.)).max(px(0.)))
+                                    .track_focus(&self.menu_focus)
+                                    .p(px(4.))
                                     .rounded(px(8.))
-                                    .bg(p.alias_bg_layer_1)
-                                    .children(
-                                        self.editor
-                                            .as_ref()
-                                            .filter(|_| !busy)
-                                            .map(|(editor, _)| editor.clone()),
-                                    )
-                                    .when(busy, |field| {
-                                        field.opacity(0.45).children(
-                                            self.form
-                                                .custom
-                                                .clone()
-                                                .or(self.applied_custom.clone()),
-                                        )
-                                    }),
-                            ),
+                                    .bg(p.alias_bg_layer_2)
+                                    .border(px(0.5))
+                                    .border_color(p.alias_border_l1)
+                                    .shadow(cx.theme().elevation_prominent(p.alias_border_l1))
+                                    .on_key_down(cx.listener(
+                                        |this, key: &KeyDownEvent, window, cx| {
+                                            this.location_key(key, window, cx)
+                                        },
+                                    ))
+                                    .children(options.into_iter().map(|option| {
+                                        let key = location_key(option);
+                                        let selected = option == location;
+                                        div()
+                                            .id(key)
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(5.))
+                                            .w_full()
+                                            .min_h(px(24.))
+                                            .px(px(6.))
+                                            .py(px(2.))
+                                            .rounded(px(8.))
+                                            .text_size(px(11.))
+                                            .line_height(px(17.))
+                                            .focusable()
+                                            .tab_index(0)
+                                            .cursor_pointer()
+                                            .when(self.location_highlight == Some(option), |row| {
+                                                row.bg(p.alias_interactive_bg_hover)
+                                            })
+                                            .hover(move |row| row.bg(p.alias_interactive_bg_hover))
+                                            .child(
+                                                div()
+                                                    .flex_1()
+                                                    .min_w_0()
+                                                    .flex()
+                                                    .flex_col()
+                                                    .gap(px(2.))
+                                                    .child(div().child(text(key)))
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(12.))
+                                                            .text_color(p.alias_label_secondary)
+                                                            .child(text(&format!("{key}Hint"))),
+                                                    ),
+                                            )
+                                            .when(selected, |row| {
+                                                row.child(icon("check-outline").size(12.))
+                                            })
+                                            .on_click(cx.listener(move |this, _, window, cx| {
+                                                this.choose(option, window, cx)
+                                            }))
+                                    })),
+                            )
+                        }),
+                );
+
+            let mut controls = div()
+                .mt(px(16.))
+                .pt(px(16.))
+                .border_t(px(0.5))
+                .border_color(p.alias_border_l1)
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(12.))
+                .child(location_row);
+
+            if location == Location::Custom {
+                controls = controls.child(
+                    div()
+                        .w_full()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.))
+                        .child(
+                            div()
+                                .text_size(px(12.))
+                                .line_height(px(19.2))
+                                .text_color(p.alias_label_secondary)
+                                .child(text("customLabel")),
                         )
-                    })
-                    .child(
-                        div()
-                            .flex()
-                            .justify_end()
-                            .gap(px(8.))
-                            .child(self.action(Verb::Dismiss, "dismiss", false, busy, cx))
-                            .child(self.action(
-                                Verb::Create,
-                                if pending == Some(Verb::Create) {
-                                    "starting"
-                                } else if self.phase.is_some() {
-                                    "retry"
-                                } else {
-                                    "create"
-                                },
-                                true,
-                                blocked,
-                                cx,
-                            )),
-                    ),
+                        .child(
+                            div()
+                                .w_full()
+                                .min_h(px(72.))
+                                .px(px(10.))
+                                .py(px(8.))
+                                .border(px(0.5))
+                                .border_color(p.alias_border_l4)
+                                .rounded(px(8.))
+                                .bg(p.alias_bg_layer_1)
+                                .text_size(px(13.))
+                                .line_height(px(22.1))
+                                .children(
+                                    self.editor
+                                        .as_ref()
+                                        .filter(|_| !busy)
+                                        .map(|(editor, _)| editor.clone()),
+                                )
+                                .when(busy, |field| {
+                                    field.children(
+                                        self.form.custom().map(str::to_owned).or(receipt
+                                            .as_ref()
+                                            .and_then(|data| data.custom_location.clone())),
+                                    )
+                                }),
+                        ),
+                );
+            }
+
+            body = body.child(
+                controls.child(
+                    div()
+                        .ml_auto()
+                        .flex()
+                        .items_center()
+                        .justify_end()
+                        .gap(px(12.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(8.))
+                                .child(self.action(Verb::Dismiss, "dismiss", false, busy, cx))
+                                .child(self.action(
+                                    Verb::Create,
+                                    if pending == Some(Verb::Create) {
+                                        "starting"
+                                    } else if self.decision_present {
+                                        "retry"
+                                    } else {
+                                        "create"
+                                    },
+                                    true,
+                                    blocked,
+                                    cx,
+                                )),
+                        ),
+                ),
             );
         } else {
             let action = match self.phase {
@@ -506,9 +823,26 @@ impl Render for CreatorCard {
                 )),
                 _ => None,
             };
+            let placement = receipt.as_ref().and_then(|data| {
+                data.custom_location.clone().or(Some(match data.slot {
+                    Slot::RightSidebar => text("sidebar-right").to_owned(),
+                    Slot::Page => text("page").to_owned(),
+                    Slot::LeftSidebar => text("sidebar-left").to_owned(),
+                }))
+            });
+            let fallback_placement = text(match self.proposed_slot {
+                Slot::RightSidebar => "sidebar-right",
+                Slot::Page => "page",
+                Slot::LeftSidebar => "sidebar-left",
+            })
+            .to_owned();
             body =
                 body.child(
-                    divider
+                    div()
+                        .mt(px(16.))
+                        .pt(px(12.))
+                        .border_t(px(0.5))
+                        .border_color(p.alias_border_l1)
                         .flex()
                         .items_center()
                         .justify_between()
@@ -517,11 +851,12 @@ impl Render for CreatorCard {
                             div()
                                 .min_w_0()
                                 .text_size(px(12.))
+                                .line_height(px(19.2))
                                 .text_color(p.alias_label_secondary)
                                 .child(format!(
                                     "{} · {}",
                                     text("location"),
-                                    self.applied_custom.as_deref().unwrap_or(location_name)
+                                    placement.unwrap_or(fallback_placement)
                                 )),
                         )
                         .children(action.map(|(verb, label, primary)| {
@@ -529,6 +864,7 @@ impl Render for CreatorCard {
                         })),
                 );
         }
+
         div()
             .child(header)
             .when(info, |root| {
@@ -539,6 +875,9 @@ impl Render for CreatorCard {
                         .p(px(12.))
                         .rounded(px(8.))
                         .bg(p.alias_bg_module_platform)
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.))
                         .text_size(px(13.))
                         .line_height(px(22.1))
                         .children(
@@ -549,7 +888,12 @@ impl Render for CreatorCard {
                                 "sourceRetained",
                             ]
                             .into_iter()
-                            .filter(|key| *key != "sourceRetained" || self.details.source_retained)
+                            .filter(|key| {
+                                *key != "sourceRetained"
+                                    || receipt
+                                        .as_ref()
+                                        .is_some_and(|data| data.bundle_name.is_some())
+                            })
                             .map(|key| {
                                 div()
                                     .when(key == "creationCost", |row| {
@@ -574,5 +918,20 @@ mod tests {
         assert_eq!(limit_custom(&format!("{prefix}🐋")), prefix);
         let exact = format!("{}🐋", "a".repeat(CUSTOM_MAX_UTF16 - 2));
         assert_eq!(limit_custom(&exact), exact);
+    }
+
+    #[test]
+    fn folded_preview_counts_wide_graphemes_without_splitting_clusters() {
+        assert_eq!(folded_preview(&"字".repeat(130)), None);
+        assert_eq!(
+            folded_preview(&"字".repeat(131)),
+            Some(format!("{}…", "字".repeat(130)))
+        );
+        let family = "👨\u{200d}👩\u{200d}👧\u{200d}👦";
+        assert_eq!(
+            folded_preview(&family.repeat(261)),
+            Some(format!("{}…", family.repeat(260)))
+        );
+        assert_eq!(folded_preview("  one\n\t two  "), None);
     }
 }

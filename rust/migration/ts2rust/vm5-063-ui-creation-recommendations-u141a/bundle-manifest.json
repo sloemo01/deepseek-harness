@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-063-ui-creation-recommendations-u141a",
+  "file_count": 8,
+  "files": [
+    "packages/client/ui-creation-recommendations/src/client/Card.tsx",
+    "packages/client/ui-creation-recommendations/src/client/index.ts",
+    "packages/client/ui-creation-recommendations/src/client/info-store.ts",
+    "packages/client/ui-creation-recommendations/src/client/locales.ts",
+    "packages/client/ui-creation-recommendations/src/client/mount.ts",
+    "packages/client/ui-creation-recommendations/src/css-modules.d.ts",
+    "packages/client/ui-creation-recommendations/src/index.ts",
+    "packages/client/ui-creation-recommendations/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
