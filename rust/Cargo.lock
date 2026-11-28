@@ -3480,7 +3480,12 @@ dependencies = [
 name = "dsh-llm-deepseek-llm-api-extensions"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -3488,11 +3493,13 @@ name = "dsh-llm-llm"
 version = "0.0.0"
 dependencies = [
  "async-stream",
+ "async-trait",
  "dsh-prelude",
  "eventsource-stream",
  "futures",
  "httpdate",
  "rand 0.9.5",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",
@@ -3505,35 +3512,62 @@ dependencies = [
 name = "dsh-llm-llm-deepseek"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
+ "async-trait",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "eventsource-stream",
+ "futures",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
 name = "dsh-llm-llm-deepseek-account"
 version = "0.0.0"
 dependencies = [
+ "dsh-llm-llm",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
 name = "dsh-llm-llm-deepseek-api-key"
 version = "0.0.0"
 dependencies = [
+ "dsh-llm-llm",
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-llm-llm-pi-ai"
 version = "0.0.0"
 dependencies = [
+ "dsh-llm-llm",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
 name = "dsh-llm-llm-retry"
 version = "0.0.0"
 dependencies = [
+ "dsh-llm-llm",
  "dsh-prelude",
+ "rand 0.9.5",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -3541,13 +3575,18 @@ name = "dsh-llm-plugin-package-inventory-deepseek"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-llm-token-meter"
 version = "0.0.0"
 dependencies = [
+ "dsh-llm-llm",
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4338,6 +4377,9 @@ name = "dsh-typert-generator"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-typert-protocol",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4345,6 +4387,9 @@ name = "dsh-typert-loader"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-typert-protocol",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4352,6 +4397,8 @@ name = "dsh-typert-protocol"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4359,6 +4406,9 @@ name = "dsh-typert-registry"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-typert-protocol",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
