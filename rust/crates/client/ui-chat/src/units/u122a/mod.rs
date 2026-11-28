@@ -1,9 +1,10 @@
 //! `u122a` — Chat-owned locale namespace and dictionaries.
 //!
-//! The tables in [`locale_data`] are a mechanical native translation of
-//! `packages/client/ui-chat/src/client/locale.ts`: zh is the key-set source of
-//! truth, English is the checked fallback, and ja/es/fr/de/ru/pt retain the
-//! exact shipped copy and placeholder text.
+//! The tables in [`locale_data`] are derived views over the canonical generated
+//! rows in [`crate::units::u115a::locales`] (themselves a mechanical native
+//! translation of `packages/client/ui-chat/src/client/locale.ts`): zh is the
+//! key-set source of truth, English is the checked fallback, and ja/es/fr/de/ru/pt
+//! retain the exact shipped copy and placeholder text.
 
 pub mod locale_data;
 
