@@ -2,6 +2,9 @@
 
 use std::collections::BTreeSet;
 
+mod view;
+pub use view::{CardAction, CardCopy, Interaction, NoticeStack, Target};
+
 pub struct Notice<C> {
     pub id: String,
     pub expires_at_ms: Option<u64>,
