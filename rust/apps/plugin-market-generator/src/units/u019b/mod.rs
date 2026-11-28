@@ -15,7 +15,7 @@ pub mod metrics;
 pub mod packages;
 pub mod sources;
 
-pub use cli::main;
+pub use cli::{bin_main, main};
 pub use files::PackageFiles;
 pub use generate::{GenerateOptions, GenerateResult, generate};
 pub use sources::{Source, parse_sources};

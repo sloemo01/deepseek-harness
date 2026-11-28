@@ -172,7 +172,10 @@ pub fn write_if_changed(file: impl AsRef<Path>, contents: impl AsRef<[u8]>) -> R
     if file.exists() && fs::read(file).is_ok_and(|existing| existing == bytes) {
         return Ok(false);
     }
-    if let Some(parent) = file.parent() {
+    if let Some(parent) = file
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
         fs::create_dir_all(parent)?;
     }
     let unique = format!(

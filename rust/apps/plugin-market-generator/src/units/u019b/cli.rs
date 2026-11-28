@@ -320,6 +320,12 @@ async fn run(options: Options) -> Result<u8> {
     Ok(if result.failures.is_empty() { 0 } else { 1 })
 }
 
+/// Process-entry behavior of `bin.ts`: forward the process arguments and
+/// return the status an embedding executable should use as its exit code.
+pub async fn bin_main() -> u8 {
+    main(&std::env::args().skip(1).collect::<Vec<_>>()).await
+}
+
 /// Run the generator. `argv` contains command-line arguments after the program name.
 pub async fn main(argv: &[String]) -> u8 {
     let options = match parse_arguments(argv) {
