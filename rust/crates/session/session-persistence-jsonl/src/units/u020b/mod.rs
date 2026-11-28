@@ -2526,43 +2526,57 @@ impl JsonlSessionPersistence {
                 }
             }
         }
-        let stored_version = value.get("version").and_then(Value::as_u64);
-        if stored_version != Some(selected.source_version) {
+        // All supported versions read through the first-party catalog: physical
+        // header decoding, adjacent header migration, and installed-current
+        // validation are catalog-owned behavior.
+        let result = session_format_catalog().read_header(&value);
+        let result_stored_version = match &result {
+            SessionFormatHeaderReadResult::Current {
+                stored_version, ..
+            }
+            | SessionFormatHeaderReadResult::MigrationRequired {
+                stored_version, ..
+            }
+            | SessionFormatHeaderReadResult::Unsupported {
+                stored_version, ..
+            } => Some(*stored_version),
+            SessionFormatHeaderReadResult::Malformed {
+                stored_version, ..
+            } => *stored_version,
+        };
+        if result_stored_version != Some(selected.source_version) {
             return Err(corruption(format!(
                 "session generation filename identifies v{}, but its header identifies v{}",
                 selected.source_version,
-                stored_version
+                result_stored_version
                     .map(|version| version.to_string())
                     .unwrap_or_else(|| "<missing>".into())
             )));
         }
-        if selected.source_version > u64::from(SESSION_FORMAT_VERSION) {
-            let physical_id = value
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or("<unknown>");
-            return Err(unsupported(
-                format!(
-                    "{} (raw log: {})",
-                    session_format_version_refusal(physical_id, selected.source_version),
-                    selected.source_path.display()
-                ),
-                Some(selected.source_path.clone()),
-            ));
-        }
-        let header = if selected.source_version == u64::from(SESSION_FORMAT_VERSION) {
-            match decode_header_line(format!("{first}\n").as_bytes()) {
-                Ok(header) => header,
-                Err(SessionPersistenceError::FormatUnsupported { message, .. }) => {
-                    return Err(unsupported(message, Some(selected.source_path.clone())));
-                }
-                Err(_) => return Ok(None),
+        let (header, format_status) = match result {
+            SessionFormatHeaderReadResult::Current { header, .. } => {
+                (current_header(&header)?, SessionFormatStatus::Current)
             }
-        } else {
-            let Some(header) = self.historical_header_value(&value) else {
-                return Ok(None);
-            };
-            header
+            SessionFormatHeaderReadResult::MigrationRequired { header, .. } => {
+                (current_header(&header)?, SessionFormatStatus::MigrationRequired)
+            }
+            SessionFormatHeaderReadResult::Unsupported {
+                stored_version,
+                reason,
+                ..
+            } => {
+                let physical_id = value.get("id").and_then(Value::as_str).unwrap_or("<unknown>");
+                let reason = if stored_version > u64::from(SESSION_FORMAT_VERSION) {
+                    session_format_version_refusal(physical_id, stored_version)
+                } else {
+                    reason
+                };
+                return Err(unsupported(
+                    format!("{reason} (raw log: {})", selected.source_path.display()),
+                    Some(selected.source_path.clone()),
+                ));
+            }
+            SessionFormatHeaderReadResult::Malformed { .. } => return Ok(None),
         };
         self.assert_stored_identity(
             &selected.source_path,
@@ -2572,42 +2586,8 @@ impl JsonlSessionPersistence {
         )?;
         Ok(Some(GenerationHeader {
             header,
-            format_status: if selected.source_version == u64::from(SESSION_FORMAT_VERSION) {
-                SessionFormatStatus::Current
-            } else {
-                SessionFormatStatus::MigrationRequired
-            },
+            format_status,
         }))
-    }
-
-    fn historical_header_value(&self, value: &Value) -> Option<SessionHeader> {
-        let id = value.get("id").and_then(Value::as_str)?;
-        let created_at = value.get("createdAt").and_then(Value::as_u64)?;
-        let version = value.get("version").and_then(Value::as_u64)?;
-        Some(SessionHeader {
-            version: SESSION_FORMAT_VERSION,
-            id: SessionId::from(id),
-            created_at,
-            is_seeded: value
-                .get("isSeeded")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
-            cwd: value.get("cwd").and_then(Value::as_str).map(str::to_owned),
-            parent_session: value
-                .get("parentSession")
-                .and_then(Value::as_str)
-                .map(SessionId::from),
-            origin: None,
-            delegation_depth: value
-                .get("delegationDepth")
-                .and_then(Value::as_u64)
-                .or(Some(0)),
-            agent_preset: value
-                .get("agentPreset")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
-        })
-        .filter(|_header| version <= u64::from(SESSION_FORMAT_VERSION))
     }
 
     fn read_listed_header(
