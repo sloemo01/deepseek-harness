@@ -1,0 +1,105 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/llm/llm-pi-ai/scripts/gen-provider-data.ts",
+      "lines": 161,
+      "bytes": 7686,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/adapter.ts",
+      "lines": 514,
+      "bytes": 24190,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/auth.ts",
+      "lines": 232,
+      "bytes": 10041,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/catalog.ts",
+      "lines": 988,
+      "bytes": 47544,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "ProviderData",
+    "PiAiSnapshot",
+    "PiAiAdapterOptions",
+    "PiAiAuthInjection",
+    "PiAiCompatProfile",
+    "PiAiModelProfile",
+    "RouteCatalogRequest",
+    "ModelReasoning",
+    "RouteCatalog"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PiAiModality",
+    "PiAiThinkingFormat",
+    "PiAiMaxTokensField",
+    "PiAiThinkingTokenBudgetField",
+    "PiAiCacheControlFormat",
+    "PiAiChatTemplateVar",
+    "PiAiReasoningEfforts",
+    "CompatDisposition",
+    "ApiWithCompat",
+    "OfferedIn",
+    "OfferedCompatField",
+    "AssertNever",
+    "EveryProfileFieldIsOffered",
+    "EveryOfferedFieldIsDocumented",
+    "AssertTrue",
+    "UpstreamCompat",
+    "EveryProfileFieldMatchesUpstream",
+    "PiAiModelOverride",
+    "ModelCompat"
+  ],
+  "classes": [
+    "PiAiAdapter",
+    "PiAiCatalogError"
+  ],
+  "functions": [
+    "quote",
+    "merge",
+    "resolverEnv",
+    "generateProviderData",
+    "syncProviderData",
+    "profileOptions",
+    "describableReasoningLevel",
+    "resolveReasoningLevel",
+    "reasoningInfo",
+    "requestHeaderDiagnostic",
+    "requestHeaders",
+    "recordKeyFor",
+    "jsonImage",
+    "toPiCredential",
+    "toRecord",
+    "writableStore",
+    "credentialStoreFrom",
+    "authContextFrom",
+    "declaredInput",
+    "servesChat",
+    "catalogProviders",
+    "catalogProvider",
+    "catalogProviderIds",
+    "catalogModels",
+    "compatGate",
+    "configuredCompatEntries",
+    "compatProtocols",
+    "offeredCompatFields",
+    "allOfferedCompatFields",
+    "assertOfferedCompatFields",
+    "invalid",
+    "sharedCatalogApi",
+    "resolveModelReasoning",
+    "resolveModelCompat",
+    "resolveRouteModels"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 34
+}

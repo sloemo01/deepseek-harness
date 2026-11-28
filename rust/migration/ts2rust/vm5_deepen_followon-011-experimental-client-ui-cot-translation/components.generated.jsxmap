@@ -1,0 +1,944 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/experimental/client-ui-cot-translation/src/client/TranslationBody.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "data-cot-translation": "\"true\"",
+          "data-translation-state": "{state.failed ? 'failed' : state.pending ? 'pending' : 'ready'}",
+          "data-translation-view": "{showOriginal ? 'original' : 'translated'}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "data-cot-translation",
+            "text": "\"true\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "data-translation-state",
+            "text": "{state.failed ? 'failed' : state.pending ? 'pending' : 'ready'}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "state.failed ? 'failed' : state.pending ? 'pending' : 'ready'",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-translation-view",
+            "text": "{showOriginal ? 'original' : 'translated'}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "showOriginal ? 'original' : 'translated'",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.toolbar}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.toolbar}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.toolbar",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "Button",
+                "props": {
+                  "className": "{css.viewToggle}",
+                  "size": "\"sm\"",
+                  "variant": "\"ghost\"",
+                  "disabled": "{state.failed}",
+                  "onClick": "{() => { setOriginal(!showOriginal) }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.viewToggle}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.viewToggle",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "size",
+                    "text": "\"sm\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "variant",
+                    "text": "\"ghost\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "disabled",
+                    "text": "{state.failed}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "state.failed",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClick",
+                    "text": "{() => { setOriginal(!showOriginal) }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { setOriginal(!showOriginal) }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "Identifier",
+                    "text": "actionLabel",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "state.pending && <span role=\"status\" aria-label={t('translating')}><IconLoadingOutlineRegular size={14} className={css.spinner} /></span>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "role": "\"status\"",
+                      "aria-label": "{t('translating')}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "role",
+                        "text": "\"status\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-label",
+                        "text": "{t('translating')}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "CallExpression",
+                          "text": "t('translating')",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "IconLoadingOutlineRegular",
+                        "props": {
+                          "size": "{14}",
+                          "className": "{css.spinner}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{14}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "14",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.spinner}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.spinner",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "state.failed && <><span className={css.failure} role=\"status\">{t('failed')}</span>\n        <Button size=\"sm\" variant=\"ghost\" onClick={() => { translation.current?.retry() }}>{t('retry')}</Button></>",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "span",
+                        "props": {
+                          "className": "{css.failure}",
+                          "role": "\"status\""
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.failure}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.failure",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "role",
+                            "text": "\"status\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('failed')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "Button",
+                        "props": {
+                          "size": "\"sm\"",
+                          "variant": "\"ghost\"",
+                          "onClick": "{() => { translation.current?.retry() }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "\"sm\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "variant",
+                            "text": "\"ghost\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { translation.current?.retry() }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { translation.current?.retry() }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('retry')",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "renderFactorySlot('conversation.chat.reasoning.content', { text: showOriginal ? text : state.text, running, labels })",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-cot-translation/src/client/TranslationSettings.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "SettingsForm",
+        "props": {
+          "labels": "{formLabels(t)}",
+          "state": "{state}",
+          "onSave": "{props.save}",
+          "onDiscard": "{props.discard}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "labels",
+            "text": "{formLabels(t)}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "formLabels(t)",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "state",
+            "text": "{state}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "state",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onSave",
+            "text": "{props.save}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "props.save",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onDiscard",
+            "text": "{props.discard}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "props.discard",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "p",
+            "props": {
+              "className": "{css.notice}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.notice}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.notice",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "CallExpression",
+                "text": "t('privacy')",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "p",
+            "props": {
+              "className": "{css.notice}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.notice}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.notice",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "CallExpression",
+                "text": "t(paid ? 'paidNotice' : 'anonymousNotice')",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.field}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.field}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.field",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.toolbar}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.toolbar}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.toolbar",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "label",
+                    "props": {
+                      "htmlFor": "{providerId}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "htmlFor",
+                        "text": "{providerId}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "Identifier",
+                          "text": "providerId",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('provider')",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "BinaryExpression",
+                    "text": "state.provider.overridden && <><Tag tone=\"neutral\">{t('overridden')}</Tag>\n          <Button size=\"sm\" disabled={disabled} onClick={() => { props.resetField('provider') }}>{t('reset')}</Button></>",
+                    "jsx": [
+                      {
+                        "type": "fragment",
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "Tag",
+                            "props": {
+                              "tone": "\"neutral\""
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "tone",
+                                "text": "\"neutral\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('overridden')",
+                                "jsx": []
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tag": "Button",
+                            "props": {
+                              "size": "\"sm\"",
+                              "disabled": "{disabled}",
+                              "onClick": "{() => { props.resetField('provider') }}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "size",
+                                "text": "\"sm\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "disabled",
+                                "text": "{disabled}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "disabled",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onClick",
+                                "text": "{() => { props.resetField('provider') }}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ArrowFunction",
+                                  "text": "() => { props.resetField('provider') }",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('reset')",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "select",
+                "props": {
+                  "id": "{providerId}",
+                  "value": "{state.provider.text}",
+                  "disabled": "{disabled}",
+                  "aria-invalid": "{state.provider.invalid || undefined}",
+                  "onChange": "{(event) => { props.edit('provider', event.target.value) }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "id",
+                    "text": "{providerId}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "providerId",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "value",
+                    "text": "{state.provider.text}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "state.provider.text",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "disabled",
+                    "text": "{disabled}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "disabled",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-invalid",
+                    "text": "{state.provider.invalid || undefined}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "BinaryExpression",
+                      "text": "state.provider.invalid || undefined",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onChange",
+                    "text": "{(event) => { props.edit('provider', event.target.value) }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "(event) => { props.edit('provider', event.target.value) }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "BinaryExpression",
+                    "text": "missingProvider && <option value={state.provider.text} disabled>{t('providerUnavailableOption', {\n          provider: providerLabel(state.provider.text, t),\n        })}</option>",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "option",
+                        "props": {
+                          "value": "{state.provider.text}",
+                          "disabled": "true"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "value",
+                            "text": "{state.provider.text}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "state.provider.text",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "true",
+                            "valueKind": "true",
+                            "expression": null
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('providerUnavailableOption', {\n          provider: providerLabel(state.provider.text, t),\n        })",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "availableProviders.map(provider => <option key={provider} value={provider}>{providerLabel(provider, t)}</option>)",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "option",
+                        "props": {
+                          "key": "{provider}",
+                          "value": "{provider}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "key",
+                            "text": "{provider}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "provider",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "value",
+                            "text": "{provider}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "provider",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "providerLabel(provider, t)",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "state.provider.invalid && <p role=\"status\">{t('invalidProvider')}</p>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "p",
+                    "props": {
+                      "role": "\"status\""
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "role",
+                        "text": "\"status\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('invalidProvider')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "missingProvider && !state.provider.invalid && <p role=\"status\" className={css.notice}>{t('providerUnavailable')}</p>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "p",
+                    "props": {
+                      "role": "\"status\"",
+                      "className": "{css.notice}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "role",
+                        "text": "\"status\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.notice}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.notice",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('providerUnavailable')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "SettingsValueField",
+            "props": {
+              "id": "{languageId}",
+              "label": "{t('targetLanguage')}",
+              "hint": "{t('targetLanguageHint')}",
+              "...state.targetLanguage": "spread",
+              "overriddenLabel": "{t('overridden')}",
+              "resetLabel": "{t('reset')}",
+              "invalidLabel": "{t('invalidLanguage')}",
+              "disabled": "{disabled}",
+              "onEdit": "{(value) => { props.edit('targetLanguage', value) }}",
+              "onReset": "{() => { props.resetField('targetLanguage') }}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "id",
+                "text": "{languageId}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "languageId",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "label",
+                "text": "{t('targetLanguage')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('targetLanguage')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "hint",
+                "text": "{t('targetLanguageHint')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('targetLanguageHint')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "spread",
+                "name": "...state.targetLanguage",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "state.targetLanguage",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "overriddenLabel",
+                "text": "{t('overridden')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('overridden')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "resetLabel",
+                "text": "{t('reset')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('reset')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "invalidLabel",
+                "text": "{t('invalidLanguage')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('invalidLanguage')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "disabled",
+                "text": "{disabled}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "disabled",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onEdit",
+                "text": "{(value) => { props.edit('targetLanguage', value) }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "(value) => { props.edit('targetLanguage', value) }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onReset",
+                "text": "{() => { props.resetField('targetLanguage') }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => { props.resetField('targetLanguage') }",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    }
+  ]
+}

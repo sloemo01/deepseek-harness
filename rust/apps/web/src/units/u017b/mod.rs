@@ -1,147 +1,71 @@
-//! Migration unit `u017b`: Web entry boot compatibility contract.
+//! Migration unit `u017b`: Web application shell/build compatibility behavior.
 //!
-//! The native product UI is GPUI, not this legacy browser bundle. This unit
-//! implements only the externally visible boot-state and error contract that
-//! native shell/web adapters must preserve while replacing the browser client.
+//! The assigned TypeScript surface is not React presentation: it is the web
+//! entry boot contract, worker-preview locator, Node-module failure shim,
+//! install-icon generation, KaTeX/font asset build transform, deterministic
+//! bundle layout and preview emission, product input isolation, and the
+//! reasoning-storm stress harness. The native implementation keeps those
+//! behaviors platform-neutral; GPUI or native build adapters own DOM/browser
+//! integration at their own boundaries.
 
-use std::fmt;
+pub mod boot;
+pub mod icons;
+pub mod isolation;
+pub mod katex;
+pub mod stress;
+pub mod vite;
 
-/// Exact browser failure for a missing root element.
-pub const MISSING_ROOT_ERROR: &str = "web app: missing #root";
-/// Exact Desktop readiness failure.
-pub const MISSING_BOOT_READINESS_ERROR: &str = "desktop web: boot readiness is missing";
-/// Exact Node-module browser stub failure.
-pub const NODE_MODULE_BROWSER_ERROR: &str = "node:module is not available in the browser";
-/// Exact preview image path prefix.
-pub const PREVIEW_IMAGE_PREFIX: &str = "preview/";
-
-/// Error value supplied to the boot failure reporter.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct WebBootError(pub String);
-
-impl WebBootError {
-    /// TypeScript `String(reason)` conversion semantics for non-Error reasons.
-    pub fn from_unknown(reason: &str) -> Self {
-        Self(reason.to_owned())
-    }
-
-    pub fn missing_root() -> Self {
-        Self(MISSING_ROOT_ERROR.into())
-    }
-
-    pub fn missing_readiness() -> Self {
-        Self(MISSING_BOOT_READINESS_ERROR.into())
-    }
-
-    pub fn script_load(src: &str) -> Self {
-        Self(format!("desktop web: failed to load {src}"))
-    }
-}
-
-impl fmt::Display for WebBootError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&self.0)
-    }
-}
-impl std::error::Error for WebBootError {}
-
-/// Transport globals established only after Desktop boot readiness returns.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DesktopTransport {
-    pub owns_host: bool,
-    pub stream_base_url: String,
-}
-
-impl DesktopTransport {
-    pub fn host_owned(stream_base_url: impl Into<String>) -> Self {
-        Self {
-            owns_host: true,
-            stream_base_url: stream_base_url.into(),
-        }
-    }
-}
-
-/// Ready payload returned by the Desktop private boot bridge.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DesktopBootReady {
-    pub injections: Vec<String>,
-    pub stream_base_url: String,
-}
-
-/// State machine for applying stock index injections before resolving the
-/// readiness gate. Script failure rejects the gate and never marks completion.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum DesktopBootGate {
-    Pending,
-    Applying { loaded: usize },
-    Resolved,
-    Rejected(String),
-}
-
-impl DesktopBootGate {
-    /// Plan the exact ordered script URLs. Injection order is significant.
-    pub fn begin(ready: &DesktopBootReady) -> (Self, Vec<String>) {
-        (Self::Applying { loaded: 0 }, ready.injections.clone())
-    }
-
-    pub fn script_loaded(&mut self, total: usize) {
-        if let Self::Applying { loaded } = self {
-            *loaded += 1;
-            if *loaded >= total {
-                *self = Self::Resolved;
-            }
-        }
-    }
-
-    pub fn script_failed(&mut self, src: &str) {
-        if matches!(self, Self::Applying { .. }) {
-            *self = Self::Rejected(WebBootError::script_load(src).0);
-        }
-    }
-}
-
-/// Select Web startup behavior. Browser mode uses no failure bridge; Desktop
-/// mode reports failures to the private Host bridge instead of throwing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WebEntryMode {
-    Browser,
-    DesktopBridge,
-}
-
-/// Construct the preview runtime locator exactly as the HTML bootstrap does.
-pub fn preview_image_path(image_file_name: &str) -> String {
-    format!("{PREVIEW_IMAGE_PREFIX}{image_file_name}")
-}
-
-/// Browser Node-module stand-in: reaching this function is always a bug and
-/// must fail loud rather than emulate module loading.
-pub fn create_node_module_stub_error() -> WebBootError {
-    WebBootError(NODE_MODULE_BROWSER_ERROR.into())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn gate_resolves_only_after_every_script() {
-        let ready = DesktopBootReady {
-            injections: vec!["a.js".into(), "b.js".into()],
-            stream_base_url: "/stream".into(),
-        };
-        let (mut gate, scripts) = DesktopBootGate::begin(&ready);
-        assert_eq!(scripts, ready.injections);
-        gate.script_loaded(2);
-        assert!(matches!(gate, DesktopBootGate::Applying { loaded: 1 }));
-        gate.script_loaded(2);
-        assert_eq!(gate, DesktopBootGate::Resolved);
-    }
-
-    #[test]
-    fn script_failure_has_exact_diagnostic() {
-        assert_eq!(
-            WebBootError::script_load("x").to_string(),
-            "desktop web: failed to load x"
-        );
-    }
-}
+pub use boot::{
+    BootFailureDisposition, BootFailureEffect, DesktopBootGate, DesktopBootPlan, DesktopBootReady,
+    DesktopTransport, IndexInjection, IndexInjectionEffect, IndexInjectionPlacement,
+    IndexInjectionSink, LoadHookContext, MISSING_BOOT_READINESS_ERROR, MISSING_ROOT_ERROR,
+    NODE_MODULE_BROWSER_ERROR, PREVIEW_IMAGE_PREFIX, PREVIEW_WORKER_NAME, WORKER_IMAGE_FILE_NAME,
+    WebBootError, WebEntryBootFacts, WebEntryMode, WorkerPreviewBootstrap, apply_index_injections,
+    boot_failure_disposition, create_node_module_stub_error, create_require,
+    index_injection_effects, preview_default_image, preview_image_path, report_failure_effect,
+    require_boot_readiness, require_root_element, validate_entry_boot, worker_preview_bootstrap,
+};
+pub use icons::{
+    APP_ICON_VARIANTS, AppIconError, AppIconKind, AppIconVariant, ICON_OUTPUT_DIRECTORY,
+    ICON_OUTPUT_DIRECTORY as ICON_OUTPUT_DIRECTORY_PATH, IconRenderPlan, MASKABLE_ARTWORK_SCALE,
+    MASKABLE_SAFE_RADIUS_RATIO, RENDER_SCALE, RenderedAppIcon, SOURCE_DENSITY, TILE_CENTER_X,
+    TILE_CENTER_Y, TILE_CORNER_RADIUS, TILE_EDGE, TILE_INSET_X, TILE_INSET_Y, TILE_SOURCE,
+    about_center, app_icons_completion_message, cropped_root, document_for_variant,
+    maskable_document, render_app_icons, render_app_icons_blocking, render_plan, render_png,
+    reparent, rounded_document, tile_document, write_app_icons,
+};
+pub use isolation::{
+    ANALYSIS_WRITE_ERROR, AssetReferenceType, BrowserDependencyAnalysisPlugin,
+    BundleInputIsolation, CSS_INSTRUMENTATION_ERROR, DEPENDENCY_ANALYSIS_PLUGIN,
+    EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS, EXPERIMENTAL_PACKAGE_NAME_PREFIX,
+    PRODUCT_BUNDLE_ISOLATION_PLUGIN, PRODUCT_CHUNK_INPUTS_PLUGIN,
+    ProductWebBundleIsolationController, WORKER_BUILD_INPUTS_PLUGIN, WebModuleInfo, WebOutputAsset,
+    WebOutputBundle, WebOutputChunk, WebOutputItem, WebProductBundleIsolation, WebViteMetadata,
+    browser_dependency_analysis, dependency_analysis_active, has_experimental_package_reference,
+    is_experimental_package_name, physical_bundle_input, product_web_bundle_isolation_plugin_names,
+    require_css_instrumentation, require_non_writing_analysis,
+};
+pub use katex::{
+    KATEX_WOFF2_ERROR, KATEX_WOFF2_PLUGIN_NAME, KatexTransformOutput, KatexWoff2FontsPlugin,
+    WebBuildError, filter_font_face_body, is_katex_stylesheet_id, katex_woff2_fonts,
+    transform_katex_stylesheet,
+};
+pub use stress::{
+    BATCH_IN_FLIGHT_ERROR, CHUNK_COUNT, CHUNK_INTERVAL_MS, CHUNKS_PER_INTERVAL, FinishReason,
+    MAIN_THREAD_DELAY_BUDGET_MS, MARKER, MODEL, NO_BATCH_ERROR, ONE_CALL_ERROR, PROVIDER,
+    ReasoningBlock, ReasoningChunkStormState, ReasoningStressAdapter, ReasoningStressReport,
+    StressBrowserReport, StressError, StressProbe, StressStreamChunk, reasoning_stress_report_line,
+};
+pub use vite::{
+    ASSET_ENTRY_FILE_NAMES, BOOT_GRAMMAR_FILES, BOOTSTRAP_INPUT, BRAND_FONT_LICENSE_OUTPUT,
+    BRAND_FONT_LICENSE_PLUGIN, BRAND_FONT_LICENSE_SOURCE, CLIENT_DOCUMENT_TITLE_PLUGIN,
+    DEFAULT_CLIENT_TITLE, EMIT_PREVIEW_PAGE_PLUGIN, EmitPreviewPage, EmittedAsset,
+    FONT_ASSET_FILE_NAMES, FONT_EXTENSIONS, INDEX_INPUT, LANGUAGE_CHUNK_FILE_NAMES,
+    NODE_MODULE_ALIAS_FIND, NODE_MODULE_ALIAS_REPLACEMENT, ORDINARY_ASSET_FILE_NAMES,
+    PREVIEW_ENTRY_FILE_NAMES, PreviewChunk, REJECT_STANDALONE_SERVE_PLUGIN, RESOLVE_DEDUPE,
+    STANDALONE_ERROR, VENDOR_PACKAGES, WEB_BUILD_BASE, WEB_BUILD_PLUGIN_ORDER, WEB_BUILD_SOURCEMAP,
+    WEB_BUILD_TARGET, asset_file_name, brand_font_license_asset, chunk_file_name,
+    client_build_environment_defines, client_document_title, entry_file_name, escape_html_text,
+    manual_chunk, npm_package_of, reject_standalone_serve, transform_index_html_title,
+    web_build_defines,
+};

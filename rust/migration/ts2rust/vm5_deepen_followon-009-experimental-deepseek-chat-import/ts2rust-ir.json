@@ -1,0 +1,2979 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 5,
+  "files": [
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/ImportSessions.tsx",
+      "bytes": 12388,
+      "lines": 274,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "clsx",
+          "clause": {
+            "default": "clsx",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "fileSizeText",
+                "local": "fileSizeText"
+              },
+              {
+                "imported": "IconChevronDownOutlineRegular",
+                "local": "IconChevronDownOutlineRegular"
+              },
+              {
+                "imported": "IconFolderCloseRegular",
+                "local": "IconFolderCloseRegular"
+              },
+              {
+                "imported": "IconUploadOutlineMedium",
+                "local": "IconUploadOutlineMedium"
+              },
+              {
+                "imported": "IconUploadOutlineRegular",
+                "local": "IconUploadOutlineRegular"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HocShare",
+                "local": "HocShare"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRenderFactories",
+                "local": "PropsRenderFactories"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              },
+              {
+                "imported": "SlotMap",
+                "local": "SlotMap"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-workspace/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-workspace/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeepseekChatImportFailureReason",
+                "local": "DeepseekChatImportFailureReason"
+              },
+              {
+                "imported": "DeepseekChatImportResult",
+                "local": "DeepseekChatImportResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./upload.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UploadProgress",
+                "local": "UploadProgress"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ImportSessions.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "DeepseekChatImportOutcome",
+        "DeepseekChatImportInjected",
+        "ImportSessionsActionProps",
+        "ImportSessionsAction"
+      ],
+      "exportDetails": [
+        {
+          "name": "DeepseekChatImportOutcome",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "DeepseekChatImportInjected",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "ImportSessionsActionProps",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "ImportSessionsAction",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DeepseekChatImportOutcome",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type DeepseekChatImportOutcome =\n  | { readonly ok: true; readonly result: DeepseekChatImportResult }\n  | {\n    readonly ok: false\n    readonly reason: DeepseekChatImportFailureReason | 'upload-failed' | 'unknown'\n    readonly message: string\n    /** Byte limit, present when the browser's own size pre-check rejected the file. */\n    readonly limit?: number\n  }",
+          "aliasType": "| { readonly ok: true; readonly result: DeepseekChatImportResult }\n  | {\n    readonly ok: false\n    readonly reason: DeepseekChatImportFailureReason | 'upload-failed' | 'unknown'\n    readonly message: string\n    /** Byte limit, present when the browser's own size pre-check rejected the file. */\n    readonly limit?: number\n  }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DeepseekChatImportInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface DeepseekChatImportInjected {\n  /**\n   * Upload one archive into a Workspace, then refresh the Session list however the attempt ends.\n   * @param file - archive chosen in the browser.\n   * @param workspaceId - Workspace receiving the Sessions.\n   * @param onProgress - upload progress, the reading phase, then Sessions written.\n   * @param signal - aborted when the dialog closes.\n   * @returns the summary, or the failure category and diagnostic.\n   */\n  readonly importArchive: (\n    file: File, workspaceId: WorkspaceId, onProgress: (progress: UploadProgress) => void, signal: AbortSignal,\n  ) => Promise<DeepseekChatImportOutcome>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "importArchive",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(\n    file: File, workspaceId: WorkspaceId, onProgress: (progress: UploadProgress) => void, signal: AbortSignal,\n  ) => Promise<DeepseekChatImportOutcome>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ImportSessionsActionProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type ImportSessionsActionProps =\n  PropsRuntime<'sidebar.session.action'>\n  & HocShare<SlotMap['sidebar.session.action']>\n  & PropsRenderFactories\n  & InjectFace<DeepseekChatImportInjected>\n  & PropsLocale<'deepseekChatImport'>",
+          "aliasType": "PropsRuntime<'sidebar.session.action'>\n  & HocShare<SlotMap['sidebar.session.action']>\n  & PropsRenderFactories\n  & InjectFace<DeepseekChatImportInjected>\n  & PropsLocale<'deepseekChatImport'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Translate",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type Translate = ImportSessionsActionProps['t']",
+          "aliasType": "ImportSessionsActionProps['t']"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ImportSessionsAction",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function ImportSessionsAction(props: ImportSessionsActionProps) {\n  const { wide, useRemoteAccess, t, children } = props\n  const allowed = useRemoteAccess('deepseekChatImport/limits')\n  const [open, setOpen] = useState(false)\n  // A Peer that may not import still gets the New-session button: the layer adds nothing to it.\n  if (!allowed) return children\n  return (\n    <>\n      {children}\n      <Tooltip label={t('action.label')} delayMs={500} side={wide ? 'bottom' : 'right'}>\n        <button\n          type=\"button\"\n          className={clsx(css.trigger, wide && css.wide)}\n          aria-label={t('action.label')}\n          onClick={() => { setOpen(true) }}\n        >\n          {wide ? <IconUploadOutlineMedium size={14} /> : <IconUploadOutlineRegular size={18} />}\n        </button>\n      </Tooltip>\n      {open && <ImportDialog {...props} onClose={() => { setOpen(false) }} />}\n    </>\n  )\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "ImportSessionsActionProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { wide, useRemoteAccess, t, children } = props\n  const allowed = useRemoteAccess('deepseekChatImport/limits')\n  const [open, setOpen] = useState(false)\n  // A Peer that may not import still gets the New-session button: the layer adds nothing to it.\n  if (!allowed) return children\n  return (\n    <>\n      {children}\n      <Tooltip label={t('action.label')} delayMs={500} side={wide ? 'bottom' : 'right'}>\n        <button\n          type=\"button\"\n          className={clsx(css.trigger, wide && css.wide)}\n          aria-label={t('action.label')}\n          onClick={() => { setOpen(true) }}\n        >\n          {wide ? <IconUploadOutlineMedium size={14} /> : <IconUploadOutlineRegular size={18} />}\n        </button>\n      </Tooltip>\n      {open && <ImportDialog {...props} onClose={() => { setOpen(false) }} />}\n    </>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DialogState",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type DialogState =\n  | { readonly phase: 'editing'; readonly error: string | null }\n  | { readonly phase: 'running'; readonly progress: UploadProgress }\n  | { readonly phase: 'done'; readonly result: DeepseekChatImportResult; readonly workspace: string }",
+          "aliasType": "| { readonly phase: 'editing'; readonly error: string | null }\n  | { readonly phase: 'running'; readonly progress: UploadProgress }\n  | { readonly phase: 'done'; readonly result: DeepseekChatImportResult; readonly workspace: string }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ImportDialog",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function ImportDialog(\n  { importArchive, renderFactorySlot, useSessions, useWorkspaces, onClose, t }: ImportSessionsActionProps & { onClose: () => void },\n) {\n  const workspaces = useWorkspaces(state => state.items)\n  const currentSessionId = useSessions(state => Object.values(state.byId)\n    .find(session => (session.retainedBy.mainView ?? 0) > 0)?.id)\n  const [file, setFile] = useState<File | null>(null)\n  const [workspaceId, setWorkspaceId] = useState<WorkspaceId | undefined>(\n    () => workspaces.find(workspace => currentSessionId !== undefined && workspace.sessionIds.includes(currentSessionId))?.workspaceId,\n  )\n  const [pickerOpen, setPickerOpen] = useState(false)\n  const [state, setState] = useState<DialogState>({ phase: 'editing', error: null })\n  const fileInput = useRef<HTMLInputElement>(null)\n  const workspaceButton = useRef<HTMLButtonElement>(null)\n  const request = useRef<AbortController | null>(null)\n  useEffect(() => () => { request.current?.abort() }, [])\n  const workspace = workspaces.find(item => item.workspaceId === workspaceId)\n  const running = state.phase === 'running'\n  const close = () => {\n    request.current?.abort()\n    onClose()\n  }\n  const submit = (chosen: File, target: (typeof workspaces)[number]) => {\n    const controller = new AbortController()\n    request.current = controller\n    setState({ phase: 'running', progress: { phase: 'uploading', fraction: 0 } })\n    void importArchive(chosen, target.workspaceId, (progress) => {\n      if (!controller.signal.aborted) setState({ phase: 'running', progress })\n    }, controller.signal).then((outcome) => {\n      if (controller.signal.aborted) return\n      setState(outcome.ok\n        ? { phase: 'done', result: outcome.result, workspace: target.title }\n        : { phase: 'editing', error: failureText(outcome, t) })\n    }, (error: unknown) => {\n      if (controller.signal.aborted) return\n      setState({ phase: 'editing', error: t('error.unknown', { message: error instanceof Error ? error.message : String(error) }) })\n    })\n  }\n  if (state.phase === 'done') {\n    const { result } = state\n    return (\n      <Modal\n        open\n        onClose={close}\n        closeLabel={t('dialog.close')}\n        title={t('dialog.title')}\n        footer={<Button variant=\"primary\" onClick={close}>{t('dialog.done')}</Button>}\n      >\n        <div className={css.summary} role=\"status\">\n          <p>{t(plural('result.imported', result.sessionIds.length), { count: String(result.sessionIds.length), name: state.workspace })}</p>\n          {result.omittedByLimit > 0 && <p>{t(plural('result.omitted', result.omittedByLimit), { count: String(result.omittedByLimit) })}</p>}\n          {result.skipped.length > 0 && <p>{t(plural('result.skipped', result.skipped.length), { count: String(result.skipped.length) })}</p>}\n        </div>\n      </Modal>\n    )\n  }\n  const progressText = state.phase === 'running' ? runningText(state.progress, t) : t('dialog.import')\n  return (\n    <Modal\n      open\n      onClose={close}\n      closeLabel={t('dialog.close')}\n      title={t('dialog.title')}\n      description={t('dialog.description')}\n      footer={(\n        <>\n          <Button variant=\"outline\" onClick={close}>{t('dialog.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            disabled={running || file === null || workspace === undefined}\n            onClick={!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}\n          >\n            {progressText}\n          </Button>\n        </>\n      )}\n    >\n      <div className={css.fields}>\n        <div className={css.field}>\n          <span className={css.label}>{t('dialog.file')}</span>\n          <div className={css.value}>\n            {file !== null && <span className={css.fileName} title={file.name}>{file.name}</span>}\n            {file !== null && <span className={css.fileSize}>{fileSizeText(file.size)}</span>}\n            <Button\n              className={css.fileButton}\n              variant=\"outline\"\n              size=\"sm\"\n              disabled={running}\n              data-modal-autofocus\n              onClick={() => { fileInput.current?.click() }}\n            >\n              {file === null ? t('dialog.chooseFile') : t('dialog.changeFile')}\n            </Button>\n            <input\n              ref={fileInput}\n              className={css.hiddenInput}\n              type=\"file\"\n              accept=\".zip,application/zip\"\n              aria-label={t('dialog.file')}\n              tabIndex={-1}\n              onChange={(event) => {\n                const chosen = event.target.files?.[0]\n                if (chosen !== undefined) {\n                  setFile(chosen)\n                  setState({ phase: 'editing', error: null })\n                }\n                event.target.value = ''\n              }}\n            />\n          </div>\n        </div>\n        <div className={css.field}>\n          <span className={css.label}>{t('dialog.workspace')}</span>\n          <div className={css.value}>\n            <button\n              ref={workspaceButton}\n              type=\"button\"\n              className={css.workspaceButton}\n              disabled={running}\n              aria-haspopup=\"menu\"\n              aria-expanded={pickerOpen}\n              title={workspace?.path}\n              onClick={() => { setPickerOpen(open => !open) }}\n            >\n              <IconFolderCloseRegular size={16} />\n              <span className={css.workspaceTitle}>{workspace?.title ?? t('dialog.chooseWorkspace')}</span>\n              <IconChevronDownOutlineRegular size={14} />\n            </button>\n            {renderFactorySlot('workspace.picker', {\n              open: pickerOpen,\n              anchorRef: workspaceButton,\n              selectedId: workspaceId,\n              onPick: (id) => {\n                setWorkspaceId(id)\n                setPickerOpen(false)\n                setState({ phase: 'editing', error: null })\n              },\n              onClose: () => { setPickerOpen(false) },\n            })}\n          </div>\n        </div>\n      </div>\n      {state.phase === 'running' && <ProgressBar progress={state.progress} label={progressText} />}\n      {state.phase === 'editing' && state.error !== null && <div className={css.error} role=\"alert\">{state.error}</div>}\n    </Modal>\n  )\n}",
+          "params": [
+            {
+              "name": "{ importArchive, renderFactorySlot, useSessions, useWorkspaces, onClose, t }",
+              "type": "ImportSessionsActionProps & { onClose: () => void }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const workspaces = useWorkspaces(state => state.items)\n  const currentSessionId = useSessions(state => Object.values(state.byId)\n    .find(session => (session.retainedBy.mainView ?? 0) > 0)?.id)\n  const [file, setFile] = useState<File | null>(null)\n  const [workspaceId, setWorkspaceId] = useState<WorkspaceId | undefined>(\n    () => workspaces.find(workspace => currentSessionId !== undefined && workspace.sessionIds.includes(currentSessionId))?.workspaceId,\n  )\n  const [pickerOpen, setPickerOpen] = useState(false)\n  const [state, setState] = useState<DialogState>({ phase: 'editing', error: null })\n  const fileInput = useRef<HTMLInputElement>(null)\n  const workspaceButton = useRef<HTMLButtonElement>(null)\n  const request = useRef<AbortController | null>(null)\n  useEffect(() => () => { request.current?.abort() }, [])\n  const workspace = workspaces.find(item => item.workspaceId === workspaceId)\n  const running = state.phase === 'running'\n  const close = () => {\n    request.current?.abort()\n    onClose()\n  }\n  const submit = (chosen: File, target: (typeof workspaces)[number]) => {\n    const controller = new AbortController()\n    request.current = controller\n    setState({ phase: 'running', progress: { phase: 'uploading', fraction: 0 } })\n    void importArchive(chosen, target.workspaceId, (progress) => {\n      if (!controller.signal.aborted) setState({ phase: 'running', progress })\n    }, controller.signal).then((outcome) => {\n      if (controller.signal.aborted) return\n      setState(outcome.ok\n        ? { phase: 'done', result: outcome.result, workspace: target.title }\n        : { phase: 'editing', error: failureText(outcome, t) })\n    }, (error: unknown) => {\n      if (controller.signal.aborted) return\n      setState({ phase: 'editing', error: t('error.unknown', { message: error instanceof Error ? error.message : String(error) }) })\n    })\n  }\n  if (state.phase === 'done') {\n    const { result } = state\n    return (\n      <Modal\n        open\n        onClose={close}\n        closeLabel={t('dialog.close')}\n        title={t('dialog.title')}\n        footer={<Button variant=\"primary\" onClick={close}>{t('dialog.done')}</Button>}\n      >\n        <div className={css.summary} role=\"status\">\n          <p>{t(plural('result.imported', result.sessionIds.length), { count: String(result.sessionIds.length), name: state.workspace })}</p>\n          {result.omittedByLimit > 0 && <p>{t(plural('result.omitted', result.omittedByLimit), { count: String(result.omittedByLimit) })}</p>}\n          {result.skipped.length > 0 && <p>{t(plural('result.skipped', result.skipped.length), { count: String(result.skipped.length) })}</p>}\n        </div>\n      </Modal>\n    )\n  }\n  const progressText = state.phase === 'running' ? runningText(state.progress, t) : t('dialog.import')\n  return (\n    <Modal\n      open\n      onClose={close}\n      closeLabel={t('dialog.close')}\n      title={t('dialog.title')}\n      description={t('dialog.description')}\n      footer={(\n        <>\n          <Button variant=\"outline\" onClick={close}>{t('dialog.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            disabled={running || file === null || workspace === undefined}\n            onClick={!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}\n          >\n            {progressText}\n          </Button>\n        </>\n      )}\n    >\n      <div className={css.fields}>\n        <div className={css.field}>\n          <span className={css.label}>{t('dialog.file')}</span>\n          <div className={css.value}>\n            {file !== null && <span className={css.fileName} title={file.name}>{file.name}</span>}\n            {file !== null && <span className={css.fileSize}>{fileSizeText(file.size)}</span>}\n            <Button\n              className={css.fileButton}\n              variant=\"outline\"\n              size=\"sm\"\n              disabled={running}\n              data-modal-autofocus\n              onClick={() => { fileInput.current?.click() }}\n            >\n              {file === null ? t('dialog.chooseFile') : t('dialog.changeFile')}\n            </Button>\n            <input\n              ref={fileInput}\n              className={css.hiddenInput}\n              type=\"file\"\n              accept=\".zip,application/zip\"\n              aria-label={t('dialog.file')}\n              tabIndex={-1}\n              onChange={(event) => {\n                const chosen = event.target.files?.[0]\n                if (chosen !== undefined) {\n                  setFile(chosen)\n                  setState({ phase: 'editing', error: null })\n                }\n                event.target.value = ''\n              }}\n            />\n          </div>\n        </div>\n        <div className={css.field}>\n          <span className={css.label}>{t('dialog.workspace')}</span>\n          <div className={css.value}>\n            <button\n              ref={workspaceButton}\n              type=\"button\"\n              className={css.workspaceButton}\n              disabled={running}\n              aria-haspopup=\"menu\"\n              aria-expanded={pickerOpen}\n              title={workspace?.path}\n              onClick={() => { setPickerOpen(open => !open) }}\n            >\n              <IconFolderCloseRegular size={16} />\n              <span className={css.workspaceTitle}>{workspace?.title ?? t('dialog.chooseWorkspace')}</span>\n              <IconChevronDownOutlineRegular size={14} />\n            </button>\n            {renderFactorySlot('workspace.picker', {\n              open: pickerOpen,\n              anchorRef: workspaceButton,\n              selectedId: workspaceId,\n              onPick: (id) => {\n                setWorkspaceId(id)\n                setPickerOpen(false)\n                setState({ phase: 'editing', error: null })\n              },\n              onClose: () => { setPickerOpen(false) },\n            })}\n          </div>\n        </div>\n      </div>\n      {state.phase === 'running' && <ProgressBar progress={state.progress} label={progressText} />}\n      {state.phase === 'editing' && state.error !== null && <div className={css.error} role=\"alert\">{state.error}</div>}\n    </Modal>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "plural",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "K",
+              "constraint": "'result.imported' | 'result.omitted' | 'result.skipped'",
+              "default": null
+            }
+          ],
+          "text": "function plural<K extends 'result.imported' | 'result.omitted' | 'result.skipped'>(key: K, count: number): `${K}.one` | `${K}.other` {\n  return count === 1 ? `${key}.one` : `${key}.other`\n}",
+          "params": [
+            {
+              "name": "key",
+              "type": "K",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "count",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "`${K}.one` | `${K}.other`",
+          "body": "{\n  return count === 1 ? `${key}.one` : `${key}.other`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runningText",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function runningText(progress: UploadProgress, t: Translate): string {\n  switch (progress.phase) {\n    case 'uploading': return t('dialog.uploading', { percent: String(Math.floor(progress.fraction * 100)) })\n    case 'reading': return t('dialog.importing')\n    case 'importing': return t('dialog.importingCount', { done: String(progress.done), total: String(progress.total) })\n  }\n}",
+          "params": [
+            {
+              "name": "progress",
+              "type": "UploadProgress",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  switch (progress.phase) {\n    case 'uploading': return t('dialog.uploading', { percent: String(Math.floor(progress.fraction * 100)) })\n    case 'reading': return t('dialog.importing')\n    case 'importing': return t('dialog.importingCount', { done: String(progress.done), total: String(progress.total) })\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ProgressBar",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function ProgressBar({ progress, label }: { progress: UploadProgress; label: string }) {\n  const value = progress.phase === 'uploading'\n    ? { value: progress.fraction, max: 1 }\n    : progress.phase === 'importing' ? { value: progress.done, max: progress.total } : {}\n  return <progress className={css.progress} aria-label={label} {...value} />\n}",
+          "params": [
+            {
+              "name": "{ progress, label }",
+              "type": "{ progress: UploadProgress; label: string }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const value = progress.phase === 'uploading'\n    ? { value: progress.fraction, max: 1 }\n    : progress.phase === 'importing' ? { value: progress.done, max: progress.total } : {}\n  return <progress className={css.progress} aria-label={label} {...value} />\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "failureText",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function failureText(outcome: Extract<DeepseekChatImportOutcome, { ok: false }>, t: Translate): string {\n  switch (outcome.reason) {\n    case 'too-large': return outcome.limit === undefined\n      // The Host names the exact limit it rejected, which is not the pre-check one.\n      ? outcome.message\n      : t('error.too-large', { limit: fileSizeText(outcome.limit) })\n    case 'unreadable-archive': return t('error.unreadable-archive')\n    case 'missing-manifest': return t('error.missing-manifest')\n    case 'missing-index': return t('error.missing-index')\n    case 'unsupported-version': return t('error.unsupported-version')\n    case 'no-conversations': return t('error.no-conversations')\n    case 'workspace-not-found': return t('error.workspace-not-found')\n    case 'busy': return t('error.busy')\n    case 'upload-failed': return t('error.upload-failed', { message: outcome.message })\n    case 'unknown': return t('error.unknown', { message: outcome.message })\n  }\n}",
+          "params": [
+            {
+              "name": "outcome",
+              "type": "Extract<DeepseekChatImportOutcome, { ok: false }>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  switch (outcome.reason) {\n    case 'too-large': return outcome.limit === undefined\n      // The Host names the exact limit it rejected, which is not the pre-check one.\n      ? outcome.message\n      : t('error.too-large', { limit: fileSizeText(outcome.limit) })\n    case 'unreadable-archive': return t('error.unreadable-archive')\n    case 'missing-manifest': return t('error.missing-manifest')\n    case 'missing-index': return t('error.missing-index')\n    case 'unsupported-version': return t('error.unsupported-version')\n    case 'no-conversations': return t('error.no-conversations')\n    case 'workspace-not-found': return t('error.workspace-not-found')\n    case 'busy': return t('error.busy')\n    case 'upload-failed': return t('error.upload-failed', { message: outcome.message })\n    case 'unknown': return t('error.unknown', { message: outcome.message })\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "expression",
+              "kind": "Identifier",
+              "text": "children",
+              "jsx": []
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{t('action.label')}",
+                "delayMs": "{500}",
+                "side": "{wide ? 'bottom' : 'right'}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "label",
+                  "text": "{t('action.label')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('action.label')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "delayMs",
+                  "text": "{500}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "FirstLiteralToken",
+                    "text": "500",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "side",
+                  "text": "{wide ? 'bottom' : 'right'}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ConditionalExpression",
+                    "text": "wide ? 'bottom' : 'right'",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{clsx(css.trigger, wide && css.wide)}",
+                    "aria-label": "{t('action.label')}",
+                    "onClick": "{() => { setOpen(true) }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "type",
+                      "text": "\"button\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{clsx(css.trigger, wide && css.wide)}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "clsx(css.trigger, wide && css.wide)",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-label",
+                      "text": "{t('action.label')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('action.label')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{() => { setOpen(true) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { setOpen(true) }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "ConditionalExpression",
+                      "text": "wide ? <IconUploadOutlineMedium size={14} /> : <IconUploadOutlineRegular size={18} />",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "IconUploadOutlineMedium",
+                          "props": {
+                            "size": "{14}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "{14}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "FirstLiteralToken",
+                                "text": "14",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        },
+                        {
+                          "type": "element",
+                          "tag": "IconUploadOutlineRegular",
+                          "props": {
+                            "size": "{18}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "{18}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "FirstLiteralToken",
+                                "text": "18",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "open && <ImportDialog {...props} onClose={() => { setOpen(false) }} />",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "ImportDialog",
+                  "props": {
+                    "...props": "spread",
+                    "onClose": "{() => { setOpen(false) }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "spread",
+                      "name": "...props",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "props",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClose",
+                      "text": "{() => { setOpen(false) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { setOpen(false) }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Modal",
+          "props": {
+            "open": "true",
+            "onClose": "{close}",
+            "closeLabel": "{t('dialog.close')}",
+            "title": "{t('dialog.title')}",
+            "footer": "{<Button variant=\"primary\" onClick={close}>{t('dialog.done')}</Button>}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "open",
+              "text": "true",
+              "valueKind": "true",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "onClose",
+              "text": "{close}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "close",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "closeLabel",
+              "text": "{t('dialog.close')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('dialog.close')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "title",
+              "text": "{t('dialog.title')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('dialog.title')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "footer",
+              "text": "{<Button variant=\"primary\" onClick={close}>{t('dialog.done')}</Button>}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "JsxElement",
+                "text": "<Button variant=\"primary\" onClick={close}>{t('dialog.done')}</Button>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "Button",
+                    "props": {
+                      "variant": "\"primary\"",
+                      "onClick": "{close}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "variant",
+                        "text": "\"primary\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "onClick",
+                        "text": "{close}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "Identifier",
+                          "text": "close",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('dialog.done')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.summary}",
+                "role": "\"status\""
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.summary}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.summary",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "role",
+                  "text": "\"status\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "p",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t(plural('result.imported', result.sessionIds.length), { count: String(result.sessionIds.length), name: state.workspace })",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "result.omittedByLimit > 0 && <p>{t(plural('result.omitted', result.omittedByLimit), { count: String(result.omittedByLimit) })}</p>",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "p",
+                      "props": {},
+                      "orderedProps": [],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t(plural('result.omitted', result.omittedByLimit), { count: String(result.omittedByLimit) })",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "result.skipped.length > 0 && <p>{t(plural('result.skipped', result.skipped.length), { count: String(result.skipped.length) })}</p>",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "p",
+                      "props": {},
+                      "orderedProps": [],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t(plural('result.skipped', result.skipped.length), { count: String(result.skipped.length) })",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Modal",
+          "props": {
+            "open": "true",
+            "onClose": "{close}",
+            "closeLabel": "{t('dialog.close')}",
+            "title": "{t('dialog.title')}",
+            "description": "{t('dialog.description')}",
+            "footer": "{(\n        <>\n          <Button variant=\"outline\" onClick={close}>{t('dialog.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            disabled={running || file === null || workspace === undefined}\n            onClick={!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}\n          >\n            {progressText}\n          </Button>\n        </>\n      )}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "open",
+              "text": "true",
+              "valueKind": "true",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "onClose",
+              "text": "{close}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "close",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "closeLabel",
+              "text": "{t('dialog.close')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('dialog.close')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "title",
+              "text": "{t('dialog.title')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('dialog.title')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "description",
+              "text": "{t('dialog.description')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('dialog.description')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "footer",
+              "text": "{(\n        <>\n          <Button variant=\"outline\" onClick={close}>{t('dialog.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            disabled={running || file === null || workspace === undefined}\n            onClick={!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}\n          >\n            {progressText}\n          </Button>\n        </>\n      )}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ParenthesizedExpression",
+                "text": "(\n        <>\n          <Button variant=\"outline\" onClick={close}>{t('dialog.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            disabled={running || file === null || workspace === undefined}\n            onClick={!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}\n          >\n            {progressText}\n          </Button>\n        </>\n      )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "Button",
+                        "props": {
+                          "variant": "\"outline\"",
+                          "onClick": "{close}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "variant",
+                            "text": "\"outline\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{close}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "close",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('dialog.cancel')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "Button",
+                        "props": {
+                          "variant": "\"primary\"",
+                          "disabled": "{running || file === null || workspace === undefined}",
+                          "onClick": "{!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "variant",
+                            "text": "\"primary\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{running || file === null || workspace === undefined}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "BinaryExpression",
+                              "text": "running || file === null || workspace === undefined",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ConditionalExpression",
+                              "text": "!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "Identifier",
+                            "text": "progressText",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.fields}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.fields}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.fields",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.field}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.field}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.field",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.label}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.label}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.label",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('dialog.file')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.value}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.value}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.value",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "file !== null && <span className={css.fileName} title={file.name}>{file.name}</span>",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {
+                                "className": "{css.fileName}",
+                                "title": "{file.name}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.fileName}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.fileName",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "title",
+                                  "text": "{file.name}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "file.name",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "file.name",
+                                  "jsx": []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "file !== null && <span className={css.fileSize}>{fileSizeText(file.size)}</span>",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {
+                                "className": "{css.fileSize}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.fileSize}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.fileSize",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "CallExpression",
+                                  "text": "fileSizeText(file.size)",
+                                  "jsx": []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "Button",
+                          "props": {
+                            "className": "{css.fileButton}",
+                            "variant": "\"outline\"",
+                            "size": "\"sm\"",
+                            "disabled": "{running}",
+                            "data-modal-autofocus": "true",
+                            "onClick": "{() => { fileInput.current?.click() }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.fileButton}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.fileButton",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "variant",
+                              "text": "\"outline\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "\"sm\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "disabled",
+                              "text": "{running}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "running",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "data-modal-autofocus",
+                              "text": "true",
+                              "valueKind": "true",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{() => { fileInput.current?.click() }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "() => { fileInput.current?.click() }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "ConditionalExpression",
+                              "text": "file === null ? t('dialog.chooseFile') : t('dialog.changeFile')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "input",
+                          "props": {
+                            "ref": "{fileInput}",
+                            "className": "{css.hiddenInput}",
+                            "type": "\"file\"",
+                            "accept": "\".zip,application/zip\"",
+                            "aria-label": "{t('dialog.file')}",
+                            "tabIndex": "{-1}",
+                            "onChange": "{(event) => {\n                const chosen = event.target.files?.[0]\n                if (chosen !== undefined) {\n                  setFile(chosen)\n                  setState({ phase: 'editing', error: null })\n                }\n                event.target.value = ''\n              }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "ref",
+                              "text": "{fileInput}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "fileInput",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.hiddenInput}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.hiddenInput",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "type",
+                              "text": "\"file\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "accept",
+                              "text": "\".zip,application/zip\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-label",
+                              "text": "{t('dialog.file')}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "CallExpression",
+                                "text": "t('dialog.file')",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "tabIndex",
+                              "text": "{-1}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PrefixUnaryExpression",
+                                "text": "-1",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onChange",
+                              "text": "{(event) => {\n                const chosen = event.target.files?.[0]\n                if (chosen !== undefined) {\n                  setFile(chosen)\n                  setState({ phase: 'editing', error: null })\n                }\n                event.target.value = ''\n              }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "(event) => {\n                const chosen = event.target.files?.[0]\n                if (chosen !== undefined) {\n                  setFile(chosen)\n                  setState({ phase: 'editing', error: null })\n                }\n                event.target.value = ''\n              }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.field}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.field}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.field",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.label}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.label}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.label",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('dialog.workspace')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.value}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.value}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.value",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "ref": "{workspaceButton}",
+                            "type": "\"button\"",
+                            "className": "{css.workspaceButton}",
+                            "disabled": "{running}",
+                            "aria-haspopup": "\"menu\"",
+                            "aria-expanded": "{pickerOpen}",
+                            "title": "{workspace?.path}",
+                            "onClick": "{() => { setPickerOpen(open => !open) }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "ref",
+                              "text": "{workspaceButton}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "workspaceButton",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "type",
+                              "text": "\"button\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.workspaceButton}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.workspaceButton",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "disabled",
+                              "text": "{running}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "running",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-haspopup",
+                              "text": "\"menu\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-expanded",
+                              "text": "{pickerOpen}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "pickerOpen",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "title",
+                              "text": "{workspace?.path}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "workspace?.path",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{() => { setPickerOpen(open => !open) }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "() => { setPickerOpen(open => !open) }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconFolderCloseRegular",
+                              "props": {
+                                "size": "{16}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "size",
+                                  "text": "{16}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "FirstLiteralToken",
+                                    "text": "16",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": []
+                            },
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {
+                                "className": "{css.workspaceTitle}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.workspaceTitle}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.workspaceTitle",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "BinaryExpression",
+                                  "text": "workspace?.title ?? t('dialog.chooseWorkspace')",
+                                  "jsx": []
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tag": "IconChevronDownOutlineRegular",
+                              "props": {
+                                "size": "{14}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "size",
+                                  "text": "{14}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "FirstLiteralToken",
+                                    "text": "14",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "renderFactorySlot('workspace.picker', {\n              open: pickerOpen,\n              anchorRef: workspaceButton,\n              selectedId: workspaceId,\n              onPick: (id) => {\n                setWorkspaceId(id)\n                setPickerOpen(false)\n                setState({ phase: 'editing', error: null })\n              },\n              onClose: () => { setPickerOpen(false) },\n            })",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "state.phase === 'running' && <ProgressBar progress={state.progress} label={progressText} />",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "ProgressBar",
+                  "props": {
+                    "progress": "{state.progress}",
+                    "label": "{progressText}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "progress",
+                      "text": "{state.progress}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "state.progress",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "label",
+                      "text": "{progressText}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "progressText",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "state.phase === 'editing' && state.error !== null && <div className={css.error} role=\"alert\">{state.error}</div>",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.error}",
+                    "role": "\"alert\""
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.error}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.error",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "role",
+                      "text": "\"alert\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "PropertyAccessExpression",
+                      "text": "state.error",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "progress",
+          "props": {
+            "className": "{css.progress}",
+            "aria-label": "{label}",
+            "...value": "spread"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.progress}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.progress",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "aria-label",
+              "text": "{label}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "label",
+                "jsx": []
+              }
+            },
+            {
+              "type": "spread",
+              "name": "...value",
+              "expression": {
+                "kind": "Identifier",
+                "text": "value",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/index.ts",
+      "bytes": 987,
+      "lines": 26,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-deepseek-chat-import/remote",
+          "clause": {
+            "default": "remote",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./mount.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mountImport",
+                "local": "mountImport"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeepseekChatImportKey",
+                "local": "DeepseekChatImportKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { inject } from './mount.ts'",
+          "module": "./mount.ts",
+          "typeOnly": false,
+          "exportClause": "{ inject }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { DeepseekChatImportInjected, DeepseekChatImportOutcome, ImportSessionsActionProps } from './ImportSessions.tsx'",
+          "module": "./ImportSessions.tsx",
+          "typeOnly": true,
+          "exportClause": "{ DeepseekChatImportInjected, DeepseekChatImportOutcome, ImportSessionsActionProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { DeepseekChatImportKey } from './locales.ts'",
+          "module": "./locales.ts",
+          "typeOnly": true,
+          "exportClause": "{ DeepseekChatImportKey }"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** DeepSeek chat export import action and dialog copy. */\n    deepseekChatImport: DeepseekChatImportKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** DeepSeek chat export import action and dialog copy. */\n    deepseekChatImport: DeepseekChatImportKey\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function apply(ctx: Context): Promise<() => Promise<void>> {\n  return await mountImport(ctx, remote)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<() => Promise<void>>",
+          "body": "{\n  return await mountImport(ctx, remote)\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/locales.ts",
+      "bytes": 19441,
+      "lines": 288,
+      "parseDiagnostics": [],
+      "imports": [],
+      "exports": [
+        "NS",
+        "zh",
+        "DeepseekChatImportKey",
+        "en",
+        "ja",
+        "es",
+        "fr",
+        "de",
+        "ru",
+        "pt"
+      ],
+      "exportDetails": [
+        {
+          "name": "NS",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "zh",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "DeepseekChatImportKey",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "en",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "ja",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "es",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "fr",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "de",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "ru",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "pt",
+          "kind": "VariableDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const NS = 'deepseekChatImport'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'deepseekChatImport'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const zh = {\n  'action.label': '导入 DeepSeek 会话',\n  'dialog.title': '导入 DeepSeek 会话记录',\n  'dialog.description': '选择从 DeepSeek 官网导出的 ZIP 文件（deepseek_data-*.zip），以及接收这些会话的工作区。',\n  'dialog.file': '导出文件',\n  'dialog.chooseFile': '选择文件…',\n  'dialog.changeFile': '重新选择',\n  'dialog.workspace': '工作区',\n  'dialog.chooseWorkspace': '选择工作区',\n  'dialog.cancel': '取消',\n  'dialog.close': '关闭',\n  'dialog.import': '导入',\n  'dialog.importing': '正在导入…',\n  'dialog.importingCount': '正在导入 {done}/{total}',\n  'dialog.uploading': '正在上传 {percent}%',\n  'dialog.done': '完成',\n  'result.imported.one': '已导入 {count} 个会话到工作区 {name}。',\n  'result.imported.other': '已导入 {count} 个会话到工作区 {name}。',\n  'result.omitted.one': '{count} 个较早的会话超出导入上限，未导入。',\n  'result.omitted.other': '{count} 个较早的会话超出导入上限，未导入。',\n  'result.skipped.one': '{count} 个会话无法导入。',\n  'result.skipped.other': '{count} 个会话无法导入。',\n  'error.missing-manifest': '这不是 DeepSeek 导出数据：缺少 manifest.json。',\n  'error.missing-index': '这不是 DeepSeek 导出数据：缺少 chat_session_index.json，或该文件无法读取。',\n  'error.unsupported-version': '不支持该导出格式版本。',\n  'error.unreadable-archive': '该文件不是可读取的 ZIP 压缩包。',\n  'error.no-conversations': '导出数据中没有可导入的会话。',\n  'error.too-large': '文件过大：最多 {limit}。',\n  'error.workspace-not-found': '所选工作区已不存在，请重新选择。',\n  'error.busy': '已有一个导入正在进行，请稍后再试。',\n  'error.upload-failed': '上传失败：{message}',\n  'error.unknown': '导入失败：{message}',\n} satisfies Record<string, string>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  'action.label': '导入 DeepSeek 会话',\n  'dialog.title': '导入 DeepSeek 会话记录',\n  'dialog.description': '选择从 DeepSeek 官网导出的 ZIP 文件（deepseek_data-*.zip），以及接收这些会话的工作区。',\n  'dialog.file': '导出文件',\n  'dialog.chooseFile': '选择文件…',\n  'dialog.changeFile': '重新选择',\n  'dialog.workspace': '工作区',\n  'dialog.chooseWorkspace': '选择工作区',\n  'dialog.cancel': '取消',\n  'dialog.close': '关闭',\n  'dialog.import': '导入',\n  'dialog.importing': '正在导入…',\n  'dialog.importingCount': '正在导入 {done}/{total}',\n  'dialog.uploading': '正在上传 {percent}%',\n  'dialog.done': '完成',\n  'result.imported.one': '已导入 {count} 个会话到工作区 {name}。',\n  'result.imported.other': '已导入 {count} 个会话到工作区 {name}。',\n  'result.omitted.one': '{count} 个较早的会话超出导入上限，未导入。',\n  'result.omitted.other': '{count} 个较早的会话超出导入上限，未导入。',\n  'result.skipped.one': '{count} 个会话无法导入。',\n  'result.skipped.other': '{count} 个会话无法导入。',\n  'error.missing-manifest': '这不是 DeepSeek 导出数据：缺少 manifest.json。',\n  'error.missing-index': '这不是 DeepSeek 导出数据：缺少 chat_session_index.json，或该文件无法读取。',\n  'error.unsupported-version': '不支持该导出格式版本。',\n  'error.unreadable-archive': '该文件不是可读取的 ZIP 压缩包。',\n  'error.no-conversations': '导出数据中没有可导入的会话。',\n  'error.too-large': '文件过大：最多 {limit}。',\n  'error.workspace-not-found': '所选工作区已不存在，请重新选择。',\n  'error.busy': '已有一个导入正在进行，请稍后再试。',\n  'error.upload-failed': '上传失败：{message}',\n  'error.unknown': '导入失败：{message}',\n} satisfies Record<string, string>",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DeepseekChatImportKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type DeepseekChatImportKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const en = {\n  'action.label': 'Import DeepSeek chats',\n  'dialog.title': 'Import DeepSeek chat history',\n  'dialog.description': 'Choose the ZIP file exported from the DeepSeek website (deepseek_data-*.zip) and the workspace that receives the sessions.',\n  'dialog.file': 'Export file',\n  'dialog.chooseFile': 'Choose file…',\n  'dialog.changeFile': 'Change',\n  'dialog.workspace': 'Workspace',\n  'dialog.chooseWorkspace': 'Choose workspace',\n  'dialog.cancel': 'Cancel',\n  'dialog.close': 'Close',\n  'dialog.import': 'Import',\n  'dialog.importing': 'Importing…',\n  'dialog.importingCount': 'Importing {done}/{total}',\n  'dialog.uploading': 'Uploading {percent}%',\n  'dialog.done': 'Done',\n  'result.imported.one': 'Imported {count} session into the {name} workspace.',\n  'result.imported.other': 'Imported {count} sessions into the {name} workspace.',\n  'result.omitted.one': '{count} older conversation exceeded the import limit and was not imported.',\n  'result.omitted.other': '{count} older conversations exceeded the import limit and were not imported.',\n  'result.skipped.one': '{count} conversation could not be imported.',\n  'result.skipped.other': '{count} conversations could not be imported.',\n  'error.missing-manifest': 'This is not a DeepSeek export: manifest.json is missing.',\n  'error.missing-index': 'This is not a DeepSeek export: chat_session_index.json is missing or unreadable.',\n  'error.unsupported-version': 'This export format version is not supported.',\n  'error.unreadable-archive': 'The file is not a readable ZIP archive.',\n  'error.no-conversations': 'The export contains no conversations that can be imported.',\n  'error.too-large': 'The file is too large: the limit is {limit}.',\n  'error.workspace-not-found': 'The chosen workspace no longer exists. Choose another one.',\n  'error.busy': 'Another import is running. Try again later.',\n  'error.upload-failed': 'Upload failed: {message}',\n  'error.unknown': 'Import failed: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "en",
+              "type": null,
+              "initializer": "{\n  'action.label': 'Import DeepSeek chats',\n  'dialog.title': 'Import DeepSeek chat history',\n  'dialog.description': 'Choose the ZIP file exported from the DeepSeek website (deepseek_data-*.zip) and the workspace that receives the sessions.',\n  'dialog.file': 'Export file',\n  'dialog.chooseFile': 'Choose file…',\n  'dialog.changeFile': 'Change',\n  'dialog.workspace': 'Workspace',\n  'dialog.chooseWorkspace': 'Choose workspace',\n  'dialog.cancel': 'Cancel',\n  'dialog.close': 'Close',\n  'dialog.import': 'Import',\n  'dialog.importing': 'Importing…',\n  'dialog.importingCount': 'Importing {done}/{total}',\n  'dialog.uploading': 'Uploading {percent}%',\n  'dialog.done': 'Done',\n  'result.imported.one': 'Imported {count} session into the {name} workspace.',\n  'result.imported.other': 'Imported {count} sessions into the {name} workspace.',\n  'result.omitted.one': '{count} older conversation exceeded the import limit and was not imported.',\n  'result.omitted.other': '{count} older conversations exceeded the import limit and were not imported.',\n  'result.skipped.one': '{count} conversation could not be imported.',\n  'result.skipped.other': '{count} conversations could not be imported.',\n  'error.missing-manifest': 'This is not a DeepSeek export: manifest.json is missing.',\n  'error.missing-index': 'This is not a DeepSeek export: chat_session_index.json is missing or unreadable.',\n  'error.unsupported-version': 'This export format version is not supported.',\n  'error.unreadable-archive': 'The file is not a readable ZIP archive.',\n  'error.no-conversations': 'The export contains no conversations that can be imported.',\n  'error.too-large': 'The file is too large: the limit is {limit}.',\n  'error.workspace-not-found': 'The chosen workspace no longer exists. Choose another one.',\n  'error.busy': 'Another import is running. Try again later.',\n  'error.upload-failed': 'Upload failed: {message}',\n  'error.unknown': 'Import failed: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const ja = {\n  'action.label': 'DeepSeek のチャットをインポート',\n  'dialog.title': 'DeepSeek のチャット履歴をインポート',\n  'dialog.description': 'DeepSeek の Web サイトからエクスポートした ZIP ファイル（deepseek_data-*.zip）と、セッションを受け取るワークスペースを選択してください。',\n  'dialog.file': 'エクスポートファイル',\n  'dialog.chooseFile': 'ファイルを選択…',\n  'dialog.changeFile': '変更',\n  'dialog.workspace': 'ワークスペース',\n  'dialog.chooseWorkspace': 'ワークスペースを選択',\n  'dialog.cancel': 'キャンセル',\n  'dialog.close': '閉じる',\n  'dialog.import': 'インポート',\n  'dialog.importing': 'インポート中…',\n  'dialog.importingCount': 'インポート中 {done}/{total}',\n  'dialog.uploading': 'アップロード中 {percent}%',\n  'dialog.done': '完了',\n  'result.imported.one': '{count} 件のセッションをワークスペース {name} にインポートしました。',\n  'result.imported.other': '{count} 件のセッションをワークスペース {name} にインポートしました。',\n  'result.omitted.one': '古い {count} 件の会話はインポート上限を超えたため、インポートされませんでした。',\n  'result.omitted.other': '古い {count} 件の会話はインポート上限を超えたため、インポートされませんでした。',\n  'result.skipped.one': '{count} 件の会話をインポートできませんでした。',\n  'result.skipped.other': '{count} 件の会話をインポートできませんでした。',\n  'error.missing-manifest': 'DeepSeek のエクスポートではありません: manifest.json がありません。',\n  'error.missing-index': 'DeepSeek のエクスポートではありません: chat_session_index.json がないか、読み取れません。',\n  'error.unsupported-version': 'このエクスポート形式のバージョンには対応していません。',\n  'error.unreadable-archive': 'このファイルは読み取り可能な ZIP アーカイブではありません。',\n  'error.no-conversations': 'エクスポートにインポートできる会話がありません。',\n  'error.too-large': 'ファイルが大きすぎます。上限は {limit} です。',\n  'error.workspace-not-found': '選択したワークスペースはもう存在しません。別のワークスペースを選択してください。',\n  'error.busy': '別のインポートが実行中です。しばらくしてからやり直してください。',\n  'error.upload-failed': 'アップロードに失敗しました: {message}',\n  'error.unknown': 'インポートに失敗しました: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ja",
+              "type": null,
+              "initializer": "{\n  'action.label': 'DeepSeek のチャットをインポート',\n  'dialog.title': 'DeepSeek のチャット履歴をインポート',\n  'dialog.description': 'DeepSeek の Web サイトからエクスポートした ZIP ファイル（deepseek_data-*.zip）と、セッションを受け取るワークスペースを選択してください。',\n  'dialog.file': 'エクスポートファイル',\n  'dialog.chooseFile': 'ファイルを選択…',\n  'dialog.changeFile': '変更',\n  'dialog.workspace': 'ワークスペース',\n  'dialog.chooseWorkspace': 'ワークスペースを選択',\n  'dialog.cancel': 'キャンセル',\n  'dialog.close': '閉じる',\n  'dialog.import': 'インポート',\n  'dialog.importing': 'インポート中…',\n  'dialog.importingCount': 'インポート中 {done}/{total}',\n  'dialog.uploading': 'アップロード中 {percent}%',\n  'dialog.done': '完了',\n  'result.imported.one': '{count} 件のセッションをワークスペース {name} にインポートしました。',\n  'result.imported.other': '{count} 件のセッションをワークスペース {name} にインポートしました。',\n  'result.omitted.one': '古い {count} 件の会話はインポート上限を超えたため、インポートされませんでした。',\n  'result.omitted.other': '古い {count} 件の会話はインポート上限を超えたため、インポートされませんでした。',\n  'result.skipped.one': '{count} 件の会話をインポートできませんでした。',\n  'result.skipped.other': '{count} 件の会話をインポートできませんでした。',\n  'error.missing-manifest': 'DeepSeek のエクスポートではありません: manifest.json がありません。',\n  'error.missing-index': 'DeepSeek のエクスポートではありません: chat_session_index.json がないか、読み取れません。',\n  'error.unsupported-version': 'このエクスポート形式のバージョンには対応していません。',\n  'error.unreadable-archive': 'このファイルは読み取り可能な ZIP アーカイブではありません。',\n  'error.no-conversations': 'エクスポートにインポートできる会話がありません。',\n  'error.too-large': 'ファイルが大きすぎます。上限は {limit} です。',\n  'error.workspace-not-found': '選択したワークスペースはもう存在しません。別のワークスペースを選択してください。',\n  'error.busy': '別のインポートが実行中です。しばらくしてからやり直してください。',\n  'error.upload-failed': 'アップロードに失敗しました: {message}',\n  'error.unknown': 'インポートに失敗しました: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const es = {\n  'action.label': 'Importar chats de DeepSeek',\n  'dialog.title': 'Importar el historial de chats de DeepSeek',\n  'dialog.description': 'Elige el archivo ZIP exportado desde el sitio web de DeepSeek (deepseek_data-*.zip) y el espacio de trabajo que recibirá las sesiones.',\n  'dialog.file': 'Archivo exportado',\n  'dialog.chooseFile': 'Elegir archivo…',\n  'dialog.changeFile': 'Cambiar',\n  'dialog.workspace': 'Espacio de trabajo',\n  'dialog.chooseWorkspace': 'Elegir espacio de trabajo',\n  'dialog.cancel': 'Cancelar',\n  'dialog.close': 'Cerrar',\n  'dialog.import': 'Importar',\n  'dialog.importing': 'Importando…',\n  'dialog.importingCount': 'Importando {done}/{total}',\n  'dialog.uploading': 'Subiendo {percent}%',\n  'dialog.done': 'Listo',\n  'result.imported.one': 'Se importó {count} sesión en el espacio de trabajo {name}.',\n  'result.imported.other': 'Se importaron {count} sesiones en el espacio de trabajo {name}.',\n  'result.omitted.one': '{count} conversación más antigua superó el límite de importación y no se importó.',\n  'result.omitted.other': '{count} conversaciones más antiguas superaron el límite de importación y no se importaron.',\n  'result.skipped.one': 'No se pudo importar {count} conversación.',\n  'result.skipped.other': 'No se pudieron importar {count} conversaciones.',\n  'error.missing-manifest': 'No es una exportación de DeepSeek: falta manifest.json.',\n  'error.missing-index': 'No es una exportación de DeepSeek: falta chat_session_index.json o no se puede leer.',\n  'error.unsupported-version': 'Esta versión del formato de exportación no es compatible.',\n  'error.unreadable-archive': 'El archivo no es un ZIP legible.',\n  'error.no-conversations': 'La exportación no contiene conversaciones que se puedan importar.',\n  'error.too-large': 'El archivo es demasiado grande: el límite es {limit}.',\n  'error.workspace-not-found': 'El espacio de trabajo elegido ya no existe. Elige otro.',\n  'error.busy': 'Ya hay una importación en curso. Inténtalo más tarde.',\n  'error.upload-failed': 'Error al subir: {message}',\n  'error.unknown': 'Error al importar: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "es",
+              "type": null,
+              "initializer": "{\n  'action.label': 'Importar chats de DeepSeek',\n  'dialog.title': 'Importar el historial de chats de DeepSeek',\n  'dialog.description': 'Elige el archivo ZIP exportado desde el sitio web de DeepSeek (deepseek_data-*.zip) y el espacio de trabajo que recibirá las sesiones.',\n  'dialog.file': 'Archivo exportado',\n  'dialog.chooseFile': 'Elegir archivo…',\n  'dialog.changeFile': 'Cambiar',\n  'dialog.workspace': 'Espacio de trabajo',\n  'dialog.chooseWorkspace': 'Elegir espacio de trabajo',\n  'dialog.cancel': 'Cancelar',\n  'dialog.close': 'Cerrar',\n  'dialog.import': 'Importar',\n  'dialog.importing': 'Importando…',\n  'dialog.importingCount': 'Importando {done}/{total}',\n  'dialog.uploading': 'Subiendo {percent}%',\n  'dialog.done': 'Listo',\n  'result.imported.one': 'Se importó {count} sesión en el espacio de trabajo {name}.',\n  'result.imported.other': 'Se importaron {count} sesiones en el espacio de trabajo {name}.',\n  'result.omitted.one': '{count} conversación más antigua superó el límite de importación y no se importó.',\n  'result.omitted.other': '{count} conversaciones más antiguas superaron el límite de importación y no se importaron.',\n  'result.skipped.one': 'No se pudo importar {count} conversación.',\n  'result.skipped.other': 'No se pudieron importar {count} conversaciones.',\n  'error.missing-manifest': 'No es una exportación de DeepSeek: falta manifest.json.',\n  'error.missing-index': 'No es una exportación de DeepSeek: falta chat_session_index.json o no se puede leer.',\n  'error.unsupported-version': 'Esta versión del formato de exportación no es compatible.',\n  'error.unreadable-archive': 'El archivo no es un ZIP legible.',\n  'error.no-conversations': 'La exportación no contiene conversaciones que se puedan importar.',\n  'error.too-large': 'El archivo es demasiado grande: el límite es {limit}.',\n  'error.workspace-not-found': 'El espacio de trabajo elegido ya no existe. Elige otro.',\n  'error.busy': 'Ya hay una importación en curso. Inténtalo más tarde.',\n  'error.upload-failed': 'Error al subir: {message}',\n  'error.unknown': 'Error al importar: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const fr = {\n  'action.label': 'Importer des discussions DeepSeek',\n  'dialog.title': 'Importer l’historique des discussions DeepSeek',\n  'dialog.description': 'Choisissez le fichier ZIP exporté depuis le site DeepSeek (deepseek_data-*.zip) et l’espace de travail qui recevra les sessions.',\n  'dialog.file': 'Fichier exporté',\n  'dialog.chooseFile': 'Choisir un fichier…',\n  'dialog.changeFile': 'Changer',\n  'dialog.workspace': 'Espace de travail',\n  'dialog.chooseWorkspace': 'Choisir un espace de travail',\n  'dialog.cancel': 'Annuler',\n  'dialog.close': 'Fermer',\n  'dialog.import': 'Importer',\n  'dialog.importing': 'Importation…',\n  'dialog.importingCount': 'Importation {done}/{total}',\n  'dialog.uploading': 'Envoi {percent} %',\n  'dialog.done': 'Terminé',\n  'result.imported.one': '{count} session importée dans l’espace de travail {name}.',\n  'result.imported.other': '{count} sessions importées dans l’espace de travail {name}.',\n  'result.omitted.one': '{count} conversation plus ancienne dépassait la limite d’importation et n’a pas été importée.',\n  'result.omitted.other': '{count} conversations plus anciennes dépassaient la limite d’importation et n’ont pas été importées.',\n  'result.skipped.one': '{count} conversation n’a pas pu être importée.',\n  'result.skipped.other': '{count} conversations n’ont pas pu être importées.',\n  'error.missing-manifest': 'Ce n’est pas un export DeepSeek : manifest.json est absent.',\n  'error.missing-index': 'Ce n’est pas un export DeepSeek : chat_session_index.json est absent ou illisible.',\n  'error.unsupported-version': 'Cette version du format d’export n’est pas prise en charge.',\n  'error.unreadable-archive': 'Le fichier n’est pas une archive ZIP lisible.',\n  'error.no-conversations': 'L’export ne contient aucune conversation importable.',\n  'error.too-large': 'Le fichier est trop volumineux : la limite est de {limit}.',\n  'error.workspace-not-found': 'L’espace de travail choisi n’existe plus. Choisissez-en un autre.',\n  'error.busy': 'Une autre importation est en cours. Réessayez plus tard.',\n  'error.upload-failed': 'Échec de l’envoi : {message}',\n  'error.unknown': 'Échec de l’importation : {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "fr",
+              "type": null,
+              "initializer": "{\n  'action.label': 'Importer des discussions DeepSeek',\n  'dialog.title': 'Importer l’historique des discussions DeepSeek',\n  'dialog.description': 'Choisissez le fichier ZIP exporté depuis le site DeepSeek (deepseek_data-*.zip) et l’espace de travail qui recevra les sessions.',\n  'dialog.file': 'Fichier exporté',\n  'dialog.chooseFile': 'Choisir un fichier…',\n  'dialog.changeFile': 'Changer',\n  'dialog.workspace': 'Espace de travail',\n  'dialog.chooseWorkspace': 'Choisir un espace de travail',\n  'dialog.cancel': 'Annuler',\n  'dialog.close': 'Fermer',\n  'dialog.import': 'Importer',\n  'dialog.importing': 'Importation…',\n  'dialog.importingCount': 'Importation {done}/{total}',\n  'dialog.uploading': 'Envoi {percent} %',\n  'dialog.done': 'Terminé',\n  'result.imported.one': '{count} session importée dans l’espace de travail {name}.',\n  'result.imported.other': '{count} sessions importées dans l’espace de travail {name}.',\n  'result.omitted.one': '{count} conversation plus ancienne dépassait la limite d’importation et n’a pas été importée.',\n  'result.omitted.other': '{count} conversations plus anciennes dépassaient la limite d’importation et n’ont pas été importées.',\n  'result.skipped.one': '{count} conversation n’a pas pu être importée.',\n  'result.skipped.other': '{count} conversations n’ont pas pu être importées.',\n  'error.missing-manifest': 'Ce n’est pas un export DeepSeek : manifest.json est absent.',\n  'error.missing-index': 'Ce n’est pas un export DeepSeek : chat_session_index.json est absent ou illisible.',\n  'error.unsupported-version': 'Cette version du format d’export n’est pas prise en charge.',\n  'error.unreadable-archive': 'Le fichier n’est pas une archive ZIP lisible.',\n  'error.no-conversations': 'L’export ne contient aucune conversation importable.',\n  'error.too-large': 'Le fichier est trop volumineux : la limite est de {limit}.',\n  'error.workspace-not-found': 'L’espace de travail choisi n’existe plus. Choisissez-en un autre.',\n  'error.busy': 'Une autre importation est en cours. Réessayez plus tard.',\n  'error.upload-failed': 'Échec de l’envoi : {message}',\n  'error.unknown': 'Échec de l’importation : {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const de = {\n  'action.label': 'DeepSeek-Chats importieren',\n  'dialog.title': 'DeepSeek-Chatverlauf importieren',\n  'dialog.description': 'Wähle die von der DeepSeek-Website exportierte ZIP-Datei (deepseek_data-*.zip) und den Arbeitsbereich, der die Sitzungen erhält.',\n  'dialog.file': 'Exportdatei',\n  'dialog.chooseFile': 'Datei auswählen…',\n  'dialog.changeFile': 'Ändern',\n  'dialog.workspace': 'Arbeitsbereich',\n  'dialog.chooseWorkspace': 'Arbeitsbereich auswählen',\n  'dialog.cancel': 'Abbrechen',\n  'dialog.close': 'Schließen',\n  'dialog.import': 'Importieren',\n  'dialog.importing': 'Wird importiert…',\n  'dialog.importingCount': 'Wird importiert {done}/{total}',\n  'dialog.uploading': 'Wird hochgeladen {percent} %',\n  'dialog.done': 'Fertig',\n  'result.imported.one': '{count} Sitzung in den Arbeitsbereich {name} importiert.',\n  'result.imported.other': '{count} Sitzungen in den Arbeitsbereich {name} importiert.',\n  'result.omitted.one': '{count} ältere Unterhaltung überschritt das Importlimit und wurde nicht importiert.',\n  'result.omitted.other': '{count} ältere Unterhaltungen überschritten das Importlimit und wurden nicht importiert.',\n  'result.skipped.one': '{count} Unterhaltung konnte nicht importiert werden.',\n  'result.skipped.other': '{count} Unterhaltungen konnten nicht importiert werden.',\n  'error.missing-manifest': 'Das ist kein DeepSeek-Export: manifest.json fehlt.',\n  'error.missing-index': 'Das ist kein DeepSeek-Export: chat_session_index.json fehlt oder ist unlesbar.',\n  'error.unsupported-version': 'Diese Version des Exportformats wird nicht unterstützt.',\n  'error.unreadable-archive': 'Die Datei ist kein lesbares ZIP-Archiv.',\n  'error.no-conversations': 'Der Export enthält keine importierbaren Unterhaltungen.',\n  'error.too-large': 'Die Datei ist zu groß: Das Limit beträgt {limit}.',\n  'error.workspace-not-found': 'Der gewählte Arbeitsbereich existiert nicht mehr. Wähle einen anderen.',\n  'error.busy': 'Ein anderer Import läuft bereits. Versuche es später erneut.',\n  'error.upload-failed': 'Hochladen fehlgeschlagen: {message}',\n  'error.unknown': 'Import fehlgeschlagen: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "de",
+              "type": null,
+              "initializer": "{\n  'action.label': 'DeepSeek-Chats importieren',\n  'dialog.title': 'DeepSeek-Chatverlauf importieren',\n  'dialog.description': 'Wähle die von der DeepSeek-Website exportierte ZIP-Datei (deepseek_data-*.zip) und den Arbeitsbereich, der die Sitzungen erhält.',\n  'dialog.file': 'Exportdatei',\n  'dialog.chooseFile': 'Datei auswählen…',\n  'dialog.changeFile': 'Ändern',\n  'dialog.workspace': 'Arbeitsbereich',\n  'dialog.chooseWorkspace': 'Arbeitsbereich auswählen',\n  'dialog.cancel': 'Abbrechen',\n  'dialog.close': 'Schließen',\n  'dialog.import': 'Importieren',\n  'dialog.importing': 'Wird importiert…',\n  'dialog.importingCount': 'Wird importiert {done}/{total}',\n  'dialog.uploading': 'Wird hochgeladen {percent} %',\n  'dialog.done': 'Fertig',\n  'result.imported.one': '{count} Sitzung in den Arbeitsbereich {name} importiert.',\n  'result.imported.other': '{count} Sitzungen in den Arbeitsbereich {name} importiert.',\n  'result.omitted.one': '{count} ältere Unterhaltung überschritt das Importlimit und wurde nicht importiert.',\n  'result.omitted.other': '{count} ältere Unterhaltungen überschritten das Importlimit und wurden nicht importiert.',\n  'result.skipped.one': '{count} Unterhaltung konnte nicht importiert werden.',\n  'result.skipped.other': '{count} Unterhaltungen konnten nicht importiert werden.',\n  'error.missing-manifest': 'Das ist kein DeepSeek-Export: manifest.json fehlt.',\n  'error.missing-index': 'Das ist kein DeepSeek-Export: chat_session_index.json fehlt oder ist unlesbar.',\n  'error.unsupported-version': 'Diese Version des Exportformats wird nicht unterstützt.',\n  'error.unreadable-archive': 'Die Datei ist kein lesbares ZIP-Archiv.',\n  'error.no-conversations': 'Der Export enthält keine importierbaren Unterhaltungen.',\n  'error.too-large': 'Die Datei ist zu groß: Das Limit beträgt {limit}.',\n  'error.workspace-not-found': 'Der gewählte Arbeitsbereich existiert nicht mehr. Wähle einen anderen.',\n  'error.busy': 'Ein anderer Import läuft bereits. Versuche es später erneut.',\n  'error.upload-failed': 'Hochladen fehlgeschlagen: {message}',\n  'error.unknown': 'Import fehlgeschlagen: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const ru = {\n  'action.label': 'Импортировать чаты DeepSeek',\n  'dialog.title': 'Импорт истории чатов DeepSeek',\n  'dialog.description': 'Выберите ZIP-файл, экспортированный с сайта DeepSeek (deepseek_data-*.zip), и рабочее пространство, в которое попадут сеансы.',\n  'dialog.file': 'Файл экспорта',\n  'dialog.chooseFile': 'Выбрать файл…',\n  'dialog.changeFile': 'Изменить',\n  'dialog.workspace': 'Рабочее пространство',\n  'dialog.chooseWorkspace': 'Выбрать рабочее пространство',\n  'dialog.cancel': 'Отмена',\n  'dialog.close': 'Закрыть',\n  'dialog.import': 'Импортировать',\n  'dialog.importing': 'Импорт…',\n  'dialog.importingCount': 'Импорт {done}/{total}',\n  'dialog.uploading': 'Загрузка {percent}%',\n  'dialog.done': 'Готово',\n  'result.imported.one': 'Импортировано сеансов: {count}, рабочее пространство {name}.',\n  'result.imported.other': 'Импортировано сеансов: {count}, рабочее пространство {name}.',\n  'result.omitted.one': 'Более старые беседы ({count}) превысили лимит импорта и не были импортированы.',\n  'result.omitted.other': 'Более старые беседы ({count}) превысили лимит импорта и не были импортированы.',\n  'result.skipped.one': 'Не удалось импортировать бесед: {count}.',\n  'result.skipped.other': 'Не удалось импортировать бесед: {count}.',\n  'error.missing-manifest': 'Это не экспорт DeepSeek: отсутствует manifest.json.',\n  'error.missing-index': 'Это не экспорт DeepSeek: chat_session_index.json отсутствует или не читается.',\n  'error.unsupported-version': 'Эта версия формата экспорта не поддерживается.',\n  'error.unreadable-archive': 'Файл не является читаемым ZIP-архивом.',\n  'error.no-conversations': 'В экспорте нет бесед, которые можно импортировать.',\n  'error.too-large': 'Файл слишком большой: лимит {limit}.',\n  'error.workspace-not-found': 'Выбранное рабочее пространство больше не существует. Выберите другое.',\n  'error.busy': 'Уже выполняется другой импорт. Повторите попытку позже.',\n  'error.upload-failed': 'Ошибка загрузки: {message}',\n  'error.unknown': 'Ошибка импорта: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ru",
+              "type": null,
+              "initializer": "{\n  'action.label': 'Импортировать чаты DeepSeek',\n  'dialog.title': 'Импорт истории чатов DeepSeek',\n  'dialog.description': 'Выберите ZIP-файл, экспортированный с сайта DeepSeek (deepseek_data-*.zip), и рабочее пространство, в которое попадут сеансы.',\n  'dialog.file': 'Файл экспорта',\n  'dialog.chooseFile': 'Выбрать файл…',\n  'dialog.changeFile': 'Изменить',\n  'dialog.workspace': 'Рабочее пространство',\n  'dialog.chooseWorkspace': 'Выбрать рабочее пространство',\n  'dialog.cancel': 'Отмена',\n  'dialog.close': 'Закрыть',\n  'dialog.import': 'Импортировать',\n  'dialog.importing': 'Импорт…',\n  'dialog.importingCount': 'Импорт {done}/{total}',\n  'dialog.uploading': 'Загрузка {percent}%',\n  'dialog.done': 'Готово',\n  'result.imported.one': 'Импортировано сеансов: {count}, рабочее пространство {name}.',\n  'result.imported.other': 'Импортировано сеансов: {count}, рабочее пространство {name}.',\n  'result.omitted.one': 'Более старые беседы ({count}) превысили лимит импорта и не были импортированы.',\n  'result.omitted.other': 'Более старые беседы ({count}) превысили лимит импорта и не были импортированы.',\n  'result.skipped.one': 'Не удалось импортировать бесед: {count}.',\n  'result.skipped.other': 'Не удалось импортировать бесед: {count}.',\n  'error.missing-manifest': 'Это не экспорт DeepSeek: отсутствует manifest.json.',\n  'error.missing-index': 'Это не экспорт DeepSeek: chat_session_index.json отсутствует или не читается.',\n  'error.unsupported-version': 'Эта версия формата экспорта не поддерживается.',\n  'error.unreadable-archive': 'Файл не является читаемым ZIP-архивом.',\n  'error.no-conversations': 'В экспорте нет бесед, которые можно импортировать.',\n  'error.too-large': 'Файл слишком большой: лимит {limit}.',\n  'error.workspace-not-found': 'Выбранное рабочее пространство больше не существует. Выберите другое.',\n  'error.busy': 'Уже выполняется другой импорт. Повторите попытку позже.',\n  'error.upload-failed': 'Ошибка загрузки: {message}',\n  'error.unknown': 'Ошибка импорта: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const pt = {\n  'action.label': 'Importar conversas do DeepSeek',\n  'dialog.title': 'Importar histórico de conversas do DeepSeek',\n  'dialog.description': 'Escolha o arquivo ZIP exportado do site do DeepSeek (deepseek_data-*.zip) e o espaço de trabalho que receberá as sessões.',\n  'dialog.file': 'Arquivo exportado',\n  'dialog.chooseFile': 'Escolher arquivo…',\n  'dialog.changeFile': 'Alterar',\n  'dialog.workspace': 'Espaço de trabalho',\n  'dialog.chooseWorkspace': 'Escolher espaço de trabalho',\n  'dialog.cancel': 'Cancelar',\n  'dialog.close': 'Fechar',\n  'dialog.import': 'Importar',\n  'dialog.importing': 'Importando…',\n  'dialog.importingCount': 'Importando {done}/{total}',\n  'dialog.uploading': 'Enviando {percent}%',\n  'dialog.done': 'Concluído',\n  'result.imported.one': '{count} sessão importada no espaço de trabalho {name}.',\n  'result.imported.other': '{count} sessões importadas no espaço de trabalho {name}.',\n  'result.omitted.one': '{count} conversa mais antiga excedeu o limite de importação e não foi importada.',\n  'result.omitted.other': '{count} conversas mais antigas excederam o limite de importação e não foram importadas.',\n  'result.skipped.one': 'Não foi possível importar {count} conversa.',\n  'result.skipped.other': 'Não foi possível importar {count} conversas.',\n  'error.missing-manifest': 'Isto não é uma exportação do DeepSeek: falta o manifest.json.',\n  'error.missing-index': 'Isto não é uma exportação do DeepSeek: falta o chat_session_index.json ou ele não pode ser lido.',\n  'error.unsupported-version': 'Esta versão do formato de exportação não é compatível.',\n  'error.unreadable-archive': 'O arquivo não é um ZIP legível.',\n  'error.no-conversations': 'A exportação não contém conversas que possam ser importadas.',\n  'error.too-large': 'O arquivo é grande demais: o limite é {limit}.',\n  'error.workspace-not-found': 'O espaço de trabalho escolhido não existe mais. Escolha outro.',\n  'error.busy': 'Outra importação está em andamento. Tente novamente mais tarde.',\n  'error.upload-failed': 'Falha no envio: {message}',\n  'error.unknown': 'Falha na importação: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "pt",
+              "type": null,
+              "initializer": "{\n  'action.label': 'Importar conversas do DeepSeek',\n  'dialog.title': 'Importar histórico de conversas do DeepSeek',\n  'dialog.description': 'Escolha o arquivo ZIP exportado do site do DeepSeek (deepseek_data-*.zip) e o espaço de trabalho que receberá as sessões.',\n  'dialog.file': 'Arquivo exportado',\n  'dialog.chooseFile': 'Escolher arquivo…',\n  'dialog.changeFile': 'Alterar',\n  'dialog.workspace': 'Espaço de trabalho',\n  'dialog.chooseWorkspace': 'Escolher espaço de trabalho',\n  'dialog.cancel': 'Cancelar',\n  'dialog.close': 'Fechar',\n  'dialog.import': 'Importar',\n  'dialog.importing': 'Importando…',\n  'dialog.importingCount': 'Importando {done}/{total}',\n  'dialog.uploading': 'Enviando {percent}%',\n  'dialog.done': 'Concluído',\n  'result.imported.one': '{count} sessão importada no espaço de trabalho {name}.',\n  'result.imported.other': '{count} sessões importadas no espaço de trabalho {name}.',\n  'result.omitted.one': '{count} conversa mais antiga excedeu o limite de importação e não foi importada.',\n  'result.omitted.other': '{count} conversas mais antigas excederam o limite de importação e não foram importadas.',\n  'result.skipped.one': 'Não foi possível importar {count} conversa.',\n  'result.skipped.other': 'Não foi possível importar {count} conversas.',\n  'error.missing-manifest': 'Isto não é uma exportação do DeepSeek: falta o manifest.json.',\n  'error.missing-index': 'Isto não é uma exportação do DeepSeek: falta o chat_session_index.json ou ele não pode ser lido.',\n  'error.unsupported-version': 'Esta versão do formato de exportação não é compatível.',\n  'error.unreadable-archive': 'O arquivo não é um ZIP legível.',\n  'error.no-conversations': 'A exportação não contém conversas que possam ser importadas.',\n  'error.too-large': 'O arquivo é grande demais: o limite é {limit}.',\n  'error.workspace-not-found': 'O espaço de trabalho escolhido não existe mais. Escolha outro.',\n  'error.busy': 'Outra importação está em andamento. Tente novamente mais tarde.',\n  'error.upload-failed': 'Falha no envio: {message}',\n  'error.unknown': 'Falha na importação: {message}',\n} satisfies Record<DeepseekChatImportKey, string>",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/mount.ts",
+      "bytes": 3479,
+      "lines": 65,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-deepseek-chat-import/remote",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TypertRemoteContribution",
+                "local": "TypertRemoteContribution"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ImportSessions.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ImportSessionsAction",
+                "local": "ImportSessionsAction"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ImportSessions.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeepseekChatImportInjected",
+                "local": "DeepseekChatImportInjected"
+              },
+              {
+                "imported": "DeepseekChatImportOutcome",
+                "local": "DeepseekChatImportOutcome"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "NS",
+                "local": "NS"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./upload.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "uploadArchive",
+                "local": "uploadArchive"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "mountImport"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "mountImport",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['remote', 'slots', 'locale', 'sessions']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['remote', 'slots', 'locale', 'sessions']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerUi",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function registerUi(ctx: Context): void {\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'deepseek-chat-import: dictionaries')\n  const injected: DeepseekChatImportInjected = {\n    importArchive: async (file, workspaceId, onProgress, signal): Promise<DeepseekChatImportOutcome> => {\n      try {\n        const limits = await ctx.remote.deepseekChatImport.limits(signal)\n        if (!limits.ok) return { ok: false, reason: 'unknown', message: limits.error.message }\n        const limit = limits.value.maxUploadBytes\n        if (file.size > limit) return { ok: false, reason: 'too-large', message: `the file exceeds ${limit} bytes`, limit }\n        const answer = await uploadArchive(file, workspaceId, onProgress, signal)\n        if ('transport' in answer) return { ok: false, reason: 'upload-failed', message: answer.transport }\n        // The pre-check limit above is not the Host's entry limit, so only that\n        // check contributes a byte limit; a Host failure carries its own message.\n        if (!answer.ok) return { ok: false, reason: answer.error.reason, message: answer.error.message }\n        return { ok: true, result: answer.value }\n      } finally {\n        // Imported Sessions are written without a live Agent, so the list learns of them only by reloading,\n        // including Sessions written before a failure or cancellation. A failed reload leaves the outcome intact.\n        await ctx.sessions.refresh().catch((error: unknown) => { ctx.logger.warn('deepseek-chat-import: session list refresh failed', error) })\n      }\n    },\n  }\n  ctx.slots.inject('sidebar.session.action', () => ctx.slots.register({\n    name: 'sidebar.session.action',\n    id: 'deepseek-chat-import',\n    locale: NS,\n    inject: () => injected,\n  }, ImportSessionsAction))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'deepseek-chat-import: dictionaries')\n  const injected: DeepseekChatImportInjected = {\n    importArchive: async (file, workspaceId, onProgress, signal): Promise<DeepseekChatImportOutcome> => {\n      try {\n        const limits = await ctx.remote.deepseekChatImport.limits(signal)\n        if (!limits.ok) return { ok: false, reason: 'unknown', message: limits.error.message }\n        const limit = limits.value.maxUploadBytes\n        if (file.size > limit) return { ok: false, reason: 'too-large', message: `the file exceeds ${limit} bytes`, limit }\n        const answer = await uploadArchive(file, workspaceId, onProgress, signal)\n        if ('transport' in answer) return { ok: false, reason: 'upload-failed', message: answer.transport }\n        // The pre-check limit above is not the Host's entry limit, so only that\n        // check contributes a byte limit; a Host failure carries its own message.\n        if (!answer.ok) return { ok: false, reason: answer.error.reason, message: answer.error.message }\n        return { ok: true, result: answer.value }\n      } finally {\n        // Imported Sessions are written without a live Agent, so the list learns of them only by reloading,\n        // including Sessions written before a failure or cancellation. A failed reload leaves the outcome intact.\n        await ctx.sessions.refresh().catch((error: unknown) => { ctx.logger.warn('deepseek-chat-import: session list refresh failed', error) })\n      }\n    },\n  }\n  ctx.slots.inject('sidebar.session.action', () => ctx.slots.register({\n    name: 'sidebar.session.action',\n    id: 'deepseek-chat-import',\n    locale: NS,\n    inject: () => injected,\n  }, ImportSessionsAction))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mountImport",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function mountImport(ctx: Context, contribution: TypertRemoteContribution): Promise<() => Promise<void>> {\n  const unmountRemote = await ctx.remote.$mount(contribution)\n  const ui = ctx.inject(['remote.deepseekChatImport', ...inject.slice(1)], registerUi)\n  return async () => {\n    await ui.dispose()\n    await unmountRemote()\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "contribution",
+              "type": "TypertRemoteContribution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<() => Promise<void>>",
+          "body": "{\n  const unmountRemote = await ctx.remote.$mount(contribution)\n  const ui = ctx.inject(['remote.deepseekChatImport', ...inject.slice(1)], registerUi)\n  return async () => {\n    await ui.dispose()\n    await unmountRemote()\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/upload.ts",
+      "bytes": 13028,
+      "lines": 315,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "../protocol.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UPLOAD_ROUTE",
+                "local": "UPLOAD_ROUTE"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeepseekChatImportFailureReason",
+                "local": "DeepseekChatImportFailureReason"
+              },
+              {
+                "imported": "DeepseekChatImportLine",
+                "local": "DeepseekChatImportLine"
+              },
+              {
+                "imported": "DeepseekChatImportResponse",
+                "local": "DeepseekChatImportResponse"
+              },
+              {
+                "imported": "DeepseekChatImportResult",
+                "local": "DeepseekChatImportResult"
+              },
+              {
+                "imported": "DeepseekChatImportSkip",
+                "local": "DeepseekChatImportSkip"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "UploadProgress",
+        "UploadAnswer",
+        "uploadArchive"
+      ],
+      "exportDetails": [
+        {
+          "name": "UploadProgress",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "UploadAnswer",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "uploadArchive",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "UploadProgress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type UploadProgress =\n  | { readonly phase: 'uploading'; readonly fraction: number }\n  | { readonly phase: 'reading' }\n  | { readonly phase: 'importing'; readonly done: number; readonly total: number }",
+          "aliasType": "| { readonly phase: 'uploading'; readonly fraction: number }\n  | { readonly phase: 'reading' }\n  | { readonly phase: 'importing'; readonly done: number; readonly total: number }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "UploadAnswer",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type UploadAnswer = DeepseekChatImportResponse | { readonly ok: false; readonly transport: string }",
+          "aliasType": "DeepseekChatImportResponse | { readonly ok: false; readonly transport: string }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PageTransportFetch",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type PageTransportFetch = (input: string | URL, init: RequestInit) => Promise<Response>",
+          "aliasType": "(input: string | URL, init: RequestInit) => Promise<Response>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PageTransportGlobal",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface PageTransportGlobal {\n  __DSH_TRANSPORT__?: { fetch?: PageTransportFetch }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "__DSH_TRANSPORT__",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{ fetch?: PageTransportFetch }",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AnswerStep",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type AnswerStep =\n  | { readonly kind: 'progress'; readonly done: number; readonly total: number }\n  | { readonly kind: 'outcome'; readonly outcome: DeepseekChatImportResponse }\n  | { readonly kind: 'invalid' }",
+          "aliasType": "| { readonly kind: 'progress'; readonly done: number; readonly total: number }\n  | { readonly kind: 'outcome'; readonly outcome: DeepseekChatImportResponse }\n  | { readonly kind: 'invalid' }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createAnswerReader",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function createAnswerReader(): (text: string) => AnswerStep[] {\n  let parsed = 0\n  return (text: string): AnswerStep[] => {\n    const steps: AnswerStep[] = []\n    // A proxy may deliver the answer in one piece; complete lines are read as they arrive either way.\n    for (let end = text.indexOf('\\n', parsed); end >= 0; end = text.indexOf('\\n', parsed)) {\n      const line = parseLine(text.slice(parsed, end))\n      parsed = end + 1\n      if (line === undefined) steps.push({ kind: 'invalid' })\n      else if (line.type === 'progress') steps.push({ kind: 'progress', done: line.done, total: line.total })\n      else steps.push({ kind: 'outcome', outcome: line.outcome })\n    }\n    return steps\n  }\n}",
+          "params": [],
+          "returnType": "(text: string) => AnswerStep[]",
+          "body": "{\n  let parsed = 0\n  return (text: string): AnswerStep[] => {\n    const steps: AnswerStep[] = []\n    // A proxy may deliver the answer in one piece; complete lines are read as they arrive either way.\n    for (let end = text.indexOf('\\n', parsed); end >= 0; end = text.indexOf('\\n', parsed)) {\n      const line = parseLine(text.slice(parsed, end))\n      parsed = end + 1\n      if (line === undefined) steps.push({ kind: 'invalid' })\n      else if (line.type === 'progress') steps.push({ kind: 'progress', done: line.done, total: line.total })\n      else steps.push({ kind: 'outcome', outcome: line.outcome })\n    }\n    return steps\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AnswerCollector",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface AnswerCollector {\n  /**\n   * Fold the whole answer text received so far into the outcome and progress.\n   * The first invalid line settles the answer; later lines and an outcome\n   * cannot replace it.\n   * @param text - everything received from the answer so far.\n   * @returns true once an invalid line settled the answer.\n   */\n  take(text: string): boolean\n  /**\n   * The Host outcome, or why the answer never carried one.\n   * @returns the decoded outcome, or the failure that replaced it.\n   */\n  finish(): UploadAnswer\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "take",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "finish",
+              "modifiers": [],
+              "decorators": [],
+              "type": "UploadAnswer",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "UploadAnswer",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const INVALID_ANSWER = 'the server answered with invalid JSON'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "INVALID_ANSWER",
+              "type": null,
+              "initializer": "'the server answered with invalid JSON'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createAnswerCollector",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function createAnswerCollector(onProgress: (progress: UploadProgress) => void): AnswerCollector {\n  const read = createAnswerReader()\n  // Held in an object so the failure flag survives the closures below without\n  // the compiler folding it to its initial value.\n  const state: { outcome?: DeepseekChatImportResponse; invalid: boolean } = { invalid: false }\n  return {\n    take(text: string): boolean {\n      for (const step of read(text)) {\n        if (step.kind === 'invalid') {\n          state.invalid = true\n          return true\n        }\n        if (step.kind === 'progress') onProgress({ phase: 'importing', done: step.done, total: step.total })\n        else state.outcome = step.outcome\n      }\n      return false\n    },\n    finish(): UploadAnswer {\n      if (state.invalid) return { ok: false, transport: INVALID_ANSWER }\n      if (state.outcome !== undefined) return state.outcome\n      return { ok: false, transport: 'the server ended the answer without a result' }\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "onProgress",
+              "type": "(progress: UploadProgress) => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "AnswerCollector",
+          "body": "{\n  const read = createAnswerReader()\n  // Held in an object so the failure flag survives the closures below without\n  // the compiler folding it to its initial value.\n  const state: { outcome?: DeepseekChatImportResponse; invalid: boolean } = { invalid: false }\n  return {\n    take(text: string): boolean {\n      for (const step of read(text)) {\n        if (step.kind === 'invalid') {\n          state.invalid = true\n          return true\n        }\n        if (step.kind === 'progress') onProgress({ phase: 'importing', done: step.done, total: step.total })\n        else state.outcome = step.outcome\n      }\n      return false\n    },\n    finish(): UploadAnswer {\n      if (state.invalid) return { ok: false, transport: INVALID_ANSWER }\n      if (state.outcome !== undefined) return state.outcome\n      return { ok: false, transport: 'the server ended the answer without a result' }\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "uploadArchive",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function uploadArchive(\n  file: Blob,\n  workspaceId: string,\n  onProgress: (progress: UploadProgress) => void,\n  signal: AbortSignal,\n): Promise<UploadAnswer> {\n  const url = new URL(`${UPLOAD_ROUTE}?${new URLSearchParams({ workspaceId }).toString()}`, document.baseURI)\n  const carrier = (globalThis as PageTransportGlobal).__DSH_TRANSPORT__?.fetch\n  return carrier === undefined ? sendWithXhr(file, url, onProgress, signal) : sendWithCarrier(carrier, file, url, onProgress, signal)\n}",
+          "params": [
+            {
+              "name": "file",
+              "type": "Blob",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workspaceId",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "onProgress",
+              "type": "(progress: UploadProgress) => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<UploadAnswer>",
+          "body": "{\n  const url = new URL(`${UPLOAD_ROUTE}?${new URLSearchParams({ workspaceId }).toString()}`, document.baseURI)\n  const carrier = (globalThis as PageTransportGlobal).__DSH_TRANSPORT__?.fetch\n  return carrier === undefined ? sendWithXhr(file, url, onProgress, signal) : sendWithCarrier(carrier, file, url, onProgress, signal)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sendWithCarrier",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function sendWithCarrier(\n  carrier: PageTransportFetch,\n  file: Blob,\n  url: URL,\n  onProgress: (progress: UploadProgress) => void,\n  signal: AbortSignal,\n): Promise<UploadAnswer> {\n  onProgress({ phase: 'reading' })\n  let response: Response\n  try {\n    response = await carrier(url.href, { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' }, signal })\n  } catch (error) {\n    if (signal.aborted) return { ok: false, transport: 'the upload was cancelled' }\n    return { ok: false, transport: error instanceof Error ? error.message : String(error) }\n  }\n  if (response.status !== 200) return { ok: false, transport: `HTTP ${response.status}: ${await response.text()}` }\n  const answer = createAnswerCollector(onProgress)\n  try {\n    const body = response.body\n    if (body === null) {\n      answer.take(await response.text())\n    } else {\n      const reader = body.pipeThrough(new TextDecoderStream()).getReader()\n      let text = ''\n      for (;;) {\n        const { done, value } = await reader.read()\n        if (done) break\n        text += value\n        if (answer.take(text)) {\n          // The first invalid line settles the answer; the rest of the stream\n          // cannot change it, and cancelling keeps a stalled body from waiting.\n          void reader.cancel()\n          return answer.finish()\n        }\n      }\n    }\n  } catch (error) {\n    if (signal.aborted) return { ok: false, transport: 'the upload was cancelled' }\n    return { ok: false, transport: error instanceof Error ? error.message : String(error) }\n  }\n  return answer.finish()\n}",
+          "params": [
+            {
+              "name": "carrier",
+              "type": "PageTransportFetch",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "file",
+              "type": "Blob",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "url",
+              "type": "URL",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "onProgress",
+              "type": "(progress: UploadProgress) => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<UploadAnswer>",
+          "body": "{\n  onProgress({ phase: 'reading' })\n  let response: Response\n  try {\n    response = await carrier(url.href, { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' }, signal })\n  } catch (error) {\n    if (signal.aborted) return { ok: false, transport: 'the upload was cancelled' }\n    return { ok: false, transport: error instanceof Error ? error.message : String(error) }\n  }\n  if (response.status !== 200) return { ok: false, transport: `HTTP ${response.status}: ${await response.text()}` }\n  const answer = createAnswerCollector(onProgress)\n  try {\n    const body = response.body\n    if (body === null) {\n      answer.take(await response.text())\n    } else {\n      const reader = body.pipeThrough(new TextDecoderStream()).getReader()\n      let text = ''\n      for (;;) {\n        const { done, value } = await reader.read()\n        if (done) break\n        text += value\n        if (answer.take(text)) {\n          // The first invalid line settles the answer; the rest of the stream\n          // cannot change it, and cancelling keeps a stalled body from waiting.\n          void reader.cancel()\n          return answer.finish()\n        }\n      }\n    }\n  } catch (error) {\n    if (signal.aborted) return { ok: false, transport: 'the upload was cancelled' }\n    return { ok: false, transport: error instanceof Error ? error.message : String(error) }\n  }\n  return answer.finish()\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sendWithXhr",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function sendWithXhr(\n  file: Blob,\n  url: URL,\n  onProgress: (progress: UploadProgress) => void,\n  signal: AbortSignal,\n): Promise<UploadAnswer> {\n  return new Promise((resolve) => {\n    const xhr = new XMLHttpRequest()\n    const answer = createAnswerCollector(onProgress)\n    let settled = false\n    const settle = (result: UploadAnswer): void => {\n      if (settled) return\n      settled = true\n      resolve(result)\n    }\n    const take = (): void => {\n      if (settled) return\n      if (answer.take(xhr.responseText)) {\n        settle({ ok: false, transport: INVALID_ANSWER })\n        // Stop reading the rest of the answer; the settled result cannot change.\n        xhr.abort()\n      }\n    }\n    xhr.open('POST', url.href)\n    xhr.setRequestHeader('content-type', 'application/octet-stream')\n    xhr.upload.onprogress = (event) => {\n      if (event.lengthComputable && event.total > 0) onProgress({ phase: 'uploading', fraction: event.loaded / event.total })\n    }\n    xhr.upload.onload = () => { onProgress({ phase: 'reading' }) }\n    // Progress lines arrive before the answer completes; only a 200 body is NDJSON.\n    xhr.onprogress = () => { if (xhr.status === 200) take() }\n    xhr.onload = () => {\n      if (settled) return\n      if (xhr.status !== 200) {\n        settle({ ok: false, transport: `HTTP ${xhr.status}: ${xhr.responseText}` })\n        return\n      }\n      take()\n      // take may already have settled an invalid answer; settle ignores repeats.\n      settle(answer.finish())\n    }\n    xhr.onerror = () => { settle({ ok: false, transport: 'the upload connection failed' }) }\n    xhr.onabort = () => { settle({ ok: false, transport: 'the upload was cancelled' }) }\n    signal.addEventListener('abort', () => { xhr.abort() }, { once: true })\n    xhr.send(file)\n  })\n}",
+          "params": [
+            {
+              "name": "file",
+              "type": "Blob",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "url",
+              "type": "URL",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "onProgress",
+              "type": "(progress: UploadProgress) => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<UploadAnswer>",
+          "body": "{\n  return new Promise((resolve) => {\n    const xhr = new XMLHttpRequest()\n    const answer = createAnswerCollector(onProgress)\n    let settled = false\n    const settle = (result: UploadAnswer): void => {\n      if (settled) return\n      settled = true\n      resolve(result)\n    }\n    const take = (): void => {\n      if (settled) return\n      if (answer.take(xhr.responseText)) {\n        settle({ ok: false, transport: INVALID_ANSWER })\n        // Stop reading the rest of the answer; the settled result cannot change.\n        xhr.abort()\n      }\n    }\n    xhr.open('POST', url.href)\n    xhr.setRequestHeader('content-type', 'application/octet-stream')\n    xhr.upload.onprogress = (event) => {\n      if (event.lengthComputable && event.total > 0) onProgress({ phase: 'uploading', fraction: event.loaded / event.total })\n    }\n    xhr.upload.onload = () => { onProgress({ phase: 'reading' }) }\n    // Progress lines arrive before the answer completes; only a 200 body is NDJSON.\n    xhr.onprogress = () => { if (xhr.status === 200) take() }\n    xhr.onload = () => {\n      if (settled) return\n      if (xhr.status !== 200) {\n        settle({ ok: false, transport: `HTTP ${xhr.status}: ${xhr.responseText}` })\n        return\n      }\n      take()\n      // take may already have settled an invalid answer; settle ignores repeats.\n      settle(answer.finish())\n    }\n    xhr.onerror = () => { settle({ ok: false, transport: 'the upload connection failed' }) }\n    xhr.onabort = () => { settle({ ok: false, transport: 'the upload was cancelled' }) }\n    signal.addEventListener('abort', () => { xhr.abort() }, { once: true })\n    xhr.send(file)\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const FAILURE_REASONS: ReadonlySet<string> = new Set<DeepseekChatImportFailureReason>([\n  'too-large', 'unreadable-archive', 'missing-manifest', 'missing-index', 'unsupported-version', 'no-conversations', 'workspace-not-found', 'busy',\n])",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "FAILURE_REASONS",
+              "type": "ReadonlySet<string>",
+              "initializer": "new Set<DeepseekChatImportFailureReason>([\n  'too-large', 'unreadable-archive', 'missing-manifest', 'missing-index', 'unsupported-version', 'no-conversations', 'workspace-not-found', 'busy',\n])",
+              "initializerKind": "NewExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JsonObject",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type JsonObject = Record<string, unknown>",
+          "aliasType": "Record<string, unknown>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isObject",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isObject(value: unknown): value is JsonObject {\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is JsonObject",
+          "body": "{\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isReason",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isReason(value: unknown): value is DeepseekChatImportFailureReason {\n  return typeof value === 'string' && FAILURE_REASONS.has(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is DeepseekChatImportFailureReason",
+          "body": "{\n  return typeof value === 'string' && FAILURE_REASONS.has(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isSkip",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isSkip(value: unknown): value is DeepseekChatImportSkip {\n  return isObject(value)\n    && typeof value.conversationId === 'string'\n    && (value.title === null || typeof value.title === 'string')\n    && typeof value.reason === 'string'\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is DeepseekChatImportSkip",
+          "body": "{\n  return isObject(value)\n    && typeof value.conversationId === 'string'\n    && (value.title === null || typeof value.title === 'string')\n    && typeof value.reason === 'string'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isResult",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isResult(value: unknown): value is DeepseekChatImportResult {\n  return isObject(value)\n    && typeof value.workspaceId === 'string'\n    && typeof value.workspacePath === 'string'\n    && Array.isArray(value.sessionIds)\n    && value.sessionIds.every(id => typeof id === 'string')\n    && typeof value.conversationCount === 'number'\n    && typeof value.omittedByLimit === 'number'\n    && Array.isArray(value.skipped)\n    && value.skipped.every(isSkip)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is DeepseekChatImportResult",
+          "body": "{\n  return isObject(value)\n    && typeof value.workspaceId === 'string'\n    && typeof value.workspacePath === 'string'\n    && Array.isArray(value.sessionIds)\n    && value.sessionIds.every(id => typeof id === 'string')\n    && typeof value.conversationCount === 'number'\n    && typeof value.omittedByLimit === 'number'\n    && Array.isArray(value.skipped)\n    && value.skipped.every(isSkip)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "responseOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function responseOf(value: unknown): DeepseekChatImportResponse | undefined {\n  if (!isObject(value)) return undefined\n  if (value.ok === true) return isResult(value.value) ? { ok: true, value: value.value } : undefined\n  if (value.ok === false) {\n    const error = value.error\n    if (!isObject(error) || !isReason(error.reason) || typeof error.message !== 'string') return undefined\n    return { ok: false, error: { reason: error.reason, message: error.message } }\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DeepseekChatImportResponse | undefined",
+          "body": "{\n  if (!isObject(value)) return undefined\n  if (value.ok === true) return isResult(value.value) ? { ok: true, value: value.value } : undefined\n  if (value.ok === false) {\n    const error = value.error\n    if (!isObject(error) || !isReason(error.reason) || typeof error.message !== 'string') return undefined\n    return { ok: false, error: { reason: error.reason, message: error.message } }\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lineOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function lineOf(value: unknown): DeepseekChatImportLine | undefined {\n  if (!isObject(value)) return undefined\n  if (value.type === 'progress') {\n    return typeof value.done === 'number' && typeof value.total === 'number'\n      ? { type: 'progress', done: value.done, total: value.total }\n      : undefined\n  }\n  if (value.type === 'outcome') {\n    const outcome = responseOf(value.outcome)\n    return outcome === undefined ? undefined : { type: 'outcome', outcome }\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DeepseekChatImportLine | undefined",
+          "body": "{\n  if (!isObject(value)) return undefined\n  if (value.type === 'progress') {\n    return typeof value.done === 'number' && typeof value.total === 'number'\n      ? { type: 'progress', done: value.done, total: value.total }\n      : undefined\n  }\n  if (value.type === 'outcome') {\n    const outcome = responseOf(value.outcome)\n    return outcome === undefined ? undefined : { type: 'outcome', outcome }\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseLine",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function parseLine(text: string): DeepseekChatImportLine | undefined {\n  let value: unknown\n  try {\n    value = JSON.parse(text)\n  } catch (_invalidJson) {\n    // The caller reports the answer as invalid when no outcome line arrives.\n    return undefined\n  }\n  return lineOf(value)\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DeepseekChatImportLine | undefined",
+          "body": "{\n  let value: unknown\n  try {\n    value = JSON.parse(text)\n  } catch (_invalidJson) {\n    // The caller reports the answer as invalid when no outcome line arrives.\n    return undefined\n  }\n  return lineOf(value)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

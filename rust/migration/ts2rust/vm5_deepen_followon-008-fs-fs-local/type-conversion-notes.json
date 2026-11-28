@@ -1,0 +1,327 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'read' | 'edit'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "readFileAbortable"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(writePath: string) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FsIoInternals.tempDirName"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(writePath: string) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FsIoInternals.tempName"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(source: string, destination: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FsIoInternals.copyFileDacl"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(replaced: string, replacement: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FsIoInternals.replaceFile"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(existingPath: string, newPath: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FsIoInternals.linkFile"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string) => Promise<BigIntStats>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FsIoInternals.inspectPublicationTarget"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "(target: LocalTarget) => void | Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "FsIoInternals.inspectBeforeMutation"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FsIoInternals.removeFile"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(stagingDir: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FsIoInternals.removeStagingDir"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "(paths: { stagingDir: string; tempPath: string }) => void | Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "FsIoInternals.inspectTemp"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "(target: LocalTarget) => void | Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "FsIoInternals.inspectReadBytesAfterStat"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'file' | 'directory' | 'other'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "PathInfo.type"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'file' | 'directory' | 'symlink' | 'other'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "PathLinkInfo.type"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'file' | 'directory' | 'other'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "LocalDirEntry.type"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "Stats | BigIntStats",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "pathType"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PathInfo['type']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "pathType"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "Stats | BigIntStats",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "pathLinkType"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PathLinkInfo['type']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "pathLinkType"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string) => Promise<T>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "probeStats"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'read' | 'edit'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "notTextError"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'read' | 'edit'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "decodeUtf8"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'read' | 'edit'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "decodeUtf8Stream"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ offset: number; length: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "readByteWindow"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "removeStagingDirOrThrow"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string) => Promise<BigIntStats>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "throwGuardedCreateFailure"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ displayPath?: string; createIfAbsent?: boolean; existingDestination?: boolean }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "writeFileAtomic"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ content: string; lineEndings: LineEndings }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "readForEdit"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ content: string; replacements: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "applyLiteralEdit"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error?: Error) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LocalFileSystem.watch"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LocalFileSystem.watch"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<T>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LocalFileSystem.withLock"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<T>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LocalFileSystem.withLocks"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ cwd?: string; signal?: AbortSignal }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LocalFileSystem.resolve"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ cwd?: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LocalFileSystem.lstat"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ offset: number; length: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LocalFileSystem.readByteRange"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LocalFileSystem.editText"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LocalFileSystem.patchText"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LocalFileSystem.deleteFile"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Parameters<FileSystem['moveFile']>[2]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "LocalFileSystem.moveFile"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LocalFileSystem.requireFile"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "LocalFileSystem.versionAfterWrite"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "( path: string, requestedInformation: number, descriptor: Buffer | null, length: number, needed: [number], ) => number",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "GetFileSecurityW"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string, securityInformation: number, descriptor: Buffer) => number",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SetFileSecurityW"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "( replaced: string, replacement: string, backup: null, flags: number, exclude: null, reserved: null, ) => number",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReplaceFileW"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => number",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "GetLastError"
+    }
+  ]
+}

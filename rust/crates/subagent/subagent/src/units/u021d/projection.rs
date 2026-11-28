@@ -1,7 +1,7 @@
 //! Pure session projections for subagent identity and active-turn duration.
 
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use dsh_prelude::serde::{Deserialize, Serialize};
+use dsh_prelude::serde_json::{self, Value};
 
 use super::projection_types::{
     SubagentActiveTiming, SubagentIdentityProjection, SubagentTimingProjection,
@@ -12,6 +12,7 @@ pub const SUBAGENT_DESCRIPTOR_VERSION: u64 = 3;
 
 /// Versioned durable descriptor payload, retained losslessly after validation.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(tag = "mode")]
 pub enum SubagentDescriptorData {
     #[serde(rename = "one-shot")]
@@ -196,6 +197,7 @@ pub fn fold_subagent_descriptor(
 
 /// Fold state for a subagent's latest timing snapshot.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct TimingState {
     pub settled_ms: i64,
@@ -302,6 +304,7 @@ pub fn timing_projection_view(state: TimingState) -> SubagentTimingProjection {
 
 /// Fold state for descriptor identity.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct IdentityState {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub identity: Option<SubagentIdentityProjection>,

@@ -1,0 +1,47 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/web/web/src/index.ts",
+      "lines": 338,
+      "bytes": 14898,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/web/web/src/types.ts",
+      "lines": 209,
+      "bytes": 8944,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Selection",
+    "WebRuntimeConfig",
+    "ResolvableProvider",
+    "WebSearchRequest",
+    "WebSearchResult",
+    "WebSearchSource",
+    "WebFetchRequest",
+    "WebFetchResult",
+    "WebSearchProvider",
+    "WebFetchProvider",
+    "WebProviderInfo",
+    "WebProviderList"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WebFetchBody"
+  ],
+  "classes": [
+    "WebRuntime",
+    "WebError"
+  ],
+  "functions": [
+    "providerInfo",
+    "selectedProviderReady",
+    "resolveProvider",
+    "capSources"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 6
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WebRuntime.registerSearchProvider"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WebRuntime.registerFetchProvider"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WebRuntime.registerProvider"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "WebSearchProvider | WebFetchProvider",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "providerInfo"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => ResolvableProvider",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "selectedProviderReady"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'html'; readonly content: string } | { readonly kind: 'text'; readonly content: string }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "WebFetchBody"
+    }
+  ]
+}

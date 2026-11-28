@@ -1,7 +1,26 @@
-//! Session statistics event folding and cumulative metric aggregation.
+//! Native Rust/GPUI migration of `packages/experimental/client-ui-stats/src/client/StatsTable.tsx`.
+//!
+//! The module is split into a platform-neutral statistics/row behavior core and
+//! a GPUI render adapter. The legacy aggregate helpers at the bottom predate the
+//! deepen pass and are retained because the neighboring `u055b` unit imports
+//! them while its own locale/table migration is independently owned.
+
+pub mod format;
+pub mod logic;
+pub mod model;
+pub mod rows;
+pub mod tree;
+pub mod view;
+
+pub use format::*;
+pub use logic::*;
+pub use model::*;
+pub use rows::*;
+pub use tree::*;
+pub use view::*;
 
 use dsh_prelude::serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::BTreeMap as LegacyMap;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TokenTotals {
@@ -32,7 +51,7 @@ pub struct SessionStats {
     pub tool_calls: u64,
     pub errors: u64,
     pub duration_ms: u64,
-    pub models: BTreeMap<String, TokenTotals>,
+    pub models: LegacyMap<String, TokenTotals>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -51,8 +70,9 @@ pub enum StatsEvent {
     SessionReset,
 }
 
-/// Fold session events in exact arrival order. Token/cost usage is additive, reset
-/// clears prior totals, and malformed negative values are impossible in typed input.
+/// Fold legacy session events in exact arrival order. This compatibility API is
+/// not part of the StatsTable oracle but is preserved for the existing sibling
+/// migration unit.
 pub fn fold_stats(events: &[StatsEvent]) -> SessionStats {
     let mut stats = SessionStats::default();
     for event in events {
@@ -82,7 +102,8 @@ pub fn fold_stats(events: &[StatsEvent]) -> SessionStats {
     stats
 }
 
-pub fn format_tokens(value: u64) -> String {
+/// Legacy compact integer token formatter retained for `u055b`.
+pub fn format_tokens_legacy(value: u64) -> String {
     if value >= 1_000_000 {
         format!("{:.1}M", value as f64 / 1_000_000.0)
     } else if value >= 1_000 {
@@ -91,9 +112,16 @@ pub fn format_tokens(value: u64) -> String {
         value.to_string()
     }
 }
+
+/// Compatibility alias used by the existing sibling table unit.
+pub fn format_token_count(value: u64) -> String {
+    format_tokens_legacy(value)
+}
+
 pub fn format_cost(value: f64) -> String {
     format!("${value:.4}")
 }
+
 pub fn format_duration(ms: u64) -> String {
     let seconds = ms / 1000;
     format!("{}:{:02}", seconds / 60, seconds % 60)

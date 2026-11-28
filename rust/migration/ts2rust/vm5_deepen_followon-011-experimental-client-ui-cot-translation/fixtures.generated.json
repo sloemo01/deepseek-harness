@@ -1,0 +1,10 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [],
+  "totals": {
+    "packages": 0,
+    "packagesWithTests": 0,
+    "testFiles": 0,
+    "testNames": 0
+  }
+}

@@ -7,6 +7,9 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-ui-prelude = { path = "../../ui-prelude" }
+reqwest.workspace = true
+tokio.workspace = true
 flate2 = "1.1.11"
 sha2 = "0.10.9"
 chrono = { workspace = true }

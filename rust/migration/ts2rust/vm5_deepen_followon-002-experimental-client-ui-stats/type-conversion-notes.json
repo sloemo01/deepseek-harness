@@ -1,0 +1,292 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof COLUMNS[number]",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "NumericColumn"
+    },
+    {
+      "kind": "variadic-parameter-erasure",
+      "typescript": "names",
+      "rust": "Vec<Option<String>>",
+      "reason": "TypeScript rest parameter needs explicit Rust Vec/slice calling convention",
+      "context": "cx"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** This target's snapshot; InjectFace exposes it as `useStats`. */ stats: ObservableSnapshot<StatsSnapshot> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "StatsViewInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<LoadOlderResult>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "StatsViewInjected.loadOlder"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "StatsViewInjected.cancel"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(attachment: ImageAttachmentRef) => Promise<string>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "StatsViewInjected.loadImage"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "ConvViewProps & InjectFace<StatsViewInjected> & PropsLocale<'stats'>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "StatsViewProps"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "StatsViewInjected['loadImage']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "LoadImage"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly status: 'loading' } | { readonly status: 'failed' } | { readonly status: 'ready'; readonly src: string }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "ImageLoad"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'tail' | 'all'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "StepViewState.mode"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "' ' | '+' | '−'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "CodeLine.sign"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TurnRowsOptions.onToggle"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(stepNumber: number) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TurnRowsOptions.onToggleDetail"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(patch: Partial<StepViewState>) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TurnRowsOptions.onControl"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(stepNumber: number) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "StepRowsOptions.onToggleDetail"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(patch: Partial<StepViewState>) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "StepRowsOptions.onControl"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "CallBlockProps.onToggleRaw"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TableButtonProps.onClick"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(image: LightboxImage) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PromptImageThumbProps.onOpen"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "CodeLine['sign']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "lineClass"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ clipboard, clipboardValue, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "CopyButton"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ call, t, wrap, raw, onToggleRaw }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "CallBlock"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ item, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ToolPill"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly item: StatsToolCount; readonly t: StatsTranslate }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ToolPill"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ tools }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "MixBar"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly tools: readonly StatsToolCount[] }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "MixBar"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly pool: readonly StatsStepMetrics[]; readonly shown: readonly StatsStepMetrics[] }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "stepsOf"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(input: number | null) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "metricCell"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ cells, className }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "MetricCells"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ value, className, delta = null }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ContextCell"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ value, scale, gap, className, trackClass, now, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "TimeCell"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ totals, full, t, now }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "TotalsRow"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  attachment, index, count, loadImage, t, onOpen,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PromptImageThumb"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ first, images, loadImage, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ImagePromptPill"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ turn, t, className, loadImage }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PromptCell"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ text, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "AnswerBody"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly text: string; readonly t: StatsTranslate }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "AnswerBody"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(patch: Partial<StepViewState>) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "stepDetailRow"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(patch: Partial<StepViewState>) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "moreRows"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "StatsEventMetrics['surfaceOp']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "eventAction"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ caption, enabled, onClick }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "TableButton"
+    }
+  ]
+}

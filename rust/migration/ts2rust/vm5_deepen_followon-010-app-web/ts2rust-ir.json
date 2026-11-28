@@ -1,0 +1,2313 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 9,
+  "files": [
+    {
+      "path": "apps/web/katex-fonts.ts",
+      "bytes": 1461,
+      "lines": 34,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "lightningcss",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "transform",
+                "local": "transform"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "vite",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Plugin",
+                "local": "Plugin"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "katexWoff2Fonts"
+      ],
+      "exportDetails": [
+        {
+          "name": "katexWoff2Fonts",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "katexWoff2Fonts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function katexWoff2Fonts(): Plugin {\n  return {\n    name: 'dsh-katex-woff2-fonts',\n    enforce: 'pre',\n    transform(code, id) {\n      if (!/\\/node_modules\\/katex\\/dist\\/katex(?:\\.min)?\\.css(?:\\?|$)/u.test(id.replaceAll('\\\\', '/'))) return\n      const result = transform({\n        filename: id, code: Buffer.from(code), sourceMap: true,\n        visitor: { Rule: { 'font-face'(rule) {\n          const descriptors = rule.value.properties.filter(property => property.type === 'source')\n          if (descriptors.length === 0) throw new Error('KaTeX font face requires a WOFF2 source')\n          for (const property of descriptors) {\n            const sources = property.value.filter(source => source.type === 'url' && source.value.format?.type === 'woff2')\n            if (sources.length === 0) throw new Error('KaTeX font face requires a WOFF2 source')\n            property.value = sources\n          }\n          return rule\n        } } },\n      })\n      return { code: result.code.toString(), map: result.map?.toString() }\n    },\n  }\n}",
+          "params": [],
+          "returnType": "Plugin",
+          "body": "{\n  return {\n    name: 'dsh-katex-woff2-fonts',\n    enforce: 'pre',\n    transform(code, id) {\n      if (!/\\/node_modules\\/katex\\/dist\\/katex(?:\\.min)?\\.css(?:\\?|$)/u.test(id.replaceAll('\\\\', '/'))) return\n      const result = transform({\n        filename: id, code: Buffer.from(code), sourceMap: true,\n        visitor: { Rule: { 'font-face'(rule) {\n          const descriptors = rule.value.properties.filter(property => property.type === 'source')\n          if (descriptors.length === 0) throw new Error('KaTeX font face requires a WOFF2 source')\n          for (const property of descriptors) {\n            const sources = property.value.filter(source => source.type === 'url' && source.value.format?.type === 'woff2')\n            if (sources.length === 0) throw new Error('KaTeX font face requires a WOFF2 source')\n            property.value = sources\n          }\n          return rule\n        } } },\n      })\n      return { code: result.code.toString(), map: result.map?.toString() }\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/web/product-isolation.ts",
+      "bytes": 3904,
+      "lines": 106,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "vite",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Plugin",
+                "local": "Plugin"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../../scripts/web-product-bundle-isolation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebProductBundleIsolation",
+                "local": "WebProductBundleIsolation"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "browserDependencyAnalysis",
+        "productWebBundleIsolation"
+      ],
+      "exportDetails": [
+        {
+          "name": "browserDependencyAnalysis",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "productWebBundleIsolation",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const DEPENDENCY_ANALYSIS_PLUGIN = 'dsh-browser-dependency-analysis'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "DEPENDENCY_ANALYSIS_PLUGIN",
+              "type": null,
+              "initializer": "'dsh-browser-dependency-analysis'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "browserDependencyAnalysis",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function browserDependencyAnalysis(): Plugin {\n  return {\n    name: DEPENDENCY_ANALYSIS_PLUGIN,\n    apply: 'build',\n    configResolved(config) { requireNonWritingAnalysis(config.build.write) },\n  }\n}",
+          "params": [],
+          "returnType": "Plugin",
+          "body": "{\n  return {\n    name: DEPENDENCY_ANALYSIS_PLUGIN,\n    apply: 'build',\n    configResolved(config) { requireNonWritingAnalysis(config.build.write) },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "requireNonWritingAnalysis",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function requireNonWritingAnalysis(write: boolean): void {\n  if (write !== false) throw new Error('browser dependency analysis requires build.write: false')\n}",
+          "params": [
+            {
+              "name": "write",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (write !== false) throw new Error('browser dependency analysis requires build.write: false')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "productWebBundleIsolation",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function productWebBundleIsolation(repository: string, webRoot: string): Plugin[] {\n  const inputs = new WebProductBundleIsolation(repository, webRoot)\n  let dependencyAnalysis = false\n  return [{\n    name: 'dsh-product-web-chunk-inputs',\n    apply: 'build',\n    generateBundle: {\n      order: 'pre',\n      handler(_options, bundle) {\n        if (!dependencyAnalysis) inputs.captureChunks(bundle)\n      },\n    },\n  }, {\n    name: 'dsh-product-web-bundle-isolation',\n    apply: 'build',\n    enforce: 'post',\n    config(config) {\n      const renderBuiltUrl = config.experimental?.renderBuiltUrl\n      const workerPlugins = config.worker?.plugins\n      return {\n        experimental: {\n          renderBuiltUrl(filename, context) {\n            inputs.assetReference(filename, context.hostId, context.type)\n            return renderBuiltUrl?.(filename, context)\n          },\n        },\n        worker: {\n          plugins: () => [...workerPlugins?.() ?? [], {\n            name: 'dsh-worker-build-inputs',\n            generateBundle: {\n              order: 'post',\n              handler(_options, bundle) { inputs.workerBundle(bundle, this.getWatchFiles()) },\n            },\n          }],\n        },\n      }\n    },\n    configResolved(config) {\n      dependencyAnalysis = config.plugins.some(plugin => plugin.name === DEPENDENCY_ANALYSIS_PLUGIN)\n      if (dependencyAnalysis) {\n        requireNonWritingAnalysis(config.build.write)\n        return\n      }\n      const cssPlugins = config.plugins.filter(plugin => plugin.name === 'vite:css')\n      const css = cssPlugins[0]\n      if (cssPlugins.length !== 1 || css?.transform === undefined) {\n        throw new Error('Web product isolation: Vite CSS input instrumentation is unavailable')\n      }\n      const transform = typeof css.transform === 'function' ? css.transform : css.transform.handler\n      css.transform = {\n        ...typeof css.transform === 'function' ? {} : css.transform,\n        handler(code, id, options) {\n          inputs.cssTransform(id)\n          const context = new Proxy(this, {\n            get(target, property) {\n              if (property === 'addWatchFile') return (file: string): void => {\n                inputs.cssDependency(id, file)\n                target.addWatchFile(file)\n              }\n              const value: unknown = Reflect.get(target, property, target)\n              return typeof value === 'function' ? value.bind(target) : value\n            },\n          })\n          return transform.call(context, code, id, options)\n        },\n      }\n    },\n    buildStart() { inputs.reset() },\n    generateBundle: {\n      order: 'post',\n      handler(_options, bundle) {\n        if (!dependencyAnalysis) inputs.verify(bundle, id => this.getModuleInfo(id))\n      },\n    },\n  }]\n}",
+          "params": [
+            {
+              "name": "repository",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "webRoot",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Plugin[]",
+          "body": "{\n  const inputs = new WebProductBundleIsolation(repository, webRoot)\n  let dependencyAnalysis = false\n  return [{\n    name: 'dsh-product-web-chunk-inputs',\n    apply: 'build',\n    generateBundle: {\n      order: 'pre',\n      handler(_options, bundle) {\n        if (!dependencyAnalysis) inputs.captureChunks(bundle)\n      },\n    },\n  }, {\n    name: 'dsh-product-web-bundle-isolation',\n    apply: 'build',\n    enforce: 'post',\n    config(config) {\n      const renderBuiltUrl = config.experimental?.renderBuiltUrl\n      const workerPlugins = config.worker?.plugins\n      return {\n        experimental: {\n          renderBuiltUrl(filename, context) {\n            inputs.assetReference(filename, context.hostId, context.type)\n            return renderBuiltUrl?.(filename, context)\n          },\n        },\n        worker: {\n          plugins: () => [...workerPlugins?.() ?? [], {\n            name: 'dsh-worker-build-inputs',\n            generateBundle: {\n              order: 'post',\n              handler(_options, bundle) { inputs.workerBundle(bundle, this.getWatchFiles()) },\n            },\n          }],\n        },\n      }\n    },\n    configResolved(config) {\n      dependencyAnalysis = config.plugins.some(plugin => plugin.name === DEPENDENCY_ANALYSIS_PLUGIN)\n      if (dependencyAnalysis) {\n        requireNonWritingAnalysis(config.build.write)\n        return\n      }\n      const cssPlugins = config.plugins.filter(plugin => plugin.name === 'vite:css')\n      const css = cssPlugins[0]\n      if (cssPlugins.length !== 1 || css?.transform === undefined) {\n        throw new Error('Web product isolation: Vite CSS input instrumentation is unavailable')\n      }\n      const transform = typeof css.transform === 'function' ? css.transform : css.transform.handler\n      css.transform = {\n        ...typeof css.transform === 'function' ? {} : css.transform,\n        handler(code, id, options) {\n          inputs.cssTransform(id)\n          const context = new Proxy(this, {\n            get(target, property) {\n              if (property === 'addWatchFile') return (file: string): void => {\n                inputs.cssDependency(id, file)\n                target.addWatchFile(file)\n              }\n              const value: unknown = Reflect.get(target, property, target)\n              return typeof value === 'function' ? value.bind(target) : value\n            },\n          })\n          return transform.call(context, code, id, options)\n        },\n      }\n    },\n    buildStart() { inputs.reset() },\n    generateBundle: {\n      order: 'post',\n      handler(_options, bundle) {\n        if (!dependencyAnalysis) inputs.verify(bundle, id => this.getModuleInfo(id))\n      },\n    },\n  }]\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/web/scripts/render-app-icons.ts",
+      "bytes": 9168,
+      "lines": 209,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              },
+              {
+                "imported": "writeFile",
+                "local": "writeFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "TILE_SOURCE",
+        "ICON_OUTPUT_DIRECTORY",
+        "MASKABLE_ARTWORK_SCALE",
+        "MASKABLE_SAFE_RADIUS_RATIO",
+        "AppIconVariant",
+        "APP_ICON_VARIANTS",
+        "tileDocument",
+        "roundedDocument",
+        "maskableDocument",
+        "renderAppIcons"
+      ],
+      "exportDetails": [
+        {
+          "name": "TILE_SOURCE",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "ICON_OUTPUT_DIRECTORY",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "MASKABLE_ARTWORK_SCALE",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "MASKABLE_SAFE_RADIUS_RATIO",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "AppIconVariant",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "APP_ICON_VARIANTS",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "tileDocument",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "roundedDocument",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "maskableDocument",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "renderAppIcons",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const TILE_SOURCE = fileURLToPath(new URL('../../desktop/resources/icon.svg', import.meta.url))",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TILE_SOURCE",
+              "type": null,
+              "initializer": "fileURLToPath(new URL('../../desktop/resources/icon.svg', import.meta.url))",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const ICON_OUTPUT_DIRECTORY = fileURLToPath(new URL('../public/', import.meta.url))",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ICON_OUTPUT_DIRECTORY",
+              "type": null,
+              "initializer": "fileURLToPath(new URL('../public/', import.meta.url))",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const TILE_EDGE = 1024",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TILE_EDGE",
+              "type": null,
+              "initializer": "1024",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const TILE_CORNER_RADIUS = 230",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TILE_CORNER_RADIUS",
+              "type": null,
+              "initializer": "230",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const TILE_INSET = { x: 40, y: 32 } as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TILE_INSET",
+              "type": null,
+              "initializer": "{ x: 40, y: 32 } as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const TILE_CENTER = { x: TILE_INSET.x + TILE_EDGE / 2, y: TILE_INSET.y + TILE_EDGE / 2 } as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TILE_CENTER",
+              "type": null,
+              "initializer": "{ x: TILE_INSET.x + TILE_EDGE / 2, y: TILE_INSET.y + TILE_EDGE / 2 } as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const SOURCE_DENSITY = 72",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SOURCE_DENSITY",
+              "type": null,
+              "initializer": "72",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const RENDER_SCALE = 4",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "RENDER_SCALE",
+              "type": null,
+              "initializer": "4",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const MASKABLE_ARTWORK_SCALE = 0.82",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "MASKABLE_ARTWORK_SCALE",
+              "type": null,
+              "initializer": "0.82",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const MASKABLE_SAFE_RADIUS_RATIO = 0.4",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "MASKABLE_SAFE_RADIUS_RATIO",
+              "type": null,
+              "initializer": "0.4",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const SOURCE_ROOT = /^<svg[^>]*>/u",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SOURCE_ROOT",
+              "type": null,
+              "initializer": "/^<svg[^>]*>/u",
+              "initializerKind": "RegularExpressionLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const SOURCE_DEFINITIONS = /<defs(?:\\s[^>]*)?>/u",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SOURCE_DEFINITIONS",
+              "type": null,
+              "initializer": "/<defs(?:\\s[^>]*)?>/u",
+              "initializerKind": "RegularExpressionLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const TILE_SHADOW_GROUP = '<g filter=\"url(#filter0_d_1637_371)\">'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TILE_SHADOW_GROUP",
+              "type": null,
+              "initializer": "'<g filter=\"url(#filter0_d_1637_371)\">'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const TILE_ARTWORK_GROUP = '<g filter=\"url(#filter1_ddi_1637_371)\">'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TILE_ARTWORK_GROUP",
+              "type": null,
+              "initializer": "'<g filter=\"url(#filter1_ddi_1637_371)\">'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AppIconVariant",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface AppIconVariant {\n  /** File name inside `public/`. */\n  readonly file: string\n  /** Square edge in pixels. */\n  readonly size: number\n  /** Target rendering; `tile` is an opaque square for system masking. */\n  readonly kind: 'rounded' | 'tile' | 'maskable'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "file",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "size",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "'rounded' | 'tile' | 'maskable'",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const APP_ICON_VARIANTS: readonly AppIconVariant[] = [\n  { file: 'icon-192.png', size: 192, kind: 'rounded' },\n  { file: 'icon-512.png', size: 512, kind: 'rounded' },\n  { file: 'icon-maskable-512.png', size: 512, kind: 'maskable' },\n  { file: 'apple-touch-icon.png', size: 180, kind: 'tile' },\n]",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "APP_ICON_VARIANTS",
+              "type": "readonly AppIconVariant[]",
+              "initializer": "[\n  { file: 'icon-192.png', size: 192, kind: 'rounded' },\n  { file: 'icon-512.png', size: 512, kind: 'rounded' },\n  { file: 'icon-maskable-512.png', size: 512, kind: 'maskable' },\n  { file: 'apple-touch-icon.png', size: 180, kind: 'tile' },\n]",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "croppedRoot",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function croppedRoot(): string {\n  return `<svg width=\"${String(TILE_EDGE)}\" height=\"${String(TILE_EDGE)}\"`\n    + ` viewBox=\"${String(TILE_INSET.x)} ${String(TILE_INSET.y)} ${String(TILE_EDGE)} ${String(TILE_EDGE)}\"`\n    + ' fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">'\n}",
+          "params": [],
+          "returnType": "string",
+          "body": "{\n  return `<svg width=\"${String(TILE_EDGE)}\" height=\"${String(TILE_EDGE)}\"`\n    + ` viewBox=\"${String(TILE_INSET.x)} ${String(TILE_INSET.y)} ${String(TILE_EDGE)} ${String(TILE_EDGE)}\"`\n    + ' fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "aboutCenter",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function aboutCenter(scale: number): string {\n  return `translate(${String(TILE_CENTER.x)} ${String(TILE_CENTER.y)}) scale(${String(scale)})`\n    + ` translate(${String(-TILE_CENTER.x)} ${String(-TILE_CENTER.y)})`\n}",
+          "params": [
+            {
+              "name": "scale",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `translate(${String(TILE_CENTER.x)} ${String(TILE_CENTER.y)}) scale(${String(scale)})`\n    + ` translate(${String(-TILE_CENTER.x)} ${String(-TILE_CENTER.y)})`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "reparent",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function reparent(source: string, tileGroup = '<g>'): string {\n  const trimmed = source.trim()\n  const root = SOURCE_ROOT.exec(trimmed)\n  if (root === null) throw new Error('app icons: the tile source has no root element')\n  if (!trimmed.includes(TILE_SHADOW_GROUP)) throw new Error('app icons: the tile source has no shadowed tile group')\n  if (!trimmed.includes(TILE_ARTWORK_GROUP)) throw new Error('app icons: the tile source has no artwork group')\n  if (!SOURCE_DEFINITIONS.test(trimmed)) throw new Error('app icons: the tile source has no definitions element')\n  return `${croppedRoot()}${trimmed.slice(root[0].length).replace(TILE_SHADOW_GROUP, tileGroup)}`\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "tileGroup",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "'<g>'"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const trimmed = source.trim()\n  const root = SOURCE_ROOT.exec(trimmed)\n  if (root === null) throw new Error('app icons: the tile source has no root element')\n  if (!trimmed.includes(TILE_SHADOW_GROUP)) throw new Error('app icons: the tile source has no shadowed tile group')\n  if (!trimmed.includes(TILE_ARTWORK_GROUP)) throw new Error('app icons: the tile source has no artwork group')\n  if (!SOURCE_DEFINITIONS.test(trimmed)) throw new Error('app icons: the tile source has no definitions element')\n  return `${croppedRoot()}${trimmed.slice(root[0].length).replace(TILE_SHADOW_GROUP, tileGroup)}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "tileDocument",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function tileDocument(source: string): string {\n  return reparent(source)\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return reparent(source)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "roundedDocument",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function roundedDocument(source: string): string {\n  return reparent(source, '<g clip-path=\"url(#install-tile-clip)\">')\n    .replace(SOURCE_DEFINITIONS, '$&<clipPath id=\"install-tile-clip\"><rect'\n      + ` x=\"${String(TILE_INSET.x)}\" y=\"${String(TILE_INSET.y)}\"`\n      + ` width=\"${String(TILE_EDGE)}\" height=\"${String(TILE_EDGE)}\"`\n      + ` rx=\"${String(TILE_CORNER_RADIUS)}\"/></clipPath>`)\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return reparent(source, '<g clip-path=\"url(#install-tile-clip)\">')\n    .replace(SOURCE_DEFINITIONS, '$&<clipPath id=\"install-tile-clip\"><rect'\n      + ` x=\"${String(TILE_INSET.x)}\" y=\"${String(TILE_INSET.y)}\"`\n      + ` width=\"${String(TILE_EDGE)}\" height=\"${String(TILE_EDGE)}\"`\n      + ` rx=\"${String(TILE_CORNER_RADIUS)}\"/></clipPath>`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "maskableDocument",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function maskableDocument(source: string): string {\n  const relocated = reparent(source)\n  return relocated.replace(\n    TILE_ARTWORK_GROUP,\n    `${TILE_ARTWORK_GROUP.slice(0, -1)} transform=\"${aboutCenter(MASKABLE_ARTWORK_SCALE)}\">`,\n  )\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const relocated = reparent(source)\n  return relocated.replace(\n    TILE_ARTWORK_GROUP,\n    `${TILE_ARTWORK_GROUP.slice(0, -1)} transform=\"${aboutCenter(MASKABLE_ARTWORK_SCALE)}\">`,\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderPng",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function renderPng(document: string, size: number): Promise<Buffer> {\n  const { default: sharp } = await import('sharp')\n  const renderSize = Math.max(TILE_EDGE, size * RENDER_SCALE)\n  // A separate raster preserves the source's filters at full resolution and\n  // prevents SVG resize optimizations from bypassing the downsampling step.\n  const raster = await sharp(Buffer.from(document), { density: SOURCE_DENSITY * renderSize / TILE_EDGE })\n    .png()\n    .toBuffer()\n  return sharp(raster)\n    .resize(size, size, { kernel: 'lanczos3' })\n    .png()\n    .toBuffer()\n}",
+          "params": [
+            {
+              "name": "document",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "size",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Buffer>",
+          "body": "{\n  const { default: sharp } = await import('sharp')\n  const renderSize = Math.max(TILE_EDGE, size * RENDER_SCALE)\n  // A separate raster preserves the source's filters at full resolution and\n  // prevents SVG resize optimizations from bypassing the downsampling step.\n  const raster = await sharp(Buffer.from(document), { density: SOURCE_DENSITY * renderSize / TILE_EDGE })\n    .png()\n    .toBuffer()\n  return sharp(raster)\n    .resize(size, size, { kernel: 'lanczos3' })\n    .png()\n    .toBuffer()\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "documentForVariant",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function documentForVariant(source: string, kind: AppIconVariant['kind']): string {\n  switch (kind) {\n    case 'rounded': return roundedDocument(source)\n    case 'tile': return tileDocument(source)\n    case 'maskable': return maskableDocument(source)\n    default: return assertNever(kind)\n  }\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "kind",
+              "type": "AppIconVariant['kind']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  switch (kind) {\n    case 'rounded': return roundedDocument(source)\n    case 'tile': return tileDocument(source)\n    case 'maskable': return maskableDocument(source)\n    default: return assertNever(kind)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderAppIcons",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function renderAppIcons(source: string): Promise<readonly { variant: AppIconVariant; png: Buffer }[]> {\n  return Promise.all(APP_ICON_VARIANTS.map(async variant => ({\n    variant,\n    png: await renderPng(\n      documentForVariant(source, variant.kind),\n      variant.size,\n    ),\n  })))\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<readonly { variant: AppIconVariant; png: Buffer }[]>",
+          "body": "{\n  return Promise.all(APP_ICON_VARIANTS.map(async variant => ({\n    variant,\n    png: await renderPng(\n      documentForVariant(source, variant.kind),\n      variant.size,\n    ),\n  })))\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "main",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function main(): Promise<void> {\n  const icons = await renderAppIcons(await readFile(TILE_SOURCE, 'utf8'))\n  await Promise.all(icons.map(async ({ variant, png }) => {\n    await writeFile(resolve(ICON_OUTPUT_DIRECTORY, variant.file), png)\n  }))\n  console.info(`app icons: wrote ${icons.map(icon => icon.variant.file).join(', ')} to ${ICON_OUTPUT_DIRECTORY}`)\n}",
+          "params": [],
+          "returnType": "Promise<void>",
+          "body": "{\n  const icons = await renderAppIcons(await readFile(TILE_SOURCE, 'utf8'))\n  await Promise.all(icons.map(async ({ variant, png }) => {\n    await writeFile(resolve(ICON_OUTPUT_DIRECTORY, variant.file), png)\n  }))\n  console.info(`app icons: wrote ${icons.map(icon => icon.variant.file).join(', ')} to ${ICON_OUTPUT_DIRECTORY}`)\n}",
+          "async": true
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "if (process.argv[1] !== undefined && import.meta.filename === resolve(process.argv[1])) await main()"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/web/src/main.ts",
+      "bytes": 1816,
+      "lines": 41,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-theme/brand-font.css",
+          "clause": {
+            "sideEffectOnly": true
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-web",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AppWebEntry",
+                "local": "AppWebEntry"
+              },
+              {
+                "imported": "applyIndexInjections",
+                "local": "applyIndexInjections"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "exportDetails": [],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DesktopBootGlobal",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface DesktopBootGlobal {\n  dshDesktopBoot?: {\n    failed(message: string): Promise<void>\n    ready(): Promise<{ injections: Parameters<typeof applyIndexInjections>[0]; streamBaseUrl: string }>\n  }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "dshDesktopBoot",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{\n    failed(message: string): Promise<void>\n    ready(): Promise<{ injections: Parameters<typeof applyIndexInjections>[0]; streamBaseUrl: string }>\n  }",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const desktop = (globalThis as DesktopBootGlobal).dshDesktopBoot",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "desktop",
+              "type": null,
+              "initializer": "(globalThis as DesktopBootGlobal).dshDesktopBoot",
+              "initializerKind": "PropertyAccessExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const reportFailure = (reason: unknown): void => {\n  if (desktop === undefined) throw reason\n  void desktop.failed(reason instanceof Error ? reason.message : String(reason)).catch(console.error)\n}",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "reportFailure",
+              "type": null,
+              "initializer": "(reason: unknown): void => {\n  if (desktop === undefined) throw reason\n  void desktop.failed(reason instanceof Error ? reason.message : String(reason)).catch(console.error)\n}",
+              "initializerKind": "ArrowFunction",
+              "callable": {
+                "callableKind": "ArrowFunction",
+                "params": [
+                  {
+                    "name": "reason",
+                    "type": "unknown",
+                    "optional": false,
+                    "variadic": false,
+                    "default": null
+                  }
+                ],
+                "returnType": "void",
+                "body": "{\n  if (desktop === undefined) throw reason\n  void desktop.failed(reason instanceof Error ? reason.message : String(reason)).catch(console.error)\n}",
+                "async": false,
+                "typeParameters": []
+              },
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "TryStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "try {\n  const el = document.getElementById('root')\n  if (el === null) throw new Error('web app: missing #root')\n  const entry = new AppWebEntry(el)\n  if (desktop !== undefined) {\n    const gate = (globalThis as { __DSH_BOOT_READY__?: PromiseWithResolvers<void> }).__DSH_BOOT_READY__\n    if (gate === undefined) throw new Error('desktop web: boot readiness is missing')\n    void desktop.ready().then(async ({ injections, streamBaseUrl }) => {\n      const transport = globalThis as { __DSH_TRANSPORT__?: { ownsHost: boolean; streamBaseUrl: string } }\n      transport.__DSH_TRANSPORT__ = { ownsHost: true, streamBaseUrl }\n      await applyIndexInjections(injections, src => new Promise<void>((resolve, reject) => {\n        const script = document.createElement('script')\n        script.src = src\n        script.onload = () => { resolve() }\n        script.onerror = () => { reject(new Error(`desktop web: failed to load ${src}`)) }\n        document.head.append(script)\n      }))\n      gate.resolve()\n    }).catch((error: unknown) => { gate.reject(error) })\n  }\n  void entry.run(desktop === undefined ? undefined : reportFailure)\n} catch (reason) {\n  reportFailure(reason)\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/web/src/node-module-stub.ts",
+      "bytes": 408,
+      "lines": 13,
+      "parseDiagnostics": [],
+      "imports": [],
+      "exports": [
+        "createRequire",
+        "LoadHookContext"
+      ],
+      "exportDetails": [
+        {
+          "name": "createRequire",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "LoadHookContext",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const createRequire = (): never => {\n  throw new Error('node:module is not available in the browser')\n}",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "createRequire",
+              "type": null,
+              "initializer": "(): never => {\n  throw new Error('node:module is not available in the browser')\n}",
+              "initializerKind": "ArrowFunction",
+              "callable": {
+                "callableKind": "ArrowFunction",
+                "params": [],
+                "returnType": "never",
+                "body": "{\n  throw new Error('node:module is not available in the browser')\n}",
+                "async": false,
+                "typeParameters": []
+              },
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "LoadHookContext",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type LoadHookContext = never",
+          "aliasType": "never"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/web/src/preview.ts",
+      "bytes": 721,
+      "lines": 15,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-experimental-webworker-runtime/worker?worker",
+          "clause": {
+            "default": "DshWorker",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-experimental-webworker-runtime/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "chooseWorkerHostSource",
+                "local": "chooseWorkerHostSource"
+              },
+              {
+                "imported": "connectWorkerHost",
+                "local": "connectWorkerHost"
+              },
+              {
+                "imported": "IMAGE_FILE_NAME",
+                "local": "IMAGE_FILE_NAME"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "exportDetails": [],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const image = `preview/${IMAGE_FILE_NAME}`",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "image",
+              "type": null,
+              "initializer": "`preview/${IMAGE_FILE_NAME}`",
+              "initializerKind": "TemplateExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const source = await chooseWorkerHostSource({ image })",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "source",
+              "type": null,
+              "initializer": "await chooseWorkerHostSource({ image })",
+              "initializerKind": "AwaitExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "await connectWorkerHost(new DshWorker({ name: 'dsh-host' }), { image, overlays: source.overlays })"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/web/src/vite-env.d.ts",
+      "bytes": 38,
+      "lines": 2,
+      "parseDiagnostics": [],
+      "imports": [],
+      "exports": [],
+      "exportDetails": [],
+      "declarations": [],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/web/stress-tests/reasoning-chunks.stress.ts",
+      "bytes": 9133,
+      "lines": 236,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "playwright",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Browser",
+                "local": "Browser"
+              },
+              {
+                "imported": "Page",
+                "local": "Page"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "playwright",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "chromium",
+                "local": "chromium"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "vitest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "expect",
+                "local": "expect"
+              },
+              {
+                "imported": "it",
+                "local": "it"
+              },
+              {
+                "imported": "onTestFailed",
+                "local": "onTestFailed"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LlmAdapter",
+                "local": "LlmAdapter"
+              },
+              {
+                "imported": "GenerateOptions",
+                "local": "GenerateOptions"
+              },
+              {
+                "imported": "StreamChunk",
+                "local": "StreamChunk"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent-default-model",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../tests/scaffold.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "launchWebScaffold",
+                "local": "launchWebScaffold"
+              },
+              {
+                "imported": "watchConsole",
+                "local": "watchConsole"
+              },
+              {
+                "imported": "WebScaffold",
+                "local": "WebScaffold"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../tests/support.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "connectFreshWorkspace",
+                "local": "connectFreshWorkspace"
+              },
+              {
+                "imported": "newEnglishPage",
+                "local": "newEnglishPage"
+              },
+              {
+                "imported": "saveFailureShot",
+                "local": "saveFailureShot"
+              },
+              {
+                "imported": "writeComposerDraft",
+                "local": "writeComposerDraft"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "exportDetails": [],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CHUNK_COUNT = 100_000",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CHUNK_COUNT",
+              "type": null,
+              "initializer": "100_000",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CHUNKS_PER_INTERVAL = 128",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CHUNKS_PER_INTERVAL",
+              "type": null,
+              "initializer": "128",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CHUNK_INTERVAL_MS = 16",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CHUNK_INTERVAL_MS",
+              "type": null,
+              "initializer": "16",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const MAIN_THREAD_DELAY_BUDGET_MS = 250",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "MAIN_THREAD_DELAY_BUDGET_MS",
+              "type": null,
+              "initializer": "250",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const PROVIDER = 'reasoning-stress-test'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "PROVIDER",
+              "type": null,
+              "initializer": "'reasoning-stress-test'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const MODEL = 'reasoning-storm'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "MODEL",
+              "type": null,
+              "initializer": "'reasoning-storm'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const MARKER = `REASONING_STRESS_COMPLETE:${String(CHUNK_COUNT)}`",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "MARKER",
+              "type": null,
+              "initializer": "`REASONING_STRESS_COMPLETE:${String(CHUNK_COUNT)}`",
+              "initializerKind": "TemplateExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ReasoningChunkStormState",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface ReasoningChunkStormState {\n  chunkCount: number\n  chunksPerInterval: number\n  intervalMs: number\n  emitted: number\n  marker: string\n  emitting: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "chunkCount",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "chunksPerInterval",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "intervalMs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "emitted",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "marker",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "emitting",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ReasoningStressAdapter",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "class ReasoningStressAdapter extends LlmAdapter {\n  private finishStream!: () => void\n  private resolveStarted!: () => void\n  private resolveCompleted!: () => void\n  private releaseBatch: (() => void) | undefined\n  private resolveBatch: (() => void) | undefined\n  private batchInFlight = false\n  private finishRequested = false\n  private readonly finishGate = new Promise<void>((resolve) => { this.finishStream = resolve })\n  readonly started = new Promise<void>((resolve) => { this.resolveStarted = resolve })\n  readonly completed = new Promise<void>((resolve) => { this.resolveCompleted = resolve })\n  private emitted = 0\n  private emitting = false\n\n  finish(): void {\n    this.finishRequested = true\n    this.releaseBatch?.()\n    this.finishStream()\n  }\n\n  async emitNextBatch(): Promise<void> {\n    if (!this.emitting || this.releaseBatch === undefined) {\n      throw new Error('reasoning stress adapter has no batch awaiting release')\n    }\n    if (this.batchInFlight) throw new Error('reasoning stress adapter accepts one batch release at a time')\n    this.batchInFlight = true\n    const delivered = new Promise<void>((resolve) => { this.resolveBatch = resolve })\n    const release = this.releaseBatch\n    this.releaseBatch = undefined\n    release()\n    await delivered\n  }\n\n  state(): ReasoningChunkStormState {\n    return {\n      chunkCount: CHUNK_COUNT,\n      chunksPerInterval: CHUNKS_PER_INTERVAL,\n      intervalMs: CHUNK_INTERVAL_MS,\n      emitted: this.emitted,\n      marker: MARKER,\n      emitting: this.emitting,\n    }\n  }\n\n  override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {\n    if (this.emitting || this.emitted !== 0) throw new Error('reasoning stress adapter accepts one model call')\n    this.emitting = true\n    const parts: string[] = []\n    yield { type: 'block-start', index: 0, blockType: 'reasoning' }\n    while (this.emitted < CHUNK_COUNT) {\n      await new Promise<void>((resolve) => {\n        this.releaseBatch = resolve\n        if (this.emitted === 0) this.resolveStarted()\n        if (this.finishRequested) resolve()\n      })\n      if (this.finishRequested) break\n      options.signal?.throwIfAborted()\n      const end = Math.min(this.emitted + CHUNKS_PER_INTERVAL, CHUNK_COUNT)\n      while (this.emitted < end) {\n        const text = this.emitted === CHUNK_COUNT - 1\n          ? `\\n${MARKER}`\n          : this.emitted % 64 === 63 ? '推理\\n' : '推理'\n        parts.push(text)\n        yield { type: 'reasoning-delta', index: 0, text }\n        this.emitted += 1\n      }\n      this.batchInFlight = false\n      this.resolveBatch?.()\n      this.resolveBatch = undefined\n    }\n    this.emitting = false\n    if (this.emitted === CHUNK_COUNT) this.resolveCompleted()\n    await this.finishGate\n    options.signal?.throwIfAborted()\n    yield { type: 'block-end', index: 0, block: { type: 'reasoning', text: parts.join('') } }\n    yield { type: 'finish', reason: { kind: 'stop' } }\n  }\n}",
+          "heritage": [
+            "extends LlmAdapter"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "finishStream",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "resolveStarted",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "resolveCompleted",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "releaseBatch",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "(() => void) | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "resolveBatch",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "(() => void) | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "batchInFlight",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false",
+              "initializerKind": "FalseKeyword",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "finishRequested",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false",
+              "initializerKind": "FalseKeyword",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "finishGate",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Promise<void>((resolve) => { this.finishStream = resolve })",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "started",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Promise<void>((resolve) => { this.resolveStarted = resolve })",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "completed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Promise<void>((resolve) => { this.resolveCompleted = resolve })",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "emitted",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "emitting",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false",
+              "initializerKind": "FalseKeyword",
+              "callable": null
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "finish",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.finishRequested = true\n    this.releaseBatch?.()\n    this.finishStream()\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "emitNextBatch",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (!this.emitting || this.releaseBatch === undefined) {\n      throw new Error('reasoning stress adapter has no batch awaiting release')\n    }\n    if (this.batchInFlight) throw new Error('reasoning stress adapter accepts one batch release at a time')\n    this.batchInFlight = true\n    const delivered = new Promise<void>((resolve) => { this.resolveBatch = resolve })\n    const release = this.releaseBatch\n    this.releaseBatch = undefined\n    release()\n    await delivered\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "state",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ReasoningChunkStormState",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "ReasoningChunkStormState",
+              "body": "{\n    return {\n      chunkCount: CHUNK_COUNT,\n      chunksPerInterval: CHUNKS_PER_INTERVAL,\n      intervalMs: CHUNK_INTERVAL_MS,\n      emitted: this.emitted,\n      marker: MARKER,\n      emitting: this.emitting,\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stream",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "AsyncIterable<StreamChunk>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "options",
+                  "type": "GenerateOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<StreamChunk>",
+              "body": "{\n    if (this.emitting || this.emitted !== 0) throw new Error('reasoning stress adapter accepts one model call')\n    this.emitting = true\n    const parts: string[] = []\n    yield { type: 'block-start', index: 0, blockType: 'reasoning' }\n    while (this.emitted < CHUNK_COUNT) {\n      await new Promise<void>((resolve) => {\n        this.releaseBatch = resolve\n        if (this.emitted === 0) this.resolveStarted()\n        if (this.finishRequested) resolve()\n      })\n      if (this.finishRequested) break\n      options.signal?.throwIfAborted()\n      const end = Math.min(this.emitted + CHUNKS_PER_INTERVAL, CHUNK_COUNT)\n      while (this.emitted < end) {\n        const text = this.emitted === CHUNK_COUNT - 1\n          ? `\\n${MARKER}`\n          : this.emitted % 64 === 63 ? '推理\\n' : '推理'\n        parts.push(text)\n        yield { type: 'reasoning-delta', index: 0, text }\n        this.emitted += 1\n      }\n      this.batchInFlight = false\n      this.resolveBatch?.()\n      this.resolveBatch = undefined\n    }\n    this.emitting = false\n    if (this.emitted === CHUNK_COUNT) this.resolveCompleted()\n    await this.finishGate\n    options.signal?.throwIfAborted()\n    yield { type: 'block-end', index: 0, block: { type: 'reasoning', text: parts.join('') } }\n    yield { type: 'finish', reason: { kind: 'stop' } }\n  }",
+              "async": true,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "StressProbe",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface StressProbe {\n  intervalId: number\n  intervalMs: number\n  lastTickAt: number\n  maxDelayMs: number\n  samples: number\n  interactionDueAt: number\n  interactionHandledAt: number | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "intervalId",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "intervalMs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lastTickAt",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxDelayMs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "samples",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "interactionDueAt",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "interactionHandledAt",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number | null",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "StressWindow",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface StressWindow extends Window {\n  __reasoningStressProbe?: StressProbe\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends Window"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "__reasoningStressProbe",
+              "modifiers": [],
+              "decorators": [],
+              "type": "StressProbe",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "it('keeps the browser responsive while rendering 100,000 reasoning chunks', async () => {\n  let scaffold: WebScaffold | undefined\n  let browser: Browser | undefined\n  let page: Page | undefined\n  const adapter = new ReasoningStressAdapter()\n  try {\n    scaffold = await launchWebScaffold()\n    scaffold.ctx.effect(\n      () => scaffold!.ctx.llm.registerAdapter([PROVIDER], adapter),\n      'reasoning stress adapter',\n    )\n    await scaffold.ctx.agentDefaultModel.saveSelection({ provider: PROVIDER, model: MODEL })\n    browser = await chromium.launch({ headless: process.env.DSH_WEB_STRESS_HEADFUL !== '1' })\n    page = await newEnglishPage(browser)\n    const activePage = page\n    const tripwire = watchConsole(activePage)\n    onTestFailed(() => saveFailureShot(activePage, 'web-stress-reasoning-chunks'))\n    await activePage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })\n    await activePage.waitForSelector('[class*=\"frame\"]', { timeout: 30_000 })\n    await connectFreshWorkspace(activePage, scaffold.workspaceCwd)\n\n    await activePage.evaluate(() => {\n      const intervalMs = 50\n      const now = performance.now()\n      const probe: StressProbe = {\n        intervalId: 0,\n        intervalMs,\n        lastTickAt: now,\n        maxDelayMs: 0,\n        samples: 0,\n        interactionDueAt: now + 1_000,\n        interactionHandledAt: null,\n      }\n      probe.intervalId = window.setInterval(() => {\n        const tickAt = performance.now()\n        probe.maxDelayMs = Math.max(probe.maxDelayMs, tickAt - probe.lastTickAt - intervalMs)\n        probe.lastTickAt = tickAt\n        probe.samples++\n      }, intervalMs)\n      document.body.addEventListener('reasoning-stress-interaction', () => {\n        probe.interactionHandledAt = performance.now()\n      }, { once: true })\n      window.setTimeout(() => {\n        document.body.dispatchEvent(new CustomEvent('reasoning-stress-interaction'))\n      }, 1_000)\n      ;(window as StressWindow).__reasoningStressProbe = probe\n    })\n\n    const settled = scaffold.whenTurnSettled(540_000)\n    const input = activePage.locator('[data-composer-input]').first()\n    await writeComposerDraft(activePage, input, `Render ${String(CHUNK_COUNT)} reasoning chunks.`)\n    await input.press('Enter')\n    await adapter.started\n\n    await adapter.emitNextBatch()\n    const liveThink = activePage.locator('[data-variant=\"think\"][data-state=\"running\"]').last()\n    await liveThink.waitFor({ timeout: 60_000 })\n    await activePage.evaluate(intervalMs => new Promise<void>((resolve) => {\n      window.setTimeout(resolve, intervalMs)\n    }), CHUNK_INTERVAL_MS)\n    while (adapter.state().emitted < CHUNK_COUNT) {\n      await adapter.emitNextBatch()\n      await activePage.evaluate(intervalMs => new Promise<void>((resolve) => {\n        window.setTimeout(resolve, intervalMs)\n      }), CHUNK_INTERVAL_MS)\n    }\n    await adapter.completed\n    await expect.poll(() => liveThink.textContent(), { timeout: 60_000, interval: 100 }).toContain(MARKER)\n\n    const browserReport = await activePage.evaluate(() => {\n      const win = window as StressWindow\n      const probe = win.__reasoningStressProbe\n      if (probe === undefined) throw new Error('reasoning stress metrics unavailable')\n      window.clearInterval(probe.intervalId)\n      const interactionDelayMs = probe.interactionHandledAt === null\n        ? null\n        : probe.interactionHandledAt - probe.interactionDueAt\n      return {\n        maxMainThreadDelayMs: Math.max(0, probe.maxDelayMs),\n        interactionDelayMs,\n        heartbeatSamples: probe.samples,\n      }\n    })\n    const report = { ...adapter.state(), ...browserReport }\n    process.stdout.write(`reasoning-chunk stress report: ${JSON.stringify(report)}\\n`)\n\n    expect(report).toMatchObject({\n      chunkCount: CHUNK_COUNT,\n      chunksPerInterval: CHUNKS_PER_INTERVAL,\n      intervalMs: CHUNK_INTERVAL_MS,\n      emitted: CHUNK_COUNT,\n    })\n    expect(report.heartbeatSamples).toBeGreaterThan(0)\n    const interactionDelayMs = report.interactionDelayMs\n    if (interactionDelayMs === null) throw new Error(`scheduled interaction was not handled: ${JSON.stringify(report)}`)\n    expect(report.maxMainThreadDelayMs, JSON.stringify(report)).toBeLessThan(MAIN_THREAD_DELAY_BUDGET_MS)\n    expect(interactionDelayMs, JSON.stringify(report)).toBeLessThan(MAIN_THREAD_DELAY_BUDGET_MS)\n    expect(tripwire.pageErrors).toEqual([])\n    expect(tripwire.warnings).toEqual([])\n    adapter.finish()\n    await settled\n  } finally {\n    adapter.finish()\n    await browser?.close()\n    await scaffold?.close()\n  }\n}, 600_000)"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/web/vite.config.ts",
+      "bytes": 12143,
+      "lines": 268,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              },
+              {
+                "imported": "writeFile",
+                "local": "writeFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "vite",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineConfig",
+                "local": "defineConfig"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "vite",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Plugin",
+                "local": "Plugin"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@vitejs/plugin-react",
+          "clause": {
+            "default": "react",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../../scripts/client-build-environment.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBuildEnvironmentDefines",
+                "local": "clientBuildEnvironmentDefines"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./product-isolation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "productWebBundleIsolation",
+                "local": "productWebBundleIsolation"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./katex-fonts.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "katexWoff2Fonts",
+                "local": "katexWoff2Fonts"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "exportDetails": [],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const src = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url))",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "src",
+              "type": null,
+              "initializer": "(rel: string): string => fileURLToPath(new URL(rel, import.meta.url))",
+              "initializerKind": "ArrowFunction",
+              "callable": {
+                "callableKind": "ArrowFunction",
+                "params": [
+                  {
+                    "name": "rel",
+                    "type": "string",
+                    "optional": false,
+                    "variadic": false,
+                    "default": null
+                  }
+                ],
+                "returnType": "string",
+                "body": "fileURLToPath(new URL(rel, import.meta.url))",
+                "async": false,
+                "typeParameters": []
+              },
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const STANDALONE_ERROR = 'apps/web is not a standalone application: bare Vite cannot inject window.__DSH_BOOT__. '\n  + 'From a repository checkout, run `pnpm dsh web`; an installed package uses `dsh web`. '\n  + 'For client-plugin HMR, run `pnpm run dev:web`, which starts `dsh web` and the rebuild watchers together.'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "STANDALONE_ERROR",
+              "type": null,
+              "initializer": "'apps/web is not a standalone application: bare Vite cannot inject window.__DSH_BOOT__. '\n  + 'From a repository checkout, run `pnpm dsh web`; an installed package uses `dsh web`. '\n  + 'For client-plugin HMR, run `pnpm run dev:web`, which starts `dsh web` and the rebuild watchers together.'",
+              "initializerKind": "BinaryExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const DEFAULT_CLIENT_TITLE = 'DSH Local Build'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "DEFAULT_CLIENT_TITLE",
+              "type": null,
+              "initializer": "'DSH Local Build'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "escapeHtmlText",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function escapeHtmlText(value: string): string {\n  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "clientDocumentTitle",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function clientDocumentTitle(): Plugin {\n  const title = escapeHtmlText(process.env.DSH_CLIENT_TITLE ?? DEFAULT_CLIENT_TITLE)\n  return {\n    name: 'dsh-client-document-title',\n    transformIndexHtml(html) {\n      return html.replace('<title>DSH Local Build</title>', `<title>${title}</title>`)\n    },\n  }\n}",
+          "params": [],
+          "returnType": "Plugin",
+          "body": "{\n  const title = escapeHtmlText(process.env.DSH_CLIENT_TITLE ?? DEFAULT_CLIENT_TITLE)\n  return {\n    name: 'dsh-client-document-title',\n    transformIndexHtml(html) {\n      return html.replace('<title>DSH Local Build</title>', `<title>${title}</title>`)\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "brandFontLicense",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function brandFontLicense(): Plugin {\n  return {\n    name: 'dsh-brand-font-license',\n    async generateBundle() {\n      this.emitFile({\n        type: 'asset',\n        fileName: 'assets/fonts/Montserrat-OFL.txt',\n        source: await readFile(src('../../packages/client/ui-theme/src/styles/Montserrat-OFL.txt')),\n      })\n    },\n  }\n}",
+          "params": [],
+          "returnType": "Plugin",
+          "body": "{\n  return {\n    name: 'dsh-brand-font-license',\n    async generateBundle() {\n      this.emitFile({\n        type: 'asset',\n        fileName: 'assets/fonts/Montserrat-OFL.txt',\n        source: await readFile(src('../../packages/client/ui-theme/src/styles/Montserrat-OFL.txt')),\n      })\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "rejectStandaloneServe",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function rejectStandaloneServe(): Plugin {\n  return {\n    name: 'dsh-reject-standalone-web-serve',\n    config(_config, env) {\n      if (env.command === 'serve') throw new Error(STANDALONE_ERROR)\n    },\n  }\n}",
+          "params": [],
+          "returnType": "Plugin",
+          "body": "{\n  return {\n    name: 'dsh-reject-standalone-web-serve',\n    config(_config, env) {\n      if (env.command === 'serve') throw new Error(STANDALONE_ERROR)\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "emitPreviewPage",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function emitPreviewPage(): Plugin {\n  let bootstrapFile: string | undefined\n  let write = true\n  let written = false\n  let outputDirectory = ''\n  return {\n    name: 'dsh-emit-preview-page',\n    configResolved(config) {\n      write = config.build.write\n      outputDirectory = resolve(config.root, config.build.outDir)\n    },\n    buildStart() {\n      bootstrapFile = undefined\n      written = false\n    },\n    generateBundle(_options, bundle) {\n      if (!write) return\n      for (const item of Object.values(bundle)) {\n        if (item.type === 'chunk' && item.isEntry && item.name === 'bootstrap') bootstrapFile = item.fileName\n      }\n      if (bootstrapFile === undefined) throw new Error('vite: preview bootstrap entry missing from the bundle')\n    },\n    writeBundle() { written = true },\n    async closeBundle() {\n      if (!write || !written || bootstrapFile === undefined) return\n      const page = await readFile(resolve(outputDirectory, 'index.html'), 'utf8')\n      const anchor = page.indexOf('<script type=\"module\"')\n      if (anchor === -1) throw new Error('vite: built index.html lost its module entry tag')\n      const tag = `<script type=\"module\" crossorigin src=\"./${bootstrapFile}\"></script>`\n      await writeFile(resolve(outputDirectory, 'preview.html'), `${page.slice(0, anchor)}${tag}${page.slice(anchor)}`)\n    },\n  }\n}",
+          "params": [],
+          "returnType": "Plugin",
+          "body": "{\n  let bootstrapFile: string | undefined\n  let write = true\n  let written = false\n  let outputDirectory = ''\n  return {\n    name: 'dsh-emit-preview-page',\n    configResolved(config) {\n      write = config.build.write\n      outputDirectory = resolve(config.root, config.build.outDir)\n    },\n    buildStart() {\n      bootstrapFile = undefined\n      written = false\n    },\n    generateBundle(_options, bundle) {\n      if (!write) return\n      for (const item of Object.values(bundle)) {\n        if (item.type === 'chunk' && item.isEntry && item.name === 'bootstrap') bootstrapFile = item.fileName\n      }\n      if (bootstrapFile === undefined) throw new Error('vite: preview bootstrap entry missing from the bundle')\n    },\n    writeBundle() { written = true },\n    async closeBundle() {\n      if (!write || !written || bootstrapFile === undefined) return\n      const page = await readFile(resolve(outputDirectory, 'index.html'), 'utf8')\n      const anchor = page.indexOf('<script type=\"module\"')\n      if (anchor === -1) throw new Error('vite: built index.html lost its module entry tag')\n      const tag = `<script type=\"module\" crossorigin src=\"./${bootstrapFile}\"></script>`\n      await writeFile(resolve(outputDirectory, 'preview.html'), `${page.slice(0, anchor)}${tag}${page.slice(anchor)}`)\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const VENDOR_PACKAGES: ReadonlySet<string> = new Set([\n  // math\n  'katex',\n  // syntax highlight (@shikijs/langs is handled separately below —\n  // lazy grammars must not land here)\n  'shiki',\n  // markdown parse pipeline (micromark/mdast; the incremental React renderer\n  // over it is workspace code)\n  'mdast-util-from-markdown',\n  'mdast-util-gfm',\n  'mdast-util-math',\n  'micromark-core-commonmark',\n  'micromark-extension-gfm',\n  'micromark-extension-math',\n  'micromark-factory-space',\n  'micromark-util-character',\n  'micromark-util-classify-character',\n  'micromark-util-sanitize-uri',\n  'micromark-util-symbol',\n  'micromark-util-types',\n])",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "VENDOR_PACKAGES",
+              "type": "ReadonlySet<string>",
+              "initializer": "new Set([\n  // math\n  'katex',\n  // syntax highlight (@shikijs/langs is handled separately below —\n  // lazy grammars must not land here)\n  'shiki',\n  // markdown parse pipeline (micromark/mdast; the incremental React renderer\n  // over it is workspace code)\n  'mdast-util-from-markdown',\n  'mdast-util-gfm',\n  'mdast-util-math',\n  'micromark-core-commonmark',\n  'micromark-extension-gfm',\n  'micromark-extension-math',\n  'micromark-factory-space',\n  'micromark-util-character',\n  'micromark-util-classify-character',\n  'micromark-util-sanitize-uri',\n  'micromark-util-symbol',\n  'micromark-util-types',\n])",
+              "initializerKind": "NewExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const BOOT_GRAMMAR_FILES: readonly string[] = [\n  'dist/typescript.mjs',\n  'dist/shellscript.mjs',\n  'dist/json.mjs',\n]",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "BOOT_GRAMMAR_FILES",
+              "type": "readonly string[]",
+              "initializer": "[\n  'dist/typescript.mjs',\n  'dist/shellscript.mjs',\n  'dist/json.mjs',\n]",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const FONT_EXTENSIONS: readonly string[] = ['.woff2', '.woff', '.ttf']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "FONT_EXTENSIONS",
+              "type": "readonly string[]",
+              "initializer": "['.woff2', '.woff', '.ttf']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "npmPackageOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function npmPackageOf(id: string): string | undefined {\n  const parts = id.split('/node_modules/')\n  if (parts.length === 1) return undefined\n  const [first, second] = parts[parts.length - 1].split('/')\n  if (first.startsWith('.')) return undefined // .pnpm store segment, not a package\n  if (first.startsWith('@')) return second === undefined ? undefined : `${first}/${second}`\n  return first\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const parts = id.split('/node_modules/')\n  if (parts.length === 1) return undefined\n  const [first, second] = parts[parts.length - 1].split('/')\n  if (first.startsWith('.')) return undefined // .pnpm store segment, not a package\n  if (first.startsWith('@')) return second === undefined ? undefined : `${first}/${second}`\n  return first\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export default defineConfig({\n  // Relative asset URLs: preview.html mounts the same output under any base\n  // directory, and the served index resolves identically from the site root.\n  base: './',\n  plugins: [\n    rejectStandaloneServe(), clientDocumentTitle(), brandFontLicense(), katexWoff2Fonts(), react(), emitPreviewPage(),\n    productWebBundleIsolation(src('../..'), src('.')),\n  ],\n  build: {\n    // The worker bootstrap holds its page at top-level await; Vite's default\n    // `modules` target (es2020-era) rejects that syntax.\n    target: 'es2022',\n    sourcemap: true,\n    rollupOptions: {\n      input: {\n        index: src('./index.html'),\n        // Standalone entry, not an index.html script tag: Vite folds every\n        // module tag of one page into a single synthetic entry, and only a\n        // separate input keeps the shared page chunks bootstrap-free.\n        bootstrap: src('./src/preview.ts'),\n      },\n      output: {\n        // The worker-preview surface groups under dist/preview/ (the page\n        // itself stays at dist/preview.html), so the published payload can\n        // exclude it as one directory.\n        entryFileNames(chunk): string {\n          return chunk.name === 'bootstrap' ? 'preview/[name]-[hash].js' : 'assets/[name]-[hash].js'\n        },\n        // Output layout: the two main chunks stay at assets/ root; lazy\n        // @shikijs/langs grammar chunks group under assets/langs/; fonts\n        // (all KaTeX faces referenced by vendor.css) group under\n        // assets/fonts/. Sourcemaps need no arrangement: rollup writes each\n        // .map next to its js and references it by bare relative filename.\n        chunkFileNames(chunk): string {\n          // Grammar chunks are recognized by their member modules, not the\n          // facade: shared embedded-grammar chunks (e.g. html+javascript,\n          // split out because php/ruby/mdx embed them) have no facade at all.\n          // index and vendor are excluded by name — vendor legitimately\n          // carries the three boot grammars.\n          if (chunk.name === 'index' || chunk.name === 'vendor') return 'assets/[name]-[hash].js'\n          const isLangChunk = chunk.moduleIds.some(id => id.includes('/node_modules/@shikijs/langs/'))\n          return isLangChunk ? 'assets/langs/[name]-[hash].js' : 'assets/[name]-[hash].js'\n        },\n        assetFileNames(asset): string {\n          const fileName = asset.names[0] ?? ''\n          const isFont = FONT_EXTENSIONS.some(ext => fileName.endsWith(ext))\n          return isFont ? 'assets/fonts/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'\n        },\n        manualChunks(id: string): string | undefined {\n          const pkg = npmPackageOf(id)\n          if (pkg === undefined) return undefined // workspace + vendored cordis: index\n          if (pkg === '@shikijs/langs') {\n            return BOOT_GRAMMAR_FILES.some(file => id.endsWith(`/${file}`)) ? 'vendor' : undefined\n          }\n          return VENDOR_PACKAGES.has(pkg) ? 'vendor' : undefined\n        },\n      },\n    },\n  },\n  worker: {\n    // The preview worker rides dist/preview/ with the rest of that surface.\n    rollupOptions: { output: { entryFileNames: 'preview/[name]-[hash].js' } },\n  },\n  resolve: {\n    // One instance per shared npm identity: a bare specifier otherwise resolves\n    // from the importer's directory, so a diverging range ships a second React\n    // and splits hook and element identity. Entries are package ids — they cover\n    // react/jsx-runtime and react-dom/client — and resolve from this package's\n    // node_modules, so react must stay a devDependency here and any watcher must\n    // run vite from this directory (scripts/dev-web.ts). Workspace packages need\n    // no entry: pnpm links each of them to a single directory.\n    dedupe: ['react', 'react-dom'],\n    // Workspace packages are consumed as built lib products: each resolves\n    // through its own package.json exports from the importer's directory. A\n    // static library's own CSS arrives as module metadata for the renderer;\n    // only the third-party stylesheets it imports, such as KaTeX's, ride Vite's\n    // pipeline. Plugin packages never enter this graph; they arrive as\n    // runtime bundles through the client module system. The node:module alias\n    // supports Loader initialization; its filesystem resolver's other Node\n    // imports must stay default imports for Vite's browser-external stubs.\n    // Browser boot supplies loader.internal before importing plugin entries,\n    // so the filesystem resolver is never invoked in the browser.\n    alias: [\n      { find: /^node:module$/, replacement: src('./src/node-module-stub.ts') },\n    ],\n  },\n  define: {\n    ...clientBuildEnvironmentDefines(process.env),\n    // vendored loader internal.ts: fromInternal() probes the Node major —\n    // \"0.0.0\" takes neither branch, returning undefined (exactly the empty\n    // internal slot the shell boot fills with the client module loader).\n    'process.versions.node': '\"0.0.0\"',\n    'process.execArgv': '[]',\n    // vendored loader tree.ts: import() converts drive-letter names only on win32.\n    'process.platform': '\"browser\"',\n    // vendored loader index.ts: envData falls to its default branch.\n    'process.env.CORDIS_SHARED': 'undefined',\n  },\n})",
+          "expression": "defineConfig({\n  // Relative asset URLs: preview.html mounts the same output under any base\n  // directory, and the served index resolves identically from the site root.\n  base: './',\n  plugins: [\n    rejectStandaloneServe(), clientDocumentTitle(), brandFontLicense(), katexWoff2Fonts(), react(), emitPreviewPage(),\n    productWebBundleIsolation(src('../..'), src('.')),\n  ],\n  build: {\n    // The worker bootstrap holds its page at top-level await; Vite's default\n    // `modules` target (es2020-era) rejects that syntax.\n    target: 'es2022',\n    sourcemap: true,\n    rollupOptions: {\n      input: {\n        index: src('./index.html'),\n        // Standalone entry, not an index.html script tag: Vite folds every\n        // module tag of one page into a single synthetic entry, and only a\n        // separate input keeps the shared page chunks bootstrap-free.\n        bootstrap: src('./src/preview.ts'),\n      },\n      output: {\n        // The worker-preview surface groups under dist/preview/ (the page\n        // itself stays at dist/preview.html), so the published payload can\n        // exclude it as one directory.\n        entryFileNames(chunk): string {\n          return chunk.name === 'bootstrap' ? 'preview/[name]-[hash].js' : 'assets/[name]-[hash].js'\n        },\n        // Output layout: the two main chunks stay at assets/ root; lazy\n        // @shikijs/langs grammar chunks group under assets/langs/; fonts\n        // (all KaTeX faces referenced by vendor.css) group under\n        // assets/fonts/. Sourcemaps need no arrangement: rollup writes each\n        // .map next to its js and references it by bare relative filename.\n        chunkFileNames(chunk): string {\n          // Grammar chunks are recognized by their member modules, not the\n          // facade: shared embedded-grammar chunks (e.g. html+javascript,\n          // split out because php/ruby/mdx embed them) have no facade at all.\n          // index and vendor are excluded by name — vendor legitimately\n          // carries the three boot grammars.\n          if (chunk.name === 'index' || chunk.name === 'vendor') return 'assets/[name]-[hash].js'\n          const isLangChunk = chunk.moduleIds.some(id => id.includes('/node_modules/@shikijs/langs/'))\n          return isLangChunk ? 'assets/langs/[name]-[hash].js' : 'assets/[name]-[hash].js'\n        },\n        assetFileNames(asset): string {\n          const fileName = asset.names[0] ?? ''\n          const isFont = FONT_EXTENSIONS.some(ext => fileName.endsWith(ext))\n          return isFont ? 'assets/fonts/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'\n        },\n        manualChunks(id: string): string | undefined {\n          const pkg = npmPackageOf(id)\n          if (pkg === undefined) return undefined // workspace + vendored cordis: index\n          if (pkg === '@shikijs/langs') {\n            return BOOT_GRAMMAR_FILES.some(file => id.endsWith(`/${file}`)) ? 'vendor' : undefined\n          }\n          return VENDOR_PACKAGES.has(pkg) ? 'vendor' : undefined\n        },\n      },\n    },\n  },\n  worker: {\n    // The preview worker rides dist/preview/ with the rest of that surface.\n    rollupOptions: { output: { entryFileNames: 'preview/[name]-[hash].js' } },\n  },\n  resolve: {\n    // One instance per shared npm identity: a bare specifier otherwise resolves\n    // from the importer's directory, so a diverging range ships a second React\n    // and splits hook and element identity. Entries are package ids — they cover\n    // react/jsx-runtime and react-dom/client — and resolve from this package's\n    // node_modules, so react must stay a devDependency here and any watcher must\n    // run vite from this directory (scripts/dev-web.ts). Workspace packages need\n    // no entry: pnpm links each of them to a single directory.\n    dedupe: ['react', 'react-dom'],\n    // Workspace packages are consumed as built lib products: each resolves\n    // through its own package.json exports from the importer's directory. A\n    // static library's own CSS arrives as module metadata for the renderer;\n    // only the third-party stylesheets it imports, such as KaTeX's, ride Vite's\n    // pipeline. Plugin packages never enter this graph; they arrive as\n    // runtime bundles through the client module system. The node:module alias\n    // supports Loader initialization; its filesystem resolver's other Node\n    // imports must stay default imports for Vite's browser-external stubs.\n    // Browser boot supplies loader.internal before importing plugin entries,\n    // so the filesystem resolver is never invoked in the browser.\n    alias: [\n      { find: /^node:module$/, replacement: src('./src/node-module-stub.ts') },\n    ],\n  },\n  define: {\n    ...clientBuildEnvironmentDefines(process.env),\n    // vendored loader internal.ts: fromInternal() probes the Node major —\n    // \"0.0.0\" takes neither branch, returning undefined (exactly the empty\n    // internal slot the shell boot fills with the client module loader).\n    'process.versions.node': '\"0.0.0\"',\n    'process.execArgv': '[]',\n    // vendored loader tree.ts: import() converts drive-letter names only on win32.\n    'process.platform': '\"browser\"',\n    // vendored loader index.ts: envData falls to its default branch.\n    'process.env.CORDIS_SHARED': 'undefined',\n  },\n})"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

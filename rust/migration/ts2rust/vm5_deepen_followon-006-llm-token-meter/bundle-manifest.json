@@ -1,0 +1,28 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "vm5_deepen_followon-006-llm-token-meter",
+  "file_count": 12,
+  "files": [
+    "packages/llm/token-meter/src/breakdown-projection.ts",
+    "packages/llm/token-meter/src/client.ts",
+    "packages/llm/token-meter/src/estimate.ts",
+    "packages/llm/token-meter/src/index.ts",
+    "packages/llm/token-meter/src/measurement-projection.ts",
+    "packages/llm/token-meter/src/projection.ts",
+    "packages/llm/token-meter/src/route-pricing.ts",
+    "packages/llm/token-meter/src/surface-fold.ts",
+    "packages/llm/token-meter/src/surface-projection.ts",
+    "packages/llm/token-meter/src/turn-usage.ts",
+    "packages/llm/token-meter/src/types.ts",
+    "packages/llm/token-meter/src/usage-projection.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

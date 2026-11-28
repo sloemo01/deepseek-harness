@@ -1,0 +1,94 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/fs/fs-local/src/fsio.ts",
+      "lines": 872,
+      "bytes": 39400,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/fs/fs-local/src/index.ts",
+      "lines": 397,
+      "bytes": 18621,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/fs/fs-local/src/win32.ts",
+      "lines": 135,
+      "bytes": 4797,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "FsIoInternals",
+    "LocalTarget",
+    "PathInfo",
+    "PathLinkInfo",
+    "LocalDirEntry",
+    "Config",
+    "Win32Bindings",
+    "Win32ErrnoException"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "LineEndings",
+    "ResolvedConfig",
+    "GetFileSecurityW",
+    "SetFileSecurityW",
+    "ReplaceFileW",
+    "GetLastError"
+  ],
+  "classes": [
+    "LocalFileSystem"
+  ],
+  "functions": [
+    "isENOENT",
+    "isEEXIST",
+    "isENOTDIR",
+    "isAbortError",
+    "errorMessage",
+    "isPermissionError",
+    "throwIfAborted",
+    "readFileAbortable",
+    "versionOf",
+    "expandHomePrefix",
+    "localDisplayPath",
+    "resolveLocalTarget",
+    "pathType",
+    "pathLinkType",
+    "probeStats",
+    "probe",
+    "probeNoFollow",
+    "resolveListedChildTarget",
+    "listDirectory",
+    "notTextError",
+    "decodeUtf8",
+    "decodeUtf8Stream",
+    "statRegularFile",
+    "readWholeText",
+    "readWholeBytes",
+    "readByteWindow",
+    "streamWholeText",
+    "removeStagingDirOrThrow",
+    "throwGuardedCreateFailure",
+    "writeIoError",
+    "writeFileAtomic",
+    "removeFile",
+    "normalizeLineEndings",
+    "detectLineEndings",
+    "restoreLineEndings",
+    "countOccurrences",
+    "readForEdit",
+    "readTextForDiff",
+    "applyLiteralEdit",
+    "win32",
+    "errnoCode",
+    "win32Error",
+    "readFileDaclWin32",
+    "copyFileDaclWin32",
+    "replaceFileWin32"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 46
+}

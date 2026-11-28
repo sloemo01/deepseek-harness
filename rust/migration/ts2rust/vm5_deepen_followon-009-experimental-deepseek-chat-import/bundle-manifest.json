@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "vm5_deepen_followon-009-experimental-deepseek-chat-import",
+  "file_count": 5,
+  "files": [
+    "packages/experimental/deepseek-chat-import/src/client/ImportSessions.tsx",
+    "packages/experimental/deepseek-chat-import/src/client/index.ts",
+    "packages/experimental/deepseek-chat-import/src/client/locales.ts",
+    "packages/experimental/deepseek-chat-import/src/client/mount.ts",
+    "packages/experimental/deepseek-chat-import/src/client/upload.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

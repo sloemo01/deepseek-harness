@@ -1,0 +1,173 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(sessionId: SessionId) => Agent",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "installTurnArchiveAdmission"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "F extends (...args: infer P) => unknown ? P : never",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "Params"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "F extends (...args: never[]) => infer R ? R : never",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "Return"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ [K in keyof Events]: Events[K] extends (this: Scoped<Agent>, ...args: infer P) => unknown ? P extends [infer Payload, ...unknown[]] ? Payload extends { agent: Agent } ? K : never : never : never }[keyof Events]",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentSubjectEvent"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "Params<Events[K]> extends [infer Payload, ...unknown[]] ? Payload : never",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "PayloadOf"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "Params<Events[K]> extends [unknown, ...infer R] ? R : never",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "Tail"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PayloadOf<K> & object",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PayloadRest"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "( agentCtx: Context, agent: Agent, ) => AgentSetupCommit | Promise<AgentSetupCommit | void> | void",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "AgentSetup"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly cwd?: string readonly parentSession?: SessionId readonly isSeeded?: boolean readonly origin?: 'subagent' readonly delegationDepth?: number readonly agentPreset?: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "CreateAgentOptions.meta"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Parent Session identity. */ readonly sessionId: SessionId /** Exclusive parent prefix length within `seed`, excluding read-time repairs. */ readonly endSeq: SessionLogOffset }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "CreateAgentOptions.parentSource"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'active' | 'closing' | 'disposed'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "AgentRegistry.initiatorState"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => T",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentRegistry.withInitiator"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => T",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentRegistry.withoutInitiator"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentRegistry.setFactory"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Context['effect']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "AgentRegistry.register"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentRegistry.enter"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => T",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentRegistry.runWithInitiator"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ config, adapterDefaults }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "selectionOfHeader"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => ModelSelectionProjectionState",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentModel.new"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "installModelSelection"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { kind: 'reject' } | { kind: 'enter' messages: UserMessage[] /** Start a distinct model-message series before this step's admitted messages. */ startsRequestSeries?: true }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "PreStepDecision"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ kind: 'retry' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "RequestErrorAction"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly type: 'start' readonly attemptId: LlmAttemptId /** Monotone within one attached Agent lifecycle; replacement restarts at 1. */ readonly revision: number readonly turn: number readonly step: number } | { readonly type: 'chunk' readonly attemptId: LlmAttemptId readonly revision: number /** Dense zero-based position within the attempt. */ readonly index: number /** Safe-integer timestamp reused by the durable embedded stream. */ readonly time: number readonly chunk: StreamChunk } | { readonly type: 'end' readonly attemptId: LlmAttemptId readonly revision: number /** Number of chunk frames emitted by this attempt. */ readonly index: number /** Durable settlement committed before this notification, or live abandonment without one. */ readonly outcome: | { readonly kind: 'committed' readonly eventType: 'assistant/message' | 'assistant/attempt' readonly seq: SessionSeq } | { readonly kind: 'abandoned' } }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "AssistantStreamFrame"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly kind: 'start' | 'end'; readonly seq: SessionSeq }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "TurnBoundaryProjection.lastStepBoundary"
+    }
+  ]
+}
