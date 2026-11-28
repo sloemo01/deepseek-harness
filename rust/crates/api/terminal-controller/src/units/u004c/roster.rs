@@ -23,6 +23,7 @@ struct RosterEntry {
 
 /// Shares one Host roster stream among a Session's watchers and stops it with the last watcher.
 pub struct TerminalRosters {
+    runtime: dsh_prelude::tokio::runtime::Handle,
     remote: Arc<dyn TerminalRemote>,
     received: RosterReceived,
     failed: FailureListener,
@@ -32,11 +33,13 @@ pub struct TerminalRosters {
 
 impl TerminalRosters {
     pub fn new(
+        runtime: dsh_prelude::tokio::runtime::Handle,
         remote: Arc<dyn TerminalRemote>,
         received: RosterReceived,
         failed: FailureListener,
     ) -> Arc<Self> {
         Arc::new(Self {
+            runtime,
             remote,
             received,
             failed,
@@ -170,22 +173,22 @@ impl TerminalRosters {
             .expect("terminal roster entry poisoned") = Some(cancellation.clone());
         let mut receiver = self.remote.watch(session, cancellation);
         let session = session.clone();
-        let entry = Arc::clone(entry);
-        let task_entry = Arc::clone(&entry);
+        let task_entry = Arc::clone(entry);
         let received = Arc::clone(&self.received);
         let failed = Arc::clone(&self.failed);
-        let task = dsh_prelude::tokio::spawn(async move {
+        let task = self.runtime.spawn(async move {
+            let entry = task_entry;
             let mut accepted = false;
             while let Some(item) = receiver.recv().await {
                 match item {
                     Ok(terminals) => {
                         accepted = true;
-                        *task_entry
+                        *entry
                             .latest
                             .lock()
                             .expect("terminal roster latest poisoned") = Some(terminals.clone());
                         received(&session, &terminals);
-                        let listeners: Vec<_> = task_entry
+                        let listeners: Vec<_> = entry
                             .listeners
                             .lock()
                             .expect("terminal roster listeners poisoned")
@@ -196,13 +199,14 @@ impl TerminalRosters {
                             notify_catching(&listener, &terminals, &failed);
                         }
                     }
+                    Err(error) if error.starts_with("gateway/carrier-lost") => {}
                     Err(error) => {
                         failed(error);
                         break;
                     }
                 }
             }
-            if !*task_entry
+            if !*entry
                 .stopped
                 .lock()
                 .expect("terminal roster entry poisoned")
@@ -214,7 +218,7 @@ impl TerminalRosters {
                     format!("{name} ended before its first frame")
                 });
             }
-            task_entry
+            entry
                 .cancellation
                 .lock()
                 .expect("terminal roster entry poisoned")

@@ -1,765 +1,274 @@
-//! Native user-terminal runtime wiring.
+//! Native terminal-controller integration support.
 //!
-//! This module is application integration glue over the real cross-platform
-//! PTY provider and the `vt100` terminal emulator. It intentionally owns no
-//! sidebar presentation; the shell maps snapshots into the terminal unit's
-//! view-state contract.
+//! The Host terminal-controller owns terminal processes. This module owns the
+//! native shell's persistent browser-storage seam and the emulator projection
+//! that turns the controller's ordered frames into GPUI-visible screen state.
 
-use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
-use std::collections::{BTreeMap, VecDeque};
-use std::io::{Read, Write};
+use std::collections::BTreeMap;
 use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
-use std::sync::{
-    Arc, Condvar, Mutex,
-    atomic::{AtomicBool, Ordering},
+use std::sync::{Arc, Mutex};
+
+use dsh_api_terminal_controller::units::u004b::types::{
+    TerminalFrame, TerminalParty, TerminalProcessState as HostProcessState,
+    TerminalSandboxMode as HostSandboxMode,
 };
-use std::thread;
+use dsh_api_terminal_controller::units::u004c::model::{
+    TerminalView, TerminalViewIssue as HostIssue, TerminalViewPhase as HostPhase,
+    TerminalViewState as HostViewState,
+};
+use dsh_api_terminal_controller::units::u004c::storage::KeyValueStorage;
+use dsh_client_ui_sidebar_terminal::units::u168c::{
+    SandboxMode, TerminalIssue, TerminalPhase, TerminalProcessState, TerminalViewState,
+};
 
-pub const MAX_TERMINALS: usize = 8;
-pub const MAX_INPUT_BYTES: usize = 64 * 1024;
-pub const MAX_COLS: u16 = 500;
-pub const MAX_ROWS: u16 = 200;
-pub const SCROLLBACK_ROWS: usize = 1000;
-pub const MAX_PENDING_EVENTS: usize = 128;
-pub const MAX_QUEUED_INPUT_BYTES: usize = 2 * 1024 * 1024;
-pub const TERMINAL_SHUTDOWN_TIMEOUT_MS: u64 = 5_000;
+/// Conservative Host-limit fallback used before environment discovery completes.
+pub const MAX_COLS: u16 = 256;
+/// Conservative row-limit fallback used before environment discovery completes.
+pub const MAX_ROWS: u16 = 128;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TerminalShell {
-    pub path: String,
-    pub args: Vec<String>,
-    pub name: String,
+/// JSON-file implementation of the browser `localStorage` seam used by the
+/// converted terminal client. Writes are atomic replacements; a corrupt or
+/// unavailable file behaves like unavailable browser storage and never blocks
+/// terminal startup.
+pub struct FileKeyValueStorage {
+    path: PathBuf,
+    values: Mutex<BTreeMap<String, String>>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ProcessState {
-    Running,
-    Exited,
-    Failed,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TerminalParty {
-    User,
-    Agent,
-}
-
-#[derive(Clone, Debug)]
-pub struct TerminalSnapshot {
-    pub id: String,
-    pub title: String,
-    pub shell: TerminalShell,
-    pub cwd: String,
-    pub cols: u16,
-    pub rows: u16,
-    pub state: ProcessState,
-    pub exit_code: Option<i32>,
-    pub error: Option<String>,
-    pub origin: TerminalParty,
-    pub control: TerminalParty,
-    pub screen: String,
-    pub revision: u64,
-    pub pid: Option<u32>,
-    pub cursor_row: u16,
-    pub cursor_col: u16,
-    pub cursor_hidden: bool,
-    pub input_bytes: u64,
-    pub input_acknowledged_bytes: u64,
-    pub output_bytes: u64,
-}
-
-#[derive(Clone, Debug)]
-pub enum TerminalEvent {
-    Output(String),
-    State(String),
-}
-
-struct InputQueueState {
-    chunks: VecDeque<Vec<u8>>,
-    bytes: usize,
-    closed: bool,
-}
-
-struct InputQueue {
-    state: Mutex<InputQueueState>,
-    wake: Condvar,
-}
-
-impl InputQueue {
-    fn new() -> Self {
-        Self {
-            state: Mutex::new(InputQueueState {
-                chunks: VecDeque::new(),
-                bytes: 0,
-                closed: false,
-            }),
-            wake: Condvar::new(),
-        }
-    }
-
-    fn push(&self, data: &[u8]) -> Result<(), String> {
-        let mut state = self.state.lock().expect("terminal input queue");
-        if state.closed {
-            return Err("terminal input is closed".into());
-        }
-        if state.bytes + data.len() > MAX_QUEUED_INPUT_BYTES {
-            return Err("terminal input queue is full".into());
-        }
-        state.bytes += data.len();
-        state.chunks.push_back(data.to_vec());
-        drop(state);
-        self.wake.notify_one();
-        Ok(())
-    }
-
-    fn pop(&self) -> Option<Vec<u8>> {
-        let mut state = self.state.lock().expect("terminal input queue");
-        loop {
-            if let Some(chunk) = state.chunks.pop_front() {
-                state.bytes = state.bytes.saturating_sub(chunk.len());
-                return Some(chunk);
-            }
-            if state.closed {
-                return None;
-            }
-            state = self.wake.wait(state).expect("terminal input queue");
-        }
-    }
-
-    fn close(&self) {
-        let mut state = self.state.lock().expect("terminal input queue");
-        state.closed = true;
-        state.chunks.clear();
-        state.bytes = 0;
-        drop(state);
-        self.wake.notify_all();
-    }
-
-    fn is_closed(&self) -> bool {
-        self.state.lock().expect("terminal input queue").closed
-    }
-}
-
-struct SharedState {
-    parser: vt100::Parser<TitleCallback>,
-    title: String,
-    state: ProcessState,
-    exit_code: Option<i32>,
-    error: Option<String>,
-    cols: u16,
-    rows: u16,
-    revision: u64,
-    pid: Option<u32>,
-    input_bytes: u64,
-    input_acknowledged_bytes: u64,
-    output_bytes: u64,
-}
-
-struct TitleCallback {
-    title: Arc<Mutex<Option<String>>>,
-}
-
-impl vt100::Callbacks for TitleCallback {
-    fn set_window_title(&mut self, _: &mut vt100::Screen, title: &[u8]) {
-        *self.title.lock().expect("terminal title") =
-            Some(String::from_utf8_lossy(title).into_owned());
-    }
-}
-
-pub struct NativeTerminal {
-    shared: Arc<Mutex<SharedState>>,
-    master: Arc<Mutex<Box<dyn MasterPty>>>,
-    input_queue: Arc<InputQueue>,
-    killer: Arc<Mutex<Box<dyn portable_pty::ChildKiller + Send + Sync>>>,
-    shutdown_started: AtomicBool,
-    pub id: String,
-    pub shell: TerminalShell,
-    pub cwd: String,
-}
-
-impl Drop for NativeTerminal {
-    fn drop(&mut self) {
-        self.close();
-    }
-}
-
-impl NativeTerminal {
-    fn spawn(
-        id: String,
-        shell: TerminalShell,
-        cwd: PathBuf,
-        cols: u16,
-        rows: u16,
-        events: SyncSender<TerminalEvent>,
-    ) -> Result<Self, String> {
-        let size = PtySize {
-            rows,
-            cols,
-            pixel_width: 0,
-            pixel_height: 0,
-        };
-        let pair = native_pty_system()
-            .openpty(size)
-            .map_err(|error| format!("open PTY: {error}"))?;
-        let mut command = CommandBuilder::new(&shell.path);
-        command.args(shell.args.iter().map(String::as_str));
-        command.cwd(&cwd);
-        command.env("TERM", "xterm-256color");
-        command.env("DSH_SESSION_ID", "gpui-local");
-        let child = pair
-            .slave
-            .spawn_command(command)
-            .map_err(|error| format!("spawn {}: {error}", shell.path))?;
-        let pid = child.process_id();
-        let killer = child.clone_killer();
-        let mut child = child;
-        let master: Box<dyn MasterPty> = pair.master;
-        let mut reader = master
-            .try_clone_reader()
-            .map_err(|error| format!("clone PTY reader: {error}"))?;
-        let writer = master
-            .take_writer()
-            .map_err(|error| format!("take PTY writer: {error}"))?;
-        let input_queue = Arc::new(InputQueue::new());
-        let osc_title = Arc::new(Mutex::new(None));
-        let rows_nz = NonZeroU16::new(rows.max(1)).expect("terminal rows");
-        let cols_nz = NonZeroU16::new(cols.max(2)).expect("terminal cols");
-        let parser = vt100::Parser::new_with_callbacks(
-            rows_nz,
-            cols_nz,
-            SCROLLBACK_ROWS,
-            TitleCallback {
-                title: osc_title.clone(),
-            },
-        );
-        let shared = Arc::new(Mutex::new(SharedState {
-            parser,
-            title: shell.name.clone(),
-            state: ProcessState::Running,
-            exit_code: None,
-            error: None,
-            cols,
-            rows,
-            revision: 0,
-            pid,
-            input_bytes: 0,
-            input_acknowledged_bytes: 0,
-            output_bytes: 0,
-        }));
-
-        {
-            let shared = shared.clone();
-            let event_id = id.clone();
-            let events = events.clone();
-            thread::Builder::new()
-                .name(format!("dsh-terminal-read-{id}"))
-                .spawn(move || {
-                    let mut buffer = [0_u8; 8192];
-                    loop {
-                        match reader.read(&mut buffer) {
-                            Ok(0) => break,
-                            Ok(count) => {
-                                let mut state = shared.lock().expect("terminal state");
-                                state.parser.process(&buffer[..count]);
-                                let title = state
-                                    .parser
-                                    .callbacks()
-                                    .title
-                                    .lock()
-                                    .expect("terminal title")
-                                    .clone();
-                                if let Some(title) = title.filter(|title| !title.trim().is_empty())
-                                {
-                                    state.title = title.chars().take(120).collect();
-                                }
-                                state.output_bytes += count as u64;
-                                state.revision += 1;
-                                drop(state);
-                                let _ = events.try_send(TerminalEvent::Output(event_id.clone()));
-                            }
-                            Err(_) => break,
-                        }
-                    }
-                })
-                .map_err(|error| format!("start PTY reader: {error}"))?;
-        }
-        let writer = Arc::new(Mutex::new(writer));
-        {
-            let writer_thread = writer.clone();
-            let writer_queue = input_queue.clone();
-            let writer_shared = shared.clone();
-            thread::Builder::new()
-                .name(format!("dsh-terminal-write-{id}"))
-                .spawn(move || {
-                    while let Some(chunk) = writer_queue.pop() {
-                        let mut offset = 0;
-                        while offset < chunk.len() && !writer_queue.is_closed() {
-                            let result = {
-                                let mut writer = writer_thread.lock().expect("terminal writer");
-                                writer.write(&chunk[offset..])
-                            };
-                            match result {
-                                Ok(0) => break,
-                                Ok(count) => offset += count,
-                                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
-                                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                                    thread::sleep(std::time::Duration::from_millis(5));
-                                }
-                                Err(error) => {
-                                    let mut state = writer_shared.lock().expect("terminal state");
-                                    if state.error.is_none() {
-                                        state.error =
-                                            Some(format!("write terminal input: {error}"));
-                                    }
-                                    drop(state);
-                                    writer_queue.close();
-                                    break;
-                                }
-                            }
-                        }
-                        if offset == chunk.len() {
-                            writer_shared
-                                .lock()
-                                .expect("terminal state")
-                                .input_acknowledged_bytes += chunk.len() as u64;
-                        }
-                    }
-                })
-                .map_err(|error| format!("start PTY writer: {error}"))?;
-        }
-        {
-            let shared = shared.clone();
-            let event_id = id.clone();
-            thread::Builder::new()
-                .name(format!("dsh-terminal-wait-{id}"))
-                .spawn(move || {
-                    let result = child.wait();
-                    let mut state = shared.lock().expect("terminal state");
-                    match result {
-                        Ok(status) => {
-                            state.state = ProcessState::Exited;
-                            state.exit_code =
-                                (status.signal().is_none()).then_some(status.exit_code() as i32);
-                        }
-                        Err(error) => {
-                            state.state = ProcessState::Failed;
-                            state.error = Some(error.to_string());
-                        }
-                    }
-                    state.revision += 1;
-                    drop(state);
-                    let _ = events.try_send(TerminalEvent::State(event_id));
-                })
-                .map_err(|error| format!("start PTY waiter: {error}"))?;
-        }
-
-        Ok(Self {
-            shared,
-            master: Arc::new(Mutex::new(master)),
-            input_queue,
-            killer: Arc::new(Mutex::new(killer)),
-            shutdown_started: AtomicBool::new(false),
-            id,
-            shell,
-            cwd: cwd.to_string_lossy().into_owned(),
+impl FileKeyValueStorage {
+    pub fn new(path: impl AsRef<Path>) -> Arc<Self> {
+        let path = path.as_ref().to_path_buf();
+        let values = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|raw| serde_json::from_str::<BTreeMap<String, String>>(&raw).ok())
+            .unwrap_or_default();
+        Arc::new(Self {
+            path,
+            values: Mutex::new(values),
         })
     }
 
-    pub fn snapshot(&self) -> TerminalSnapshot {
-        let state = self.shared.lock().expect("terminal state");
-        TerminalSnapshot {
-            id: self.id.clone(),
-            title: state.title.clone(),
-            shell: self.shell.clone(),
-            cwd: self.cwd.clone(),
-            cols: state.cols,
-            rows: state.rows,
-            state: state.state,
-            exit_code: state.exit_code,
-            error: state.error.clone(),
-            origin: TerminalParty::User,
-            control: TerminalParty::User,
-            screen: state.parser.screen().contents(),
-            revision: state.revision,
-            pid: state.pid,
-            cursor_row: state.parser.screen().cursor_position().0,
-            cursor_col: state.parser.screen().cursor_position().1,
-            cursor_hidden: state.parser.screen().hide_cursor(),
-            input_bytes: state.input_bytes,
-            input_acknowledged_bytes: state.input_acknowledged_bytes,
-            output_bytes: state.output_bytes,
+    fn persist(&self, values: &BTreeMap<String, String>) -> Result<(), String> {
+        if let Some(parent) = self.path.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
+        let raw = serde_json::to_string_pretty(values).map_err(|error| error.to_string())?;
+        let temporary = self.path.with_extension("json.tmp");
+        std::fs::write(&temporary, raw).map_err(|error| error.to_string())?;
+        std::fs::rename(&temporary, &self.path).map_err(|error| error.to_string())
     }
+}
 
-    pub fn write(&self, data: &str, typed: bool) -> Result<(), String> {
-        if data.len() > MAX_INPUT_BYTES {
-            return Err("Terminal input exceeds the configured limit".into());
-        }
-        let running = self.shared.lock().expect("terminal state").state == ProcessState::Running;
-        if !running {
-            return Err("not-running".into());
-        }
-        if typed {
-            // User terminals are user-controlled from creation. The control
-            // transition matters for agent terminals when the agent surface is
-            // wired; this facade deliberately keeps the transition point here.
-        }
-        self.input_queue.push(data.as_bytes())?;
-        self.shared.lock().expect("terminal state").input_bytes += data.len() as u64;
-        Ok(())
-    }
-
-    pub fn resize(&self, cols: u16, rows: u16) -> Result<(), String> {
-        if !(2..=MAX_COLS).contains(&cols) || !(1..=MAX_ROWS).contains(&rows) {
-            return Err("Terminal dimensions exceed the configured limits".into());
-        }
-        self.master
+impl KeyValueStorage for FileKeyValueStorage {
+    fn get(&self, key: &str) -> Option<String> {
+        self.values
             .lock()
-            .expect("terminal master")
-            .resize(PtySize {
-                rows,
-                cols,
-                pixel_width: 0,
-                pixel_height: 0,
-            })
-            .map_err(|error| error.to_string())?;
-        let mut state = self.shared.lock().expect("terminal state");
-        state.parser.set_size(
-            NonZeroU16::new(rows).expect("rows"),
-            NonZeroU16::new(cols).expect("cols"),
-        );
-        state.cols = cols;
-        state.rows = rows;
-        state.revision += 1;
+            .expect("terminal file storage poisoned")
+            .get(key)
+            .cloned()
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), String> {
+        let mut values = self
+            .values
+            .lock()
+            .expect("terminal file storage poisoned")
+            .clone();
+        values.insert(key.to_owned(), value.to_owned());
+        self.persist(&values)?;
+        *self.values.lock().expect("terminal file storage poisoned") = values;
         Ok(())
     }
 
-    pub fn close(&self) {
-        self.input_queue.close();
-        if self.shutdown_started.swap(true, Ordering::SeqCst) {
-            return;
+    fn remove(&self, key: &str) -> Result<(), String> {
+        let mut values = self
+            .values
+            .lock()
+            .expect("terminal file storage poisoned")
+            .clone();
+        if values.remove(key).is_none() {
+            return Ok(());
         }
-        let pid = self.shared.lock().expect("terminal state").pid;
-        let killer = self.killer.clone();
-        #[cfg(unix)]
-        if let Some(pid) = pid {
-            let descendants = descendant_pids(pid);
-            signal_tree(pid, &descendants, libc::SIGHUP);
-            if let Ok(mut killer) = killer.lock() {
-                let _ = killer.kill();
-            }
-            let killer = killer.clone();
-            let name = format!("dsh-terminal-reap-{}", self.id);
-            let _ = thread::Builder::new().name(name).spawn(move || {
-                escalate_owned_tree(pid, descendants, killer);
-            });
-            return;
-        }
-        #[cfg(windows)]
-        if let Some(pid) = pid {
-            if let Ok(mut killer) = killer.lock() {
-                let _ = killer.kill();
-            }
-            let _ = thread::Builder::new()
-                .name(format!("dsh-terminal-reap-{}", self.id))
-                .spawn(move || {
-                    thread::sleep(std::time::Duration::from_millis(
-                        TERMINAL_SHUTDOWN_TIMEOUT_MS,
-                    ));
-                    let _ = std::process::Command::new("taskkill")
-                        .args(["/PID", &pid.to_string(), "/T", "/F"])
-                        .stdout(std::process::Stdio::null())
-                        .stderr(std::process::Stdio::null())
-                        .status();
-                });
-            return;
-        }
-        if let Ok(mut killer) = killer.lock() {
-            let _ = killer.kill();
-        }
-    }
-}
-
-#[cfg(unix)]
-fn descendant_pids(root: u32) -> Vec<u32> {
-    fn walk(pid: u32, depth: usize, output: &mut Vec<u32>) {
-        if depth >= 16 {
-            return;
-        }
-        let Ok(result) = std::process::Command::new("pgrep")
-            .args(["-P", &pid.to_string()])
-            .output()
-        else {
-            return;
-        };
-        for line in String::from_utf8_lossy(&result.stdout).lines() {
-            let Ok(child) = line.trim().parse::<u32>() else {
-                continue;
-            };
-            if child == std::process::id() || output.contains(&child) {
-                continue;
-            }
-            walk(child, depth + 1, output);
-            output.push(child);
-        }
-    }
-    let mut output = Vec::new();
-    walk(root, 0, &mut output);
-    output
-}
-
-#[cfg(unix)]
-fn signal_tree(root: u32, descendants: &[u32], signal: i32) {
-    if root == 0 || root == std::process::id() {
-        return;
-    }
-    for pid in descendants {
-        if *pid != std::process::id() {
-            unsafe {
-                libc::kill(*pid as i32, signal);
-            }
-        }
-    }
-    unsafe {
-        libc::kill(-(root as i32), signal);
-        libc::kill(root as i32, signal);
-    }
-}
-
-#[cfg(unix)]
-fn process_tree_exists(root: u32, descendants: &[u32]) -> bool {
-    if descendants.iter().any(|pid| process_exists(*pid)) {
-        return true;
-    }
-    if process_exists(root) {
-        return true;
-    }
-    if root == 0 {
-        return false;
-    }
-    let result = unsafe { libc::kill(-(root as i32), 0) };
-    result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
-}
-
-#[cfg(unix)]
-fn process_exists(pid: u32) -> bool {
-    if pid == 0 {
-        return false;
-    }
-    let result = unsafe { libc::kill(pid as i32, 0) };
-    result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
-}
-
-#[cfg(unix)]
-fn escalate_owned_tree(
-    root: u32,
-    descendants: Vec<u32>,
-    killer: Arc<Mutex<Box<dyn portable_pty::ChildKiller + Send + Sync>>>,
-) {
-    let half = TERMINAL_SHUTDOWN_TIMEOUT_MS / 2;
-    thread::sleep(std::time::Duration::from_millis(half));
-    if process_tree_exists(root, &descendants) {
-        signal_tree(root, &descendants, libc::SIGTERM);
-        if let Ok(mut killer) = killer.lock() {
-            let _ = killer.kill();
-        }
-    }
-    thread::sleep(std::time::Duration::from_millis(
-        TERMINAL_SHUTDOWN_TIMEOUT_MS - half,
-    ));
-    if process_tree_exists(root, &descendants) {
-        signal_tree(root, &descendants, libc::SIGKILL);
-    }
-}
-
-pub struct TerminalManager {
-    terminals: BTreeMap<String, Arc<NativeTerminal>>,
-    next: u64,
-    events_tx: SyncSender<TerminalEvent>,
-    events_rx: Receiver<TerminalEvent>,
-    font_family: Option<String>,
-    font_size: u32,
-}
-
-impl Default for TerminalManager {
-    fn default() -> Self {
-        let (events_tx, events_rx) = sync_channel(MAX_PENDING_EVENTS);
-        Self {
-            terminals: BTreeMap::new(),
-            next: 0,
-            events_tx,
-            events_rx,
-            font_family: None,
-            font_size: 13,
-        }
-    }
-}
-
-impl Drop for TerminalManager {
-    fn drop(&mut self) {
-        for terminal in self.terminals.values() {
-            terminal.close();
-        }
-    }
-}
-
-impl TerminalManager {
-    pub fn set_font(&mut self, family: Option<String>, size: Option<u32>) {
-        self.font_family = family;
-        if let Some(size) = size {
-            self.font_size = size;
-        }
+        self.persist(&values)?;
+        *self.values.lock().expect("terminal file storage poisoned") = values;
+        Ok(())
     }
 
-    pub fn font_family(&self) -> &str {
-        self.font_family
-            .as_deref()
-            .filter(|family| !family.is_empty())
-            .unwrap_or("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
-    }
-
-    pub fn font_size(&self) -> u32 {
-        self.font_size.clamp(10, 20)
-    }
-
-    pub fn create(
-        &mut self,
-        shell_path: Option<&str>,
-        cols: u16,
-        rows: u16,
-    ) -> Result<String, String> {
-        if self.terminals.len() >= MAX_TERMINALS {
-            return Err("Session terminal limit reached".into());
-        }
-        let shell = resolve_shell(shell_path)?;
-        let cwd = std::env::current_dir()
-            .ok()
-            .or_else(|| std::env::var_os("HOME").map(PathBuf::from))
-            .unwrap_or_else(|| PathBuf::from("/"));
-        self.next += 1;
-        let id = format!("terminal-{}", self.next);
-        let terminal =
-            NativeTerminal::spawn(id.clone(), shell, cwd, cols, rows, self.events_tx.clone())?;
-        self.terminals.insert(id.clone(), Arc::new(terminal));
-        Ok(id)
-    }
-
-    pub fn list(&self) -> Vec<TerminalSnapshot> {
-        self.terminals
-            .values()
-            .map(|terminal| terminal.snapshot())
+    fn keys(&self) -> Vec<String> {
+        self.values
+            .lock()
+            .expect("terminal file storage poisoned")
+            .keys()
+            .cloned()
             .collect()
     }
+}
 
-    pub fn get(&self, id: &str) -> Option<Arc<NativeTerminal>> {
-        self.terminals.get(id).cloned()
+fn parser(cols: usize, rows: usize, scrollback: usize) -> vt100::Parser {
+    vt100::Parser::new(
+        NonZeroU16::new(rows.max(1) as u16).expect("terminal rows"),
+        NonZeroU16::new(cols.max(2) as u16).expect("terminal cols"),
+        scrollback,
+    )
+}
+
+/// Per-occurrence emulator and mount ownership for one controller view.
+pub struct TerminalPresentation {
+    parser: vt100::Parser,
+    acknowledged_revision: u64,
+    resize_pending: Option<(usize, usize)>,
+    detach: Option<Box<dyn FnOnce()>>,
+}
+
+impl Default for TerminalPresentation {
+    fn default() -> Self {
+        Self {
+            parser: parser(80, 24, 0),
+            acknowledged_revision: 0,
+            resize_pending: None,
+            detach: None,
+        }
+    }
+}
+
+impl TerminalPresentation {
+    /// Mount the controller view once for this sidebar occurrence. The returned
+    /// detach ownership stays with the presentation, so hiding a tab never
+    /// accidentally terminates its Host process.
+    pub fn mount(&mut self, view: &Arc<TerminalView>) {
+        if self.detach.is_none() {
+            self.detach = Some(view.mount());
+        }
     }
 
-    pub fn close(&mut self, id: &str) -> bool {
-        let Some(terminal) = self.terminals.remove(id) else {
+    /// Detach the UI attachment while leaving the Host process retained.
+    pub fn unmount(&mut self) {
+        if let Some(detach) = self.detach.take() {
+            detach();
+        }
+    }
+
+    /// Apply the oldest unacknowledged controller frame exactly once. vt100
+    /// parsing is synchronous in the native renderer, so acknowledgement is
+    /// issued only after the complete frame has entered the emulator.
+    pub fn apply_render(&mut self, view: &TerminalView, state: &HostViewState) -> bool {
+        let Some(render) = state.render.clone() else {
             return false;
         };
-        terminal.close();
+        if render.revision <= self.acknowledged_revision {
+            return false;
+        }
+        match render.frame {
+            TerminalFrame::Snapshot {
+                screen,
+                info,
+                input_window: _,
+                ..
+            } => {
+                let scrollback = state.environment.as_ref().map_or(0, |env| env.scrollback);
+                self.parser = parser(info.cols, info.rows, scrollback);
+                self.parser.process(screen.as_bytes());
+                if self.resize_pending == Some((info.cols, info.rows)) {
+                    self.resize_pending = None;
+                }
+            }
+            TerminalFrame::Output { data, .. } => {
+                if let Some(info) = state.info.as_ref() {
+                    self.resize_local(info.cols, info.rows);
+                    if self.resize_pending == Some((info.cols, info.rows)) {
+                        self.resize_pending = None;
+                    }
+                }
+                self.parser.process(data.as_bytes());
+            }
+            TerminalFrame::State { .. } | TerminalFrame::Ack { .. } => {}
+        }
+        self.acknowledged_revision = render.revision;
+        view.acknowledge(render.revision);
         true
     }
 
-    pub fn close_all(&mut self) {
-        for (_, terminal) in std::mem::take(&mut self.terminals) {
-            terminal.close();
+    /// Resize the local emulator before sending the corresponding controller
+    /// resize, matching xterm's fit ordering in the oracle.
+    pub fn resize_host(&mut self, cols: usize, rows: usize) {
+        self.resize_pending = Some((cols, rows));
+        self.resize_local(cols, rows);
+    }
+
+    pub fn resize_pending(&self) -> Option<(usize, usize)> {
+        self.resize_pending
+    }
+
+    pub fn resize_local(&mut self, cols: usize, rows: usize) {
+        self.parser.set_size(
+            NonZeroU16::new(rows.max(1) as u16).expect("terminal rows"),
+            NonZeroU16::new(cols.max(2) as u16).expect("terminal cols"),
+        );
+    }
+
+    /// Project the controller model and emulator into the platform-neutral
+    /// sidebar view-state contract.
+    pub fn view_state(&self, state: &HostViewState) -> TerminalViewState {
+        let info = state.info.as_ref();
+        let environment = state.environment.as_ref();
+        TerminalViewState {
+            phase: match state.phase {
+                HostPhase::Idle => TerminalPhase::Idle,
+                HostPhase::Loading => TerminalPhase::Loading,
+                HostPhase::Creating => TerminalPhase::Creating,
+                HostPhase::Connecting => TerminalPhase::Connecting,
+                HostPhase::Connected => TerminalPhase::Connected,
+                HostPhase::Disconnected => TerminalPhase::Disconnected,
+                HostPhase::Closing => TerminalPhase::Closing,
+                HostPhase::Closed => TerminalPhase::Closed,
+                HostPhase::Failed => TerminalPhase::Failed,
+            },
+            process_state: info.map(|info| match info.state {
+                HostProcessState::Running => TerminalProcessState::Running,
+                HostProcessState::Exited => TerminalProcessState::Exited,
+                HostProcessState::Failed => TerminalProcessState::Failed,
+            }),
+            exit_code: info.and_then(|info| info.exit_code),
+            title: state
+                .title
+                .clone()
+                .or_else(|| info.map(|info| info.title.clone())),
+            writable: state.writable,
+            error: state
+                .error
+                .clone()
+                .or_else(|| info.and_then(|info| info.error.clone())),
+            issue: state.issue.map(|issue| match issue {
+                HostIssue::MissingTerminal => TerminalIssue::MissingTerminal,
+                HostIssue::InputFull => TerminalIssue::InputFull,
+                HostIssue::AttachmentEnded => TerminalIssue::AttachmentEnded,
+                HostIssue::InvalidOutput => TerminalIssue::InvalidOutput,
+                HostIssue::TerminalLimit => TerminalIssue::TerminalLimit,
+            }),
+            agent_controlled: info.is_some_and(|info| {
+                info.origin == TerminalParty::Agent && info.control == TerminalParty::Agent
+            }),
+            sandbox_mode: info.and_then(|info| match info.sandbox_mode {
+                Some(HostSandboxMode::ReadOnly) => Some(SandboxMode::ReadOnly),
+                Some(HostSandboxMode::WorkspaceWrite) => Some(SandboxMode::WorkspaceWrite),
+                _ => None,
+            }),
+            screen_text: self.parser.screen().contents(),
+            render_revision: state.render.as_ref().map_or(0, |render| render.revision),
+            acknowledged_revision: self.acknowledged_revision,
+            cols: info.map_or(80, |info| info.cols.min(u16::MAX as usize) as u16),
+            rows: info.map_or(24, |info| info.rows.min(u16::MAX as usize) as u16),
+            max_cols: environment.map_or(500, |env| env.max_cols.min(u16::MAX as usize) as u16),
+            max_rows: environment.map_or(200, |env| env.max_rows.min(u16::MAX as usize) as u16),
         }
     }
 
-    pub fn drain_events(&self) -> Vec<TerminalEvent> {
-        let mut events = Vec::new();
-        while let Ok(event) = self.events_rx.try_recv() {
-            events.push(event);
-        }
-        events
+    pub fn cursor(&self) -> (u16, u16, bool) {
+        let screen = self.parser.screen();
+        let (row, col) = screen.cursor_position();
+        (row, col, screen.hide_cursor())
     }
-}
-
-pub fn discover_shells() -> Vec<TerminalShell> {
-    let mut result = Vec::<TerminalShell>::new();
-    if let Ok(default) = resolve_shell(None) {
-        push_shell(&mut result, default);
-    }
-    for candidate in ["zsh", "bash", "fish", "pwsh", "powershell", "cmd"] {
-        if let Ok(shell) = resolve_shell(Some(candidate)) {
-            push_shell(&mut result, shell);
-        }
-    }
-    result
-}
-
-fn push_shell(shells: &mut Vec<TerminalShell>, shell: TerminalShell) {
-    let kind = shell_kind(&shell.path);
-    if !shells
-        .iter()
-        .any(|existing| shell_kind(&existing.path) == kind)
-    {
-        shells.push(shell);
-    }
-}
-
-fn resolve_shell(requested: Option<&str>) -> Result<TerminalShell, String> {
-    let path = if let Some(requested) = requested {
-        resolve_executable(requested)
-            .ok_or_else(|| format!("shell {requested} is not available"))?
-    } else if let Some(shell) = std::env::var_os("SHELL")
-        .map(PathBuf::from)
-        .filter(|path| path.is_file())
-    {
-        shell
-    } else {
-        ["/bin/zsh", "/bin/bash", "/bin/sh"]
-            .iter()
-            .map(PathBuf::from)
-            .find(|path| path.is_file())
-            .ok_or_else(|| "no interactive shell is available".to_owned())?
-    };
-    Ok(profile(path))
-}
-
-fn profile(path: PathBuf) -> TerminalShell {
-    let name = path
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| path.to_string_lossy().into_owned());
-    let kind = shell_kind(&path.to_string_lossy());
-    let args = if kind == "cmd" {
-        Vec::new()
-    } else if kind == "pwsh" || kind == "powershell" {
-        vec!["-NoLogo".into()]
-    } else {
-        vec!["-i".into()]
-    };
-    TerminalShell {
-        path: path.to_string_lossy().into_owned(),
-        args,
-        name,
-    }
-}
-
-fn shell_kind(path: &str) -> String {
-    Path::new(path)
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| path.into())
-        .to_lowercase()
-        .trim_end_matches(".exe")
-        .to_owned()
-}
-
-fn resolve_executable(program: &str) -> Option<PathBuf> {
-    let path = Path::new(program);
-    if path.components().count() > 1 {
-        return path.is_file().then(|| path.to_path_buf());
-    }
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .map(|directory| directory.join(program))
-        .find(|candidate| candidate.is_file())
 }
 
 #[cfg(test)]
@@ -767,111 +276,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shell_discovery_has_unique_named_profiles() {
-        let shells = discover_shells();
-        if shells.is_empty() {
-            return;
-        }
-        let mut kinds = std::collections::BTreeSet::new();
-        for shell in &shells {
-            assert!(!shell.path.is_empty());
-            assert!(kinds.insert(shell_kind(&shell.path)));
-        }
-    }
-
-    #[test]
-    fn real_pty_accepts_input_output_resize_and_close() {
-        if resolve_shell(None).is_err() {
-            return;
-        }
-        let mut manager = TerminalManager::default();
-        let id = manager.create(None, 80, 24).expect("spawn shell");
-        let terminal = manager.get(&id).expect("terminal");
-        terminal
-            .write("printf '__dsh_terminal_test__\\n'\r", true)
-            .expect("write");
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(4);
-        while std::time::Instant::now() < deadline {
-            if terminal.snapshot().screen.contains("__dsh_terminal_test__") {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(25));
-        }
-        assert!(terminal.snapshot().screen.contains("__dsh_terminal_test__"));
-        assert!(
-            terminal.snapshot().input_bytes >= "printf '__dsh_terminal_test__\\n'\r".len() as u64
-        );
+    fn file_storage_round_trips_shell_preference_records() {
+        let directory = std::env::temp_dir().join(format!(
+            "dsh-terminal-storage-test-{}",
+            uuid::Uuid::new_v4()
+        ));
+        let path = directory.join("terminal-storage.json");
+        let storage = FileKeyValueStorage::new(&path);
+        storage.set("dsh.terminal.shell", "/bin/zsh").unwrap();
+        drop(storage);
+        let storage = FileKeyValueStorage::new(&path);
         assert_eq!(
-            terminal.snapshot().input_acknowledged_bytes,
-            terminal.snapshot().input_bytes
+            storage.get("dsh.terminal.shell").as_deref(),
+            Some("/bin/zsh")
         );
-        assert!(terminal.snapshot().output_bytes > 0);
-        terminal.resize(100, 30).expect("resize");
-        let snapshot = terminal.snapshot();
-        assert_eq!((snapshot.cols, snapshot.rows), (100, 30));
-        assert!(manager.close(&id));
-    }
-
-    #[test]
-    fn uplink_queue_is_byte_bounded_and_close_cancels_pending_input() {
-        let queue = InputQueue::new();
-        queue
-            .push(&vec![b'x'; MAX_QUEUED_INPUT_BYTES])
-            .expect("fill uplink");
-        assert!(queue.push(b"y").is_err());
-        queue.close();
-        assert!(queue.pop().is_none());
-        assert!(queue.push(b"z").is_err());
-    }
-
-    #[test]
-    fn terminal_events_have_a_bounded_pending_queue() {
-        let manager = TerminalManager::default();
-        let mut accepted = 0;
-        for index in 0..(MAX_PENDING_EVENTS * 2) {
-            if manager
-                .events_tx
-                .try_send(TerminalEvent::Output(index.to_string()))
-                .is_ok()
-            {
-                accepted += 1;
-            }
-        }
-        assert_eq!(accepted, MAX_PENDING_EVENTS);
-        assert_eq!(manager.drain_events().len(), MAX_PENDING_EVENTS);
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn close_escalates_and_kills_an_owned_terminal_descendant() {
-        if resolve_shell(None).is_err() {
-            return;
-        }
-        let mut manager = TerminalManager::default();
-        let id = manager.create(None, 80, 24).expect("spawn shell");
-        let terminal = manager.get(&id).expect("terminal");
-        terminal
-            .write("sh -c 'trap \"\" HUP TERM; exec sleep 30' &\r", true)
-            .expect("spawn descendant");
-        let root = terminal.snapshot().pid.expect("terminal pid");
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-        let mut descendants = Vec::new();
-        while std::time::Instant::now() < deadline {
-            descendants = descendant_pids(root);
-            if !descendants.is_empty() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(25));
-        }
-        assert!(!descendants.is_empty());
-        assert!(manager.close(&id));
-        let deadline = std::time::Instant::now()
-            + std::time::Duration::from_millis(TERMINAL_SHUTDOWN_TIMEOUT_MS + 1_500);
-        while std::time::Instant::now() < deadline
-            && descendants.iter().any(|pid| process_exists(*pid))
-        {
-            std::thread::sleep(std::time::Duration::from_millis(50));
-        }
-        assert!(descendants.iter().all(|pid| !process_exists(*pid)));
+        assert!(storage.keys().contains(&"dsh.terminal.shell".to_owned()));
+        storage.remove("dsh.terminal.shell").unwrap();
+        assert_eq!(storage.get("dsh.terminal.shell"), None);
+        let _ = std::fs::remove_dir_all(directory);
     }
 }

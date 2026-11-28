@@ -1,0 +1,757 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-sidebar-terminal/src/client/terminal.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "Button",
+        "props": {
+          "variant": "\"primary\"",
+          "size": "{state.issue === 'missingTerminal' ? 'md' : 'sm'}",
+          "icon": "{<span className={css.actionIcon} aria-hidden=\"true\"><IconPlusOutlineRegular /></span>}",
+          "onClick": "{() => { tab.actions.openTab('terminal', { replaceTab: true }) }}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "variant",
+            "text": "\"primary\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "size",
+            "text": "{state.issue === 'missingTerminal' ? 'md' : 'sm'}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "state.issue === 'missingTerminal' ? 'md' : 'sm'",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "icon",
+            "text": "{<span className={css.actionIcon} aria-hidden=\"true\"><IconPlusOutlineRegular /></span>}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "JsxElement",
+              "text": "<span className={css.actionIcon} aria-hidden=\"true\"><IconPlusOutlineRegular /></span>",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.actionIcon}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.actionIcon}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.actionIcon",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-hidden",
+                      "text": "\"true\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconPlusOutlineRegular",
+                      "props": {},
+                      "orderedProps": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onClick",
+            "text": "{() => { tab.actions.openTab('terminal', { replaceTab: true }) }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "() => { tab.actions.openTab('terminal', { replaceTab: true }) }",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "t('new')",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-sidebar-terminal/src/client/terminal.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "section",
+        "props": {
+          "className": "{css.root}",
+          "data-sidebar-terminal": "true"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.root}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.root",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-sidebar-terminal",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.empty}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.empty}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.empty",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "svg",
+                "props": {
+                  "width": "\"36\"",
+                  "height": "\"36\"",
+                  "viewBox": "\"0 0 28 28\"",
+                  "fill": "\"none\"",
+                  "aria-hidden": "\"true\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "width",
+                    "text": "\"36\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "height",
+                    "text": "\"36\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "viewBox",
+                    "text": "\"0 0 28 28\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "fill",
+                    "text": "\"none\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-hidden",
+                    "text": "\"true\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "rect",
+                    "props": {
+                      "x": "\"3\"",
+                      "y": "\"5\"",
+                      "width": "\"22\"",
+                      "height": "\"19\"",
+                      "rx": "\"3\"",
+                      "fill": "\"#17191d\""
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "x",
+                        "text": "\"3\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "y",
+                        "text": "\"5\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "width",
+                        "text": "\"22\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "height",
+                        "text": "\"19\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "rx",
+                        "text": "\"3\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "fill",
+                        "text": "\"#17191d\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      }
+                    ],
+                    "children": []
+                  },
+                  {
+                    "type": "element",
+                    "tag": "path",
+                    "props": {
+                      "d": "\"m8 10 4 4-4 4M15 18h5\"",
+                      "stroke": "\"#fff\"",
+                      "strokeWidth": "\"1.7\"",
+                      "strokeLinecap": "\"round\"",
+                      "strokeLinejoin": "\"round\""
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "d",
+                        "text": "\"m8 10 4 4-4 4M15 18h5\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "stroke",
+                        "text": "\"#fff\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "strokeWidth",
+                        "text": "\"1.7\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "strokeLinecap",
+                        "text": "\"round\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "strokeLinejoin",
+                        "text": "\"round\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      }
+                    ],
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "p",
+                "props": {
+                  "className": "{css.emptyMessage}",
+                  "role": "\"alert\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.emptyMessage}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.emptyMessage",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"alert\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('missingTerminal')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "Identifier",
+                "text": "newTerminal",
+                "jsx": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-sidebar-terminal/src/client/terminal.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "element",
+        "tag": "section",
+        "props": {
+          "className": "{css.root}",
+          "data-sidebar-terminal": "true"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.root}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.root",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-sidebar-terminal",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "(status !== undefined || retry || readOnly) && <div className={css.status} role=\"status\">\n        {status}\n        {readOnly && <>{t('readonly')} <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('control')}</Button></>}\n        {retry && (state.info === undefined\n          ? <Button variant=\"outline\" size=\"sm\" onClick={() => { void model.refresh() }}>{t(state.phase === 'disconnected' ? 'reconnect' : 'retry')}</Button>\n          : <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('reconnect')}</Button>)}\n        {ended && newTerminal}\n      </div>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.status}",
+                  "role": "\"status\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.status}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.status",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"status\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "Identifier",
+                    "text": "status",
+                    "jsx": []
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "BinaryExpression",
+                    "text": "readOnly && <>{t('readonly')} <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('control')}</Button></>",
+                    "jsx": [
+                      {
+                        "type": "fragment",
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('readonly')",
+                            "jsx": []
+                          },
+                          {
+                            "type": "element",
+                            "tag": "Button",
+                            "props": {
+                              "variant": "\"outline\"",
+                              "size": "\"sm\"",
+                              "onClick": "{() => { model.connect() }}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "variant",
+                                "text": "\"outline\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "size",
+                                "text": "\"sm\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onClick",
+                                "text": "{() => { model.connect() }}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ArrowFunction",
+                                  "text": "() => { model.connect() }",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('control')",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "BinaryExpression",
+                    "text": "retry && (state.info === undefined\n          ? <Button variant=\"outline\" size=\"sm\" onClick={() => { void model.refresh() }}>{t(state.phase === 'disconnected' ? 'reconnect' : 'retry')}</Button>\n          : <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('reconnect')}</Button>)",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "Button",
+                        "props": {
+                          "variant": "\"outline\"",
+                          "size": "\"sm\"",
+                          "onClick": "{() => { void model.refresh() }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "variant",
+                            "text": "\"outline\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "\"sm\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { void model.refresh() }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { void model.refresh() }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t(state.phase === 'disconnected' ? 'reconnect' : 'retry')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "Button",
+                        "props": {
+                          "variant": "\"outline\"",
+                          "size": "\"sm\"",
+                          "onClick": "{() => { model.connect() }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "variant",
+                            "text": "\"outline\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "\"sm\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { model.connect() }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { model.connect() }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('reconnect')",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "BinaryExpression",
+                    "text": "ended && newTerminal",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "state.info !== undefined && <TerminalScreen state={state} model={model} visible={tab.visible} label={t('title')} theme={theme} />",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "TerminalScreen",
+                "props": {
+                  "state": "{state}",
+                  "model": "{model}",
+                  "visible": "{tab.visible}",
+                  "label": "{t('title')}",
+                  "theme": "{theme}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "state",
+                    "text": "{state}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "state",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "model",
+                    "text": "{model}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "model",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "visible",
+                    "text": "{tab.visible}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "tab.visible",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "label",
+                    "text": "{t('title')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "t('title')",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "theme",
+                    "text": "{theme}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "theme",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "error !== undefined && <p className={css.error} role=\"alert\">{t('failed', { message: error })}</p>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "p",
+                "props": {
+                  "className": "{css.error}",
+                  "role": "\"alert\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.error}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.error",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"alert\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('failed', { message: error })",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-sidebar-terminal/src/client/terminal.tsx",
+      "rootIndex": 3,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.screen}",
+          "ref": "{element}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.screen}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.screen",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "ref",
+            "text": "{element}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "element",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    }
+  ]
+}

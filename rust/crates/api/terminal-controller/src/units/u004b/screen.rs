@@ -318,8 +318,8 @@ impl BufferState {
         for row in &mut self.rows {
             row.resize(cols);
         }
+        let viewport = self.rows.len().saturating_sub(rows);
         let row_count = self.rows.len();
-        let viewport = row_count.saturating_sub(rows);
         self.rows.rotate_left(viewport.min(row_count));
         while self.rows.len() < rows {
             self.rows.push(TerminalBufferRow::blank(cols));
