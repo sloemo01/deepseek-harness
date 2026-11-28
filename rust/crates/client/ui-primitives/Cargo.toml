@@ -8,3 +8,7 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-util-code-language = { path = "../../util/code-language" }
+url = "2.5"
+percent-encoding = "2.3"
+pulldown-cmark = { version = "0.13", default-features = false }
