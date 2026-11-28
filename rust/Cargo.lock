@@ -2472,7 +2472,10 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
- "katex-native",
+ "dsh-util-code-language",
+ "percent-encoding",
+ "pulldown-cmark",
+ "url",
 ]
 
 [[package]]
