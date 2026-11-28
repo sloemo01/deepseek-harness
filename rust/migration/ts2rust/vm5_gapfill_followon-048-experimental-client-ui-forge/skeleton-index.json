@@ -1,0 +1,116 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/BaseMenu.tsx",
+      "lines": 138,
+      "bytes": 6224
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ChangedFiles.tsx",
+      "lines": 181,
+      "bytes": 9839
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/CommitMenu.tsx",
+      "lines": 187,
+      "bytes": 8709
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ReviewComposer.tsx",
+      "lines": 148,
+      "bytes": 8031
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ReviewThread.tsx",
+      "lines": 122,
+      "bytes": 6784
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ThreadList.tsx",
+      "lines": 166,
+      "bytes": 8458
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/changes-service.ts",
+      "lines": 174,
+      "bytes": 7635
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/diff.ts",
+      "lines": 163,
+      "bytes": 7213
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/layers.ts",
+      "lines": 164,
+      "bytes": 8917
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/parse.ts",
+      "lines": 214,
+      "bytes": 9589
+    }
+  ],
+  "interfaces": [
+    "BaseMenuProps",
+    "BaseOption",
+    "ChangedFilesState",
+    "ChangedFilesProps",
+    "CommitMenuProps",
+    "ReviewActions",
+    "ThreadListProps",
+    "ForgeLensDescription",
+    "ForgeLineAnnotation",
+    "ForgeAnnotationSource",
+    "ForgeChangesSidebar",
+    "PathAttributes",
+    "GitRemote"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Translate",
+    "ParsedDiffFile",
+    "Matcher"
+  ],
+  "functions": [
+    "BaseMenu",
+    "Rows",
+    "Row",
+    "revealRow",
+    "ChangedFiles",
+    "ChangedFilesMenu",
+    "commitsLabel",
+    "CommitMenu",
+    "SplitAction",
+    "ReviewComposer",
+    "useFileReview",
+    "ReviewThread",
+    "meta",
+    "covers",
+    "plainExcerpt",
+    "Item",
+    "ThreadList",
+    "positionOf",
+    "parseDiff",
+    "changeDigest",
+    "untrackedFile",
+    "oversizedUntrackedFile",
+    "addedFile",
+    "decodeText",
+    "parseNumstat",
+    "pathOf",
+    "isLayer",
+    "matcherOf",
+    "attributesOf",
+    "parseTopLevel",
+    "parseName",
+    "parseBaseBranches",
+    "parseWorktreeBases",
+    "parseRemotes",
+    "upstreamBranch",
+    "remoteRepository",
+    "remoteOrder"
+  ],
+  "jsxRoots": 16
+}

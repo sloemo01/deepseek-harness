@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-048-experimental-client-ui-forge",
+  "file_count": 10,
+  "files": [
+    "packages/experimental/client-ui-forge/src/client/BaseMenu.tsx",
+    "packages/experimental/client-ui-forge/src/client/ChangedFiles.tsx",
+    "packages/experimental/client-ui-forge/src/client/CommitMenu.tsx",
+    "packages/experimental/client-ui-forge/src/client/ReviewComposer.tsx",
+    "packages/experimental/client-ui-forge/src/client/ReviewThread.tsx",
+    "packages/experimental/client-ui-forge/src/client/ThreadList.tsx",
+    "packages/experimental/client-ui-forge/src/client/changes-service.ts",
+    "packages/experimental/client-ui-forge/src/diff.ts",
+    "packages/experimental/client-ui-forge/src/layers.ts",
+    "packages/experimental/client-ui-forge/src/parse.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
