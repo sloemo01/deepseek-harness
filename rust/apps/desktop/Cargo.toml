@@ -9,6 +9,10 @@ publish = false
 dsh-prelude = { path = "../../crates/prelude" }
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 dsh-host = { path = "../../crates/host", default-features = false }
+dsh-util-atomic-write = { path = "../../crates/util/atomic-write" }
+dsh-client-shortcuts = { path = "../../crates/client/shortcuts" }
 url = "2"
-serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = "0.10"
+semver = "1"
+reqwest = { version = "0.12", features = ["json"] }

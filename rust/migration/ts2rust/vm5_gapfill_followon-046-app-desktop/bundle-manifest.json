@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-046-app-desktop",
+  "file_count": 9,
+  "files": [
+    "apps/desktop/src/client/WelcomePage.tsx",
+    "apps/desktop/src/command-installation.ts",
+    "apps/desktop/src/command-management.ts",
+    "apps/desktop/src/keyboard.ts",
+    "apps/desktop/src/mandatory-update-policy.ts",
+    "apps/desktop/src/mandatory-update-window.ts",
+    "apps/desktop/src/platform-view.ts",
+    "apps/desktop/src/runtime-tree.ts",
+    "apps/desktop/src/update-coordinator.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
