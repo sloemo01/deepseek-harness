@@ -1,18 +1,25 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod remote;
 mod resilience;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use dsh_api_session_controller::units::u003::{
+    self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
+};
 use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
 use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
-use dsh_client_ui_conversation::units::u117a::assembler::{ConversationAssembler, Event};
+use dsh_client_ui_conversation::units::u117a::assembler::{
+    ConversationAssembler, ConversationSnapshot, Event,
+};
+use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
 use dsh_client_ui_sidebar_right::units::u161a::{SidebarRightController, SidebarRightView};
 use dsh_client_ui_workspace::units::u163a::{
@@ -28,7 +35,6 @@ use dsh_ui_prelude::gpui::{
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
 use dsh_ui_prelude::metrics::{composer as cm, conversation as conv, radius, sidebar as sb};
-use dsh_ui_prelude::serde_json::json;
 use dsh_ui_prelude::window::{
     leading_chrome_clearance, main_window_options, windows_caption_controls,
 };
@@ -50,6 +56,153 @@ actions!(
         Quit
     ]
 );
+
+#[derive(Default)]
+struct ChatRuntime {
+    assembler: ConversationAssembler,
+    entries: Vec<api::SessionEventLikeEntry>,
+    session: Option<std::sync::Arc<api::Session>>,
+    sessions: Option<std::sync::Arc<ClientSessions>>,
+    reference: Option<SessionReference>,
+    error: Option<String>,
+    revision: u64,
+}
+
+fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
+    match entry {
+        api::SessionEventLikeEntry::Event(event) => Event {
+            kind: event.event_type.clone(),
+            seq: event.seq.max(0) as u64,
+            time: event.time,
+            data: event.data.clone(),
+        },
+        api::SessionEventLikeEntry::Transient(event) => Event {
+            kind: event.event_type.clone(),
+            seq: event.seq.max(0.0) as u64,
+            time: event.time,
+            data: serde_json::json!({
+                "attemptId": event.data.attempt_id,
+                "turn": event.data.turn,
+                "step": event.data.step,
+                "chunk": event.data.chunk,
+            }),
+        },
+    }
+}
+
+fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
+    let event = runtime_event(entry);
+    CentralEvent {
+        type_name: event.kind,
+        seq: event.seq,
+        time: event.time,
+        data: event.data,
+        transient: matches!(entry, api::SessionEventLikeEntry::Transient(_)),
+        surface_op: None,
+    }
+}
+
+impl ChatRuntime {
+    fn snapshot(&self) -> ConversationSnapshot {
+        self.assembler.snapshot()
+    }
+
+    fn rebuild(&mut self) {
+        self.assembler = ConversationAssembler::default();
+        for entry in &self.entries {
+            self.assembler.apply(&runtime_event(entry));
+        }
+    }
+
+    fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
+        self.entries = entries;
+        self.rebuild();
+        self.revision = self.revision.saturating_add(1);
+    }
+
+    fn central_events(&self) -> Vec<CentralEvent> {
+        self.entries.iter().map(runtime_central_event).collect()
+    }
+
+    fn send_text(&mut self, text: String) {
+        let Some(session) = self.session.clone() else {
+            self.error = Some("Host session is not connected".into());
+            return;
+        };
+        session.begin_submission(BeginSubmissionInput {
+            mode: PromptMode::Queue,
+            text,
+            attachments: Vec::new(),
+            on_accept: None,
+            on_retire: None,
+        });
+    }
+}
+
+fn install_session_runtime(
+    runtime_entity: Entity<ChatRuntime>,
+    sessions: std::sync::Arc<ClientSessions>,
+    session_id: api::SessionId,
+    cx: &mut App,
+) {
+    let Ok(reference) = sessions.retain(
+        SessionTarget::Session(session_id),
+        "dsh-gpui central chat",
+        vec!["chat".into()],
+        Some(true),
+        None,
+    ) else {
+        let _ = runtime_entity.update(cx, |runtime, cx| {
+            runtime.error = Some("Unable to retain session".into());
+            cx.notify();
+        });
+        return;
+    };
+    let entity = runtime_entity.clone();
+    cx.spawn(async move |cx| match reference.ready().await {
+        Ok(binding) => {
+            let source = binding.event_source.clone();
+            let initial = source.snapshot().entries.clone();
+            let _ = entity.update(cx, |runtime, cx| {
+                runtime.reference = Some(reference);
+                runtime.session = Some(binding.session.clone());
+                runtime.sessions = Some(sessions.clone());
+                runtime.replace_entries(initial);
+                cx.notify();
+            });
+            let source = binding.event_source.clone();
+            cx.spawn(async move |cx| {
+                let mut revision = 0;
+                loop {
+                    gpui::Timer::after(std::time::Duration::from_millis(100)).await;
+                    let window = source.snapshot();
+                    if window.revision == revision {
+                        continue;
+                    }
+                    revision = window.revision;
+                    let entries = window.entries.clone();
+                    if entity
+                        .update(cx, |runtime, cx| {
+                            runtime.replace_entries(entries);
+                            cx.notify();
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+        Err(error) => {
+            let _ = entity.update(cx, |runtime, cx| {
+                runtime.error = Some(error);
+                cx.notify();
+            });
+        }
+    })
+    .detach();
+}
 
 fn row_resident_bytes(row: &Row) -> usize {
     let text_bytes = match row {
@@ -76,9 +229,8 @@ struct HarnessShell {
     workspace_dirty: bool,
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
-    conversation: ConversationAssembler,
-    next_event_seq: u64,
-    session_title: Option<SharedString>,
+    runtime: Entity<ChatRuntime>,
+    runtime_revision: u64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
     sidebar_scroll: ScrollHandle,
@@ -91,7 +243,7 @@ struct HarnessShell {
 }
 
 impl HarnessShell {
-    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(window: &mut Window, cx: &mut Context<Self>, runtime: Entity<ChatRuntime>) -> Self {
         let appearance = cx.observe_window_appearance(window, |_, window, cx| {
             let system = Appearance::from_window(window.appearance());
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
@@ -124,6 +276,7 @@ impl HarnessShell {
         let mut right_controller = SidebarRightController::new("local-session");
         right_controller.hide();
         let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
+        let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
         let workspace_events = cx.subscribe(&workspace_browser, |this, _, event, cx| {
             match event {
                 WorkspaceBrowserEvent::NewSession => this.reset_session(cx),
@@ -159,9 +312,8 @@ impl HarnessShell {
             workspace_dirty: false,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
-            conversation: ConversationAssembler::new(),
-            next_event_seq: 1,
-            session_title: None,
+            runtime,
+            runtime_revision: 0,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
             sidebar_scroll: ScrollHandle::new(),
@@ -170,7 +322,12 @@ impl HarnessShell {
             workflow_panels: HashMap::new(),
             session_id: SessionId("local".to_owned()),
             pending_navigations: Rc::new(RefCell::new(Vec::new())),
-            _subscriptions: vec![appearance, composer_events, workspace_events],
+            _subscriptions: vec![
+                appearance,
+                composer_events,
+                workspace_events,
+                runtime_subscription,
+            ],
         }
     }
 
@@ -263,14 +420,6 @@ impl HarnessShell {
     }
 
     fn reset_session(&mut self, cx: &mut Context<Self>) {
-        self.conversation = ConversationAssembler::new();
-        self.next_event_seq = 1;
-        self.session_title = None;
-        self.transcript_list.reset(0);
-        if let Err(error) = self.central_engine.replace_window(Vec::new()) {
-            eprintln!("dsh-gpui: conversation engine reset failed: {error}");
-        }
-        self.workflow_panels.clear();
         self.composer.update(cx, |input, cx| {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
@@ -308,32 +457,8 @@ impl HarnessShell {
         if body.is_empty() {
             return;
         }
-        let seq = self.next_event_seq;
-        self.next_event_seq += 1;
-        let time = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|duration| duration.as_millis() as i64)
-            .unwrap_or(0);
-        let data = json!({
-            "id": format!("local-{seq}"),
-            "content": [{ "type": "text", "text": body.clone() }],
-            "source": { "kind": "user" }
-        });
-        self.conversation.apply(&Event {
-            kind: "user/message".into(),
-            seq,
-            time,
-            data: data.clone(),
-        });
-        if let Err(error) =
-            self.central_engine
-                .append(CentralEvent::durable("user/message", seq, time, data))
-        {
-            eprintln!("dsh-gpui: conversation engine rejected event: {error}");
-        }
-        if self.session_title.is_none() {
-            self.session_title = Some(body.into());
-        }
+        self.runtime
+            .update(cx, |runtime, _| runtime.send_text(body));
         cx.notify();
     }
 
@@ -704,10 +829,14 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
-        let snapshot = self.conversation.snapshot();
+        let runtime_state = self.runtime.read(cx);
+        let snapshot = runtime_state.snapshot();
+        let runtime_error = runtime_state.error.clone();
         let workflow_nodes = self.central_engine.view_nodes("chat");
-        let blank =
-            snapshot.nodes.is_empty() && snapshot.streaming.is_none() && workflow_nodes.is_empty();
+        let blank = snapshot.nodes.is_empty()
+            && snapshot.streaming.is_none()
+            && workflow_nodes.is_empty()
+            && runtime_error.is_none();
         let chat_language = cx
             .try_global::<Catalog>()
             .map_or(Locale::En, |catalog| catalog.locale())
@@ -718,9 +847,15 @@ impl HarnessShell {
         } else {
             leading_chrome_clearance(platform, window.is_fullscreen())
         };
-        let title: SharedString = self
-            .session_title
-            .clone()
+        let title: SharedString = snapshot
+            .nodes
+            .iter()
+            .find_map(|node| match node {
+                ConversationNode::User { content, .. } => {
+                    Some(SharedString::from(content_text(content)))
+                }
+                _ => None,
+            })
             .unwrap_or_else(|| cx.t(ns::SIDEBAR, "session.new.label"));
         let header = div()
             .flex()
@@ -839,6 +974,9 @@ impl HarnessShell {
                 transcript_rows.push(row);
             }
             transcript_rows.reverse();
+            if let Some(error) = runtime_error {
+                transcript_rows.push(Row::Error { seq: 0, text: error });
+            }
             let workflow_rows: Vec<_> = workflow_nodes
                 .iter()
                 .filter_map(|node| self.workflow_panels.get(&node.key).cloned())
@@ -917,6 +1055,16 @@ impl Render for HarnessShell {
             self.workspace_browser.update(cx, |browser, cx| {
                 browser.replace_snapshot(snapshot, window, cx);
             });
+        }
+        let (runtime_revision, central_events) = {
+            let runtime = self.runtime.read(cx);
+            (runtime.revision, runtime.central_events())
+        };
+        if runtime_revision != self.runtime_revision {
+            if let Err(error) = self.central_engine.replace_window(central_events) {
+                eprintln!("dsh-gpui: conversation engine rejected window: {error}");
+            }
+            self.runtime_revision = runtime_revision;
         }
         self.sync_workflow_panels(window, cx);
         let viewport = f32::from(window.viewport_size().width);
@@ -1058,19 +1206,23 @@ fn apply_sidebar_vibrancy_material() {
 #[cfg(not(target_os = "macos"))]
 fn apply_sidebar_vibrancy_material() {}
 
-fn open_main_window(cx: &mut App) {
+fn open_main_window(runtime: Entity<ChatRuntime>, cx: &mut App) {
     let platform = Platform::current();
     let title = cx.t(ns::COMMON, "brand.localBuild");
     let options = main_window_options(cx, platform, title);
     cx.open_window(options, |window, cx| {
-        cx.new(|cx| HarnessShell::new(window, cx))
+        cx.new(|cx| HarnessShell::new(window, cx, runtime.clone()))
     })
     .expect("open main window");
     apply_sidebar_vibrancy_material();
 }
 
 /// Focus or recreate the primary window, never during quit.
-fn focus_primary_window(launch: &launch::Launch, cx: &mut App) {
+fn focus_primary_window(
+    launch: &launch::Launch,
+    runtime: Entity<ChatRuntime>,
+    cx: &mut App,
+) {
     if launch.is_quitting() {
         return;
     }
@@ -1078,7 +1230,7 @@ fn focus_primary_window(launch: &launch::Launch, cx: &mut App) {
         Some(window) => {
             let _ = window.update(cx, |_, window, _| window.activate_window());
         }
-        None => open_main_window(cx),
+        None => open_main_window(runtime, cx),
     }
     cx.activate(true);
 }
@@ -1091,6 +1243,7 @@ fn main() {
     let activations = launch.activations();
     let backend_states = launch.backend_states();
     let launch = std::rc::Rc::new(launch);
+    let runtime_slot: Rc<RefCell<Option<Entity<ChatRuntime>>>> = Rc::new(RefCell::new(None));
     let application = Application::new().with_assets(DshAssets::new());
     {
         let launch = launch.clone();
@@ -1098,13 +1251,18 @@ fn main() {
     }
     {
         let launch = launch.clone();
+        let runtime_slot = runtime_slot.clone();
         application.on_reopen(move |cx| {
-            if cx.windows().is_empty() {
-                focus_primary_window(&launch, cx);
+            if cx.windows().is_empty()
+                && let Some(runtime) = runtime_slot.borrow().clone()
+            {
+                focus_primary_window(&launch, runtime, cx);
             }
         });
     }
     application.run(move |cx: &mut App| {
+        let runtime = cx.new(|_| ChatRuntime::default());
+        *runtime_slot.borrow_mut() = Some(runtime.clone());
         let system = Appearance::from_window(cx.window_appearance());
         dsh_ui_prelude::init(cx, system, Locale::detect());
         cx.bind_keys([
@@ -1128,10 +1286,15 @@ fn main() {
         }
         if let Some(mut activations) = activations {
             let launch = launch.clone();
+            let runtime = runtime.clone();
             cx.spawn(async move |cx| {
                 while activations.recv().await.is_some() {
                     let launch = launch.clone();
-                    if cx.update(|cx| focus_primary_window(&launch, cx)).is_err() {
+                    let runtime = runtime.clone();
+                    if cx
+                        .update(|cx| focus_primary_window(&launch, runtime, cx))
+                        .is_err()
+                    {
                         break;
                     }
                 }
@@ -1139,15 +1302,64 @@ fn main() {
             .detach();
         }
         if let Some(mut states) = backend_states {
-            cx.spawn(async move |_| {
-                while let Some(state) = states.recv().await {
-                    eprintln!("dsh-gpui: backend {state:?}");
+            let backend = launch.backend();
+            let handle = launch.runtime_handle();
+            let runtime = runtime.clone();
+            let (created_tx, mut created_rx) = tokio::sync::mpsc::unbounded_channel();
+            cx.spawn(async move |cx| {
+                let mut connecting = false;
+                loop {
+                    tokio::select! {
+                        state = states.recv() => {
+                            let Some(state) = state else { break };
+                            eprintln!("dsh-gpui: backend {state:?}");
+                            if state == launch::BackendState::Ready && !connecting {
+                                connecting = true;
+                                let Some(backend) = backend.clone() else { continue };
+                                let tx = created_tx.clone();
+                                handle.spawn(async move {
+                                    let result = async {
+                                        let (_, host) = backend.host().ok_or("backend host unavailable")?;
+                                        let process = host.process().ok_or("backend process unavailable")?;
+                                        let ready = process.ready().await.map_err(|e| e.to_string())?;
+                                        let remotes = remote::native_session_remotes(ready.url, ready.authentication_cookie);
+                                        let sessions = ClientSessions::new(remotes);
+                                        let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
+                                        let id = sessions.create(api::SessionCreateRequest {
+                                            workspace_id: None,
+                                            cwd,
+                                            session_id: None,
+                                            agent_preset: None,
+                                        }).await.map_err(|e| e.to_string())?;
+                                        Ok::<_, String>((sessions, id))
+                                    }.await;
+                                    let _ = tx.send(result);
+                                });
+                            }
+                        }
+                        created = created_rx.recv() => {
+                            let Some(result) = created else { break };
+                            match result {
+                                Ok((sessions, id)) => {
+                                    let _ = cx.update(|cx| {
+                                        install_session_runtime(runtime.clone(), sessions, id, cx)
+                                    });
+                                }
+                                Err(error) => {
+                                    let _ = runtime.update(cx, |runtime, cx| {
+                                        runtime.error = Some(error);
+                                        cx.notify();
+                                    });
+                                }
+                            }
+                        }
+                    }
                 }
             })
             .detach();
         }
         launch.start_backend();
-        open_main_window(cx);
+        open_main_window(runtime.clone(), cx);
         cx.activate(true);
     });
 }
