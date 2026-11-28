@@ -1,0 +1,11 @@
+[package]
+name = "dsh-client-ui-settings"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+dsh-prelude = { path = "../../prelude" }
+dsh-ui-prelude = { path = "../../ui-prelude" }
+regex = "1"

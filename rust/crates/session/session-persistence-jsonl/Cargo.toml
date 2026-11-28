@@ -1,0 +1,15 @@
+[package]
+name = "dsh-session-session-persistence-jsonl"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+dsh-core = { path = "../../core" }
+dsh-prelude = { path = "../../prelude" }
+dsh-session-session-format = { path = "../session-format" }
+dsh-session-session-persistence = { path = "../session-persistence" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

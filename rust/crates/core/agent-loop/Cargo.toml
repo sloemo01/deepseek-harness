@@ -1,0 +1,13 @@
+[package]
+name = "dsh-core-agent-loop"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+dsh-core = { path = ".." }
+dsh-core-agent = { path = "../agent" }
+dsh-prelude = { path = "../../prelude" }
+serde = { workspace = true }
+thiserror = { workspace = true }

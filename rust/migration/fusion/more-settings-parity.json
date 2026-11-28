@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "baselineBranch": "gpui-rust-rewrite",
+  "surfaces": {
+    "more": {
+      "sources": ["ui-sidebar", "ui-entry-customization", "ui-conversation", "ui-sidebar-right", "ui-schedule"],
+      "registrations": {
+        "ui-entry-customization": ["sidebar.panellist.actions", "conversation.session.header.views.actions", "sidebar.right.tab.guide.actions"],
+        "ui-schedule": ["sidebar.panellist"]
+      }
+    },
+    "settings-shell": {
+      "sources": ["ui-settings", "ui-settings-general"],
+      "registrations": {
+        "ui-settings-general": ["settings.trigger", "settings.header", "settings.action", "settings.close", "settings.section.view", "settings.section", "settings.general.item"]
+      }
+    },
+    "general": {
+      "sources": ["ui-permission-presets", "locale", "ui-theme", "ui-chat", "ui-shortcuts", "ui-conversation", "ui-action-cards", "ui-settings-session-log"],
+      "registrations": {
+        "ui-permission-presets": ["settings.general.item"],
+        "locale": ["settings.general.item"],
+        "ui-theme": ["settings.general.item"],
+        "ui-chat": ["settings.general.item"],
+        "ui-shortcuts": ["settings.general.item"],
+        "ui-conversation": ["settings.general.item"],
+        "ui-action-cards": ["settings.general.item"],
+        "ui-settings-session-log": ["settings.general.item"]
+      }
+    },
+    "account": {
+      "sources": ["ui-settings-account", "ui-account-notifications"],
+      "registrations": {
+        "ui-settings-account": ["settings.models.sign-in", "settings.launcher", "settings.notice", "settings.section"],
+        "ui-account-notifications": ["settings.launcher.notifications"]
+      }
+    },
+    "models": {
+      "sources": ["ui-settings-models"],
+      "registrations": {"ui-settings-models": ["settings.section", "settings.onboarding"]}
+    },
+    "agent-presets": {
+      "sources": ["ui-agent-preset"],
+      "registrations": {"ui-agent-preset": ["settings.section", "plugins.add.actions"]}
+    },
+    "remote-connection": {
+      "sources": ["remote-connection"],
+      "registrations": {"remote-connection": ["settings.section", "settings.remoteConnection.content"]}
+    },
+    "plugin-management": {
+      "sources": ["ui-plugin-manager", "ui-plugin-market", "ui-settings-subagent", "ui-settings-web-search", "ui-settings-agent-loop", "ui-settings-shell", "ui-connector-account", "client-ui-voice-input", "client-ui-cot-translation", "client-ui-forge", "cua", "timeline"],
+      "registrations": {
+        "ui-plugin-manager": ["settings.section", "sidebar.panellist"],
+        "ui-plugin-market": ["plugins.tab"],
+        "ui-settings-subagent": ["plugins.item"],
+        "ui-settings-web-search": ["plugins.item"],
+        "ui-settings-agent-loop": ["plugins.item"],
+        "ui-settings-shell": ["plugins.item"],
+        "ui-connector-account": ["plugins.bundle.config", "plugins.bundle.activation", "plugins.detail.badge"],
+        "client-ui-voice-input": ["plugins.bundle.config", "plugins.bundle.activation"],
+        "client-ui-cot-translation": ["plugins.bundle.config"],
+        "client-ui-forge": ["plugins.row.config", "sidebar.panellist", "sidebar.panellist.trailing"],
+        "cua": ["plugins.bundle.config", "plugins.bundle.activation"],
+        "timeline": ["plugins.bundle.config"]
+      }
+    }
+  },
+  "sharedArtwork": [
+    "packages/client/ui-primitives/src/icons/index.tsx",
+    "packages/client/ui-primitives/src/icons/artwork.ts",
+    "packages/client/ui-primitives/src/icons/shared-artwork.tsx",
+    "rust/migration/asset-inventory.json"
+  ],
+  "baselineRust": {
+    "rust/apps/dsh-gpui/src/main.rs": "Native app and sidebar geometry; no More or Settings entry points wired into the root.",
+    "rust/crates/ui-prelude/src/generated/icons.rs": "Reusable artwork table, not screen coverage.",
+    "rust/crates/ui-prelude/src/generated/locales.rs": "Reusable locale data, not screen coverage.",
+    "rust/crates/client/ui-settings-general/src/units/mod.rs": "Generated unit declarations, not GPUI mounting evidence."
+  }
+}

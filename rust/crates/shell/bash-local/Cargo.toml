@@ -1,0 +1,15 @@
+[package]
+name = "dsh-shell-bash-local"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+dsh-prelude = { path = "../../prelude" }
+dsh-shell-shell = { path = "../shell" }
+dsh-subprocess-subprocess-local = { path = "../../subprocess/subprocess-local" }
+
+[dev-dependencies]
+dsh-subprocess-subprocess = { path = "../../subprocess/subprocess" }
+tokio = { workspace = true }
