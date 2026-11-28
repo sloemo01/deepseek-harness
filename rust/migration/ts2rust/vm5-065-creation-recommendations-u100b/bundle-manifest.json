@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-065-creation-recommendations-u100b",
+  "file_count": 5,
+  "files": [
+    "packages/extensions/creation-recommendations/src/generated-bundle.ts",
+    "packages/extensions/creation-recommendations/src/index.ts",
+    "packages/extensions/creation-recommendations/src/skill.ts",
+    "packages/extensions/creation-recommendations/src/types.ts",
+    "packages/extensions/creation-recommendations/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/extensions/creation-recommendations/src/generated-bundle.ts",
+      "lines": 93,
+      "bytes": 4990
+    },
+    {
+      "path": "packages/extensions/creation-recommendations/src/index.ts",
+      "lines": 384,
+      "bytes": 23028
+    },
+    {
+      "path": "packages/extensions/creation-recommendations/src/skill.ts",
+      "lines": 31,
+      "bytes": 1991
+    },
+    {
+      "path": "packages/extensions/creation-recommendations/src/types.ts",
+      "lines": 39,
+      "bytes": 1966
+    },
+    {
+      "path": "packages/extensions/creation-recommendations/tsdown.config.ts",
+      "lines": 16,
+      "bytes": 336
+    }
+  ],
+  "interfaces": [
+    "PageCard",
+    "CreationJob",
+    "PageDetails",
+    "PageData",
+    "PageLocation"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PageProposal",
+    "CreationSlot",
+    "PagePhase",
+    "PageVerb"
+  ],
+  "functions": [
+    "validateGeneratedBundle",
+    "isBuiltFile",
+    "exportedEntry",
+    "validateLinks",
+    "containedFile",
+    "fieldsOf",
+    "settled",
+    "refused",
+    "apply",
+    "registerCreationSkill"
+  ],
+  "jsxRoots": 0
+}
