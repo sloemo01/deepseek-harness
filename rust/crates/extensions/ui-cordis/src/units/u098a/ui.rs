@@ -986,6 +986,7 @@ pub struct CordisPanelView {
     pub failure_messages: HashMap<CordisDynamicPluginId, String>,
     pub render_failure_messages: HashMap<CordisDynamicPluginId, String>,
     pub action_errors: HashMap<CordisDynamicPluginId, String>,
+    pub busy_plugins: std::collections::BTreeSet<CordisDynamicPluginId>,
     pub on_select_version:
         Option<Rc<dyn Fn(CordisDynamicPluginId, super::events::CordisDynamicPackageId)>>,
     pub retry_requests: HashMap<CordisDynamicPluginId, super::events::CordisUserRunRequest>,
@@ -993,6 +994,7 @@ pub struct CordisPanelView {
     pub on_panel_intent: Option<Rc<dyn Fn(PanelIntent)>>,
     pub on_refresh: Option<Rc<dyn Fn()>>,
     visible_approval_requests: std::collections::BTreeSet<super::events::ApprovalRequestId>,
+    version_menu_open: std::collections::BTreeSet<CordisDynamicPluginId>,
 }
 
 impl CordisPanelView {
@@ -1013,12 +1015,14 @@ impl CordisPanelView {
             failure_messages: HashMap::new(),
             render_failure_messages: HashMap::new(),
             action_errors: HashMap::new(),
+            busy_plugins: std::collections::BTreeSet::new(),
             on_select_version: None,
             retry_requests: HashMap::new(),
             rollback_requests: HashMap::new(),
             on_panel_intent: None,
             on_refresh: None,
             visible_approval_requests: std::collections::BTreeSet::new(),
+            version_menu_open: std::collections::BTreeSet::new(),
         }
     }
 
@@ -1086,7 +1090,7 @@ impl Render for CordisPanelView {
             })
             .cloned()
             .collect();
-        let make_rows = |rows: &[RowView]| -> Vec<AnyElement> {
+        let mut make_rows = |rows: &[RowView]| -> Vec<AnyElement> {
             rows.iter()
                 .map(|row| {
                     panel_row(
@@ -1101,6 +1105,8 @@ impl Render for CordisPanelView {
                         self.on_select_version.clone(),
                         self.retry_requests.get(&row.plugin_id),
                         self.rollback_requests.get(&row.plugin_id),
+                        self.version_menu_open.contains(&row.plugin_id),
+                        self.busy_plugins.contains(&row.plugin_id),
                         self.on_panel_intent.clone(),
                         cx,
                     )
@@ -1283,8 +1289,10 @@ fn panel_row(
     >,
     retry_request: Option<&super::events::CordisUserRunRequest>,
     rollback_request: Option<&super::events::CordisUserRunRequest>,
+    version_menu_open: bool,
+    busy: bool,
     on_panel_intent: Option<Rc<dyn Fn(PanelIntent)>>,
-    cx: &App,
+    cx: &mut Context<CordisPanelView>,
 ) -> impl IntoElement {
     let p = cx.theme().palette;
     let status = status.unwrap_or(PanelStatus::Idle);
@@ -1393,10 +1401,8 @@ fn panel_row(
                 });
                 let shown_index = selected_index.unwrap_or(0);
                 let shown = packages[shown_index].clone();
-                let next = packages[(shown_index + 1) % packages.len()].clone();
-                let callback = on_select_version.clone();
-                let plugin = row.plugin_id.clone();
-                card.child(
+                let toggle_plugin = row.plugin_id.clone();
+                let mut picker = div().flex().flex_col().gap(px(4.0)).child(
                     div()
                         .flex()
                         .items_center()
@@ -1428,14 +1434,77 @@ fn panel_row(
                                 .text_size(px(11.0))
                                 .line_height(px(25.0))
                                 .text_color(p.alias_label_secondary)
-                                .when_some(callback, |select, callback| {
-                                    select.cursor_pointer().on_click(move |_, _, _| {
-                                        callback(plugin.clone(), next.package_id.clone())
-                                    })
+                                .when(busy, |select| select.opacity(0.4))
+                                .when(!busy, |select| {
+                                    select.cursor_pointer().on_click(cx.listener(
+                                        move |this, _, _, cx| {
+                                            if !this.version_menu_open.remove(&toggle_plugin) {
+                                                this.version_menu_open
+                                                    .insert(toggle_plugin.clone());
+                                            }
+                                            cx.notify();
+                                        },
+                                    ))
                                 })
                                 .child(format!("{} · {}", shown.name, shown.package_id)),
                         ),
-                )
+                );
+                if version_menu_open {
+                    picker = picker.child(
+                        div()
+                            .ml(px(50.0))
+                            .flex()
+                            .flex_col()
+                            .overflow_hidden()
+                            .rounded(px(7.0))
+                            .border(px(0.5))
+                            .border_color(p.alias_border_l3)
+                            .bg(p.specific_menu)
+                            .children(packages.into_iter().map(|version| {
+                                let selected = package.is_some_and(|selected| {
+                                    selected.package_id == version.package_id
+                                });
+                                let plugin = row.plugin_id.clone();
+                                let package_id = version.package_id.clone();
+                                let callback = on_select_version.clone();
+                                let mut option = div()
+                                    .id(SharedString::from(format!(
+                                        "cordis-version-{}-{}",
+                                        plugin, package_id
+                                    )))
+                                    .h(px(26.0))
+                                    .px(px(8.0))
+                                    .flex()
+                                    .items_center()
+                                    .text_size(px(11.0))
+                                    .text_color(if selected {
+                                        p.alias_label_primary
+                                    } else {
+                                        p.alias_label_secondary
+                                    })
+                                    .bg(if selected {
+                                        p.alias_interactive_bg_active
+                                    } else {
+                                        p.specific_menu
+                                    })
+                                    .cursor_pointer()
+                                    .hover(|style| style.bg(p.alias_interactive_bg_hover))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.selected.insert(plugin.clone(), package_id.clone());
+                                        this.version_menu_open.remove(&plugin);
+                                        if let Some(callback) = &callback {
+                                            callback(plugin.clone(), package_id.clone());
+                                        }
+                                        cx.notify();
+                                    }));
+                                if selected {
+                                    option = option.child(icon("check-outline").size(11.0));
+                                }
+                                option.child(format!("{} · {}", version.name, version.package_id))
+                            })),
+                    );
+                }
+                card.child(picker)
             },
         )
         .child(
@@ -1534,28 +1603,30 @@ fn panel_row(
                 })
             }),
             |card, (current, next)| {
-                let retry_trigger =
-                    on_panel_intent
-                        .clone()
-                        .zip(retry_request.cloned())
-                        .map(|(invoke, request)| {
-                            Rc::new(move || {
-                                invoke(PanelIntent::Run {
-                                    plugin_id: request.plugin_id.clone(),
-                                    request: request.clone(),
-                                })
-                            }) as Rc<dyn Fn()>
-                        });
-                let rollback_trigger = on_panel_intent.clone().zip(rollback_request.cloned()).map(
-                    |(invoke, request)| {
+                let retry_trigger = on_panel_intent
+                    .clone()
+                    .zip(retry_request.cloned())
+                    .map(|(invoke, request)| {
                         Rc::new(move || {
                             invoke(PanelIntent::Run {
                                 plugin_id: request.plugin_id.clone(),
                                 request: request.clone(),
                             })
                         }) as Rc<dyn Fn()>
-                    },
-                );
+                    })
+                    .filter(|_| !busy);
+                let rollback_trigger = on_panel_intent
+                    .clone()
+                    .zip(rollback_request.cloned())
+                    .map(|(invoke, request)| {
+                        Rc::new(move || {
+                            invoke(PanelIntent::Run {
+                                plugin_id: request.plugin_id.clone(),
+                                request: request.clone(),
+                            })
+                        }) as Rc<dyn Fn()>
+                    })
+                    .filter(|_| !busy);
                 card.child(
                     div()
                         .flex()
@@ -1794,6 +1865,7 @@ pub fn configure_panel_view(
     view.failure_messages.clear();
     view.render_failure_messages.clear();
     view.action_errors.clear();
+    view.busy_plugins.clear();
     view.retry_requests.clear();
     view.rollback_requests.clear();
     view.on_panel_intent = Some(invoke.clone());

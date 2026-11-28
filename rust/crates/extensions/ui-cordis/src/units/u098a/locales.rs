@@ -666,3 +666,25 @@ pub fn common_translate(language: CordisLanguage, key: &str) -> &'static str {
         .find_map(|(candidate, value)| (*candidate == key).then_some(*value))
         .unwrap_or("code block")
 }
+
+impl From<dsh_ui_prelude::Locale> for CordisLanguage {
+    fn from(locale: dsh_ui_prelude::Locale) -> Self {
+        match locale {
+            dsh_ui_prelude::Locale::Zh => Self::Zh,
+            dsh_ui_prelude::Locale::En => Self::En,
+            dsh_ui_prelude::Locale::Ja => Self::Ja,
+            dsh_ui_prelude::Locale::Es => Self::Es,
+            dsh_ui_prelude::Locale::Fr => Self::Fr,
+            dsh_ui_prelude::Locale::De => Self::De,
+            dsh_ui_prelude::Locale::Ru => Self::Ru,
+            dsh_ui_prelude::Locale::Pt => Self::Pt,
+        }
+    }
+}
+
+impl CordisLanguage {
+    /// Match the process locale using the shared native locale detection rule.
+    pub fn detect() -> Self {
+        dsh_ui_prelude::Locale::detect().into()
+    }
+}

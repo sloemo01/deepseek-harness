@@ -240,6 +240,7 @@ impl CordisInventory {
         let on_error = self.on_error.clone();
         dsh_prelude::tokio::spawn(async move {
             let answer = port.inventory().await;
+            let mut failure = None;
             let listeners = {
                 let mut locked = state.lock().expect("cordis inventory poisoned");
                 if locked.generation != issued {
@@ -266,13 +267,14 @@ impl CordisInventory {
                             };
                         }
                         Err(error) => {
-                            on_error(&error);
+                            let message = error.display_message();
                             locked.snapshot = CordisInventorySnapshot {
                                 rows: locked.snapshot.rows.clone(),
                                 removed: locked.snapshot.removed.clone(),
                                 read: locked.snapshot.read,
-                                error: Some(error.display_message()),
+                                error: Some(message),
                             };
+                            failure = Some(error);
                         }
                     }
                     locked
@@ -282,6 +284,11 @@ impl CordisInventory {
                         .collect::<Vec<_>>()
                 }
             };
+            // Preserve the source ordering (report before publication) without
+            // invoking user code while the store mutex is held.
+            if let Some(error) = failure {
+                on_error(&error);
+            }
             for listener in listeners {
                 listener();
             }
