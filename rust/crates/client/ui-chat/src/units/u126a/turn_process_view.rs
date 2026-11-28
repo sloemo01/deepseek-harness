@@ -328,6 +328,9 @@ pub fn render_turn_process_footer(
         return div().into_any_element();
     };
     let p = cx.theme().palette;
+    let mut duration_font = dsh_ui_prelude::gpui::font(cx.theme().typography.code_family.clone());
+    duration_font.features =
+        dsh_ui_prelude::gpui::FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]));
     let mut label = div()
         .flex()
         .flex_row()
@@ -341,7 +344,7 @@ pub fn render_turn_process_footer(
         let part_text = part.text;
         label = label.child(
             div()
-                .when(part.numeric, |d| d.font_family("monospace"))
+                .when(part.numeric, |d| d.font(duration_font.clone()))
                 .child(part_text),
         );
     }
