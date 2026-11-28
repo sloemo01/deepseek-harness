@@ -9,3 +9,5 @@ publish = false
 anyhow = { workspace = true }
 dsh-prelude = { path = "../prelude" }
 gpui = { workspace = true }
+pulldown-cmark = { version = "0.13", default-features = false }
+unicode-segmentation = "1"
