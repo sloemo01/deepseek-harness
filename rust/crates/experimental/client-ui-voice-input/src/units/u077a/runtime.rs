@@ -10,10 +10,13 @@
 use std::fmt::Display;
 
 use crate::units::u077a::{
-    audio::{Recording, RecordingError, RecordingErrorKind, VoiceFailure},
+    audio::{Recording, RecordingError, VoiceFailure, WaveformModel},
     controller::{ConversionOutcome, TranscriptionOutcome, VoiceInputController},
     locale::VoiceLocale,
-    types::{RemoteResult, SpeechCatalog, TokenSpan, Transcript, TranscriptionRequest},
+    types::{
+        RemoteResult, SpeechCatalog, SpeechReadiness, TokenSpan, Transcript, TranscriptionRequest,
+    },
+    view::{VoiceInputPresentation, voice_input_presentation},
 };
 
 /// Narrow capture-device face consumed by the integrated voice runtime.
@@ -74,6 +77,7 @@ pub struct VoiceInputRuntime {
     controller: VoiceInputController,
     create_capture: Box<dyn FnMut() -> Box<dyn VoiceCaptureDevice>>,
     capture: Option<(u64, Box<dyn VoiceCaptureDevice>)>,
+    waveform: WaveformModel,
 }
 
 impl core::fmt::Debug for VoiceInputRuntime {
@@ -95,6 +99,7 @@ impl VoiceInputRuntime {
             controller: VoiceInputController::new(),
             create_capture: Box::new(create_capture),
             capture: None,
+            waveform: WaveformModel::default(),
         }
     }
 
@@ -147,6 +152,7 @@ impl VoiceInputRuntime {
         match result {
             Ok(()) => {
                 if self.controller.recording_started(generation) {
+                    self.waveform.reset();
                     true
                 } else {
                     self.dispose_capture();
@@ -223,6 +229,35 @@ impl VoiceInputRuntime {
             .stop_capture(active.max_duration_seconds)
             .map_err(VoiceFailure::from);
         self.settle_conversion(generation, result, locale)
+    }
+
+    /// Advance the live waveform clock and build the exact native presentation
+    /// consumed by the GPUI adapter. During all non-recording phases the oracle
+    /// unmounts the waveform; retaining the model here only preserves silence
+    /// for the next fresh recording, never stale measured audio.
+    pub fn presentation(
+        &mut self,
+        readiness: &SpeechReadiness,
+        locked: bool,
+        plugin_navigation: bool,
+        now_ms: f64,
+        locale: VoiceLocale,
+    ) -> VoiceInputPresentation {
+        let amplitude =
+            if self.controller.phase == crate::units::u077a::controller::VoiceUiPhase::Recording {
+                self.capture().map_or(0.0, |capture| capture.amplitude())
+            } else {
+                0.0
+            };
+        self.waveform.advance(now_ms, amplitude);
+        voice_input_presentation(
+            &self.controller,
+            readiness,
+            locked,
+            plugin_navigation,
+            self.waveform.bars(),
+            locale,
+        )
     }
 
     /// Commit one Remote transcription and attempt insertion at the span
@@ -337,6 +372,7 @@ impl VoiceInputRuntime {
 mod tests {
     use super::*;
     use crate::units::u077a::{
+        audio::RecordingErrorKind,
         controller::VoiceUiPhase,
         types::{
             SpeechPreparationState, SpeechProviderId, SpeechProviderLocation, SpeechProviderView,
@@ -584,5 +620,50 @@ mod tests {
         );
         assert!(runtime.capture().is_some());
         assert!(runtime.settle_capture_start(second, Ok(()), VoiceLocale::En));
+    }
+
+    #[test]
+    fn presentation_integrates_live_waveform_amplitude_and_dialog_state() {
+        let mut runtime = VoiceInputRuntime::new(|| {
+            Box::new(FakeCapture::default()) as Box<dyn VoiceCaptureDevice>
+        });
+        let mut draft = FakeDraft::default();
+        let catalog = catalog("auto");
+        let readiness = SpeechReadiness {
+            catalog: Some(catalog.clone()),
+            connected: true,
+            error: None,
+        };
+        let generation = runtime.begin(&catalog, true, false, &mut draft).unwrap();
+        runtime.settle_capture_start(generation, Ok(()), VoiceLocale::En);
+        let presentation = runtime.presentation(&readiness, false, true, 0.0, VoiceLocale::En);
+        let crate::units::u077a::view::VoiceInputPresentation::Capture(row) = presentation else {
+            panic!("expected capture row")
+        };
+        let crate::units::u077a::view::CaptureContentPresentation::Waveform { bars, .. } =
+            row.content
+        else {
+            panic!("expected live waveform")
+        };
+        assert_eq!(bars[79].y1, 2.0);
+        assert_eq!(bars[79].y2, 38.0);
+
+        runtime.cancel();
+        runtime.controller_mut().open_setup();
+        let offline = SpeechReadiness {
+            catalog: None,
+            connected: false,
+            error: Some("offline".into()),
+        };
+        let presentation = runtime.presentation(&offline, false, true, 100.0, VoiceLocale::En);
+        let crate::units::u077a::view::VoiceInputPresentation::Trigger(trigger) = presentation
+        else {
+            panic!("expected trigger")
+        };
+        assert!(trigger.setup_dialog.open);
+        assert_eq!(
+            trigger.setup_dialog.details_label.as_deref(),
+            Some("Open voice plugin settings")
+        );
     }
 }

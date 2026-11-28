@@ -8,6 +8,7 @@
 
 pub mod audio;
 pub mod controller;
+pub mod gpui;
 pub mod lifecycle;
 pub mod locale;
 pub mod microphone;
@@ -31,6 +32,7 @@ pub use controller::{
     VoicePreferencesController, VoiceTriggerAction, VoiceUiPhase, setup_needs_installation,
     setup_prompt_should_dismiss, speech_usable,
 };
+pub use gpui::{VoiceInputEvent, VoiceInputView};
 pub use lifecycle::{
     INJECT, PluginNavigationPresence, VOICE_BUNDLE_KEY, VOICE_SLOT_REGISTRATIONS,
     VoiceInputLifecycle, VoiceMountTeardown, VoiceMountTransaction, VoiceSlotComponent,
