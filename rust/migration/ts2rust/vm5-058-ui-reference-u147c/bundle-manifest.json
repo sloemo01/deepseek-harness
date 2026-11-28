@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-058-ui-reference-u147c",
+  "file_count": 8,
+  "files": [
+    "packages/client/ui-reference/src/client/FileReference.tsx",
+    "packages/client/ui-reference/src/client/context-menu.ts",
+    "packages/client/ui-reference/src/client/index.ts",
+    "packages/client/ui-reference/src/client/locales.ts",
+    "packages/client/ui-reference/src/client/path-presence.ts",
+    "packages/client/ui-reference/src/client/user-text-rules.ts",
+    "packages/client/ui-reference/src/index.ts",
+    "packages/client/ui-reference/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

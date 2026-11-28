@@ -2,7 +2,16 @@
 
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
+mod candidates;
+mod dict;
 mod view;
+pub use candidates::{
+    CandidateKind, CandidateRow, Crumb, FileCandidateInput, InsertReference,
+    ReferenceCandidateValue, RowIcon, SessionCandidateInput, absolute_mention,
+    add_to_chat_reference, crumbs_for, directory_value, file_candidate, parse_candidate,
+    session_candidate,
+};
+pub use dict::{Key as CopyKey, NS, Translator, lookup as copy_lookup};
 pub use view::{OpenFile, Reference};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
