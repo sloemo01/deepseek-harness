@@ -21,7 +21,7 @@ use tokio_util::sync::CancellationToken;
 
 /// Internal abort reason carrying a capability-owned code and elapsed deadline.
 /// Providers translate it through [`timeout_of`] before returning to callers.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimeoutReason {
     /// Capability-owned timeout code (e.g. `BASH_TIMEOUT`).
     pub code: String,

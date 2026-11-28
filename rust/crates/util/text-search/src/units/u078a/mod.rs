@@ -446,15 +446,21 @@ mod tests {
     }
 
     #[test]
-    fn prefix_beats_substring_beats_subsequence() {
+    fn prefix_beats_substring() {
+        // `recompactor` contains `compact` contiguously (substring tier) while
+        // `compact` itself is a prefix hit; equal tiers keep build order.
         let index = index_of(vec![
             Item { name: "recompactor", description: "" },
-            Item { name: "the compact tool", description: "" },
             Item { name: "compact", description: "" },
         ]);
+        assert_eq!(names(index.search("compact")), vec!["compact", "recompactor"]);
+        let tied = index_of(vec![
+            Item { name: "recompactor", description: "" },
+            Item { name: "the compact tool", description: "" },
+        ]);
         assert_eq!(
-            names(index.search("compact")),
-            vec!["compact", "the compact tool", "recompactor"]
+            names(tied.search("compact")),
+            vec!["recompactor", "the compact tool"]
         );
     }
 
