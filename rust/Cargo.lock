@@ -2630,6 +2630,7 @@ dependencies = [
 name = "dsh-client-ui-trajectory"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
  "indexmap",

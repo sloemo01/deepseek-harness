@@ -14,4 +14,5 @@ pub mod locale;
 pub mod scroll;
 pub mod shortcuts;
 pub mod theme;
+pub mod trajectory;
 pub mod workspace;
