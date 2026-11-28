@@ -1,24 +1,16 @@
-//! Bounded model-facing output retention.
-//!
-//! The retainers own only the mechanical question "what did we keep, what did
-//! we omit?". Tool packages retain ownership of grouping, line numbering,
-//! provider state, spill files, and recovery prose.
-
-use serde::{Deserialize, Serialize};
+//! Dependency-light retention library: bounded model-facing output plus exact
+//! omission metadata. Tool-specific grouping, recovery prose, exit states, and
+//! upstream incompleteness remain outside this package.
 
 /// How much content the retainer omitted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Omitted {
-    /// Nothing was omitted.
     None,
-    /// Every unit/byte was observed, so the omitted count is precise.
     Exact { count: usize },
-    /// Content was omitted without a count supplied by the caller.
     Unknown,
 }
 
-/// The caller receives this after each `push()`.
+/// The caller receives this after each push.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PushDecision {
     /// Was this whole unit / all of this chunk's bytes retained?
@@ -28,16 +20,17 @@ pub struct PushDecision {
 }
 
 /// Final result for ordered logical units.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct RetainedItems<T> {
     pub items: Vec<T>,
     pub truncated: bool,
+    /// Units observed by the retainer, not necessarily the upstream total.
     pub seen: usize,
     pub kept: usize,
     pub omitted: Omitted,
 }
 
-/// Final result for byte-oriented text streams.
+/// Final result for text streams. `omitted_bytes` counts bytes, never chars or lines.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RetainedText {
     pub text: String,
@@ -45,19 +38,19 @@ pub struct RetainedText {
     pub omitted_bytes: Omitted,
 }
 
-/// Item retention strategy. Only head retention exists in v1.
+/// Item retention strategy. Only head retention exists in the oracle v1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ItemRetentionStrategy {
+pub enum ItemRetentionStrategy {
     /// Keep the first `max_items` units.
-    pub max_items: usize,
+    Head { max_items: usize },
 }
 
-/// Text retention strategy: keep a prefix, a suffix, or both, counted in bytes.
+/// Text retention strategy, counted in bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextRetentionStrategy {
     /// Keep the first `max_bytes` bytes.
     Head { max_bytes: usize },
-    /// Keep the final `max_bytes` bytes. Requires reading to the end.
+    /// Keep the final `max_bytes` bytes.
     Tail { max_bytes: usize },
     /// Keep a stable prefix and suffix, omitting the middle.
     HeadTail {
@@ -66,9 +59,26 @@ pub enum TextRetentionStrategy {
     },
 }
 
-/// Unit noun used in standardized retention notices.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// A neutral, tool-agnostic description of one retention outcome.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RetentionNotice {
+    /// Tool/scope label, for example `grep` or `bash stdout`.
+    pub scope: String,
+    pub strategy: RetentionNoticeStrategy,
+    pub unit: RetentionUnit,
+    pub limit: RetentionLimit,
+    pub kept: usize,
+    pub omitted: Omitted,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RetentionNoticeStrategy {
+    Head,
+    Tail,
+    HeadTail,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetentionUnit {
     Items,
     Bytes,
@@ -77,7 +87,7 @@ pub enum RetentionUnit {
 }
 
 impl RetentionUnit {
-    fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Items => "items",
             Self::Bytes => "bytes",
@@ -87,27 +97,13 @@ impl RetentionUnit {
     }
 }
 
-/// Limit shape carried by a neutral retention notice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RetentionLimit {
     Single(usize),
     HeadTail { head: usize, tail: usize },
 }
 
-/// A neutral, tool-agnostic description of one retention outcome.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RetentionNotice {
-    /// Tool/scope label, e.g. `grep`, `web_fetch`, `bash stdout`.
-    pub scope: String,
-    pub strategy: &'static str,
-    pub unit: RetentionUnit,
-    pub limit: RetentionLimit,
-    pub kept: usize,
-    pub omitted: Omitted,
-}
-
 /// Bounds an ordered stream of logical units, keeping the first `max_items`.
-#[derive(Debug, Clone)]
 pub struct ItemRetainer<T> {
     max_items: usize,
     items: Vec<T>,
@@ -116,18 +112,18 @@ pub struct ItemRetainer<T> {
 }
 
 impl<T> ItemRetainer<T> {
-    /// Create a head retainer.
     pub fn new(strategy: ItemRetentionStrategy) -> Self {
+        let ItemRetentionStrategy::Head { max_items } = strategy;
         Self {
-            max_items: strategy.max_items,
+            max_items,
             items: Vec::new(),
             seen: 0,
             omitted_count: 0,
         }
     }
 
-    /// Offer one logical unit. Callers keep pushing all observed units so the
-    /// final omitted count is exact.
+    /// Offer one unit. Callers keep pushing all observed units so the final
+    /// omission count is exact.
     pub fn push(&mut self, item: T) -> PushDecision {
         self.seen += 1;
         if self.items.len() < self.max_items {
@@ -164,18 +160,20 @@ impl<T> ItemRetainer<T> {
     }
 }
 
+/// Drop a trailing incomplete UTF-8 sequence so a prefix cut never emits a
+/// replacement char at the boundary.
 fn trim_trailing_partial_utf8(bytes: &[u8]) -> &[u8] {
     if bytes.is_empty() {
         return bytes;
     }
-    let mut index = bytes.len() - 1;
-    while (bytes[index] & 0xc0) == 0x80 && bytes.len() - index <= 3 {
-        if index == 0 {
+    let mut i = bytes.len() - 1;
+    while (bytes[i] & 0xc0) == 0x80 && bytes.len() - i <= 3 {
+        if i == 0 {
             return bytes;
         }
-        index -= 1;
+        i -= 1;
     }
-    let lead = bytes[index];
+    let lead = bytes[i];
     let expected = if lead < 0x80 {
         1
     } else if lead < 0xe0 {
@@ -190,36 +188,33 @@ fn trim_trailing_partial_utf8(bytes: &[u8]) -> &[u8] {
     if expected == 0 {
         return bytes;
     }
-    if bytes.len() - index < expected {
-        &bytes[..index]
+    if bytes.len() - i < expected {
+        &bytes[..i]
     } else {
         bytes
     }
 }
 
+/// Drop leading continuation bytes so a suffix cut starts on a lead/ASCII byte.
 fn trim_leading_continuation_utf8(bytes: &[u8]) -> &[u8] {
-    let mut index = 0;
-    while index < bytes.len() && (bytes[index] & 0xc0) == 0x80 {
-        index += 1;
+    let mut i = 0;
+    while i < bytes.len() && (bytes[i] & 0xc0) == 0x80 {
+        i += 1;
     }
-    &bytes[index..]
+    &bytes[i..]
 }
 
 fn concat(chunks: &[Vec<u8>]) -> Vec<u8> {
-    let length = chunks.iter().map(Vec::len).sum();
-    let mut output = Vec::with_capacity(length);
+    let len = chunks.iter().map(Vec::len).sum();
+    let mut out = Vec::with_capacity(len);
     for chunk in chunks {
-        output.extend_from_slice(chunk);
+        out.extend_from_slice(chunk);
     }
-    output
+    out
 }
 
-/// Bounds a byte-oriented text stream, keeping a prefix, a suffix, or both.
-///
-/// Memory stays bounded by the two caps plus one offered chunk. Finishing trims
-/// partial UTF-8 sequences at true omission cuts, so the retainer itself never
-/// introduces a replacement character at a boundary.
-#[derive(Debug, Clone)]
+/// Bounds a byte-oriented text stream, keeping a prefix, suffix, or both. The
+/// accumulator stays bounded by the two caps plus at most one incoming chunk.
 pub struct TextRetainer {
     prefix_cap: usize,
     suffix_cap: usize,
@@ -231,7 +226,6 @@ pub struct TextRetainer {
 }
 
 impl TextRetainer {
-    /// Create a retainer for one strategy.
     pub fn new(strategy: TextRetentionStrategy) -> Self {
         let (prefix_cap, suffix_cap) = match strategy {
             TextRetentionStrategy::Head { max_bytes } => (max_bytes, 0),
@@ -252,9 +246,8 @@ impl TextRetainer {
         }
     }
 
-    /// Offer the next bytes of the stream.
-    pub fn push(&mut self, chunk: impl AsRef<[u8]>) -> PushDecision {
-        let bytes = chunk.as_ref();
+    /// Offer one byte chunk. `kept` is true only when no byte of this chunk was dropped.
+    pub fn push_bytes(&mut self, bytes: &[u8]) -> PushDecision {
         let before = self.total;
         self.total += bytes.len();
 
@@ -271,17 +264,17 @@ impl TextRetainer {
             while self
                 .suffix_chunks
                 .first()
-                .is_some_and(|head| self.suffix_held - head.len() >= self.suffix_cap)
+                .is_some_and(|head| self.suffix_held.saturating_sub(head.len()) >= self.suffix_cap)
             {
                 let head = self.suffix_chunks.remove(0);
                 self.suffix_held -= head.len();
             }
-            if self.suffix_held > self.suffix_cap {
+            if self.suffix_held > self.suffix_cap && !self.suffix_chunks.is_empty() {
                 let excess = self.suffix_held - self.suffix_cap;
-                if let Some(head) = self.suffix_chunks.first_mut() {
-                    head.drain(..excess.min(head.len()));
-                    self.suffix_held -= excess;
-                }
+                let head_len = self.suffix_chunks[0].len();
+                let cut = excess.min(head_len);
+                self.suffix_chunks[0].drain(..cut);
+                self.suffix_held -= cut;
             }
         }
 
@@ -292,6 +285,11 @@ impl TextRetainer {
         }
     }
 
+    /// Offer one UTF-8 string chunk.
+    pub fn push_str(&mut self, chunk: &str) -> PushDecision {
+        self.push_bytes(chunk.as_bytes())
+    }
+
     /// Bytes omitted once `total` bytes have been seen.
     fn omitted_at(&self, total: usize) -> usize {
         let prefix_len = total.min(self.prefix_cap);
@@ -299,8 +297,8 @@ impl TextRetainer {
         total - prefix_len - suffix_len
     }
 
-    /// Finalize: decode the retained prefix and suffix and report exact omitted
-    /// bytes, including bytes dropped only to preserve UTF-8 boundaries.
+    /// Finalize: decode retained prefix/suffix at UTF-8 boundaries and report
+    /// the exact omitted byte count.
     pub fn finish(self) -> RetainedText {
         let prefix_len = self.total.min(self.prefix_cap);
         let suffix_len = (self.total - prefix_len).min(self.suffix_cap);
@@ -310,25 +308,24 @@ impl TextRetainer {
         let suffix = &suffix_all[suffix_start.min(suffix_all.len())..];
 
         let budget_omitted = self.omitted_at(self.total);
-        let (kept_prefix, kept_suffix, text) = if budget_omitted > 0 {
-            let kept_prefix = trim_trailing_partial_utf8(&prefix);
-            let kept_suffix = trim_leading_continuation_utf8(suffix);
-            let text = format!(
-                "{}{}",
-                String::from_utf8_lossy(kept_prefix),
-                String::from_utf8_lossy(kept_suffix)
-            );
-            (kept_prefix, kept_suffix, text)
-        } else {
-            let mut whole = prefix.clone();
-            whole.extend_from_slice(suffix);
+        let (kept_prefix, kept_suffix): (&[u8], &[u8]) = if budget_omitted > 0 {
             (
-                prefix.as_slice(),
-                suffix,
-                String::from_utf8_lossy(&whole).into_owned(),
+                trim_trailing_partial_utf8(&prefix),
+                trim_leading_continuation_utf8(suffix),
             )
+        } else {
+            (&prefix, suffix)
         };
-
+        let text = if budget_omitted > 0 {
+            let mut text = String::from_utf8_lossy(kept_prefix).into_owned();
+            text.push_str(&String::from_utf8_lossy(kept_suffix));
+            text
+        } else {
+            let mut contiguous = Vec::with_capacity(prefix.len() + suffix.len());
+            contiguous.extend_from_slice(&prefix);
+            contiguous.extend_from_slice(suffix);
+            String::from_utf8_lossy(&contiguous).into_owned()
+        };
         let omitted = self.total - kept_prefix.len() - kept_suffix.len();
         let truncated = omitted > 0;
         RetainedText {
@@ -347,13 +344,13 @@ impl TextRetainer {
 pub fn describe_omitted(omitted: Omitted, unit: RetentionUnit) -> String {
     match omitted {
         Omitted::None => String::new(),
-        Omitted::Exact { count } => format!("Omitted {count} {}.", unit.as_str()),
+        Omitted::Exact { count } => format!("Omitted {} {}.", count, unit.as_str()),
         Omitted::Unknown => format!("More {} were omitted.", unit.as_str()),
     }
 }
 
-/// Turn a retention outcome into a one-line footer. Recovery wording remains
-/// tool-owned; the two non-empty halves are joined with one space.
+/// Turn a retention outcome into a one-line footer: standardized omission
+/// wording followed by tool-owned recovery guidance.
 pub fn format_retention_notice(
     notice: &RetentionNotice,
     recovery: impl FnOnce(&RetentionNotice) -> String,
@@ -368,23 +365,24 @@ pub fn format_retention_notice(
     .join(" ")
 }
 
-/// Cap `text` at `max_chars` UTF-16 code units without introducing a lone high
-/// surrogate. Rust strings are already well-formed UTF-8, so this matters when
-/// a limit falls between the two halves of an astral codepoint.
+/// Cap text at `max_chars` UTF-16 code units without splitting a surrogate pair.
+/// Rust strings are already well-formed, so the pair boundary rule simply keeps
+/// the complete scalar value.
 pub fn truncate_without_splitting_surrogate_pair(text: &str, max_chars: usize) -> String {
-    let units = text.encode_utf16().collect::<Vec<_>>();
-    if units.len() <= max_chars {
-        return text.to_owned();
+    if text.encode_utf16().count() <= max_chars {
+        return text.to_string();
     }
-    let mut end = max_chars;
-    if end > 0
-        && end < units.len()
-        && (0xd800..0xdc00).contains(&units[end - 1])
-        && (0xdc00..0xe000).contains(&units[end])
-    {
-        end -= 1;
+    let mut units = 0;
+    let mut out = String::new();
+    for c in text.chars() {
+        let width = c.len_utf16();
+        if units + width > max_chars {
+            break;
+        }
+        units += width;
+        out.push(c);
     }
-    String::from_utf16(&units[..end]).unwrap_or_else(|_| text.chars().take(max_chars).collect())
+    out
 }
 
 #[cfg(test)]
@@ -392,8 +390,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn item_retainer_counts_exact_omissions() {
-        let mut retainer = ItemRetainer::new(ItemRetentionStrategy { max_items: 2 });
+    fn item_retainer_counts_exact_omission() {
+        let mut retainer = ItemRetainer::new(ItemRetentionStrategy::Head { max_items: 2 });
         assert_eq!(
             retainer.push("a"),
             PushDecision {
@@ -423,37 +421,46 @@ mod tests {
     }
 
     #[test]
-    fn head_text_retainer_preserves_utf8_boundaries() {
-        let mut retainer = TextRetainer::new(TextRetentionStrategy::Head { max_bytes: 3 });
-        retainer.push("abé".as_bytes());
+    fn text_head_tail_preserves_utf8_boundaries() {
+        let mut retainer = TextRetainer::new(TextRetentionStrategy::HeadTail {
+            head_bytes: 3,
+            tail_bytes: 3,
+        });
+        retainer.push_str("ab😀cdef");
         let result = retainer.finish();
-        assert_eq!(result.text, "ab");
-        assert_eq!(result.omitted_bytes, Omitted::Exact { count: 2 });
+        assert!(result.truncated);
+        assert!(!result.text.contains('\u{fffd}'));
+        assert_eq!(result.text, "abdef");
+        assert_eq!(result.omitted_bytes, Omitted::Exact { count: 5 });
     }
 
     #[test]
-    fn tail_text_retainer_keeps_suffix() {
-        let mut retainer = TextRetainer::new(TextRetentionStrategy::Tail { max_bytes: 4 });
-        retainer.push("abcdef".as_bytes());
-        let result = retainer.finish();
-        assert_eq!(result.text, "cdef");
-        assert_eq!(result.omitted_bytes, Omitted::Exact { count: 2 });
-    }
-
-    #[test]
-    fn head_tail_omits_middle() {
+    fn adjacent_head_tail_decodes_as_contiguous_stream() {
         let mut retainer = TextRetainer::new(TextRetentionStrategy::HeadTail {
             head_bytes: 2,
-            tail_bytes: 2,
+            tail_bytes: 5,
         });
-        assert!(retainer.push("abcdef".as_bytes()).truncated);
+        retainer.push_str("ab😀");
         let result = retainer.finish();
-        assert_eq!(result.text, "abef");
-        assert_eq!(result.omitted_bytes, Omitted::Exact { count: 2 });
+        assert_eq!(result.text, "ab😀");
+        assert_eq!(result.omitted_bytes, Omitted::None);
     }
 
     #[test]
-    fn surrogate_cap_drops_unpaired_high_half() {
+    fn notice_wording_is_false_precision_safe() {
+        assert_eq!(
+            describe_omitted(Omitted::Exact { count: 3 }, RetentionUnit::Items),
+            "Omitted 3 items."
+        );
+        assert_eq!(
+            describe_omitted(Omitted::Unknown, RetentionUnit::Bytes),
+            "More bytes were omitted."
+        );
+        assert_eq!(describe_omitted(Omitted::None, RetentionUnit::Bytes), "");
+    }
+
+    #[test]
+    fn surrogate_cap_never_splits_pairs() {
         assert_eq!(truncate_without_splitting_surrogate_pair("a😀b", 2), "a");
         assert_eq!(truncate_without_splitting_surrogate_pair("a😀b", 3), "a😀");
     }

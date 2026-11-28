@@ -1141,3 +1141,7 @@ mod tests {
         assert_eq!(a, repeat.next());
     }
 }
+
+pub mod scenarios;
+
+pub use scenarios::*;

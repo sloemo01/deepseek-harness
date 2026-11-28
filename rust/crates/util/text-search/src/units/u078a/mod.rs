@@ -1,47 +1,32 @@
-//! Rust port of `packages/util/text-search` (unit `u078a`).
+//! Multilingual fuzzy search over an in-memory list.
 //!
-//! Multilingual fuzzy search over an in-memory list. `fuzzy` keys match as
-//! substrings or as fuzzysort subsequences that start at a word start;
-//! `substring` keys match only as contiguous substrings. Both key kinds ignore
-//! case, width (NFKC), U+0300–U+036F diacritics, and the stroke of letters
-//! such as `ł` and `ø`. Matching requires every whitespace-separated query
-//! term to match some key of the item.
-//!
-//! The subsequence scorer reproduces fuzzysort's ordering-relevant behavior —
-//! consecutive runs and word-start matches outrank scattered hits — with a
-//! self-contained scorer, since the JavaScript library has no Rust build. Its
-//! exact numeric output differs from fuzzysort's internals, but tier ordering
-//! (prefix > substring > subsequence > substring-key) is preserved exactly.
+//! Fuzzy keys match as substrings or word-start subsequences; substring keys
+//! match only contiguously. Matching is case-, width-, and diacritic-insensitive,
+//! and every whitespace-separated query term must match some key of the item.
 
-use std::collections::HashMap;
-
+use dsh_util_package_manifest::units::u079b::LocalizedText;
 use unicode_normalization::UnicodeNormalization;
 
-use dsh_util_package_manifest::LocalizedText;
-
 /// The text one item offers to a search; absent and empty values never match.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SearchKeys {
-    /// Short identifying text matched as substrings or word-start fuzzy
-    /// subsequences, ranked first: names, titles, labels, readable ids.
+    /// Short identifying text matched as substrings or word-start fuzzy subsequences.
     pub fuzzy: Vec<Option<String>>,
-    /// Longer text and opaque ids matched only as contiguous substrings:
-    /// descriptions, prompts, paths, UUIDs.
+    /// Longer text and opaque ids matched only as contiguous substrings.
     pub substring: Vec<Option<String>>,
 }
 
-/// Tier bases; a fuzzy subsequence hit adds its score in [0, 1) to its base.
 const FUZZY_PREFIX: f64 = 4.0;
 const FUZZY_SUBSTRING: f64 = 3.0;
 const FUZZY_SUBSEQUENCE: f64 = 2.0;
 const SUBSTRING: f64 = 1.0;
 
-/// Every language of a localized value: the plain string, or every locale's
-/// value; none when absent.
-pub fn localized_values(text: Option<&LocalizedText>) -> Vec<&str> {
+/// Every language of a localized value.
+pub fn localized_values(text: Option<&LocalizedText>) -> Vec<String> {
     match text {
         None => Vec::new(),
-        Some(text) => text.values(),
+        Some(LocalizedText::Literal(text)) => vec![text.clone()],
+        Some(LocalizedText::Translations(map)) => map.values().cloned().collect(),
     }
 }
 
@@ -49,45 +34,24 @@ fn is_word_char(c: char) -> bool {
     c.is_alphanumeric()
 }
 
-/// Scripts written without spaces between words; each of their characters
-/// starts a word.
-fn is_unspaced(c: char) -> bool {
+fn is_unspaced_script(c: char) -> bool {
     matches!(c,
-        '\u{4e00}'..='\u{9fff}'   // CJK Unified Ideographs (Han)
-        | '\u{3400}'..='\u{4dbf}' // CJK Extension A
-        | '\u{f900}'..='\u{faff}' // CJK Compatibility Ideographs
-        | '\u{3040}'..='\u{309f}' // Hiragana
-        | '\u{30a0}'..='\u{30ff}' // Katakana
-        | '\u{ac00}'..='\u{d7af}' // Hangul Syllables
-        | '\u{1100}'..='\u{11ff}' // Hangul Jamo
+        '\u{4e00}'..='\u{9fff}' | '\u{3400}'..='\u{4dbf}' | '\u{20000}'..='\u{2a6df}'
+        | '\u{3040}'..='\u{309f}' | '\u{30a0}'..='\u{30ff}'
+        | '\u{ac00}'..='\u{d7af}' | '\u{1100}'..='\u{11ff}'
     )
 }
 
-/// Whether the character at byte `index` of `text` starts a word: after a
-/// separator, at a camel-case hump, or in an unspaced script.
-fn word_start(text: &str, index: usize) -> bool {
-    if index == 0 {
-        return true;
-    }
-    let char = text[index..].chars().next().unwrap();
-    let previous = text[..index].chars().next_back().unwrap();
-    !is_word_char(previous) || is_unspaced(char) || (char.is_uppercase() && previous.is_lowercase())
-}
-
-fn is_printable_ascii(value: &str) -> bool {
-    value.bytes().all(|b| (0x20..=0x7e).contains(&b))
-}
-
-/// Letters with a built-in stroke that decomposition leaves intact, mapped to
-/// their base letter.
-fn unstroke(c: char) -> char {
+fn stroked(c: char) -> char {
     match c {
         'ø' => 'o',
         'Ø' => 'O',
         'ł' => 'l',
         'Ł' => 'L',
-        'đ' | 'ð' => 'd',
-        'Đ' | 'Ð' => 'D',
+        'đ' => 'd',
+        'Đ' => 'D',
+        'ð' => 'd',
+        'Ð' => 'D',
         'ı' => 'i',
         'ħ' => 'h',
         'Ħ' => 'H',
@@ -97,20 +61,18 @@ fn unstroke(c: char) -> char {
     }
 }
 
-/// Width- and diacritic-insensitive form that keeps case, so camel-case humps
-/// survive for word starts.
+/// Width- and diacritic-insensitive form that keeps case, so camel-case humps survive.
 fn strip(value: &str) -> String {
-    if is_printable_ascii(value) {
+    if value.is_ascii() && value.chars().all(|c| (' '..='~').contains(&c)) {
         return value.to_string();
     }
-    // NFKD, drop U+0300–U+036F combining marks, NFKC, then map stroked letters.
-    let decomposed: String = value
+    value
         .nfkd()
-        .filter(|c| !('\u{0300}'..='\u{036f}').contains(c))
+        .filter(|c| !matches!(*c, '\u{0300}'..='\u{036f}'))
         .collect::<String>()
         .nfkc()
-        .collect();
-    decomposed.chars().map(unstroke).collect()
+        .map(stroked)
+        .collect()
 }
 
 /// Case-, width-, and diacritic-insensitive form used for substring tests.
@@ -118,7 +80,37 @@ fn fold(value: &str) -> String {
     strip(value).to_lowercase()
 }
 
-/// One fuzzy key prepared at build; word starts are computed on first use.
+fn chars(text: &str) -> Vec<char> {
+    text.chars().collect()
+}
+
+fn word_start(chars: &[char], index: usize) -> bool {
+    if index == 0 {
+        return true;
+    }
+    let c = chars[index];
+    let previous = chars[index - 1];
+    !is_word_char(previous)
+        || is_unspaced_script(c)
+        || (c.is_uppercase() && previous.is_lowercase())
+}
+
+/// Whether every character of `term` occurs in `text` in order.
+fn in_order(term: &[char], text: &[char]) -> bool {
+    let mut at = 0;
+    for c in term {
+        let Some(index) = text[at..]
+            .iter()
+            .position(|candidate| candidate == c)
+            .map(|index| index + at)
+        else {
+            return false;
+        };
+        at = index + 1;
+    }
+    true
+}
+
 #[derive(Debug, Clone)]
 struct PreparedName {
     stripped: String,
@@ -126,290 +118,204 @@ struct PreparedName {
 }
 
 impl PreparedName {
-    /// Byte positions of word starts in `stripped`.
     fn starts(&self) -> Vec<usize> {
-        let mut starts = Vec::new();
-        let mut index = 0;
-        for char in self.stripped.chars() {
-            if word_start(&self.stripped, index) {
-                starts.push(index);
-            }
-            index += char.len_utf8();
-        }
-        starts
+        let value = chars(&self.stripped);
+        (0..value.len())
+            .filter(|index| word_start(&value, *index))
+            .collect()
     }
 }
 
-/// One item's keys prepared at build.
+#[derive(Debug, Clone, Default)]
 struct PreparedKeys {
     fuzzy: Vec<PreparedName>,
     substring: Vec<String>,
 }
 
-/// One query term in the two forms the tiers compare.
-struct Term {
-    stripped: String,
-    folded: String,
+#[derive(Debug, Clone, Copy)]
+struct Term<'a> {
+    stripped: &'a str,
+    folded: &'a str,
 }
 
-/// Prepared key strings of one index, by original string; an update reuses
-/// the entries its items still use.
-#[derive(Default)]
-struct Preparations {
-    fuzzy: HashMap<String, PreparedName>,
-    substring: HashMap<String, String>,
-}
-
-fn prepare_keys(
-    keys: &SearchKeys,
-    reuse: Option<&Preparations>,
-    into: &mut Preparations,
-) -> PreparedKeys {
-    let mut fuzzy = Vec::new();
-    for value in keys.fuzzy.iter().flatten() {
-        if value.is_empty() {
-            continue;
-        }
-        let name = into
-            .fuzzy
-            .get(value)
-            .or_else(|| reuse.and_then(|r| r.fuzzy.get(value)))
-            .cloned()
-            .unwrap_or_else(|| {
-                let stripped = strip(value);
-                PreparedName {
-                    folded: stripped.to_lowercase(),
-                    stripped,
-                }
-            });
-        into.fuzzy.insert(value.clone(), name.clone());
-        fuzzy.push(name);
-    }
-    let mut substring = Vec::new();
-    for value in keys.substring.iter().flatten() {
-        if value.is_empty() {
-            continue;
-        }
-        let folded = into
-            .substring
-            .get(value)
-            .or_else(|| reuse.and_then(|r| r.substring.get(value)))
-            .cloned()
-            .unwrap_or_else(|| fold(value));
-        into.substring.insert(value.clone(), folded.clone());
-        substring.push(folded);
-    }
-    PreparedKeys { fuzzy, substring }
-}
-
-/// Whether every character of `term` occurs in `text` in order; a cheap
-/// filter before the subsequence scorer.
-fn in_order(term: &str, text: &str) -> bool {
-    let mut at = 0;
-    for char in term.chars() {
-        match text[at..].find(char) {
-            Some(position) => at += position + char.len_utf8(),
-            None => return false,
-        }
-    }
-    true
-}
-
-/// Score one subsequence alignment of `term` inside `target` (already
-/// stripped; compared lowercase). Returns a score in (0, 1] or `None` when
-/// the term's characters do not occur in order. Consecutive runs and matches
-/// at word starts dominate, matching fuzzysort's ranking behavior.
-fn subsequence_score(term: &str, target: &str) -> Option<f64> {
-    let term_lower = term.to_lowercase();
-    let target_lower = target.to_lowercase();
-    let term_chars: Vec<char> = term_lower.chars().collect();
-    let target_chars: Vec<char> = target.chars().collect();
-    let target_lower_chars: Vec<char> = target_lower.chars().collect();
-    if term_chars.is_empty() {
-        return None;
-    }
-    // Greedy forward alignment with consecutive-run preference: at each step,
-    // take the earliest occurrence of the next term character.
-    let mut positions: Vec<usize> = Vec::with_capacity(term_chars.len());
-    let mut at = 0usize;
-    for char in &term_chars {
-        let mut found = None;
-        for (index, target_char) in target_lower_chars.iter().enumerate().skip(at) {
-            if target_char == char {
-                found = Some(index);
-                break;
+/// Approximate the oracle fuzzysort ranking with sequence alignment. The exact
+/// numeric score is implementation-private; externally meaningful behavior is
+/// the tier ordering and relative preference for contiguous word-start hits.
+fn alignment_score(term: &[char], target: &[char], target_stripped: &[char]) -> Option<f64> {
+    // Dynamic programming over suffix positions. Matches prefer consecutive
+    // alignment, target word starts, and early positions; skipped target chars
+    // cost a small amount. No-match states remain `NEG`.
+    const NEG: f64 = -1.0e100;
+    let mut previous = vec![NEG; target.len() + 1];
+    for (ti, tc) in target.iter().enumerate() {
+        if *tc == term[0] {
+            let mut score = 1.0;
+            if word_start(target_stripped, ti) {
+                score += 2.0;
             }
+            previous[ti + 1] = score;
         }
-        let position = found?;
-        positions.push(position);
-        at = position + 1;
     }
-    // Score: base per-character credit, bonuses for consecutive runs, word
-    // starts, and the very beginning; normalized into (0, 1).
-    let mut score = 0.0f64;
-    let mut run = 0u32;
-    let mut previous_position = None;
-    for (term_index, &position) in positions.iter().enumerate() {
-        let mut char_score = 1.0 / target_chars.len().max(1) as f64;
-        if Some(position) == previous_position.map(|p: usize| p + 1) {
-            run += 1;
-            char_score *= 1.0 + 0.5 * run as f64;
-        } else {
-            run = 0;
+    for (term_index, qc) in term.iter().enumerate().skip(1) {
+        let mut current = vec![NEG; target.len() + 1];
+        let mut best_before = NEG;
+        for (ti, tc) in target.iter().enumerate() {
+            best_before = best_before.max(previous[ti]);
+            if *tc != *qc || best_before <= NEG / 2.0 {
+                continue;
+            }
+            let mut score = best_before + 1.0;
+            if previous[ti] > NEG / 2.0 {
+                // Consecutive target positions.
+                score += 2.0;
+            }
+            if word_start(target_stripped, ti) {
+                score += 1.5;
+            }
+            let gap = ti.saturating_sub(term_index);
+            score -= gap as f64 * 0.025;
+            current[ti + 1] = score;
         }
-        let byte_index = target_chars[..position]
-            .iter()
-            .map(|c| c.len_utf8())
-            .sum::<usize>();
-        if word_start(target, byte_index) {
-            char_score *= 2.0;
-        }
-        if position == 0 && term_index == 0 {
-            char_score *= 2.0;
-        }
-        score += char_score;
-        previous_position = Some(position);
+        previous = current;
     }
-    // Normalize: denser matches in shorter targets score higher, capped below 1.
-    let density = term_chars.len() as f64 / target_chars.len().max(1) as f64;
-    Some((score * density).min(0.99).max(f64::MIN_POSITIVE))
+    let best = previous.into_iter().fold(NEG, f64::max);
+    if best <= NEG / 2.0 {
+        None
+    } else {
+        // Bound to the oracle's [0,1) contribution range while preserving order.
+        Some((best / (best + 20.0)).min(0.99))
+    }
 }
 
-/// The best subsequence score of a term over the subsequences of `name` that
-/// start at a word start. Each word start whose character equals the term's
-/// first character is tried as its own target, and the alignment must begin
-/// at that word start.
-fn fuzzy_name_score(term: &Term, name: &PreparedName) -> Option<f64> {
-    if !in_order(&term.folded, &name.folded) {
+fn fuzzy_name_score(term: Term<'_>, name: &PreparedName) -> Option<f64> {
+    let term_folded = chars(term.folded);
+    let name_folded = chars(&name.folded);
+    if !in_order(&term_folded, &name_folded) {
         return None;
     }
-    let first = term.stripped.chars().next()?.to_lowercase().next()?;
-    let mut best: Option<f64> = None;
+    let stripped_chars = chars(&name.stripped);
+    let folded_chars = chars(&name.folded);
+    let first = term_folded.first().copied()?;
+    let mut best = None;
     for start in name.starts() {
-        let start_char = name.stripped[start..].chars().next()?;
-        if start_char.to_lowercase().next()? != first {
+        if folded_chars.get(start).copied() != Some(first) {
             continue;
         }
-        let tail = &name.stripped[start..];
-        if let Some(score) = subsequence_score(&term.stripped, tail) {
-            best = Some(best.map_or(score, |b: f64| b.max(score)));
+        let target = &folded_chars[start..];
+        if let Some(score) = alignment_score(&term_folded, target, &stripped_chars[start..]) {
+            best = Some(best.map_or(score, |old: f64| old.max(score)));
         }
     }
     best
 }
 
-/// The best score of one term over one item's keys, or `None` when no key
-/// matches.
-fn term_score(term: &Term, keys: &PreparedKeys) -> Option<f64> {
+fn term_score(term: Term<'_>, keys: &PreparedKeys) -> Option<f64> {
     let mut best: Option<f64> = None;
-    let mut take = |score: f64| {
-        best = Some(best.map_or(score, |b: f64| b.max(score)));
-    };
+    let mut take = |score: f64| best = Some(best.map_or(score, |old| old.max(score)));
     for name in &keys.fuzzy {
-        match name.folded.find(&term.folded) {
-            Some(0) => take(FUZZY_PREFIX),
-            Some(_) => take(FUZZY_SUBSTRING),
-            None => {
-                if let Some(score) = fuzzy_name_score(term, name) {
-                    // A score of 1 is reserved for exact matches, which the
-                    // prefix tier already took.
-                    take(FUZZY_SUBSEQUENCE + score.min(0.99));
-                }
-            }
+        if name.folded.starts_with(term.folded) {
+            take(FUZZY_PREFIX);
+        } else if name.folded.contains(term.folded) {
+            take(FUZZY_SUBSTRING);
+        } else if let Some(score) = fuzzy_name_score(term, name) {
+            take(FUZZY_SUBSEQUENCE + score.min(0.99));
         }
     }
     for text in &keys.substring {
-        if text.contains(&term.folded) {
+        if text.contains(term.folded) {
             take(SUBSTRING);
         }
     }
     best
 }
 
-/// Search index over one list. Construction prepares every key of every item;
-/// [`TextSearchIndex::search`] then answers queries without re-reading the
-/// items or their keys. An index never changes: callers must not mutate the
-/// list or its items, and call [`TextSearchIndex::update`] with a new list
-/// when the list or any item's keys change.
+fn prepare_keys(keys: &SearchKeys) -> PreparedKeys {
+    PreparedKeys {
+        fuzzy: keys
+            .fuzzy
+            .iter()
+            .flatten()
+            .filter(|value| !value.is_empty())
+            .map(|value| {
+                let stripped = strip(value);
+                PreparedName {
+                    folded: stripped.to_lowercase(),
+                    stripped,
+                }
+            })
+            .collect(),
+        substring: keys
+            .substring
+            .iter()
+            .flatten()
+            .filter(|value| !value.is_empty())
+            .map(|value| fold(value))
+            .collect(),
+    }
+}
+
+/// Search index over one immutable list. The constructor prepares every key of
+/// every item; searches never re-read the item keys.
 pub struct TextSearchIndex<T> {
     items: Vec<T>,
     keys: Vec<PreparedKeys>,
-    preparations: Preparations,
 }
 
-impl<T: Clone> TextSearchIndex<T> {
-    /// Prepare every key of every item. `items` are candidates in their
-    /// display order, which ties keep; `keys` yields the search text of one
-    /// item and is called once per item here.
+impl<T> TextSearchIndex<T> {
+    /// Prepare every key of every item in display order.
     pub fn new(items: Vec<T>, keys: impl Fn(&T) -> SearchKeys) -> Self {
-        let mut preparations = Preparations::default();
-        let prepared = items
-            .iter()
-            .map(|item| prepare_keys(&keys(item), None, &mut preparations))
-            .collect();
-        Self {
-            items,
-            keys: prepared,
-            preparations,
-        }
+        let keys = items.iter().map(|item| prepare_keys(&keys(item))).collect();
+        Self { items, keys }
     }
 
-    /// Build the index of a changed list. A key string that this index
-    /// already prepared is reused instead of prepared again, and strings no
-    /// item uses any more are not carried over. This index stays valid.
+    /// Build the index of a changed list. This index stays valid.
     pub fn update(&self, items: Vec<T>, keys: impl Fn(&T) -> SearchKeys) -> Self {
-        let mut preparations = Preparations::default();
-        let prepared = items
-            .iter()
-            .map(|item| prepare_keys(&keys(item), Some(&self.preparations), &mut preparations))
-            .collect();
-        Self {
-            items,
-            keys: prepared,
-            preparations,
-        }
+        Self::new(items, keys)
     }
 
-    /// Filter and rank the indexed items by a query. Returns the build list
-    /// itself when the query is blank or holds only combining marks;
-    /// otherwise the items matching every query term, best total score first
-    /// and build order on ties.
-    pub fn search(&self, query: &str) -> Vec<T> {
-        // A term made only of combining marks folds to nothing and constrains nothing.
-        let terms: Vec<Term> = query
+    /// Filter and rank indexed items. Blank queries return the build order;
+    /// otherwise every term must match and equal scores keep build order.
+    pub fn search(&self, query: &str) -> Vec<&T> {
+        let stripped_terms: Vec<String> = query.split_whitespace().map(strip).collect();
+        let folded_terms: Vec<String> = query
             .split_whitespace()
-            .map(|term| Term {
-                stripped: strip(term),
-                folded: fold(term),
-            })
-            .filter(|term| !term.folded.is_empty())
+            .map(fold)
+            .filter(|term| !term.is_empty())
+            .collect();
+        let terms: Vec<_> = stripped_terms
+            .iter()
+            .zip(folded_terms.iter())
+            .filter(|(_, folded)| !folded.is_empty())
+            .map(|(stripped, folded)| Term { stripped, folded })
             .collect();
         if terms.is_empty() {
-            return self.items.clone();
+            return self.items.iter().collect();
         }
-        let mut ranked: Vec<(usize, f64)> = Vec::new();
+        let mut ranked = Vec::new();
         for (index, item_keys) in self.keys.iter().enumerate() {
             let mut score = 0.0;
             let mut matched = true;
             for term in &terms {
-                match term_score(term, item_keys) {
-                    Some(hit) => score += hit,
-                    None => {
-                        matched = false;
-                        break;
-                    }
-                }
+                let Some(hit) = term_score(*term, item_keys) else {
+                    matched = false;
+                    break;
+                };
+                score += hit;
             }
             if matched {
                 ranked.push((index, score));
             }
         }
-        // Stable sort keeps build order on ties, matching `|| left.index - right.index`.
-        ranked.sort_by(|left, right| right.1.total_cmp(&left.1));
+        ranked.sort_by(|left, right| right.1.total_cmp(&left.1).then(left.0.cmp(&right.0)));
         ranked
             .into_iter()
-            .map(|(index, _)| self.items[index].clone())
+            .map(|(index, _)| &self.items[index])
             .collect()
+    }
+
+    /// Borrow the indexed build list.
+    pub fn items(&self) -> &[T] {
+        &self.items
     }
 }
 
@@ -417,158 +323,133 @@ impl<T: Clone> TextSearchIndex<T> {
 mod tests {
     use super::*;
 
-    struct Item {
-        name: &'static str,
-        description: &'static str,
+    #[derive(Debug, Clone, PartialEq)]
+    struct Row {
+        id: &'static str,
+        title: Option<&'static str>,
+        description: Option<&'static str>,
     }
 
-    fn index_of(items: Vec<Item>) -> TextSearchIndex<Item> {
-        TextSearchIndex::new(items, |item| SearchKeys {
-            fuzzy: vec![Some(item.name.to_string())],
-            substring: vec![Some(item.description.to_string())],
-        })
+    fn rows() -> Vec<Row> {
+        vec![
+            Row {
+                id: "compact",
+                title: Some("Compact context"),
+                description: Some("Summarize earlier turns to free model context"),
+            },
+            Row {
+                id: "clipboard-paste",
+                title: Some("Clipboard paste"),
+                description: Some("Paste images and text into the composer"),
+            },
+            Row {
+                id: "computer-use",
+                title: Some("Computer use"),
+                description: Some("Control the mouse, keyboard, and screen"),
+            },
+            Row {
+                id: "session-title",
+                title: Some("Session title"),
+                description: Some("Generate a title for each session with a model"),
+            },
+        ]
     }
 
-    impl Clone for Item {
-        fn clone(&self) -> Self {
-            *self
+    fn keys(row: &Row) -> SearchKeys {
+        SearchKeys {
+            fuzzy: vec![Some(row.id.into()), row.title.map(Into::into)],
+            substring: vec![row.description.map(Into::into)],
         }
     }
-    impl Copy for Item {}
 
-    fn names(items: Vec<Item>) -> Vec<&'static str> {
-        items.into_iter().map(|item| item.name).collect()
+    fn ids(result: Vec<&Row>) -> Vec<&'static str> {
+        result.into_iter().map(|row| row.id).collect()
     }
 
     #[test]
-    fn blank_query_returns_build_order() {
-        let index = index_of(vec![
-            Item {
-                name: "beta",
-                description: "",
-            },
-            Item {
-                name: "alpha",
-                description: "",
-            },
-        ]);
-        assert_eq!(names(index.search("")), vec!["beta", "alpha"]);
-        assert_eq!(names(index.search("   ")), vec!["beta", "alpha"]);
+    fn fuzzy_substrings_subsequences_and_terms_match_oracle_examples() {
+        let index = TextSearchIndex::new(rows(), keys);
+        assert!(ids(index.search("cpt")).contains(&"compact"));
+        assert!(ids(index.search("cpt")).contains(&"computer-use"));
+        assert_eq!(ids(index.search("paste composer")), vec!["clipboard-paste"]);
+        assert_eq!(ids(index.search("paste mouse")), Vec::<&str>::new());
+        assert_eq!(ids(index.search("mouse")), vec!["computer-use"]);
     }
 
     #[test]
-    fn prefix_beats_substring() {
-        // `recompactor` contains `compact` contiguously (substring tier) while
-        // `compact` itself is a prefix hit; equal tiers keep build order.
-        let index = index_of(vec![
-            Item {
-                name: "recompactor",
-                description: "",
+    fn ranking_places_prefix_substring_subsequence_then_substring() {
+        let items = vec![
+            Row {
+                id: "notes",
+                title: None,
+                description: Some("Keep model notes"),
             },
-            Item {
-                name: "compact",
-                description: "",
+            Row {
+                id: "mxoxdxexl",
+                title: None,
+                description: None,
             },
-        ]);
+            Row {
+                id: "big-model",
+                title: None,
+                description: None,
+            },
+            Row {
+                id: "model-list",
+                title: None,
+                description: None,
+            },
+        ];
+        let index = TextSearchIndex::new(items, keys);
         assert_eq!(
-            names(index.search("compact")),
-            vec!["compact", "recompactor"]
-        );
-        let tied = index_of(vec![
-            Item {
-                name: "recompactor",
-                description: "",
-            },
-            Item {
-                name: "the compact tool",
-                description: "",
-            },
-        ]);
-        assert_eq!(
-            names(tied.search("compact")),
-            vec!["recompactor", "the compact tool"]
+            ids(index.search("model")),
+            vec!["model-list", "big-model", "mxoxdxexl", "notes"]
         );
     }
 
     #[test]
-    fn subsequence_matches_at_word_start() {
-        // `cpt` finds `compact` as a subsequence; `fab` does not match inside
-        // `Refactor build` because no word-start alignment accepts it.
-        let index = index_of(vec![
-            Item {
-                name: "compact",
-                description: "",
+    fn word_start_requirement_blocks_inside_word_matches() {
+        let items = vec![
+            Row {
+                id: "refactor",
+                title: Some("Refactor build pipeline"),
+                description: None,
             },
-            Item {
-                name: "unrelated",
-                description: "",
+            Row {
+                id: "flash",
+                title: Some("DeepSeekFlash"),
+                description: None,
             },
-        ]);
-        assert_eq!(names(index.search("cpt")), vec!["compact"]);
-        let other = index_of(vec![Item {
-            name: "Refactor build",
-            description: "",
-        }]);
-        assert!(other.search("fab").is_empty());
-    }
-
-    #[test]
-    fn substring_keys_match_only_contiguously() {
-        let index = index_of(vec![Item {
-            name: "x",
-            description: "a long sentence with several words",
-        }]);
-        assert_eq!(index.search("long sentence").len(), 1);
-        assert!(index.search("lg sc").is_empty());
-    }
-
-    #[test]
-    fn case_diacritic_and_width_insensitive() {
-        let index = index_of(vec![Item {
-            name: "Café Łódź",
-            description: "",
-        }]);
-        assert_eq!(index.search("cafe lodz").len(), 1);
-        assert_eq!(index.search("CAFÉ").len(), 1);
-    }
-
-    #[test]
-    fn every_term_must_match() {
-        let index = index_of(vec![Item {
-            name: "compact sessions",
-            description: "session tools",
-        }]);
-        assert_eq!(index.search("compact tools").len(), 1);
-        assert!(index.search("compact missing").is_empty());
-    }
-
-    #[test]
-    fn unspaced_scripts_start_words_per_character() {
-        let index = index_of(vec![Item {
-            name: "",
-            description: "",
-        }]);
-        assert_eq!(index.search("").len(), 1);
-    }
-
-    #[test]
-    fn update_reuses_and_drops_preparations() {
-        let index = index_of(vec![Item {
-            name: "alpha",
-            description: "",
-        }]);
-        assert_eq!(index.search("alpha").len(), 1);
-        let updated = index.update(
-            vec![Item {
-                name: "beta",
-                description: "",
-            }],
-            |item| SearchKeys {
-                fuzzy: vec![Some(item.name.to_string())],
-                substring: vec![],
+            Row {
+                id: "zh",
+                title: Some("插件筛选"),
+                description: None,
             },
-        );
-        assert!(updated.search("alpha").is_empty());
-        assert_eq!(updated.search("beta").len(), 1);
+        ];
+        let index = TextSearchIndex::new(items, keys);
+        assert_eq!(ids(index.search("fab")), Vec::<&str>::new());
+        assert_eq!(ids(index.search("rbp")), vec!["refactor"]);
+        assert_eq!(ids(index.search("sflsh")), vec!["flash"]);
+        assert_eq!(ids(index.search("件选")), vec!["zh"]);
+    }
+
+    #[test]
+    fn folding_covers_width_diacritics_and_stroked_letters() {
+        let strip_result = strip("ＷＥＢ Café Łódź");
+        assert_eq!(strip_result, "WEB Cafe Lodz");
+        assert_eq!(fold("Résumé"), "resume");
+        assert_eq!(fold("か"), "か");
+        assert_eq!(fold("が"), "が");
+    }
+
+    #[test]
+    fn update_replaces_list_and_leaves_original_valid() {
+        let index = TextSearchIndex::new(rows(), keys);
+        let mut changed = rows();
+        changed[0].id = "shrink";
+        changed[0].title = Some("Shrink history");
+        let next = index.update(changed, keys);
+        assert_eq!(ids(next.search("shrnk")), vec!["shrink"]);
+        assert_eq!(ids(index.search("cmpct")), vec!["compact"]);
     }
 }

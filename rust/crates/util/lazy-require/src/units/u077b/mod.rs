@@ -1,95 +1,77 @@
-//! Successful-result lazy loading.
+//! Caller-relative lazy loading facade for host dependencies.
 //!
-//! Node's caller-relative `require` has no direct Rust equivalent. The native
-//! migration keeps the package's behavioral contract as a synchronization
-//! primitive: load at first use, cache successes, and retry after failures.
-//! JavaScript plugin compatibility resolves actual CommonJS modules in the
-//! webworker bridge rather than through this utility.
+//! Native Rust does not use Node's CommonJS resolver. The migration preserves
+//! the package's important runtime contract — resolve on first use, cache only
+//! success, retry after failure — behind a loader closure supplied by the JS
+//! compatibility bridge or native owner.
 
-use std::sync::{Mutex, OnceLock};
+use std::cell::RefCell;
+use std::rc::Rc;
 
-/// A successful-result cache around a fallible zero-argument loader.
-pub struct LazyRequire<T> {
-    value: OnceLock<T>,
-    error: Mutex<Option<String>>,
+/// Successful-result cache around a caller-owned dependency load. A failed
+/// load is not cached, so a corrected installation can be retried.
+pub struct LazyRequire<T, E, F> {
+    loader: F,
+    state: RefCell<Option<Rc<T>>>,
+    _error: std::marker::PhantomData<E>,
 }
 
-impl<T> Default for LazyRequire<T> {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<T> LazyRequire<T> {
-    /// Create an empty cache.
-    pub fn new() -> Self {
+impl<T, E, F> LazyRequire<T, E, F>
+where
+    F: Fn() -> Result<T, E>,
+{
+    /// Create a lazy loader around `loader`.
+    pub fn new(loader: F) -> Self {
         Self {
-            value: OnceLock::new(),
-            error: Mutex::new(None),
+            loader,
+            state: RefCell::new(None),
+            _error: std::marker::PhantomData,
         }
     }
 
-    /// Resolve the dependency on first successful use. A failed load is not
-    /// cached, so a corrected installation can be retried.
-    pub fn get_or_try_init<E>(&self, loader: impl FnOnce() -> Result<T, E>) -> Result<&T, E>
-    where
-        E: std::error::Error,
-    {
-        if let Some(value) = self.value.get() {
-            return Ok(value);
+    /// Resolve the dependency on first successful use.
+    pub fn get(&self) -> Result<Rc<T>, E> {
+        if let Some(value) = self.state.borrow().as_ref() {
+            return Ok(Rc::clone(value));
         }
-        match loader() {
-            Ok(value) => {
-                let _ = self.value.set(value);
-                if let Ok(mut error) = self.error.lock() {
-                    *error = None;
-                }
-                Ok(self.value.get().expect("value was initialized"))
-            }
-            Err(error) => {
-                if let Ok(mut slot) = self.error.lock() {
-                    *slot = Some(error.to_string());
-                }
-                Err(error)
-            }
-        }
+        let value = Rc::new((self.loader)()?);
+        *self.state.borrow_mut() = Some(Rc::clone(&value));
+        Ok(value)
     }
 
-    /// Resolve with an infallible loader.
-    pub fn get_or_init(&self, loader: impl FnOnce() -> T) -> &T {
-        self.value.get_or_init(loader)
+    /// Whether a value has successfully loaded.
+    pub fn is_loaded(&self) -> bool {
+        self.state.borrow().is_some()
     }
+}
 
-    /// The most recent load failure, for diagnostics. Successful loads clear it.
-    pub fn last_error(&self) -> Option<String> {
-        self.error.lock().ok().and_then(|error| error.clone())
-    }
+/// Create a successful-result cache around a caller-owned loader.
+pub fn create_lazy_require<T, E, F>(loader: F) -> LazyRequire<T, E, F>
+where
+    F: Fn() -> Result<T, E>,
+{
+    LazyRequire::new(loader)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::LazyRequire;
-    use std::io;
+    use super::*;
+    use std::cell::Cell;
 
     #[test]
-    fn caches_only_successes() {
-        let lazy = LazyRequire::new();
-        let mut calls = 0;
-        let first = lazy.get_or_try_init(|| {
-            calls += 1;
-            Err::<u32, _>(io::Error::new(io::ErrorKind::NotFound, "missing"))
+    fn caches_success_but_retries_failure() {
+        let calls = Cell::new(0);
+        let lazy = create_lazy_require(|| {
+            calls.set(calls.get() + 1);
+            if calls.get() == 1 {
+                Err("missing")
+            } else {
+                Ok(calls.get())
+            }
         });
-        assert!(first.is_err());
-        let second = lazy.get_or_try_init(|| {
-            calls += 1;
-            Ok::<_, io::Error>(7)
-        });
-        assert_eq!(second.ok(), Some(&7));
-        let third = lazy.get_or_try_init(|| {
-            calls += 1;
-            Ok::<_, io::Error>(8)
-        });
-        assert_eq!(third.ok(), Some(&7));
-        assert_eq!(calls, 2);
+        assert!(lazy.get().is_err());
+        assert_eq!(*lazy.get().unwrap(), 2);
+        assert_eq!(*lazy.get().unwrap(), 2);
+        assert_eq!(calls.get(), 2);
     }
 }

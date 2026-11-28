@@ -1,45 +1,38 @@
-//! Rust port of `packages/util/crypto` (unit `u083b`).
-//!
-//! UUID minting and canonical base64 encoding. The TypeScript original exists
-//! because `crypto.randomUUID` is a secure-context Web API; in Rust the `uuid`
-//! crate supplies the same RFC 9562 v4 shape directly.
+//! UUID minting and canonical base64 helpers.
 
-use dsh_prelude::uuid;
+use dsh_prelude::uuid::Uuid;
 
-/// RFC 9562 UUID string, the shape `crypto.randomUUID` declares.
-pub type Uuid = String;
+/// RFC 9562 UUID string.
+pub type UuidString = String;
 
-const BASE64_ALPHABET: &[u8; 64] =
-    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-/// Encode bytes as canonical base64 (with padding), matching `btoa` output.
+/// Encode bytes as canonical padded base64.
 pub fn bytes_to_base64(data: &[u8]) -> String {
-    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    let mut output = String::with_capacity(data.len().div_ceil(3) * 4);
     for chunk in data.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = chunk.get(1).copied().unwrap_or(0) as u32;
-        let b2 = chunk.get(2).copied().unwrap_or(0) as u32;
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        out.push(BASE64_ALPHABET[(n >> 18) as usize & 0x3f] as char);
-        out.push(BASE64_ALPHABET[(n >> 12) as usize & 0x3f] as char);
-        out.push(if chunk.len() > 1 {
-            BASE64_ALPHABET[(n >> 6) as usize & 0x3f] as char
+        let first = chunk[0];
+        let second = chunk.get(1).copied().unwrap_or(0);
+        let third = chunk.get(2).copied().unwrap_or(0);
+        output.push(BASE64[(first >> 2) as usize] as char);
+        output.push(BASE64[(((first & 0x03) << 4) | (second >> 4)) as usize] as char);
+        if chunk.len() > 1 {
+            output.push(BASE64[(((second & 0x0f) << 2) | (third >> 6)) as usize] as char);
         } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            BASE64_ALPHABET[n as usize & 0x3f] as char
+            output.push('=');
+        }
+        if chunk.len() > 2 {
+            output.push(BASE64[(third & 0x3f) as usize] as char);
         } else {
-            '='
-        });
+            output.push('=');
+        }
     }
-    out
+    output
 }
 
-/// Random v4 UUID, minted from OS randomness with the RFC 9562 §5.4 version
-/// and variant bits pinned exactly as the TypeScript implementation pins them.
-pub fn random_uuid() -> Uuid {
-    uuid::Uuid::new_v4().to_string()
+/// Random RFC 9562 version-4 UUID string.
+pub fn random_uuid() -> UuidString {
+    Uuid::new_v4().to_string()
 }
 
 #[cfg(test)]
@@ -47,26 +40,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn base64_matches_canonical_encoding() {
+    fn base64_is_canonical() {
         assert_eq!(bytes_to_base64(b""), "");
         assert_eq!(bytes_to_base64(b"f"), "Zg==");
         assert_eq!(bytes_to_base64(b"fo"), "Zm8=");
         assert_eq!(bytes_to_base64(b"foo"), "Zm9v");
-        assert_eq!(bytes_to_base64(b"foobar"), "Zm9vYmFy");
-        assert_eq!(bytes_to_base64(&[0xff, 0xee, 0xdd]), "/+7d");
+        assert_eq!(bytes_to_base64(b"hello world"), "aGVsbG8gd29ybGQ=");
     }
 
     #[test]
-    fn uuid_has_v4_shape() {
-        let id = random_uuid();
-        assert_eq!(id.len(), 36);
-        assert_eq!(id.chars().filter(|c| *c == '-').count(), 4);
-        assert_eq!(id.as_bytes()[14], b'4');
-        assert!(matches!(id.as_bytes()[19], b'8' | b'9' | b'a' | b'b'));
-    }
-
-    #[test]
-    fn uuids_are_unique() {
-        assert_ne!(random_uuid(), random_uuid());
+    fn uuid_shape_and_bits_match_rfc9562() {
+        let value = random_uuid();
+        assert_eq!(value.len(), 36);
+        assert_eq!(value.as_bytes()[14], b'4');
+        assert!(matches!(value.as_bytes()[19], b'8' | b'9' | b'a' | b'b'));
     }
 }

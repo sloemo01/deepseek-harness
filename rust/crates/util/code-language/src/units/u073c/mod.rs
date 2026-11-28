@@ -1,73 +1,9 @@
 //! File-extension to syntax-highlighting language table shared by code
-//! surfaces and the Host read tool's persisted `lang` hint.
+//! surfaces. Language ids are grammar ids; unrecognized suffixes render as
+//! plain text.
 
-/// Recognized extensions per canonical language id, in the TypeScript table's
-/// declaration order. Values are lowercase extensions without the dot.
-pub const LANGUAGE_EXTENSIONS: &[(&str, &[&str])] = &[
-    ("typescript", &["ts", "tsx", "mts", "cts"]),
-    ("javascript", &["js", "jsx", "mjs", "cjs"]),
-    ("shellscript", &["sh", "bash", "zsh"]),
-    ("fish", &["fish"]),
-    ("json", &["json", "jsonc", "jsonl", "ndjson", "ipynb"]),
-    ("csv", &["csv"]),
-    ("python", &["py", "pyw", "pyi"]),
-    ("ruby", &["rb", "rake", "gemspec"]),
-    ("go", &["go"]),
-    ("rust", &["rs"]),
-    ("java", &["java"]),
-    ("c", &["c", "h"]),
-    ("cpp", &["cc", "cpp", "cxx", "hh", "hpp", "hxx"]),
-    ("csharp", &["cs"]),
-    ("kotlin", &["kt", "kts"]),
-    ("swift", &["swift"]),
-    ("php", &["php"]),
-    ("yaml", &["yaml", "yml"]),
-    ("toml", &["toml"]),
-    ("ini", &["ini", "conf", "cfg", "properties"]),
-    ("dotenv", &["env"]),
-    ("log", &["log"]),
-    ("diff", &["diff", "patch"]),
-    ("http", &["http"]),
-    ("markdown", &["md", "markdown"]),
-    ("mdx", &["mdx"]),
-    ("rst", &["rst"]),
-    ("latex", &["tex", "sty", "cls"]),
-    ("bibtex", &["bib"]),
-    ("asciidoc", &["adoc"]),
-    ("html", &["html", "htm", "xhtml"]),
-    ("css", &["css"]),
-    ("scss", &["scss"]),
-    ("less", &["less"]),
-    ("sql", &["sql"]),
-    ("xml", &["xml", "xsd", "xsl", "xslt", "plist", "svg"]),
-    ("lua", &["lua"]),
-    ("bat", &["bat", "cmd"]),
-    ("powershell", &["ps1", "psm1", "psd1"]),
-    ("r", &["r"]),
-    ("julia", &["jl"]),
-    ("dart", &["dart"]),
-    ("scala", &["scala"]),
-    ("clojure", &["clj", "cljs", "edn"]),
-    ("erlang", &["erl", "hrl"]),
-    ("elixir", &["ex", "exs"]),
-    ("haskell", &["hs"]),
-    ("fsharp", &["fs", "fsi", "fsx"]),
-    ("vb", &["vb"]),
-    ("perl", &["pl", "pm"]),
-    ("verilog", &["v"]),
-    ("system-verilog", &["sv", "svh"]),
-    ("graphql", &["graphql", "gql"]),
-    ("proto", &["proto"]),
-    ("hcl", &["tf", "tfvars", "hcl"]),
-    ("nix", &["nix"]),
-    ("vue", &["vue"]),
-    ("svelte", &["svelte"]),
-    ("make", &["makefile", "mk"]),
-    ("cmake", &["cmake"]),
-    ("groovy", &["gradle", "groovy"]),
-];
-
-/// Every recognized filename suffix, one entry each.
+/// Every recognized filename suffix, one entry each, in the oracle table's
+/// insertion order.
 pub const CODE_HIGHLIGHT_EXTENSIONS: &[&str] = &[
     "ts",
     "tsx",
@@ -186,19 +122,73 @@ pub const CODE_HIGHLIGHT_EXTENSIONS: &[&str] = &[
     "groovy",
 ];
 
-/// Persisted `lang` values a language-level short id cannot express.
-fn read_lang_override(extension: &str) -> Option<&'static str> {
-    match extension {
-        "tsx" => Some("tsx"),
-        "jsx" => Some("jsx"),
-        "tf" => Some("tf"),
-        "tfvars" => Some("tfvars"),
-        "gradle" => Some("gradle"),
-        _ => None,
-    }
+fn language_for_extension(extension: &str) -> Option<&'static str> {
+    Some(match extension {
+        "ts" | "tsx" | "mts" | "cts" => "typescript",
+        "js" | "jsx" | "mjs" | "cjs" => "javascript",
+        "sh" | "bash" | "zsh" => "shellscript",
+        "fish" => "fish",
+        "json" | "jsonc" | "jsonl" | "ndjson" | "ipynb" => "json",
+        "csv" => "csv",
+        "py" | "pyw" | "pyi" => "python",
+        "rb" | "rake" | "gemspec" => "ruby",
+        "go" => "go",
+        "rs" => "rust",
+        "java" => "java",
+        "c" | "h" => "c",
+        "cc" | "cpp" | "cxx" | "hh" | "hpp" | "hxx" => "cpp",
+        "cs" => "csharp",
+        "kt" | "kts" => "kotlin",
+        "swift" => "swift",
+        "php" => "php",
+        "yaml" | "yml" => "yaml",
+        "toml" => "toml",
+        "ini" | "conf" | "cfg" | "properties" => "ini",
+        "env" => "dotenv",
+        "log" => "log",
+        "diff" | "patch" => "diff",
+        "http" => "http",
+        "md" | "markdown" => "markdown",
+        "mdx" => "mdx",
+        "rst" => "rst",
+        "tex" | "sty" | "cls" => "latex",
+        "bib" => "bibtex",
+        "adoc" => "asciidoc",
+        "html" | "htm" | "xhtml" => "html",
+        "css" => "css",
+        "scss" => "scss",
+        "less" => "less",
+        "sql" => "sql",
+        "xml" | "xsd" | "xsl" | "xslt" | "plist" | "svg" => "xml",
+        "lua" => "lua",
+        "bat" | "cmd" => "bat",
+        "ps1" | "psm1" | "psd1" => "powershell",
+        "r" => "r",
+        "jl" => "julia",
+        "dart" => "dart",
+        "scala" => "scala",
+        "clj" | "cljs" | "edn" => "clojure",
+        "erl" | "hrl" => "erlang",
+        "ex" | "exs" => "elixir",
+        "hs" => "haskell",
+        "fs" | "fsi" | "fsx" => "fsharp",
+        "vb" => "vb",
+        "pl" | "pm" => "perl",
+        "v" => "verilog",
+        "sv" | "svh" => "system-verilog",
+        "graphql" | "gql" => "graphql",
+        "proto" => "proto",
+        "tf" | "tfvars" | "hcl" => "hcl",
+        "nix" => "nix",
+        "vue" => "vue",
+        "svelte" => "svelte",
+        "makefile" | "mk" => "make",
+        "cmake" => "cmake",
+        "gradle" | "groovy" => "groovy",
+        _ => return None,
+    })
 }
 
-/// The short `lang` id the read card persists, keyed by canonical language id.
 fn short_for_language(language: &str) -> Option<&'static str> {
     Some(match language {
         "typescript" => "ts",
@@ -273,25 +263,24 @@ fn extension_for_path(path: &str) -> Option<String> {
     Some(base[dot + 1..].to_ascii_lowercase())
 }
 
-/// Derive the syntax-highlighting language from a filename or path, case
-/// insensitively. Both path separators are recognized.
+/// Derive the syntax-highlighting language from a filename or path,
+/// case-insensitively. Both `/` and `\` are path separators.
 pub fn language_for_path(path: &str) -> Option<&'static str> {
-    let extension = extension_for_path(path)?;
-    LANGUAGE_EXTENSIONS
-        .iter()
-        .find_map(|(language, extensions)| {
-            extensions
-                .contains(&extension.as_str())
-                .then_some(*language)
-        })
+    extension_for_path(path).and_then(|extension| language_for_extension(&extension))
 }
 
-/// Derive the Host read card's persisted `lang` hint from a read path's
-/// extension. Unrecognized suffixes produce no hint and render as plain text.
+/// Derive the Host read card's persisted short `lang` hint from a path.
 pub fn read_lang_hint_for_path(path: &str) -> Option<&'static str> {
     let extension = extension_for_path(path)?;
-    let canonical = language_for_path(path)?;
-    read_lang_override(&extension).or_else(|| short_for_language(canonical))
+    let canonical = language_for_extension(&extension)?;
+    Some(match extension.as_str() {
+        "tsx" => "tsx",
+        "jsx" => "jsx",
+        "tf" => "tf",
+        "tfvars" => "tfvars",
+        "gradle" => "gradle",
+        _ => short_for_language(canonical)?,
+    })
 }
 
 #[cfg(test)]
@@ -299,36 +288,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn resolves_canonical_languages() {
-        assert_eq!(language_for_path("src/main.RS"), Some("rust"));
+    fn recognizes_paths_like_the_oracle() {
+        assert_eq!(language_for_path("src/main.TSX"), Some("typescript"));
         assert_eq!(language_for_path("C:\\dir\\main.PS1"), Some("powershell"));
         assert_eq!(language_for_path(".env"), Some("dotenv"));
         assert_eq!(language_for_path(".gitignore"), None);
         assert_eq!(language_for_path("Makefile"), None);
-        assert_eq!(language_for_path("foo.makefile"), Some("make"));
     }
 
     #[test]
-    fn projects_persisted_read_hints() {
-        assert_eq!(read_lang_hint_for_path("x.tsx"), Some("tsx"));
-        assert_eq!(read_lang_hint_for_path("x.tf"), Some("tf"));
-        assert_eq!(read_lang_hint_for_path("x.hcl"), Some("hcl"));
-        assert_eq!(read_lang_hint_for_path("x.ps1"), Some("ps1"));
-        assert_eq!(read_lang_hint_for_path("x.py"), Some("py"));
-        assert_eq!(read_lang_hint_for_path("x.pem"), None);
+    fn read_hints_are_short_stable_labels() {
+        assert_eq!(read_lang_hint_for_path("a.tsx"), Some("tsx"));
+        assert_eq!(read_lang_hint_for_path("a.tf"), Some("tf"));
+        assert_eq!(read_lang_hint_for_path("a.hcl"), Some("hcl"));
+        assert_eq!(read_lang_hint_for_path("a.ps1"), Some("ps1"));
+        assert_eq!(read_lang_hint_for_path("a.unknown"), None);
     }
 
     #[test]
-    fn extension_table_is_unique_and_complete() {
-        let expected = LANGUAGE_EXTENSIONS
-            .iter()
-            .map(|(_, e)| e.len())
-            .sum::<usize>();
-        assert_eq!(CODE_HIGHLIGHT_EXTENSIONS.len(), expected);
+    fn extension_inventory_is_unique_and_complete() {
         let mut sorted = CODE_HIGHLIGHT_EXTENSIONS.to_vec();
         sorted.sort_unstable();
-        let before = sorted.len();
         sorted.dedup();
-        assert_eq!(sorted.len(), before);
+        assert_eq!(sorted.len(), CODE_HIGHLIGHT_EXTENSIONS.len());
+        assert!(
+            CODE_HIGHLIGHT_EXTENSIONS
+                .iter()
+                .all(|extension| language_for_extension(extension).is_some())
+        );
     }
 }

@@ -1,94 +1,95 @@
-//! Strict duration and wall-clock vocabulary.
-//!
-//! Implements exact millisecond decomposition, canonical four-digit-year RFC
-//! 3339 UTC instants, strict local-calendar validation, and IANA-zone shape
-//! validation without depending on process-local timezone state.
+//! Time spans, strict instants, local calendar vocabulary, and cron/recurrence parsing.
 
-use serde::{Deserialize, Serialize};
+use chrono::{DateTime, Datelike, NaiveDate, Timelike, Utc};
 
-const MS_PER_SECOND: f64 = 1_000.0;
-const SECONDS_PER_DAY: i64 = 86_400;
-const SECONDS_PER_HOUR: i64 = 3_600;
-const SECONDS_PER_MINUTE: i64 = 60;
 const MAX_SPAN_MS: f64 = 9_007_199_254_740_991.0;
 
-/// One signed span of time in milliseconds.
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Serialize, Deserialize)]
-pub struct Duration {
-    milliseconds: f64,
+/// Whole parts of one non-negative span.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DurationParts {
+    pub days: u64,
+    pub hours: u64,
+    pub minutes: u64,
+    pub seconds: u64,
+    /// Fractional milliseconds left after whole seconds, below 1000.
+    pub milliseconds: f64,
 }
 
+/// One span of time in milliseconds. Instances are immutable and signed.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Duration(f64);
+
 impl Duration {
-    /// Build one span from an exactly representable finite millisecond count.
-    pub fn from_milliseconds(milliseconds: f64) -> Result<Self, String> {
+    /// Build one span from finite, exactly representable milliseconds.
+    pub fn from_milliseconds(milliseconds: f64) -> Result<Self, TypeError> {
         if !milliseconds.is_finite() {
-            return Err(format!(
+            return Err(TypeError(format!(
                 "duration milliseconds must be finite, got {milliseconds}"
-            ));
+            )));
         }
         if milliseconds.abs() > MAX_SPAN_MS {
-            return Err(format!(
+            return Err(TypeError(format!(
                 "duration milliseconds must not exceed {MAX_SPAN_MS} so its parts stay exact, got {milliseconds}"
+            )));
+        }
+        Ok(Self(milliseconds))
+    }
+
+    pub fn milliseconds(self) -> f64 {
+        self.0
+    }
+
+    /// Split into whole days/hours/minutes/seconds and fractional milliseconds.
+    /// A negative interval has no single whole-part decomposition.
+    pub fn decompose(self) -> Result<DurationParts, RangeError> {
+        if self.0 < 0.0 {
+            return Err(RangeError(
+                "a negative duration has no whole-part decomposition".to_string(),
             ));
         }
-        Ok(Self { milliseconds })
-    }
-
-    pub fn milliseconds(&self) -> f64 {
-        self.milliseconds
-    }
-
-    /// Split a non-negative span into whole written parts.
-    pub fn decompose(&self) -> Result<DurationParts, String> {
-        if self.milliseconds < 0.0 {
-            return Err("a negative duration has no whole-part decomposition".into());
-        }
-        let mut seconds = (self.milliseconds / MS_PER_SECOND).floor() as i64;
-        let days = seconds / SECONDS_PER_DAY;
-        seconds %= SECONDS_PER_DAY;
-        let hours = seconds / SECONDS_PER_HOUR;
-        seconds %= SECONDS_PER_HOUR;
-        let minutes = seconds / SECONDS_PER_MINUTE;
-        seconds %= SECONDS_PER_MINUTE;
+        let mut seconds = (self.0 / 1000.0).floor() as u64;
+        let days = seconds / 86_400;
+        seconds %= 86_400;
+        let hours = seconds / 3_600;
+        seconds %= 3_600;
+        let minutes = seconds / 60;
+        seconds %= 60;
+        let milliseconds = self.0 - (self.0 / 1000.0).floor() * 1000.0;
         Ok(DurationParts {
             days,
             hours,
             minutes,
             seconds,
-            milliseconds: self.milliseconds
-                - (self.milliseconds / MS_PER_SECOND).floor() * MS_PER_SECOND,
+            milliseconds,
         })
+    }
+
+    pub fn saturating_zero_elapsed(self) -> Self {
+        Self(self.0.max(0.0))
     }
 }
 
-/// Whole parts of one non-negative span.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct DurationParts {
-    pub days: i64,
-    pub hours: i64,
-    pub minutes: i64,
-    pub seconds: i64,
-    pub milliseconds: f64,
-}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypeError(pub String);
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RangeError(pub String);
 
-/// Inclusive lower epoch-millisecond bound of a four-digit-year UTC instant.
+/// Inclusive lower/upper epoch-millisecond bounds of four-digit-year UTC instants.
 pub const MIN_FOUR_DIGIT_YEAR_MS: i64 = -62_135_596_800_000;
-/// Inclusive upper epoch-millisecond bound of a four-digit-year UTC instant.
 pub const MAX_FOUR_DIGIT_YEAR_MS: i64 = 253_402_300_799_999;
 
 /// Exact calendar fields of one local wall-clock value.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalCalendarTime {
     pub year: i32,
-    pub month: u8,
-    pub day: u8,
-    pub hour: u8,
-    pub minute: u8,
-    pub second: u8,
-    pub millisecond: u16,
+    pub month: u32,
+    pub day: u32,
+    pub hour: u32,
+    pub minute: u32,
+    pub second: u32,
+    pub millisecond: u32,
 }
 
-/// Why an RFC 3339 instant is unusable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstantRejection {
     NotRfc3339,
@@ -97,14 +98,6 @@ pub enum InstantRejection {
     InvalidNumericOffset,
 }
 
-/// Result of parsing one RFC 3339 instant.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InstantResult {
-    Accepted { epoch: i64 },
-    Rejected { reason: InstantRejection },
-}
-
-/// Why a local calendar selector is unusable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LocalCalendarRejection {
     Malformed,
@@ -112,219 +105,474 @@ pub enum LocalCalendarRejection {
     NotACalendarDate,
 }
 
-/// Result of parsing local calendar fields.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TimeZoneRejection {
+    Blank,
+    Padded,
+    NotAreaLocation,
+    Unsupported,
+    NotCanonicalShape,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InstantResult {
+    Accepted { epoch: i64 },
+    Rejected { reason: InstantRejection },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LocalCalendarResult {
     Accepted { time: LocalCalendarTime },
     Rejected { reason: LocalCalendarRejection },
 }
 
-fn digits(text: &str, range: std::ops::Range<usize>) -> Option<u32> {
-    let slice = text.get(range.clone())?;
-    (slice.len() == range.len() && slice.bytes().all(|byte| byte.is_ascii_digit()))
-        .then(|| slice.parse().ok())?
+/// Whether epoch milliseconds fall in the four-digit-year inclusive range.
+pub fn is_four_digit_year_instant(epoch: i64) -> bool {
+    (MIN_FOUR_DIGIT_YEAR_MS..=MAX_FOUR_DIGIT_YEAR_MS).contains(&epoch)
 }
 
-fn leap_year(year: i32) -> bool {
-    year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
-}
-
-fn days_in_month(year: i32, month: u8) -> u8 {
-    match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap_year(year) => 29,
-        2 => 28,
-        _ => 0,
+/// Format an accepted instant as canonical four-digit-year RFC 3339 UTC with milliseconds.
+pub fn format_four_digit_year_instant(epoch: i64) -> Option<String> {
+    if !is_four_digit_year_instant(epoch) {
+        return None;
     }
+    DateTime::<Utc>::from_timestamp_millis(epoch)
+        .map(|time| time.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string())
 }
 
-/// Days from civil epoch conversion (Howard Hinnant), 1970-01-01 = 0.
-fn days_from_civil(year: i32, month: u8, day: u8) -> i64 {
-    let year = year - i32::from(month <= 2);
-    let era = if year >= 0 { year } else { year - 399 } / 400;
-    let yoe = year - era * 400;
-    let mp = (i32::from(month) + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + i32::from(day) - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    i64::from(era) * 146_097 + i64::from(doe) - 719_468
+fn valid_date(year: i32, month: u32, day: u32) -> bool {
+    NaiveDate::from_ymd_opt(year, month, day).is_some()
 }
 
-fn validate_calendar(time: LocalCalendarTime) -> bool {
-    (1..=12).contains(&time.month)
-        && time.day >= 1
-        && time.day <= days_in_month(time.year, time.month)
-        && time.hour <= 23
-        && time.minute <= 59
-        && time.second <= 59
-        && time.millisecond <= 999
-}
-
-/// Read local date/time strictly without consulting a process zone.
-pub fn parse_local_calendar(date: &str, time_text: &str) -> LocalCalendarResult {
-    if date.len() != 10
-        || date.as_bytes().get(4) != Some(&b'-')
-        || date.as_bytes().get(7) != Some(&b'-')
-    {
-        return LocalCalendarResult::Rejected {
-            reason: LocalCalendarRejection::Malformed,
+/// Parse an RFC 3339 instant with mandatory date, time, explicit zone, and up
+/// to milliseconds precision. Output uses epoch milliseconds exactly.
+pub fn parse_rfc3339_instant(text: &str) -> InstantResult {
+    if text.len() < 20 || !text.contains('T') {
+        return InstantResult::Rejected {
+            reason: InstantRejection::NotRfc3339,
         };
     }
-    let (Some(year), Some(month), Some(day)) =
-        (digits(date, 0..4), digits(date, 5..7), digits(date, 8..10))
-    else {
-        return LocalCalendarResult::Rejected {
-            reason: LocalCalendarRejection::Malformed,
+    let zone_len = if text.ends_with('Z') { 1 } else { 6 };
+    let date_time = &text[..text.len().saturating_sub(zone_len)];
+    let Some((date, time)) = date_time.split_once('T') else {
+        return InstantResult::Rejected {
+            reason: InstantRejection::NotRfc3339,
         };
     };
-    if !(8..=12).contains(&time_text.len())
-        || time_text.as_bytes().get(2) != Some(&b':')
-        || time_text.as_bytes().get(5) != Some(&b':')
-    {
+    let date_parts: Vec<_> = date.split('-').collect();
+    let time_parts: Vec<_> = time.split(':').collect();
+    if date_parts.len() != 3 || time_parts.len() != 3 {
+        return InstantResult::Rejected {
+            reason: InstantRejection::NotRfc3339,
+        };
+    }
+    let year = date_parts[0].parse::<i32>();
+    let month = date_parts[1].parse::<u32>();
+    let day = date_parts[2].parse::<u32>();
+    let hour = time_parts[0].parse::<u32>();
+    let minute = time_parts[1].parse::<u32>();
+    let (second, millis) = if let Some((second, fraction)) = time_parts[2].split_once('.') {
+        let Ok(fraction_value) = fraction.parse::<u32>() else {
+            return InstantResult::Rejected {
+                reason: InstantRejection::NotRfc3339,
+            };
+        };
+        if fraction.len() > 3 {
+            return InstantResult::Rejected {
+                reason: InstantRejection::NotRfc3339,
+            };
+        }
+        (
+            second.parse::<u32>(),
+            fraction_value * 10u32.pow(3 - fraction.len() as u32),
+        )
+    } else {
+        (time_parts[2].parse::<u32>(), 0)
+    };
+    let (Ok(year), Ok(month), Ok(day), Ok(hour), Ok(minute), Ok(second)) =
+        (year, month, day, hour, minute, second)
+    else {
+        return InstantResult::Rejected {
+            reason: InstantRejection::NotRfc3339,
+        };
+    };
+    if year == 0 || hour > 23 || minute > 59 || second > 59 {
+        return InstantResult::Rejected {
+            reason: InstantRejection::OutOfRange,
+        };
+    }
+    if !valid_date(year, month, day) {
+        return InstantResult::Rejected {
+            reason: InstantRejection::NotACalendarDate,
+        };
+    }
+    let Some(local) = NaiveDate::from_ymd_opt(year, month, day)
+        .and_then(|date| date.and_hms_milli_opt(hour, minute, second, millis))
+    else {
+        return InstantResult::Rejected {
+            reason: InstantRejection::NotACalendarDate,
+        };
+    };
+    let offset_seconds = if text.ends_with('Z') {
+        0
+    } else {
+        let zone = &text[text.len() - 6..];
+        let bytes = zone.as_bytes();
+        if bytes.len() != 6 || !matches!(bytes[0], b'+' | b'-') || bytes[3] != b':' {
+            return InstantResult::Rejected {
+                reason: InstantRejection::InvalidNumericOffset,
+            };
+        }
+        let (Ok(oh), Ok(om)) = (zone[1..3].parse::<i32>(), zone[4..6].parse::<i32>()) else {
+            return InstantResult::Rejected {
+                reason: InstantRejection::InvalidNumericOffset,
+            };
+        };
+        if oh > 23 || om > 59 {
+            return InstantResult::Rejected {
+                reason: InstantRejection::InvalidNumericOffset,
+            };
+        }
+        let sign = if bytes[0] == b'-' { -1 } else { 1 };
+        sign * (oh * 3600 + om * 60)
+    };
+    let epoch = local.and_utc().timestamp_millis() - offset_seconds as i64 * 1000;
+    InstantResult::Accepted { epoch }
+}
+
+/// Parse a strict four-digit ISO calendar date.
+pub fn parse_local_calendar_date(text: &str) -> LocalCalendarResult {
+    let parts: Vec<_> = text.split('-').collect();
+    if parts.len() != 3 {
         return LocalCalendarResult::Rejected {
             reason: LocalCalendarRejection::Malformed,
         };
     }
-    let (Some(hour), Some(minute), Some(second)) = (
-        digits(time_text, 0..2),
-        digits(time_text, 3..5),
-        digits(time_text, 6..8),
+    let (Ok(year), Ok(month), Ok(day)) = (
+        parts[0].parse::<i32>(),
+        parts[1].parse::<u32>(),
+        parts[2].parse::<u32>(),
     ) else {
         return LocalCalendarResult::Rejected {
             reason: LocalCalendarRejection::Malformed,
         };
     };
-    let millisecond = if time_text.len() == 8 {
-        0
-    } else {
-        if time_text.as_bytes().get(8) != Some(&b'.') || time_text.len() > 12 {
-            return LocalCalendarResult::Rejected {
-                reason: LocalCalendarRejection::Malformed,
-            };
-        }
-        let fraction = &time_text[9..];
-        if fraction.is_empty()
-            || fraction.len() > 3
-            || !fraction.bytes().all(|byte| byte.is_ascii_digit())
-        {
-            return LocalCalendarResult::Rejected {
-                reason: LocalCalendarRejection::Malformed,
-            };
-        }
-        format!("{fraction:0<3}").parse().unwrap_or(0)
-    };
-    if year == 0 || month > 12 || day > 31 || hour > 23 || minute > 59 || second > 59 {
+    if year == 0 || !(1..=12).contains(&month) || day == 0 {
         return LocalCalendarResult::Rejected {
             reason: LocalCalendarRejection::OutOfRange,
         };
     }
-    let time = LocalCalendarTime {
-        year: year as i32,
-        month: month as u8,
-        day: day as u8,
-        hour: hour as u8,
-        minute: minute as u8,
-        second: second as u8,
-        millisecond,
-    };
-    if !validate_calendar(time) {
+    if !valid_date(year, month, day) {
         return LocalCalendarResult::Rejected {
             reason: LocalCalendarRejection::NotACalendarDate,
         };
     }
-    LocalCalendarResult::Accepted { time }
+    LocalCalendarResult::Accepted {
+        time: LocalCalendarTime {
+            year,
+            month,
+            day,
+            hour: 0,
+            minute: 0,
+            second: 0,
+            millisecond: 0,
+        },
+    }
 }
 
-/// Parse one RFC 3339 instant with explicit zone (`Z` or numeric offset).
-pub fn parse_offset_instant(text: &str) -> InstantResult {
-    let rejected = |reason| InstantResult::Rejected { reason };
-    if text.len() < 20
-        || text.as_bytes().get(4) != Some(&b'-')
-        || text.as_bytes().get(7) != Some(&b'-')
-        || text.as_bytes().get(10) != Some(&b'T')
+/// Strict browser-zone profile: UTC or an IANA Area/Location-style identifier.
+pub fn validate_time_zone_selector(text: &str) -> Result<String, TimeZoneRejection> {
+    if text.is_empty() {
+        return Err(TimeZoneRejection::Blank);
+    }
+    if text != text.trim() {
+        return Err(TimeZoneRejection::Padded);
+    }
+    if text == "UTC" {
+        return Ok(text.to_string());
+    }
+    if !text.contains('/')
+        || !text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '+' | '.' | '-'))
     {
-        return rejected(InstantRejection::NotRfc3339);
+        return Err(TimeZoneRejection::NotAreaLocation);
     }
-    let Some(pos) = text.rfind(['Z', '+', '-'].as_ref()).filter(|pos| *pos > 10) else {
-        return rejected(InstantRejection::NotRfc3339);
+    // The Oracle uses Temporal for IANA database validation. Native Rust keeps
+    // shape validation narrow and leaves offset interpretation to a tzdata owner.
+    if text
+        .split('/')
+        .any(|part| part.is_empty() || part.starts_with('.') || part.ends_with('.'))
+    {
+        return Err(TimeZoneRejection::NotCanonicalShape);
+    }
+    Ok(text.to_string())
+}
+
+/// Resolve UTC or fixed local wall clock fields. Full IANA DST interpretation is
+/// intentionally owned by the scheduler integration rather than guessed here.
+pub fn resolve_local_instant(time: LocalCalendarTime, time_zone: &str) -> Result<i64, RangeError> {
+    validate_time_zone_selector(time_zone)
+        .map_err(|error| RangeError(format!("unknown time zone: {error:?}")))?;
+    if time_zone != "UTC" {
+        return Err(RangeError(
+            "IANA zone resolution requires the zone-aware scheduler facade".to_string(),
+        ));
+    }
+    if !valid_date(time.year, time.month, time.day)
+        || time.hour > 23
+        || time.minute > 59
+        || time.second > 59
+        || time.millisecond > 999
+    {
+        return Err(RangeError(
+            "calendar fields do not name a real local instant".to_string(),
+        ));
+    }
+    NaiveDate::from_ymd_opt(time.year, time.month, time.day)
+        .and_then(|date| {
+            date.and_hms_milli_opt(time.hour, time.minute, time.second, time.millisecond)
+        })
+        .map(|date_time| date_time.and_utc().timestamp_millis())
+        .ok_or_else(|| RangeError("calendar fields do not name a real local instant".to_string()))
+}
+
+/// Repetition rules supported by recurrence input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RecurrenceRule {
+    Once,
+    Daily {
+        hour: u32,
+        minute: u32,
+    },
+    Weekly {
+        weekdays: Vec<u32>,
+        hour: u32,
+        minute: u32,
+    },
+    Cron(CronExpression),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecurrenceInputError {
+    pub kind: &'static str,
+    pub message: String,
+}
+
+/// One parsed occurrence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RecurrenceOccurrence {
+    pub epoch: i64,
+    pub time_zone: (),
+}
+
+/// Strict parsed five-field cron expression.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CronExpression {
+    pub minute: CronField,
+    pub hour: CronField,
+    pub day_of_month: CronField,
+    pub month: CronField,
+    pub day_of_week: CronField,
+    pub canonical: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CronField {
+    pub values: Vec<u32>,
+    pub canonical: String,
+    pub star: bool,
+}
+
+fn parse_cron_field(
+    raw: &str,
+    name: &str,
+    min: u32,
+    max: u32,
+    canonical_max: u32,
+) -> Result<CronField, RecurrenceInputError> {
+    let invalid = |element: &str| RecurrenceInputError {
+        kind: "syntax",
+        message: format!(
+            "cron.expression {name} field element {element:?} must be *, a value, a-b, */n, a-b/n, or a comma-separated list of those."
+        ),
     };
-    if pos == 10 {
-        return rejected(InstantRejection::NotRfc3339);
+    let mut values = Vec::new();
+    for element in raw.split(',') {
+        if element.is_empty() {
+            return Err(RecurrenceInputError {
+                kind: "syntax",
+                message: format!(
+                    "cron.expression {name} field must not contain an empty list element."
+                ),
+            });
+        }
+        let (base, step) = if let Some((base, step)) = element.split_once('/') {
+            let step = step
+                .parse::<u32>()
+                .ok()
+                .filter(|value| *value >= 1)
+                .ok_or_else(|| RecurrenceInputError {
+                    kind: "syntax",
+                    message: format!(
+                        "cron.expression {name} field step must be a positive integer."
+                    ),
+                })?;
+            (base, step)
+        } else {
+            (element, 1)
+        };
+        let (start, end) = if base == "*" {
+            (min, max)
+        } else if let Some((start, end)) = base.split_once('-') {
+            let start = start.parse::<u32>().map_err(|_| invalid(element))?;
+            let end = end.parse::<u32>().map_err(|_| invalid(element))?;
+            if start > end {
+                return Err(RecurrenceInputError {
+                    kind: "syntax",
+                    message: format!(
+                        "cron.expression {name} field range {start}-{end} is inverted."
+                    ),
+                });
+            }
+            (start, end)
+        } else {
+            if element.contains('/') {
+                return Err(invalid(element));
+            }
+            let value = base.parse::<u32>().map_err(|_| invalid(element))?;
+            if value < min || value > max {
+                return Err(RecurrenceInputError {
+                    kind: "syntax",
+                    message: format!(
+                        "cron.expression {name} field value {base} is outside {min}-{max}."
+                    ),
+                });
+            }
+            values.push(if name == "day-of-week" && value == 7 {
+                0
+            } else {
+                value
+            });
+            continue;
+        };
+        if start < min || end > max {
+            return Err(RecurrenceInputError {
+                kind: "syntax",
+                message: format!("cron.expression {name} field value is outside {min}-{max}."),
+            });
+        }
+        let mut value = start;
+        while value <= end {
+            values.push(if name == "day-of-week" && value == 7 {
+                0
+            } else {
+                value
+            });
+            value += step;
+        }
     }
-    let date = &text[..10];
-    let (time_and_fraction, zone) = text[11..].split_at(pos - 11);
-    let time = format!("{date}T{time_and_fraction}");
-    let date_part = &time[..10];
-    let time_part = &time[11..];
-    let local = match parse_local_calendar(date_part, time_part) {
-        LocalCalendarResult::Accepted { time } => time,
-        LocalCalendarResult::Rejected {
-            reason: LocalCalendarRejection::Malformed,
-        } => return rejected(InstantRejection::NotRfc3339),
-        LocalCalendarResult::Rejected {
-            reason: LocalCalendarRejection::OutOfRange,
-        } => return rejected(InstantRejection::OutOfRange),
-        LocalCalendarResult::Rejected {
-            reason: LocalCalendarRejection::NotACalendarDate,
-        } => return rejected(InstantRejection::NotACalendarDate),
+    values.retain(|value| *value <= canonical_max);
+    values.sort_unstable();
+    values.dedup();
+    if values.is_empty() {
+        return Err(invalid(raw));
+    }
+    let canonical = if raw == "*" {
+        "*".to_string()
+    } else {
+        raw.to_string()
     };
-    let mut epoch = days_from_civil(local.year, local.month, local.day) * 86_400_000
-        + i64::from(local.hour) * 3_600_000
-        + i64::from(local.minute) * 60_000
-        + i64::from(local.second) * 1_000
-        + i64::from(local.millisecond);
-    if zone != "Z" {
-        if zone.len() != 6 || zone.as_bytes().get(3) != Some(&b':') {
-            return rejected(InstantRejection::InvalidNumericOffset);
-        }
-        let sign = if zone.starts_with('-') { -1i64 } else { 1i64 };
-        let Some(hour) = digits(zone, 1..3) else {
-            return rejected(InstantRejection::InvalidNumericOffset);
-        };
-        let Some(minute) = digits(zone, 4..6) else {
-            return rejected(InstantRejection::InvalidNumericOffset);
-        };
-        if hour > 23 || minute > 59 {
-            return rejected(InstantRejection::InvalidNumericOffset);
-        }
-        epoch -= sign * (i64::from(hour) * 3_600_000 + i64::from(minute) * 60_000);
+    Ok(CronField {
+        values,
+        canonical,
+        star: raw.starts_with('*'),
+    })
+}
+
+/// Parse exactly five whitespace-separated cron fields.
+pub fn parse_cron_expression(expression: &str) -> Result<CronExpression, RecurrenceInputError> {
+    let fields: Vec<_> = expression.split_whitespace().collect();
+    if fields.len() != 5 {
+        return Err(RecurrenceInputError { kind: "syntax", message: "cron.expression must contain exactly minute, hour, day-of-month, month, and day-of-week fields.".to_string() });
     }
-    InstantResult::Accepted { epoch }
+    let minute = parse_cron_field(fields[0], "minute", 0, 59, 59)?;
+    let hour = parse_cron_field(fields[1], "hour", 0, 23, 23)?;
+    let day_of_month = parse_cron_field(fields[2], "day-of-month", 1, 31, 31)?;
+    let month = parse_cron_field(fields[3], "month", 1, 12, 12)?;
+    let day_of_week = parse_cron_field(fields[4], "day-of-week", 0, 7, 6)?;
+    Ok(CronExpression {
+        canonical: format!(
+            "{} {} {} {} {}",
+            minute.canonical,
+            hour.canonical,
+            day_of_month.canonical,
+            month.canonical,
+            day_of_week.canonical
+        ),
+        minute,
+        hour,
+        day_of_month,
+        month,
+        day_of_week,
+    })
 }
 
-/// Whether an epoch lies inside the four-digit-year UTC range.
-pub fn four_digit_year_epoch(epoch: i64) -> Option<i64> {
-    (epoch >= MIN_FOUR_DIGIT_YEAR_MS && epoch <= MAX_FOUR_DIGIT_YEAR_MS).then_some(epoch)
+/// Match one UTC date-time against cron field sets with Vixie DOM/DOW star logic.
+pub fn cron_matches(expression: &CronExpression, time: DateTime<Utc>) -> bool {
+    let dom_star = expression.day_of_month.star;
+    let dow_star = expression.day_of_week.star;
+    let dom = expression.day_of_month.values.contains(&time.day());
+    // chrono weekday is Monday=0; cron Sunday=0.
+    let cron_weekday = (time.weekday().num_days_from_sunday()) as u32;
+    let dow = expression.day_of_week.values.contains(&cron_weekday);
+    let day_matches = if dom_star && dow_star {
+        true
+    } else if dom_star {
+        dow
+    } else if dow_star {
+        dom
+    } else {
+        dom || dow
+    };
+    expression.minute.values.contains(&time.minute())
+        && expression.hour.values.contains(&time.hour())
+        && expression.month.values.contains(&time.month())
+        && day_matches
 }
 
-/// Validate canonical `YYYY-MM-DDTHH:mm:ss.sssZ` spelling.
-pub fn is_four_digit_year_instant(text: &str) -> bool {
-    text.len() == 24
-        && text.ends_with('Z')
-        && text.as_bytes().get(19) == Some(&b'.')
-        && matches!(parse_offset_instant(text), InstantResult::Accepted { epoch } if four_digit_year_epoch(epoch).is_some())
-}
-
-/// Validate one IANA zone selector's canonical shape. Runtime resolution of
-/// aliases belongs to the host chrono-tz integration, not this lexical layer.
-pub fn canonical_client_time_zone(value: &str) -> Option<String> {
-    if value.trim() != value || value.is_empty() {
-        return None;
+/// Compute the next UTC minute occurrence at or after `epoch_ms`, scanning a
+/// bounded minute horizon rather than unbounded loops. Zone-aware evaluation is
+/// projected by callers before this arithmetic.
+pub fn next_cron_occurrence_utc(
+    expression: &CronExpression,
+    epoch_ms: i64,
+    horizon_minutes: i64,
+) -> Option<i64> {
+    let start = epoch_ms.div_euclid(60_000)
+        + if epoch_ms.rem_euclid(60_000) == 0 {
+            0
+        } else {
+            1
+        };
+    for minute in start..start + horizon_minutes {
+        let at = minute * 60_000;
+        if let Some(time) = DateTime::<Utc>::from_timestamp_millis(at) {
+            if cron_matches(expression, time) {
+                return Some(at);
+            }
+        }
     }
-    let valid = value == "UTC"
-        || (value.contains('/')
-            && value.split('/').all(|part| {
-                !part.is_empty()
-                    && part.chars().all(|character| {
-                        character.is_ascii_alphanumeric()
-                            || matches!(character, '_' | '+' | '-' | '.')
-                    })
-                    && part
-                        .chars()
-                        .next()
-                        .is_some_and(|character| character.is_ascii_alphabetic())
-            }));
-    valid.then(|| value.to_owned())
+    None
+}
+
+/// Parse supported recurrence aliases into their explicit rule.
+pub fn parse_recurrence(expression: &str) -> Result<RecurrenceRule, RecurrenceInputError> {
+    let cron = parse_cron_expression(expression)?;
+    if expression.split_whitespace().collect::<Vec<_>>() == ["0", "0", "*", "*", "*"] {
+        return Ok(RecurrenceRule::Daily { hour: 0, minute: 0 });
+    }
+    Ok(RecurrenceRule::Cron(cron))
 }
 
 #[cfg(test)]
@@ -332,34 +580,58 @@ mod tests {
     use super::*;
 
     #[test]
-    fn duration_decomposes_whole_parts() {
-        let duration = Duration::from_milliseconds(90_061.5)
-            .unwrap()
-            .decompose()
-            .unwrap();
+    fn duration_decomposition_is_exact() {
+        let duration = Duration::from_milliseconds(90_061.25).unwrap();
         assert_eq!(
-            (duration.minutes, duration.seconds, duration.milliseconds),
-            (1, 30, 61.5)
+            duration.decompose().unwrap(),
+            DurationParts {
+                days: 0,
+                hours: 0,
+                minutes: 1,
+                seconds: 30,
+                milliseconds: 61.25
+            }
+        );
+        assert!(
+            Duration::from_milliseconds(-1.0)
+                .unwrap()
+                .decompose()
+                .is_err()
         );
     }
 
     #[test]
-    fn rejects_february_thirty() {
+    fn strict_instant_parse_and_format_round_trip() {
+        let InstantResult::Accepted { epoch } = parse_rfc3339_instant("2024-02-29T12:34:56.789Z")
+        else {
+            panic!("accepted")
+        };
+        assert_eq!(
+            format_four_digit_year_instant(epoch).unwrap(),
+            "2024-02-29T12:34:56.789Z"
+        );
         assert!(matches!(
-            parse_local_calendar("2024-02-30", "00:00:00"),
-            LocalCalendarResult::Rejected {
-                reason: LocalCalendarRejection::NotACalendarDate
+            parse_rfc3339_instant("2023-02-29T00:00:00Z"),
+            InstantResult::Rejected {
+                reason: InstantRejection::NotACalendarDate
             }
         ));
     }
 
     #[test]
-    fn parses_numeric_offset() {
-        assert_eq!(
-            parse_offset_instant("2024-01-01T01:00:00.000+01:00"),
-            InstantResult::Accepted {
-                epoch: 1_704_067_200_000
-            }
+    fn cron_fields_expand_steps_and_sunday() {
+        let cron = parse_cron_expression("*/15 1-3 1 * 0,7").unwrap();
+        assert_eq!(cron.minute.values, vec![0, 15, 30, 45]);
+        assert_eq!(cron.day_of_week.values, vec![0]);
+        assert!(
+            next_cron_occurrence_utc(
+                &cron,
+                DateTime::parse_from_rfc3339("2024-01-07T00:59:00Z")
+                    .unwrap()
+                    .timestamp_millis(),
+                10_000
+            )
+            .is_some()
         );
     }
 }

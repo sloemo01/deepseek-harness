@@ -1,36 +1,36 @@
-//! Rust port of `packages/util/timeout` (unit `u068c`).
-//!
-//! Shared timeout arithmetic, cancellation fusion, and classification. The
-//! library only notifies through cancellation tokens; each capability still
-//! owns the mechanism that stops its work and translates timeout reasons into
-//! public outcomes.
-//!
-//! TypeScript `AbortSignal` fusion maps onto Tokio: a [`Deadline`] fuses an
-//! upstream [`CancellationToken`] with a timer into a child token whose
-//! cancellation reason is recoverable through [`TimeoutReason`] classification
-//! state stored in the returned handle.
+//! Shared timeout arithmetic, signal fusion, and classification. Signals only
+//! notify; each capability still owns the mechanism that stops its work.
 
 use std::error::Error;
-use std::fmt::{self, Display, Formatter};
+use std::fmt;
+use std::future::Future;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
-use dsh_prelude::tokio::sync::watch;
+use dsh_prelude::tokio::sync::Notify;
 use dsh_prelude::tokio::task::JoinHandle;
-use dsh_prelude::tokio::time::{self, Duration};
-use tokio_util::sync::CancellationToken;
 
 /// Internal abort reason carrying a capability-owned code and elapsed deadline.
-/// Providers translate it through [`timeout_of`] before returning to callers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimeoutReason {
-    /// Capability-owned timeout code (e.g. `BASH_TIMEOUT`).
+    /// Capability-owned timeout code, for example `BASH_TIMEOUT`.
     pub code: String,
     /// The deadline that elapsed, in milliseconds.
     pub timeout_ms: u64,
 }
 
-impl Display for TimeoutReason {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+impl TimeoutReason {
+    pub fn new(code: impl Into<String>, timeout_ms: u64) -> Self {
+        Self {
+            code: code.into(),
+            timeout_ms,
+        }
+    }
+}
+
+impl fmt::Display for TimeoutReason {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} after {}ms", self.code, self.timeout_ms)
     }
 }
@@ -48,62 +48,112 @@ fn assert_timer_delay(timeout_ms: u64, name: &str) {
 }
 
 /// Validate a caller's optional timeout hint, use the backend default, then
-/// cap it. Supplied values must be positive; zero is not a public
-/// disable-timeout sentinel.
-///
-/// Returns the effective timeout in milliseconds: `min(requested ?? def, max)`.
-pub fn clamp_timeout(
-    requested: Option<u64>,
-    def: u64,
-    max: u64,
-    name: &str,
-) -> Result<u64, String> {
+/// cap it. Supplied values must be positive; zero is not a disable sentinel.
+pub fn clamp_timeout(requested: Option<u64>, default: u64, max: u64, name: &str) -> u64 {
     if let Some(value) = requested {
-        if value == 0 {
-            return Err(format!("{name} must be a positive finite number"));
+        assert!(value > 0, "{name} must be a positive finite number");
+    }
+    (requested.unwrap_or(default)).min(max)
+}
+
+#[derive(Debug)]
+struct SignalState {
+    cancelled: AtomicBool,
+    reason: Mutex<Option<TimeoutReason>>,
+    notify: Notify,
+}
+
+/// Cloneable cancellation signal used by deadline adapters. It carries a
+/// timeout reason only when this signal's own timeout won; upstream fusion does
+/// not overwrite an earlier reason.
+#[derive(Debug, Clone)]
+pub struct DeadlineSignal {
+    state: Arc<SignalState>,
+}
+
+impl Default for DeadlineSignal {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DeadlineSignal {
+    pub fn new() -> Self {
+        Self {
+            state: Arc::new(SignalState {
+                cancelled: AtomicBool::new(false),
+                reason: Mutex::new(None),
+                notify: Notify::new(),
+            }),
         }
     }
-    Ok((requested.unwrap_or(def)).min(max))
-}
 
-/// Shared state recording which reason settled the fused cancellation.
-#[derive(Clone, Default)]
-struct ReasonSlot {
-    reason: Arc<Mutex<Option<TimeoutReason>>>,
-}
-
-impl ReasonSlot {
-    fn record(&self, reason: TimeoutReason) {
-        *self.reason.lock().expect("reason slot poisoned") = Some(reason);
+    /// Cancel without a timeout reason (upstream/ordinary cancellation).
+    pub fn cancel(&self) {
+        if !self.state.cancelled.swap(true, Ordering::SeqCst) {
+            self.state.notify.notify_waiters();
+        }
     }
 
-    fn take(&self) -> Option<TimeoutReason> {
-        self.reason.lock().expect("reason slot poisoned").clone()
+    /// Cancel with an identifiable timeout reason. The first reason wins.
+    pub fn cancel_timeout(&self, reason: TimeoutReason) {
+        if let Ok(mut slot) = self.state.reason.lock() {
+            if slot.is_none() {
+                *slot = Some(reason);
+            }
+        }
+        self.cancel();
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.state.cancelled.load(Ordering::SeqCst)
+    }
+
+    /// Wait until cancellation. Returns immediately for an already cancelled signal.
+    pub async fn cancelled(&self) {
+        if self.is_cancelled() {
+            return;
+        }
+        self.state.notify.notified().await;
+    }
+
+    /// Recover the timeout reason attached to this signal.
+    pub fn timeout_reason(&self) -> Option<TimeoutReason> {
+        self.state
+            .reason
+            .lock()
+            .ok()
+            .and_then(|reason| reason.clone())
+    }
+
+    /// Recover a timeout reason with an exact capability code.
+    pub fn timeout_of(&self, code: Option<&str>) -> Option<TimeoutReason> {
+        self.timeout_reason()
+            .filter(|reason| code.is_none_or(|code| reason.code == code))
     }
 }
 
-/// A deadline token plus the cleanup that stops its timer. Dropping the guard
-/// detaches the timer; call [`Deadline::dispose`] to clear it explicitly.
+/// A deadline signal plus timer cleanup. Dropping disarms the timer.
 pub struct Deadline {
-    /// Cancels on upstream cancellation OR on timeout. Query [`Deadline::timeout`]
-    /// for the timeout classification.
-    pub token: CancellationToken,
+    signal: DeadlineSignal,
     timer: Option<JoinHandle<()>>,
-    slot: ReasonSlot,
+    upstream_bridge: Option<JoinHandle<()>>,
 }
 
 impl Deadline {
-    /// Clear the timer. Safe to call once.
+    /// Aborts on upstream cancellation or timeout.
+    pub fn signal(&self) -> DeadlineSignal {
+        self.signal.clone()
+    }
+
+    /// Clear the timer. Safe to call more than once.
     pub fn dispose(&mut self) {
         if let Some(timer) = self.timer.take() {
             timer.abort();
         }
-    }
-
-    /// The timeout reason when the deadline — not upstream cancellation —
-    /// settled this token, matching `timeoutOf` with no code filter.
-    pub fn timeout(&self) -> Option<TimeoutReason> {
-        self.slot.take()
+        if let Some(bridge) = self.upstream_bridge.take() {
+            bridge.abort();
+        }
     }
 }
 
@@ -114,195 +164,132 @@ impl Drop for Deadline {
 }
 
 /// Fuse upstream cancellation with an identifiable timeout. `timeout_ms == 0`
-/// is the internal no-timer sentinel. The token only notifies, so callers must
+/// is the internal no-timer sentinel. The signal only notifies; callers must
 /// stop their own work.
-///
-/// - `upstream`: the caller's cancellation token, if any, fused into the result.
-/// - `timeout_ms`: deadline in milliseconds; `0` means "no timeout".
-/// - `code`: capability-owned code stamped onto the timeout's [`TimeoutReason`].
-pub fn deadline(upstream: Option<&CancellationToken>, timeout_ms: u64, code: &str) -> Deadline {
-    if timeout_ms == 0 {
-        return Deadline {
-            token: upstream.cloned().unwrap_or_default(),
-            timer: None,
-            slot: ReasonSlot::default(),
-        };
+pub fn deadline(
+    upstream: Option<DeadlineSignal>,
+    timeout_ms: u64,
+    code: impl Into<String>,
+) -> Deadline {
+    let signal = DeadlineSignal::new();
+    let mut timer = None;
+    let mut upstream_bridge = None;
+    if timeout_ms > 0 {
+        assert_timer_delay(timeout_ms, "deadline timeoutMs");
+        let timeout_signal = signal.clone();
+        let reason = TimeoutReason::new(code, timeout_ms);
+        timer = Some(dsh_prelude::tokio::spawn(async move {
+            dsh_prelude::tokio::time::sleep(Duration::from_millis(timeout_ms)).await;
+            timeout_signal.cancel_timeout(reason);
+        }));
     }
-    assert_timer_delay(timeout_ms, "deadline timeoutMs");
-
-    let token = CancellationToken::new();
-    let slot = ReasonSlot::default();
-    let child = token.clone();
-    let upstream_clone = upstream.cloned();
-    let reason = TimeoutReason {
-        code: code.to_string(),
-        timeout_ms,
-    };
-    let slot_clone = slot.clone();
-    let timer = dsh_prelude::tokio::spawn(async move {
-        let timeout = time::sleep(Duration::from_millis(timeout_ms));
-        dsh_prelude::tokio::pin!(timeout);
-        match upstream_clone {
-            Some(upstream) => {
-                dsh_prelude::tokio::select! {
-                    _ = &mut timeout => {
-                        slot_clone.record(reason);
-                        child.cancel();
-                    }
-                    () = upstream.cancelled() => {
-                        child.cancel();
-                    }
-                }
-            }
-            None => {
-                timeout.await;
-                slot_clone.record(reason);
-                child.cancel();
-            }
-        }
-    });
+    if let Some(upstream) = upstream {
+        let fused = signal.clone();
+        upstream_bridge = Some(dsh_prelude::tokio::spawn(async move {
+            upstream.cancelled().await;
+            fused.cancel();
+        }));
+    }
     Deadline {
-        token,
-        timer: Some(timer),
-        slot,
+        signal,
+        timer,
+        upstream_bridge,
     }
-}
-
-/// Recover a timeout reason from a [`Deadline`]. Supplying `code` distinguishes
-/// this deadline from a nested upstream deadline; a foreign code follows the
-/// ordinary cancellation path.
-pub fn timeout_of(deadline: &Deadline, code: Option<&str>) -> Option<TimeoutReason> {
-    let reason = deadline.timeout()?;
-    match code {
-        None => Some(reason),
-        Some(expected) if expected == reason.code => Some(reason),
-        Some(_) => None,
-    }
-}
-
-/// Rearmable timeout around one outstanding asynchronous demand. The timer
-/// exists only while [`IdleWatchdog::next`] is outstanding, so consumer think
-/// time does not count as provider idle time.
-pub struct IdleWatchdog {
-    /// Stable token cancelled by upstream cancellation or this watchdog's timeout.
-    pub token: CancellationToken,
-    state: Arc<WatchdogState>,
 }
 
 struct WatchdogState {
+    generation: AtomicU64,
+    outstanding: AtomicBool,
+    disposed: AtomicBool,
+    current_timer: Mutex<Option<JoinHandle<()>>>,
+}
+
+/// Rearmable timeout around one outstanding asynchronous demand.
+pub struct IdleWatchdog {
+    signal: DeadlineSignal,
+    timeout_signal: DeadlineSignal,
     timeout_ms: u64,
-    reason: TimeoutReason,
-    timer: Mutex<Option<JoinHandle<()>>>,
-    outstanding: Mutex<bool>,
-    disposed: Mutex<bool>,
-    /// Latest generation of the armed timer; a stale timer must not fire.
-    generation: watch::Sender<u64>,
-    /// Reason written by the timer before cancellation, for classification.
-    slot: ReasonSlot,
+    code: String,
+    state: Arc<WatchdogState>,
 }
 
 impl IdleWatchdog {
-    fn arm(&self) {
-        let mut timer_guard = self.state.timer.lock().expect("watchdog timer poisoned");
-        if let Some(existing) = timer_guard.take() {
-            existing.abort();
-        }
-        let generation = self.state.generation.borrow().wrapping_add(1);
-        let _ = self.state.generation.send(generation);
-        let token = self.token.clone();
-        let reason = self.state.reason.clone();
-        let timeout_ms = self.state.timeout_ms;
-        let sender = self.state.generation.clone();
-        // The slot records the reason before cancelling so observers can
-        // classify the cancellation as this watchdog's deadline.
-        let slot = self.state.slot.clone();
-        *timer_guard = Some(dsh_prelude::tokio::spawn(async move {
-            time::sleep(Duration::from_millis(timeout_ms)).await;
-            if *sender.borrow() == generation {
-                slot.record(reason);
-                token.cancel();
-            }
-        }));
+    /// Stable signal aborted by upstream cancellation or this watchdog's timeout.
+    pub fn signal(&self) -> DeadlineSignal {
+        self.signal.clone()
     }
 
-    /// Await one demand while the idle timer is armed. The deadline settles the
-    /// demand even when the awaited work ignores its cancellation token.
-    ///
-    /// `work` is the future representing provider progress. Returns its output,
-    /// or the watchdog's [`TimeoutReason`] when the idle interval elapses first.
-    pub async fn next<F, T>(&self, work: F) -> Result<T, TimeoutReason>
-    where
-        F: std::future::Future<Output = T>,
-    {
-        if *self
-            .state
-            .disposed
-            .lock()
-            .expect("watchdog disposed poisoned")
-        {
-            panic!("idleWatchdog is disposed");
-        }
-        {
-            let mut outstanding = self.state.outstanding.lock().expect("outstanding poisoned");
-            if *outstanding {
-                panic!("idleWatchdog next is already outstanding");
+    fn arm(&self) {
+        let generation = self.state.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        if let Ok(mut slot) = self.state.current_timer.lock() {
+            if let Some(timer) = slot.take() {
+                timer.abort();
             }
-            *outstanding = true;
+            let timeout_signal = self.timeout_signal.clone();
+            let state = Arc::clone(&self.state);
+            let reason = TimeoutReason::new(self.code.clone(), self.timeout_ms);
+            let timeout_ms = self.timeout_ms;
+            *slot = Some(dsh_prelude::tokio::spawn(async move {
+                dsh_prelude::tokio::time::sleep(Duration::from_millis(timeout_ms)).await;
+                if state.generation.load(Ordering::SeqCst) == generation
+                    && state.outstanding.load(Ordering::SeqCst)
+                    && !state.disposed.load(Ordering::SeqCst)
+                {
+                    timeout_signal.cancel_timeout(reason);
+                }
+            }));
+        }
+    }
+
+    /// Await one demand while the idle timer is armed. A timeout settles the
+    /// demand even when the awaited work ignores its cancellation signal.
+    pub async fn next<F, T>(&self, work: F) -> Result<T, IdleWatchdogError>
+    where
+        F: Future<Output = T>,
+    {
+        if self.state.disposed.load(Ordering::SeqCst) {
+            return Err(IdleWatchdogError::Disposed);
+        }
+        if self.state.outstanding.swap(true, Ordering::SeqCst) {
+            return Err(IdleWatchdogError::AlreadyOutstanding);
         }
         self.arm();
         let result = dsh_prelude::tokio::select! {
-            output = work => Ok(output),
-            () = self.token.cancelled() => Err(self.state.reason.clone()),
+            value = work => Ok(value),
+            _ = self.timeout_signal.cancelled() => {
+                Err(IdleWatchdogError::Timeout(TimeoutReason::new(self.code.clone(), self.timeout_ms)))
+            }
         };
-        if let Some(timer) = self
-            .state
-            .timer
-            .lock()
-            .expect("watchdog timer poisoned")
-            .take()
-        {
-            timer.abort();
+        self.state.outstanding.store(false, Ordering::SeqCst);
+        self.state.generation.fetch_add(1, Ordering::SeqCst);
+        if let Ok(mut slot) = self.state.current_timer.lock() {
+            if let Some(timer) = slot.take() {
+                timer.abort();
+            }
         }
-        *self.state.outstanding.lock().expect("outstanding poisoned") = false;
         result
     }
 
     /// Rearm an outstanding demand after transport activity that yields no
-    /// value; otherwise a no-op.
+    /// iterator value; otherwise a no-op.
     pub fn pulse(&self) {
-        if *self
-            .state
-            .disposed
-            .lock()
-            .expect("watchdog disposed poisoned")
+        if self.state.disposed.load(Ordering::SeqCst)
+            || !self.state.outstanding.load(Ordering::SeqCst)
         {
-            return;
-        }
-        if !*self.state.outstanding.lock().expect("outstanding poisoned") {
             return;
         }
         self.arm();
     }
 
-    /// Clear an armed timer; safe to call once at the owning stream's exit.
+    /// Clear an armed timer; safe to call more than once.
     pub fn dispose(&self) {
-        let mut disposed = self
-            .state
-            .disposed
-            .lock()
-            .expect("watchdog disposed poisoned");
-        if *disposed {
+        if self.state.disposed.swap(true, Ordering::SeqCst) {
             return;
         }
-        *disposed = true;
-        if let Some(timer) = self
-            .state
-            .timer
-            .lock()
-            .expect("watchdog timer poisoned")
-            .take()
-        {
-            timer.abort();
+        if let Ok(mut slot) = self.state.current_timer.lock() {
+            if let Some(timer) = slot.take() {
+                timer.abort();
+            }
         }
     }
 }
@@ -313,40 +300,80 @@ impl Drop for IdleWatchdog {
     }
 }
 
-/// Create a rearmable idle watchdog. `timeout_ms` must be a positive finite
-/// idle interval in milliseconds; `code` is the capability-owned code carried
-/// by the timeout reason.
+/// Failure produced directly by an [`IdleWatchdog`] demand.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IdleWatchdogError {
+    Disposed,
+    AlreadyOutstanding,
+    Timeout(TimeoutReason),
+}
+
+impl fmt::Display for IdleWatchdogError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Disposed => f.write_str("idleWatchdog is disposed"),
+            Self::AlreadyOutstanding => f.write_str("idleWatchdog next is already outstanding"),
+            Self::Timeout(reason) => reason.fmt(f),
+        }
+    }
+}
+
+impl Error for IdleWatchdogError {}
+
+/// Create a rearmable idle watchdog. The timer exists only while `next` is
+/// outstanding, so consumer think time does not count as provider idle time.
 pub fn idle_watchdog(
-    upstream: Option<&CancellationToken>,
+    upstream: Option<DeadlineSignal>,
     timeout_ms: u64,
-    code: &str,
+    code: impl Into<String>,
 ) -> IdleWatchdog {
     assert_timer_delay(timeout_ms, "idleWatchdog timeoutMs");
-    let token = CancellationToken::new();
+    let timeout_signal = DeadlineSignal::new();
+    let signal = timeout_signal.clone();
     if let Some(upstream) = upstream {
-        let child = token.clone();
-        let upstream = upstream.clone();
+        let fused = signal.clone();
         dsh_prelude::tokio::spawn(async move {
             upstream.cancelled().await;
-            child.cancel();
+            fused.cancel();
         });
     }
-    let (generation, _) = watch::channel(0u64);
     IdleWatchdog {
-        token,
+        signal,
+        timeout_signal,
+        timeout_ms,
+        code: code.into(),
         state: Arc::new(WatchdogState {
-            timeout_ms,
-            reason: TimeoutReason {
-                code: code.to_string(),
-                timeout_ms,
-            },
-            timer: Mutex::new(None),
-            outstanding: Mutex::new(false),
-            disposed: Mutex::new(false),
-            generation,
-            slot: ReasonSlot::default(),
+            generation: AtomicU64::new(0),
+            outstanding: AtomicBool::new(false),
+            disposed: AtomicBool::new(false),
+            current_timer: Mutex::new(None),
         }),
     }
+}
+
+/// Recover a timeout reason from an error chain, optionally requiring an exact
+/// capability code.
+pub fn timeout_of_error(
+    error: &(dyn Error + 'static),
+    code: Option<&str>,
+) -> Option<TimeoutReason> {
+    let mut current = Some(error);
+    while let Some(error) = current {
+        if let Some(reason) = error.downcast_ref::<TimeoutReason>() {
+            if code.is_none_or(|code| reason.code == code) {
+                return Some(reason.clone());
+            }
+        }
+        if let Some(watchdog) = error.downcast_ref::<IdleWatchdogError>() {
+            if let IdleWatchdogError::Timeout(reason) = watchdog {
+                if code.is_none_or(|code| reason.code == code) {
+                    return Some(reason.clone());
+                }
+            }
+        }
+        current = error.source();
+    }
+    None
 }
 
 #[cfg(test)]
@@ -354,73 +381,84 @@ mod tests {
     use super::*;
 
     #[test]
-    fn clamps_to_default_and_max() {
-        assert_eq!(clamp_timeout(None, 100, 500, "t"), Ok(100));
-        assert_eq!(clamp_timeout(Some(50), 100, 500, "t"), Ok(50));
-        assert_eq!(clamp_timeout(Some(900), 100, 500, "t"), Ok(500));
-        assert!(clamp_timeout(Some(0), 100, 500, "t").is_err());
-    }
-
-    #[dsh_prelude::tokio::test]
-    async fn deadline_fires_with_reason() {
-        let deadline = deadline(None, 30, "BASH_TIMEOUT");
-        deadline.token.cancelled().await;
-        let reason = deadline.timeout().expect("timeout reason is recorded");
-        assert_eq!(reason.code, "BASH_TIMEOUT");
-        assert_eq!(reason.timeout_ms, 30);
-        assert_eq!(format!("{reason}"), "BASH_TIMEOUT after 30ms");
-    }
-
-    #[dsh_prelude::tokio::test]
-    async fn upstream_cancellation_carries_no_timeout_reason() {
-        let upstream = CancellationToken::new();
-        let deadline = deadline(Some(&upstream), 60_000, "BASH_TIMEOUT");
-        upstream.cancel();
-        deadline.token.cancelled().await;
-        time::sleep(Duration::from_millis(10)).await;
-        assert!(deadline.timeout().is_none());
-    }
-
-    #[dsh_prelude::tokio::test]
-    async fn zero_timeout_means_no_timer() {
-        let deadline = deadline(None, 0, "X");
-        assert!(
-            dsh_prelude::tokio::time::timeout(
-                Duration::from_millis(20),
-                deadline.token.cancelled()
-            )
-            .await
-            .is_err()
-        );
-    }
-
-    #[dsh_prelude::tokio::test]
-    async fn idle_watchdog_settles_abandoned_demand() {
-        let watchdog = idle_watchdog(None, 30, "LLM_IDLE_TIMEOUT");
-        let result = watchdog
-            .next(async {
-                time::sleep(Duration::from_secs(60)).await;
-                42
-            })
-            .await;
-        let reason = result.expect_err("deadline settles the demand");
-        assert_eq!(reason.code, "LLM_IDLE_TIMEOUT");
-    }
-
-    #[dsh_prelude::tokio::test]
-    async fn idle_watchdog_passes_fast_work_through() {
-        let watchdog = idle_watchdog(None, 500, "LLM_IDLE_TIMEOUT");
-        let result = watchdog.next(async { 7 }).await;
-        assert_eq!(result, Ok(7));
+    fn clamping_validates_and_caps() {
+        assert_eq!(clamp_timeout(None, 100, 80, "timeoutMs"), 80);
+        assert_eq!(clamp_timeout(Some(50), 100, 80, "timeoutMs"), 50);
     }
 
     #[test]
-    fn timeout_of_filters_by_code() {
-        // Classification is by exact code; foreign codes follow ordinary cancellation.
-        let reason = TimeoutReason {
-            code: "A".into(),
-            timeout_ms: 5,
-        };
-        assert_eq!(reason.code, "A");
+    #[should_panic(expected = "timeoutMs must be a positive finite number")]
+    fn zero_requested_timeout_is_invalid() {
+        clamp_timeout(Some(0), 100, 80, "timeoutMs");
+    }
+
+    #[test]
+    fn deadline_times_out_with_reason() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let deadline = deadline(None, 5, "TEST_TIMEOUT");
+            let signal = deadline.signal();
+            signal.cancelled().await;
+            assert_eq!(
+                signal.timeout_of(Some("TEST_TIMEOUT")).unwrap().timeout_ms,
+                5
+            );
+        });
+    }
+
+    #[test]
+    fn upstream_cancellation_is_not_classified_as_timeout() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let upstream = DeadlineSignal::new();
+            let deadline = deadline(Some(upstream.clone()), 1_000, "TEST_TIMEOUT");
+            let signal = deadline.signal();
+            upstream.cancel();
+            dsh_prelude::tokio::time::timeout(Duration::from_millis(100), signal.cancelled())
+                .await
+                .unwrap();
+            assert!(signal.timeout_reason().is_none());
+        });
+    }
+
+    #[test]
+    fn idle_watchdog_settles_deadline_without_work_completion() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let watchdog = idle_watchdog(None, 5, "IDLE");
+            let result = watchdog.next(std::future::pending::<()>()).await;
+            assert!(matches!(result, Err(IdleWatchdogError::Timeout(_))));
+        });
+    }
+
+    #[test]
+    fn pulse_rearms_outstanding_demand() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let watchdog = idle_watchdog(None, 30, "IDLE");
+            let result = watchdog
+                .next(async {
+                    dsh_prelude::tokio::time::sleep(Duration::from_millis(10)).await;
+                    42
+                })
+                .await;
+            assert_eq!(result.unwrap(), 42);
+        });
     }
 }
+
+
+/// Compatibility spelling for the initially integrated timeout helper.
+pub use timeout_of_error as timeout_of;

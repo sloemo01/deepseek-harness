@@ -1,135 +1,153 @@
 //! Zero-dependency circular deque for queues that retain entries across
 //! asynchronous work.
-//!
-//! Rust's `VecDeque` supplies the same circular-buffer behavior as the
-//! TypeScript implementation: amortized constant-time insertion/removal and no
-//! retained references after removal.
 
-use std::collections::VecDeque;
+const MIN_CAPACITY: usize = 16;
 
 /// A circular deque with amortized constant-time insertion and removal.
-#[derive(Debug, Clone)]
+/// Removed entries are dropped immediately, and sparse storage shrinks after
+/// the live entry count reaches one quarter of its capacity.
 pub struct Deque<T> {
-    buffer: VecDeque<T>,
+    buffer: Vec<Option<T>>,
+    head: usize,
+    count: usize,
 }
 
 impl<T> Default for Deque<T> {
     fn default() -> Self {
-        Self {
-            buffer: VecDeque::new(),
-        }
+        Self::new()
     }
 }
 
 impl<T> Deque<T> {
-    /// Create an empty deque.
+    /// Create an empty deque with the TypeScript implementation's minimum capacity.
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            buffer: std::iter::repeat_with(|| None).take(MIN_CAPACITY).collect(),
+            head: 0,
+            count: 0,
+        }
     }
 
     /// Number of entries available to remove.
     pub fn size(&self) -> usize {
-        self.buffer.len()
+        self.count
     }
 
-    /// Whether the deque has no entries.
+    /// Whether the deque contains no entries.
     pub fn is_empty(&self) -> bool {
-        self.buffer.is_empty()
+        self.count == 0
     }
 
     /// Append one entry after the current tail.
     pub fn push_back(&mut self, value: T) {
-        self.buffer.push_back(value);
+        self.ensure_capacity();
+        let tail = self.head + self.count;
+        let index = if tail < self.buffer.len() {
+            tail
+        } else {
+            tail - self.buffer.len()
+        };
+        self.buffer[index] = Some(value);
+        self.count += 1;
     }
 
     /// Insert one entry before the current head.
     pub fn push_front(&mut self, value: T) {
-        self.buffer.push_front(value);
+        self.ensure_capacity();
+        self.head = if self.head == 0 {
+            self.buffer.len() - 1
+        } else {
+            self.head - 1
+        };
+        self.buffer[self.head] = Some(value);
+        self.count += 1;
     }
 
-    /// Remove the current head entry and clear its retained reference.
+    /// Remove the current head entry and drop its retained reference.
     pub fn pop_front(&mut self) -> Option<T> {
-        self.buffer.pop_front()
+        if self.count == 0 {
+            return None;
+        }
+        let value = self.buffer[self.head].take();
+        self.head += 1;
+        if self.head == self.buffer.len() {
+            self.head = 0;
+        }
+        self.count -= 1;
+        self.compact();
+        value
     }
 
-    /// Remove the current tail entry and clear its retained reference.
-    pub fn pop_back(&mut self) -> Option<T> {
-        self.buffer.pop_back()
-    }
-
-    /// Borrow the current head entry.
-    pub fn front(&self) -> Option<&T> {
-        self.buffer.front()
-    }
-
-    /// Borrow the current tail entry.
-    pub fn back(&self) -> Option<&T> {
-        self.buffer.back()
-    }
-
-    /// Drop every entry and release spare backing storage.
+    /// Drop every entry and release the current backing storage.
     pub fn clear(&mut self) {
-        self.buffer.clear();
-        self.buffer.shrink_to_fit();
+        self.buffer = std::iter::repeat_with(|| None).take(MIN_CAPACITY).collect();
+        self.head = 0;
+        self.count = 0;
     }
 
-    /// Iterate from head to tail.
-    pub fn iter(&self) -> impl Iterator<Item = &T> {
-        self.buffer.iter()
+    fn ensure_capacity(&mut self) {
+        if self.count < self.buffer.len() {
+            return;
+        }
+        self.resize(self.buffer.len() * 2);
     }
-}
 
-impl<T> FromIterator<T> for Deque<T> {
-    fn from_iter<I: IntoIterator<Item = T>>(iter: I) -> Self {
-        Self {
-            buffer: iter.into_iter().collect(),
+    fn compact(&mut self) {
+        if self.count == 0 {
+            self.head = 0;
+            return;
+        }
+        if self.buffer.len() > MIN_CAPACITY && self.count <= self.buffer.len() / 4 {
+            self.resize((self.buffer.len() / 2).max(MIN_CAPACITY));
         }
     }
-}
 
-impl<T> IntoIterator for Deque<T> {
-    type Item = T;
-    type IntoIter = std::collections::vec_deque::IntoIter<T>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.buffer.into_iter()
-    }
-}
-
-impl<'a, T> IntoIterator for &'a Deque<T> {
-    type Item = &'a T;
-    type IntoIter = std::collections::vec_deque::Iter<'a, T>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.buffer.iter()
+    fn resize(&mut self, capacity: usize) {
+        let mut next = Vec::with_capacity(capacity);
+        next.resize_with(capacity, || None);
+        let mut source = self.head;
+        for index in 0..self.count {
+            next[index] = self.buffer[source].take();
+            source += 1;
+            if source == self.buffer.len() {
+                source = 0;
+            }
+        }
+        self.buffer = next;
+        self.head = 0;
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Deque;
+    use super::*;
 
     #[test]
-    fn preserves_queue_order() {
+    fn preserves_order_across_wrap_and_growth() {
         let mut deque = Deque::new();
-        for value in 0..1000 {
+        for value in 0..40 {
             deque.push_back(value);
         }
-        assert_eq!(deque.size(), 1000);
-        for value in 0..1000 {
-            assert_eq!(deque.pop_front(), Some(value));
+        for value in -20..0 {
+            deque.push_front(value);
+        }
+        for expected in -20..40 {
+            assert_eq!(deque.pop_front(), Some(expected));
         }
         assert_eq!(deque.pop_front(), None);
     }
 
     #[test]
-    fn supports_front_insertion() {
-        let mut deque = (2..5).collect::<Deque<_>>();
-        deque.push_front(1);
-        deque.push_back(5);
-        assert_eq!(
-            deque.iter().copied().collect::<Vec<_>>(),
-            vec![1, 2, 3, 4, 5]
-        );
+    fn repeated_shrinking_keeps_live_entries() {
+        let mut deque = Deque::new();
+        for value in 0..100 {
+            deque.push_back(value);
+        }
+        for _ in 0..96 {
+            deque.pop_front();
+        }
+        deque.push_back(100);
+        assert_eq!(deque.size(), 5);
+        assert_eq!(deque.pop_front(), Some(96));
     }
 }

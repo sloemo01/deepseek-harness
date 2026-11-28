@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+serde.workspace = true
+serde_json.workspace = true
+dsh-util-package-manifest = { path = "../package-manifest" }
