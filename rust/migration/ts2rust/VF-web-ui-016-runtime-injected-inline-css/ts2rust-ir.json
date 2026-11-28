@@ -1,0 +1,94 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/client/web/src/apply-injections.ts",
+      "bytes": 1785,
+      "lines": 53,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-host-webserver",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IndexInjection",
+                "local": "IndexInjection"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "applyIndexInjections"
+      ],
+      "exportDetails": [
+        {
+          "name": "applyIndexInjections",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertNever",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function assertNever(row: never): never {\n  throw new Error(`web boot: unknown index injection row ${JSON.stringify(row)}`)\n}",
+          "params": [
+            {
+              "name": "row",
+              "type": "never",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new Error(`web boot: unknown index injection row ${JSON.stringify(row)}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "applyIndexInjections",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function applyIndexInjections(\n  rows: readonly IndexInjection[],\n  loadScript: (src: string) => Promise<void>,\n): Promise<void> {\n  for (const row of rows) {\n    switch (row.kind) {\n      case 'global':\n        (globalThis as Record<string, unknown>)[row.name] = row.value\n        break\n      case 'script': {\n        const el = document.createElement('script')\n        el.textContent = row.text\n        ;(row.placement === 'head' ? document.head : document.body).append(el)\n        break\n      }\n      case 'script-src':\n        await loadScript(row.src)\n        break\n      case 'script-preload':\n        // Some transports cannot preload without executing; loadScript owns the actual request.\n        break\n      case 'style': {\n        const el = document.createElement('style')\n        el.textContent = row.text\n        document.head.append(el)\n        break\n      }\n      case 'html':\n        (row.placement === 'head' ? document.head : document.body).insertAdjacentHTML('beforeend', row.html)\n        break\n      default:\n        assertNever(row)\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "rows",
+              "type": "readonly IndexInjection[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "loadScript",
+              "type": "(src: string) => Promise<void>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  for (const row of rows) {\n    switch (row.kind) {\n      case 'global':\n        (globalThis as Record<string, unknown>)[row.name] = row.value\n        break\n      case 'script': {\n        const el = document.createElement('script')\n        el.textContent = row.text\n        ;(row.placement === 'head' ? document.head : document.body).append(el)\n        break\n      }\n      case 'script-src':\n        await loadScript(row.src)\n        break\n      case 'script-preload':\n        // Some transports cannot preload without executing; loadScript owns the actual request.\n        break\n      case 'style': {\n        const el = document.createElement('style')\n        el.textContent = row.text\n        document.head.append(el)\n        break\n      }\n      case 'html':\n        (row.placement === 'head' ? document.head : document.body).insertAdjacentHTML('beforeend', row.html)\n        break\n      default:\n        assertNever(row)\n    }\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

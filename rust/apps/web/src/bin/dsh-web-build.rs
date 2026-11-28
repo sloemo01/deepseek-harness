@@ -10,6 +10,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
+use dsh_client_web::webclient::{
+    REQUIRED_STYLESHEETS, native_stylesheet_inputs, validate_stylesheet_inputs,
+};
+
 const HELP: &str = "Usage: cargo run -p dsh-app-web --bin dsh-web-build -- [options]\n\n\
 Build the Leptos browser client into a static dist directory.\n\n\
 Options:\n\
@@ -162,7 +166,9 @@ fn clear_generated_outputs(dist: &Path) -> Result<(), String> {
         };
         let owned = name == "index.html"
             || name == "snippets"
+            || name == "Montserrat-OFL.txt"
             || name.starts_with("dsh_client_web")
+            || name.starts_with("montserrat-")
             || name.starts_with(".wasm-bindgen-");
         if !owned {
             continue;
@@ -187,20 +193,128 @@ fn clear_generated_outputs(dist: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
-    let inputs = [
-        "crates/client/ui-leptos/src/primitives/foundation.css",
-        "crates/client/ui-leptos/src/shell/shell.css",
-    ];
-    let mut output = Vec::new();
-    for input in inputs {
-        let path = root.join(input);
-        let bytes = fs::read(&path)
-            .map_err(|error| format!("cannot read stylesheet {}: {error}", path.display()))?;
-        output.extend_from_slice(&bytes);
-        output.push(b'\n');
+/// One bounded build input. The `take` read cap protects the build process
+/// even when a file is replaced or grows after opening.
+fn read_limited(path: &Path, maximum_bytes: u64, kind: &str) -> Result<Vec<u8>, String> {
+    use std::io::Read as _;
+
+    let file = fs::File::open(path)
+        .map_err(|error| format!("cannot open {kind} {}: {error}", path.display()))?;
+    let mut bytes = Vec::new();
+    file.take(maximum_bytes + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|error| format!("cannot read {kind} {}: {error}", path.display()))?;
+    if bytes.len() as u64 > maximum_bytes {
+        return Err(format!(
+            "{} is {} bytes, above the {} byte {kind} budget",
+            path.display(),
+            bytes.len(),
+            maximum_bytes
+        ));
     }
-    Ok(output)
+    Ok(bytes)
+}
+
+const MAX_STYLESHEET_INPUT_BYTES: u64 = 1024 * 1024;
+const MAX_STYLESHEET_ARTIFACT_BYTES: usize = 3 * 1024 * 1024;
+const MAX_FONT_ASSET_BYTES: u64 = 256 * 1024;
+const MAX_FONT_LICENSE_BYTES: u64 = 128 * 1024;
+
+struct FontAsset {
+    source_name: &'static str,
+    output_name: String,
+    bytes: Vec<u8>,
+}
+
+fn font_assets(root: &Path) -> Result<Vec<FontAsset>, String> {
+    [
+        "montserrat-light.woff2",
+        "montserrat-regular.woff2",
+        "montserrat-medium.woff2",
+    ]
+    .into_iter()
+    .map(|source_name| {
+        let path = root
+            .join("crates/client/ui-core/assets/theme")
+            .join(source_name);
+        let bytes = read_limited(&path, MAX_FONT_ASSET_BYTES, "font asset")?;
+        let stem = source_name.trim_end_matches(".woff2");
+        Ok(FontAsset {
+            source_name,
+            output_name: format!("{stem}-{}.woff2", digest(&bytes)),
+            bytes,
+        })
+    })
+    .collect()
+}
+
+fn concatenate_css(root: &Path, fonts: &[FontAsset]) -> Result<Vec<u8>, String> {
+    let logical_inputs = REQUIRED_STYLESHEETS
+        .iter()
+        .map(|stylesheet| stylesheet.source)
+        .collect::<Vec<_>>();
+    validate_stylesheet_inputs(&logical_inputs)?;
+
+    let mut output = String::new();
+    for input in native_stylesheet_inputs() {
+        let path = root.join(input);
+        let bytes = read_limited(&path, MAX_STYLESHEET_INPUT_BYTES, "stylesheet")?;
+        let text = String::from_utf8(bytes)
+            .map_err(|error| format!("stylesheet {} is not UTF-8: {error}", path.display()))?;
+        output.push_str(&text);
+        output.push('\n');
+        if output.len() > MAX_STYLESHEET_ARTIFACT_BYTES {
+            return Err(format!(
+                "stylesheet artifact exceeds the {} byte budget while reading {}",
+                MAX_STYLESHEET_ARTIFACT_BYTES,
+                path.display()
+            ));
+        }
+    }
+    for font in fonts {
+        output = output.replace(
+            &format!("url(./{})", font.source_name),
+            &format!("url(./{})", font.output_name),
+        );
+    }
+    for source_name in [
+        "montserrat-light.woff2",
+        "montserrat-regular.woff2",
+        "montserrat-medium.woff2",
+    ] {
+        if output.contains(source_name) {
+            return Err(format!(
+                "stylesheet artifact retains an unhashed font reference {source_name}"
+            ));
+        }
+    }
+    let bytes = output.into_bytes();
+    if bytes.len() > MAX_STYLESHEET_ARTIFACT_BYTES {
+        return Err(format!(
+            "stylesheet artifact is {} bytes, above the {} byte budget",
+            bytes.len(),
+            MAX_STYLESHEET_ARTIFACT_BYTES
+        ));
+    }
+    Ok(bytes)
+}
+
+fn write_font_assets(root: &Path, dist: &Path, fonts: &[FontAsset]) -> Result<(), String> {
+    for font in fonts {
+        fs::write(dist.join(&font.output_name), &font.bytes).map_err(|error| {
+            format!(
+                "cannot write hashed font asset {}: {error}",
+                font.output_name
+            )
+        })?;
+    }
+    let license_path = root
+        .join("crates/client/ui-core/assets/theme")
+        .join("Montserrat-OFL.txt");
+    let license = read_limited(&license_path, MAX_FONT_LICENSE_BYTES, "font license")?;
+    fs::write(dist.join("Montserrat-OFL.txt"), license)
+        .map_err(|error| format!("cannot write font license: {error}"))?;
+    Ok(())
 }
 
 fn boot_config(glue_js: &str, wasm: &str, css: &str) -> String {
@@ -319,7 +433,8 @@ fn build(options: &Options) -> Result<(), String> {
     glue.push_str("\n__wbg_init();\n");
     let glue_name = format!("dsh_client_web-{}.js", digest(glue.as_bytes()));
 
-    let css = concatenate_css(&root)?;
+    let fonts = font_assets(&root)?;
+    let css = concatenate_css(&root, &fonts)?;
     let css_name = format!("dsh_client_web-{}.css", digest(&css));
 
     fs::write(options.dist.join(&wasm_name), wasm_bytes)
@@ -328,6 +443,7 @@ fn build(options: &Options) -> Result<(), String> {
         .map_err(|error| format!("cannot write hashed glue: {error}"))?;
     fs::write(options.dist.join(&css_name), css)
         .map_err(|error| format!("cannot write stylesheet: {error}"))?;
+    write_font_assets(&root, &options.dist, &fonts)?;
     copy_support_files(&staging, &options.dist)?;
     fs::write(
         options.dist.join("index.html"),
@@ -360,6 +476,43 @@ fn main() -> ExitCode {
         Err(error) => {
             eprintln!("dsh-web-build: error: {error}\n\n{HELP}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stylesheet_input_contract_is_closed_and_unique() {
+        assert_eq!(REQUIRED_STYLESHEETS.len(), 12);
+        let logical = REQUIRED_STYLESHEETS
+            .iter()
+            .map(|stylesheet| stylesheet.source)
+            .collect::<Vec<_>>();
+        validate_stylesheet_inputs(&logical).unwrap();
+        let native = native_stylesheet_inputs().collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(native.len(), REQUIRED_STYLESHEETS.len());
+    }
+
+    #[test]
+    fn stylesheet_artifact_contains_theme_and_component_css_with_hashed_fonts() {
+        let root = rust_root();
+        let fonts = font_assets(&root).unwrap();
+        let css = concatenate_css(&root, &fonts).unwrap();
+        assert!(css.len() < MAX_STYLESHEET_ARTIFACT_BYTES);
+        let css = String::from_utf8(css).unwrap();
+        assert!(css.contains("body[data-ds-dark-theme]"));
+        assert!(css.contains("--dsw-alias-bg-base"));
+        assert!(css.contains(".dsh-button"));
+        assert!(css.contains(".dsh-app-frame"));
+        assert!(css.contains(".dsh-offscreen"));
+        assert_eq!(fonts.len(), 3);
+        for font in fonts {
+            assert!(font.output_name.len() > font.source_name.len());
+            assert!(css.contains(&format!("url(./{})", font.output_name)));
+            assert!(!css.contains(&format!("url(./{})", font.source_name)));
         }
     }
 }
