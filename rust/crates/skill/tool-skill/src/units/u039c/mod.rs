@@ -299,7 +299,7 @@ impl ContentBlock {
 }
 
 /// User-role message shape used at the pre-step boundary.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(crate = "dsh_prelude::serde")]
 pub struct UserMessage {
     pub id: String,
@@ -308,6 +308,23 @@ pub struct UserMessage {
     /// Message sources are merge-extensible in the TypeScript contract; the
     /// catalog reader intentionally validates only the fields it owns.
     pub source: Value,
+}
+
+impl Serialize for UserMessage {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        // `createUserMessage` constructs content/source/role/id in this key
+        // order, and that order is visible in JSONL session persistence.
+        use dsh_prelude::serde::ser::SerializeMap;
+        let mut map = serializer.serialize_map(Some(4))?;
+        map.serialize_entry("content", &self.content)?;
+        map.serialize_entry("source", &self.source)?;
+        map.serialize_entry("role", &self.role)?;
+        map.serialize_entry("id", &self.id)?;
+        map.end()
+    }
 }
 
 /// Create one identified user-role message with a fresh stable identity.
@@ -529,7 +546,7 @@ impl SkillInvocationSource {
 }
 
 /// Durable provider and item records for one published catalog.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(crate = "dsh_prelude::serde")]
 pub struct SkillCatalogSource {
     pub kind: String,
@@ -550,6 +567,29 @@ impl SkillCatalogSource {
             incomplete: incomplete.then_some(true),
             entries,
         }
+    }
+}
+
+impl Serialize for SkillCatalogSource {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        // Match the object-literal insertion order in the TypeScript source:
+        // kind/form[/update]/entries[/incomplete].
+        use dsh_prelude::serde::ser::SerializeMap;
+        let len = 3 + usize::from(self.update.is_some()) + usize::from(self.incomplete.is_some());
+        let mut map = serializer.serialize_map(Some(len))?;
+        map.serialize_entry("kind", &self.kind)?;
+        map.serialize_entry("form", &self.form)?;
+        if let Some(update) = self.update {
+            map.serialize_entry("update", &update)?;
+        }
+        map.serialize_entry("entries", &self.entries)?;
+        if let Some(incomplete) = self.incomplete {
+            map.serialize_entry("incomplete", &incomplete)?;
+        }
+        map.end()
     }
 }
 
@@ -1457,13 +1497,47 @@ pub fn present_skill_call(args: &Value) -> Option<Value> {
     }))
 }
 
+/// Structured `{ name, code }` identity preserved for HarnessError failures.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct ToolErrorInfo {
+    pub name: String,
+    pub code: String,
+}
+
+/// Durable tool error shape: message plus optional Harness identity.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct SkillToolExecutionError {
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub info: Option<ToolErrorInfo>,
+}
+
+impl SkillToolExecutionError {
+    fn from_failure(error: &SkillToolFailure) -> Self {
+        let info = if error.name == "AbortError" {
+            None
+        } else {
+            Some(ToolErrorInfo {
+                name: error.name.clone(),
+                code: error.code.clone(),
+            })
+        };
+        Self {
+            message: error.message.clone(),
+            info,
+        }
+    }
+}
+
 /// Result of the unit-owned canonical execution and rendering boundary.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SkillToolExecutionResult {
     pub is_error: bool,
     pub value: Option<SkillToolOutput>,
     pub content: Vec<ContentBlock>,
-    pub error: Option<SkillToolFailure>,
+    pub error: Option<SkillToolExecutionError>,
 }
 
 impl SkillToolExecutionResult {
@@ -1493,7 +1567,7 @@ impl SkillToolExecutionResult {
             is_error: true,
             value: None,
             content: vec![ContentBlock::text(format!("Error: {}", error.message))],
-            error: Some(error),
+            error: Some(SkillToolExecutionError::from_failure(&error)),
         }
     }
 }
@@ -2365,7 +2439,11 @@ mod tests {
                 .await;
             assert!(denied.is_error);
             assert_eq!(
-                denied.error.as_ref().map(|error| error.code.as_str()),
+                denied
+                    .error
+                    .as_ref()
+                    .and_then(|error| error.info.as_ref())
+                    .map(|info| info.code.as_str()),
                 Some("SKILL_NOT_MODEL_INVOCABLE")
             );
             assert_eq!(
@@ -2378,14 +2456,22 @@ mod tests {
                 .execute(&json!({"name":"policy-race-skill"}), &exec)
                 .await;
             assert_eq!(
-                raced.error.as_ref().map(|error| error.code.as_str()),
+                raced
+                    .error
+                    .as_ref()
+                    .and_then(|error| error.info.as_ref())
+                    .map(|info| info.code.as_str()),
                 Some("SKILL_NOT_MODEL_INVOCABLE")
             );
             let vanished = tool
                 .execute(&json!({"name":"vanishing-skill"}), &exec)
                 .await;
             assert_eq!(
-                vanished.error.as_ref().map(|error| error.code.as_str()),
+                vanished
+                    .error
+                    .as_ref()
+                    .and_then(|error| error.info.as_ref())
+                    .map(|info| info.code.as_str()),
                 Some("SKILL_NOT_FOUND")
             );
             assert_eq!(
@@ -2434,18 +2520,30 @@ mod tests {
             let invalid = tool.execute(&json!({"name":"Bad_Name"}), &exec).await;
             assert_eq!(
                 invalid.error,
-                Some(SkillToolFailure::invalid_arguments(vec![
-                    "invalid skill name \"Bad_Name\"".into()
-                ]))
+                Some(SkillToolExecutionError {
+                    message: "invalid arguments: invalid skill name \"Bad_Name\"".into(),
+                    info: Some(ToolErrorInfo {
+                        name: "ToolArgsError".into(),
+                        code: "INVALID_ARGS".into(),
+                    }),
+                })
             );
             let unknown = tool.execute(&json!({"name":"missing"}), &exec).await;
             assert_eq!(
-                unknown.error.as_ref().map(|error| error.code.as_str()),
+                unknown
+                    .error
+                    .as_ref()
+                    .and_then(|error| error.info.as_ref())
+                    .map(|info| info.code.as_str()),
                 Some("SKILL_NOT_FOUND")
             );
             let excluded = tool.execute(&json!({"name":"ordinary-skill"}), &exec).await;
             assert_eq!(
-                excluded.error.as_ref().map(|error| error.code.as_str()),
+                excluded
+                    .error
+                    .as_ref()
+                    .and_then(|error| error.info.as_ref())
+                    .map(|info| info.code.as_str()),
                 Some("SKILL_NOT_FOUND")
             );
         });
