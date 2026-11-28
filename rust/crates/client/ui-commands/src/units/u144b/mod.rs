@@ -363,7 +363,6 @@ fn current_index(options: &[SelectOption], search: &str) -> usize {
 
 struct OpenBinding {
     generation: u64,
-    command: String,
     behavior: Rc<dyn PopupSelectBehavior>,
     context: Rc<dyn Any>,
     segment: TokenSegment,
@@ -408,7 +407,6 @@ impl PopupSelectController {
         let search_labels = behavior.search_labels();
         self.binding = Some(OpenBinding {
             generation: self.next_generation,
-            command: command.clone(),
             behavior,
             context,
             segment,
