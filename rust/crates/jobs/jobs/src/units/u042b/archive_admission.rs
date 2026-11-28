@@ -2,12 +2,15 @@
 //!
 //! Ported from `packages/jobs/jobs/src/archive-admission.ts`.
 
-use crate::units::u042b::{JobRegistry, JobView};
+use crate::units::u042b::{JobBoxedError, JobError, JobRegistry, JobView};
 use dsh_cordis::{BoxFuture, Context, ContextError, Next, Waterfall, WaterfallListener};
 use dsh_core::ids::SessionId;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::tracing;
+use dsh_util_error::HarnessError;
+use std::any::Any;
 use std::future::Future;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
 /// One active item of a workspace archive-admission family.
@@ -102,6 +105,27 @@ where
     }
 }
 
+/// Render an error the way JavaScript's `String(error)` renders an Error object.
+fn javascript_error_string(error: &JobBoxedError) -> String {
+    if let Some(job_error) = error.downcast_ref::<JobError>() {
+        return format!("{}: {}", job_error.name, job_error.message());
+    }
+    if let Some(harness_error) = error.downcast_ref::<HarnessError>() {
+        return format!("{}: {}", harness_error.name, harness_error.message());
+    }
+    format!("Error: {error}")
+}
+
+fn panic_payload_message(payload: &(dyn Any + Send)) -> String {
+    if let Some(message) = payload.downcast_ref::<&str>() {
+        (*message).to_owned()
+    } else if let Some(message) = payload.downcast_ref::<String>() {
+        message.clone()
+    } else {
+        "panic".to_owned()
+    }
+}
+
 /// Kill every owned live job for an archived Session.
 ///
 /// A producer throwing on cancel is reported through `warn` and does not keep
@@ -111,9 +135,20 @@ where
     R: JobRegistry + ?Sized,
 {
     for job in running_jobs(registry, owner) {
-        if let Err(error) = registry.kill(&job.id, Some(owner), Some("session archived")) {
+        let kill = catch_unwind(AssertUnwindSafe(|| {
+            registry.kill(&job.id, Some(owner), Some("session archived"))
+        }));
+        let failure = match kill {
+            Ok(Ok(_)) => None,
+            Ok(Err(error)) => Some(javascript_error_string(&error)),
+            Err(payload) => Some(format!(
+                "Error: {}",
+                panic_payload_message(payload.as_ref())
+            )),
+        };
+        if let Some(failure) = failure {
             warn(format!(
-                "jobs: killing \"{}\" for an archived Session failed: {error}",
+                "jobs: killing \"{}\" for an archived Session failed: {failure}",
                 job.id
             ));
         }

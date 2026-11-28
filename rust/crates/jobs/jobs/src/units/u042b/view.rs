@@ -31,6 +31,27 @@ pub type JobKind = String;
 /// The built-in kind present in the initial `JobKindMap`.
 pub const JOB_KIND_BASH: &str = "bash";
 
+/// Compile-time producer-kind map of the source seam.
+///
+/// TypeScript plugins extend this interface by declaration merging. Rust has
+/// no declaration merging, so this value records the built-in entries while
+/// [`JobKind`] deliberately remains an open string for every producer kind a
+/// composition registers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct JobKindMap {
+    /// Shell-command jobs.
+    pub bash: JobKind,
+}
+
+impl Default for JobKindMap {
+    fn default() -> Self {
+        Self {
+            bash: JOB_KIND_BASH.to_owned(),
+        }
+    }
+}
+
 /// Stream label of one output chunk.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "lowercase")]

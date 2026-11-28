@@ -1,5 +1,5 @@
 use super::*;
-use dsh_cordis::{Cancellation, Plugin, Runtime, Waterfall};
+use dsh_cordis::{Plugin, Runtime, Waterfall};
 use dsh_core::ids::SessionId;
 use dsh_prelude::async_trait;
 use dsh_prelude::futures::executor::block_on;
@@ -151,7 +151,7 @@ impl JobRegistry for ScriptedRegistry {
         id: &JobId,
         _timeout_ms: f64,
         caller: Option<&SessionId>,
-        _signal: Option<Cancellation>,
+        _signal: Option<JobWaitSignal>,
     ) -> JobResult<JobView> {
         self.get(id, caller)
     }
@@ -355,10 +355,69 @@ fn archive_stop_uses_the_exact_reason_and_continues_after_a_refusing_producer() 
     drop(kills);
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0].contains("killing \"bash-1\""));
+    assert!(warnings[0].ends_with("failed: Error: producer refuses cancel"));
 
     // A second stop finds the survivor already stopping and asks it again.
     stop_archived_session_jobs(&registry, &owner, |_| {});
     assert_eq!(registry.kills.lock().expect("kills poisoned").len(), 2);
+}
+
+#[test]
+fn events_filters_kind_map_and_kill_result_keep_the_source_wire_vocabulary() {
+    assert_eq!(JobKindMap::default().bash, "bash");
+    assert_eq!(SESSION_EVENT_JOB_REGISTERED, "job/registered");
+    assert_eq!(SESSION_EVENT_JOB_SETTLED, "job/settled");
+    assert_eq!(
+        dsh_prelude::serde_json::to_value(JobKillResult::AlreadyFinished).unwrap(),
+        json!("already-finished")
+    );
+    assert_eq!(
+        dsh_prelude::serde_json::to_value(JobEventFilter::Owner {
+            owner: SessionId::from("session-1"),
+        })
+        .unwrap(),
+        json!({ "owner": "session-1" })
+    );
+    assert_eq!(
+        dsh_prelude::serde_json::to_value(JobEventFilter::Owners {
+            owners: JobEventOwners::Scope,
+        })
+        .unwrap(),
+        json!({ "owners": "scope" })
+    );
+
+    let output = JobEvent::Output {
+        id: job_id("bash-1"),
+        owner: None,
+        total: 42,
+    };
+    assert_eq!(
+        dsh_prelude::serde_json::to_value(output).unwrap(),
+        json!({ "type": "output", "id": "bash-1", "total": 42 })
+    );
+}
+
+#[test]
+fn concrete_registry_mounts_as_the_single_jobs_service() {
+    block_on(async {
+        let registry = Arc::new(ScriptedRegistry::new(Vec::new()));
+        let first = JobRegistryPlugin::new(registry.clone());
+        let second = JobRegistryPlugin::new(registry);
+        let mut runtime = Runtime::new();
+        runtime.mount(&first).await.unwrap();
+
+        let service = runtime
+            .get::<JobService>(JOB_SERVICE_NAME)
+            .expect("jobs service is registered");
+        let caller = SessionId::from("session-1");
+        assert!(service.list(Some(&caller)).is_empty());
+        drop(service);
+
+        let duplicate = runtime.mount(&second).await.unwrap_err();
+        assert!(format!("{duplicate:#}").contains("service jobs already has a provider"));
+
+        runtime.shutdown().await;
+    });
 }
 
 struct AdmissionPlugin {

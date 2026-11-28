@@ -5,15 +5,73 @@
 
 use super::brand::JobId;
 use super::view::{JobChannel, JobChunk, JobKind, JobView};
-use dsh_cordis::Cancellation;
+use dsh_cordis::{Context, Plugin};
 use dsh_core::ids::{SessionId, ToolCallId};
 use dsh_prelude::async_trait;
 use dsh_prelude::serde::{Deserialize, Serialize};
+use dsh_prelude::tokio::sync::watch;
 use std::error::Error;
 use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
+
+/// Session-log event type carrying [`JobRegisteredData`].
+pub const SESSION_EVENT_JOB_REGISTERED: &str = "job/registered";
+
+/// Session-log event type carrying [`JobSettledData`].
+pub const SESSION_EVENT_JOB_SETTLED: &str = "job/settled";
+
+/// Caller-owned side of a wait cancellation signal, mirroring `AbortController`.
+#[derive(Debug)]
+pub struct JobWaitSignalSource(watch::Sender<bool>);
+
+impl JobWaitSignalSource {
+    /// Create an independent signal/source pair.
+    pub fn new() -> (Self, JobWaitSignal) {
+        let (source, signal) = watch::channel(false);
+        (Self(source), JobWaitSignal(signal))
+    }
+
+    /// Abort the wait. Like `AbortController.abort`, this is idempotent.
+    pub fn abort(&self) {
+        self.0.send_replace(true);
+    }
+}
+
+impl Default for JobWaitSignalSource {
+    fn default() -> Self {
+        Self::new().0
+    }
+}
+
+/// Read-only cancellation signal accepted by [`JobRegistry::wait`], mirroring `AbortSignal`.
+#[derive(Debug, Clone)]
+pub struct JobWaitSignal(watch::Receiver<bool>);
+
+impl JobWaitSignal {
+    /// Whether the signal was already aborted.
+    pub fn is_aborted(&self) -> bool {
+        *self.0.borrow()
+    }
+
+    /// Resolve when the signal aborts. If the source is dropped unaborted,
+    /// this remains pending exactly like an AbortSignal that never aborts.
+    pub async fn aborted(&self) {
+        let mut signal = self.0.clone();
+        if *signal.borrow_and_update() {
+            return;
+        }
+        loop {
+            if signal.changed().await.is_err() {
+                return std::future::pending().await;
+            }
+            if *signal.borrow_and_update() {
+                return;
+            }
+        }
+    }
+}
 
 /// Boxed producer or registry failure. Expected machine-routable job failures
 /// are [`crate::units::u042b::JobError`] values inside this box.
@@ -215,7 +273,7 @@ impl JobHooks {
 
 /// Starter callback invoked once after preflight. `Err` is the Rust form of a
 /// throwing TypeScript starter and leaves nothing registered.
-pub type JobStarter = Box<dyn FnOnce(&dyn JobHandle) -> Result<JobHooks, JobBoxedError> + Send>;
+pub type JobStarter = Box<dyn FnOnce(Arc<dyn JobHandle>) -> Result<JobHooks, JobBoxedError> + Send>;
 
 /// Producer declaration passed to [`JobRegistry::start`].
 pub struct JobSpec {
@@ -253,7 +311,7 @@ impl JobSpec {
     /// Construct a producer declaration with no owner, tool call, cap, or pull sources.
     pub fn new<F>(kind: impl Into<String>, label: impl Into<String>, run: F) -> Self
     where
-        F: FnOnce(&dyn JobHandle) -> Result<JobHooks, JobBoxedError> + Send + 'static,
+        F: FnOnce(Arc<dyn JobHandle>) -> Result<JobHooks, JobBoxedError> + Send + 'static,
     {
         Self {
             kind: kind.into(),
@@ -409,7 +467,7 @@ pub trait JobRegistry: Send + Sync {
         id: &JobId,
         timeout_ms: f64,
         caller: Option<&SessionId>,
-        signal: Option<Cancellation>,
+        signal: Option<JobWaitSignal>,
     ) -> JobResult<JobView>;
 
     /// Drop one settled job's record from the visible set.
@@ -417,4 +475,80 @@ pub trait JobRegistry: Send + Sync {
 
     /// Attach an effect-scoped controller that can read and stop jobs.
     fn attach_controller(&self, name: &str) -> Box<dyn Fn() + Send + 'static>;
+}
+
+/// Service key exposed as `ctx.jobs` in the TypeScript composition.
+pub const JOB_SERVICE_NAME: &str = "jobs";
+
+/// Type-erased `jobs` service object stored in a cordis context.
+///
+/// The Rust context stores typed values, so this concrete wrapper is the
+/// service-boundary equivalent of TypeScript's structural `ctx.jobs` property.
+#[derive(Clone)]
+pub struct JobService(pub Arc<dyn JobRegistry>);
+
+impl JobService {
+    /// Erase one concrete registry implementation.
+    pub fn new<R>(registry: Arc<R>) -> Self
+    where
+        R: JobRegistry + 'static,
+    {
+        Self(registry)
+    }
+
+    /// Borrow the registry seam.
+    pub fn registry(&self) -> &dyn JobRegistry {
+        self.0.as_ref()
+    }
+}
+
+impl std::ops::Deref for JobService {
+    type Target = dyn JobRegistry;
+
+    fn deref(&self) -> &Self::Target {
+        self.0.as_ref()
+    }
+}
+
+/// Minimal plugin adapter mounting a concrete registry under the exact `jobs`
+/// service key. Implementations with their own lifecycle can perform the same
+/// `ctx.provide` call with [`JobService`] while registering additional effects.
+pub struct JobRegistryPlugin {
+    service: JobService,
+}
+
+impl JobRegistryPlugin {
+    /// Create a plugin adapter for one concrete registry.
+    pub fn new<R>(registry: Arc<R>) -> Self
+    where
+        R: JobRegistry + 'static,
+    {
+        Self {
+            service: JobService::new(registry),
+        }
+    }
+
+    /// Create a plugin adapter from an already erased registry.
+    pub fn from_dyn(registry: Arc<dyn JobRegistry>) -> Self {
+        Self {
+            service: JobService(registry),
+        }
+    }
+
+    /// Borrow the mounted service object.
+    pub fn service(&self) -> &JobService {
+        &self.service
+    }
+}
+
+#[async_trait]
+impl Plugin for JobRegistryPlugin {
+    fn name(&self) -> &'static str {
+        JOB_SERVICE_NAME
+    }
+
+    async fn apply(&self, ctx: &Context) -> dsh_prelude::anyhow::Result<()> {
+        ctx.provide(JOB_SERVICE_NAME, Arc::new(self.service.clone()))?;
+        Ok(())
+    }
 }

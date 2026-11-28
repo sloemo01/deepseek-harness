@@ -18,13 +18,16 @@ pub use archive_admission::{
 pub use brand::{JobId, job_id};
 pub use error::{JOB_ERROR_CODES, JobError, JobErrorCode};
 pub use types::{
-    JobAppendOptions, JobBoxedError, JobCancel, JobDoneFuture, JobEvent, JobEventFilter,
-    JobEventListener, JobEventOwners, JobEventUnsubscribe, JobEvents, JobHandle, JobHooks,
-    JobKillResult, JobOutcome, JobOutcomeStatus, JobOutputRead, JobOutputSource, JobRead,
-    JobRegisteredData, JobRegistry, JobResult, JobSettleCause, JobSettledData, JobSourceRead,
-    JobSpec, JobStarter, JobToolCall,
+    JOB_SERVICE_NAME, JobAppendOptions, JobBoxedError, JobCancel, JobDoneFuture, JobEvent,
+    JobEventFilter, JobEventListener, JobEventOwners, JobEventUnsubscribe, JobEvents, JobHandle,
+    JobHooks, JobKillResult, JobOutcome, JobOutcomeStatus, JobOutputRead, JobOutputSource, JobRead,
+    JobRegisteredData, JobRegistry, JobRegistryPlugin, JobResult, JobService, JobSettleCause,
+    JobSettledData, JobSourceRead, JobSpec, JobStarter, JobToolCall, JobWaitSignal,
+    JobWaitSignalSource, SESSION_EVENT_JOB_REGISTERED, SESSION_EVENT_JOB_SETTLED,
 };
-pub use view::{JOB_KIND_BASH, JobChannel, JobChunk, JobKind, JobOutputState, JobStatus, JobView};
+pub use view::{
+    JOB_KIND_BASH, JobChannel, JobChunk, JobKind, JobKindMap, JobOutputState, JobStatus, JobView,
+};
 
 #[cfg(test)]
 mod tests;
