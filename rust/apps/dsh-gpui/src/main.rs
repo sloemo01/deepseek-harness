@@ -196,7 +196,10 @@ impl Drop for SessionRuntimeOwner {
 #[derive(Default)]
 struct ChatRuntime {
     assembler: BrowserTranscriptAssembler,
-    entries: Vec<api::SessionEventLikeEntry>,
+    /// Latest window awaiting one render-time central-engine replacement.
+    /// Keeping it pending rather than retaining every published window avoids a
+    /// second long-lived raw-event copy; superseded windows are dropped unread.
+    pending_entries: RefCell<Vec<api::SessionEventLikeEntry>>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
     workspaces: Option<Arc<ClientWorkspaceModel>>,
@@ -265,19 +268,15 @@ impl ChatRuntime {
         self.assembler.snapshot()
     }
 
-    fn rebuild(&mut self) {
-        self.assembler
-            .replace(self.entries.iter().map(runtime_event));
-    }
-
     fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
-        self.entries = entries;
-        self.rebuild();
+        self.assembler.replace(entries.iter().map(runtime_event));
+        *self.pending_entries.borrow_mut() = entries;
         self.revision = self.revision.saturating_add(1);
     }
 
-    fn central_events(&self) -> Vec<CentralEvent> {
-        self.entries.iter().map(runtime_central_event).collect()
+    fn take_central_events(&self) -> Vec<CentralEvent> {
+        let entries = std::mem::take(&mut *self.pending_entries.borrow_mut());
+        entries.iter().map(runtime_central_event).collect()
     }
 
     fn send_text(&mut self, text: String) {
@@ -5807,11 +5806,10 @@ impl Render for HarnessShell {
                 browser.replace_snapshot(snapshot, window, cx);
             });
         }
-        let (runtime_revision, central_events, remote_session_id) = {
+        let (runtime_revision, remote_session_id) = {
             let runtime = self.runtime.read(cx);
             (
                 runtime.revision,
-                runtime.central_events(),
                 runtime
                     .session_runtime
                     .as_ref()
@@ -5835,6 +5833,7 @@ impl Render for HarnessShell {
         self.ensure_terminal_watch();
         self.sync_workspace_sessions(cx);
         if runtime_revision != self.runtime_revision {
+            let central_events = self.runtime.read(cx).take_central_events();
             if let Err(error) = self.central_engine.replace_window(central_events) {
                 eprintln!("dsh-gpui: conversation engine rejected window: {error}");
             }
