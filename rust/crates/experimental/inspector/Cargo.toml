@@ -9,6 +9,6 @@ publish = false
 dsh-prelude = { path = "../../prelude" }
 serde = { workspace = true }
 serde_json = { workspace = true }
-url = "2"
-regex = "1"
-dsh-ui-prelude = { path = "../../ui-prelude" }
+
+[dev-dependencies]
+tokio = { workspace = true }
