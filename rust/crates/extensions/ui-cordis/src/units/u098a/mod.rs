@@ -8,6 +8,7 @@ pub mod dynamic_port;
 pub mod events;
 pub mod inventory;
 pub mod locales;
+pub mod ordered_map;
 pub mod panel;
 pub mod plugin;
 pub mod readings;
@@ -32,11 +33,12 @@ pub use inventory::{
     CordisInventorySnapshot, InventoryReadFailure, create_cordis_inventory,
 };
 pub use locales::{CordisLanguage, interpolate, translate};
+pub use ordered_map::OrderedMap;
 pub use panel::{
     PanelActionKind, PanelRowModel, PanelStatus, RowView, StateDotState, blocking_first,
     panel_dot_state, row_views, selected_package_id_of, visible_panel_status,
 };
-pub use plugin::apply;
+pub use plugin::{InventoryInvalidation, TOOL_CARD_REGISTRATIONS, ToolCardRegistration, apply};
 pub use readings::{
     CardReading, RunReading, define_card_reading, run_attempt_failure_message, run_business_key,
     run_card_pointer, run_card_reading,

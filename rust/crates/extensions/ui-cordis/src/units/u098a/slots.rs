@@ -12,6 +12,7 @@ use super::events::{
     DynamicCordisRenderFailure, SessionId,
 };
 use super::inventory::{CordisActionResult, CordisInventory, CordisInventorySnapshot};
+use super::ordered_map::OrderedMap;
 use super::run_card_index::{CordisRunCardPointer, CordisRunCardStore};
 
 /// Slot name shared by dynamic Package business-view registrations and Run cards.
@@ -91,7 +92,7 @@ pub struct CordisRunCardHooks {
     pub inventory: Arc<dyn HostObservable<CordisInventorySnapshot>>,
     pub loaded: Arc<dyn HostObservable<Vec<DynamicCordisLivePackage>>>,
     pub run_cards: Arc<dyn HostObservable<HashMap<String, CordisRunCardPointer>>>,
-    pub active_runs: Arc<dyn HostObservable<HashMap<CordisDynamicPluginId, CordisRunActivity>>>,
+    pub active_runs: Arc<dyn HostObservable<OrderedMap<CordisDynamicPluginId, CordisRunActivity>>>,
 }
 
 /// Face injected into the Run card.
@@ -128,9 +129,9 @@ pub struct CordisPanelFace {
 /// Reactive facts consumed by the frame-wide panel.
 pub struct CordisPanelHooks {
     pub inventory: Arc<dyn HostObservable<CordisInventorySnapshot>>,
-    pub active_runs: Arc<dyn HostObservable<HashMap<CordisDynamicPluginId, CordisRunActivity>>>,
-    pub run_errors: Arc<dyn HostObservable<HashMap<CordisDynamicPluginId, CordisRunFailure>>>,
+    pub active_runs: Arc<dyn HostObservable<OrderedMap<CordisDynamicPluginId, CordisRunActivity>>>,
+    pub run_errors: Arc<dyn HostObservable<OrderedMap<CordisDynamicPluginId, CordisRunFailure>>>,
     pub render_failures:
-        Arc<dyn HostObservable<HashMap<CordisDynamicPluginId, DynamicCordisRenderFailure>>>,
+        Arc<dyn HostObservable<OrderedMap<CordisDynamicPluginId, DynamicCordisRenderFailure>>>,
     pub loaded: Arc<dyn HostObservable<Vec<DynamicCordisLivePackage>>>,
 }

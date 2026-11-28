@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use dsh_ui_prelude::gpui::{
     AnyElement, App, ClipboardItem, Context, FontWeight, Render, SharedString, Timer, Window, div,
-    prelude::*, px, rgba,
+    prelude::*, px,
 };
 use dsh_ui_prelude::{ActiveTheme, icon};
 
@@ -133,6 +133,7 @@ impl Render for CordisDefineRowView {
                 "cordis-define-{}",
                 self.call_id
             )))
+            .group("cordis-card")
             .flex()
             .flex_col()
             .when_some(state_label_key(self.card.state), |root, key| {
@@ -460,8 +461,22 @@ impl Render for CordisDefineRowView {
                         .flex()
                         .items_center()
                         .gap(px(4.0))
+                        .px(px(8.0))
+                        .py(px(2.0))
+                        .border(px(0.5))
+                        .border_color(p.alias_border_l4)
+                        .rounded_full()
+                        .bg(p.alias_bg_base)
                         .cursor_pointer()
+                        .opacity(0.0)
+                        .group_hover("cordis-card", |button| button.opacity(1.0))
+                        .focus(|button| button.opacity(1.0))
                         .text_color(p.alias_label_secondary)
+                        .hover(|style| {
+                            style
+                                .bg(p.alias_interactive_bg_hover_solid)
+                                .text_color(p.alias_label_primary)
+                        })
                         .on_click(move |_, _, _| inspect())
                         .child(icon("inspect-outline").size(14.0))
                         .child(tr(language, "action.inspect")),
@@ -525,14 +540,14 @@ fn output_block(output: &str, error: bool, label: SharedString, cx: &App) -> imp
                 .font_weight(FontWeight::MEDIUM)
                 .line_height(px(16.0))
                 .text_color(p.alias_label_caption)
-                .child(label),
+                .child(label.to_string().to_uppercase()),
         )
         .child(
             div()
-                .px(px(12.0))
-                .py(px(10.0))
+                .px(px(10.0))
+                .py(px(8.0))
                 .border(px(0.5))
-                .border_color(p.alias_border_l4)
+                .border_color(p.alias_border_l1)
                 .rounded(px(8.0))
                 .bg(p.alias_markdown_code_block)
                 .font_family(cx.theme().typography.code_family.clone())
@@ -606,6 +621,7 @@ impl Render for CordisRunRowView {
         };
         let mut root = div()
             .id(SharedString::from(format!("cordis-run-{}", self.call_id)))
+            .group("cordis-card")
             .flex()
             .flex_col()
             .gap(px(8.0))
@@ -669,6 +685,7 @@ impl Render for CordisRunRowView {
                             "cordis-run-inspect",
                             tr(language, "action.inspect"),
                             inspect,
+                            cx,
                         ))
                     }),
             );
@@ -683,7 +700,12 @@ impl Render for CordisRunRowView {
                 root = root.child(message_box(message.clone(), cx));
             }
         }
-        let show_business = self.reading == RunReading::Running;
+        let show_business = self.reading == RunReading::Running
+            && self.card.state == CordisToolState::Ok
+            && self.card.plugin_id.is_some()
+            && self.card.package_id.is_some()
+            && self.card.plugin_run_id.is_some()
+            && self.card.seq.is_some();
         if show_business {
             let mut business = div()
                 .min_w_0()
@@ -712,7 +734,9 @@ fn inspect_button(
     id: &'static str,
     label: SharedString,
     inspect: Rc<dyn Fn()>,
+    cx: &App,
 ) -> impl IntoElement {
+    let p = cx.theme().palette;
     div()
         .id(id)
         .w(px(24.0))
@@ -724,7 +748,10 @@ fn inspect_button(
         .justify_center()
         .rounded_full()
         .cursor_pointer()
-        .hover(|style| style.bg(rgba(0x00000010)))
+        .opacity(0.0)
+        .group_hover("cordis-card", |button| button.opacity(1.0))
+        .focus(|button| button.opacity(1.0))
+        .hover(|style| style.bg(p.alias_interactive_bg_hover))
         .child(icon("inspect-outline").size(14.0))
         .on_click(move |_, _, _| inspect())
         .tooltip(move |_, cx| cx.new(|_| CordisTooltip(label.clone())).into())
@@ -803,6 +830,7 @@ impl Render for CordisActionRowView {
                 "cordis-action-{}",
                 self.call_id
             )))
+            .group("cordis-card")
             .flex()
             .flex_col()
             .gap(px(8.0))
@@ -866,6 +894,7 @@ impl Render for CordisActionRowView {
                             "cordis-action-inspect",
                             tr(language, "action.inspect"),
                             inspect,
+                            cx,
                         ))
                     }),
             );
@@ -971,7 +1000,7 @@ impl CordisPanelView {
 }
 
 impl Render for CordisPanelView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = cx.theme().palette;
         let language = self.language;
         let count = interpolate(
@@ -1053,10 +1082,11 @@ impl Render for CordisPanelView {
             root = root.child(
                 div()
                     .w(px(420.0))
-                    .max_h(px(480.0))
+                    .max_h(window.viewport_size().height * 0.6)
+                    .max_w(window.viewport_size().width - px(24.0))
                     .overflow_hidden()
                     .rounded(px(12.0))
-                    .bg(p.alias_bg_base)
+                    .bg(p.specific_menu)
                     .shadow(cx.theme().elevation_prominent(p.alias_border_l1))
                     .flex()
                     .flex_col()
@@ -1283,6 +1313,63 @@ fn panel_row(
                         ),
                 ),
         )
+        .when_some(
+            row.listed
+                .as_ref()
+                .and_then(|listed| (listed.packages.len() > 1).then(|| listed.packages.clone())),
+            |card, packages| {
+                let selected_index = package.and_then(|selected| {
+                    packages
+                        .iter()
+                        .position(|version| version.package_id == selected.package_id)
+                });
+                let shown_index = selected_index.unwrap_or(0);
+                let shown = packages[shown_index].clone();
+                let next = packages[(shown_index + 1) % packages.len()].clone();
+                let callback = on_select_version.clone();
+                let plugin = row.plugin_id.clone();
+                card.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .child(
+                            div()
+                                .flex_none()
+                                .text_size(px(11.0))
+                                .line_height(px(18.0))
+                                .text_color(p.alias_label_caption)
+                                .child(tr(language, "panel.version")),
+                        )
+                        .child(
+                            div()
+                                .id(SharedString::from(format!(
+                                    "cordis-version-{}",
+                                    row.plugin_id
+                                )))
+                                .flex_1()
+                                .min_w_0()
+                                .h(px(26.0))
+                                .px(px(8.0))
+                                .border(px(0.5))
+                                .border_color(p.alias_border_l3)
+                                .rounded(px(7.0))
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis()
+                                .text_size(px(11.0))
+                                .line_height(px(25.0))
+                                .text_color(p.alias_label_secondary)
+                                .when_some(callback, |select, callback| {
+                                    select.cursor_pointer().on_click(move |_, _, _| {
+                                        callback(plugin.clone(), next.package_id.clone())
+                                    })
+                                })
+                                .child(format!("{} · {}", shown.name, shown.package_id)),
+                        ),
+                )
+            },
+        )
         .child(
             div()
                 .flex()
@@ -1297,6 +1384,7 @@ fn panel_row(
                         .whitespace_nowrap()
                         .text_ellipsis()
                         .text_size(px(12.0))
+                        .line_height(px(18.0))
                         .text_color(p.alias_label_tertiary)
                         .child(purpose),
                 )
@@ -1307,8 +1395,8 @@ fn panel_row(
                             "cordis-panel-{}-{}",
                             row.plugin_id, action.id
                         )))
-                        .w(px(24.0))
-                        .h(px(24.0))
+                        .w(px(28.0))
+                        .h(px(28.0))
                         .flex()
                         .items_center()
                         .justify_center()
@@ -1329,53 +1417,21 @@ fn panel_row(
                 })),
         )
         .when_some(
-            row.listed
-                .as_ref()
-                .and_then(|listed| (listed.packages.len() > 1).then(|| listed.packages.clone())),
-            |card, packages| {
-                card.child(div().flex().flex_wrap().gap(px(6.0)).children(
-                    packages.into_iter().map(|version| {
-                        let selected =
-                            package.is_some_and(|package| package.package_id == version.package_id);
-                        let callback = on_select_version.clone();
-                        let plugin = row.plugin_id.clone();
-                        let package_id = version.package_id.clone();
-                        div()
-                            .id(SharedString::from(format!(
-                                "cordis-version-{}-{}",
-                                plugin, package_id
-                            )))
-                            .px(px(8.0))
-                            .h(px(22.0))
-                            .rounded_full()
-                            .text_size(px(11.0))
-                            .line_height(px(22.0))
-                            .bg(if selected {
-                                p.alias_interactive_bg_active
-                            } else {
-                                p.alias_bg_layer_1
-                            })
-                            .text_color(if selected {
-                                p.alias_label_primary
-                            } else {
-                                p.alias_label_tertiary
-                            })
-                            .when_some(callback, |button, callback| {
-                                button.cursor_pointer().on_click(move |_, _, _| {
-                                    callback(plugin.clone(), package_id.clone())
-                                })
-                            })
-                            .child(version.name)
-                    }),
-                ))
-            },
-        )
-        .when_some(
             row.listed.as_ref().and_then(|listed| {
                 listed.active_run.as_ref().and_then(|active| {
-                    let active_id = &active.package_id;
-                    (Some(active_id) != package.map(|package| &package.package_id))
-                        .then(|| format!("{}: {}", tr(language, "panel.activeVersion"), active_id))
+                    let active_package = listed
+                        .packages
+                        .iter()
+                        .find(|package| package.package_id == active.package_id)?;
+                    (Some(&active_package.package_id) != package.map(|package| &package.package_id))
+                        .then(|| {
+                            format!(
+                                "{}: {} · {}",
+                                translate(language, "status.running"),
+                                active_package.name,
+                                active_package.package_id
+                            )
+                        })
                 })
             }),
             |card, text| {
@@ -1477,7 +1533,7 @@ fn panel_row(
         .when_some(action_error.cloned(), |card, message| {
             card.child(
                 div()
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .line_height(px(18.0))
                     .text_color(p.alias_state_error_primary)
                     .child(message),
@@ -1486,7 +1542,7 @@ fn panel_row(
         .when_some(failure_text.cloned(), |card, message| {
             card.child(
                 div()
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .line_height(px(18.0))
                     .text_color(p.alias_state_error_primary)
                     .child(format!("{}: {}", tr(language, "panel.runFailed"), message)),
@@ -1495,7 +1551,7 @@ fn panel_row(
         .when_some(render_failure_text.cloned(), |card, message| {
             card.child(
                 div()
-                    .text_size(px(11.0))
+                    .text_size(px(12.0))
                     .line_height(px(18.0))
                     .text_color(p.alias_state_error_primary)
                     .child(message),
