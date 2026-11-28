@@ -592,12 +592,14 @@ pub fn image_prompt_pill(
                 .into()
         })
         .collect::<Vec<UiNode>>();
-    let preview = UiElement::new(UiTag::Div)
+    let mut preview = UiElement::new(UiTag::Div)
         .class("imagePreview")
         .role("group")
-        .aria_label(tr(t, "imagePreview.dialog", &empty_params()))
-        .data("single", if count == 1 { "true" } else { "" })
-        .children(thumbs);
+        .aria_label(tr(t, "imagePreview.dialog", &empty_params()));
+    if count == 1 {
+        preview = preview.data("single", "true");
+    }
+    let preview = preview.children(thumbs);
     let anchor = UiElement::new(UiTag::Button)
         .classes(["triggerPill", "imagePill"])
         .data("state", "idle")
