@@ -1,0 +1,2357 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-plugin-manager/src/client/BundleDetailSection.tsx
+{
+  "type": "element",
+  "tag": "DetailDocument",
+  "props": {
+    "state": "{shown}",
+    "labels": "{labels}",
+    "images": "{images}",
+    "onRetry": "{() => { retry(name, version, language, fromNpm) }}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/ClientSyncNotice.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "sync.syncing ? <p className={`${css.status} ${css.statusWithDot}`} role=\"status\"><StateDot state=\"ongoing\" />{t('clientSyncing')}</p> : null"
+    },
+    {
+      "type": "expression",
+      "text": "sync.failures.length === 0 ? null : (\n        <div className={css.failure} data-client-sync-failure>\n          <p className={css.statusWithDot} role=\"alert\"><StateDot state=\"error\" />{t('clientSyncFailed')}</p>\n          <ul>{sync.failures.map(failure => <li key={failure.id}>{failure.id}: {failure.message}</li>)}</ul>\n          <Button variant=\"outline\" size=\"sm\" disabled={sync.syncing} onClick={retry}>{t('clientSyncRetry')}</Button>\n        </div>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.addGroup}",
+    "role": "\"group\"",
+    "aria-label": "{t('addPlugin')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{t('addPlugin')}",
+        "side": "\"bottom\"",
+        "delayMs": "{500}",
+        "focusDelayMs": "{500}",
+        "portal": "true",
+        "disabled": "{disabled}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "variant": "\"primary\"",
+            "size": "\"sm\"",
+            "className": "{css.addPrimary}",
+            "icon": "{<IconPlusOutlineRegular size={13} />}",
+            "aria-label": "{t('addPlugin')}",
+            "disabled": "{disabled}",
+            "onClick": "{() => { onDismiss(); openInstall() }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.toolbarLabel}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('addPlugin')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Menu",
+      "props": {
+        "open": "{open}",
+        "onClose": "{onDismiss}",
+        "align": "\"end\"",
+        "portal": "true",
+        "autoFocus": "true",
+        "listClassName": "{css.addMenu}",
+        "anchor": "{(\n          <Button variant=\"primary\" size=\"sm\" className={css.addMore}\n            disabled={disabled} aria-label={t('chooseAddMethod')} aria-haspopup=\"menu\" aria-expanded={open}\n            onClick={() => { setOpen(value => !value) }}\n            onKeyDown={(event) => {\n              if (!open && event.key === 'ArrowDown') { event.preventDefault(); setOpen(true) }\n            }}>\n            <IconChevronDownOutlineRegular size={12} aria-hidden=\"true\" />\n          </Button>\n        )}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "MenuItemButton",
+          "props": {
+            "icon": "{<IconDownloadOutlineRegular size={14} />}",
+            "onSelect": "{() => { onDismiss(); openInstall() }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.addMenuItem}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('installExisting')"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.addMenuDescription}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('installExistingDescription')"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "renderSlot('plugins.add.actions', { onDismiss })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Artwork",
+  "props": {
+    "size": "{CARD_ARTWORK_SIZE}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Fallback",
+  "props": {
+    "size": "{size}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "img",
+  "props": {
+    "className": "{css.packageImage}",
+    "src": "{src}",
+    "width": "{size}",
+    "height": "{size}",
+    "alt": "\"\"",
+    "onError": "{() => { setFailedSource(src) }}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Switch",
+  "props": {
+    "checked": "{row.enabled}",
+    "label": "{t('partToggle', { name: title })}",
+    "disabled": "{busy || locked}",
+    "...row.readOnlyReason === undefined ? {} : { title: managementText({ code: row.readOnlyReason }, t) }": "spread",
+    "onChange": "{onChange}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.reason}",
+    "role": "\"status\"",
+    "data-package-meta-error": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('metadataError', { error })"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.reason}",
+    "role": "\"status\"",
+    "data-plugin-runtime-error": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('reasonLabel')"
+    },
+    {
+      "type": "text",
+      "text": ":"
+    },
+    {
+      "type": "expression",
+      "text": "error"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.detailSection}",
+    "data-plugin-rows": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.sectionHead}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "h4",
+          "props": {
+            "className": "{css.sectionTitle}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('partsLabel')"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "rows.length === 0 ? null : <span className={css.sectionCount}>{partsSummary(rows, t)}</span>"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "rows.length === 0 ? <p className={css.status}>{t('partsEmpty')}</p> : null"
+    },
+    {
+      "type": "expression",
+      "text": "rows.length > ROW_FILTER_THRESHOLD\n        ? (\n          <Input\n            type=\"search\"\n            className={css.partsFilter as string}\n            placeholder={t('partsFilter')}\n            aria-label={t('partsFilter')}\n            value={filter}\n            onChange={(event) => { setFilter(event.target.value) }}\n          />\n        )\n        : null"
+    },
+    {
+      "type": "expression",
+      "text": "rows.length > 0 && shown.length === 0 ? <p className={css.status}>{t('partsFilterEmpty')}</p> : null"
+    },
+    {
+      "type": "expression",
+      "text": "shown.length === 0\n        ? null\n        : (\n          <ul className={css.rows}>\n            {shown.map(({ row, title, description }) => (\n              <li\n                key={row.rowId}\n                className={css.row}\n                data-plugin-row={row.entryId ?? row.rowId}\n                {...row.phase === 'failed' ? { 'data-state': 'failed' } : row.enabled ? {} : { 'data-state': 'off' }}\n              >\n                <div className={css.rowLine}>\n                  <span className={css.rowIcon} aria-hidden=\"true\"><PackageArtwork key={row.meta?.icon} src={row.meta?.icon} row /></span>\n                  <div className={css.rowMain}>\n                    {configure?.has(row) === true\n                      ? (\n                        <button type=\"button\" className={css.rowOpen} aria-label={t('configureRow', { name: title })} onClick={() => { configure.open(row) }}>\n                          <span className={css.rowId}>{title}</span>\n                          <IconChevronRightOutlineRegular className={css.rowOpenIcon} aria-hidden=\"true\" />\n                        </button>\n                      )\n                      : <span className={css.rowId}>{title}</span>}\n                    {description === undefined ? null : <span className={css.rowModule}>{description}</span>}\n                    {title === row.rowId ? null : <code className={css.rowModule}>{row.rowId}</code>}\n                    {title === row.moduleName ? null : <code className={css.rowModule}>{row.moduleName}</code>}\n                  </div>\n                  <span className={css.rowState}>\n                    <StateDot state={rowDotState(row)} />\n                    {rowStateText(row, t)}\n                  </span>\n                  {toggle === undefined\n                    ? null\n                    : <RowSwitch\n                      row={row} title={title} t={t} busy={toggle.busy(row)}\n                      onChange={(enabled) => { toggle.onSetEnabled(row, enabled) }}\n                    />}\n                </div>\n                <MetadataError error={row.meta?.error} t={t} />\n                <RuntimeError error={row.diagnostic} t={t} />\n              </li>\n            ))}\n          </ul>\n        )"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.detailSection}",
+    "data-plugin-source": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "h4",
+      "props": {
+        "className": "{css.sectionTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('sourceTitle')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "dl",
+      "props": {
+        "className": "{css.facts}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {},
+          "children": [
+            {
+              "type": "element",
+              "tag": "dt",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('sourceSpec')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "dd",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "pkg.source !== undefined ? <code>{pkg.source}</code> : pkg.availability === 'missing'\n            ? t(pkg.installed ? 'statusMissingFiles' : 'sourceNotInstalled') : t('sourceBuiltIn')"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "pkg.version === undefined\n          ? null\n          : (\n            <div>\n              <dt>{t('sourceVersion')}</dt>\n              <dd>{pkg.version}</dd>\n            </div>\n          )"
+        },
+        {
+          "type": "expression",
+          "text": "pkg.installTarget === undefined ? null : (\n          <>\n            <div>\n              <dt>{t('sourceTargetSpec')}</dt>\n              <dd><code>{pkg.installTarget.spec}</code></dd>\n            </div>\n            <div>\n              <dt>{t('sourceTargetVersion')}</dt>\n              <dd>{pkg.installTarget.version}</dd>\n            </div>\n          </>\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.bundleToggle}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.toggleProgress}",
+        "role": "\"status\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.progressAnnouncement}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "busy ? t('applyingChange', { name: title }) : ''"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "busy ? <StateDot state=\"ongoing\" /> : null"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Switch",
+      "props": {
+        "checked": "{pkg.enabled}",
+        "label": "{t('enableToggle', { name: title })}",
+        "disabled": "{busy || pkg.readOnlyReason !== undefined || (!pkg.enabled && pkg.error !== undefined\n          && (pkg.error.code === 'unsupported-platform' || !(pkg.availability === 'missing' && pkg.installTarget !== undefined)))}",
+        "...pkg.readOnlyReason === undefined ? {} : { title: managementText({ code: pkg.readOnlyReason }, t) }": "spread",
+        "onChange": "{onSetEnabled}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Tag",
+  "props": {
+    "className": "{css.statusTag}",
+    "tone": "\"danger\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t(key)"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.cardHead}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.cardIcon}",
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "icon"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.cardMain}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.titleRow}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{`${css.cardTitle} ${css.cardOpen}`}",
+                "aria-label": "{t('openDetail', { name: title })}",
+                "aria-describedby": "{description === undefined ? undefined : descriptionId}",
+                "onClick": "{onOpen}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "title"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "tags"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "description === undefined ? null : <span className={css.cardDesc} id={descriptionId}>{description}</span>"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "end === undefined ? null : <div className={css.cardEnd}>{end}</div>"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.group}",
+    "role": "\"status\"",
+    "aria-label": "{label}",
+    "data-plugin-loading": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.groupHead}",
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{`${css.groupTitle} ${css.skeletonText} ${css.skeletonHeading}`}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{`${css.skeletonFill} ${css.skeletonBar}`}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "ul",
+      "props": {
+        "className": "{css.cards}",
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "[0, 1, 2, 3].map(index => (\n          <li key={index} className={css.card}>\n            <div className={css.cardHead}>\n              <span className={`${css.cardIcon} ${css.skeletonFill} ${css.skeletonIcon}`} />\n              <div className={css.cardMain}>\n                <div className={css.titleRow}>\n                  <span className={`${css.cardTitle} ${css.skeletonText} ${css.skeletonTitle}`}>\n                    <span className={`${css.skeletonFill} ${css.skeletonBar}`} />\n                  </span>\n                </div>\n                <span className={`${css.cardDesc} ${css.skeletonText} ${css.skeletonDescription}`}>\n                  <span className={`${css.skeletonFill} ${css.skeletonBar}`} />\n                </span>\n              </div>\n              <div className={`${css.cardEnd} ${css.skeletonActions}`} />\n            </div>\n          </li>\n        ))"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.detailTop}",
+    "data-window-drag": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.crumb}",
+        "aria-label": "{crumbLabel}",
+        "onClick": "{onBack}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconChevronDownOutlineRegular",
+          "props": {
+            "className": "{css.crumbIcon}",
+            "aria-hidden": "\"true\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {},
+          "children": [
+            {
+              "type": "expression",
+              "text": "crumbText"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.detailHead}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.cardIcon}",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "icon"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "actions"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "className": "{`${css.card} ${css.cardLink}`}",
+    "data-plugin-package": "{pkg.name}",
+    "data-plugin-status": "{status}",
+    "...highlighted ? { 'data-plugin-highlight': '' } : {}": "spread"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "CardHead",
+      "props": {
+        "title": "{title}",
+        "t": "{t}",
+        "onOpen": "{onOpen}",
+        "icon": "{<PackageArtwork key={pkg.meta?.icon} src={pkg.meta?.icon} />}",
+        "tags": "{(\n          <>\n            {beta ? <Tag className={css.statusTag} tone=\"info\">{t('statusBeta')}</Tag> : null}\n            <StatusTag status={status} t={t} />\n            {pkg.availability === 'missing' ? <Tag className={css.statusTag}>{t(pkg.installed ? 'statusMissingFiles' : 'statusNotInstalled')}</Tag> : null}\n            {updateAvailable(pkg) || newer !== undefined ? <Tag className={css.statusTag} tone=\"info\">{t('statusUpdateAvailable')}</Tag> : null}\n          </>\n        )}",
+        "description": "{description}",
+        "end": "{<EnableSwitch pkg={pkg} title={title} t={t} busy={busy} onSetEnabled={onSetEnabled} />}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "MetadataError",
+      "props": {
+        "error": "{pkg.meta?.error}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "pkg.error !== undefined && (status === 'not-running' || pkg.error.code === 'unsupported-platform')\n        ? <p className={css.reason} role=\"status\">{managementText({ ...pkg.error, incompatible: [] }, t)}</p>\n        : null"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "className": "{`${css.card} ${css.cardLink}`}",
+    "data-plugin-item": "{item.id}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "CardHead",
+      "props": {
+        "title": "{item.label}",
+        "t": "{t}",
+        "onOpen": "{onOpen}",
+        "icon": "{itemArtwork(item.id)}",
+        "description": "{renderSlot('plugins.item', { view: 'summary' }, { only: item.id })}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.detail}",
+    "data-plugin-item-detail": "{item.id}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "DetailTop",
+      "props": {
+        "crumbLabel": "{t('backToList')}",
+        "crumbText": "{t('crumbRoot')}",
+        "onBack": "{onBack}",
+        "icon": "{itemArtwork(item.id)}",
+        "actions": "{<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.detailMain}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.titleRow}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h3",
+              "props": {
+                "className": "{css.detailTitle}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "item.label"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "renderSlot('plugins.detail.badge', { subject })"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "p",
+          "props": {
+            "className": "{css.detailDesc}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "renderSlot('plugins.item', { view: 'summary' }, { only: item.id })"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.detailSections}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "section",
+          "props": {
+            "className": "{css.detailSection}",
+            "data-plugin-config": "true"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "renderSlot('plugins.item', { view: 'page', form }, { only: item.id })"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "renderSlot('plugins.detail.section', { subject })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.detail}",
+    "data-plugin-row-detail": "{key}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "DetailTop",
+      "props": {
+        "crumbLabel": "{t('backToPackage', { name: title })}",
+        "crumbText": "{title}",
+        "onBack": "{onBack}",
+        "icon": "{<PackageArtwork key={row.meta?.icon} src={row.meta?.icon} row size={CARD_ARTWORK_SIZE} />}",
+        "actions": "{<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.detailMain}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.titleRow}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h3",
+              "props": {
+                "className": "{css.detailTitle}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "rowTitle"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "renderSlot('plugins.detail.badge', { subject })"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "rowTitle === row.rowId ? null : <p className={css.detailName}><code>{row.rowId}</code></p>"
+        },
+        {
+          "type": "element",
+          "tag": "p",
+          "props": {
+            "className": "{css.detailName}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "code",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "row.moduleName"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "p",
+          "props": {
+            "className": "{css.detailDesc}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "description ?? renderSlot('plugins.row.config', { view: 'summary' }, { entryKey: key })"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "MetadataError",
+      "props": {
+        "error": "{row.meta?.error}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "RuntimeError",
+      "props": {
+        "error": "{row.diagnostic}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.detailSections}",
+        "data-plugin-config": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "renderSlot('plugins.row.config', { view: 'page', form }, { entryKey: key })"
+        },
+        {
+          "type": "expression",
+          "text": "sections.map(section => <Fragment key={section.id}>{renderFactory('settings.section.view', { id: section.id, close: onBack })}</Fragment>)"
+        },
+        {
+          "type": "expression",
+          "text": "renderSlot('plugins.detail.section', { subject })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.detail}",
+    "data-plugin-detail": "{pkg.name}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "DetailTop",
+      "props": {
+        "crumbLabel": "{inMore ? t('backToPackage', { name: t('moreTitle') }) : t('backToList')}",
+        "crumbText": "{t(inMore ? 'moreTitle' : 'crumbRoot')}",
+        "onBack": "{onBack}",
+        "icon": "{<PackageArtwork key={pkg.meta?.icon} src={pkg.meta?.icon} />}",
+        "actions": "{(\n          <div className={css.detailActions}>\n            {renderSlot('plugins.detail.actions', { subject })}\n            {updateAvailable(pkg) ? (\n              <Button variant=\"outline\" size=\"sm\" icon={<IconRefreshOutlineRegular size={13} />}\n                disabled={busy} aria-label={t('updateLabel', { name: title })} onClick={onUpdate}>\n                {t('update')}\n              </Button>\n            ) : null}\n            {newer === undefined ? null : (\n              <Button variant=\"primary\" size=\"sm\" icon={<IconRefreshOutlineRegular size={13} />}\n                disabled={busy} aria-label={t('versionsUpdateLabel', { version: newer })} onClick={() => { onUpdateVersion(newer) }}>\n                {t('versionsUpdateLabel', { version: newer })}\n              </Button>\n            )}\n            {pkg.installed || pkg.removable\n              ? (\n                <Button\n                  variant=\"outline\"\n                  size=\"sm\"\n                  className={css.danger}\n                  icon={<IconTrashOutlineRegular size={13} />}\n                  aria-label={t('uninstallLabel', { name: title })}\n                  disabled={busy || !pkg.removable || pkg.readOnlyReason !== undefined}\n                  onClick={onUninstall}\n                >\n                  {t('uninstall')}\n                </Button>\n              )\n              : null}\n            <EnableSwitch pkg={pkg} title={title} t={t} busy={busy} onSetEnabled={onSetEnabled} />\n          </div>\n        )}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.detailMain}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.titleRow}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h3",
+              "props": {
+                "className": "{css.detailTitle}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "title"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "pkg.version === undefined ? null : <Tag className={css.versionTag} tone=\"neutral\">{t('versionTag', { version: pkg.version })}</Tag>"
+            },
+            {
+              "type": "expression",
+              "text": "beta ? <Tag className={css.statusTag} tone=\"info\">{t('statusBeta')}</Tag> : null"
+            },
+            {
+              "type": "element",
+              "tag": "StatusTag",
+              "props": {
+                "status": "{status}",
+                "t": "{t}"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "pkg.availability === 'missing' ? <Tag className={css.statusTag}>{t(pkg.installed ? 'statusMissingFiles' : 'statusNotInstalled')}</Tag> : null"
+            },
+            {
+              "type": "expression",
+              "text": "updateAvailable(pkg) || newer !== undefined ? <Tag className={css.statusTag} tone=\"info\">{t('statusUpdateAvailable')}</Tag> : null"
+            },
+            {
+              "type": "expression",
+              "text": "renderSlot('plugins.detail.badge', { subject })"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "p",
+          "props": {
+            "className": "{css.detailName}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "code",
+              "props": {
+                "data-plugin-name": "true"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "pkg.name"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "description === undefined ? null : <p className={css.detailDesc}>{description}</p>"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "MetadataError",
+      "props": {
+        "error": "{pkg.meta?.error}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "pkg.error === undefined ? null : <p className={css.reason} role=\"status\">{t('reasonLabel')}: {managementText(pkg.error, t)}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "pkg.readOnlyReason === undefined ? null : <p className={css.reason} role=\"status\">{managementText({ code: pkg.readOnlyReason }, t)}</p>"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.detailSections}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "detail"
+        },
+        {
+          "type": "expression",
+          "text": "configured\n          ? (\n            <section className={css.detailSection} data-plugin-config>\n              {renderSlot('plugins.bundle.config', { view: 'page' }, { entryKey: pkg.name })}\n            </section>\n          )\n          : null"
+        },
+        {
+          "type": "expression",
+          "text": "sections.map(section => (\n          <section key={section.id} className={css.detailSection} data-plugin-config>\n            {renderFactory('settings.section.view', { id: section.id, close: onBack })}\n          </section>\n        ))"
+        },
+        {
+          "type": "expression",
+          "text": ""
+        },
+        {
+          "type": "expression",
+          "text": "pkg.availability === 'missing' || (pkg.error !== undefined && pkg.rows.length === 0) ? null : (<RowsSection\n          rows={pkg.rows}\n          t={t}\n          resolveText={resolveText}\n          toggle={pkg.enabled ? { busy: row => busy || rowBusy(row), onSetEnabled: onSetRowEnabled } : undefined}\n          configure={configure}\n        />)"
+        },
+        {
+          "type": "element",
+          "tag": "VersionSection",
+          "props": {
+            "pkg": "{pkg}",
+            "check": "{versions}",
+            "t": "{t}",
+            "busy": "{busy}",
+            "onEnsure": "{onEnsureVersions}",
+            "onCheck": "{onCheckVersions}",
+            "onUpdate": "{onUpdateVersion}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "SourceSection",
+          "props": {
+            "pkg": "{pkg}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "renderSlot('plugins.detail.section', { subject })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "name"
+    },
+    {
+      "type": "expression",
+      "text": "' '"
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.registryHint}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "host"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.subject}",
+    "data-install-subject": "{lines.spec}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.subjectName}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "lines.title"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "lines.description === undefined ? null : <p className={css.subjectDesc}>{lines.description}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "lines.version === undefined ? null : <p className={css.subjectMeta}>{t('installVersion', { version: lines.version })}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "lines.showSpec ? <p className={css.subjectSpec}>{lines.spec}</p> : null"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "SubjectBlock",
+  "props": {
+    "t": "{t}",
+    "lines": "{{\n      spec: subject.spec,\n      title: confirmed?.title ?? subject.name ?? subject.spec,\n      description: subject.description ?? (kindKey === undefined ? undefined : t(kindKey)),\n      version: subject.version ?? confirmed?.version,\n      showSpec: confirmed !== undefined,\n    }}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "{install.open}",
+    "onClose": "{onClose}",
+    "title": "{t(install.failure?.kind === 'timeout' ? 'installGithubTimeoutTitle' : 'installGithubFailedTitle')}",
+    "closeLabel": "{t('close')}",
+    "description": "{t('installGithubFailedDescription')}",
+    "footer": "{(\n          <>\n            <Button variant=\"outline\" onClick={onClose}>{t('cancel')}</Button>\n            <Button\n              variant=\"primary\"\n              autoFocus\n              onClick={() => {\n                // The mirror is already asked, so the form opens with the package-name guide.\n                if (anotherWay) setGuideOpen(true)\n                onUseGithubMirror()\n              }}\n            >\n              {t(anotherWay ? 'installTryAnotherWay' : 'installUseGithubMirror')}\n            </Button>\n          </>\n        )}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "{install.open}",
+    "onClose": "{onClose}",
+    "title": "{t(problem === null ? 'installConfirmedTitle' : 'installConfirmedRefused')}",
+    "closeLabel": "{t('close')}",
+    "className": "{css.installDialog as string}",
+    "footer": "{checking ? undefined : (\n          <>\n            <Button variant=\"outline\" onClick={onClose}>{t('close')}</Button>\n            <Button variant=\"primary\" autoFocus onClick={onRun}>{t(problem === null ? 'installRun' : 'retry')}</Button>\n          </>\n        )}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.installBody}",
+        "data-install-phase": "{phase}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "SubjectBlock",
+          "props": {
+            "t": "{t}",
+            "lines": "{{ spec: install.spec, ...install.confirmed, showSpec: true }}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "checking\n            ? <p className={`${css.status} ${css.statusWithDot}`} role=\"status\"><StateDot state=\"ongoing\" />{t('installChecking')}</p>\n            : problem === null\n              ? null\n              : (\n                <p className={css.inputError} role=\"alert\">{inputProblemSentence(problem, t, install.registries?.resolved ?? null)}</p>\n              )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "{install.open}",
+    "onClose": "{onClose}",
+    "title": "{t('installTitle')}",
+    "closeLabel": "{t('close')}",
+    "...install.mirrorRecovery ? {} : { description: t('installDescription') }": "spread",
+    "className": "{css.installDialog as string}",
+    "contentClassName": "{css.installContent as string}",
+    "footer": "{(\n          <div className={css.installFooter}>\n            <p className={css.installSafety} role=\"note\">\n              <IconWarningOutlineRegular size={14} aria-hidden=\"true\" />\n              <span className={css.installSafetyText}>\n                <span>{t('installGuideSafety')}</span>\n                <span>{t('installUpgradeNotice')}</span>\n              </span>\n            </p>\n            <Button variant=\"primary\" className={css.wide} disabled={checking || empty} aria-busy={checking} onClick={onRun}>\n              {checking ? <StateDot state=\"ongoing\" /> : null}\n              {t(checking ? 'installChecking' : 'installRun')}\n            </Button>\n          </div>\n        )}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.installBody}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.installField}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "input",
+              "props": {
+                "type": "\"text\"",
+                "autoFocus": "{install.mirrorRecovery === true}",
+                "data-modal-autofocus": "true",
+                "value": "{install.spec}",
+                "placeholder": "{t('installSpecPlaceholder')}",
+                "disabled": "{checking}",
+                "aria-label": "{t(install.mirrorRecovery ? 'installPackageLabel' : 'installSpecLabel')}",
+                "aria-invalid": "{install.inputError !== null}",
+                "aria-describedby": "{inputSentence !== null ? errorId : templateHint !== null ? templateHintId : undefined}",
+                "onChange": "{(event) => { onEditSpec(event.currentTarget.value) }}",
+                "onCompositionStart": "{specComposition.onCompositionStart}",
+                "onCompositionEnd": "{specComposition.onCompositionEnd}",
+                "onBlur": "{specComposition.onBlur}",
+                "onKeyDown": "{(event) => {\n                if (specComposition.isComposing(event.nativeEvent)) return\n                if (event.key === 'Enter' && !empty && !checking) onRun()\n              }}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "inputSentence === null\n            ? null\n            : <p id={errorId} className={css.inputError} role=\"alert\">{inputSentence}</p>"
+        },
+        {
+          "type": "expression",
+          "text": "inputSentence === null && templateHint !== null\n            ? <p id={templateHintId} className={css.templateHint} role=\"status\">{templateHint}</p>\n            : null"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.optionsRow}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.guideToggle}",
+                "aria-expanded": "{guideOpen}",
+                "aria-controls": "{guideId}",
+                "onClick": "{() => { setGuideOpen(open => !open) }}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "IconChevronDownOutlineRegular",
+                  "props": {
+                    "className": "{css.guideChevron}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t(guideOpen ? 'installGuideHide' : 'installGuideToggle')"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "ref": "{registryToggleRef}",
+                "style": "{{ anchorName: registryAnchorName }}",
+                "type": "\"button\"",
+                "className": "{css.registryToggle}",
+                "aria-expanded": "{install.registryOpen}",
+                "aria-controls": "{registryId}",
+                "aria-haspopup": "\"dialog\"",
+                "disabled": "{checking}",
+                "onClick": "{onToggleRegistry}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('registryToggle')"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "' '"
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.registryChosen}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "chosenTitle"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "IconChevronDownOutlineRegular",
+                  "props": {
+                    "className": "{css.guideChevron}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "guideOpen\n            ? (\n              <div id={guideId} className={css.guide} data-install-guide>\n                <ol className={css.guideList}>\n                  {GUIDE_EXAMPLES.map(({ key, titleKey, exampleKey, hintKey }) => (\n                    <li key={key} className={css.guideItem}>\n                      <div className={css.guideMain}>\n                        <span className={css.guideTitle}>{t(titleKey)}</span>\n                        <span className={css.guideHint}>{t(hintKey)}</span>\n                        <span className={css.guideExample}>\n                          <span className={css.guideExampleLabel}>{t('installGuideExampleLabel')}</span>\n                          <code>{t(exampleKey)}</code>\n                        </span>\n                      </div>\n                      <Button\n                        variant=\"outline\"\n                        size=\"sm\"\n                        aria-label={t('installGuideFillAria', { example: t(exampleKey) })}\n                        disabled={checking}\n                        onClick={() => { onEditSpec(t(exampleKey)) }}\n                      >\n                        {t('installGuideFill')}\n                      </Button>\n                    </li>\n                  ))}\n                </ol>\n              </div>\n            )\n            : null"
+        },
+        {
+          "type": "expression",
+          "text": "registryShown\n            ? createPortal(\n              <fieldset\n                ref={registryPanelRef}\n                id={registryId}\n                className={css.registry}\n                style={{ positionAnchor: registryAnchorName }}\n                data-install-registry\n                aria-label={t('registryLegend')}\n                onKeyDown={(event) => {\n                  if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey || event.nativeEvent.isComposing) return\n                  event.preventDefault()\n                  event.stopPropagation()\n                  const radio = event.currentTarget.querySelector<HTMLInputElement>('input[type=\"radio\"]:checked')\n                  const field = registryCustomRef.current\n                  if (event.shiftKey && event.target === field) radio?.focus()\n                  else if (!event.shiftKey && event.target !== field) field?.focus()\n                  else {\n                    onToggleRegistry()\n                    registryToggleRef.current?.focus()\n                  }\n                }}\n              >\n                {offeredRegistries(install.registries).map((registry) => {\n                  const checked = choice.kind === 'offered' && choice.registry === registry\n                  return (\n                    <label key={registry ?? ''} className={css.registryOption} data-checked={checked}>\n                      <input type=\"radio\" name={registryId} checked={checked} onChange={() => {\n                        if (choice.kind === 'custom') setCustomRegistryDraft(choice.url)\n                        onChooseRegistry({ kind: 'offered', registry })\n                      }} />\n                      <span className={css.registryTitle}>{registryOption(registry, t, resolved)}</span>\n                    </label>\n                  )\n                })}\n                <div className={css.registryOption} data-checked={choice.kind === 'custom'}\n                  onClick={(event) => {\n                    // Keep label activation from moving focus back to the radio.\n                    if (!(event.target instanceof HTMLInputElement)) event.preventDefault()\n                    registryCustomRef.current?.focus()\n                  }}>\n                  <label className={css.registryCustomPick}>\n                    <input\n                      type=\"radio\"\n                      name={registryId}\n                      checked={choice.kind === 'custom'}\n                      onChange={() => {\n                        onChooseRegistry({ kind: 'custom', url: customRegistryDraft })\n                        registryCustomRef.current?.focus()\n                      }}\n                    />\n                    <span className={css.registryTitle}><span>{t('registryCustom')}</span></span>\n                  </label>\n                  <input\n                    ref={registryCustomRef}\n                    type=\"text\"\n                    className={css.registryCustomField}\n                    aria-label={t('registryCustom')}\n                    placeholder={t('registryCustomPlaceholder')}\n                    value={choice.kind === 'custom' ? choice.url : customRegistryDraft}\n                    aria-invalid={install.registryError}\n                    aria-describedby={install.registryError ? registryErrorId : undefined}\n                    onFocus={() => {\n                      if (pointerModality() && choice.kind !== 'custom') onChooseRegistry({ kind: 'custom', url: customRegistryDraft })\n                    }}\n                    onChange={(event) => { onChooseRegistry({ kind: 'custom', url: event.currentTarget.value }) }}\n                    onCompositionStart={registryComposition.onCompositionStart}\n                    onCompositionEnd={registryComposition.onCompositionEnd}\n                    onBlur={registryComposition.onBlur}\n                    onKeyDown={(event) => {\n                      if (registryComposition.isComposing(event.nativeEvent)) return\n                      if (event.key === 'Enter' && !empty) onRun()\n                    }}\n                  />\n                  {install.registryError\n                    ? <p id={registryErrorId} className={css.inputError} role=\"alert\">{t('registryCustomInvalid')}</p>\n                    : null}\n                  <span className={css.registryHint}>{t('registryCustomHint')}</span>\n                </div>\n              </fieldset>,\n              document.body,\n            )\n            : null"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "{install.open}",
+    "onClose": "{onClose}",
+    "title": "{heading}",
+    "headless": "true",
+    "className": "{css.installDialog as string}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.wizard}",
+        "data-install-phase": "{phase}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.wizardHead}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "phase === 'done' || (install.confirmed !== undefined && !pending)\n            ? <span />\n            : (\n              <button type=\"button\" className={css.wizardBack} aria-label={t(install.confirmed !== undefined ? 'cancel' : pending ? 'installCancelAndEdit' : 'installEditAria')}\n                disabled={!stoppable} onClick={onCancel}>\n                <IconChevronLeftOutlineMedium aria-hidden=\"true\" />\n                <span>{t(install.confirmed !== undefined ? 'cancel' : pending ? 'installCancelAndEdit' : 'installEdit')}</span>\n              </button>\n            )"
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.wizardClose}",
+                "aria-label": "{t(cancellable ? 'installCloseCancels' : 'close')}",
+                "onClick": "{onClose}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "IconCloseOutlineMedium",
+                  "props": {
+                    "size": "{14}"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.wizardScroll}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.wizardHero}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.wizardIcon}",
+                    "data-state": "{pending ? 'ongoing' : phase === 'done' ? 'done' : 'error'}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "pending\n                ? <StateDot state=\"ongoing\" size={28} />\n                : phase === 'done'\n                  ? <IconCheckCircleFillRegular size={28} />\n                  : <IconWarningOutlineRegular size={28} />"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "h2",
+                  "props": {
+                    "className": "{css.wizardTitle}",
+                    "role": "{phase === 'failed' ? 'alert' : 'status'}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "heading"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "phase === 'done' && subject?.bundled ? <p className={css.wizardSub}>{t('installBundledDescription')}</p> : null"
+                },
+                {
+                  "type": "expression",
+                  "text": "phase === 'failed' ? <p className={css.wizardSub}>{failureText(install.failure, t, install)}</p> : null"
+                },
+                {
+                  "type": "expression",
+                  "text": "phase === 'failed' && failure?.stage === 'enable' && failure.enabled === true\n              && (failure.code !== undefined || failure.reason !== '')\n              ? <p className={css.wizardSub}>{t('installFailedEnabling')}</p>\n              : null"
+                },
+                {
+                  "type": "expression",
+                  "text": "attemptLine === null ? null : <p className={css.wizardSub}>{attemptLine}</p>"
+                },
+                {
+                  "type": "expression",
+                  "text": "uncertaintyText === null ? null : <p className={css.wizardSub} role=\"alert\">{uncertaintyText}</p>"
+                },
+                {
+                  "type": "expression",
+                  "text": "phase === 'unknown' ? <p className={css.wizardSub}>{t('installUnknownDescription')}</p> : null"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "subject === null\n            ? null\n            : <SubjectCard subject={phase === 'done' && install.installedVersion !== null ? { ...subject, version: install.installedVersion } : subject} confirmed={install.confirmed} t={t} />"
+            },
+            {
+              "type": "expression",
+              "text": "approvable\n            ? (\n              <section className={css.approval} role=\"group\" aria-labelledby={approvalId} data-install-approval>\n                <h3 id={approvalId} className={css.approvalTitle}>{t('installApprovalTitle')}</h3>\n                <p className={css.approvalText}>{t('installApprovalDescription')}</p>\n                <ul className={css.approvalList}>\n                  {pendingBuilds.map(name => <li key={name}><code>{name}</code></li>)}\n                </ul>\n                <p className={css.approvalText}>{t('installApprovalConsequence')}</p>\n                <p className={css.approvalCaution}>{t('installApprovalCaution')}</p>\n                <Button variant=\"primary\" className={css.wide} onClick={onApproveBuilds}>{t('installApproveAndRetry')}</Button>\n              </section>\n            )\n            : null"
+            },
+            {
+              "type": "expression",
+              "text": "phase === 'done' && install.installed === null\n            ? <p className={css.result} role=\"status\">{t('installDoneNothing')}</p>\n            : null"
+            },
+            {
+              "type": "expression",
+              "text": "phase === 'done' && install.restartRequired\n            ? <p className={css.resultWarn} role=\"status\">{restartText('installDoneRestart', install.restartReason, t)}</p>\n            : null"
+            },
+            {
+              "type": "expression",
+              "text": "phase === 'done' && subject?.kind === 'registry' && subject.name !== undefined && subject.version !== undefined\n            && install.installedVersion !== null && install.installedVersion !== subject.version\n            // A fallback registry can serve another release than the one inspected, so only a single-registry run is explained.\n            && (install.attempts?.registries.length ?? 1) === 1\n            ? (\n              <p className={css.resultWarn} role=\"status\">\n                {t('installDoneOtherVersion', {\n                  installed: install.installedVersion, version: subject.version, exact: `${subject.name}@${subject.version}`,\n                })}\n              </p>\n            )\n            : null"
+            },
+            {
+              "type": "expression",
+              "text": "phase === 'done' && install.approvedBuilds.length > 0\n            ? <p className={css.result} role=\"status\">{t('installDoneApproved', { names: install.approvedBuilds.join(', ') })}</p>\n            : null"
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.wizardFoot}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "subject?.bundled ? null : (\n              <button type=\"button\" className={css.detailsToggle} aria-expanded={install.detailsOpen} onClick={onToggleDetails}>\n                <span>{t(install.detailsOpen ? 'installDetailsHide' : 'installDetailsShow')}</span>\n                <IconChevronDownOutlineRegular className={css.detailsChevron} aria-hidden=\"true\" />\n              </button>\n            )"
+                },
+                {
+                  "type": "expression",
+                  "text": "uncertainty === 'result' ? <Button variant=\"outline\" size=\"sm\" className={css.footAction} onClick={onReconcile}>{t('installReconcile')}</Button> : null"
+                },
+                {
+                  "type": "expression",
+                  "text": "pending\n              ? (\n                <Button variant=\"outline\" size=\"sm\" className={css.footAction} disabled={!cancellable} onClick={onCancel}>\n                  {t(phase === 'cancelling' ? 'installCancelling' : 'installCancel')}\n                </Button>\n              )\n              : null"
+                },
+                {
+                  "type": "expression",
+                  "text": "phase === 'failed' && !approvable\n              ? (\n                <span className={css.wizardActions}>\n                  {changeable\n                    ? <Button variant=\"outline\" size=\"sm\" className={css.footAction} onClick={onChangeRegistry}>{t('installChangeRegistry')}</Button>\n                    : null}\n                  <Button variant=\"primary\" size=\"sm\" className={css.footAction} onClick={onRun}>{t('installRetry')}</Button>\n                </span>\n              )\n              : null"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "install.detailsOpen\n            ? (\n              <div className={css.detailsBody}>\n                {firstRun !== undefined\n                  ? <p className={css.installLocation}>{t('installLocation', { dir: firstRun.cwd })}</p>\n                  : settledDetails\n                    ? <p className={css.installLocation}>{t('installDetailsNoOutput')}</p>\n                    : null}\n                {install.runs.map((run, index) => {\n                  const registry = asked?.registries[index]\n                  return (\n                    <div key={run.jobId} className={css.run}>\n                      {registry === undefined\n                        ? null\n                        : <p className={css.attemptBadge}>{t('installAttemptBadge', { index: String(index + 1), registry: registryText(registry, t, resolved).name })}</p>}\n                      <TerminalBlock\n                        command={run.command}\n                        output={run.output}\n                        running={run.exitCode === undefined}\n                        exitCode={run.exitCode}\n                        maxLines={INSTALL_TERMINAL_LINES}\n                        labels={{ ...terminalLabels(t), ...phase === 'cancelling' ? { failed: t('installCancelledShort') } : {} }}\n                        className={css.terminal}\n                      />\n                    </div>\n                  )\n                })}\n                {install.logPath === null\n                  ? null\n                  : <p className={css.installLocation}>{t('installLogPath', { path: install.logPath })}</p>}\n              </div>\n            )\n            : null"
+            },
+            {
+              "type": "expression",
+              "text": "phase !== 'done'\n            ? null\n            : install.installed !== null && install.subject?.selection === undefined\n              ? <Button variant=\"primary\" className={css.wide} disabled={install.enabling} aria-busy={install.enabling} onClick={onEnableNow}>{t('installEnableNow')}</Button>\n              : <Button variant=\"primary\" className={css.wide} onClick={onClose}>{t('installClose')}</Button>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "true",
+    "onClose": "{onCancel}",
+    "title": "{t('confirmUninstallTitle', { name })}",
+    "closeLabel": "{t('close')}",
+    "description": "{t('confirmUninstallDescription')}",
+    "footer": "{(\n        <>\n          <Button variant=\"outline\" onClick={onCancel}>{t('cancel')}</Button>\n          <Button variant=\"primary\" className={css.dangerButton} onClick={onConfirm}>\n            {t('confirmUninstall')}\n          </Button>\n        </>\n      )}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "PackageCard",
+  "props": {
+    "key": "{pkg.name}",
+    "pkg": "{pkg}",
+    "t": "{t}",
+    "resolveText": "{resolveText}",
+    "busy": "{packageBusy(pkg)}",
+    "highlighted": "{state.highlight === pkg.name}",
+    "newer": "{versionUpdate(state.versions[pkg.name])}",
+    "onOpen": "{() => { setActivation(null); setView({ kind: 'package', name: pkg.name, ...showsMoreList ? { from: 'more' } : {} }) }}",
+    "onSetEnabled": "{(enabled) => { setBundleEnabled(pkg.name, enabled) }}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "ItemCard",
+  "props": {
+    "key": "{`item:${item.id}`}",
+    "item": "{item}",
+    "t": "{t}",
+    "renderSlot": "{renderSlot}",
+    "onOpen": "{() => { setView({ kind: 'item', id: item.id }) }}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.group}",
+    "data-plugin-scope": "\"global\"",
+    "data-plugin-group": "{id}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.groupHead}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "h3",
+          "props": {
+            "className": "{css.groupTitle}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "heading"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "offersMore ? (\n            <Button size=\"sm\" className={css.groupMore} onClick={() => { setView({ kind: 'more' }) }}>\n              {t('moreAction')}<IconChevronRightOutlineRegular size={14} aria-hidden=\"true\" />\n            </Button>\n          ) : null"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "cards.length > 0 ? <ul className={css.cards}>{cards}</ul> : null"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.page}",
+    "data-plugin-panel": "true",
+    "aria-busy": "{state.status === 'loading' || refreshing}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "showsMoreList ? (\n        <header className={css.moreHead} data-window-drag>\n          <Button size=\"sm\" className={css.moreBack} aria-label={t('backToList')} onClick={() => { setView({ kind: 'list' }) }}>\n            <IconChevronLeftOutlineMedium size={20} aria-hidden=\"true\" />\n          </Button>\n          <h1 className={css.pageTitle}>{t('moreTitle')}</h1>\n        </header>\n      ) : null"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.pageBody}",
+        "data-plugin-body": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "showsMainList\n          ? (\n            <div\n              className={`${css.pageBar}${tabs.length > 0 ? ` ${css.pageBarWithTabs}` : ''}`}\n              data-plugin-bar\n              ref={headerRef}\n            >\n              <header className={css.pageHead} data-window-drag>\n                <div className={css.pageHeading}>\n                  <h1 className={css.pageTitle} data-plugin-header-part=\"title\">{t('title')}</h1>\n                  <div className={css.pageIntro} data-plugin-header-part=\"intro\">\n                    <span>{t('intro')}</span>\n                    <Tooltip label={t('infoDescription')} side=\"bottom\" delayMs={300} maxWidth={300} portal openOnClick>\n                      <Button variant=\"ghost\" size=\"sm\" className={css.infoButton} aria-label={t('infoLabel')}>\n                        <IconInfoOutlineRegular size={11} aria-hidden=\"true\" />\n                      </Button>\n                    </Tooltip>\n                  </div>\n                </div>\n                <div className={css.toolbar} data-plugin-toolbar data-plugin-header-part=\"toolbar\" hidden={!onInstalled}>\n                  {updates === undefined ? null : <span className={css.updatesNote} data-tone={updates.tone}>{updates.text}</span>}\n                  <Tooltip label={t('refresh')} delayMs={500} focusDelayMs={500} side=\"bottom\" portal disabled={!loaded || refreshing}>\n                    <Button variant=\"outline\" size=\"sm\" className={css.addButton} aria-label={t('refresh')} aria-busy={refreshing}\n                      disabled={!loaded || refreshing} onClick={props.refresh}\n                      icon={refreshing ? <StateDot state=\"ongoing\" size={13} /> : <IconRefreshOutlineRegular size={13} />}>\n                      <span className={css.toolbarLabel}>{t('refresh')}</span>\n                    </Button>\n                  </Tooltip>\n                  {state.install.requestId === undefined\n                    ? <AddPluginMenu t={t} disabled={!loaded} openInstall={props.openInstall} renderSlot={renderSlot} />\n                    : (\n                      <Tooltip label={t('installViewTask')} side=\"bottom\" delayMs={500} focusDelayMs={500} portal disabled={!loaded}>\n                        <Button variant=\"primary\" size=\"sm\" className={css.addButton} icon={<IconPlusOutlineRegular size={13} />}\n                          aria-label={t('installViewTask')} disabled={!loaded} onClick={props.openInstall}>\n                          <span className={css.toolbarLabel}>{t('installViewTask')}</span>\n                        </Button>\n                      </Tooltip>\n                    )}\n                </div>\n                {tabs.length > 0\n                  ? (\n                    <div className={css.pageTabs} data-plugin-header-part=\"tabs\">\n                      <SegmentedTabs\n                        size=\"sm\"\n                        className={css.pageTabList}\n                        label={t('tabsLabel')}\n                        value={tab}\n                        onChange={(next) => { setTab(next) }}\n                        items={[\n                          { value: INSTALLED_TAB, label: t('installedTab'), id: `${tabsId}-${INSTALLED_TAB}`, panelId: `${tabsId}-${INSTALLED_TAB}-panel` },\n                          ...tabs.map(item => ({ value: item.id, label: item.label, id: `${tabsId}-${item.id}`, panelId: `${tabsId}-${item.id}-panel` })),\n                        ]}\n                      />\n                    </div>\n                  )\n                  : null}\n              </header>\n            </div>\n          )\n          : null"
+        },
+        {
+          "type": "element",
+          "tag": "ClientSyncNotice",
+          "props": {
+            "sync": "{props.useClientSync(snapshot => snapshot)}",
+            "t": "{t}",
+            "retry": "{props.retryClient}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "!onInstalled\n          ? (\n            <div role=\"tabpanel\" id={`${tabsId}-${tab}-panel`} aria-labelledby={`${tabsId}-${tab}`} className={css.tabPanel}>\n              {renderSlot('plugins.tab', {\n                install: props.installFrom,\n                update: props.openGitUpdate,\n                openPackage: (name) => { setTab(INSTALLED_TAB); setView({ kind: 'package', name, returnTab: tab }) },\n              }, { only: tab })}\n            </div>\n          )\n          : null"
+        },
+        {
+          "type": "expression",
+          "text": "installedCards && !loaded ? (\n          <div className={css.installedPanel} {...installedPanel}>\n            {state.status === 'loading' ? <ListSkeleton label={t('loading')} /> : null}\n            {state.status === 'unavailable' ? (\n              <p className={`${css.status} ${css.statusWithDot}`} role=\"status\">\n                <StateDot state=\"idle\" />{t('unavailable')}\n              </p>\n            ) : null}\n          </div>\n        ) : null"
+        },
+        {
+          "type": "expression",
+          "text": "state.notice === null || noticeLine === null\n          ? null\n          : (\n            <Toast\n              key={state.notice.seq}\n              text={noticeLine}\n              icon={<IconWarningOutlineRegular />}\n              holdMs={toastHoldMs(noticeLine)}\n              onDone={props.dismissNotice}\n            />\n          )"
+        },
+        {
+          "type": "expression",
+          "text": "!showsCards && state.status === 'error' && !refreshing\n          ? (\n            <div className={css.failure}>\n              <p className={css.statusWithDot} role=\"alert\">\n                <StateDot state=\"error\" />{t(state.refreshStatus === 'failed' ? 'refreshError' : 'error')}\n              </p>\n              <Button variant=\"outline\" size=\"sm\" onClick={props.refresh}>{t('retry')}</Button>\n            </div>\n          )\n          : null"
+        },
+        {
+          "type": "expression",
+          "text": "onInstalled && loaded && openPkg !== undefined && openRow !== undefined\n          ? (\n            <RowDetail\n              pkg={openPkg}\n              row={openRow}\n              form={formFor(openRow.rowId)}\n              sections={sectionsOf(openPkg, openRow)}\n              renderFactory={props.renderFactorySlot}\n              t={t}\n              resolveText={resolveText}\n              renderSlot={renderSlot}\n              onBack={() => { setView({ kind: 'package', name: openPkg.name, ...pkgOrigin }) }}\n            />\n          )\n          : null"
+        },
+        {
+          "type": "expression",
+          "text": "onInstalled && loaded && openPkg !== undefined && openRow === undefined\n          ? (\n            <PackageDetail\n              pkg={openPkg}\n              t={t}\n              resolveText={resolveText}\n              busy={packageBusy(openPkg)}\n              rowBusy={row => row.entryId !== undefined && state.busy.includes(rowKey(row.entryId))}\n              configured={ledger.bundles.has(openPkg.name)}\n              configure={configure(openPkg)}\n              sections={bundleSections(openPkg)}\n              renderFactory={props.renderFactorySlot}\n              renderSlot={renderSlot}\n              inMore={backToMore}\n              detail={(\n                <BundleDetailSection name={openPkg.name} version={openPkg.version} fromNpm={openPkg.availability === 'missing'}\n                  language={language} details={bundleDetails} t={t}\n                  load={props.loadDetail} retry={props.retryDetail} image={props.detailImage} />\n              )}\n              onBack={() => {\n                if (returnTab !== undefined) setTab(returnTab)\n                setView({ kind: backToMore ? 'more' : 'list' })\n              }}\n              onSetEnabled={(enabled) => { setBundleEnabled(openPkg.name, enabled) }}\n              onUninstall={() => { props.uninstall(openPkg.name) }}\n              onUpdate={() => { props.update(openPkg.name) }}\n              onSetRowEnabled={setRowEnabled}\n              versions={state.versions[openPkg.name]}\n              onEnsureVersions={props.ensureVersions}\n              onCheckVersions={() => { props.checkVersions(openPkg.name) }}\n              onUpdateVersion={(version) => { props.openUpdate(openPkg.name, version) }}\n            />\n          )\n          : null"
+        },
+        {
+          "type": "expression",
+          "text": "onInstalled && loaded && openItem !== undefined\n          ? <ItemDetail form={formFor(openItem.id)} item={openItem} t={t} renderSlot={renderSlot} onBack={() => { setView({ kind: 'list' }) }} />\n          : null"
+        },
+        {
+          "type": "expression",
+          "text": "loaded && installedCards\n          ? basicCards.length === 0 && official.length === 0 && mine.length === 0 && state.status !== 'error'\n            ? <div className={css.installedPanel} {...installedPanel}><p className={css.empty}>{t('empty')}</p></div>\n            : (\n              <div className={css.installedPanel} {...installedPanel}>\n                {showsMoreList ? (\n                  <section className={css.group} data-plugin-scope=\"global\" data-plugin-group=\"more\">\n                    <ul className={css.cards}>{more.map(packageCard)}</ul>\n                  </section>\n                ) : (\n                  <>\n                    {renderGroup('basic', t('basicTitle'), basicCards)}\n                    {renderGroup('extensions', t('extensionsTitle'), extensions.map(packageCard))}\n                    {renderGroup('bundles', t('bundlesTitle'), mine.map(packageCard))}\n                  </>\n                )}\n                {/* A failed package read trails the groups it left incomplete: right under the groups on a\n                    first-load failure, and after the kept cards when a refresh fails over stale data. */}\n                {state.status === 'error' && !refreshing\n                  ? (\n                    <div className={css.failure}>\n                      <p className={css.statusWithDot} role=\"alert\">\n                        <StateDot state=\"error\" />{t(state.refreshStatus === 'failed' ? 'refreshError' : 'error')}\n                      </p>\n                      <Button variant=\"outline\" size=\"sm\" onClick={props.refresh}>{t('retry')}</Button>\n                    </div>\n                  )\n                  : null}\n              </div>\n            )\n          : null"
+        },
+        {
+          "type": "expression",
+          "text": "onInstalled && activated !== undefined && !state.install.open\n          ? renderSlot('plugins.bundle.activation', {\n            packageName: activated.name,\n            onDismiss: () => { setActivation(null) },\n            onOpenDetails: () => {\n              setActivation(null)\n              setView({ kind: 'package', name: activated.name, ...showsMoreList ? { from: 'more' } : {} })\n            },\n          }, { entryKey: activated.name }) : null"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "state.update === null ? null : (\n        <UpdateDialog\n          update={state.update}\n          title={updatePkg === undefined ? state.update.packageName : packageText(updatePkg, resolveText).title}\n          t={t}\n          onRun={props.runUpdate}\n          onClose={props.closeUpdate}\n          onToggleOutput={props.toggleUpdateOutput}\n        />\n      )"
+    },
+    {
+      "type": "element",
+      "tag": "InstallDialog",
+      "props": {
+        "install": "{state.install}",
+        "t": "{t}",
+        "onClose": "{props.closeInstall}",
+        "onEditSpec": "{props.editInstallSpec}",
+        "onRun": "{props.runInstall}",
+        "onCancel": "{props.cancelInstall}",
+        "onReconcile": "{props.reconcileInstall}",
+        "onToggleDetails": "{props.toggleInstallDetails}",
+        "onEnableNow": "{() => { setActivation(state.install.installed); props.enableInstalled() }}",
+        "onApproveBuilds": "{props.approveBuildsAndRetry}",
+        "onToggleRegistry": "{props.toggleRegistryOptions}",
+        "onChooseRegistry": "{props.chooseRegistry}",
+        "onChangeRegistry": "{props.changeRegistry}",
+        "onUseGithubMirror": "{props.useGithubMirror}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "state.confirm === null\n        ? null\n        : (\n          <ConfirmDialog\n            name={packageText(\n              state.packages.find(pkg => pkg.name === state.confirm?.packageName) ?? { name: state.confirm.packageName },\n              resolveText,\n            ).title}\n            t={t}\n            onConfirm={props.confirm}\n            onCancel={props.cancelConfirm}\n          />\n        )"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginRefreshToast.tsx
+{
+  "type": "element",
+  "tag": "Toast",
+  "props": {
+    "key": "{notice.seq}",
+    "text": "{noticeText(notice, t)}",
+    "icon": "{<IconWarningOutlineRegular />}",
+    "onDone": "{dismissNotice}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/PluginsPanelIcon.tsx
+{
+  "type": "element",
+  "tag": "IconPluginPinwheelOutlineRegular",
+  "props": {
+    "size": "{size}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.versionGlyph}",
+    "data-tone": "{tone}",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "children"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "StateDot",
+  "props": {
+    "state": "\"ongoing\"",
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconCloseOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconDownloadOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconCheckOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconWarningOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconWarningOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "className": "{css.versionRow}",
+    "data-plugin-version": "{version.version}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.versionMain}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.versionTitle}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.versionNumber}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "version.version"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Tag",
+              "props": {
+                "className": "{css.statusTag}",
+                "tone": "\"neutral\""
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('versionsInstalledTag')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "className": "{css.versionRow}",
+    "data-plugin-version": "{version.version}",
+    "...usable ? {} : { 'data-blocked': '' }": "spread"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.versionMain}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.versionTitle}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.versionNumber}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "version.version"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "version.tags.map(tag => <Tag key={tag} className={css.statusTag} tone=\"outline\">{tag}</Tag>)"
+            },
+            {
+              "type": "expression",
+              "text": "version.prerelease ? <Tag className={css.statusTag} tone=\"outline\">{t('versionsPrereleaseTag')}</Tag> : null"
+            },
+            {
+              "type": "expression",
+              "text": "version.deprecated === undefined ? null : <Tag className={css.statusTag} tone=\"warning\">{t('versionsDeprecatedTag')}</Tag>"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "note === undefined ? null : <span className={css.versionNote} data-tone={usable && version.deprecated !== undefined ? 'warn' : undefined}>{note}</span>"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "date === undefined ? null : <span className={css.versionDate}>{date}</span>"
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.versionAction}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "usable && version.version !== installed ? (\n          <Button\n            variant={version.deprecated === undefined && !version.prerelease ? 'outline' : 'ghost'}\n            size=\"sm\"\n            disabled={busy}\n            aria-label={t('versionsUpdateLabel', { version: version.version })}\n            onClick={() => { onUpdate(version.version) }}\n          >\n            {t('update')}\n          </Button>\n        ) : null"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "ul",
+  "props": {
+    "className": "{css.versionRows}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "attempts.map((attempt, index) => (\n        <li key={`${String(attempt.registry)}:${String(index)}`} className={css.versionRow}>\n          <div className={css.versionMain}>\n            <div className={css.versionTitle}>\n              <span className={css.versionNumber}>{registryName(attempt.registry, t)}</span>\n              <Tag className={css.statusTag} tone=\"outline\">{t(index === 0 ? 'versionsPrimaryTag' : 'versionsFallbackTag')}</Tag>\n              {attempt.problem === undefined ? null : <Tag className={css.statusTag} tone=\"danger\">{t(PROBLEM_KEYS[attempt.problem])}</Tag>}\n            </div>\n            {attempt.reason === undefined ? null : <code className={css.versionLog}>{attempt.reason}</code>}\n          </div>\n        </li>\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.versionBody}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "ul",
+      "props": {
+        "className": "{css.versionRows}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "shown.map(version => (\n          <VersionRow key={version.version} version={version} installed={list.installed} t={t} busy={busy} onUpdate={onUpdate} />\n        ))"
+        },
+        {
+          "type": "element",
+          "tag": "VersionRow",
+          "props": {
+            "version": "{{ version: list.installed, installedRow: true }}",
+            "installed": "{list.installed}",
+            "t": "{t}",
+            "busy": "{busy}",
+            "onUpdate": "{onUpdate}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "list.omitted > 0 ? <p className={css.versionNote}>{t('versionsOmitted', { count: String(list.omitted) })}</p> : null"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.versionMeta}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "dl",
+          "props": {
+            "className": "{css.versionFact}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "dt",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('versionsRegistry')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "dd",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "registryName(list.registry, t)"
+                },
+                {
+                  "type": "expression",
+                  "text": "fallback === undefined ? null : (\n              <Tooltip label={t('versionsFallbackHint', { registry: registryName(fallback.registry, t) })} side=\"top\" portal>\n                <span className={css.versionHint} tabIndex={0}><Tag className={css.statusTag} tone=\"outline\">{t('versionsFallbackTag')}</Tag></span>\n              </Tooltip>\n            )"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "dl",
+          "props": {
+            "className": "{css.versionFact}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "dt",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('versionsCheckedAtLabel')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "dd",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "checkedTime(checkedAt)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.versionSpacer}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "list.versions.some(version => version.prerelease)\n          ? <Checkbox checked={prereleases} onChange={setPrereleases} label={t('versionsShowPrerelease')} />\n          : null"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.versionSummaryText}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.versionSummaryTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "summary.title"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "summary.sub === undefined ? null : <span className={css.versionSummarySub}>{summary.sub}</span>"
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.detailSection}",
+    "data-plugin-versions": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.sectionHead}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "h4",
+          "props": {
+            "className": "{css.sectionTitle}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('versionsTitle')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.versionSpacer}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "refused === undefined ? (\n          <Button variant=\"ghost\" size=\"sm\" icon={<IconRefreshOutlineRegular size={13} />} disabled={check?.phase !== 'done'} onClick={onCheck}>\n            {t('versionsRecheck')}\n          </Button>\n        ) : null"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.versionPanel}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "listed !== undefined && summary.newer > 0 ? (\n          <button type=\"button\" className={css.versionSummary} aria-expanded={expanded} onClick={() => { setOpen(!open) }}>\n            <Glyph tone={summary.tone}>{summary.glyph}</Glyph>\n            {text}\n            <span className={css.versionSummaryEnd}>\n              {expanded ? t('versionsCollapse') : t('versionsNewerCount', { count: String(summary.newer) })}\n              <IconChevronDownOutlineRegular className={css.detailsChevron} aria-hidden=\"true\" />\n            </span>\n          </button>\n        ) : (\n          <div className={css.versionSummary} role=\"status\">\n            <Glyph tone={summary.tone}>{summary.glyph}</Glyph>\n            {text}\n            {refused === undefined ? null : (\n              <span className={css.versionSummaryEnd}>\n                {unfolds ? (\n                  <button type=\"button\" className={css.detailsToggle} aria-expanded={expanded} onClick={() => { setOpen(!open) }}>\n                    {t('versionsDetails')}\n                    <IconChevronDownOutlineRegular className={css.detailsChevron} aria-hidden=\"true\" />\n                  </button>\n                ) : null}\n                <Button variant=\"outline\" size=\"sm\" onClick={onCheck}>{t('retry')}</Button>\n              </span>\n            )}\n          </div>\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "expanded && listed !== undefined && done !== undefined\n          ? <VersionList list={listed} checkedAt={done.checkedAt} t={t} busy={busy} onUpdate={onUpdate} />\n          : null"
+        },
+        {
+          "type": "expression",
+          "text": "expanded && refused !== undefined\n          ? <div className={css.versionBody}><AttemptRows attempts={refused.attempts} t={t} /></div>\n          : null"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "StateDot",
+  "props": {
+    "state": "\"ongoing\"",
+    "size": "{12}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconCheckOutlineRegular",
+  "props": {
+    "size": "{12}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconCloseOutlineRegular",
+  "props": {
+    "size": "{12}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconCloseOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconWarningOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "IconCheckOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-plugin-manager/src/client/versions.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "true",
+    "onClose": "{() => { if (!running) onClose() }}",
+    "title": "{t('updateTitle', { name: title })}",
+    "closeLabel": "{t('close')}",
+    "className": "{css.updateDialog as string}",
+    "footer": "{update.phase === 'confirm' ? (\n        <>\n          <Button variant=\"outline\" onClick={onClose}>{t('cancel')}</Button>\n          <Button variant=\"primary\" onClick={onRun}>{t('update')}</Button>\n        </>\n      ) : running\n        ? <Button variant=\"outline\" disabled>{t('updateRunning')}</Button>\n        : <Button variant=\"primary\" onClick={onClose}>{t('updateFinish')}</Button>}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.updateBody}",
+        "data-plugin-update": "{update.phase}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "update.phase === 'confirm' ? (\n          <>\n            <div className={css.updateVersions}>\n              <span className={css.versionNumber} data-old=\"\">{update.from}</span>\n              <IconChevronRightOutlineRegular size={14} aria-hidden=\"true\" />\n              <span className={css.versionNumber}>{update.to}</span>\n            </div>\n            <dl className={css.versionFact}>\n              <dt>{t('updateSource')}</dt>\n              <dd>{sourceName(update.source, t)}</dd>\n            </dl>\n            <p className={css.updateText}>{t('updateDescription', { from: update.from, to: update.to })}</p>\n          </>\n        ) : (\n          <>\n            {outcome === undefined ? null : (\n              <div className={css.updateOutcome} role=\"status\">\n                <Glyph tone={outcome.tone}>{outcome.glyph}</Glyph>\n                <span className={css.versionSummaryText}>\n                  <span className={css.versionSummaryTitle}>{outcome.title}</span>\n                  <span className={css.versionSummarySub}>{outcome.detail}</span>\n                </span>\n              </div>\n            )}\n            {output === undefined ? null : (\n              <>\n                <button type=\"button\" className={css.detailsToggle} aria-expanded={update.outputOpen} onClick={onToggleOutput}>\n                  {t('updateOutput')}\n                  <IconChevronDownOutlineRegular className={css.detailsChevron} aria-hidden=\"true\" />\n                </button>\n                {update.outputOpen ? <pre className={css.updateOutput}>{output}</pre> : null}\n              </>\n            )}\n            <ol className={css.updateSteps}>\n              {steps.map((step, index) => {\n                const state = stepState(step, update, index === steps.length - 1)\n                return (\n                  <li key={step} className={css.updateStep} data-state={state}>\n                    <span className={css.updateStepDot} aria-hidden=\"true\">{STEP_GLYPHS[state]}</span>\n                    <span>{stepLabel(step, update, t)}</span>\n                  </li>\n                )\n              })}\n            </ol>\n          </>\n        )"
+        }
+      ]
+    }
+  ]
+}
