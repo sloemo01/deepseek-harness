@@ -78,6 +78,8 @@ pub struct PluginManagerSurface {
     install_editor: Entity<ComposerInput>,
     install_request: Option<String>,
     install_lines: Vec<String>,
+    pending_builds: Vec<String>,
+    pending_spec: Option<String>,
     confirm_remove: Option<String>,
     versions: HashMap<String, Value>,
     pending_versions: Option<String>,
@@ -107,6 +109,8 @@ impl PluginManagerSurface {
             install_editor,
             install_request: None,
             install_lines: Vec::new(),
+            pending_builds: Vec::new(),
+            pending_spec: None,
             confirm_remove: None,
             versions: HashMap::new(),
             pending_versions: None,
@@ -299,6 +303,8 @@ impl PluginManagerSurface {
         }
         let request = uuid::Uuid::new_v4().to_string();
         self.install_request = Some(request.clone());
+        self.pending_spec = Some(spec.clone());
+        self.pending_builds.clear();
         self.install_lines.clear();
         self.install_lines.push(tr(cx, "installChecking"));
         self.call(
@@ -306,6 +312,30 @@ impl PluginManagerSurface {
             json!({
                 "spec": spec,
                 "options": { "enabled": true, "requestId": request }
+            }),
+        );
+        cx.notify();
+    }
+
+    fn approve_builds_and_retry(&mut self, cx: &mut Context<Self>) {
+        let Some(spec) = self.pending_spec.clone() else {
+            return;
+        };
+        if self.pending_builds.is_empty() {
+            return;
+        }
+        let request = uuid::Uuid::new_v4().to_string();
+        self.install_request = Some(request.clone());
+        self.install_lines.push(tr(cx, "installChecking"));
+        self.call(
+            "pluginManager/installBundle",
+            json!({
+                "spec": spec,
+                "options": {
+                    "enabled": true,
+                    "requestId": request,
+                    "approvedBuilds": self.pending_builds,
+                }
             }),
         );
         cx.notify();
@@ -750,6 +780,20 @@ impl Render for PluginManagerSurface {
                                             cx.listener(|this, _, _, cx| this.run_install(cx)),
                                         ),
                                 )
+                                .when(!self.pending_builds.is_empty(), |d| {
+                                    d.child(
+                                        div()
+                                            .id("plugin-install-approve-builds")
+                                            .px(px(9.0))
+                                            .py(px(5.0))
+                                            .rounded(px(7.0))
+                                            .bg(p.alias_state_business_tertiary)
+                                            .child(tr(cx, "installApproveAndRetry"))
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.approve_builds_and_retry(cx);
+                                            })),
+                                    )
+                                })
                                 .child(
                                     div()
                                         .id("plugin-install-abort")

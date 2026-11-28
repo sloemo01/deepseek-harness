@@ -721,8 +721,15 @@ impl HarnessShell {
         });
         let creator_entity = entity.clone();
         let creator_preset = session_agent_preset.clone();
+        let creator_seat_cell = Rc::new(RefCell::new(
+            None::<agent_presets::u154b::AgentPresetSeatController>,
+        ));
+        let creator_seat_action = creator_seat_cell.clone();
         let start_creator: agent_presets::u154a::Action = Rc::new(move |_, cx| {
             *creator_preset.borrow_mut() = Some("cordis".to_owned());
+            if let Some(seat) = creator_seat_action.borrow().as_ref() {
+                seat.stage("cordis", true);
+            }
             let _ = creator_entity.update(cx, |this, cx| this.reset_session(cx));
         });
         let agent_preset_surfaces = agent_presets::AgentPresetSurfaces::new(
@@ -733,6 +740,7 @@ impl HarnessShell {
             window,
             cx,
         );
+        *creator_seat_cell.borrow_mut() = Some(agent_preset_surfaces.seat_controller.clone());
         let plugin_manager_surface = cx.new(|cx| {
             plugin_manager::PluginManagerSurface::new(
                 host_bridge.clone(),
@@ -3287,7 +3295,7 @@ impl HarnessShell {
             },
             SettingsSectionRow {
                 id: "plugins".into(),
-                order: 30,
+                order: 15,
                 label: plugin_copy(language, "settingsEntry", &[]),
             },
         ]
