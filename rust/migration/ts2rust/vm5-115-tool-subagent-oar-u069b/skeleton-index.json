@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/tool-subagent-oar/src/index.ts",
+      "lines": 104,
+      "bytes": 4743
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}
