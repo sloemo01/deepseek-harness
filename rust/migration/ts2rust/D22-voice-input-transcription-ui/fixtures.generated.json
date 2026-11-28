@@ -1,0 +1,167 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/experimental/client-ui-voice-input",
+      "testFileCount": 9,
+      "testFiles": [
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/audio-fixture.client.ts",
+          "lines": 54,
+          "bytes": 2712,
+          "sha256": "7ce601123de58c2a13e2ec3e88bc27d0e793cd19cf0489e0807367ebb148c920",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/audio.client.spec.ts",
+          "lines": 195,
+          "bytes": 9812,
+          "sha256": "fe3c2b4e13c3a13dff14e3af049e075f72b8132fab589efc9419d13bc3a9e587",
+          "testNames": [
+            "contains a failing interruption callback and still releases the microphone",
+            "discards decoding results that finish after cancellation",
+            "does not create a recorder after cancellation at preview completion",
+            "encodes bounded PCM samples and base64 across chunk boundaries",
+            "flushes final recording bytes, bounds timer overshoot and closes audio resources",
+            "preserves browser device-busy errors",
+            "previews an exact microphone without creating a recorder and releases it when disconnected",
+            "releases a microphone granted after cancellation",
+            "releases active capture on a spontaneous recorder error even when AudioContext.close rejects",
+            "releases the microphone if audio analysis cannot initialize",
+            "reports a device interruption once while resource closure is still pending",
+            "reports unavailable recording and denied permission"
+          ],
+          "expectCount": 61
+        },
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/microphone-picker.client.spec.tsx",
+          "lines": 467,
+          "bytes": 26277,
+          "sha256": "1a9a449c0823bc065deb63258f2732851ac7c2e1c712841bc915bc592a22893f",
+          "testNames": [
+            "captures while the page is active, keeps the meter through field blur, and remembers the selected input",
+            "does not publish a preview when the component unmounts at acquisition completion",
+            "does not restore a previous default device name and persists only the system preference",
+            "forgets the missing row when another microphone is selected and does not switch back on reconnect",
+            "ignores device enumeration that settles after the page closes",
+            "ignores enumeration failure and a queued interruption after unmount",
+            "inserts and removes unused devices without restarting the selected microphone",
+            "keeps device choices available after permission denial",
+            "keeps preview active across blur and reacquires it after reconnect",
+            "keeps the active system device name and the communications choice",
+            "persists raw unnamed labels and translates a retained permission failure",
+            "recovers system-default preview after its track ends and shows unavailable when no input remains",
+            "releases a late grant after unplugging the requested device and allows a fresh reconnect",
+            "releases a permission grant arriving after the page closes",
+            "reports unavailable browser capture and enumeration failures beside the field",
+            "requests permission for a remembered device when enumeration hides its identity",
+            "shows a localized name while a restored unnamed selection awaits enumeration",
+            "shows refreshed names in the field and retains them on disconnect",
+            "stops preview on page hiding and releases tracks even when AudioContext closure fails",
+            "updates locale text without re-enumerating or restarting the active microphone",
+            "uses the acquired device group to show its physical name without the browser default prefix"
+          ],
+          "expectCount": 82
+        },
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/mount.client.spec.ts",
+          "lines": 182,
+          "bytes": 9148,
+          "sha256": "b7f5db8cb8cdf139719d34d7f6c3db9905d378256e15c7b6c48570c594f6e95d",
+          "testNames": [
+            "joins the same audio closure when cancellation overlaps Client plugin withdrawal",
+            "rolls back the Remote contribution when the slot registration fails",
+            "starts without the Plugins page navigation and follows its presence",
+            "withdraws its Remote, localized slot and microphone captures on disposal"
+          ],
+          "expectCount": 28
+        },
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/preparation.client.spec.tsx",
+          "lines": 227,
+          "bytes": 15569,
+          "sha256": "57fb57f36246550a00dbd3b52c4919160d50443f039c6020cf49acbeca5ac267",
+          "testNames": [
+            "collapses by default, expands all steps, and shows details only for the active step",
+            "explains download failures on the Host machine and retains an actionable retry",
+            "gives each speech recognition language a distinct localized name",
+            "keeps unknown download totals indeterminate and disables commands while disconnected",
+            "locks source changes while a preparation request is pending and hides them during active work",
+            "offers Host sources, submits a manual choice, and retains it for retry",
+            "persists settings and reports disconnection in the detail card",
+            "respects a fixed private source and removes a choice that the Host withdraws",
+            "shows provider-specific installation estimates before preparation and removes them while running",
+            "shows waking without an explicit preparation cancellation control",
+            "starts preparation and offers retry without showing progress for completed or pending steps",
+            "uses measured byte progress in both the collapsed summary and expanded active step"
+          ],
+          "expectCount": 66
+        },
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/readiness.client.spec.ts",
+          "lines": 62,
+          "bytes": 3041,
+          "sha256": "57a61225b66fd9b6908d682b7ee200aea1a500a2bc624886b55163211fddf229",
+          "testNames": [
+            "accepts a Host snapshot and keeps preparation ownership outside observation disposal",
+            "does not publish a disposal rejection as a Host failure"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/setup-prompt.client.spec.tsx",
+          "lines": 62,
+          "bytes": 3172,
+          "sha256": "0f41119ce7477a89dbc311807109bf773e1f58f850b537a8fd47cda739950b2f",
+          "testNames": [
+            "allows postponing installation while leaving the plugin enabled",
+            "does not describe cloud-provider setup as a local model installation",
+            "waits for inspection, then offers the installation page without starting preparation"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/voice-input.client.spec.tsx",
+          "lines": 399,
+          "bytes": 22778,
+          "sha256": "2226bec5a2495b211db4fd2944c3264a5ff4c8c7c79aedb1490f16d012cf182b",
+          "testNames": [
+            "allows recording while verified local resources are waking",
+            "bounds recordings, indicates idle wake-up, and cancels an in-flight transcription",
+            "clicks to record, shows measured audio, and stops to insert without sending or a popup",
+            "coalesces repeated capture and stop clicks before the toolbar rerenders",
+            "does not restore recording when capture reports failure before start settles",
+            "ends the recording UI immediately on a device failure and clears automatic transcription",
+            "keeps empty-speech and service errors inside the toolbar with retry and dismissal",
+            "keeps provider and language fixed and preserves conflicting text for explicit insertion",
+            "keeps the first recording after the permission prompt causes window blur",
+            "moves focus into setup guidance, contains Tab traversal, and restores the draft focus on dismissal",
+            "offers installation on click without a preparation tooltip",
+            "offers no plugin details from setup guidance while the Plugins page navigation is absent",
+            "rejects excessive audio and keeps locked recognition disabled",
+            "releases expansion and contains cleanup failures on unmount"
+          ],
+          "expectCount": 94
+        },
+        {
+          "path": "packages/experimental/client-ui-voice-input/tests/waveform.client.spec.tsx",
+          "lines": 27,
+          "bytes": 1412,
+          "sha256": "102c8678c6d2b167bd283a88a8bb73101208b72c65aa023ecc2c06fc848f3d39",
+          "testNames": [
+            "samples real levels, throttles drawing, and cancels animation on unmount"
+          ],
+          "expectCount": 5
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 1,
+    "packagesWithTests": 1,
+    "testFiles": 9,
+    "testNames": 69
+  }
+}
