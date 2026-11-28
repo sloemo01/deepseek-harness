@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "vm5_deepen_followon-008-fs-fs-local",
+  "file_count": 3,
+  "files": [
+    "packages/fs/fs-local/src/fsio.ts",
+    "packages/fs/fs-local/src/index.ts",
+    "packages/fs/fs-local/src/win32.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
