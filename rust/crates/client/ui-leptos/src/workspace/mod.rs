@@ -79,7 +79,7 @@ pub fn WorkspaceNavigator(
             workspaces.with(|items| items.iter().find(|item| &item.workspace_id == id).cloned())
         });
         sessions.with(|items| {
-            items
+            let mut visible = items
                 .iter()
                 .filter(|session| {
                     workspace
@@ -87,7 +87,23 @@ pub fn WorkspaceNavigator(
                         .is_none_or(|workspace| workspace.session_ids.contains(&session.session_id))
                 })
                 .cloned()
-                .collect::<Vec<_>>()
+                .collect::<Vec<_>>();
+            let archived = archived_session_ids.get();
+            let pinned = pinned_session_ids.get();
+            visible.sort_by_key(|session| {
+                let manual_position = workspace.as_ref().and_then(|workspace| {
+                    workspace
+                        .session_ids
+                        .iter()
+                        .position(|id| id == &session.session_id)
+                });
+                (
+                    archived.contains(&session.session_id) as usize,
+                    usize::from(!pinned.contains(&session.session_id)),
+                    manual_position.unwrap_or(usize::MAX),
+                )
+            });
+            visible
         })
     };
     view! {
