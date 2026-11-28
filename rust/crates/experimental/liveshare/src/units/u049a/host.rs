@@ -1,11 +1,6 @@
 //! Owner share-management operations behind the `liveshareShares` facade.
 
-use std::{
-    collections::HashMap,
-    fs, io,
-    path::PathBuf,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::{collections::HashMap, io, path::PathBuf};
 
 use chrono::{Duration, Utc};
 use serde_json::{Value, json};
@@ -34,10 +29,6 @@ fn remote_error(code: &str, message: impl Into<String>) -> LiveshareError {
 
 fn details_error(code: &str, message: impl Into<String>, details: Value) -> LiveshareError {
     LiveshareError::with_details(format!("liveshareShares/{code}"), message, details)
-}
-
-fn now_ms() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|time| time.as_millis() as i64).unwrap_or(0)
 }
 
 fn iso_after_minutes(minutes: u64) -> String {
