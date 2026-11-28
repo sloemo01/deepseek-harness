@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/util/chunked-list/src/index.ts",
+      "lines": 59,
+      "bytes": 2237
+    }
+  ],
+  "interfaces": [
+    "ChunkedList"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "appendChunkedList",
+    "iterateChunkedList",
+    "chunkedListSchema"
+  ],
+  "jsxRoots": 0
+}
