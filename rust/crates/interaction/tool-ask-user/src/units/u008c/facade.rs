@@ -117,7 +117,7 @@ pub struct ToolArgsError(pub Vec<String>);
 
 impl fmt::Display for ToolArgsError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "invalid tool arguments: {}", self.0.join("; "))
+        write!(f, "invalid arguments: {}", self.0.join("; "))
     }
 }
 
@@ -130,7 +130,7 @@ pub struct ToolContextUnavailableError(pub String);
 
 impl fmt::Display for ToolContextUnavailableError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "tool context unavailable: {}", self.0)
+        f.write_str(&self.0)
     }
 }
 

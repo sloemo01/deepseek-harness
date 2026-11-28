@@ -768,7 +768,7 @@ pub fn transcript_tail_rows<E: SessionEventFacts>(
 
         rows.push(Row::TurnTail {
             seq: end.seq(),
-            data: std::rc::Rc::new(TurnTailChatData {
+            data: Box::new(TurnTailChatData {
                 turn: end.data_u64("turn").unwrap_or(turn) as u32,
                 seq: end.seq(),
                 time: end.time(),

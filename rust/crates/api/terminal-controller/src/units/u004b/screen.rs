@@ -663,12 +663,12 @@ impl TerminalEmulator {
     }
 
     fn wrap_linefeed(&mut self) {
+        self.linefeed();
         let viewport_start = self.state().rows.len().saturating_sub(self.rows);
         let row = viewport_start + self.state().cursor_y;
         if let Some(line) = self.state_mut().rows.get_mut(row) {
             line.wrapped = true;
         }
-        self.linefeed();
         self.state_mut().cursor_x = 0;
     }
 
