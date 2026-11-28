@@ -70,11 +70,20 @@ fn javascript_number(value: &str) -> f64 {
     if lower == "-infinity" {
         return f64::NEG_INFINITY;
     }
-    if let Some(hex) = lower.strip_prefix("0x") {
-        return u64::from_str_radix(hex, 16).map_or(f64::NAN, |value| value as f64);
-    }
-    if let Some(hex) = lower.strip_prefix("-0x") {
-        return u64::from_str_radix(hex, 16).map_or(f64::NAN, |value| -(value as f64));
+    for (prefix, radix) in [("0x", 16_u32), ("0b", 2_u32), ("0o", 8_u32)] {
+        if let Some(digits) = lower.strip_prefix(prefix) {
+            if digits.is_empty() {
+                return f64::NAN;
+            }
+            let mut value = 0.0;
+            for digit in digits.chars() {
+                let Some(digit) = digit.to_digit(radix) else {
+                    return f64::NAN;
+                };
+                value = value * f64::from(radix) + f64::from(digit);
+            }
+            return value;
+        }
     }
     trimmed.parse().unwrap_or(f64::NAN)
 }
@@ -130,7 +139,7 @@ fn normalize_absolute(path: &Path) -> PathBuf {
         match component {
             Component::CurDir => {}
             Component::ParentDir => {
-                if !output.pop() {
+                if !output.pop() && output.as_os_str().is_empty() {
                     output.push("..");
                 }
             }
@@ -328,6 +337,12 @@ mod tests {
             resolve_duration_ms(&env, "X", 1_000.0).unwrap(),
             2_147_483_647
         );
+        env.insert("X".into(), "0b1111101000".into());
+        assert_eq!(resolve_duration_ms(&env, "X", 1_000.0).unwrap(), 1_000);
+        env.insert("X".into(), "0x3e8".into());
+        assert_eq!(resolve_duration_ms(&env, "X", 1_000.0).unwrap(), 1_000);
+        env.insert("X".into(), "+0x3e8".into());
+        assert!(resolve_duration_ms(&env, "X", 1_000.0).is_err());
         env.insert("X".into(), "999".into());
         assert!(resolve_duration_ms(&env, "X", 1_000.0).is_err());
         env.insert("X".into(), "".into());
