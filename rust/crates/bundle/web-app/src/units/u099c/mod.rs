@@ -1,9 +1,24 @@
-//! Embedded composition data for the shipped web-app bundle.
+//! Migration unit `u099c`: browser-surface bundle startup and runtime policy.
 
-mod startup;
-pub use startup::*;
+pub mod public_url;
+pub mod runtime;
+pub mod startup;
+
+pub use public_url::{PublicUrl, parse_config_public_url, parse_public_url};
+pub use runtime::{
+    DSH_WEB_URL, DSH_WEB_URL_DESCRIPTION, PLUGIN_NAME as WEB_APP_PLUGIN_NAME, StartupAnnouncement,
+    WebAppConfig, WebEntryUrl, WebRuntimeVariableRegistration, WebServerFacts, advertised_url,
+    bind_url_host, browser_entry, browser_handoff_warning, is_loopback_host, launched_through_ssh,
+    opening_browser_line, plan_startup_announcement, printed_entry_lines,
+    runtime_variable_registration, should_handoff_browser, validate_web_mount,
+};
+pub use startup::{
+    PLUGIN_NAME as WEB_STARTUP_PLUGIN_NAME, TlsConfig, WEB_STARTUP_SERVICE, WebStartupError,
+    WebStartupValues, is_wildcard_host, parse_web_args, web_help,
+};
 
 pub const NAME: &str = "@deepseek-ai/dsh-web-app";
+
 pub const PATCHES: &[(&str, &str)] = &[
     (
         "cordis.patch.yml",

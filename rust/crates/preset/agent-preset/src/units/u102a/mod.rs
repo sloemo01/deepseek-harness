@@ -45,3 +45,10 @@ impl Plugin for AgentPreset {
         registry.register(ctx, self.0.clone()).await
     }
 }
+
+pub mod contract;
+
+pub use contract::{
+    AgentPresetDefinition, AgentPresetLifecycle, DOC_DECORATION_CLIENT_JS, DOC_DECORATION_INDEX_JS,
+    INJECT, PRESERVES_ENTRY_GROUP, validate_definition,
+};

@@ -99,3 +99,10 @@ impl NativeFactory for Factory {
         Ok(Arc::new(Persona(serde_json::from_value(config)?)))
     }
 }
+
+pub mod contract;
+
+pub use contract::{
+    DEPLOYMENT_PERSONA_PREFIX_ORDER, DEPLOYMENT_PERSONA_SUFFIX_ORDER, INJECT, PLUGIN_NAME,
+    PersonaConfig, PersonaRegistrations, PromptSectionRegistration, registrations,
+};

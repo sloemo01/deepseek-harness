@@ -321,3 +321,10 @@ mod tests {
         booted.runtime.shutdown().await;
     }
 }
+
+pub mod args;
+
+pub use args::{
+    PLUGIN_NAME, TlsConfig, WebStartupError, WebStartupValues, is_wildcard_host, parse_web_args,
+    web_help,
+};
