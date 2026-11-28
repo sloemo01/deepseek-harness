@@ -4,9 +4,9 @@
 //! queue/waterfall adapter and plugin body, and the Client Remote assembly's
 //! exact selection, mount, rollback, and disposal ordering. The TypeScript
 //! package's cross-package type re-exports do not create runtime behavior in
-//! Rust; owner crates export their own typed contracts. Narrow facades for the
-//! missing native Cordis event plane and generated contribution objects are in
-//! `events.rs` and `client.rs` respectively.
+//! Rust; owner crates export their own typed contracts. The narrow event-plane
+//! facade is in `events.rs` and backed by `cordis_host_events`; generated
+//! contribution objects remain narrow facades in `client.rs`.
 
 pub mod client;
 pub mod events;

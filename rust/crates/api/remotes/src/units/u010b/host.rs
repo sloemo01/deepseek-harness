@@ -1,5 +1,6 @@
 //! Host-side forwarded-event adapter and plugin body.
 
+use crate::cordis_host_events::CordisHostEventRegistry;
 use crate::units::u010b::events::{
     EmitEventError, EventListenerDisposer, HostEventRegistry, HostWaterfallError, WaterfallCall,
     WaterfallFuture, WaterfallListener, WaterfallNext, is_lossless_json_value,
@@ -22,7 +23,7 @@ use dsh_api_gateway::units::u001::host_events::{
 };
 use dsh_api_gateway::units::u001::protocol::RemoteEventHostInfo;
 use dsh_api_gateway::units::u001::types::CancelToken;
-use dsh_cordis::{Context, Plugin};
+use dsh_cordis::{Context, EVENT_PLANE_SERVICE_KEY, EventPlane, Plugin};
 use futures::StreamExt;
 use serde_json::Value;
 use std::sync::Arc;
@@ -259,33 +260,25 @@ pub fn host_home() -> String {
 
 /// Native Host plugin body for `packages/api/remotes/src/index.ts`.
 ///
-/// The real Cordis object does not yet expose typed Host events in Rust, so the
-/// registry and Gateway facades are constructor-injected by the composition
-/// lane. Mount/error/disposal ordering inside `apply` is the oracle behavior.
+/// The event registry is constructed inside this activation because Cordis
+/// listener registration is an activation effect. Only the Gateway remains
+/// constructor-injected until its owning lane publishes the `typertGateway`
+/// service at the composition root.
 pub struct ApiRemotesPlugin {
     gateway: Arc<dyn ForwardedEventGateway>,
-    registry: Arc<dyn HostEventRegistry>,
     home: String,
 }
 
 impl ApiRemotesPlugin {
     /// Construct the plugin using the platform home directory.
-    pub fn new(
-        gateway: Arc<dyn ForwardedEventGateway>,
-        registry: Arc<dyn HostEventRegistry>,
-    ) -> Self {
-        Self::with_home(gateway, registry, host_home())
+    pub fn new(gateway: Arc<dyn ForwardedEventGateway>) -> Self {
+        Self::with_home(gateway, host_home())
     }
 
     /// Construct the plugin with an explicit home, useful for controlled tests.
-    pub fn with_home(
-        gateway: Arc<dyn ForwardedEventGateway>,
-        registry: Arc<dyn HostEventRegistry>,
-        home: impl Into<String>,
-    ) -> Self {
+    pub fn with_home(gateway: Arc<dyn ForwardedEventGateway>, home: impl Into<String>) -> Self {
         Self {
             gateway,
-            registry,
             home: home.into(),
         }
     }
@@ -298,12 +291,14 @@ impl Plugin for ApiRemotesPlugin {
     }
 
     async fn apply(&self, ctx: &Context) -> anyhow::Result<()> {
-        let registration = register_forwarded_events(
-            self.gateway.as_ref(),
-            self.registry.clone(),
-            self.home.clone(),
-        )
-        .map_err(|failure| anyhow!("{}: {}", failure.code, failure.message))?;
+        let plane = ctx
+            .get::<EventPlane>(EVENT_PLANE_SERVICE_KEY)
+            .ok_or_else(|| anyhow!("api-remotes: cordis event plane service is unavailable"))?;
+        let registry: Arc<dyn HostEventRegistry> =
+            Arc::new(CordisHostEventRegistry::new(plane, ctx.clone()));
+        let registration =
+            register_forwarded_events(self.gateway.as_ref(), registry, self.home.clone())
+                .map_err(|failure| anyhow!("{}: {}", failure.code, failure.message))?;
         ctx.effect(move || async move {
             registration.dispose().await;
         })
@@ -316,8 +311,38 @@ impl Plugin for ApiRemotesPlugin {
 mod tests {
     use super::*;
     use crate::units::u010b::events::{AgentHandle, ForwardedWaterfallRequest};
+    use dsh_cordis::{EventPlaneProvider, Runtime};
     use serde_json::{Map, json};
     use std::sync::Mutex;
+
+    #[tokio::test]
+    async fn plugin_registers_the_allowlist_on_the_activation_event_plane() {
+        let plane = Arc::new(EventPlane::new());
+        let provider = EventPlaneProvider::new(plane.clone());
+        let gateway: Arc<dyn ForwardedEventGateway> = Arc::new(RemoteEventBroker::default());
+        let plugin = ApiRemotesPlugin::with_home(gateway, "/tmp/dsh-test");
+        let mut runtime = Runtime::new();
+        runtime.mount(&provider).await.unwrap();
+        runtime.mount(&plugin).await.unwrap();
+
+        let event = plane.event::<Vec<Value>>("commands/change");
+        assert_eq!(event.listener_count(), 1);
+        runtime.shutdown().await;
+        assert_eq!(event.listener_count(), 0);
+    }
+
+    #[tokio::test]
+    async fn plugin_fails_loudly_without_the_activation_event_plane() {
+        let gateway: Arc<dyn ForwardedEventGateway> = Arc::new(RemoteEventBroker::default());
+        let plugin = ApiRemotesPlugin::with_home(gateway, "/tmp/dsh-test");
+        let mut runtime = Runtime::new();
+        let error = runtime.mount(&plugin).await.unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("cordis event plane service is unavailable")
+        );
+    }
 
     #[derive(Default)]
     struct BusState {
