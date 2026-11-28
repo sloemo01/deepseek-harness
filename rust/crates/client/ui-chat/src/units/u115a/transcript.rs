@@ -8,10 +8,16 @@ use dsh_client_ui_conversation::units::u117a::assembler::ConversationSnapshot;
 use dsh_client_ui_conversation::units::u117a::records::{
     AssistantBlock, ConversationNode, ToolCallBlock, content_text,
 };
-use dsh_ui_prelude::gpui::App;
+use std::rc::Rc;
+
 use dsh_ui_prelude::gpui::prelude::*;
+use dsh_ui_prelude::gpui::{App, Window};
 use dsh_ui_prelude::{ActiveTheme, div, gpui, px};
 
+use super::compaction::{
+    AutomaticCompactionProgress, CompactionEventInput, automatic_compaction_text,
+    project_automatic_compactions,
+};
 use super::l10n::t;
 use super::process::{process_title, running_title, summarize};
 
@@ -40,6 +46,14 @@ pub enum Row {
         seq: u64,
         text: String,
     },
+    Compaction {
+        seq: u64,
+        text: String,
+        summary_event_seq: Option<u64>,
+        progress: Option<AutomaticCompactionProgress>,
+        opening: bool,
+        failure: Option<String>,
+    },
     Error {
         seq: u64,
         text: String,
@@ -66,6 +80,25 @@ impl<'a> Group<'a> {
         self.calls.clear();
         self.contexts = 0;
     }
+}
+
+fn row_seq(row: &Row) -> u64 {
+    match row {
+        Row::User { seq, .. }
+        | Row::Assistant { seq, .. }
+        | Row::Reasoning { seq, .. }
+        | Row::Process { seq, .. }
+        | Row::Notice { seq, .. }
+        | Row::Compaction { seq, .. }
+        | Row::Error { seq, .. } => *seq,
+    }
+}
+
+fn compaction_checkpoint_source(source: &dsh_ui_prelude::serde_json::Value) -> bool {
+    source
+        .get("kind")
+        .and_then(dsh_ui_prelude::serde_json::Value::as_str)
+        == Some("compact-checkpoint")
 }
 
 fn push_blocks(rows: &mut Vec<Row>, seq: u64, blocks: &[AssistantBlock], streaming: bool) {
@@ -112,11 +145,19 @@ pub fn rows(snapshot: &ConversationSnapshot, lang: &str) -> Vec<Row> {
             other => {
                 group.flush(&mut out, lang);
                 match other {
-                    ConversationNode::User { content, .. }
-                    | ConversationNode::Steering { content, .. } => out.push(Row::User {
-                        seq,
-                        text: content_text(content),
-                    }),
+                    ConversationNode::User {
+                        content, source, ..
+                    }
+                    | ConversationNode::Steering {
+                        content, source, ..
+                    } => {
+                        if !compaction_checkpoint_source(source) {
+                            out.push(Row::User {
+                                seq,
+                                text: content_text(content),
+                            })
+                        }
+                    }
                     ConversationNode::TurnMaxTokens { .. } => out.push(Row::Notice {
                         seq,
                         text: t(lang, "message.maxTokens", &[]),
@@ -141,8 +182,43 @@ pub fn rows(snapshot: &ConversationSnapshot, lang: &str) -> Vec<Row> {
     out
 }
 
+/// Project display rows and merge checkpoint-correlated automatic compactions.
+///
+/// The legacy assembler predates the compaction business Definition and drops
+/// lifecycle-only events, so Chat owns this narrow projection at its boundary.
+/// Rows remain stable-sorted by durable sequence; streaming rows stay at the
+/// tail through their `u64::MAX` sequence sentinel.
+pub fn rows_with_compactions(
+    snapshot: &ConversationSnapshot,
+    events: &[CompactionEventInput],
+    lang: &str,
+) -> Vec<Row> {
+    let mut out = rows(snapshot, lang);
+    let locale = dsh_ui_prelude::Locale::detect();
+    for compaction in project_automatic_compactions(events) {
+        out.push(Row::Compaction {
+            seq: compaction.seq,
+            text: automatic_compaction_text(&compaction, locale),
+            summary_event_seq: compaction.summary_event_seq,
+            progress: compaction.progress,
+            opening: false,
+            failure: None,
+        });
+    }
+    out.sort_by_key(row_seq);
+    out
+}
+
+/// Open one landed compaction summary. Arguments are the visible checkpoint
+/// row seq followed by its summary event seq.
+pub type CompactionOpenAction = Rc<dyn Fn(u64, u64, &mut Window, &mut App)>;
+
 /// Render one row with the chat column geometry (16px gaps, 12px bubble padding).
-pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
+pub fn render_row_with_action(
+    row: &Row,
+    open_compaction: Option<CompactionOpenAction>,
+    cx: &App,
+) -> gpui::AnyElement {
     let c = cx.theme().palette;
     match row {
         Row::User { text, .. } => div()
@@ -178,12 +254,89 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
             .text_color(c.alias_label_secondary)
             .child(text.clone())
             .into_any_element(),
+        Row::Compaction {
+            seq,
+            text,
+            summary_event_seq,
+            progress,
+            opening,
+            failure,
+        } => {
+            let failed = matches!(
+                progress,
+                Some(AutomaticCompactionProgress::Interrupted)
+                    | Some(AutomaticCompactionProgress::Ended { error: Some(_) })
+            );
+            let lang = cx
+                .try_global::<dsh_ui_prelude::locale::Catalog>()
+                .map_or("en", |catalog| catalog.locale().code());
+            let body = div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .h(px(24.0))
+                .rounded(px(8.0))
+                .text_size(px(13.))
+                .line_height(px(20.0))
+                .text_color(if failed {
+                    c.alias_state_warn_primary
+                } else {
+                    c.alias_label_tertiary
+                })
+                .child(dsh_ui_prelude::icon("api-outline").size(14.0))
+                .child(t(lang, "message.compaction", &[]))
+                .child(
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .child(text.clone()),
+                );
+            let control = if let (Some(open), Some(summary_seq)) =
+                (open_compaction, *summary_event_seq)
+                && !*opening
+            {
+                let row_seq = *seq;
+                body.id(dsh_ui_prelude::gpui::ElementId::Name(
+                    format!("transcript-compaction-{row_seq}").into(),
+                ))
+                .cursor_pointer()
+                .on_click(move |_, window, cx| open(row_seq, summary_seq, window, cx))
+                .into_any_element()
+            } else {
+                body.into_any_element()
+            };
+            if let Some(failure) = failure {
+                div()
+                    .flex()
+                    .flex_col()
+                    .child(control)
+                    .child(
+                        div()
+                            .pt(px(4.0))
+                            .text_size(px(12.0))
+                            .line_height(px(18.0))
+                            .text_color(c.alias_state_warn_primary)
+                            .child(failure.clone()),
+                    )
+                    .into_any_element()
+            } else {
+                control
+            }
+        }
         Row::Error { text, .. } => div()
             .text_size(px(13.))
             .text_color(c.alias_state_warn_primary)
             .child(text.clone())
             .into_any_element(),
     }
+}
+
+/// Compatibility renderer for rows without compaction-open integration.
+pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
+    render_row_with_action(row, None, cx)
 }
 
 /// The transcript column: rows stacked with 16px spacing inside the chat width.
