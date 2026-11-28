@@ -1,0 +1,16 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-029-tool-jobs-u037b",
+  "file_count": 2,
+  "files": [
+    "packages/jobs/tool-jobs/src/index.ts",
+    "packages/jobs/tool-jobs/src/render.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
