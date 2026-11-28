@@ -1,0 +1,35 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-068-client-ui-sidebar-right",
+  "file_count": 21,
+  "files": [
+    "packages/client/ui-sidebar-right/src/client/contract/params.ts",
+    "packages/client/ui-sidebar-right/src/client/contract/seed.ts",
+    "packages/client/ui-sidebar-right/src/client/contract/slots.ts",
+    "packages/client/ui-sidebar-right/src/client/session-views.ts",
+    "packages/client/ui-sidebar-right/src/client/shell/ExpandButton.tsx",
+    "packages/client/ui-sidebar-right/src/client/shell/RightbarRoot.tsx",
+    "packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx",
+    "packages/client/ui-sidebar-right/src/client/shell/TabMenuContent.tsx",
+    "packages/client/ui-sidebar-right/src/client/shell/close-focus.ts",
+    "packages/client/ui-sidebar-right/src/client/shell/flash.ts",
+    "packages/client/ui-sidebar-right/src/client/shortcuts.ts",
+    "packages/client/ui-sidebar-right/src/client/stores.ts",
+    "packages/client/ui-sidebar-right/src/client/tab-domain.ts",
+    "packages/client/ui-sidebar-right/src/client/tab-info.ts",
+    "packages/client/ui-sidebar-right/src/client/tab-inventory.ts",
+    "packages/client/ui-sidebar-right/src/client/tab-registry.ts",
+    "packages/client/ui-sidebar-right/src/client/tabs/guide/GuideBody.tsx",
+    "packages/client/ui-sidebar-right/src/client/tabs/guide/GuideMoreIcon.tsx",
+    "packages/client/ui-sidebar-right/src/client/tabs/guide/GuideTitle.tsx",
+    "packages/client/ui-sidebar-right/src/client/tabs/guide/definition.ts",
+    "packages/client/ui-sidebar-right/src/client/tabs/guide/guide-pins.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
