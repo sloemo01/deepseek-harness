@@ -2623,6 +2623,8 @@ name = "dsh-connector-cli-account"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2630,6 +2632,10 @@ name = "dsh-connector-dingtalk"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2637,6 +2643,10 @@ name = "dsh-connector-feishu"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2644,6 +2654,8 @@ name = "dsh-connector-linear"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2651,6 +2663,8 @@ name = "dsh-connector-notion"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2658,6 +2672,8 @@ name = "dsh-connector-tencent-docs"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2665,6 +2681,10 @@ name = "dsh-connector-tencent-meeting"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2672,6 +2692,10 @@ name = "dsh-connector-upstream-skills"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2679,6 +2703,10 @@ name = "dsh-connector-wecom"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2915,13 +2943,18 @@ name = "dsh-document-tool-office"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-experimental-api-speech-to-text"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2929,6 +2962,8 @@ name = "dsh-experimental-auto-review"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2958,7 +2993,11 @@ dependencies = [
 name = "dsh-experimental-browser-use-runtime"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -2966,6 +3005,8 @@ name = "dsh-experimental-browser-use-stagehand-native"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2987,6 +3028,8 @@ name = "dsh-experimental-client-ui-cot-translation"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3008,6 +3051,7 @@ name = "dsh-experimental-client-ui-stats"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -3015,21 +3059,29 @@ name = "dsh-experimental-client-ui-voice-input"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
 name = "dsh-experimental-computer-use-cua-driver-mcp"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
  "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "dsh-experimental-computer-use-cua-driver-native"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3043,7 +3095,11 @@ dependencies = [
 name = "dsh-experimental-cua"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3058,6 +3114,7 @@ name = "dsh-experimental-cua-macos"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -3065,6 +3122,9 @@ name = "dsh-experimental-cua-mcp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3072,6 +3132,7 @@ name = "dsh-experimental-cua-windows"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -3250,14 +3311,22 @@ dependencies = [
 name = "dsh-experimental-speech-to-text"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "dsh-experimental-speech-to-text-sensevoice"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -3280,6 +3349,7 @@ name = "dsh-experimental-terminal-panel"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -3296,6 +3366,9 @@ name = "dsh-experimental-tool-ralph"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3333,7 +3406,14 @@ dependencies = [
 name = "dsh-experimental-translator"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -3382,7 +3462,9 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "serde",
+ "thiserror 2.0.21",
  "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -4183,8 +4265,12 @@ dependencies = [
 name = "dsh-session-query-session-query-sqlite"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "dsh-prelude",
  "rusqlite",
+ "serde",
+ "serde_json",
+ "uuid",
 ]
 
 [[package]]
@@ -4240,6 +4326,10 @@ name = "dsh-session-session-format-v2-to-v3"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -4386,6 +4476,8 @@ name = "dsh-settings-settings"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4529,14 +4621,25 @@ dependencies = [
 name = "dsh-spill-spill"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-spill-spill-local"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "dsh-spill-spill",
+ "hex",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]
@@ -4544,6 +4647,9 @@ name = "dsh-spill-spill-policy"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-spill-spill",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4603,29 +4709,50 @@ dependencies = [
 name = "dsh-storage-storage"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-storage-storage-domain"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "dsh-storage-storage",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
 name = "dsh-storage-storage-json"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "chrono",
  "dsh-prelude",
+ "dsh-storage-storage",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
 name = "dsh-storage-storage-sqlite"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "dsh-storage-storage",
  "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -4640,6 +4767,8 @@ name = "dsh-subagent-subagent-acp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4647,6 +4776,8 @@ name = "dsh-subagent-subagent-claude-code"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4654,6 +4785,8 @@ name = "dsh-subagent-subagent-codex"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4661,6 +4794,8 @@ name = "dsh-subagent-subagent-dsh-sdk"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4668,6 +4803,8 @@ name = "dsh-subagent-subagent-fork-in-process"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4675,6 +4812,8 @@ name = "dsh-subagent-subagent-spawn-in-process"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4682,6 +4821,8 @@ name = "dsh-subagent-tool-subagent"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4689,6 +4830,8 @@ name = "dsh-subagent-tool-subagent-control"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
