@@ -1,11 +1,21 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod terminal;
+
+use dsh_client_ui_sidebar_right::units::u161a::{SidebarRightController, occurrence_key};
+use dsh_client_ui_sidebar_terminal::units::u168c::{
+    TerminalPhase, TerminalProcessState, TerminalStatus, TerminalViewState, fit_grid,
+    status_locale_key, terminal_copy, terminal_status,
+};
+use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
+use std::time::Duration;
 
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
     self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
-    MouseButton, ScrollHandle, SharedString, Subscription, Window, actions, div, linear_color_stop,
+    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, div,
+    linear_color_stop,
     linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
@@ -29,6 +39,8 @@ actions!(
         FocusNext,
         FocusPrevious,
         CloseDrawer,
+        ToggleTerminal,
+        NewTerminal,
         Quit
     ]
 );
@@ -45,6 +57,14 @@ struct HarnessShell {
     composer_focus: FocusHandle,
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
+    terminal_focus: FocusHandle,
+    terminal_sidebar: SidebarRightController,
+    terminal_manager: TerminalManager,
+    terminal_shells: Vec<terminal::TerminalShell>,
+    terminal_selected_shell: Option<String>,
+    terminal_error: Option<String>,
+    terminal_scroll: ScrollHandle,
+    terminal_pump_started: bool,
     draft: String,
     messages: Vec<Message>,
     transcript_scroll: ScrollHandle,
@@ -68,6 +88,14 @@ impl HarnessShell {
             composer_focus,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
+            terminal_focus: cx.focus_handle().tab_index(4).tab_stop(true),
+            terminal_sidebar: SidebarRightController::new("gpui-local"),
+            terminal_manager: TerminalManager::default(),
+            terminal_shells: discover_shells(),
+            terminal_selected_shell: None,
+            terminal_error: None,
+            terminal_scroll: ScrollHandle::new(),
+            terminal_pump_started: false,
             draft: String::new(),
             messages: Vec::new(),
             transcript_scroll: ScrollHandle::new(),
@@ -95,6 +123,210 @@ impl HarnessShell {
         self.draft.clear();
         window.focus(&self.composer_focus);
         cx.notify();
+    }
+
+    fn toggle_terminal(&mut self, _: &ToggleTerminal, _: &mut Window, cx: &mut Context<Self>) {
+        self.terminal_sidebar.toggle_expanded();
+        cx.notify();
+    }
+
+    fn new_terminal(&mut self, _: &NewTerminal, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_terminal(None, window, cx);
+    }
+
+    fn open_terminal(
+        &mut self,
+        shell_path: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let shell = shell_path.or_else(|| self.terminal_selected_shell.clone());
+        match self.terminal_manager.create(shell.as_deref(), 120, 32) {
+            Ok(terminal_id) => {
+                self.terminal_error = None;
+                let key = self.terminal_sidebar.open_content(
+                    "terminal",
+                    Some(format!("sidebar://terminal/{terminal_id}")),
+                    Some(terminal_id),
+                    None,
+                );
+                self.terminal_sidebar.layout.primary.active = Some(key);
+                window.focus(&self.terminal_focus);
+            }
+            Err(error) => {
+                self.terminal_error = Some(error);
+                self.terminal_sidebar.layout.expanded = true;
+                self.terminal_sidebar.hidden = false;
+            }
+        }
+        cx.notify();
+    }
+
+    fn terminal_id_for_key(&self, key: &str) -> Option<String> {
+        let panes = [&self.terminal_sidebar.layout.primary]
+            .into_iter()
+            .chain(self.terminal_sidebar.layout.secondary.iter())
+            .chain(self.terminal_sidebar.layout.floating.values());
+        for pane in panes {
+            if let Some(tab) = pane.tabs.iter().find(|tab| occurrence_key(tab) == key) {
+                return tab.content_key.clone();
+            }
+        }
+        None
+    }
+
+    fn select_terminal_tab(&mut self, key: &str) {
+        if self
+            .terminal_sidebar
+            .layout
+            .primary
+            .tabs
+            .iter()
+            .any(|tab| occurrence_key(tab) == key)
+        {
+            self.terminal_sidebar.layout.primary.active = Some(key.into());
+            return;
+        }
+        if let Some(secondary) = &mut self.terminal_sidebar.layout.secondary
+            && secondary.tabs.iter().any(|tab| occurrence_key(tab) == key)
+        {
+            secondary.active = Some(key.into());
+            return;
+        }
+        for pane in self.terminal_sidebar.layout.floating.values_mut() {
+            if pane.tabs.iter().any(|tab| occurrence_key(tab) == key) {
+                pane.active = Some(key.into());
+                return;
+            }
+        }
+    }
+
+    fn close_terminal_tab(&mut self, key: &str) {
+        if let Some(terminal_id) = self.terminal_id_for_key(key) {
+            self.terminal_manager.close(&terminal_id);
+        }
+        self.terminal_sidebar.close(key);
+    }
+
+    fn active_terminal(&self) -> Option<(String, TerminalSnapshot)> {
+        let key = self.terminal_sidebar.layout.primary.active.clone().or_else(|| {
+            self.terminal_sidebar
+                .layout
+                .secondary
+                .as_ref()
+                .and_then(|pane| pane.active.clone())
+        })?;
+        let id = self.terminal_id_for_key(&key)?;
+        let terminal = self.terminal_manager.get(&id)?;
+        Some((key, terminal.snapshot()))
+    }
+
+    fn terminal_view_state(snapshot: &TerminalSnapshot) -> TerminalViewState {
+        let running = snapshot.state == ProcessState::Running;
+        TerminalViewState {
+            phase: TerminalPhase::Connected,
+            process_state: Some(match snapshot.state {
+                ProcessState::Running => TerminalProcessState::Running,
+                ProcessState::Exited => TerminalProcessState::Exited,
+                ProcessState::Failed => TerminalProcessState::Failed,
+            }),
+            exit_code: snapshot.exit_code,
+            title: Some(snapshot.title.clone()),
+            writable: running,
+            error: snapshot.error.clone(),
+            issue: None,
+            agent_controlled: false,
+            sandbox_mode: None,
+            screen_text: snapshot.screen.clone(),
+            render_revision: snapshot.revision,
+            acknowledged_revision: snapshot.revision,
+            cols: snapshot.cols,
+            rows: snapshot.rows,
+            max_cols: terminal::MAX_COLS,
+            max_rows: terminal::MAX_ROWS,
+        }
+    }
+
+    fn write_terminal_input(&mut self, data: &str, typed: bool, cx: &mut Context<Self>) {
+        let Some((_, snapshot)) = self.active_terminal() else {
+            return;
+        };
+        if let Some(terminal) = self.terminal_manager.get(&snapshot.id)
+            && let Err(error) = terminal.write(data, typed)
+        {
+            self.terminal_error = Some(error);
+        }
+        cx.notify();
+    }
+
+    fn terminal_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let ks = &event.keystroke;
+        let paste = (ks.modifiers.platform || ks.modifiers.control) && ks.key.eq_ignore_ascii_case("v");
+        if paste {
+            if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+                self.write_terminal_input(&text, true, cx);
+            }
+            cx.stop_propagation();
+            return;
+        }
+        if ks.modifiers.platform || ks.modifiers.alt {
+            return;
+        }
+        let data = if ks.modifiers.control && ks.key.len() == 1 {
+            let byte = ks.key.as_bytes()[0].to_ascii_lowercase();
+            match byte {
+                b'a'..=b'z' => Some((byte - b'a' + 1).to_string()),
+                b'[' => Some("\x1b".into()),
+                b'\\' => Some("\x1c".into()),
+                b']' => Some("\x1d".into()),
+                _ => None,
+            }
+        } else {
+            match ks.key.as_str() {
+                "enter" => Some("\r".into()),
+                "backspace" => Some("\x7f".into()),
+                "tab" => Some("\t".into()),
+                "escape" => Some("\x1b".into()),
+                "up" => Some("\x1b[A".into()),
+                "down" => Some("\x1b[B".into()),
+                "right" => Some("\x1b[C".into()),
+                "left" => Some("\x1b[D".into()),
+                "home" => Some("\x1b[H".into()),
+                "end" => Some("\x1b[F".into()),
+                "pageup" => Some("\x1b[5~".into()),
+                "pagedown" => Some("\x1b[6~".into()),
+                "delete" => Some("\x1b[3~".into()),
+                _ => ks.key_char.clone(),
+            }
+        };
+        let Some(data) = data else {
+            return;
+        };
+        let typed = dsh_client_ui_sidebar_terminal::units::u168c::is_typed_input(&data, 0);
+        self.write_terminal_input(&data, typed, cx);
+        cx.stop_propagation();
+    }
+
+    fn start_terminal_pump(&mut self, cx: &mut Context<Self>) {
+        if self.terminal_pump_started {
+            return;
+        }
+        self.terminal_pump_started = true;
+        cx.spawn(async move |view, cx| {
+            loop {
+                Timer::after(Duration::from_millis(50)).await;
+                let updated = view.update(cx, |this, cx| {
+                    let events = this.terminal_manager.drain_events();
+                    if !events.is_empty() {
+                        cx.notify();
+                    }
+                });
+                if updated.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     fn send(&mut self, _: &SendMessage, _: &mut Window, cx: &mut Context<Self>) {
@@ -385,6 +617,398 @@ impl HarnessShell {
                 .child(self.new_session_button(false, cx))
         };
         root.child(content)
+    }
+
+    fn terminal_sidebar(
+        &self,
+        width: f32,
+        height: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let theme = cx.theme();
+        let p = theme.palette;
+        let title = terminal_copy(cx, "title", &[]);
+        let new_label = terminal_copy(cx, "new", &[]);
+        let snapshots = self.terminal_manager.list();
+        let active = self.active_terminal();
+        let body_height = (height - 118.0).max(80.0);
+        if let Some((cols, rows)) = fit_grid(
+            width - 18.0,
+            body_height,
+            7.8,
+            18.0,
+            terminal::MAX_COLS,
+            terminal::MAX_ROWS,
+        ) {
+            for snapshot in &snapshots {
+                if snapshot.state == ProcessState::Running
+                    && (snapshot.cols != cols || snapshot.rows != rows)
+                    && let Some(terminal) = self.terminal_manager.get(&snapshot.id)
+                {
+                    let _ = terminal.resize(cols, rows);
+                }
+            }
+        }
+
+        let mut strip = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .h(px(34.0))
+            .border_b(px(0.5))
+            .border_color(p.alias_border_l1)
+            .overflow_hidden();
+        for tab in self.terminal_sidebar.layout.primary.tabs.clone() {
+            let key = occurrence_key(&tab);
+            let active_key = self
+                .terminal_sidebar
+                .layout
+                .primary
+                .active
+                .as_deref()
+                == Some(key.as_str());
+            let terminal_title = tab
+                .content_key
+                .as_deref()
+                .and_then(|id| self.terminal_manager.get(id))
+                .map(|terminal| terminal.snapshot().title)
+                .or(tab.title.clone())
+                .unwrap_or_else(|| title.to_string());
+            let select_key = key.clone();
+            let close_key = key.clone();
+            strip = strip.child(
+                div()
+                    .id(SharedString::from(format!("terminal-tab-{key}")))
+                    .flex()
+                    .items_center()
+                    .gap(px(5.0))
+                    .h_full()
+                    .pl(px(9.0))
+                    .pr(px(4.0))
+                    .max_w(px(170.0))
+                    .cursor_pointer()
+                    .border_r(px(0.5))
+                    .border_color(p.alias_border_l1)
+                    .bg(if active_key {
+                        p.alias_bg_base
+                    } else {
+                        p.alias_bg_layer_1
+                    })
+                    .text_color(if active_key {
+                        p.alias_label_primary
+                    } else {
+                        p.alias_label_secondary
+                    })
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.select_terminal_tab(&select_key);
+                        window.focus(&this.terminal_focus);
+                        cx.notify();
+                    }))
+                    .child(icon("code-outline").size(12.0))
+                    .child(truncated(terminal_title))
+                    .child(
+                        div()
+                            .id(SharedString::from(format!("terminal-close-{close_key}")))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .size(px(18.0))
+                            .rounded(px(4.0))
+                            .cursor_pointer()
+                            .hover(move |style| style.bg(p.alias_button_tool_bar_hover))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.close_terminal_tab(&close_key);
+                                cx.stop_propagation();
+                                cx.notify();
+                            }))
+                            .child(icon("close-outline").size(10.0)),
+                    ),
+            );
+        }
+        strip = strip.child(
+            div()
+                .id("terminal-new-tab")
+                .flex()
+                .items_center()
+                .justify_center()
+                .size(px(28.0))
+                .ml(px(3.0))
+                .rounded(px(radius::MD))
+                .cursor_pointer()
+                .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                .tooltip({
+                    let label = new_label.clone();
+                    move |_, cx| cx.new(|_| Tooltip(label.clone())).into()
+                })
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.open_terminal(None, window, cx)
+                }))
+                .child(icon("plus-outline").size(15.0).color(p.alias_label_primary)),
+        );
+
+        let mut body = div().flex().flex_col().flex_1().min_h_0();
+        if let Some((_, snapshot)) = active {
+            let state = Self::terminal_view_state(&snapshot);
+            let status = terminal_status(&state);
+            if let Some(status) = status {
+                let code = snapshot
+                    .exit_code
+                    .map_or_else(|| "—".into(), |code| code.to_string());
+                let text = if matches!(status, TerminalStatus::Exited(_)) {
+                    terminal_copy(cx, status_locale_key(&status), &[("code", &code)])
+                } else {
+                    terminal_copy(cx, status_locale_key(&status), &[])
+                };
+                let mut row = div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .min_h(px(28.0))
+                    .px(px(10.0))
+                    .gap(px(8.0))
+                    .text_size(px(12.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(text);
+                if matches!(status, TerminalStatus::Exited(_) | TerminalStatus::Closed) {
+                    row = row.child(
+                        div()
+                            .id("terminal-new-ended")
+                            .px(px(8.0))
+                            .h(px(22.0))
+                            .flex()
+                            .items_center()
+                            .rounded(px(5.0))
+                            .cursor_pointer()
+                            .bg(p.alias_button_tool_bar_fill)
+                            .text_color(p.alias_label_primary)
+                            .hover(move |style| style.bg(p.alias_button_tool_bar_hover))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.open_terminal(None, window, cx)
+                            }))
+                            .child(new_label.clone()),
+                    );
+                }
+                body = body.child(row);
+            }
+            let lines: Vec<String> = if snapshot.screen.is_empty() {
+                vec![String::new()]
+            } else {
+                snapshot.screen.lines().map(str::to_owned).collect()
+            };
+            let focused = self.terminal_focus.is_focused(window);
+            let screen_lines = div()
+                .flex()
+                .flex_col()
+                .min_w_0()
+                .children(lines.into_iter().map(|line| {
+                    div()
+                        .h(px(18.0))
+                        .whitespace_nowrap()
+                        .child(if line.is_empty() {
+                            SharedString::from(" ")
+                        } else {
+                            SharedString::from(line)
+                        })
+                }));
+            body = body.child(
+                div()
+                    .id("terminal-screen")
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .m(px(4.0))
+                    .p(px(8.0))
+                    .rounded(px(4.0))
+                    .bg(p.alias_bg_layer_1)
+                    .text_color(if focused {
+                        p.alias_label_primary
+                    } else {
+                        p.alias_label_secondary
+                    })
+                    .font_family("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
+                    .text_size(px(13.0))
+                    .line_height(px(18.0))
+                    .track_focus(&self.terminal_focus)
+                    .focus_ring(cx)
+                    .on_key_down(cx.listener(Self::terminal_key))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, _, window, cx| {
+                            window.focus(&this.terminal_focus);
+                            cx.notify();
+                        }),
+                    )
+                    .relative()
+                    .when(
+                        focused && snapshot.state == ProcessState::Running && !snapshot.cursor_hidden,
+                        |this| {
+                            this.child(
+                                div()
+                                    .absolute()
+                                    .left(px(8.0 + f32::from(snapshot.cursor_col) * 7.8))
+                                    .top(px(8.0 + f32::from(snapshot.cursor_row) * 18.0))
+                                    .w(px(8.0))
+                                    .h(px(17.0))
+                                    .rounded(px(1.0))
+                                    .bg(p.alias_state_business_primary)
+                                    .opacity(0.75),
+                            )
+                        },
+                    )
+                    .child(scroll_area(
+                        "terminal-scroll",
+                        &self.terminal_scroll,
+                        Elevation::L1,
+                        screen_lines,
+                        cx,
+                    )),
+            );
+            if let Some(error) = snapshot.error.or(self.terminal_error.clone()) {
+                body = body.child(
+                    div()
+                        .flex_none()
+                        .px(px(10.0))
+                        .py(px(5.0))
+                        .text_size(px(12.0))
+                        .text_color(p.alias_state_error_primary)
+                        .child(terminal_copy(cx, "failed", &[("message", &error)])),
+                );
+            }
+        } else {
+            let mut guide = div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .items_center()
+                .justify_center()
+                .gap(px(12.0))
+                .px(px(18.0))
+                .child(icon("code-outline").size(34.0).color(p.alias_label_secondary))
+                .child(
+                    div()
+                        .text_size(px(14.0))
+                        .font_weight(FontWeight::MEDIUM)
+                        .child(title.clone()),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(terminal_copy(cx, "description", &[])),
+                );
+            if self.terminal_shells.is_empty() {
+                guide = guide.child(
+                    div()
+                        .text_size(px(12.0))
+                        .text_color(p.alias_state_error_primary)
+                        .child(terminal_copy(cx, "shellEmpty", &[])),
+                );
+            } else {
+                guide = guide.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .justify_center()
+                        .gap(px(6.0))
+                        .children(self.terminal_shells.clone().into_iter().map(|shell| {
+                            let path = shell.path.clone();
+                            div()
+                                .id(SharedString::from(format!("terminal-shell-{}", shell.name)))
+                                .h(px(26.0))
+                                .px(px(9.0))
+                                .flex()
+                                .items_center()
+                                .rounded(px(radius::MD))
+                                .cursor_pointer()
+                                .bg(p.alias_button_tool_bar_fill)
+                                .hover(move |style| style.bg(p.alias_button_tool_bar_hover))
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.terminal_selected_shell = Some(path.clone());
+                                    this.open_terminal(Some(path.clone()), window, cx);
+                                }))
+                                .child(shell.name)
+                        })),
+                );
+            }
+            if let Some(error) = &self.terminal_error {
+                guide = guide.child(
+                    div()
+                        .text_size(px(12.0))
+                        .text_color(p.alias_state_error_primary)
+                        .child(terminal_copy(cx, "failed", &[("message", error)])),
+                );
+            }
+            body = body.child(guide);
+        }
+
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .w(px(width))
+            .h_full()
+            .bg(p.alias_bg_layer_1)
+            .border_l(px(0.5))
+            .border_color(p.alias_border_l1)
+            .text_color(p.alias_label_primary)
+            .text_size(px(13.0))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .justify_between()
+                    .h(px(38.0))
+                    .px(px(10.0))
+                    .border_b(px(0.5))
+                    .border_color(p.alias_border_l1)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(7.0))
+                            .child(icon("code-outline").size(15.0))
+                            .child(title)
+                            .when(!self.terminal_shells.is_empty(), |this| {
+                                let selected = self
+                                    .terminal_selected_shell
+                                    .clone()
+                                    .or_else(|| self.terminal_shells.first().map(|shell| shell.path.clone()))
+                                    .and_then(|path| {
+                                        self.terminal_shells
+                                            .iter()
+                                            .find(|shell| shell.path == path)
+                                            .map(|shell| shell.name.clone())
+                                    })
+                                    .unwrap_or_default();
+                                this.child(
+                                    div()
+                                        .text_size(px(11.0))
+                                        .text_color(p.alias_label_tertiary)
+                                        .child(selected),
+                                )
+                            }),
+                    )
+                    .child(
+                        div()
+                            .id("terminal-sidebar-collapse")
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .size(px(24.0))
+                            .rounded(px(radius::MD))
+                            .cursor_pointer()
+                            .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.toggle_terminal(&ToggleTerminal, window, cx)
+                            }))
+                            .child(icon("panel-left-outline").size(15.0)),
+                    ),
+            )
+            .child(strip)
+            .child(body)
     }
 
     fn composer(
@@ -710,7 +1334,13 @@ impl Render for HarnessShell {
         } else {
             layout::SIDEBAR_COLLAPSED
         };
-        let columns = layout::compute_columns(viewport, requested, 0.0, collapsed, false);
+        self.start_terminal_pump(cx);
+        let right_requested = if self.terminal_sidebar.is_expanded() {
+            self.terminal_sidebar.layout.width
+        } else {
+            0.0
+        };
+        let columns = layout::compute_columns(viewport, requested, right_requested, collapsed, false);
         let theme = cx.theme();
         let p = theme.palette;
         let background = theme.window_background();
@@ -724,6 +1354,8 @@ impl Render for HarnessShell {
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::new_session))
             .on_action(cx.listener(Self::close_drawer))
+            .on_action(cx.listener(Self::toggle_terminal))
+            .on_action(cx.listener(Self::new_terminal))
             .on_action(cx.listener(|_, _: &FocusNext, window, _| window.focus_next()))
             .on_action(cx.listener(|_, _: &FocusPrevious, window, _| window.focus_prev()))
             .capture_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| {
@@ -741,6 +1373,10 @@ impl Render for HarnessShell {
             root = root.child(self.sidebar(columns.sidebar, false, cx));
         }
         root = root.child(self.conversation(columns.center, window, cx));
+        if columns.rightbar > 0.0 {
+            let height = f32::from(window.viewport_size().height);
+            root = root.child(self.terminal_sidebar(columns.rightbar, height, window, cx));
+        }
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
             root = root
@@ -876,6 +1512,8 @@ fn main() {
             KeyBinding::new("tab", FocusNext, None),
             KeyBinding::new("shift-tab", FocusPrevious, None),
             KeyBinding::new("escape", CloseDrawer, None),
+            KeyBinding::new("secondary-j", ToggleTerminal, None),
+            KeyBinding::new("secondary-t", NewTerminal, None),
             KeyBinding::new("cmd-q", Quit, None),
         ]);
         {

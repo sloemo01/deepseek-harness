@@ -14,6 +14,10 @@ dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 gpui = { workspace = true }
 dsh-host = { path = "../../crates/host", default-features = false }
 tokio = { workspace = true }
+portable-pty = "0.9.0"
+vt100 = "0.18.1"
+dsh-client-ui-sidebar-terminal = { version = "0.0.0", path = "../../crates/client/ui-sidebar-terminal" }
+dsh-client-ui-sidebar-right = { version = "0.0.0", path = "../../crates/client/ui-sidebar-right" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.26.0"
