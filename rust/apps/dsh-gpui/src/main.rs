@@ -206,6 +206,21 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
     }
 }
 
+struct TextSubmission {
+    session: Arc<api::Session>,
+    mode: PromptMode,
+    content: Vec<api::PromptContentPart>,
+    request_id: api::SessionRequestId,
+}
+
+impl TextSubmission {
+    async fn execute(self) -> api::RemoteResult<api::SessionPromptValue> {
+        self.session
+            .prompt(self.content, self.mode, None, Some(self.request_id))
+            .await
+    }
+}
+
 fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
     let event = runtime_event(entry);
     CentralEvent {
@@ -245,18 +260,25 @@ impl ChatRuntime {
         self.entries.iter().map(runtime_central_event).collect()
     }
 
-    fn send_text(&mut self, text: String) {
+    fn begin_text_submission(&mut self, text: String) -> Option<TextSubmission> {
         let Some(session) = self.session.clone() else {
             self.error = Some("Host session is not connected".into());
-            return;
+            return None;
         };
-        session.begin_submission(BeginSubmissionInput {
-            mode: PromptMode::Queue,
-            text,
+        let mode = PromptMode::Queue;
+        let submission = session.begin_submission(BeginSubmissionInput {
+            mode,
+            text: text.clone(),
             attachments: Vec::new(),
             on_accept: None,
             on_retire: None,
         });
+        Some(TextSubmission {
+            session,
+            mode,
+            content: vec![api::PromptContentPart::Text { text }],
+            request_id: submission.request_id,
+        })
     }
 }
 
@@ -3010,13 +3032,40 @@ impl HarnessShell {
         cx.notify();
     }
 
+    fn dispatch_text_submission(&mut self, submission: TextSubmission, cx: &mut Context<Self>) {
+        let handle = self.runtime_handle.clone();
+        let runtime_entity = self.runtime.clone();
+        cx.spawn(async move |_, cx| {
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            handle.spawn(async move {
+                let _ = tx.send(submission.execute().await);
+            });
+            let error = match rx.await {
+                Ok(Ok(_)) => None,
+                Ok(Err(error)) => Some(format!("Prompt failed: {}: {}", error.code, error.message)),
+                Err(_) => Some("Prompt failed: execution worker stopped before completion".into()),
+            };
+            if let Some(error) = error {
+                let _ = runtime_entity.update(cx, |runtime, cx| {
+                    runtime.error = Some(error);
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
     fn submit_composer(&mut self, cx: &mut Context<Self>) {
         let body = self.composer.read(cx).draft().text().trim().to_owned();
         if body.is_empty() {
             return;
         }
-        self.runtime
-            .update(cx, |runtime, _| runtime.send_text(body));
+        let submission = self
+            .runtime
+            .update(cx, |runtime, _| runtime.begin_text_submission(body));
+        if let Some(submission) = submission {
+            self.dispatch_text_submission(submission, cx);
+        }
         cx.notify();
     }
 
@@ -6150,4 +6199,231 @@ fn main() {
         open_main_window(runtime.clone(), host_bridge.clone(), cx);
         cx.activate(true);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    #[derive(Default)]
+    struct RecordingSessionNamespace {
+        prompts: Mutex<Vec<api::SessionPromptRequest>>,
+    }
+
+    #[async_trait::async_trait]
+    impl api::SessionNamespace for RecordingSessionNamespace {
+        async fn prompt(
+            &self,
+            request: api::SessionPromptRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<api::SessionPromptValue> {
+            self.prompts
+                .lock()
+                .expect("recording prompt lock poisoned")
+                .push(request);
+            Ok(api::SessionPromptValue { accepted: true })
+        }
+
+        async fn attachment(
+            &self,
+            _request: api::SessionAttachmentRequest,
+        ) -> api::RemoteResult<api::SessionAttachmentValue> {
+            unreachable!("composer text submission does not read attachments")
+        }
+
+        async fn update_queue(
+            &self,
+            _request: api::SessionUpdateQueueRequest,
+        ) -> api::RemoteResult<api::SessionUpdateQueueValue> {
+            unreachable!("composer text submission does not update the queue")
+        }
+
+        async fn cancel(
+            &self,
+            _request: api::SessionCancelRequest,
+        ) -> api::RemoteResult<api::SessionCancelValue> {
+            unreachable!("composer text submission does not cancel")
+        }
+
+        async fn rename(
+            &self,
+            _request: api::SessionRenameRequest,
+        ) -> api::RemoteResult<api::SessionRenameValue> {
+            unreachable!("composer text submission does not rename")
+        }
+
+        async fn list(
+            &self,
+            _request: api::SessionListRequest,
+        ) -> api::RemoteResult<api::SessionListValue> {
+            unreachable!("composer text submission does not list sessions")
+        }
+
+        async fn search(
+            &self,
+            _request: api::SessionSearchRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<api::SessionSearchValue> {
+            unreachable!("composer text submission does not search sessions")
+        }
+
+        async fn create(
+            &self,
+            _request: api::SessionCreateRequest,
+        ) -> api::RemoteResult<api::SessionCreateValue> {
+            unreachable!("composer text submission does not create sessions")
+        }
+
+        async fn fork(
+            &self,
+            _request: api::SessionForkRequest,
+        ) -> api::RemoteResult<api::SessionForkValue> {
+            unreachable!("composer text submission does not fork sessions")
+        }
+
+        async fn projections(
+            &self,
+            _request: api::SessionProjectionsRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<Option<api::SessionProjectionsValue>> {
+            unreachable!("composer text submission does not load projections")
+        }
+    }
+
+    struct UnusedSubagents;
+
+    #[async_trait::async_trait]
+    impl api::SubagentsNamespace for UnusedSubagents {
+        async fn prompt(
+            &self,
+            _request: dsh_api_session_controller::units::u003::remote::SubagentPromptRequest,
+            _signal: Option<api::CancelToken>,
+        ) -> api::RemoteResult<()> {
+            unreachable!("ordinary composer prompts do not use the subagent route")
+        }
+
+        async fn interrupt_by_user(
+            &self,
+            _child_session_id: api::SessionId,
+        ) -> api::RemoteResult<()> {
+            unreachable!("composer text submission does not interrupt subagents")
+        }
+    }
+
+    struct UnusedCommands;
+
+    #[async_trait::async_trait]
+    impl api::CommandsNamespace for UnusedCommands {
+        async fn execute(
+            &self,
+            _session_id: api::SessionId,
+            _line: String,
+            _args: Vec<Value>,
+        ) -> api::RemoteResult<Option<Value>> {
+            unreachable!("composer text submission does not execute commands")
+        }
+    }
+
+    struct UnusedEventStream;
+
+    #[async_trait::async_trait]
+    impl api::SessionEventStream for UnusedEventStream {
+        async fn open(
+            &self,
+            _options: dsh_api_session_controller::units::u003::remote::SessionPageOptions,
+        ) -> api::RemoteResult<()> {
+            unreachable!("composer prompt execution does not open history")
+        }
+
+        async fn prepend(
+            &self,
+            _options: dsh_api_session_controller::units::u003::remote::SessionPrependOptions,
+        ) -> api::RemoteResult<()> {
+            unreachable!("composer prompt execution does not prepend history")
+        }
+
+        fn buffer_older(
+            &self,
+            _entries: Vec<api::SessionEventLikeEntry>,
+            _first_seq: i64,
+            _has_more: bool,
+        ) {
+            unreachable!("composer prompt execution does not buffer history")
+        }
+
+        fn restart(&self) {
+            unreachable!("composer prompt execution does not restart history")
+        }
+
+        async fn dispose(&self) {}
+    }
+
+    struct UnusedEventStreams;
+
+    impl api::SessionEventStreamFactory for UnusedEventStreams {
+        fn create(
+            &self,
+            _address: api::SessionAddress,
+            _publish: dsh_api_session_controller::units::u003::remote::JournalListener,
+            _failed: dsh_api_session_controller::units::u003::remote::StreamFailureListener,
+        ) -> Arc<dyn api::SessionEventStream> {
+            Arc::new(UnusedEventStream)
+        }
+    }
+
+    #[tokio::test]
+    async fn text_submission_executes_session_prompt_with_echo_identity() {
+        let namespace = Arc::new(RecordingSessionNamespace::default());
+        let remotes = api::SessionRemotes {
+            session: namespace.clone(),
+            subagents: Arc::new(UnusedSubagents),
+            commands: Arc::new(UnusedCommands),
+            event_streams: Arc::new(UnusedEventStreams),
+        };
+        let session = api::Session::new(
+            api::SessionId::new("composer-session"),
+            remotes,
+            api::SessionOptions::default(),
+        );
+        let mut runtime = ChatRuntime {
+            session: Some(session.clone()),
+            ..ChatRuntime::default()
+        };
+
+        let submission = runtime
+            .begin_text_submission("hello production turn".to_owned())
+            .expect("connected session produces a dispatchable submission");
+        let echo_request_id = submission.request_id.clone();
+        submission
+            .execute()
+            .await
+            .expect("recording remote accepts the prompt");
+
+        let prompts = namespace
+            .prompts
+            .lock()
+            .expect("recording prompt lock poisoned");
+        assert_eq!(prompts.len(), 1);
+        let prompt = &prompts[0];
+        assert_eq!(prompt.request_id, echo_request_id);
+        assert_eq!(prompt.session_id, api::SessionId::new("composer-session"));
+        assert_eq!(prompt.mode, PromptMode::Queue);
+        assert_eq!(
+            prompt.content,
+            vec![api::PromptContentPart::Text {
+                text: "hello production turn".to_owned(),
+            }]
+        );
+        assert!(prompt.client_time_zone.is_some());
+        drop(prompts);
+
+        let snapshot = session.snapshot();
+        assert!(snapshot.prompt_attempted);
+        assert_eq!(snapshot.pending_submissions.len(), 1);
+        assert_eq!(
+            snapshot.pending_submissions[0].text,
+            "hello production turn"
+        );
+    }
 }
