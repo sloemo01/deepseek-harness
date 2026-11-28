@@ -4,14 +4,13 @@
 //! is owned by the system-prompt registry in the integrating crate; this unit
 //! models the exact registration payload and defaults.
 
-/// Persona prefix section name.
-pub const PERSONA_PREFIX_SECTION: &str = "deployment:persona-prefix";
-/// Persona suffix section name.
-pub const PERSONA_SUFFIX_SECTION: &str = "deployment:persona-suffix";
-/// Centrally allocated prefix order (`DEPLOYMENT_PERSONA_PREFIX`).
-pub const DEPLOYMENT_PERSONA_PREFIX_ORDER: i32 = 0;
-/// Centrally allocated suffix order (`DEPLOYMENT_PERSONA_SUFFIX`).
-pub const DEPLOYMENT_PERSONA_SUFFIX_ORDER: i32 = 10_200;
+// Section names and centrally allocated orders are owned by
+// `dsh-core-system-prompt`; re-exported here exactly as the oracle's persona
+// package re-exports them from `@deepseek-ai/dsh-system-prompt`.
+pub use dsh_core_system_prompt::units::u042a::{PERSONA_PREFIX_SECTION, PERSONA_SUFFIX_SECTION};
+pub use dsh_core_system_prompt::units::u042a::render::{
+    DEPLOYMENT_PERSONA_PREFIX_ORDER, DEPLOYMENT_PERSONA_SUFFIX_ORDER,
+};
 /// Cordis plugin name.
 pub const PLUGIN_NAME: &str = "persona";
 /// Required prompt registry injection.
@@ -54,7 +53,7 @@ impl PersonaConfig {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PromptSectionRegistration {
     pub name: &'static str,
-    pub order: i32,
+    pub order: i64,
     pub text: String,
     pub complete: bool,
 }
