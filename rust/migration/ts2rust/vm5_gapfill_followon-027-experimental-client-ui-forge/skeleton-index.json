@@ -1,0 +1,170 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/changes-store.ts",
+      "lines": 168,
+      "bytes": 6765
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/glyphs.tsx",
+      "lines": 151,
+      "bytes": 5190
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/highlight-context.ts",
+      "lines": 214,
+      "bytes": 9126
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/host-viewed.ts",
+      "lines": 196,
+      "bytes": 9004
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/lens-filter.ts",
+      "lines": 137,
+      "bytes": 6657
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-page/review-lists.ts",
+      "lines": 208,
+      "bytes": 9436
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-threads.ts",
+      "lines": 193,
+      "bytes": 10140
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review.ts",
+      "lines": 148,
+      "bytes": 6961
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/status.ts",
+      "lines": 184,
+      "bytes": 7771
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/thread-state.ts",
+      "lines": 128,
+      "bytes": 6003
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/viewed-files.ts",
+      "lines": 179,
+      "bytes": 7449
+    }
+  ],
+  "interfaces": [
+    "ChangesTabState",
+    "ChangesState",
+    "SideRun",
+    "FileSides",
+    "HostViewedOwner",
+    "HostViewedMarks",
+    "Choice",
+    "Choices",
+    "LensRunInput",
+    "LensRunState",
+    "ReviewItem",
+    "ReviewSection",
+    "ReviewRepository",
+    "ReviewHint",
+    "ThreadView",
+    "ReviewComment",
+    "ReviewSelection",
+    "QuoteCopy",
+    "CheckCounts",
+    "ThreadReadInput",
+    "ThreadReadState",
+    "PlacedFileThreads",
+    "PlacedThread",
+    "PlacedThreads"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ChangesLens",
+    "ChangesActions",
+    "LineSpans",
+    "HostViewed",
+    "HostViewedFailure",
+    "LensRun",
+    "LensResults",
+    "ThreadPlace",
+    "ThreadFilter",
+    "LineSpot",
+    "ReviewSource",
+    "ChangeRequestTone",
+    "CiSummary",
+    "ChangeRequestFlag",
+    "ToneFacts",
+    "ChangeRequestEntry",
+    "ChangesPanelState",
+    "Sources",
+    "ViewedState",
+    "ViewedMarks"
+  ],
+  "functions": [
+    "bucket",
+    "createChangesStore",
+    "ChangeRequestGlyph",
+    "CheckGlyph",
+    "drawn",
+    "oldSideLines",
+    "sideRun",
+    "contextSpans",
+    "runKey",
+    "whenIdle",
+    "selectsIn",
+    "useContextHighlight",
+    "keyOf",
+    "hostMarksOf",
+    "hostViewedOf",
+    "useHostViewed",
+    "lensKeyOf",
+    "useLensRun",
+    "meets",
+    "foldedHunks",
+    "reviewSections",
+    "reviewSearchKeys",
+    "reviewRepositories",
+    "reviewListsComplete",
+    "mergeRepositories",
+    "reviewHint",
+    "summaryTone",
+    "pastedUrl",
+    "descriptionMarkdown",
+    "placeThread",
+    "onLines",
+    "anchorRange",
+    "spotOf",
+    "inFileOrder",
+    "rowOf",
+    "passesFilter",
+    "hunkExcerpt",
+    "threadQuoteSummary",
+    "formatThreadQuote",
+    "selectReviewLines",
+    "reviewRange",
+    "reviewQuoteSummary",
+    "formatReviewComment",
+    "reviewMatches",
+    "settleQuote",
+    "toneOf",
+    "checkCounts",
+    "ciSummary",
+    "flagOf",
+    "needsAttention",
+    "defaultExpanded",
+    "openChangeRequestOf",
+    "numberOf",
+    "checkDuration",
+    "useThreadRead",
+    "usePlacedThreads",
+    "viewedStateOf",
+    "writeIndex"
+  ],
+  "jsxRoots": 9
+}

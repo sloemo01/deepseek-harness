@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-027-experimental-client-ui-forge",
+  "file_count": 11,
+  "files": [
+    "packages/experimental/client-ui-forge/src/client/changes-store.ts",
+    "packages/experimental/client-ui-forge/src/client/glyphs.tsx",
+    "packages/experimental/client-ui-forge/src/client/highlight-context.ts",
+    "packages/experimental/client-ui-forge/src/client/host-viewed.ts",
+    "packages/experimental/client-ui-forge/src/client/lens-filter.ts",
+    "packages/experimental/client-ui-forge/src/client/review-page/review-lists.ts",
+    "packages/experimental/client-ui-forge/src/client/review-threads.ts",
+    "packages/experimental/client-ui-forge/src/client/review.ts",
+    "packages/experimental/client-ui-forge/src/client/status.ts",
+    "packages/experimental/client-ui-forge/src/client/thread-state.ts",
+    "packages/experimental/client-ui-forge/src/client/viewed-files.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
