@@ -8,6 +8,7 @@
 pub mod catalog;
 pub mod config;
 pub mod inspect;
+pub mod json;
 pub mod providers;
 pub mod tool;
 
@@ -26,12 +27,15 @@ pub use inspect::{
     CordisInspectMethodManifest, CordisInspectProviderManifest, HostInspectQueryContext,
     InspectError, InspectErrorCode, ToolArgsError, ToolContextUnavailableError,
 };
+pub use json::to_js_json_pretty;
 pub use providers::{
+    CORDIS_INSPECT_PROVIDERS_INJECT, CORDIS_INSPECT_PROVIDERS_PLUGIN_NAME,
     HostCordisInspectProviderRegistration, HostInspectProviderDeps, ProviderQueryFailure,
-    host_inspect_providers,
+    ProviderQueryFailureKind, host_inspect_providers,
 };
 pub use tool::{
     CordisInspectRouter, CordisInspectToolDefinition, CordisInspectToolError, GenericCallView,
-    InspectPlatform, cordis_inspect_tool_definition, execute_cordis_inspect, present_inspect_call,
-    render_cordis_inspect_output,
+    InspectPlatform, TOOL_CORDIS_INJECT, TOOL_CORDIS_PLUGIN_NAME, cordis_inspect_concurrency_safe,
+    cordis_inspect_tool_definition, execute_cordis_inspect, present_inspect_call,
+    present_inspect_call_checked, render_cordis_inspect_output, validate_cordis_inspect_arguments,
 };
