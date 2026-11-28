@@ -8,7 +8,9 @@ use std::{
 };
 
 use dsh_ui_prelude::{
-    ActiveTheme, FocusRing, div,
+    ActiveTheme, FocusRing,
+    components::switch_visual,
+    div,
     gpui::{
         self, Animation, AnimationExt, AnyElement, App, ElementId, Hsla, IntoElement, SharedString,
         Styled, Window, canvas, point, prelude::*, px, relative,
@@ -448,27 +450,7 @@ pub fn switch_control(
     on_change: impl Fn(bool, &mut Window, &mut App) + 'static,
     cx: &App,
 ) -> gpui::Stateful<gpui::Div> {
-    let p = cx.theme().palette;
-    let control = div()
-        .id(id)
-        .flex()
-        .flex_none()
-        .items_center()
-        .w(px(36.0))
-        .h(px(20.0))
-        .p(px(2.0))
-        .rounded_full()
-        .bg(if checked {
-            p.alias_brand_primary
-        } else {
-            p.alias_border_l3
-        })
-        .when(checked, |element| element.justify_end())
-        .child(div().size(px(16.0)).rounded_full().bg(if checked {
-            p.alias_label_primary_foreground
-        } else {
-            p.alias_switch_thumb
-        }));
+    let control = switch_visual(checked, cx).id(id);
     if disabled {
         control.opacity(0.5)
     } else {

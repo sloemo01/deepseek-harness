@@ -42,13 +42,15 @@ pub use theme::{ActiveTheme, Appearance, Elevation, Palette, Platform, Theme, Th
 /// Install every foundation global (theme, locale catalog, input modality) and
 /// the embedded brand fonts. Call once inside `Application::run`.
 pub fn init(cx: &mut gpui::App, system: Appearance, locale: Locale) {
-    Theme::init(cx, system);
-    Catalog::init(cx, locale);
-    InputModality::init(cx);
+    // The initial typography resolution performs installed-family matching, so
+    // the embedded Montserrat faces must enter the text system first.
     if let Err(error) = assets::register_brand_fonts(cx) {
         // Brand text falls back to the system UI stack; nothing else depends on Montserrat.
         eprintln!("dsh-ui-prelude: brand fonts unavailable: {error:#}");
     }
+    Theme::init(cx, system);
+    Catalog::init(cx, locale);
+    InputModality::init(cx);
 }
 
 #[cfg(test)]

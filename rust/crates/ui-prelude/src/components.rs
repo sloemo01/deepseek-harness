@@ -3,7 +3,7 @@
 use gpui::{
     AnyElement, App, Div, ElementId, Global, InteractiveElement, IntoElement, ListState,
     MouseButton, ParentElement, ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Window,
-    WindowControlArea, div, px, relative,
+    WindowControlArea, div, prelude::FluentBuilder, px, relative,
 };
 
 use crate::icons::icon;
@@ -107,6 +107,37 @@ pub fn icon_button(
         .hover(move |s| s.bg(p.alias_interactive_bg_hover))
         .active(move |s| s.bg(p.alias_interactive_bg_active))
         .child(icon(glyph).size(glyph_size))
+}
+
+/// Visual track and thumb of the primitive `Switch` (`Switch.module.css`).
+/// Interaction, labelling and disabled state stay on the owning control.
+pub fn switch_visual(checked: bool, cx: &App) -> Div {
+    let p = cx.theme().palette;
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .w(px(36.0))
+        .h(px(20.0))
+        .p(px(2.0))
+        .rounded(px(radius::PILL))
+        .bg(if checked {
+            p.alias_brand_primary
+        } else {
+            p.alias_border_l3
+        })
+        .when(checked, |d| d.justify_end())
+        .when(!checked, |d| d.justify_start())
+        .child(
+            div()
+                .size(px(16.0))
+                .rounded(px(radius::PILL))
+                .bg(if checked {
+                    p.alias_label_primary_foreground
+                } else {
+                    p.alias_switch_thumb
+                }),
+        )
 }
 
 /// Single-line text that ellipsizes instead of wrapping.
