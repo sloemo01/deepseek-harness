@@ -385,6 +385,105 @@ fn has_modifier(binding: &NormalizedBinding, modifier: ShortcutModifier) -> bool
     binding.modifiers.contains(&modifier)
 }
 
+fn shortcut_key_name(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "Slash" => "/",
+        "Comma" => ",",
+        "Period" => ".",
+        "Backslash" => "\\",
+        "Backquote" => "`",
+        "Minus" => "-",
+        "Equal" => "=",
+        "BracketLeft" => "[",
+        "BracketRight" => "]",
+        "Semicolon" => ";",
+        "Quote" => "'",
+        "Enter" => "Enter",
+        "Escape" => "Esc",
+        "Space" => "Space",
+        "Tab" => "Tab",
+        "Backspace" => "Backspace",
+        "Delete" => "Delete",
+        "ArrowUp" => "↑",
+        "ArrowDown" => "↓",
+        "ArrowLeft" => "←",
+        "ArrowRight" => "→",
+        _ => return None,
+    })
+}
+
+fn shortcut_code_label(code: &str) -> String {
+    shortcut_key_name(code)
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            code.strip_prefix("Key")
+                .or_else(|| code.strip_prefix("Digit"))
+                .unwrap_or(code)
+                .to_owned()
+        })
+}
+
+/// Visible keycaps and ARIA text for one normalized binding. Windows separates
+/// modifiers with literal plus signs; two-key chords omit ARIA because the platform
+/// attribute supports only one non-modifier key.
+pub fn present_binding(
+    binding: Option<&NormalizedBinding>,
+    platform: ShortcutDevicePlatform,
+) -> (Vec<String>, Option<String>) {
+    let Some(binding) = binding else {
+        return (Vec::new(), None);
+    };
+    let key = shortcut_code_label(&binding.code);
+    let mut visible = Vec::new();
+    let mut aria_parts = Vec::new();
+    for modifier in &binding.modifiers {
+        let (macos, other, aria) = match modifier {
+            ShortcutModifier::Control => ("⌃", "Ctrl", "Control"),
+            ShortcutModifier::Alt => ("⌥", "Alt", "Alt"),
+            ShortcutModifier::Shift => ("⇧", "Shift", "Shift"),
+            ShortcutModifier::Meta => ("⌘", "Meta", "Meta"),
+            ShortcutModifier::Primary => unreachable!("normalized bindings expand primary"),
+        };
+        visible.push(if platform == ShortcutDevicePlatform::Macos {
+            macos.to_owned()
+        } else {
+            other.to_owned()
+        });
+        aria_parts.push(aria.to_owned());
+    }
+    visible.push(key.clone());
+    if platform == ShortcutDevicePlatform::Windows {
+        visible = visible
+            .into_iter()
+            .enumerate()
+            .flat_map(|(index, label)| {
+                if index == 0 {
+                    vec![label]
+                } else {
+                    vec!["+".to_owned(), label]
+                }
+            })
+            .collect();
+    }
+    if let Some(second) = &binding.second_code {
+        visible.push(shortcut_code_label(second));
+    }
+    let aria = if binding.second_code.is_some() {
+        None
+    } else {
+        let aria_key = if binding.code == "Space" || binding.code == "Escape" {
+            binding.code.clone()
+        } else if binding.code.starts_with("Arrow") {
+            binding.code.clone()
+        } else {
+            key
+        };
+        aria_parts.push(aria_key);
+        Some(aria_parts.join("+"))
+    };
+    (visible, aria)
+}
+
 /// Check Web combinations admitted by the oracle.
 pub fn is_web_binding_allowed(
     binding: &NormalizedBinding,
@@ -694,6 +793,46 @@ mod tests {
             second_code: None,
             modifiers: modifiers.to_vec(),
         }
+    }
+
+    #[test]
+    fn presentation_matches_keycap_and_aria_rules() {
+        let chord = normalize_binding(
+            &ShortcutBinding {
+                code: "KeyB".into(),
+                second_code: Some("KeyA".into()),
+                modifiers: Vec::new(),
+            },
+            ShortcutDevicePlatform::Macos,
+        )
+        .unwrap();
+        assert_eq!(binding_key(&chord), "KeyA+KeyB");
+        assert_eq!(
+            present_binding(Some(&chord), ShortcutDevicePlatform::Macos),
+            (vec!["A".to_owned(), "B".to_owned()], None)
+        );
+        let single = normalize_binding(
+            &ShortcutBinding {
+                code: "Space".into(),
+                second_code: None,
+                modifiers: vec![ShortcutModifier::Control, ShortcutModifier::Shift],
+            },
+            ShortcutDevicePlatform::Windows,
+        )
+        .unwrap();
+        assert_eq!(
+            present_binding(Some(&single), ShortcutDevicePlatform::Windows),
+            (
+                vec![
+                    "Ctrl".to_owned(),
+                    "+".to_owned(),
+                    "Shift".to_owned(),
+                    "+".to_owned(),
+                    "Space".to_owned()
+                ],
+                Some("Control+Shift+Space".to_owned())
+            )
+        );
     }
 
     #[test]
