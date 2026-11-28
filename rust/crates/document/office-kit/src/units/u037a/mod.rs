@@ -17,6 +17,9 @@ pub mod remote;
 mod sha256;
 pub mod types;
 
+#[cfg(test)]
+mod provider_tests;
+
 pub use cancel::CancellationToken;
 pub use config::Config;
 pub use errors::{OfficeKitError, OfficeKitErrorCode};
