@@ -1,0 +1,996 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:03:49.462Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/fs/tool-str-replace-editor/src/index.ts",
+      "bytes": 20984,
+      "lines": 538,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FsError",
+                "local": "FsError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FsInfo",
+                "local": "FsInfo"
+              },
+              {
+                "imported": "FsTarget",
+                "local": "FsTarget"
+              },
+              {
+                "imported": "FsWriteIntent",
+                "local": "FsWriteIntent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-output-retention",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "truncateWithoutSplittingSurrogatePair",
+                "local": "truncateWithoutSplittingSurrogatePair"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "sandboxDenialMarker",
+                "local": "sandboxDenialMarker"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxExecutionPolicy",
+                "local": "SandboxExecutionPolicy"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox-policy",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxPolicyService",
+                "local": "SandboxPolicyService"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ToolArgsError",
+                "local": "ToolArgsError"
+              },
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ToolCallView",
+                "local": "ToolCallView"
+              },
+              {
+                "imported": "ToolRunContext",
+                "local": "ToolRunContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TRUNCATED_MESSAGE = '<response clipped><NOTE>To save on context only part of this file has been shown to you. You should retry this tool after you have searched inside the file with `grep -n` in order to find the line numbers of what you are looking for.</NOTE>'",
+          "variables": [
+            {
+              "name": "TRUNCATED_MESSAGE",
+              "type": null,
+              "initializer": "'<response clipped><NOTE>To save on context only part of this file has been shown to you. You should retry this tool after you have searched inside the file with `grep -n` in order to find the line numbers of what you are looking for.</NOTE>'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_DESCRIPTION = `\nCustom editing tool for viewing, creating and editing files\n* State is persistent across command calls and discussions with the user\n* If \\`path\\` is a file, \\`view\\` displays the result of applying \\`cat -n\\`. If \\`path\\` is a directory, \\`view\\` lists non-hidden files and directories up to 2 levels deep\n* The \\`create\\` command cannot be used if the specified \\`path\\` already exists as a file\n* If a \\`command\\` generates a long output, it will be truncated and marked with \\`<response clipped>\\`\n* A null placeholder for a parameter unused by the selected command is treated as omitted. Required parameters still need values; omit \\`str_replace.new_str\\` rather than setting it to null when deleting a match\n\nNotes for using the \\`str_replace\\` command:\n* The \\`old_str\\` parameter should match EXACTLY one or more consecutive lines from the original file. Be mindful of whitespaces!\n* If the \\`old_str\\` parameter is not unique in the file, the replacement will not be performed. Make sure to include enough context in \\`old_str\\` to make it unique\n* The \\`new_str\\` parameter should contain the edited lines that should replace the \\`old_str\\`\n`.trim()",
+          "variables": [
+            {
+              "name": "DEFAULT_DESCRIPTION",
+              "type": null,
+              "initializer": "`\nCustom editing tool for viewing, creating and editing files\n* State is persistent across command calls and discussions with the user\n* If \\`path\\` is a file, \\`view\\` displays the result of applying \\`cat -n\\`. If \\`path\\` is a directory, \\`view\\` lists non-hidden files and directories up to 2 levels deep\n* The \\`create\\` command cannot be used if the specified \\`path\\` already exists as a file\n* If a \\`command\\` generates a long output, it will be truncated and marked with \\`<response clipped>\\`\n* A null placeholder for a parameter unused by the selected command is treated as omitted. Required parameters still need values; omit \\`str_replace.new_str\\` rather than setting it to null when deleting a match\n\nNotes for using the \\`str_replace\\` command:\n* The \\`old_str\\` parameter should match EXACTLY one or more consecutive lines from the original file. Be mindful of whitespaces!\n* If the \\`old_str\\` parameter is not unique in the file, the replacement will not be performed. Make sure to include enough context in \\`old_str\\` to make it unique\n* The \\`new_str\\` parameter should contain the edited lines that should replace the \\`old_str\\`\n`.trim()"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "maybeTruncate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function maybeTruncate(content: string, maxOutputChars: number): string {\n  return content.length <= maxOutputChars\n    ? content\n    : truncateWithoutSplittingSurrogatePair(content, maxOutputChars) + TRUNCATED_MESSAGE\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxOutputChars",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return content.length <= maxOutputChars\n    ? content\n    : truncateWithoutSplittingSurrogatePair(content, maxOutputChars) + TRUNCATED_MESSAGE\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "codepointCompare",
+          "exported": false,
+          "modifiers": [],
+          "text": "function codepointCompare(left: string, right: string): number {\n  return left < right ? -1 : left > right ? 1 : 0\n}",
+          "params": [
+            {
+              "name": "left",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "right",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return left < right ? -1 : left > right ? 1 : 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "matchOffsets",
+          "exported": false,
+          "modifiers": [],
+          "text": "function matchOffsets(content: string, search: string): number[] {\n  const offsets: number[] = []\n  let offset = 0\n  while (true) {\n    const match = content.indexOf(search, offset)\n    if (match < 0) return offsets\n    offsets.push(match)\n    offset = match + search.length\n  }\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "search",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number[]",
+          "body": "{\n  const offsets: number[] = []\n  let offset = 0\n  while (true) {\n    const match = content.indexOf(search, offset)\n    if (match < 0) return offsets\n    offsets.push(match)\n    offset = match + search.length\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lineNumbersAt",
+          "exported": false,
+          "modifiers": [],
+          "text": "function lineNumbersAt(content: string, offsets: readonly number[]): number[] {\n  let line = 1\n  let cursor = 0\n  return offsets.map((offset) => {\n    while (cursor < offset) {\n      if (content[cursor] === '\\n') line += 1\n      cursor += 1\n    }\n    return line\n  })\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "offsets",
+              "type": "readonly number[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number[]",
+          "body": "{\n  let line = 1\n  let cursor = 0\n  return offsets.map((offset) => {\n    while (cursor < offset) {\n      if (content[cursor] === '\\n') line += 1\n      cursor += 1\n    }\n    return line\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MutationPolicy",
+          "exported": false,
+          "modifiers": [],
+          "text": "class MutationPolicy {\n  private readonly policy: SandboxPolicyService | undefined\n\n  constructor(ctx: Context) {\n    this.policy = ctx.fs.sandboxMode === undefined ? undefined : ctx.get('sandboxPolicy')\n    if (ctx.fs.sandboxMode !== undefined && this.policy === undefined) {\n      throw new Error('tool-str-replace-editor: the mounted filesystem confines but ctx.sandboxPolicy is missing')\n    }\n  }\n\n  resolve(exec: ToolRunContext): SandboxExecutionPolicy | undefined {\n    return this.policy?.resolve({\n      ...exec.agent === undefined ? {} : { session: exec.agent.session },\n    })\n  }\n\n  mapError(error: unknown, policy: SandboxExecutionPolicy | undefined): unknown {\n    if (!(error instanceof FsError) || error.code !== 'FS_SANDBOX_DENIED') return error\n    const mode = (policy as SandboxExecutionPolicy).mode\n    return new FsError(sandboxDenialMarker(mode), 'FS_SANDBOX_DENIED', { cause: error })\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "policy",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "SandboxPolicyService | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.policy = ctx.fs.sandboxMode === undefined ? undefined : ctx.get('sandboxPolicy')\n    if (ctx.fs.sandboxMode !== undefined && this.policy === undefined) {\n      throw new Error('tool-str-replace-editor: the mounted filesystem confines but ctx.sandboxPolicy is missing')\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "SandboxExecutionPolicy | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "exec",
+                  "type": "ToolRunContext",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "SandboxExecutionPolicy | undefined",
+              "body": "{\n    return this.policy?.resolve({\n      ...exec.agent === undefined ? {} : { session: exec.agent.session },\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "mapError",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "error",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "policy",
+                  "type": "SandboxExecutionPolicy | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "unknown",
+              "body": "{\n    if (!(error instanceof FsError) || error.code !== 'FS_SANDBOX_DENIED') return error\n    const mode = (policy as SandboxExecutionPolicy).mode\n    return new FsError(sandboxDenialMarker(mode), 'FS_SANDBOX_DENIED', { cause: error })\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveTarget",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function resolveTarget(\n  ctx: Context,\n  path: string,\n  signal: AbortSignal,\n): Promise<FsTarget> {\n  if (path.trim().length === 0) throw new ToolArgsError(['path must be a non-empty string'])\n  if (!isAbsolute(path)) {\n    throw new ToolArgsError([`The path ${path} is not an absolute path, it should start with \\`/\\`. Maybe you meant /${path}?`])\n  }\n  return ctx.fs.resolve(path, { signal })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<FsTarget>",
+          "body": "{\n  if (path.trim().length === 0) throw new ToolArgsError(['path must be a non-empty string'])\n  if (!isAbsolute(path)) {\n    throw new ToolArgsError([`The path ${path} is not an absolute path, it should start with \\`/\\`. Maybe you meant /${path}?`])\n  }\n  return ctx.fs.resolve(path, { signal })\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "statExisting",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function statExisting(\n  ctx: Context,\n  target: FsTarget,\n  command: 'view' | 'str_replace' | 'insert',\n  exec: ToolRunContext,\n): Promise<FsInfo> {\n  const info = await ctx.fs.stat(target, exec.signal)\n  if (info === undefined) {\n    ctx.emit('fs/observed', target, { kind: 'absent' }, exec)\n    throw new FsError(\n      `The path ${target.displayPath} does not exist. Please provide a valid path.`,\n      'FS_NOT_FOUND',\n    )\n  }\n  if (info.type === 'directory' && command !== 'view') {\n    throw new FsError(\n      `The path ${target.displayPath} is a directory and only the \\`view\\` command can be used on directories`,\n      'FS_NOT_REGULAR_FILE',\n    )\n  }\n  return info\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "target",
+              "type": "FsTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "command",
+              "type": "'view' | 'str_replace' | 'insert'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exec",
+              "type": "ToolRunContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<FsInfo>",
+          "body": "{\n  const info = await ctx.fs.stat(target, exec.signal)\n  if (info === undefined) {\n    ctx.emit('fs/observed', target, { kind: 'absent' }, exec)\n    throw new FsError(\n      `The path ${target.displayPath} does not exist. Please provide a valid path.`,\n      'FS_NOT_FOUND',\n    )\n  }\n  if (info.type === 'directory' && command !== 'view') {\n    throw new FsError(\n      `The path ${target.displayPath} is a directory and only the \\`view\\` command can be used on directories`,\n      'FS_NOT_REGULAR_FILE',\n    )\n  }\n  return info\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "requiredForCommand",
+          "exported": false,
+          "modifiers": [],
+          "text": "function requiredForCommand(\n  value: string | undefined,\n  parameter: string,\n  command: string,\n  allowEmpty = true,\n): string {\n  if (value === undefined) throw new ToolArgsError([`Parameter \\`${parameter}\\` is required for command: ${command}`])\n  if (!allowEmpty && value.length === 0) {\n    throw new ToolArgsError([`Parameter \\`${parameter}\\` is empty for command: ${command}`])\n  }\n  return value\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "parameter",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "allowEmpty",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "true"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (value === undefined) throw new ToolArgsError([`Parameter \\`${parameter}\\` is required for command: ${command}`])\n  if (!allowEmpty && value.length === 0) {\n    throw new ToolArgsError([`Parameter \\`${parameter}\\` is empty for command: ${command}`])\n  }\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatFileView",
+          "exported": false,
+          "modifiers": [],
+          "text": "function formatFileView(\n  path: string,\n  content: string,\n  maxOutputChars: number,\n  viewRange?: number[],\n): string {\n  const allLines = content.split('\\n')\n  let lines = allLines\n  let initialLine = 1\n  let finalLine: number | undefined\n  let prompt = `Here's the content of ${path} with line numbers (which has a total of ${allLines.length} lines)`\n  if (viewRange !== undefined) {\n    const [requestedInitialLine, requestedFinalLine] = viewRange\n    if (\n      viewRange.length !== 2\n      || requestedInitialLine === undefined\n      || requestedFinalLine === undefined\n      || !viewRange.every(Number.isInteger)\n    ) {\n      throw new ToolArgsError(['Invalid `view_range`. It should be a list of two integers.'])\n    }\n    initialLine = requestedInitialLine\n    finalLine = requestedFinalLine\n    if (initialLine < 1 || initialLine > allLines.length) {\n      throw new ToolArgsError([\n        `Invalid \\`view_range\\`: [${viewRange.join(', ')}]. Its first element \\`${initialLine}\\` should be within the range of lines of the file: [1, ${allLines.length}]`,\n      ])\n    }\n    if (finalLine > allLines.length) {\n      throw new ToolArgsError([\n        `Invalid \\`view_range\\`: [${viewRange.join(', ')}]. Its second element \\`${finalLine}\\` should be smaller than the number of lines in the file: \\`${allLines.length}\\``,\n      ])\n    }\n    if (finalLine !== -1 && finalLine < initialLine) {\n      throw new ToolArgsError([\n        `Invalid \\`view_range\\`: [${viewRange.join(', ')}]. Its second element \\`${finalLine}\\` should be larger or equal than its first \\`${initialLine}\\``,\n      ])\n    }\n    lines = finalLine === -1\n      ? allLines.slice(initialLine - 1)\n      : allLines.slice(initialLine - 1, finalLine)\n    prompt += ` with view_range=[${initialLine}, ${finalLine}]`\n  }\n  const numbered = lines\n    .map((line, index) => `${String(initialLine + index).padStart(6, ' ')}  ${line}`)\n    .join('\\n')\n  return maybeTruncate(`${prompt}:\\n${numbered}\\n`, maxOutputChars)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxOutputChars",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "viewRange",
+              "type": "number[]",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const allLines = content.split('\\n')\n  let lines = allLines\n  let initialLine = 1\n  let finalLine: number | undefined\n  let prompt = `Here's the content of ${path} with line numbers (which has a total of ${allLines.length} lines)`\n  if (viewRange !== undefined) {\n    const [requestedInitialLine, requestedFinalLine] = viewRange\n    if (\n      viewRange.length !== 2\n      || requestedInitialLine === undefined\n      || requestedFinalLine === undefined\n      || !viewRange.every(Number.isInteger)\n    ) {\n      throw new ToolArgsError(['Invalid `view_range`. It should be a list of two integers.'])\n    }\n    initialLine = requestedInitialLine\n    finalLine = requestedFinalLine\n    if (initialLine < 1 || initialLine > allLines.length) {\n      throw new ToolArgsError([\n        `Invalid \\`view_range\\`: [${viewRange.join(', ')}]. Its first element \\`${initialLine}\\` should be within the range of lines of the file: [1, ${allLines.length}]`,\n      ])\n    }\n    if (finalLine > allLines.length) {\n      throw new ToolArgsError([\n        `Invalid \\`view_range\\`: [${viewRange.join(', ')}]. Its second element \\`${finalLine}\\` should be smaller than the number of lines in the file: \\`${allLines.length}\\``,\n      ])\n    }\n    if (finalLine !== -1 && finalLine < initialLine) {\n      throw new ToolArgsError([\n        `Invalid \\`view_range\\`: [${viewRange.join(', ')}]. Its second element \\`${finalLine}\\` should be larger or equal than its first \\`${initialLine}\\``,\n      ])\n    }\n    lines = finalLine === -1\n      ? allLines.slice(initialLine - 1)\n      : allLines.slice(initialLine - 1, finalLine)\n    prompt += ` with view_range=[${initialLine}, ${finalLine}]`\n  }\n  const numbered = lines\n    .map((line, index) => `${String(initialLine + index).padStart(6, ' ')}  ${line}`)\n    .join('\\n')\n  return maybeTruncate(`${prompt}:\\n${numbered}\\n`, maxOutputChars)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "listDirectory",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function listDirectory(\n  ctx: Context,\n  target: FsTarget,\n  maxOutputChars: number,\n  exec: ToolRunContext,\n): Promise<string> {\n  async function visit(dir: FsTarget, depth: number): Promise<string[]> {\n    const entries = await ctx.fs.listDir(dir, exec.signal)\n    const rows: string[] = []\n    for (const entry of entries.filter(candidate =>\n      !candidate.name.startsWith('.')\n      && candidate.name !== 'node_modules'\n      && candidate.name !== '__pycache__')) {\n      const type = entry.type === 'directory' ? 'd' : entry.type === 'file' ? 'f' : '?'\n      rows.push(`${type}\\t${entry.target.displayPath}`)\n      if (entry.type === 'directory' && depth < 2) {\n        rows.push(...await visit(entry.target, depth + 1))\n      }\n    }\n    return rows\n  }\n  const rows = [`d\\t${target.displayPath}`, ...await visit(target, 1)]\n  rows.sort((left, right) => {\n    const leftPath = left.slice(left.indexOf('\\t') + 1)\n    const rightPath = right.slice(right.indexOf('\\t') + 1)\n    return codepointCompare(leftPath, rightPath)\n  })\n  const listing = maybeTruncate(rows.join('\\n') + '\\n', maxOutputChars)\n  return `Here're the files and directories up to 2 levels deep in ${target.displayPath}, excluding hidden items, node_modules, and Python cache directories:\\n${listing}\\n`\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "target",
+              "type": "FsTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxOutputChars",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exec",
+              "type": "ToolRunContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  async function visit(dir: FsTarget, depth: number): Promise<string[]> {\n    const entries = await ctx.fs.listDir(dir, exec.signal)\n    const rows: string[] = []\n    for (const entry of entries.filter(candidate =>\n      !candidate.name.startsWith('.')\n      && candidate.name !== 'node_modules'\n      && candidate.name !== '__pycache__')) {\n      const type = entry.type === 'directory' ? 'd' : entry.type === 'file' ? 'f' : '?'\n      rows.push(`${type}\\t${entry.target.displayPath}`)\n      if (entry.type === 'directory' && depth < 2) {\n        rows.push(...await visit(entry.target, depth + 1))\n      }\n    }\n    return rows\n  }\n  const rows = [`d\\t${target.displayPath}`, ...await visit(target, 1)]\n  rows.sort((left, right) => {\n    const leftPath = left.slice(left.indexOf('\\t') + 1)\n    const rightPath = right.slice(right.indexOf('\\t') + 1)\n    return codepointCompare(leftPath, rightPath)\n  })\n  const listing = maybeTruncate(rows.join('\\n') + '\\n', maxOutputChars)\n  return `Here're the files and directories up to 2 levels deep in ${target.displayPath}, excluding hidden items, node_modules, and Python cache directories:\\n${listing}\\n`\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "viewPath",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function viewPath(\n  ctx: Context,\n  path: string,\n  viewRange: number[] | undefined,\n  maxOutputChars: number,\n  exec: ToolRunContext,\n): Promise<string> {\n  const target = await resolveTarget(ctx, path, exec.signal)\n  const info = await statExisting(ctx, target, 'view', exec)\n  if (info.type === 'directory') {\n    if (viewRange !== undefined) {\n      throw new ToolArgsError(['The `view_range` parameter is not allowed when `path` points to a directory.'])\n    }\n    return listDirectory(ctx, target, maxOutputChars, exec)\n  }\n  if (info.type !== 'file') {\n    throw new FsError(`cannot view \"${target.displayPath}\": not a regular file or directory`, 'FS_NOT_REGULAR_FILE')\n  }\n  const content = await ctx.fs.readText(target, exec.signal)\n  ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec)\n  return formatFileView(target.displayPath, content, maxOutputChars, viewRange)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "viewRange",
+              "type": "number[] | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxOutputChars",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exec",
+              "type": "ToolRunContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  const target = await resolveTarget(ctx, path, exec.signal)\n  const info = await statExisting(ctx, target, 'view', exec)\n  if (info.type === 'directory') {\n    if (viewRange !== undefined) {\n      throw new ToolArgsError(['The `view_range` parameter is not allowed when `path` points to a directory.'])\n    }\n    return listDirectory(ctx, target, maxOutputChars, exec)\n  }\n  if (info.type !== 'file') {\n    throw new FsError(`cannot view \"${target.displayPath}\": not a regular file or directory`, 'FS_NOT_REGULAR_FILE')\n  }\n  const content = await ctx.fs.readText(target, exec.signal)\n  ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec)\n  return formatFileView(target.displayPath, content, maxOutputChars, viewRange)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createFile",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function createFile(\n  ctx: Context,\n  policy: MutationPolicy,\n  path: string,\n  fileText: string | undefined,\n  exec: ToolRunContext,\n): Promise<string> {\n  const content = requiredForCommand(fileText, 'file_text', 'create')\n  const sandboxPolicy = policy.resolve(exec)\n  const target = await resolveTarget(ctx, path, exec.signal)\n  const alreadyExists = (cause?: FsError) => new FsError(\n    `File already exists at: ${target.displayPath}. Cannot overwrite files using command \\`create\\`.`,\n    'FS_ALREADY_EXISTS',\n    cause === undefined ? undefined : { cause },\n  )\n  if (await ctx.fs.stat(target, exec.signal) !== undefined) throw alreadyExists()\n  const intent = await ctx.waterfall(\n    'fs/write-intent',\n    target,\n    exec,\n    () => ({ kind: 'createIfAbsent' } as const),\n  )\n  let outcome\n  try {\n    outcome = await ctx.fs.writeText(\n      target,\n      content,\n      intent,\n      exec.signal,\n      sandboxPolicy,\n    )\n  } catch (error: unknown) {\n    // A file created after the absence check makes guarded creation report it as unread.\n    if (error instanceof FsError && error.code === 'FS_NOT_OBSERVED') throw alreadyExists(error)\n    throw policy.mapError(error, sandboxPolicy)\n  }\n  ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)\n  return `New file created successfully at: ${target.displayPath}`\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "policy",
+              "type": "MutationPolicy",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fileText",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exec",
+              "type": "ToolRunContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  const content = requiredForCommand(fileText, 'file_text', 'create')\n  const sandboxPolicy = policy.resolve(exec)\n  const target = await resolveTarget(ctx, path, exec.signal)\n  const alreadyExists = (cause?: FsError) => new FsError(\n    `File already exists at: ${target.displayPath}. Cannot overwrite files using command \\`create\\`.`,\n    'FS_ALREADY_EXISTS',\n    cause === undefined ? undefined : { cause },\n  )\n  if (await ctx.fs.stat(target, exec.signal) !== undefined) throw alreadyExists()\n  const intent = await ctx.waterfall(\n    'fs/write-intent',\n    target,\n    exec,\n    () => ({ kind: 'createIfAbsent' } as const),\n  )\n  let outcome\n  try {\n    outcome = await ctx.fs.writeText(\n      target,\n      content,\n      intent,\n      exec.signal,\n      sandboxPolicy,\n    )\n  } catch (error: unknown) {\n    // A file created after the absence check makes guarded creation report it as unread.\n    if (error instanceof FsError && error.code === 'FS_NOT_OBSERVED') throw alreadyExists(error)\n    throw policy.mapError(error, sandboxPolicy)\n  }\n  ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)\n  return `New file created successfully at: ${target.displayPath}`\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "replaceInFile",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function replaceInFile(\n  ctx: Context,\n  policy: MutationPolicy,\n  path: string,\n  oldStr: string | undefined,\n  newStr: string | null | undefined,\n  exec: ToolRunContext,\n): Promise<string> {\n  if (newStr === null) {\n    throw new ToolArgsError(['Parameter `new_str` must be omitted or contain a string for command: str_replace'])\n  }\n  const sandboxPolicy = policy.resolve(exec)\n  const target = await resolveTarget(ctx, path, exec.signal)\n  const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)\n  const oldValue = requiredForCommand(oldStr, 'old_str', 'str_replace', false)\n  const newValue = newStr ?? ''\n  const info = await statExisting(ctx, target, 'str_replace', exec)\n  if (info.type !== 'file') {\n    throw new FsError(`cannot edit \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n  }\n  const before = await ctx.fs.readText(target, exec.signal)\n  const offsets = matchOffsets(before, oldValue)\n  const offset = offsets[0]\n  if (offset === undefined) {\n    throw new FsError(\n      `No replacement was performed, old_str \\`${oldValue}\\` did not appear verbatim in ${target.displayPath}.`,\n      'FS_EDIT_NOT_FOUND',\n    )\n  }\n  if (offsets.length > 1) {\n    const lines = lineNumbersAt(before, offsets)\n    throw new FsError(\n      `No replacement was performed. Multiple occurrences of old_str \\`${oldValue}\\` in lines [${lines.join(', ')}]. Please ensure it is unique`,\n      'FS_AMBIGUOUS_EDIT',\n    )\n  }\n  let outcome\n  try {\n    outcome = await ctx.fs.writeText(\n      target,\n      before.slice(0, offset) + newValue + before.slice(offset + oldValue.length),\n      intent === undefined\n        ? { kind: 'replaceIfVersion', version: info.version }\n        : { kind: 'replaceIfVersion', version: intent.version },\n      exec.signal,\n      sandboxPolicy,\n    )\n  } catch (error: unknown) {\n    throw policy.mapError(error, sandboxPolicy)\n  }\n  ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)\n  return `The file ${target.displayPath} has been edited successfully.`\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "policy",
+              "type": "MutationPolicy",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "oldStr",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "newStr",
+              "type": "string | null | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exec",
+              "type": "ToolRunContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  if (newStr === null) {\n    throw new ToolArgsError(['Parameter `new_str` must be omitted or contain a string for command: str_replace'])\n  }\n  const sandboxPolicy = policy.resolve(exec)\n  const target = await resolveTarget(ctx, path, exec.signal)\n  const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)\n  const oldValue = requiredForCommand(oldStr, 'old_str', 'str_replace', false)\n  const newValue = newStr ?? ''\n  const info = await statExisting(ctx, target, 'str_replace', exec)\n  if (info.type !== 'file') {\n    throw new FsError(`cannot edit \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n  }\n  const before = await ctx.fs.readText(target, exec.signal)\n  const offsets = matchOffsets(before, oldValue)\n  const offset = offsets[0]\n  if (offset === undefined) {\n    throw new FsError(\n      `No replacement was performed, old_str \\`${oldValue}\\` did not appear verbatim in ${target.displayPath}.`,\n      'FS_EDIT_NOT_FOUND',\n    )\n  }\n  if (offsets.length > 1) {\n    const lines = lineNumbersAt(before, offsets)\n    throw new FsError(\n      `No replacement was performed. Multiple occurrences of old_str \\`${oldValue}\\` in lines [${lines.join(', ')}]. Please ensure it is unique`,\n      'FS_AMBIGUOUS_EDIT',\n    )\n  }\n  let outcome\n  try {\n    outcome = await ctx.fs.writeText(\n      target,\n      before.slice(0, offset) + newValue + before.slice(offset + oldValue.length),\n      intent === undefined\n        ? { kind: 'replaceIfVersion', version: info.version }\n        : { kind: 'replaceIfVersion', version: intent.version },\n      exec.signal,\n      sandboxPolicy,\n    )\n  } catch (error: unknown) {\n    throw policy.mapError(error, sandboxPolicy)\n  }\n  ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)\n  return `The file ${target.displayPath} has been edited successfully.`\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "insertInFile",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function insertInFile(\n  ctx: Context,\n  policy: MutationPolicy,\n  path: string,\n  insertLine: number | undefined,\n  newStr: string | undefined,\n  exec: ToolRunContext,\n): Promise<string> {\n  if (insertLine === undefined) throw new ToolArgsError(['Parameter `insert_line` is required for command: insert'])\n  const value = requiredForCommand(newStr, 'new_str', 'insert')\n  const sandboxPolicy = policy.resolve(exec)\n  const target = await resolveTarget(ctx, path, exec.signal)\n  const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)\n  const info = await statExisting(ctx, target, 'insert', exec)\n  if (info.type !== 'file') {\n    throw new FsError(`cannot insert into \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n  }\n  const before = await ctx.fs.readText(target, exec.signal)\n  const lines = before.split('\\n')\n  if (!Number.isInteger(insertLine) || insertLine < 0 || insertLine > lines.length) {\n    throw new ToolArgsError([\n      `Invalid \\`insert_line\\` parameter: ${insertLine}. It should be within the range of lines of the file: [0, ${lines.length}]`,\n    ])\n  }\n  const after = [\n    ...lines.slice(0, insertLine),\n    ...value.split('\\n'),\n    ...lines.slice(insertLine),\n  ].join('\\n')\n  const expected: FsWriteIntent = intent === undefined\n    ? { kind: 'replaceIfVersion', version: info.version }\n    : { kind: 'replaceIfVersion', version: intent.version }\n  let outcome\n  try {\n    outcome = await ctx.fs.writeText(target, after, expected, exec.signal, sandboxPolicy)\n  } catch (error: unknown) {\n    throw policy.mapError(error, sandboxPolicy)\n  }\n  ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)\n  return `The file ${target.displayPath} has been edited successfully.`\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "policy",
+              "type": "MutationPolicy",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "insertLine",
+              "type": "number | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "newStr",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exec",
+              "type": "ToolRunContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  if (insertLine === undefined) throw new ToolArgsError(['Parameter `insert_line` is required for command: insert'])\n  const value = requiredForCommand(newStr, 'new_str', 'insert')\n  const sandboxPolicy = policy.resolve(exec)\n  const target = await resolveTarget(ctx, path, exec.signal)\n  const intent = await ctx.waterfall('fs/edit-intent', target, exec, () => undefined)\n  const info = await statExisting(ctx, target, 'insert', exec)\n  if (info.type !== 'file') {\n    throw new FsError(`cannot insert into \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n  }\n  const before = await ctx.fs.readText(target, exec.signal)\n  const lines = before.split('\\n')\n  if (!Number.isInteger(insertLine) || insertLine < 0 || insertLine > lines.length) {\n    throw new ToolArgsError([\n      `Invalid \\`insert_line\\` parameter: ${insertLine}. It should be within the range of lines of the file: [0, ${lines.length}]`,\n    ])\n  }\n  const after = [\n    ...lines.slice(0, insertLine),\n    ...value.split('\\n'),\n    ...lines.slice(insertLine),\n  ].join('\\n')\n  const expected: FsWriteIntent = intent === undefined\n    ? { kind: 'replaceIfVersion', version: info.version }\n    : { kind: 'replaceIfVersion', version: intent.version }\n  let outcome\n  try {\n    outcome = await ctx.fs.writeText(target, after, expected, exec.signal, sandboxPolicy)\n  } catch (error: unknown) {\n    throw policy.mapError(error, sandboxPolicy)\n  }\n  ctx.emit('fs/observed', target, { kind: 'present', version: outcome.version }, exec)\n  return `The file ${target.displayPath} has been edited successfully.`\n}",
+          "async": true
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolvedConfig",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ResolvedConfig {\n  maxOutputChars: number\n  description: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "maxOutputChars",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "presentEditorCall",
+          "exported": false,
+          "modifiers": [],
+          "text": "function presentEditorCall(args: {\n  command: 'view' | 'create' | 'str_replace' | 'insert'\n  path: string\n  file_text?: string | null\n  insert_line?: number | null\n  new_str?: string | null\n  old_str?: string | null\n}): ToolCallView {\n  switch (args.command) {\n    case 'view':\n      return {\n        card: 'generic',\n        title: `view ${args.path}`,\n        kind: 'read',\n        locations: [{ path: args.path }],\n      }\n    case 'create':\n      return {\n        card: 'diff',\n        title: `create ${args.path}`,\n        diffs: [{ path: args.path, oldText: null, newText: args.file_text ?? '' }],\n        locations: [{ path: args.path }],\n      }\n    case 'str_replace':\n      return {\n        card: 'diff',\n        title: `str_replace ${args.path}`,\n        diffs: [{\n          path: args.path,\n          oldText: args.old_str ?? null,\n          newText: args.new_str ?? '',\n        }],\n        locations: [{ path: args.path }],\n      }\n    case 'insert':\n      return {\n        card: 'generic',\n        title: `insert ${args.path}`,\n        kind: 'edit',\n        locations: [{\n          path: args.path,\n          ...args.insert_line === undefined || args.insert_line === null\n            ? {}\n            : { line: Math.max(1, args.insert_line + 1) },\n        }],\n      }\n  }\n}",
+          "params": [
+            {
+              "name": "args",
+              "type": "{\n  command: 'view' | 'create' | 'str_replace' | 'insert'\n  path: string\n  file_text?: string | null\n  insert_line?: number | null\n  new_str?: string | null\n  old_str?: string | null\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ToolCallView",
+          "body": "{\n  switch (args.command) {\n    case 'view':\n      return {\n        card: 'generic',\n        title: `view ${args.path}`,\n        kind: 'read',\n        locations: [{ path: args.path }],\n      }\n    case 'create':\n      return {\n        card: 'diff',\n        title: `create ${args.path}`,\n        diffs: [{ path: args.path, oldText: null, newText: args.file_text ?? '' }],\n        locations: [{ path: args.path }],\n      }\n    case 'str_replace':\n      return {\n        card: 'diff',\n        title: `str_replace ${args.path}`,\n        diffs: [{\n          path: args.path,\n          oldText: args.old_str ?? null,\n          newText: args.new_str ?? '',\n        }],\n        locations: [{ path: args.path }],\n      }\n    case 'insert':\n      return {\n        card: 'generic',\n        title: `insert ${args.path}`,\n        kind: 'edit',\n        locations: [{\n          path: args.path,\n          ...args.insert_line === undefined || args.insert_line === null\n            ? {}\n            : { line: Math.max(1, args.insert_line + 1) },\n        }],\n      }\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerStrReplaceEditor",
+          "exported": false,
+          "modifiers": [],
+          "text": "function registerStrReplaceEditor(ctx: Context, config: ResolvedConfig): void {\n  const policy = new MutationPolicy(ctx)\n  ctx.tools.register(defineTool({\n    name: 'str_replace_editor',\n    description: config.description,\n    parameters: {\n      command: {\n        type: 'string',\n        required: true,\n        enum: ['view', 'create', 'str_replace', 'insert'],\n        description: 'The commands to run. Allowed options are: `view`, `create`, `str_replace`, `insert`.',\n      },\n      path: {\n        type: 'string',\n        required: true,\n        description: 'Absolute path to file or directory, e.g. `/repo/file.py` or `/repo`.',\n      },\n      file_text: {\n        oneOf: [{ type: 'string' }, { type: 'null' }],\n        description: 'Required string parameter of `create` command, with the content of the file to be created. A null placeholder is treated as omitted by commands that do not use this parameter.',\n      },\n      insert_line: {\n        oneOf: [{ type: 'integer' }, { type: 'null' }],\n        description: 'Required integer parameter of `insert` command. The `new_str` will be inserted AFTER the line `insert_line` of `path`. A null placeholder is treated as omitted by commands that do not use this parameter.',\n      },\n      new_str: {\n        oneOf: [{ type: 'string' }, { type: 'null' }],\n        description: 'Optional string parameter of `str_replace` command containing the new string (if omitted, no string will be added). Required string parameter of `insert` command containing the string to insert. A null placeholder is accepted only by commands that do not use this parameter.',\n      },\n      old_str: {\n        oneOf: [{ type: 'string' }, { type: 'null' }],\n        description: 'Required string parameter of `str_replace` command containing the string in `path` to replace. A null placeholder is treated as omitted by commands that do not use this parameter.',\n      },\n      view_range: {\n        oneOf: [\n          { type: 'array', items: { type: 'integer' } },\n          { type: 'null' },\n        ],\n        description: 'Optional parameter of `view` command when `path` points to a file. If omitted or null, the full file is shown. If provided, the file will be shown in the indicated line number range, e.g. [11, 12] will show lines 11 and 12. Indexing at 1 to start. Setting `[start_line, -1]` shows all lines from `start_line` to the end of the file.',\n      },\n    },\n    output: {\n      schema: { type: 'string' },\n      render: (_args, value) => [{ type: 'text', text: value }],\n    },\n    async execute(args, exec) {\n      switch (args.command) {\n        case 'view':\n          return viewPath(ctx, args.path, args.view_range ?? undefined, config.maxOutputChars, exec)\n        case 'create':\n          return createFile(ctx, policy, args.path, args.file_text ?? undefined, exec)\n        case 'str_replace':\n          return replaceInFile(\n            ctx,\n            policy,\n            args.path,\n            args.old_str ?? undefined,\n            args.new_str,\n            exec,\n          )\n        case 'insert':\n          return insertInFile(\n            ctx,\n            policy,\n            args.path,\n            args.insert_line ?? undefined,\n            args.new_str ?? undefined,\n            exec,\n          )\n      }\n    },\n    presentCall: presentEditorCall,\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "ResolvedConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const policy = new MutationPolicy(ctx)\n  ctx.tools.register(defineTool({\n    name: 'str_replace_editor',\n    description: config.description,\n    parameters: {\n      command: {\n        type: 'string',\n        required: true,\n        enum: ['view', 'create', 'str_replace', 'insert'],\n        description: 'The commands to run. Allowed options are: `view`, `create`, `str_replace`, `insert`.',\n      },\n      path: {\n        type: 'string',\n        required: true,\n        description: 'Absolute path to file or directory, e.g. `/repo/file.py` or `/repo`.',\n      },\n      file_text: {\n        oneOf: [{ type: 'string' }, { type: 'null' }],\n        description: 'Required string parameter of `create` command, with the content of the file to be created. A null placeholder is treated as omitted by commands that do not use this parameter.',\n      },\n      insert_line: {\n        oneOf: [{ type: 'integer' }, { type: 'null' }],\n        description: 'Required integer parameter of `insert` command. The `new_str` will be inserted AFTER the line `insert_line` of `path`. A null placeholder is treated as omitted by commands that do not use this parameter.',\n      },\n      new_str: {\n        oneOf: [{ type: 'string' }, { type: 'null' }],\n        description: 'Optional string parameter of `str_replace` command containing the new string (if omitted, no string will be added). Required string parameter of `insert` command containing the string to insert. A null placeholder is accepted only by commands that do not use this parameter.',\n      },\n      old_str: {\n        oneOf: [{ type: 'string' }, { type: 'null' }],\n        description: 'Required string parameter of `str_replace` command containing the string in `path` to replace. A null placeholder is treated as omitted by commands that do not use this parameter.',\n      },\n      view_range: {\n        oneOf: [\n          { type: 'array', items: { type: 'integer' } },\n          { type: 'null' },\n        ],\n        description: 'Optional parameter of `view` command when `path` points to a file. If omitted or null, the full file is shown. If provided, the file will be shown in the indicated line number range, e.g. [11, 12] will show lines 11 and 12. Indexing at 1 to start. Setting `[start_line, -1]` shows all lines from `start_line` to the end of the file.',\n      },\n    },\n    output: {\n      schema: { type: 'string' },\n      render: (_args, value) => [{ type: 'text', text: value }],\n    },\n    async execute(args, exec) {\n      switch (args.command) {\n        case 'view':\n          return viewPath(ctx, args.path, args.view_range ?? undefined, config.maxOutputChars, exec)\n        case 'create':\n          return createFile(ctx, policy, args.path, args.file_text ?? undefined, exec)\n        case 'str_replace':\n          return replaceInFile(\n            ctx,\n            policy,\n            args.path,\n            args.old_str ?? undefined,\n            args.new_str,\n            exec,\n          )\n        case 'insert':\n          return insertInFile(\n            ctx,\n            policy,\n            args.path,\n            args.insert_line ?? undefined,\n            args.new_str ?? undefined,\n            exec,\n          )\n      }\n    },\n    presentCall: presentEditorCall,\n  }))\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'tool-str-replace-editor'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'tool-str-replace-editor'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['tools', 'fs']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['tools', 'fs']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Maximum returned view characters before clipping (default 16000). */\n  maxOutputChars?: number\n  /** Model-facing tool description. */\n  description?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "maxOutputChars",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  maxOutputChars: z.number().default(16_000),\n  description: z.string().default(DEFAULT_DESCRIPTION),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  maxOutputChars: z.number().default(16_000),\n  description: z.string().default(DEFAULT_DESCRIPTION),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  const resolved: ResolvedConfig = {\n    maxOutputChars: config.maxOutputChars ?? 16_000,\n    description: config.description ?? DEFAULT_DESCRIPTION,\n  }\n  if (!Number.isSafeInteger(resolved.maxOutputChars) || resolved.maxOutputChars <= 0) {\n    throw new Error('tool-str-replace-editor: maxOutputChars must be a positive safe integer')\n  }\n  if (resolved.description.trim().length === 0) {\n    throw new Error('tool-str-replace-editor: description must be non-empty')\n  }\n  registerStrReplaceEditor(ctx, resolved)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const resolved: ResolvedConfig = {\n    maxOutputChars: config.maxOutputChars ?? 16_000,\n    description: config.description ?? DEFAULT_DESCRIPTION,\n  }\n  if (!Number.isSafeInteger(resolved.maxOutputChars) || resolved.maxOutputChars <= 0) {\n    throw new Error('tool-str-replace-editor: maxOutputChars must be a positive safe integer')\n  }\n  if (resolved.description.trim().length === 0) {\n    throw new Error('tool-str-replace-editor: description must be non-empty')\n  }\n  registerStrReplaceEditor(ctx, resolved)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

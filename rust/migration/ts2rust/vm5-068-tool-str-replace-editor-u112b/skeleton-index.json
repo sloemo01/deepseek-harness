@@ -1,0 +1,35 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/fs/tool-str-replace-editor/src/index.ts",
+      "lines": 538,
+      "bytes": 20984
+    }
+  ],
+  "interfaces": [
+    "ResolvedConfig",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "maybeTruncate",
+    "codepointCompare",
+    "matchOffsets",
+    "lineNumbersAt",
+    "resolveTarget",
+    "statExisting",
+    "requiredForCommand",
+    "formatFileView",
+    "listDirectory",
+    "viewPath",
+    "createFile",
+    "replaceInFile",
+    "insertInFile",
+    "presentEditorCall",
+    "registerStrReplaceEditor",
+    "apply"
+  ],
+  "jsxRoots": 0
+}
