@@ -1,0 +1,152 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof contextBreakdownStateSchema",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ContextBreakdownState"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ContextBreakdownState['systems'][number]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "SystemNode"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof claimSchema",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "BreakdownClaim"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ seq: SessionSeqType | null; value: EpochHeader }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ReplayState.header"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ seq: SessionSeqType | null; value: EpochHeader }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ReplayState.anchorHeader"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'pressureTokens' | 'contextWindow'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "TokenMeter.contextPressure"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(ref: Parameters<LlmRuntime['fileRequestText']>[0]) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TokenMeter._fileRequestText"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ prices: ReplayState; measurement: MeasurementState }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "TokenMeter._sync"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof measurementStateSchema",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "MeasurementState"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Extract<ContentBlock, { type: 'file' }>['attachment']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "FileAttachmentRef"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(ref: FileAttachmentRef) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "priceSurface"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "'append' | { readonly startIdx: number; readonly endIdx: number }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "SurfaceTokenPlan.target"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly imageTokens: number; readonly fileTokens: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "collectProjectedAttachments"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'seq' | 'heuristicTokens'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "planSurfaceTokens"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'idle' } | { readonly kind: 'open' readonly turn: number readonly step: number readonly sample?: TokenUsage } | { readonly kind: 'finishClosed' readonly turn: number readonly step: number } | { readonly kind: 'settled' readonly turn: number readonly step: number readonly by: 'message' | 'retry' }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "AttemptState"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "value is number",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "isCount"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionEvent<'assistant/message'>['data']['stream']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "streamUsage"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ kind: 'idle' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "sameAttempt"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'none'; readonly tokens: 0 } | { readonly kind: 'estimated'; readonly tokens: number } | { readonly kind: 'usage'; readonly tokens: number; readonly usage: Readonly<TokenUsage> }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "TokenMeasurementBaseline"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof tokenUsageStateSchema",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "TokenUsageState"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof contextPressureStateSchema",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ContextPressureState"
+    }
+  ]
+}

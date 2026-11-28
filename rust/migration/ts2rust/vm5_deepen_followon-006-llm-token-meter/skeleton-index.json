@@ -1,0 +1,147 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/llm/token-meter/src/breakdown-projection.ts",
+      "lines": 185,
+      "bytes": 7757,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/client.ts",
+      "lines": 10,
+      "bytes": 308,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/estimate.ts",
+      "lines": 105,
+      "bytes": 4318,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/index.ts",
+      "lines": 297,
+      "bytes": 13226,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/measurement-projection.ts",
+      "lines": 101,
+      "bytes": 4497,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/projection.ts",
+      "lines": 80,
+      "bytes": 3399,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/route-pricing.ts",
+      "lines": 77,
+      "bytes": 3365,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/surface-fold.ts",
+      "lines": 143,
+      "bytes": 5846,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/surface-projection.ts",
+      "lines": 97,
+      "bytes": 4507,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/turn-usage.ts",
+      "lines": 275,
+      "bytes": 10432,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/types.ts",
+      "lines": 55,
+      "bytes": 2477,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/usage-projection.ts",
+      "lines": 214,
+      "bytes": 9207,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "SurfaceTotals",
+    "ReplayState",
+    "TokenUsageProjection",
+    "ContextPressureProjection",
+    "ContextBreakdownProjection",
+    "PricedSurface",
+    "MeterSurfaceNode",
+    "SurfaceTokenPlan",
+    "ShadowPriceClaim",
+    "SurfaceTokensFold",
+    "TurnTokenUsageRoute",
+    "TurnTokenUsage",
+    "NormalizedAttempt",
+    "TokenMeasurement",
+    "TokenSurfaceNode"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ContextBreakdownState",
+    "SystemNode",
+    "BreakdownClaim",
+    "MeasurementState",
+    "FileAttachmentRef",
+    "FileAttachmentRef",
+    "AttemptState",
+    "TokenMeterConfig",
+    "TokenMeasurementBaseline",
+    "TokenUsageState",
+    "ContextPressureState"
+  ],
+  "classes": [
+    "TokenMeter"
+  ],
+  "functions": [
+    "placeSurfaceEvent",
+    "withTotals",
+    "withoutClaim",
+    "estimateStructuralBlock",
+    "estimateContent",
+    "estimateSystemMessage",
+    "estimateMessage",
+    "estimateToolsTokens",
+    "usageTokens",
+    "optionalHeaderEquals",
+    "validateConfigKeys",
+    "advanceMeasurement",
+    "priceSurface",
+    "collectProjectedAttachments",
+    "analyzeNode",
+    "planSurfaceTokens",
+    "commitSurfaceTokens",
+    "foldSurfaceProjection",
+    "isCount",
+    "safeSum",
+    "messageRoute",
+    "streamUsage",
+    "normalizeUsage",
+    "aggregateAttempts",
+    "sameAttempt",
+    "deriveTurnTokenUsage",
+    "zeroBuckets",
+    "bucketsFrom",
+    "bucketsEqual",
+    "addReplacing",
+    "pressureFrom",
+    "usageOf"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 21
+}
