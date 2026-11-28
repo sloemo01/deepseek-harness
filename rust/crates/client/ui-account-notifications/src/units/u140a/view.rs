@@ -1,15 +1,16 @@
+use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing, Locale,
     gpui::{
-        Animation, AnimationExt, App, Context, Div, EventEmitter, FontWeight, IntoElement, Render,
-        SharedString, Stateful, Window, div, prelude::*, px, relative,
+        self, Animation, AnimationExt, AnyElement, App, Context, Div, EventEmitter, FontWeight,
+        Hsla, IntoElement, Render, SharedString, Stateful, Window, div, prelude::*, px, relative,
     },
     icon,
 };
 
-use super::{Controller, Event};
+use super::{AccountNotification, Controller, Event, presentation_notices};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Target {
@@ -42,6 +43,7 @@ pub struct NoticeStack {
     visible: bool,
     reduce_motion: bool,
     promoted: Option<String>,
+    open_account: Option<Rc<dyn Fn()>>,
 }
 
 impl EventEmitter<Interaction> for NoticeStack {}
@@ -54,7 +56,14 @@ impl NoticeStack {
             visible: false,
             reduce_motion: false,
             promoted: None,
+            open_account: None,
         }
+    }
+
+    /// Install the Account-settings navigation callback invoked immediately
+    /// after a non-dismiss CTA report gesture, matching `openAccount` in the source.
+    pub fn on_open_account(&mut self, open_account: impl Fn() + 'static) {
+        self.open_account = Some(Rc::new(open_account));
     }
 
     pub fn update_controller<T>(
@@ -65,6 +74,23 @@ impl NoticeStack {
         let outcome = update(&mut self.controller);
         cx.notify();
         outcome
+    }
+
+    /// Mirror the lifecycle/store snapshot into the GPUI card model without
+    /// reordering. The async lifecycle remains the source of foreground
+    /// retention, dedupe, reporting, and expiry semantics.
+    pub fn sync_account_notices(
+        &mut self,
+        active: bool,
+        notices: &[AccountNotification],
+        cx: &mut Context<Self>,
+    ) {
+        self.controller.set_active(active);
+        if active {
+            self.controller
+                .replace_snapshot(presentation_notices(notices), now_ms());
+        }
+        cx.notify();
     }
 
     pub fn presentation(
@@ -122,10 +148,7 @@ impl NoticeStack {
                 .child(icon("close-outline").size(10.)),
             cx,
         )
-        .tooltip({
-            let label = CloseLabel(self.locale);
-            move |_, cx| cx.new(|_| label).into()
-        })
+        .rounded(px(4.))
         .on_click(
             cx.listener(move |this, _, _, cx| this.interact(&id_for_close, Event::Dismissed, cx)),
         );
@@ -157,8 +180,10 @@ impl NoticeStack {
                                 div()
                                     .flex_none()
                                     .mt(px(1.))
-                                    .text_color(p.alias_brand_primary)
-                                    .child(icon("alarm-clock-outline").size(14.)),
+                                    .text_color(p.alias_brand_primary_new_colorprimary_new_color)
+                                    .child(notice_icon(
+                                        p.alias_brand_primary_new_colorprimary_new_color.into(),
+                                    )),
                             )
                             .child(div().min_w_0().child(copy.title.clone())),
                     )
@@ -169,30 +194,46 @@ impl NoticeStack {
                     copy.actions.iter().enumerate().map(|(index, action)| {
                         let target = action.target;
                         let id = id.to_owned();
+                        let open_account = self.open_account.clone();
+                        let primary = action.primary;
+                        let hover = if primary {
+                            p.alias_button_primary_hover
+                        } else {
+                            p.alias_interactive_bg_hover
+                        };
+                        let border_color: Hsla = if primary {
+                            gpui::transparent_black()
+                        } else {
+                            p.alias_border_l3.into()
+                        };
+                        let fill: Hsla = if primary {
+                            p.alias_button_primary_fill.into()
+                        } else {
+                            gpui::transparent_black()
+                        };
                         control(
                             div()
                                 .id(("notice-action", index))
                                 .px(px(10.))
-                                .py(px(3.))
                                 .min_h(px(28.))
                                 .max_w_full()
-                                .border_1()
-                                .border_color(if action.primary {
-                                    p.alias_button_primary_fill
-                                } else {
-                                    p.alias_border_l2
-                                })
-                                .when(action.primary, |button| {
-                                    button.bg(p.alias_button_primary_fill)
-                                })
-                                .text_color(if action.primary {
-                                    p.alias_label_on_color
+                                .gap(px(4.))
+                                .justify_center()
+                                .text_size(px(12.))
+                                .line_height(px(18.))
+                                .border(px(if primary { 0. } else { 0.5 }))
+                                .border_color(border_color)
+                                .bg(fill)
+                                .text_color(if primary {
+                                    p.alias_label_primary_foreground
                                 } else {
                                     p.alias_label_primary
                                 })
                                 .child(action.label.clone()),
                             cx,
                         )
+                        .rounded(px(8.))
+                        .hover(move |button| button.bg(hover))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.interact(
                                 &id,
@@ -201,7 +242,12 @@ impl NoticeStack {
                                     Target::Dismiss => Event::Dismissed,
                                 },
                                 cx,
-                            )
+                            );
+                            if target == Target::Account {
+                                if let Some(open_account) = &open_account {
+                                    open_account();
+                                }
+                            }
                         }))
                     }),
                 ))
@@ -210,50 +256,73 @@ impl NoticeStack {
     }
 }
 
-fn now_ms() -> u64 {
+fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_millis() as u64)
+        .map_or(0, |elapsed| elapsed.as_millis() as i64)
+}
+
+/// The server-notice bell artwork from `AccountNotifications.tsx`, drawn in
+/// `currentColor` without routing through a browser or an external image asset.
+fn notice_icon(color: Hsla) -> AnyElement {
+    gpui::canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            let scale = bounds.size.width / px(14.);
+            let at = |x: f32, y: f32| {
+                gpui::point(
+                    bounds.origin.x + px(x * scale),
+                    bounds.origin.y + px(y * scale),
+                )
+            };
+            let bell = |path: &mut gpui::PathBuilder| {
+                path.move_to(at(3.6355, 6.93969));
+                path.cubic_bezier_to(at(7.43768, 3.1375), at(3.6355, 4.8398), at(5.33779, 3.1375));
+                path.cubic_bezier_to(
+                    at(11.23987, 6.93968),
+                    at(9.53757, 3.1375),
+                    at(11.23987, 4.8398),
+                );
+                path.line_to(at(11.23987, 11.363));
+                path.line_to(at(3.6355, 11.363));
+                path.line_to(at(3.6355, 6.93969));
+                path.close();
+            };
+            let mut fill = gpui::PathBuilder::fill();
+            bell(&mut fill);
+            if let Ok(fill) = fill.build() {
+                window.paint_path(fill, color.opacity(0.2));
+            }
+            let mut outline = gpui::PathBuilder::stroke(px(0.875 * scale));
+            bell(&mut outline);
+            if let Ok(outline) = outline.build() {
+                window.paint_path(outline, color);
+            }
+            let mut strokes = gpui::PathBuilder::stroke(px(0.875 * scale));
+            strokes.move_to(at(1.641, 11.3645));
+            strokes.line_to(at(12.36, 11.3645));
+            strokes.move_to(at(5.053, 13.3095));
+            strokes.line_to(at(8.9479, 13.3095));
+            strokes.move_to(at(7.4375, 4.27422));
+            strokes.line_to(at(7.4375, 2.701_379_12));
+            if let Ok(strokes) = strokes.build() {
+                window.paint_path(strokes, color);
+            }
+        },
+    )
+    .size(px(14.))
+    .flex_none()
+    .into_any_element()
 }
 
 fn control(button: Stateful<Div>, cx: &App) -> Stateful<Div> {
     button
         .flex()
         .items_center()
-        .rounded(px(8.))
         .focusable()
         .tab_index(0)
-        .focus_ring_inset(cx)
+        .focus_ring(cx)
         .cursor_pointer()
-        .hover(|button| button.opacity(0.85))
-        .active(|button| button.opacity(0.72))
-}
-
-#[derive(Clone, Copy)]
-struct CloseLabel(Locale);
-
-impl Render for CloseLabel {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let label = match self.0 {
-            Locale::En => "Close",
-            Locale::Zh => "关闭",
-            Locale::Ja => "閉じる",
-            Locale::Es => "Cerrar",
-            Locale::Fr => "Fermer",
-            Locale::De => "Schließen",
-            Locale::Ru => "Закрыть",
-            Locale::Pt => "Fechar",
-        };
-        let p = cx.theme().palette;
-        div()
-            .rounded(px(8.))
-            .px(px(8.))
-            .py(px(4.))
-            .text_size(px(12.))
-            .bg(p.alias_tooltip_bg)
-            .text_color(p.alias_tooltip_label)
-            .child(label)
-    }
 }
 
 fn layer(depth: usize) -> (f32, f32) {
@@ -275,9 +344,19 @@ impl Render for NoticeStack {
         if window.is_window_active() {
             let entity = cx.weak_entity();
             let id = id.clone();
-            window.on_next_frame(move |window, cx| {
+            window.on_next_frame(move |window, _cx| {
+                // The browser waits for the task after the painted frame. A
+                // second native frame is the closest GPUI boundary and never
+                // reports before the first visible frame has been presented.
                 if window.is_window_active() {
-                    let _ = entity.update(cx, |this, cx| this.interact(&id, Event::Displayed, cx));
+                    let entity = entity.clone();
+                    let id = id.clone();
+                    window.on_next_frame(move |window, cx| {
+                        if window.is_window_active() {
+                            let _ = entity
+                                .update(cx, |this, cx| this.interact(&id, Event::Displayed, cx));
+                        }
+                    });
                 }
             });
         }
@@ -309,7 +388,7 @@ impl Render for NoticeStack {
                 div()
                     .absolute()
                     .top(px(top))
-                    .bottom_0()
+                    .h_full()
                     .w(relative(width))
                     .left(relative((1. - width) / 2.))
                     .rounded(px(16.))

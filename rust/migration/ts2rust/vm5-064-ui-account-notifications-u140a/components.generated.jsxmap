@@ -1,0 +1,156 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-account-notifications/src/client/AccountNotifications.tsx
+{
+  "type": "element",
+  "tag": "AccountNoticeStack",
+  "props": {
+    "notices": "{notices}",
+    "closeLabel": "{t('close')}",
+    "onOpenAccount": "{openAccount}",
+    "onShown": "{shown}",
+    "onCtaClicked": "{ctaClicked}",
+    "onDismiss": "{dismiss}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-account-notifications/src/client/AccountNotifications.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.stack}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "liveNotices.map((notice, depth) => <NoticeCard key={notice.id} notice={notice} depth={depth}\n      closeLabel={closeLabel}\n      onShown={onShown} onCtaClicked={onCtaClicked} onDismiss={onDismiss} onOpenAccount={onOpenAccount} />)"
+    }
+  ]
+}
+
+// source: packages/client/ui-account-notifications/src/client/AccountNotifications.tsx
+{
+  "type": "element",
+  "tag": "aside",
+  "props": {
+    "ref": "{card}",
+    "className": "{css.card}",
+    "data-front": "{foreground}",
+    "aria-hidden": "{!foreground}",
+    "style": "{{ '--notice-depth': depth, '--notice-scale': Math.pow(252 / 260, depth) } as CSSProperties}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "role": "\"status\"",
+        "className": "{css.copy}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.title}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.icon}",
+                "aria-hidden": "\"true\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "svg",
+                  "props": {
+                    "width": "\"14\"",
+                    "height": "\"14\"",
+                    "viewBox": "\"0 0 14 14\"",
+                    "fill": "\"none\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "path",
+                      "props": {
+                        "d": "\"M3.6355 6.93969C3.6355 4.8398 5.33779 3.1375 7.43768 3.1375C9.53757 3.1375 11.23987 4.8398 11.23987 6.93968V11.363H3.6355V6.93969Z\"",
+                        "fill": "\"currentColor\"",
+                        "fillOpacity": "\"0.2\"",
+                        "stroke": "\"currentColor\"",
+                        "strokeWidth": "\"0.875\""
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "path",
+                      "props": {
+                        "d": "\"M1.641 11.3645H12.36M5.053 13.3095H8.9479M7.4375 4.27422V2.70137912\"",
+                        "stroke": "\"currentColor\"",
+                        "strokeWidth": "\"0.875\""
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "notice.title"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "p",
+          "props": {},
+          "children": [
+            {
+              "type": "expression",
+              "text": "notice.body"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "notice.actions.length > 0 && <div className={css.actions}>\n      {notice.actions.map((action) => {\n        const target = JSON.stringify(action.target)\n        const occurrence = actionSlots.get(target) ?? 0\n        actionSlots.set(target, occurrence + 1)\n        return <Button key={`${target}:${occurrence}`} size=\"sm\" className={css.action}\n          variant={action.style === 'primary' ? 'primary' : 'outline'} tabIndex={foreground ? undefined : -1}\n          onClick={(event) => {\n            if (action.target.type !== 'dismiss') onCtaClicked(notice.id)\n            switch (action.target.type) {\n              case 'app_route': onOpenAccount(); break\n              case 'dismiss': dismissNotice(event.currentTarget.closest('aside') as HTMLElement, () => { onDismiss(notice.id) }); break\n              /* v8 ignore next -- the Host validates both supported target variants */\n              default: assertNever(action.target)\n            }\n          }}>{action.label}</Button>\n      })}\n    </div>"
+    },
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "tabIndex": "{foreground ? undefined : -1}",
+        "className": "{css.close}",
+        "aria-label": "{closeLabel}",
+        "onClick": "{(event) => { dismissNotice(event.currentTarget.parentElement as HTMLElement, () => { onDismiss(notice.id) }) }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconCloseOutlineRegular",
+          "props": {
+            "size": "{10}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}

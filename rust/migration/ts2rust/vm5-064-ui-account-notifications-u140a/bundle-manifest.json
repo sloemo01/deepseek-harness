@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-064-ui-account-notifications-u140a",
+  "file_count": 9,
+  "files": [
+    "packages/client/ui-account-notifications/src/client/AccountNotifications.tsx",
+    "packages/client/ui-account-notifications/src/client/index.ts",
+    "packages/client/ui-account-notifications/src/client/locales.ts",
+    "packages/client/ui-account-notifications/src/client/notice-transition.ts",
+    "packages/client/ui-account-notifications/src/client/notification-controller.ts",
+    "packages/client/ui-account-notifications/src/css-modules.d.ts",
+    "packages/client/ui-account-notifications/src/index.ts",
+    "packages/client/ui-account-notifications/src/types.ts",
+    "packages/client/ui-account-notifications/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
