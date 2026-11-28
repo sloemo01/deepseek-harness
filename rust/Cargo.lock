@@ -2941,6 +2941,8 @@ name = "dsh-experimental-inspector"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2983,6 +2985,9 @@ name = "dsh-experimental-session-inspector"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
