@@ -5262,6 +5262,10 @@ name = "dsh-session-session-checkpoint-policy"
 version = "0.0.0"
 dependencies = [
  "async-stream",
+ "dsh-cordis",
+ "dsh-core-agent",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-llm-llm",
  "dsh-prelude",
  "futures",
