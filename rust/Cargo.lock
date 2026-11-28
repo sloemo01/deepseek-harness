@@ -2877,7 +2877,12 @@ dependencies = [
 name = "dsh-experimental-deepseek-chat-import"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "dsh-prelude",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2885,6 +2890,8 @@ name = "dsh-experimental-forge"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2898,14 +2905,18 @@ dependencies = [
 name = "dsh-experimental-forge-github"
 version = "0.0.0"
 dependencies = [
+ "dsh-experimental-forge",
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-experimental-forge-gitlab"
 version = "0.0.0"
 dependencies = [
+ "dsh-experimental-forge",
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
