@@ -667,13 +667,26 @@ impl ToolExecutionPipeline {
             return Ok(result);
         }
         if result.is_error {
-            return Ok(self.mark_canonical(exec, result));
+            let normalized = ToolExecutionResult {
+                is_error: true,
+                value: None,
+                content: result.content,
+                error: result.error,
+                meta: result.meta,
+                additional_contexts: result.additional_contexts,
+                concludes_turn: false,
+                canonical_token: None,
+            };
+            return Ok(self.mark_canonical(exec, normalized));
         }
         let Some(tool) = self.resolve_execution(exec) else {
             return Err(ToolFixtureError::unknown_tool(exec.name()));
         };
         let value = result.value.clone().ok_or_else(|| {
-            ToolFixtureError::plain("successful tool result omitted its canonical value")
+            ToolFixtureError::invalid_output(
+                tool.name(),
+                &["value is not lossless JSON".to_owned()],
+            )
         })?;
         let mut normalized = self.create_success_result(exec, tool.as_ref(), value)?;
         normalized.additional_contexts = result.additional_contexts;
