@@ -302,4 +302,38 @@ mod tests {
         assert_eq!(result.1, vec![0, 7]);
         assert!((result.0 - 0.712324927054064).abs() < 0.000001);
     }
+    #[test]
+    fn fuzzysort_reference_cases() {
+        let cases: &[(&str, &str, f64, &[usize])] = &[
+            ("ab", "aXb", 0.3583683825842572, &[0, 2]),
+            ("ab", "xab", 0.7130846041750173, &[1, 2]),
+            ("ab", "axxb", 0.3525520327014226, &[0, 3]),
+            ("abc", "aXbXXc", 0.3178465626369829, &[0, 2, 5]),
+            ("abc", "axbyc", 0.32150357309099925, &[0, 2, 4]),
+            ("abc", "ABC", 1.0, &[0, 1, 2]),
+            ("abc", "xxabc", 0.6617021573314695, &[2, 3, 4]),
+            ("abc", "a-b-c", 0.7142402967040917, &[0, 2, 4]),
+            ("abcd", "aXXbcd", 0.3525520327014226, &[0, 3, 4, 5]),
+            ("fb", "FooBar", 0.7521648683612847, &[0, 3]),
+            ("fb", "foobarbaz", 0.35253844919754357, &[0, 3]),
+            ("fb", "fxxb", 0.3525520327014226, &[0, 3]),
+            ("cmp", "compact", 0.358359043029282, &[0, 2, 3]),
+            ("a", "abc", 0.9076384905613236, &[0]),
+            ("a", "xabc", 0.5976120945342838, &[1]),
+            ("a", "x-xa", 0.46657642098906693, &[3]),
+            ("zz", "azaz", 0.35478326254237025, &[1, 3]),
+            ("pgr", "plugin manager", 0.29613722545386983, &[0, 3, 13]),
+            ("pig", "plugin manager", 0.29960038143593176, &[0, 4, 11]),
+        ];
+        for (search, target, expected_score, expected_indexes) in cases {
+            let result =
+                fuzzysort_single(search, target).unwrap_or_else(|| panic!("{search}/{target}"));
+            assert_eq!(&result.1, expected_indexes, "{search}/{target} indexes");
+            assert!(
+                (result.0 - expected_score).abs() < 0.000001,
+                "{search}/{target}: {} vs {expected_score}",
+                result.0
+            );
+        }
+    }
 }
