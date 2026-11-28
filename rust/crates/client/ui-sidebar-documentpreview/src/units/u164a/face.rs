@@ -122,6 +122,28 @@ pub fn navigation_answer(tab: &TextTabState, line: Option<usize>, source_lines: 
     }
 }
 
+/// Office conversion detail reason to the renderer-owned locale key.
+pub fn office_conversion_error_key(code: &str) -> &'static str {
+    match code {
+        "input-too-large" | "output-too-large" => "tooLarge",
+        "invalid-document" | "unsupported-format" => "invalid",
+        "timeout" => "timeout",
+        "unavailable" => "unavailable",
+        "busy" => "busy",
+        "source-changed" => "changed",
+        _ => "failed",
+    }
+}
+
+/// Office conversion failures displayed without a Host detail reason.
+pub fn office_failure_key(code: &str) -> &'static str {
+    match code {
+        "gateway/invocation-unavailable" | "gateway/service-unavailable" => "unavailable",
+        "workspace-file/not-found" | "workspace-file/not-regular-file" => "invalid",
+        _ => "failed",
+    }
+}
+
 /// Narrow asynchronous backend consumed by integration. It deliberately does
 /// not know GPUI or tab identity; cancellation is owned by the caller task.
 pub trait DocumentFileBackend: Send + Sync {
@@ -157,6 +179,13 @@ mod tests {
         tab.observed_version = Some("b".into());
         assert!(!content_changed(&tab, Some("b")));
         assert!(content_changed(&tab, Some("c")));
+    }
+
+    #[test]
+    fn office_conversion_reasons_map_to_locale_keys() {
+        assert_eq!(office_conversion_error_key("input-too-large"), "tooLarge");
+        assert_eq!(office_conversion_error_key("unsupported-format"), "invalid");
+        assert_eq!(office_conversion_error_key("unknown"), "failed");
     }
 
     #[test]

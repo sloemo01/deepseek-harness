@@ -310,6 +310,24 @@ pub fn read_relative(base: &str, reference: &str) -> Option<String> {
     Some(resolve_markdown_image(base, reference))
 }
 
+/// Shared fixed document scale limits, incremental step, and menu choices.
+pub const DOCUMENT_ZOOM_MINIMUM: f32 = 0.25;
+pub const DOCUMENT_ZOOM_MAXIMUM: f32 = 4.0;
+pub const DOCUMENT_ZOOM_STEP: f32 = 0.25;
+pub const DOCUMENT_ZOOM_PRESETS: &[f32] = &[0.25, 0.5, 1.0, 1.5, 2.0];
+
+pub fn clamp_document_zoom(scale: f32) -> f32 {
+    scale.clamp(DOCUMENT_ZOOM_MINIMUM, DOCUMENT_ZOOM_MAXIMUM)
+}
+
+/// Actual-size scale that only shrinks content wider than the viewport.
+pub fn fit_width_zoom(viewport_width: f32, intrinsic_width: Option<f32>, horizontal_inset: f32) -> f32 {
+    match intrinsic_width {
+        Some(width) if width > 0.0 => (1.0f32).min((1.0f32).max(viewport_width - horizontal_inset) / width),
+        _ => 1.0,
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ImageSize {
     pub width: f32,

@@ -3,14 +3,14 @@
 use dsh_ui_prelude::gpui::{
     self,
     AnyElement, App, Context, Div, EventEmitter, FocusHandle, Focusable, FontWeight, Hsla,
-    ParentElement, Render, ScrollHandle, SharedString, Styled, Window, div, px, prelude::*,
+    Image, ImageFormat, KeyDownEvent, ObjectFit, ParentElement, Render, ScrollHandle, SharedString, Styled, Window, div, img, px, prelude::*,
 };
 use dsh_ui_prelude::markdown::{MarkdownKind, MarkdownNode, parse};
-use dsh_ui_prelude::{ActiveTheme, Locale, icon};
+use dsh_ui_prelude::{ActiveTheme, Locale};
 use std::sync::Arc;
 
 use crate::units::u164a::documents::{
-    DelimitedFormat, ExcelPreview, HtmlDocument, PdfProbe, basic_html_document, convert_delimited,
+    DOCUMENT_ZOOM_STEP, DelimitedFormat, ExcelPreview, HtmlDocument, PdfProbe, basic_html_document, clamp_document_zoom, convert_delimited,
     decode_text, frontmatter_fields, loaded_pages, probe_pdf, split_frontmatter,
 };
 use crate::units::u164a::failure::{empty_failure_recourse, failure_key, EmptyFailureRecourse};
@@ -71,24 +71,41 @@ pub struct DocumentPreviewSnapshot {
 pub fn derive_document_data(
     implementation: &DocumentPreviewDefinition,
     path: &str,
-    bytes: Option<&[u8]>,
+    content: Option<&crate::units::u164a::face::DocumentContent>,
     excel_limits: ExcelLimits,
     office_view: Option<OfficeView>,
 ) -> DocumentData {
+    use crate::units::u164a::face::DocumentContent;
+    let text = match content {
+        Some(DocumentContent::Text { text, .. }) => Some(text.as_str()),
+        _ => None,
+    };
+    let bytes = match content {
+        Some(DocumentContent::Bytes { data }) => Some(data.as_ref().as_slice()),
+        _ => None,
+    };
     match implementation.id.as_str() {
-        "markdown" => bytes.and_then(|bytes| decode_text(bytes).ok()).map(|source| DocumentData::Markdown { source, path: path.to_owned() }).unwrap_or(DocumentData::None),
-        "code" => bytes.and_then(|bytes| decode_text(bytes).ok()).map(|source| {
+        "markdown" => text.map(|source| DocumentData::Markdown { source: source.to_owned(), path: path.to_owned() }).unwrap_or(DocumentData::None),
+        "code" => text.map(|source| {
             let language = path.rsplit('.').next().unwrap_or("text").to_owned();
-            DocumentData::Code { source, language }
+            DocumentData::Code { source: source.to_owned(), language }
         }).unwrap_or(DocumentData::None),
         "excel" => bytes.map(|bytes| {
-            let format = if path.to_lowercase().ends_with(".tsv") { DelimitedFormat::Tsv } else { DelimitedFormat::Csv };
-            convert_delimited(bytes, format, excel_limits).map(DocumentData::Excel).unwrap_or(DocumentData::Unsupported)
+            let lower = path.to_lowercase();
+            if lower.ends_with(".xls") || lower.ends_with(".xlsx") {
+                // OLE/XLSX container parsing is intentionally never approximated
+                // as delimited text; integration supplies the native workbook
+                // parser or conversion product rather than displaying garbage.
+                DocumentData::Unsupported
+            } else {
+                let format = if lower.ends_with(".tsv") { DelimitedFormat::Tsv } else { DelimitedFormat::Csv };
+                convert_delimited(bytes, format, excel_limits).map(DocumentData::Excel).unwrap_or(DocumentData::Unsupported)
+            }
         }).unwrap_or(DocumentData::None),
         "html" => bytes.and_then(|bytes| decode_text(bytes).ok()).map(|source| DocumentData::Html(basic_html_document(&source))).unwrap_or(DocumentData::None),
         "image" => bytes.map(|bytes| DocumentData::Image {
             bytes: Arc::new(bytes.to_vec()),
-            mime: if path.to_lowercase().ends_with(".svg") { "image/svg+xml" } else if path.to_lowercase().ends_with(".jpg") || path.to_lowercase().ends_with(".jpeg") { "image/jpeg" } else { "image/png" }.into(),
+            mime: if path.to_lowercase().ends_with(".svg") { "image/svg+xml" } else if path.to_lowercase().ends_with(".jpg") || path.to_lowercase().ends_with(".jpeg") { "image/jpeg" } else if path.to_lowercase().ends_with(".webp") { "image/webp" } else if path.to_lowercase().ends_with(".gif") { "image/gif" } else if path.to_lowercase().ends_with(".bmp") { "image/bmp" } else { "image/png" }.into(),
             name: path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned(),
         }).unwrap_or(DocumentData::None),
         "pdf" => bytes.map(|bytes| DocumentData::Pdf { probe: probe_pdf(bytes), bytes: Arc::new(bytes.to_vec()) }).unwrap_or(DocumentData::None),
@@ -162,7 +179,7 @@ impl DocumentPreview {
     fn empty_state(&self, cx: &mut Context<Self>) -> AnyElement {
         let root = self.copy(ROOT_NS);
         let Some(tab) = &self.snapshot.tab else {
-            return div().flex_1().items_center().justify_center().child(root.t("unsupported")).into_any_element();
+            return div().flex_1().items_center().justify_center().child(root.t("unsupportedFile")).into_any_element();
         };
         let failure = self.snapshot.active_failure.clone().or_else(|| tab.failure.clone());
         if let Some(failure) = failure {
@@ -177,38 +194,45 @@ impl DocumentPreview {
             return div().flex_1().flex().flex_col().items_center().justify_center().gap(px(10.0))
                 .child(div().text_color(cx.theme().palette.alias_label_secondary).child(text))
                 .when(retry, |s| s.child(self.toolbar_button("document-retry", root.t("retry"), false, false, cx, DocumentPreviewEvent::Reload)))
-                .when(open, |s| s.child(self.toolbar_button("document-open", root.t("open"), false, false, cx, DocumentPreviewEvent::OpenExternally)))
+                .when(open, |s| s.child(self.toolbar_button("document-open", root.t("openWith"), false, false, cx, DocumentPreviewEvent::OpenExternally)))
                 .into_any_element();
         }
         if tab.loading {
             return div().flex_1().flex().items_center().justify_center().text_color(cx.theme().palette.alias_label_tertiary).child(root.t("loading")).into_any_element();
         }
         div().flex_1().flex().items_center().justify_center().text_color(cx.theme().palette.alias_label_tertiary)
-            .child(root.t(if matches!(self.snapshot.data, DocumentData::Unsupported) { "unsupported" } else { "loading" })).into_any_element()
+            .child(root.t(if matches!(self.snapshot.data, DocumentData::Unsupported) { "unsupportedFile" } else { "loading" })).into_any_element()
+    }
+
+    fn lines_element(&self, rows: Vec<(usize, String)>, source_lines: bool, wrap: bool, cx: &Context<Self>) -> AnyElement {
+        let p = &cx.theme().palette;
+        let mut body = div().flex().flex_col().min_w_full().pb(px(24.0));
+        for (line_number, line) in rows {
+            let mut row = div().flex().min_w_full().min_h(px(20.0)).font_family("monospace").text_size(px(12.0)).line_height(px(20.0));
+            if source_lines {
+                row = row.child(div().w(px(52.0)).pr(px(12.0)).text_right().text_color(p.alias_label_dimmed).child(line_number.to_string()));
+            }
+            row = row.child(div().when(!wrap, |s| s.whitespace_nowrap()).text_color(p.alias_label_primary).child(if line.is_empty() { " ".into() } else { SharedString::from(line) }));
+            body = body.child(row);
+        }
+        div().flex_1().overflow_hidden().child(
+            div().id("document-scroll").size_full().overflow_y_scroll().track_scroll(&self.scroll).child(body)
+        ).into_any_element()
     }
 
     fn text_body(&self, source_lines: bool, cx: &mut Context<Self>) -> AnyElement {
         let Some(tab) = &self.snapshot.tab else { return self.empty_state(cx); };
         let pages = loaded_pages(&tab.pages);
         if pages.is_empty() { return self.empty_state(cx); }
-        let p = &cx.theme().palette;
         let wrap = tab.wrap;
-        let mut body = div().flex().flex_col().min_w_full().pb(px(24.0));
+        let mut rows = Vec::new();
         for page in pages {
             let lines = if page.lines == 0 { vec![] } else { page.text.split('\n').collect::<Vec<_>>() };
             for (index, line) in lines.iter().enumerate() {
-                let line_number = page.offset + index;
-                let mut row = div().flex().min_w_full().min_h(px(20.0)).font_family("monospace").text_size(px(12.0)).line_height(px(20.0));
-                if source_lines {
-                    row = row.child(div().w(px(52.0)).pr(px(12.0)).text_right().text_color(p.alias_label_dimmed).child(line_number.to_string()));
-                }
-                row = row.child(div().when(!wrap, |s| s.whitespace_nowrap()).text_color(p.alias_label_primary).child(if line.is_empty() { " ".into() } else { SharedString::from((*line).to_owned()) }));
-                body = body.child(row);
+                rows.push((page.offset + index, (*line).to_owned()));
             }
         }
-        div().flex_1().overflow_hidden().child(
-            div().id("document-scroll").size_full().overflow_y_scroll().track_scroll(&self.scroll).child(body)
-        ).into_any_element()
+        self.lines_element(rows, source_lines, wrap, cx)
     }
 
     fn markdown_text(nodes: &[MarkdownNode]) -> String {
@@ -251,24 +275,61 @@ impl DocumentPreview {
         ).into_any_element()
     }
 
-    fn image_body(&self, bytes: &Arc<Vec<u8>>, mime: &str, name: &str, cx: &Context<Self>) -> AnyElement {
-        // SVG can be encoded as a data URL without a base64 dependency for ASCII sources;
-        // raster bytes are represented through GPUI only when integration writes a cache path.
+    /// Keyboard scrolling and fixed zoom shortcuts. Text/page scrolling uses the
+    /// same 40px line and viewport-minus-40px page increments as the shell's
+    /// document surfaces; zoom keys are primary-modifier document controls.
+    fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let key = event.keystroke.key.as_str();
+        let modifiers = event.keystroke.modifiers;
+        let primary = modifiers.platform || modifiers.control;
+        if primary && matches!(key, "+" | "=" | "-" | "0") && matches!(self.snapshot.data, DocumentData::Image { .. } | DocumentData::Pdf { .. }) {
+            let current = match self.snapshot.zoom { ZoomPreference::FitWidth => 1.0, ZoomPreference::Fixed { scale } => scale };
+            match key {
+                "+" | "=" => cx.emit(DocumentPreviewEvent::ZoomFixed(clamp_document_zoom(current + DOCUMENT_ZOOM_STEP))),
+                "-" => cx.emit(DocumentPreviewEvent::ZoomFixed(clamp_document_zoom(current - DOCUMENT_ZOOM_STEP))),
+                "0" => cx.emit(DocumentPreviewEvent::FitWidth),
+                _ => {}
+            }
+            window.prevent_default();
+            return;
+        }
+        if !matches!(key, "up" | "down" | "pageup" | "pagedown" | "home" | "end") { return; }
+        let mut offset = self.scroll.offset();
+        let page = (self.scroll.bounds().size.height - px(40.0)).max(px(0.0));
+        let bottom = -self.scroll.max_offset().height;
+        offset.y = match key {
+            "up" => offset.y + px(40.0),
+            "down" => offset.y - px(40.0),
+            "pageup" => offset.y + page,
+            "pagedown" => offset.y - page,
+            "home" => px(0.0),
+            "end" => bottom,
+            _ => unreachable!(),
+        }.clamp(bottom, px(0.0));
+        self.scroll.set_offset(offset);
+        cx.notify();
+        window.prevent_default();
+    }
+
+    fn image_body(&self, bytes: &Arc<Vec<u8>>, mime: &str, name: &str, _cx: &Context<Self>) -> AnyElement {
         let copy = self.copy(IMAGE_NS);
         let zoom = self.snapshot.zoom;
         let scale = match zoom { ZoomPreference::FitWidth => 1.0, ZoomPreference::Fixed { scale } => scale };
-        let body = if mime == "image/svg+xml" {
-            String::from_utf8(bytes.as_ref().clone()).ok().map(|svg| {
-                div().flex().items_center().justify_center().size_full().child(div().child(svg)).into_any_element()
-            }).unwrap_or_else(|| div().child(copy.t("failed")).into_any_element())
-        } else {
-            div().flex().flex_col().items_center().justify_center().size_full().gap(px(8.0))
-                .child(icon("image-preview").size(48.0).color(cx.theme().palette.alias_label_tertiary))
-                .child(copy.t_with("preview", &[("name", name)]))
-                .child(format!("{} bytes · {:.0}%", bytes.len(), scale * 100.0))
-                .into_any_element()
-        };
-        div().id("document-scroll").flex_1().overflow_y_scroll().track_scroll(&self.scroll).child(body).into_any_element()
+        let fallback = copy.t_with("failed", &[("name", name)]);
+        let format = ImageFormat::from_mime_type(mime).unwrap_or(ImageFormat::Png);
+        let image = Arc::new(Image::from_bytes(format, bytes.as_ref().clone()));
+        let fit = matches!(zoom, ZoomPreference::FitWidth);
+        let content = div().flex().flex_col().items_center().justify_center().min_w_full().min_h_full().p(px(16.0)).gap(px(8.0))
+            .child(
+                img(image)
+                    .object_fit(if fit { ObjectFit::Contain } else { ObjectFit::None })
+                    .when(fit, |s| s.max_w_full().max_h_full())
+                    .with_fallback(move || div().child(fallback.clone()).into_any_element())
+            )
+            .child(div().invisible().h(px(1.0)).child(format!("{scale}")));
+        div().flex_1().overflow_hidden().child(
+            div().id("document-scroll").size_full().overflow_y_scroll().track_scroll(&self.scroll).child(content)
+        ).into_any_element()
     }
 
     fn excel_body(&self, preview: &ExcelPreview, cx: &mut Context<Self>) -> AnyElement {
@@ -316,12 +377,13 @@ impl DocumentPreview {
         let p = &cx.theme().palette;
         let mut body = div().flex().flex_col().items_center().p(px(24.0)).gap(px(8.0));
         if probe.encrypted {
-            body = body.child(copy.t("encrypted"));
+            body = body.child(copy.t("password"));
         } else if probe.pages == 0 {
             body = body.child(copy.t("failed"));
         } else {
             body = body.child(div().text_size(px(18.0)).font_weight(FontWeight::MEDIUM).child(probe.title.clone().unwrap_or_else(|| self.snapshot.title.clone())));
-            body = body.child(copy.t_with("pages", &[("n", probe.pages.to_string().as_str())]));
+            let page = probe.pages.max(1).to_string();
+            body = body.child(copy.t_with("pageImage", &[("page", page.as_str())]));
             if !probe.text_spans.is_empty() {
                 body = body.child(div().w_full().max_w(px(700.0)).rounded(px(6.0)).bg(p.alias_bg_layer_2).p(px(16.0)).line_height(px(22.0)).child(probe.text_spans.join(" ")));
             }
@@ -335,7 +397,7 @@ impl DocumentPreview {
             Some(OfficeView { failure: Some((_, message)), .. }) => message.clone().into(),
             Some(OfficeView { file: Some(file), .. }) => {
                 let probe = probe_pdf(&file.bytes.data);
-                if probe.pages > 0 { copy.t_with("loaded", &[("n", probe.pages.to_string().as_str())]) } else { copy.t("loading") }
+                if probe.pages > 0 { let page = probe.pages.to_string(); copy.t_with("pageImage", &[("page", page.as_str())]) } else { copy.t("failed") }
             }
             _ => copy.t("loading"),
         };
@@ -388,7 +450,7 @@ impl Render for DocumentPreview {
                     "pdf" => self.copy(PDF_NS).t("title"),
                     "office" => self.copy(OFFICE_NS).t("title"),
                     "html" => self.copy(HTML_NS).t("title"),
-                    "text" => root_copy.t("text"),
+                    "text" => root_copy.t("viewer.text"),
                     _ => SharedString::from(implementation.title.clone()),
                 };
                 toolbar = toolbar.child(self.toolbar_button("document-renderer", label, active_id.as_deref() == Some(id.as_str()), false, cx, DocumentPreviewEvent::SelectRenderer(id)));
@@ -398,7 +460,17 @@ impl Render for DocumentPreview {
         let tab = self.snapshot.tab.clone().unwrap_or_default();
         let wrap_capable = active_impl.as_ref().is_some_and(|implementation| implementation.loading == DocumentLoadMode::TextPages && implementation.wrap);
         if wrap_capable {
-            toolbar = toolbar.child(self.toolbar_button("document-wrap", root_copy.t("wrap"), tab.wrap, false, cx, DocumentPreviewEvent::ToggleWrap));
+            toolbar = toolbar.child(self.toolbar_button("document-wrap", root_copy.t(if tab.wrap { "wrap.disable" } else { "wrap.enable" }), tab.wrap, false, cx, DocumentPreviewEvent::ToggleWrap));
+        }
+        let zoomable = matches!(self.snapshot.data, DocumentData::Image { .. } | DocumentData::Pdf { .. });
+        if zoomable {
+            let zoom_copy = if matches!(self.snapshot.data, DocumentData::Image { .. }) { self.copy(IMAGE_NS) } else { self.copy(PDF_NS) };
+            let current = match self.snapshot.zoom { ZoomPreference::FitWidth => 1.0, ZoomPreference::Fixed { scale } => scale };
+            let out_scale = clamp_document_zoom(current - DOCUMENT_ZOOM_STEP);
+            let in_scale = clamp_document_zoom(current + DOCUMENT_ZOOM_STEP);
+            toolbar = toolbar.child(self.toolbar_button("document-zoom-out", zoom_copy.t("zoomOut"), false, current <= out_scale, cx, DocumentPreviewEvent::ZoomFixed(out_scale)));
+            toolbar = toolbar.child(self.toolbar_button("document-zoom-fit", zoom_copy.t("zoomFitWidth"), matches!(self.snapshot.zoom, ZoomPreference::FitWidth), false, cx, DocumentPreviewEvent::FitWidth));
+            toolbar = toolbar.child(self.toolbar_button("document-zoom-in", zoom_copy.t("zoomIn"), false, current >= in_scale, cx, DocumentPreviewEvent::ZoomFixed(in_scale)));
         }
         toolbar = toolbar.child(self.toolbar_button("document-auto-refresh", root_copy.t("autoRefresh"), tab.auto_refresh, false, cx, DocumentPreviewEvent::ToggleAutoRefresh));
         toolbar = toolbar.child(self.toolbar_button("document-reload", root_copy.t("reload"), false, false, cx, DocumentPreviewEvent::Reload));
@@ -407,14 +479,8 @@ impl Render for DocumentPreview {
             DocumentData::Text | DocumentData::None => self.text_body(active_impl.as_ref().is_some_and(|implementation| implementation.source_lines), cx),
             DocumentData::Markdown { source, path } => self.markdown_body(source, path, cx),
             DocumentData::Code { source, .. } => {
-                let mut clone = self.snapshot.clone();
-                let tab = clone.tab.get_or_insert_with(TextTabState::default);
-                tab.pages.clear();
-                tab.pages.insert(1, crate::units::u164a::store::TextPage { text: source.clone(), lines: source.split('\n').count() });
-                let saved = std::mem::replace(&mut self.snapshot, clone);
-                let body = self.text_body(true, cx);
-                self.snapshot = saved;
-                body
+                let wrap = self.snapshot.tab.as_ref().is_none_or(|tab| tab.wrap);
+                self.lines_element(source.split('\n').enumerate().map(|(index, line)| (index + 1, line.to_owned())).collect(), true, wrap, cx)
             }
             DocumentData::Image { bytes, mime, name } => self.image_body(bytes, mime, name, cx),
             DocumentData::Excel(preview) => self.excel_body(preview, cx),
@@ -426,7 +492,13 @@ impl Render for DocumentPreview {
 
         div().size_full().flex().flex_col().bg(p.alias_bg_layer_1).text_color(p.alias_label_primary)
             .track_focus(&self.focus_handle)
+            .on_key_down(cx.listener(Self::key_down))
             .child(toolbar)
+            .when(self.snapshot.tab.as_ref().is_some_and(|tab| tab.resources_dirty), |root| {
+                root.child(div().h(px(34.0)).flex().items_center().justify_center().gap(px(10.0)).bg(cx.theme().palette.alias_bg_document_preview).text_size(px(12.0))
+                    .child(root_copy.t("changed"))
+                    .child(self.toolbar_button("document-reload-changed", root_copy.t("reloadNow"), false, false, cx, DocumentPreviewEvent::Reload)))
+            })
             .child(body)
     }
 }
