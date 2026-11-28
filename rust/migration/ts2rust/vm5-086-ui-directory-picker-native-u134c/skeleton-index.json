@@ -1,0 +1,36 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-directory-picker-native/src/client/flow.ts",
+      "lines": 66,
+      "bytes": 2764
+    },
+    {
+      "path": "packages/client/ui-directory-picker-native/src/client/index.ts",
+      "lines": 47,
+      "bytes": 2404
+    },
+    {
+      "path": "packages/client/ui-directory-picker-native/src/index.ts",
+      "lines": 11,
+      "bytes": 461
+    },
+    {
+      "path": "packages/client/ui-directory-picker-native/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "NativeFlowInjected"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "NativeDirectoryFlow",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 0
+}
