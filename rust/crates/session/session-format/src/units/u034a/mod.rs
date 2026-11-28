@@ -184,12 +184,31 @@ fn throw_unsupported_refusal(
     }
 }
 
+/// Narrow cross-format view of the packed Assistant chunk rows introduced by
+/// released v0/v1 physical codecs. The v1-to-v2 migration consumes this
+/// representation directly so compact streams are never expanded and repacked.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReleasedAssistantChunkRunView {
+    pub turn: u64,
+    pub step: u64,
+    pub first_seq: u64,
+    pub last_seq: u64,
+    pub last_time: i64,
+    pub stream: SessionFormatJsonObject,
+}
+
 /// A codec-owned compact run that adjacent migrations may consume without expanding.
 pub trait SessionFormatEventRun: fmt::Debug + Send {
     fn run_type(&self) -> &str;
     fn first_seq(&self) -> u64;
     fn event_count(&self) -> u64;
     fn expand(&self) -> Vec<SessionFormatEvent>;
+
+    /// Expose the packed Assistant-row representation when this run uses it.
+    /// Implementations outside this narrow codec contract return `None`.
+    fn released_assistant_chunk_run(&self) -> Option<ReleasedAssistantChunkRunView> {
+        None
+    }
 }
 
 /// One item synchronously emitted through a migration pipeline.
