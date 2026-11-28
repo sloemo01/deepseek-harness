@@ -3074,6 +3074,9 @@ textarea {
 }
 
 .hs-folder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
   color: var(--dsw-alias-label-primary);
 }
@@ -3086,6 +3089,9 @@ textarea {
 }
 
 .hs-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
   color: var(--dsw-alias-label-caption);
 }
@@ -5163,6 +5169,9 @@ body {
 }
 
 .ap-seatIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
   color: var(--dsw-alias-label-primary);
 }
@@ -5230,6 +5239,9 @@ body {
 }
 
 .ap-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
   color: var(--dsw-alias-label-caption);
 }
