@@ -1,0 +1,676 @@
+//! Session projection and durable-record folding.
+//!
+//! This is the replay authority for Timeline state. Every mutation accepted by storage
+//! is folded through these same functions, so live views, cold replay, import retry, and
+//! validation cannot diverge.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use super::controls::{control_targets_overlap, reconcile_control};
+use super::periods::merge_ranges;
+use super::policy::{HISTORY_MS, MAX_ANNOTATIONS, MINUTE_MS};
+use super::records::*;
+use super::tasks::record_task_history;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineCall {
+    pub id: String,
+    pub tree: TreeId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub receipt: Option<TaskReceipt>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub continuation: Option<ImportContinuation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notified: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineState {
+    #[serde(rename = "sessionId")]
+    pub session_id: String,
+    pub inherited: u64,
+    #[serde(rename = "hasTurn", default)]
+    pub has_turn: bool,
+    #[serde(rename = "toolCount", default)]
+    pub tool_count: u64,
+    #[serde(default)]
+    pub covered: u64,
+    #[serde(rename = "lastReportEnd")]
+    pub last_report_end: f64,
+    pub activity: Activity,
+    #[serde(rename = "preparedImport")]
+    pub prepared_import: Option<ImportRecord>,
+    #[serde(default)]
+    pub calls: Vec<TimelineCall>,
+    pub view: TimelineView,
+}
+
+impl TimelineState {
+    pub fn new(
+        session_id: impl Into<String>,
+        created_at: f64,
+        inherited: u64,
+        seeded: bool,
+    ) -> Self {
+        Self {
+            session_id: session_id.into(),
+            inherited,
+            has_turn: inherited > 0 || seeded,
+            tool_count: 0,
+            covered: 0,
+            last_report_end: created_at,
+            activity: Activity {
+                start: created_at,
+                older_work_ms: 0.0,
+                ranges: vec![],
+                open: None,
+            },
+            prepared_import: None,
+            calls: vec![],
+            view: TimelineView::default(),
+        }
+    }
+}
+
+fn retain_activity(
+    activity: &Activity,
+    time: f64,
+    covered_until: f64,
+    base_saved: bool,
+) -> Activity {
+    let start = activity.start.max(time - HISTORY_MS);
+    let mut older_work_ms = if base_saved {
+        0.0
+    } else {
+        activity.older_work_ms
+    };
+    let mut ranges = vec![];
+    for &(from, to) in &activity.ranges {
+        older_work_ms += (to.min(start) - from.max(covered_until)).max(0.0);
+        if to > start {
+            ranges.push((from.max(start), to));
+        }
+    }
+    Activity {
+        start,
+        older_work_ms,
+        ranges,
+        open: activity.open,
+    }
+}
+
+/// Session events needed by this projection. The wire adapter maps Session v4 rows into
+/// this narrow vocabulary; keeping it explicit avoids depending on the migration's core crate.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TimelineSessionEvent {
+    EndSeed {
+        inherited: bool,
+    },
+    TurnStart {
+        seq: u64,
+        time: f64,
+    },
+    TurnEnd {
+        seq: u64,
+        time: f64,
+    },
+    ToolCall {
+        seq: u64,
+    },
+    InboxInserted {
+        ids: Vec<String>,
+    },
+    PluginRecord {
+        seq: u64,
+        type_name: String,
+        data: Value,
+    },
+    Other {
+        seq: u64,
+    },
+}
+
+/// Apply one Session event in event order.
+pub fn apply_session_event(state: &TimelineState, event: &TimelineSessionEvent) -> TimelineState {
+    if let TimelineSessionEvent::EndSeed { inherited: true } = event {
+        let annotations = state
+            .view
+            .annotations
+            .iter()
+            .filter(|note| {
+                note.control.as_ref().is_none_or(|control| {
+                    control.outcome.is_some()
+                        && control
+                            .outcome
+                            .as_ref()
+                            .is_some_and(|outcome| outcome.status != ControlOutcomeStatus::Answered)
+                })
+            })
+            .cloned()
+            .collect();
+        let mut next = state.clone();
+        next.calls.clear();
+        next.prepared_import = None;
+        next.view.annotations = annotations;
+        return next;
+    }
+    let seq = match event {
+        TimelineSessionEvent::TurnStart { seq, .. }
+        | TimelineSessionEvent::TurnEnd { seq, .. }
+        | TimelineSessionEvent::ToolCall { seq }
+        | TimelineSessionEvent::PluginRecord { seq, .. }
+        | TimelineSessionEvent::Other { seq } => Some(*seq),
+        TimelineSessionEvent::InboxInserted { .. } | TimelineSessionEvent::EndSeed { .. } => None,
+    };
+    if seq.is_some_and(|seq| seq < state.inherited) {
+        if let TimelineSessionEvent::PluginRecord {
+            type_name, data, ..
+        } = event
+        {
+            if type_name == "plugin:timeline/report" || type_name == "plugin:timeline/failure" {
+                return state.clone();
+            }
+            let mut data = data.clone();
+            if let Some(object) = data.as_object_mut() {
+                object.insert("sessionId".into(), Value::String(state.session_id.clone()));
+            }
+            return fold_record_value(state, type_name, data).unwrap_or_else(|_| state.clone());
+        }
+        return state.clone();
+    }
+    match event {
+        TimelineSessionEvent::TurnStart { time, .. } => {
+            let mut next = state.clone();
+            next.has_turn = true;
+            next.activity.open = Some(*time);
+            next
+        }
+        TimelineSessionEvent::TurnEnd { time, .. } => {
+            let mut next = state.clone();
+            if let Some(open) = next.activity.open.take() {
+                next.activity.ranges =
+                    merge_ranges(&[next.activity.ranges.clone(), vec![(open, *time)]].concat());
+                next.activity =
+                    retain_activity(&next.activity, *time, state.last_report_end, false);
+            }
+            next
+        }
+        TimelineSessionEvent::ToolCall { .. } => {
+            let mut next = state.clone();
+            next.tool_count += 1;
+            next
+        }
+        TimelineSessionEvent::InboxInserted { ids } => {
+            let mut next = state.clone();
+            let changed = next.calls.iter().any(|call| {
+                call.continuation.as_ref().is_some_and(|continuation| {
+                    call.notified != Some(true) && ids.contains(&continuation.id)
+                })
+            });
+            if changed {
+                for call in &mut next.calls {
+                    if call
+                        .continuation
+                        .as_ref()
+                        .is_some_and(|continuation| ids.contains(&continuation.id))
+                    {
+                        call.notified = Some(true);
+                    }
+                }
+            }
+            next
+        }
+        TimelineSessionEvent::PluginRecord {
+            type_name, data, ..
+        } => fold_record_value(state, type_name, data.clone()).unwrap_or_else(|_| state.clone()),
+        _ => state.clone(),
+    }
+}
+
+/// Parse then fold one record. Invalid or foreign data returns an error rather than a silent no-op.
+pub fn fold_record_value(
+    state: &TimelineState,
+    type_name: &str,
+    data: Value,
+) -> Result<TimelineState, serde_json::Error> {
+    let record = parse_record(type_name, data)?;
+    Ok(fold_record(state, &record))
+}
+
+fn same_session<T: RecordSession>(state: &TimelineState, data: &T) -> bool {
+    data.session_id() == state.session_id
+}
+
+trait RecordSession {
+    fn session_id(&self) -> &str;
+}
+macro_rules! record_session {
+    ($($t:ty),* $(,)?) => {
+        $(impl RecordSession for $t { fn session_id(&self) -> &str { &self.session_id } })*
+    };
+}
+record_session!(
+    TreeRecord,
+    ImportRecord,
+    ImportReadyRecord,
+    RemovalRecord,
+    SelectionRecord,
+    AnnotationRecord,
+    ReplyRecord,
+    DeliveryRecord,
+    PriorityRecord,
+    ReportRecord,
+    FailureRecord,
+    RequestRecord
+);
+
+/// Apply one validated change. A record that does not correspond to this state returns the
+/// original state, matching zod `safeParse` + reducer semantics in the TypeScript oracle.
+pub fn fold_record(state: &TimelineState, record: &TimelineRecord) -> TimelineState {
+    match record {
+        TimelineRecord::Import(data) => fold_import(state, data, false),
+        TimelineRecord::ImportReady(marker) => {
+            if !same_session(state, marker)
+                || state
+                    .prepared_import
+                    .as_ref()
+                    .is_none_or(|prepared| prepared.call_id != marker.call_id)
+            {
+                return state.clone();
+            }
+            let Some(data) = state.prepared_import.clone() else {
+                return state.clone();
+            };
+            fold_import(state, &data, true)
+        }
+        TimelineRecord::Remove(data) => {
+            if !same_session(state, data) {
+                return state.clone();
+            }
+            let Some(index) = state
+                .view
+                .trees
+                .iter()
+                .position(|tree| tree.id == data.tree_id)
+            else {
+                return state.clone();
+            };
+            let mut next = state.clone();
+            next.view.trees.retain(|tree| tree.id != data.tree_id);
+            if next.view.active_tree_id.as_deref() == Some(data.tree_id.as_str()) {
+                next.view.active_tree_id = next
+                    .view
+                    .trees
+                    .get(index)
+                    .or_else(|| next.view.trees.last())
+                    .map(|tree| tree.id.clone());
+            }
+            next.view.annotations.retain(|note| match &note.target {
+                AnnotationTarget::Report { .. } => true,
+                AnnotationTarget::Tree { tree } => tree != &data.tree_id,
+                AnnotationTarget::Task { tree, .. } => tree != &data.tree_id,
+            });
+            next
+        }
+        TimelineRecord::Annotation(data) => {
+            if !same_session(state, data) || data.annotation.reply.is_some() {
+                return state.clone();
+            }
+            if data.annotation.control.as_ref().is_some_and(|control| {
+                control.delivery != ControlDelivery::Sending || control.outcome.is_some()
+            }) {
+                return state.clone();
+            }
+            let exists = match &data.annotation.target {
+                AnnotationTarget::Report { report } => {
+                    state.view.reports.iter().any(|row| row.id == *report)
+                }
+                AnnotationTarget::Tree { tree } => {
+                    state.view.trees.iter().any(|row| row.id == *tree)
+                }
+                AnnotationTarget::Task { tree, task } => state.view.trees.iter().any(|row| {
+                    row.id == *tree
+                        && row.tasks.iter().any(|task_row| {
+                            task_row.id == *task && task_row.status != TaskStatus::Retired
+                        })
+                }),
+            };
+            if !exists
+                || state.view.annotations.len() >= MAX_ANNOTATIONS
+                || state
+                    .view
+                    .annotations
+                    .iter()
+                    .any(|annotation| annotation.id == data.annotation.id)
+            {
+                return state.clone();
+            }
+            let annotation = reconcile_control(
+                &data.annotation,
+                &state.view.trees,
+                data.annotation.created_at,
+            );
+            let mut annotations = state.view.annotations.clone();
+            for item in &mut annotations {
+                let should_supersede = annotation.control.is_some()
+                    && item.control.as_ref().is_some_and(|control| {
+                        control.outcome.is_none()
+                            || control.outcome.as_ref().is_some_and(|outcome| {
+                                outcome.status == ControlOutcomeStatus::Answered
+                            })
+                    })
+                    && control_targets_overlap(&item.target, &annotation.target, &state.view.trees);
+                if should_supersede {
+                    if let Some(control) = &mut item.control {
+                        control.outcome = Some(ControlOutcome {
+                            status: ControlOutcomeStatus::Superseded,
+                            at: annotation.created_at,
+                        });
+                    }
+                }
+            }
+            annotations.push(annotation);
+            let mut next = state.clone();
+            next.view.annotations = annotations;
+            next
+        }
+        TimelineRecord::Delivery(data) => {
+            if !same_session(state, data) {
+                return state.clone();
+            }
+            let Some(existing) = state
+                .view
+                .annotations
+                .iter()
+                .find(|item| item.id == data.id)
+            else {
+                return state.clone();
+            };
+            if existing
+                .control
+                .as_ref()
+                .is_none_or(|control| control.delivery != ControlDelivery::Sending)
+            {
+                return state.clone();
+            }
+            let mut next = state.clone();
+            for item in &mut next.view.annotations {
+                if item.id == data.id {
+                    if let Some(control) = &mut item.control {
+                        control.delivery = data.delivery;
+                    }
+                }
+            }
+            next
+        }
+        TimelineRecord::Reply(data) => {
+            if !same_session(state, data) {
+                return state.clone();
+            }
+            let Some(existing) = state
+                .view
+                .annotations
+                .iter()
+                .find(|item| item.id == data.id)
+            else {
+                return state.clone();
+            };
+            if existing.reply.is_some() {
+                return state.clone();
+            }
+            let mut next = state.clone();
+            for item in &mut next.view.annotations {
+                if item.id == data.id {
+                    item.reply = Some(AnnotationReply {
+                        text: data.text.clone(),
+                        created_at: data.created_at,
+                    });
+                    if let Some(control) = &mut item.control {
+                        if control.outcome.is_none() {
+                            control.outcome = Some(ControlOutcome {
+                                status: ControlOutcomeStatus::Answered,
+                                at: data.created_at,
+                            });
+                        }
+                    }
+                    *item = reconcile_control(item, &state.view.trees, data.created_at);
+                }
+            }
+            next
+        }
+        TimelineRecord::Priority(data) => {
+            if !same_session(state, data) {
+                return state.clone();
+            }
+            let Some(tree) = state.view.trees.iter().find(|tree| tree.id == data.tree_id) else {
+                return state.clone();
+            };
+            let Some(task) = tree.tasks.iter().find(|task| task.id == data.task_id) else {
+                return state.clone();
+            };
+            if task.status == TaskStatus::Retired {
+                return state.clone();
+            }
+            let mut next = state.clone();
+            for tree in &mut next.view.trees {
+                if tree.id != data.tree_id {
+                    continue;
+                }
+                let updated: Vec<Task> = tree
+                    .tasks
+                    .iter()
+                    .map(|item| {
+                        let mut item = item.clone();
+                        if item.id == data.task_id {
+                            item.priority = data.priority;
+                            item.updated_at = data.created_at;
+                        }
+                        item
+                    })
+                    .collect();
+                tree.tasks = record_task_history(&tree.tasks, &updated, data.created_at);
+            }
+            next
+        }
+        TimelineRecord::Tree(data) => {
+            if !same_session(state, data) {
+                return state.clone();
+            }
+            apply_tree(state, data, None)
+        }
+        TimelineRecord::Select(data) => {
+            if !same_session(state, data)
+                || !state.view.trees.iter().any(|tree| tree.id == data.tree_id)
+            {
+                return state.clone();
+            }
+            let mut next = state.clone();
+            next.calls.retain(|call| call.id != data.call_id);
+            next.calls.push(TimelineCall {
+                id: data.call_id.clone(),
+                tree: data.tree_id.clone(),
+                receipt: None,
+                continuation: None,
+                notified: None,
+            });
+            next.calls = next.calls.split_off(next.calls.len().saturating_sub(64));
+            next.view.active_tree_id = Some(data.tree_id.clone());
+            next
+        }
+        TimelineRecord::Report(data) => {
+            if !same_session(state, data)
+                || data.report.end < data.report.start
+                || data.report.validate().is_err()
+            {
+                return state.clone();
+            }
+            let report = &data.report;
+            let newest_end = state.last_report_end.max(report.end);
+            let cutoff = newest_end - HISTORY_MS;
+            let last_report_end = if report.level == 0 {
+                newest_end
+            } else {
+                state.last_report_end
+            };
+            let limit = 5 * (HISTORY_MS / MINUTE_MS).ceil() as usize;
+            let mut reports: Vec<IntervalReport> = state
+                .view
+                .reports
+                .iter()
+                .filter(|item| item.id != report.id && item.end >= cutoff)
+                .cloned()
+                .collect();
+            reports.push(report.clone());
+            if reports.len() > limit {
+                reports.drain(0..reports.len() - limit);
+            }
+            let ids: Option<std::collections::HashSet<&str>> = if reports.len()
+                <= state.view.reports.len()
+                && state
+                    .view
+                    .annotations
+                    .iter()
+                    .any(|note| matches!(note.target, AnnotationTarget::Report { .. }))
+            {
+                Some(reports.iter().map(|item| item.id.as_str()).collect())
+            } else {
+                None
+            };
+            let mut next = state.clone();
+            if report.level == 0 {
+                next.covered = next.covered.max(next.tool_count.min(report.covered));
+            }
+            next.last_report_end = last_report_end;
+            next.activity = retain_activity(
+                &next.activity,
+                newest_end,
+                last_report_end,
+                report.level == 0 && report.end >= next.activity.start,
+            );
+            next.view.error = None;
+            next.view
+                .annotations
+                .retain(|note| match (&note.target, &ids) {
+                    (AnnotationTarget::Report { report }, Some(ids)) => {
+                        ids.contains(report.as_str())
+                    }
+                    _ => true,
+                });
+            next.view.reports = reports;
+            next
+        }
+        TimelineRecord::Failure(data) => {
+            if !same_session(state, data) {
+                return state.clone();
+            }
+            let mut next = state.clone();
+            next.view.error = Some(data.message.clone());
+            next
+        }
+        TimelineRecord::Request(_) => state.clone(),
+    }
+}
+
+fn fold_import(state: &TimelineState, data: &ImportRecord, ready: bool) -> TimelineState {
+    if !same_session(state, data)
+        || state.view.annotations.len() + data.annotations.len() > MAX_ANNOTATIONS
+    {
+        return state.clone();
+    }
+    if !ready && data.prepared == Some(true) {
+        let mut next = state.clone();
+        next.prepared_import = Some(data.clone());
+        return next;
+    }
+    let mut ids: std::collections::HashSet<&str> = state
+        .view
+        .annotations
+        .iter()
+        .map(|note| note.id.as_str())
+        .collect();
+    for note in &data.annotations {
+        let valid_target = match &note.target {
+            AnnotationTarget::Tree { tree } => tree == &data.tree.id,
+            AnnotationTarget::Task { tree, task } => {
+                tree == &data.tree.id && data.tree.tasks.iter().any(|row| row.id == *task)
+            }
+            AnnotationTarget::Report { .. } => false,
+        };
+        if ids.contains(note.id.as_str()) || note.control.is_some() || !valid_target {
+            return state.clone();
+        }
+        ids.insert(&note.id);
+    }
+    let tree_record = TreeRecord {
+        version: data.version,
+        session_id: data.session_id.clone(),
+        call_id: data.call_id.clone(),
+        tree: data.tree.clone(),
+        receipt: data.receipt.clone(),
+    };
+    let mut next = apply_tree(state, &tree_record, Some(data));
+    if ready {
+        next.prepared_import = None;
+    }
+    next.view.annotations.extend(data.annotations.clone());
+    next
+}
+
+fn apply_tree(
+    state: &TimelineState,
+    data: &TreeRecord,
+    imported: Option<&ImportRecord>,
+) -> TimelineState {
+    let before = state.view.trees.iter().find(|tree| tree.id == data.tree.id);
+    let at = data
+        .tree
+        .tasks
+        .iter()
+        .map(|task| task.updated_at)
+        .fold(data.tree.created_at, f64::max);
+    let tree = if imported.is_none() {
+        let mut tree = data.tree.clone();
+        tree.tasks = record_task_history(
+            &before.map(|tree| tree.tasks.clone()).unwrap_or_default(),
+            &data.tree.tasks,
+            at,
+        );
+        tree
+    } else {
+        before.cloned().unwrap_or_else(|| data.tree.clone())
+    };
+    let mut next = state.clone();
+    if before.is_some() {
+        for row in &mut next.view.trees {
+            if row.id == tree.id {
+                *row = tree.clone();
+            }
+        }
+    } else {
+        next.view.trees.push(tree.clone());
+    }
+    next.calls.retain(|call| call.id != data.call_id);
+    next.calls.push(TimelineCall {
+        id: data.call_id.clone(),
+        tree: data.tree.id.clone(),
+        receipt: data.receipt.clone(),
+        continuation: imported.and_then(|data| data.continuation.clone()),
+        notified: None,
+    });
+    next.calls = next.calls.split_off(next.calls.len().saturating_sub(64));
+    next.view.active_tree_id = Some(data.tree.id.clone());
+    for item in &mut next.view.annotations {
+        let belongs = match &item.target {
+            AnnotationTarget::Tree { tree: id } => id == &data.tree.id,
+            AnnotationTarget::Task { tree: id, .. } => id == &data.tree.id,
+            AnnotationTarget::Report { .. } => false,
+        };
+        if belongs {
+            *item = reconcile_control(item, &next.view.trees, at);
+        }
+    }
+    next
+}

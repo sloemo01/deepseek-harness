@@ -7,3 +7,8 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-experimental-webworker-runtime = { path = "../webworker-runtime" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+sha2 = "0.10"
