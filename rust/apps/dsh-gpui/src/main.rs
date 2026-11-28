@@ -16,6 +16,7 @@ use std::time::Duration;
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
 };
+use dsh_api_session_controller::units::u010b::select_session_directory;
 use dsh_api_terminal_controller::units::u004b::signal::CancelToken as TerminalCancelToken;
 use dsh_api_terminal_controller::units::u004b::types::{
     TerminalParty as HostTerminalParty, TerminalProcessState as HostTerminalProcessState,
@@ -165,6 +166,13 @@ actions!(
     ]
 );
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct WorkspaceSessionHint {
+    session_id: api::SessionId,
+    workspace_id: String,
+    path: String,
+}
+
 #[derive(Default)]
 struct ChatRuntime {
     assembler: BrowserTranscriptAssembler,
@@ -174,6 +182,7 @@ struct ChatRuntime {
     workspaces: Option<Arc<ClientWorkspaceModel>>,
     workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
     active_session_id: Option<api::SessionId>,
+    active_workspace_hint: Option<WorkspaceSessionHint>,
     reference: Option<SessionReference>,
     terminals: Option<Arc<ClientTerminals>>,
     error: Option<String>,
@@ -265,6 +274,7 @@ fn install_session_runtime(
     sessions: std::sync::Arc<ClientSessions>,
     terminals: Arc<ClientTerminals>,
     session_id: api::SessionId,
+    workspace_hint: Option<WorkspaceSessionHint>,
     cx: &mut App,
 ) {
     let Ok(reference) = sessions.retain(
@@ -282,7 +292,16 @@ fn install_session_runtime(
     };
     let entity = runtime_entity.clone();
     let _ = entity.update(cx, |runtime, cx| {
+        let replace_hint = workspace_hint.is_some()
+            || runtime
+                .active_workspace_hint
+                .as_ref()
+                .map(|hint| &hint.session_id)
+                != Some(&session_id);
         runtime.active_session_id = Some(session_id.clone());
+        if replace_hint {
+            runtime.active_workspace_hint = workspace_hint;
+        }
         cx.notify();
     });
     cx.spawn(async move |cx| match reference.ready().await {
@@ -546,7 +565,7 @@ async fn connect_workspace_session(
     sessions: Arc<ClientSessions>,
     workspaces: Arc<ClientWorkspaceModel>,
     workspace_id: String,
-) -> Result<api::SessionId, String> {
+) -> Result<WorkspaceSessionHint, String> {
     let workspace_snapshot = workspaces.snapshot();
     let workspace = workspace_snapshot
         .items
@@ -570,15 +589,20 @@ async fn connect_workspace_session(
                 .iter()
                 .any(|archived| archived == id.as_str())
     });
-    sessions
+    let session_id = sessions
         .create(api::SessionCreateRequest {
-            workspace_id: Some(api::WorkspaceId::new(workspace.workspace_id)),
+            workspace_id: Some(api::WorkspaceId::new(workspace.workspace_id.clone())),
             cwd: None,
             session_id: blank.cloned(),
             agent_preset: None,
         })
         .await
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    Ok(WorkspaceSessionHint {
+        session_id,
+        workspace_id: workspace.workspace_id,
+        path: workspace.path,
+    })
 }
 
 fn workspace_location_for_session(
@@ -594,12 +618,92 @@ fn workspace_location_for_session(
     }) {
         return Some((workspace.workspace_id.clone(), workspace.path.clone()));
     }
-    let cwd = sessions.by_id.get(session_id)?.cwd.as_deref()?;
+    let cwd = select_session_directory(sessions, session_id)?;
     workspace_snapshot
         .items
         .iter()
         .find(|workspace| workspace.path == cwd)
         .map(|workspace| (workspace.workspace_id.clone(), workspace.path.clone()))
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum FileWorkspaceTarget {
+    Manual,
+    Rooted { key: String, path: String },
+    Unresolved,
+}
+
+/// Resolve the file root owned by the active Session. The projected Session
+/// working directory (then catalog cwd) is the access boundary, exactly as the
+/// Host workspace-files scope resolves it. A matching Workspace path supplies
+/// the stable workspace key; registered membership and creation hints bridge
+/// catalog rows whose cwd projection has not arrived yet. A missing catalog
+/// row is unresolved rather than a wrong root; only sessionless or explicitly
+/// cwd-less state uses the launch root.
+fn file_workspace_target_for_session(
+    workspace_snapshot: Option<&workspace_api::WorkspaceSnapshot>,
+    sessions: &api::SessionListState,
+    active_session_id: Option<&api::SessionId>,
+) -> FileWorkspaceTarget {
+    let Some(session_id) = active_session_id else {
+        return FileWorkspaceTarget::Manual;
+    };
+    if let Some(cwd) = select_session_directory(sessions, session_id) {
+        if let Some(workspace) = workspace_snapshot.and_then(|snapshot| {
+            snapshot
+                .items
+                .iter()
+                .find(|workspace| workspace.path == cwd)
+        }) {
+            return FileWorkspaceTarget::Rooted {
+                key: format!("workspace:{}", workspace.workspace_id),
+                path: workspace.path.clone(),
+            };
+        }
+        return FileWorkspaceTarget::Rooted {
+            key: format!("cwd:{cwd}"),
+            path: cwd,
+        };
+    }
+    if let Some(workspace) = workspace_snapshot.and_then(|snapshot| {
+        snapshot.items.iter().find(|workspace| {
+            workspace
+                .session_ids
+                .iter()
+                .any(|id| id == session_id.as_str())
+        })
+    }) {
+        return FileWorkspaceTarget::Rooted {
+            key: format!("workspace:{}", workspace.workspace_id),
+            path: workspace.path.clone(),
+        };
+    }
+    if sessions.by_id.contains_key(session_id) {
+        FileWorkspaceTarget::Manual
+    } else {
+        FileWorkspaceTarget::Unresolved
+    }
+}
+
+fn file_workspace_target_with_hint(
+    workspace_hint: Option<&WorkspaceSessionHint>,
+    workspace_snapshot: Option<&workspace_api::WorkspaceSnapshot>,
+    sessions: &api::SessionListState,
+    active_session_id: Option<&api::SessionId>,
+) -> FileWorkspaceTarget {
+    let target = file_workspace_target_for_session(workspace_snapshot, sessions, active_session_id);
+    if matches!(target, FileWorkspaceTarget::Rooted { .. }) {
+        return target;
+    }
+    if let Some(hint) = workspace_hint {
+        if Some(&hint.session_id) == active_session_id {
+            return FileWorkspaceTarget::Rooted {
+                key: format!("workspace:{}", hint.workspace_id),
+                path: hint.path.clone(),
+            };
+        }
+    }
+    target
 }
 
 fn row_resident_bytes(row: &Row) -> usize {
@@ -804,6 +908,8 @@ struct FileOperationState {
     draft: String,
 }
 
+const MANUAL_FILE_WORKSPACE_KEY: &str = "manual";
+
 struct HarnessShell {
     sidebar_open: bool,
     sidebar_state: SidebarState,
@@ -883,6 +989,7 @@ struct HarnessShell {
     open_toast: Entity<OpenInAppToast>,
     open_toast_source: Rc<OpenInAppToastSource>,
     workspace: Option<Arc<WorkspaceBackend>>,
+    manual_workspace: Result<Arc<WorkspaceBackend>, String>,
     file_workspace_key: Option<String>,
     file_workspace_generation: u64,
     workspace_error: Option<String>,
@@ -892,8 +999,14 @@ struct HarnessShell {
     files_query: String,
     loaded_dirs: BTreeSet<String>,
     scan_generation: u64,
+    scan_in_flight: bool,
+    scan_pending: bool,
     search_generation: u64,
+    search_in_flight: bool,
+    pending_search: Option<String>,
     document_generation: u64,
+    document_in_flight: bool,
+    pending_document_load: bool,
     selected_file: Option<String>,
     preview_definitions: Vec<DocumentPreviewDefinition>,
     active_preview_id: Option<String>,
@@ -1086,9 +1199,10 @@ impl HarnessShell {
         );
         let browser_settings_report = activate_static_settings_manifest();
 
-        let (workspace, workspace_error) = match WorkspaceBackend::current() {
-            Ok(workspace) => (Some(workspace), None),
-            Err(error) => (None, Some(error)),
+        let manual_workspace = WorkspaceBackend::current();
+        let (workspace, workspace_error) = match &manual_workspace {
+            Ok(workspace) => (Some(workspace.clone()), None),
+            Err(error) => (None, Some(error.clone())),
         };
         let files_navigator =
             cx.new(|cx| FilesNavigatorView::new(FilesController::new(Vec::new()), cx));
@@ -1242,9 +1356,8 @@ impl HarnessShell {
             open_target,
             open_toast,
             open_toast_source,
-            file_workspace_key: workspace
-                .as_ref()
-                .map(|backend| format!("manual:{}", backend.root().display())),
+            manual_workspace,
+            file_workspace_key: Some(MANUAL_FILE_WORKSPACE_KEY.to_owned()),
             file_workspace_generation: 0,
             workspace,
             workspace_error,
@@ -1254,8 +1367,14 @@ impl HarnessShell {
             files_query: String::new(),
             loaded_dirs: BTreeSet::new(),
             scan_generation: 0,
+            scan_in_flight: false,
+            scan_pending: false,
             search_generation: 0,
+            search_in_flight: false,
+            pending_search: None,
             document_generation: 0,
+            document_in_flight: false,
+            pending_document_load: false,
             selected_file: None,
             preview_definitions: builtin_document_previews(),
             active_preview_id: None,
@@ -2030,7 +2149,8 @@ impl HarnessShell {
         if query != self.files_query {
             self.files_query = query.clone();
             if query.trim().is_empty() {
-                self.search_generation += 1;
+                self.search_generation = self.search_generation.wrapping_add(1);
+                self.pending_search = None;
                 let entries = self.base_entries.clone();
                 self.apply_file_entries(entries, false, cx);
             } else {
@@ -2074,8 +2194,14 @@ impl HarnessShell {
         let Some(backend) = self.workspace.clone() else {
             return;
         };
-        self.scan_generation += 1;
+        self.scan_generation = self.scan_generation.wrapping_add(1);
         let generation = self.scan_generation;
+        if self.scan_in_flight {
+            self.scan_pending = true;
+            return;
+        }
+        self.scan_in_flight = true;
+        self.scan_pending = false;
         let expanded: Vec<String> = self.loaded_dirs.iter().cloned().collect();
         cx.spawn(async move |this, cx| {
             let scan = cx
@@ -2083,21 +2209,26 @@ impl HarnessShell {
                 .spawn(async move { backend.scan_visible(&expanded) })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if generation != this.scan_generation {
-                    return;
-                }
-                match scan {
-                    Ok(scan) => {
-                        this.workspace_error = None;
-                        this.base_entries = scan.entries.clone();
-                        if this.files_query.trim().is_empty() {
-                            this.apply_file_entries(scan.entries, scan.truncated, cx);
-                        } else {
-                            let query = this.files_query.clone();
-                            this.spawn_workspace_search(query, cx);
+                this.scan_in_flight = false;
+                if generation == this.scan_generation {
+                    match scan {
+                        Ok(scan) => {
+                            this.workspace_error = None;
+                            this.base_entries = scan.entries.clone();
+                            if this.files_query.trim().is_empty() {
+                                this.apply_file_entries(scan.entries, scan.truncated, cx);
+                            } else {
+                                let query = this.files_query.clone();
+                                this.spawn_workspace_search(query, cx);
+                            }
                         }
+                        Err(error) => this.workspace_error = Some(error),
                     }
-                    Err(error) => this.workspace_error = Some(error),
+                }
+                let pending = this.scan_pending;
+                this.scan_pending = false;
+                if pending {
+                    this.refresh_workspace(cx);
                 }
                 cx.notify();
             });
@@ -2111,12 +2242,19 @@ impl HarnessShell {
             return;
         };
         let known = self.preview_tab.version.clone();
+        let workspace_generation = self.file_workspace_generation;
+        let poll_path = path.clone();
         cx.spawn(async move |this, cx| {
             let version = cx
                 .background_executor()
-                .spawn(async move { backend.version(&path) })
+                .spawn(async move { backend.version(&poll_path) })
                 .await;
             let _ = this.update(cx, |this, cx| {
+                if workspace_generation != this.file_workspace_generation
+                    || this.selected_file.as_deref() != Some(path.as_str())
+                {
+                    return;
+                }
                 if !this.preview_tab.auto_refresh {
                     return;
                 }
@@ -2168,8 +2306,13 @@ impl HarnessShell {
         let Some(backend) = self.workspace.clone() else {
             return;
         };
-        self.search_generation += 1;
+        self.search_generation = self.search_generation.wrapping_add(1);
         let generation = self.search_generation;
+        if self.search_in_flight {
+            self.pending_search = Some(query);
+            return;
+        }
+        self.search_in_flight = true;
         cx.spawn(async move |this, cx| {
             cx.background_executor()
                 .timer(Duration::from_millis(150))
@@ -2181,6 +2324,7 @@ impl HarnessShell {
                 .spawn(async move { search_backend.search_entries(&search_query) })
                 .await;
             let _ = this.update(cx, |this, cx| {
+                this.search_in_flight = false;
                 if generation == this.search_generation && this.files_query == query {
                     match scan {
                         Ok(scan) => {
@@ -2189,8 +2333,12 @@ impl HarnessShell {
                         }
                         Err(error) => this.workspace_error = Some(error),
                     }
-                    cx.notify();
                 }
+                let pending = this.pending_search.take();
+                if let Some(pending) = pending {
+                    this.spawn_workspace_search(pending, cx);
+                }
+                cx.notify();
             });
         })
         .detach();
@@ -2332,8 +2480,13 @@ impl HarnessShell {
             ..TextTabState::default()
         };
         self.update_document_snapshot(cx);
-        self.document_generation += 1;
+        self.document_generation = self.document_generation.wrapping_add(1);
         let generation = self.document_generation;
+        if self.document_in_flight {
+            self.pending_document_load = true;
+            return;
+        }
+        self.document_in_flight = true;
         cx.spawn(async move |this, cx| {
             let load_path = path.clone();
             let load_implementation = implementation.clone();
@@ -2344,17 +2497,22 @@ impl HarnessShell {
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if generation != this.document_generation {
-                    return;
-                }
-                match result {
-                    Ok(tab) => this.preview_tab = tab,
-                    Err(failure) => {
-                        this.preview_tab.loading = false;
-                        this.preview_tab.failure = Some(failure);
+                this.document_in_flight = false;
+                if generation == this.document_generation {
+                    match result {
+                        Ok(tab) => this.preview_tab = tab,
+                        Err(failure) => {
+                            this.preview_tab.loading = false;
+                            this.preview_tab.failure = Some(failure);
+                        }
                     }
+                    this.update_document_snapshot(cx);
                 }
-                this.update_document_snapshot(cx);
+                let pending = this.pending_document_load;
+                this.pending_document_load = false;
+                if pending {
+                    this.load_selected_document(cx);
+                }
                 cx.notify();
             });
         })
@@ -2633,6 +2791,7 @@ impl HarnessShell {
             .and_then(|path| path.rsplit_once('/').map(|(parent, _)| parent.to_string()))
             .unwrap_or_default();
         let paths = paths.to_vec();
+        let workspace_generation = self.file_workspace_generation;
         self.workspace_status = Some("Importing dropped files…".into());
         cx.notify();
         cx.spawn(async move |this, cx| {
@@ -2641,6 +2800,9 @@ impl HarnessShell {
                 .spawn(async move { backend.import_paths(&paths, &destination) })
                 .await;
             let _ = this.update(cx, |this, cx| {
+                if workspace_generation != this.file_workspace_generation {
+                    return;
+                }
                 match imported {
                     Ok(paths) => {
                         this.workspace_status = Some(format!("Imported {} item(s)", paths.len()));
@@ -2740,9 +2902,17 @@ impl HarnessShell {
             let result =
                 connect_workspace_session(sessions.clone(), workspaces, workspace_id).await;
             match result {
-                Ok(session_id) => {
+                Ok(hint) => {
+                    let session_id = hint.session_id.clone();
                     let _ = cx.update(|cx| {
-                        install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
+                        install_session_runtime(
+                            runtime_entity,
+                            sessions,
+                            terminals,
+                            session_id,
+                            Some(hint),
+                            cx,
+                        )
                     });
                 }
                 Err(error) => {
@@ -2808,9 +2978,17 @@ impl HarnessShell {
             };
             let result = connect_workspace_session(sessions.clone(), workspaces, target).await;
             match result {
-                Ok(session_id) => {
+                Ok(hint) => {
+                    let session_id = hint.session_id.clone();
                     let _ = cx.update(|cx| {
-                        install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
+                        install_session_runtime(
+                            runtime_entity,
+                            sessions,
+                            terminals,
+                            session_id,
+                            Some(hint),
+                            cx,
+                        )
                     });
                 }
                 Err(error) => {
@@ -2869,6 +3047,7 @@ impl HarnessShell {
 
     fn sync_workspace_sessions(&mut self, cx: &mut Context<Self>) {
         let active_session_id = self.runtime.read(cx).active_session_id.clone();
+        let active_workspace_hint = self.runtime.read(cx).active_workspace_hint.clone();
         let runtime = self.runtime.read(cx);
         let sessions = match runtime.sessions.as_ref() {
             Some(sessions) => sessions,
@@ -2891,48 +3070,92 @@ impl HarnessShell {
             self.workspace_snapshot.empty = projection.empty;
             self.publish_workspace_snapshot(cx);
         }
-        if let Some(workspace_snapshot) = workspace_snapshot {
-            self.rebind_file_workspace(&workspace_snapshot, &list, active_session_id.as_ref());
-        }
+        self.rebind_file_workspace(
+            workspace_snapshot.as_ref(),
+            &list,
+            active_session_id.as_ref(),
+            active_workspace_hint.as_ref(),
+            cx,
+        );
+    }
+
+    fn invalidate_file_workspace(&mut self, cx: &mut Context<Self>) {
+        self.file_workspace_generation = self.file_workspace_generation.wrapping_add(1);
+        self.scan_generation = self.scan_generation.wrapping_add(1);
+        self.document_generation = self.document_generation.wrapping_add(1);
+        self.search_generation = self.search_generation.wrapping_add(1);
+        self.scan_pending = false;
+        self.pending_search = None;
+        self.pending_document_load = false;
+        self.base_entries = Vec::new();
+        self.loaded_dirs.clear();
+        self.files_query = String::new();
+        self.selected_file = None;
+        self.operation = None;
+        self.active_preview_id = None;
+        self.preview_tab = TextTabState::default();
+        self.preview_zoom = ZoomPreference::default();
+        self.workspace_truncated = false;
+        self.workspace_status = None;
+        self.files_navigator.update(cx, |view, cx| {
+            view.controller.replace_entries(Vec::new());
+            view.controller.set_query("");
+            view.controller.clear_selection();
+            cx.notify();
+        });
+        self.update_document_snapshot(cx);
     }
 
     fn rebind_file_workspace(
         &mut self,
-        workspace_snapshot: &workspace_api::WorkspaceSnapshot,
+        workspace_snapshot: Option<&workspace_api::WorkspaceSnapshot>,
         sessions: &api::SessionListState,
         active_session_id: Option<&api::SessionId>,
+        workspace_hint: Option<&WorkspaceSessionHint>,
+        cx: &mut Context<Self>,
     ) {
-        let location = active_session_id.and_then(|session_id| {
-            workspace_location_for_session(workspace_snapshot, sessions, session_id)
-        });
-        let Some((workspace_id, path)) = location else {
+        let target = file_workspace_target_with_hint(
+            workspace_hint,
+            workspace_snapshot,
+            sessions,
+            active_session_id,
+        );
+        if target == FileWorkspaceTarget::Unresolved {
             return;
+        }
+        let key = match &target {
+            FileWorkspaceTarget::Manual => MANUAL_FILE_WORKSPACE_KEY.to_owned(),
+            FileWorkspaceTarget::Rooted { key, .. } => key.clone(),
+            FileWorkspaceTarget::Unresolved => unreachable!(),
         };
-        let key = format!("workspace:{workspace_id}");
         if self.file_workspace_key.as_deref() == Some(key.as_str()) {
             return;
         }
-        match WorkspaceBackend::for_root(&path) {
+        let binding = match target {
+            FileWorkspaceTarget::Manual => self.manual_workspace.clone(),
+            FileWorkspaceTarget::Rooted { path, .. } => WorkspaceBackend::for_root(&path),
+            FileWorkspaceTarget::Unresolved => unreachable!(),
+        };
+
+        self.invalidate_file_workspace(cx);
+        self.file_workspace_key = Some(key);
+        match binding {
             Ok(backend) => {
-                self.file_workspace_generation = self.file_workspace_generation.wrapping_add(1);
-                self.scan_generation = self.scan_generation.wrapping_add(1);
-                self.document_generation = self.document_generation.wrapping_add(1);
-                self.search_generation = self.search_generation.wrapping_add(1);
+                *self.open_path_cell.borrow_mut() = Some(backend.root().display().to_string());
                 self.workspace = Some(backend);
-                self.file_workspace_key = Some(key);
                 self.workspace_error = None;
-                self.base_entries.clear();
-                self.loaded_dirs.clear();
-                self.loaded_dirs.insert(String::new());
-                self.files_query.clear();
-                self.selected_file = None;
-                self.operation = None;
-                self.active_preview_id = None;
             }
             Err(error) => {
+                *self.open_path_cell.borrow_mut() = None;
+                self.workspace = None;
                 self.workspace_error = Some(error);
             }
         }
+        self.update_open_target(cx);
+        if self.workspace.is_some() {
+            self.refresh_workspace(cx);
+        }
+        cx.notify();
     }
 
     fn search_workspace_sessions(&mut self, query: &str, cx: &mut Context<Self>) {
@@ -2997,7 +3220,7 @@ impl HarnessShell {
         let session_id = api::SessionId::new(session);
         cx.spawn(async move |_, cx| {
             let _ = cx.update(|cx| {
-                install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
+                install_session_runtime(runtime_entity, sessions, terminals, session_id, None, cx)
             });
         })
         .detach();
@@ -6103,18 +6326,20 @@ fn main() {
                                             snapshot = workspaces.snapshot();
                                         }
                                         let target = recent_workspace_id(&snapshot.items, &session_list);
-                                        let id = if let Some(target) = target {
-                                            connect_workspace_session(sessions.clone(), workspaces.clone(), target).await?
+                                        let (id, hint) = if let Some(target) = target {
+                                            let hint = connect_workspace_session(sessions.clone(), workspaces.clone(), target).await?;
+                                            (hint.session_id.clone(), Some(hint))
                                         } else {
                                             let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
-                                            sessions.create(api::SessionCreateRequest {
+                                            let id = sessions.create(api::SessionCreateRequest {
                                                 workspace_id: None,
                                                 cwd,
                                                 session_id: None,
                                                 agent_preset: None,
-                                            }).await.map_err(|e| e.to_string())?
+                                            }).await.map_err(|e| e.to_string())?;
+                                            (id, None)
                                         };
-                                        Ok::<_, String>((sessions, workspaces, follow, id, terminals))
+                                        Ok::<_, String>((sessions, workspaces, follow, id, terminals, hint))
                                     }.await;
                                     let _ = tx.send(result);
                                 });
@@ -6123,14 +6348,14 @@ fn main() {
                         created = created_rx.recv() => {
                             let Some(result) = created else { break };
                             match result {
-                                Ok((sessions, workspaces, follow, id, terminals)) => {
+                                Ok((sessions, workspaces, follow, id, terminals, hint)) => {
                                     let _ = runtime.update(cx, |runtime, cx| {
                                         runtime.workspaces = Some(workspaces);
                                         runtime.workspace_follow = Some(follow);
                                         cx.notify();
                                     });
                                     let _ = cx.update(|cx| {
-                                        install_session_runtime(runtime.clone(), sessions, terminals, id, cx)
+                                        install_session_runtime(runtime.clone(), sessions, terminals, id, hint, cx)
                                     });
                                 }
                                 Err(error) => {
@@ -6150,4 +6375,238 @@ fn main() {
         open_main_window(runtime.clone(), host_bridge.clone(), cx);
         cx.activate(true);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn session_summary(id: &str, cwd: Option<&str>) -> api::ClientSessionSummary {
+        api::ClientSessionSummary {
+            id: api::SessionId::new(id),
+            title: None,
+            display_title: id.to_owned(),
+            cwd: cwd.map(str::to_owned),
+            parent_id: None,
+            origin: None,
+            format_status: None,
+            running: false,
+            retained_by: HashMap::new(),
+            blank: false,
+            updated_at: 0,
+            projection_values: None,
+        }
+    }
+
+    fn session_list(summaries: Vec<api::ClientSessionSummary>) -> api::SessionListState {
+        let ids = summaries.iter().map(|summary| summary.id.clone()).collect();
+        let by_id = summaries
+            .into_iter()
+            .map(|summary| (summary.id.clone(), summary))
+            .collect();
+        api::SessionListState {
+            ids,
+            by_id,
+            phase: api::SessionListPhase::Ready,
+            projections_by_session: HashMap::new(),
+        }
+    }
+
+    fn workspace(id: &str, path: &str, session_ids: &[&str]) -> workspace_api::WorkspaceView {
+        workspace_api::WorkspaceView {
+            workspace_id: id.to_owned(),
+            path: path.to_owned(),
+            title: id.to_owned(),
+            session_ids: session_ids.iter().map(|id| (*id).to_owned()).collect(),
+            created_at: "2026-01-01T00:00:00Z".to_owned(),
+            updated_at: "2026-01-01T00:00:00Z".to_owned(),
+        }
+    }
+
+    fn workspace_snapshot(
+        items: Vec<workspace_api::WorkspaceView>,
+    ) -> workspace_api::WorkspaceSnapshot {
+        workspace_api::WorkspaceSnapshot {
+            items,
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
+            state: workspace_api::WorkspaceLoadState::Idle,
+            phase: workspace_api::WorkspaceListPhase::Ready,
+            error: None,
+        }
+    }
+
+    #[test]
+    fn file_workspace_target_prefers_session_cwd_over_registered_membership() {
+        let session_id = api::SessionId::new("session-a");
+        let sessions = session_list(vec![session_summary("session-a", Some("/elsewhere"))]);
+        let snapshot = workspace_snapshot(vec![workspace(
+            "workspace-a",
+            "/workspace-a",
+            &["session-a"],
+        )]);
+
+        assert_eq!(
+            file_workspace_target_for_session(Some(&snapshot), &sessions, Some(&session_id)),
+            FileWorkspaceTarget::Rooted {
+                key: "cwd:/elsewhere".to_owned(),
+                path: "/elsewhere".to_owned(),
+            }
+        );
+    }
+
+    #[test]
+    fn file_workspace_target_uses_registered_membership_without_session_cwd() {
+        let session_id = api::SessionId::new("session-a");
+        let sessions = session_list(vec![session_summary("session-a", None)]);
+        let snapshot = workspace_snapshot(vec![workspace(
+            "workspace-a",
+            "/workspace-a",
+            &["session-a"],
+        )]);
+
+        assert_eq!(
+            file_workspace_target_for_session(Some(&snapshot), &sessions, Some(&session_id)),
+            FileWorkspaceTarget::Rooted {
+                key: "workspace:workspace-a".to_owned(),
+                path: "/workspace-a".to_owned(),
+            }
+        );
+    }
+
+    #[test]
+    fn file_workspace_target_uses_matching_workspace_for_unattached_cwd() {
+        let session_id = api::SessionId::new("session-a");
+        let sessions = session_list(vec![session_summary("session-a", Some("/workspace-a"))]);
+        let snapshot = workspace_snapshot(vec![workspace("workspace-a", "/workspace-a", &[])]);
+
+        assert_eq!(
+            file_workspace_target_for_session(Some(&snapshot), &sessions, Some(&session_id)),
+            FileWorkspaceTarget::Rooted {
+                key: "workspace:workspace-a".to_owned(),
+                path: "/workspace-a".to_owned(),
+            }
+        );
+    }
+
+    #[test]
+    fn file_workspace_target_follows_session_cwd_outside_the_registry() {
+        let session_id = api::SessionId::new("session-a");
+        let sessions = session_list(vec![session_summary("session-a", Some("/session-cwd"))]);
+        let snapshot = workspace_snapshot(vec![workspace("workspace-a", "/workspace-a", &[])]);
+
+        assert_eq!(
+            file_workspace_target_for_session(Some(&snapshot), &sessions, Some(&session_id)),
+            FileWorkspaceTarget::Rooted {
+                key: "cwd:/session-cwd".to_owned(),
+                path: "/session-cwd".to_owned(),
+            }
+        );
+    }
+
+    #[test]
+    fn file_workspace_target_prefers_projected_working_directory() {
+        let session_id = api::SessionId::new("session-a");
+        let mut sessions = session_list(vec![session_summary("session-a", Some("/original-cwd"))]);
+        let mut values = BTreeMap::new();
+        values.insert(
+            "workingDirectory".to_owned(),
+            serde_json::Value::String("/current-cwd".to_owned()),
+        );
+        sessions.projections_by_session.insert(
+            session_id.clone(),
+            api::SessionProjectionSnapshot {
+                values,
+                state: api::ProjectionLoadState::Ready,
+                error: None,
+            },
+        );
+        let snapshot = workspace_snapshot(Vec::new());
+
+        assert_eq!(
+            file_workspace_target_for_session(Some(&snapshot), &sessions, Some(&session_id)),
+            FileWorkspaceTarget::Rooted {
+                key: "cwd:/current-cwd".to_owned(),
+                path: "/current-cwd".to_owned(),
+            }
+        );
+    }
+
+    #[test]
+    fn file_workspace_target_waits_for_an_unknown_session_catalog_row() {
+        let session_id = api::SessionId::new("session-a");
+        let sessions = session_list(Vec::new());
+        let snapshot = workspace_snapshot(Vec::new());
+
+        assert_eq!(
+            file_workspace_target_for_session(Some(&snapshot), &sessions, Some(&session_id)),
+            FileWorkspaceTarget::Unresolved
+        );
+    }
+
+    #[test]
+    fn file_workspace_target_uses_manual_fallback_without_session_cwd() {
+        let session_id = api::SessionId::new("session-a");
+        let sessions = session_list(vec![session_summary("session-a", None)]);
+        let snapshot = workspace_snapshot(Vec::new());
+
+        assert_eq!(
+            file_workspace_target_for_session(Some(&snapshot), &sessions, None),
+            FileWorkspaceTarget::Manual
+        );
+        assert_eq!(
+            file_workspace_target_for_session(Some(&snapshot), &sessions, Some(&session_id)),
+            FileWorkspaceTarget::Manual
+        );
+    }
+
+    #[test]
+    fn file_workspace_target_uses_creation_hint_before_membership_arrives() {
+        let session_id = api::SessionId::new("session-a");
+        let sessions = session_list(vec![session_summary("session-a", None)]);
+        let snapshot = workspace_snapshot(Vec::new());
+        let hint = WorkspaceSessionHint {
+            session_id: session_id.clone(),
+            workspace_id: "workspace-a".to_owned(),
+            path: "/workspace-a".to_owned(),
+        };
+
+        assert_eq!(
+            file_workspace_target_with_hint(
+                Some(&hint),
+                Some(&snapshot),
+                &sessions,
+                Some(&session_id),
+            ),
+            FileWorkspaceTarget::Rooted {
+                key: "workspace:workspace-a".to_owned(),
+                path: "/workspace-a".to_owned(),
+            }
+        );
+    }
+
+    #[test]
+    fn file_workspace_target_hint_yields_to_projected_session_cwd() {
+        let session_id = api::SessionId::new("session-a");
+        let sessions = session_list(vec![session_summary("session-a", Some("/current-cwd"))]);
+        let snapshot = workspace_snapshot(Vec::new());
+        let hint = WorkspaceSessionHint {
+            session_id: session_id.clone(),
+            workspace_id: "workspace-a".to_owned(),
+            path: "/workspace-a".to_owned(),
+        };
+
+        assert_eq!(
+            file_workspace_target_with_hint(
+                Some(&hint),
+                Some(&snapshot),
+                &sessions,
+                Some(&session_id),
+            ),
+            FileWorkspaceTarget::Rooted {
+                key: "cwd:/current-cwd".to_owned(),
+                path: "/current-cwd".to_owned(),
+            }
+        );
+    }
 }
