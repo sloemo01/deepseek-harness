@@ -7,3 +7,8 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-fs-fs = { path = "../../fs/fs" }
+dsh-terminal-terminal = { path = "../../terminal/terminal" }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+uuid = { workspace = true }

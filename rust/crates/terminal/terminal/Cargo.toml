@@ -8,3 +8,5 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-subprocess-subprocess = { path = "../../subprocess/subprocess" }
+dsh-fs-fs = { path = "../../fs/fs" }
+tokio = { workspace = true }
