@@ -169,6 +169,10 @@ use dsh_client_ui_settings_general::units::u158b::views::render_host_release_pro
 use dsh_client_ui_settings_general::units::u158b::{
     HostReleaseTracker, WebBootRelease, host_release_from_index_html,
 };
+use dsh_client_ui_settings_general::units::u158b::{
+    composition as settings_composition,
+    views::{SettingsPanelFocus, render_settings_panel},
+};
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
@@ -2227,6 +2231,12 @@ struct HarnessShell {
     onboarding_mount: Option<SettingsOnboardingMount>,
     onboarding_use_api_key: Rc<RefCell<Option<Rc<dyn Fn(&mut Window, &mut App)>>>>,
     onboarding_api_key_requested: bool,
+    settings_sections: settings_composition::SettingsSectionRegistry,
+    _settings_section_registrations: Vec<settings_composition::SettingsSectionRegistration>,
+    settings_panel_focus: SettingsPanelFocus,
+    settings_trigger_focus: FocusHandle,
+    settings_previous_focus: Option<FocusHandle>,
+    settings_focus_pending: bool,
     host_bridge: HostBridge,
     host_events: mpsc::Sender<HostEvent>,
     host_release_tracker: HostReleaseTracker,
@@ -2257,6 +2267,7 @@ struct HarnessShell {
     settings_sections: SettingsSectionRegistry,
     settings_account_section: Option<SettingsSectionRegistration>,
     _settings_section_registrations: Vec<SettingsSectionRegistration>,
+    _browser_settings_report: BrowserActivationReport,
     account_ui: Entity<AccountUi>,
     account_watch: Option<remote::NativeAccountWatch>,
     notification_client: NotificationClient,
@@ -2570,6 +2581,111 @@ impl Drop for HarnessShell {
         self.settings_desktop_channel.dispose();
         self.desktop_update_source.dispose();
     }
+fn register_settings_sections(
+    registry: &settings_composition::SettingsSectionRegistry,
+) -> Vec<settings_composition::SettingsSectionRegistration> {
+    use settings_composition::{
+        SettingsSectionContribution, SettingsSectionFactory, SettingsSectionIcon,
+        SettingsSectionLabel,
+    };
+
+    fn section_context<'a>(
+        host: &'a mut dyn std::any::Any,
+        cx: &'a mut dyn std::any::Any,
+    ) -> (&'a mut HarnessShell, &'a mut Context<'static, HarnessShell>) {
+        let shell = host
+            .downcast_mut::<HarnessShell>()
+            .expect("settings section host type");
+        let cx = cx
+            .downcast_mut::<Context<'static, HarnessShell>>()
+            .expect("settings section context type");
+        (shell, cx)
+    }
+
+    let simple_factory = |id: &'static str| -> SettingsSectionFactory {
+        Rc::new(move |host, _window, cx| {
+            let (shell, cx) = section_context(host, cx);
+            shell.simple_settings_body(id, cx).into_any_element()
+        })
+    };
+    let localized = |key: &'static str| {
+        SettingsSectionLabel::Localized(Rc::new(move |locale| {
+            settings_shell::copy(locale, key).to_owned()
+        }))
+    };
+    let account_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
+        account_copy(locale, "nav").unwrap_or("Account").to_owned()
+    }));
+    let models_label =
+        SettingsSectionLabel::Localized(Rc::new(|locale| ModelsCopy(locale).text("nav")));
+    let presets_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
+        AgentPresetCopy::new(locale).t("nav").to_string()
+    }));
+    let plugins_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
+        plugin_copy(locale.code(), "settingsEntry", &[])
+    }));
+
+    vec![
+        registry.register(
+            SettingsSectionContribution::new(
+                "account",
+                -10,
+                account_label,
+                Rc::new(|host, window, cx| {
+                    let (shell, cx) = section_context(host, cx);
+                    shell
+                        .account_ui
+                        .update(cx, |ui, cx| ui.render_section(window, cx))
+                }),
+            )
+            .icon(SettingsSectionIcon::Glyph("user-outline")),
+        ),
+        registry.register(
+            SettingsSectionContribution::new(
+                "general",
+                0,
+                localized("general.nav"),
+                Rc::new(|host, _window, cx| {
+                    let (shell, cx) = section_context(host, cx);
+                    shell.general_settings_body(cx).into_any_element()
+                }),
+            )
+            .icon(SettingsSectionIcon::Glyph("settings-outline")),
+        ),
+        registry.register(
+            SettingsSectionContribution::new(
+                "models",
+                10,
+                models_label,
+                Rc::new(|host, _window, cx| {
+                    let (shell, cx) = section_context(host, cx);
+                    shell.models_settings_body(cx).into_any_element()
+                }),
+            )
+            .icon(SettingsSectionIcon::Glyph("data-outline")),
+        ),
+        registry.register(
+            SettingsSectionContribution::new(
+                "agent-presets",
+                20,
+                presets_label,
+                Rc::new(|host, window, cx| {
+                    let (shell, cx) = section_context(host, cx);
+                    shell.agent_presets_settings_body(window, cx)
+                }),
+            )
+            .icon(SettingsSectionIcon::Glyph("agent-preset-outline")),
+        ),
+        registry.register(
+            SettingsSectionContribution::new(
+                "plugins",
+                30,
+                plugins_label,
+                simple_factory("plugins"),
+            )
+            .icon(SettingsSectionIcon::Glyph("personalization-outline")),
+        ),
+    ]
 }
 
 impl HarnessShell {
@@ -3284,6 +3400,8 @@ impl HarnessShell {
                 slots.borrow_mut().channel = Some(state);
             }))
         };
+        let settings_sections = settings_composition::SettingsSectionRegistry::new();
+        let settings_section_registrations = register_settings_sections(&settings_sections);
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -3311,6 +3429,12 @@ impl HarnessShell {
             onboarding_mount: None,
             onboarding_use_api_key,
             onboarding_api_key_requested: false,
+            settings_sections,
+            _settings_section_registrations: settings_section_registrations,
+            settings_panel_focus: SettingsPanelFocus::new(cx),
+            settings_trigger_focus: cx.focus_handle().tab_index(0).tab_stop(true),
+            settings_previous_focus: None,
+            settings_focus_pending: false,
             host_bridge,
             host_events,
             host_release_tracker: HostReleaseTracker::new(),
@@ -3341,6 +3465,7 @@ impl HarnessShell {
             settings_sections,
             settings_account_section: None,
             _settings_section_registrations: settings_section_registrations,
+            _browser_settings_report: browser_settings_report,
             account_ui,
             account_watch: None,
             notification_client,
@@ -4932,7 +5057,7 @@ impl HarnessShell {
                 );
             }
             AccountCommand::OpenSettings { account } => {
-                self.settings_state.open();
+                self.begin_settings_open(cx);
                 if account {
                     self.settings_state.select("account".to_owned());
                     self.refresh_account_data(cx);
@@ -4991,6 +5116,9 @@ impl HarnessShell {
                 ) {
                     cx.open_url(&url);
                 }
+            AccountCommand::UseApiKey { .. } => {
+                self.begin_settings_open(cx);
+                self.settings_state.select("models".to_owned());
             }
             AccountCommand::SetLoginVisible(_) => {}
             AccountCommand::AvatarFailed { .. }
@@ -6038,6 +6166,41 @@ impl HarnessShell {
     }
 
     fn escape_key_down(
+    fn unmount_agent_preset_section(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.agent_preset_section.update(cx, |view, cx| {
+            view.unmount(window, cx);
+        });
+    }
+
+    fn begin_settings_open(&mut self, cx: &mut Context<Self>) {
+        if !self.settings_state.open {
+            self.settings_focus_pending = true;
+            InputModality::set(cx, InputModality::Pointer);
+        }
+        self.settings_state.open();
+    }
+
+    fn open_settings_modal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.settings_state.open {
+            self.settings_previous_focus = window.focused(cx);
+        }
+        self.begin_settings_open(cx);
+    }
+
+    fn close_settings_modal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_panel_focus.panel.contains_focused(window, cx) {
+            if let Some(previous) = &self.settings_previous_focus {
+                previous.focus(window);
+            } else {
+                window.blur();
+            }
+        }
+        self.settings_previous_focus = None;
+        self.settings_focus_pending = false;
+        self.settings_state.close();
+    }
+
+    fn handle_settings_gesture(
         &mut self,
         event: &KeyDownEvent,
         window: &mut Window,
@@ -6046,6 +6209,53 @@ impl HarnessShell {
         if gpui_key_identity(&event.keystroke).code == "Escape" {
             self.close_drawer_surface(window, cx);
             cx.stop_propagation();
+        use settings_shell::Gesture as G;
+        match gesture {
+            G::Open => {
+                self.open_settings_modal(window, cx);
+                self.request_settings_describe();
+            }
+            G::Close => {
+                self.unmount_agent_preset_section(window, cx);
+                self.close_settings_modal(window, cx)
+            }
+            G::SelectSection(id) => {
+                if self.settings_state.active_id.as_deref() == Some("agent-presets")
+                    && id != "agent-presets"
+                {
+                    self.unmount_agent_preset_section(window, cx);
+                }
+                self.settings_state.select(id.clone());
+                self.request_section_data(&id, cx);
+            }
+            G::OpenSection(id) => {
+                self.open_settings_modal(window, cx);
+                self.request_section_data(&id, cx);
+                self.settings_state.select(id);
+            }
+            G::ToggleDeveloperTools(enabled) => {
+                self.developer_tools = enabled;
+                self.persist_setting("ui-settings", "enabled", json!(enabled));
+            }
+            G::OpenSettingsDocument => {
+                if self.settings_document.begin_open() {
+                    self.host_bridge.spawn_rpc(
+                        "settings/openSettingsDocument",
+                        Vec::new(),
+                        self.host_events.clone(),
+                    );
+                }
+            }
+            G::SelectDesktopChannel(_)
+            | G::DismissChannelNotice(_)
+            | G::OpenDesktopUpdate
+            | G::DismissReleasePrompt
+            | G::ReloadPage => {}
+            G::Reconnect => {
+                self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
+                self.request_settings_describe();
+            }
+            _ => {}
         }
     }
 
@@ -6055,6 +6265,10 @@ impl HarnessShell {
         if identity.code == "MetaLeft" || identity.code == "MetaRight" {
             self.shortcut_held.clear();
         }
+    fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_settings_modal(window, cx);
+        self.request_settings_describe();
+        cx.notify();
     }
 
     /// Fold durable session events into the central Conversation engine and
@@ -8308,6 +8522,17 @@ impl HarnessShell {
             .flex_none()
             .when(wide, |column| column.child(notices))
             .child(row)
+    fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
+        settings_shell::render_trigger(
+            wide,
+            self.settings_state.open,
+            self.connection_indicator,
+            &self.settings_desktop_update,
+            &self.settings_trigger_focus,
+            cx.global::<Catalog>().locale(),
+            &self.settings_dispatch,
+            cx,
+        )
     }
 
     fn sidebar(
@@ -9181,6 +9406,15 @@ impl HarnessShell {
         }
         rows.sort_by_key(|row| row.order);
         rows
+        self.settings_sections
+            .rows(locale)
+            .iter()
+            .map(|row| SettingsSectionRow {
+                id: row.id.clone(),
+                order: row.order,
+                label: row.label.clone(),
+            })
+            .collect()
     }
 
     fn settings_row(
@@ -10550,6 +10784,19 @@ impl HarnessShell {
         body
     }
 
+    fn agent_presets_settings_body(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let state =
+            Self::agent_preset_view_state(&self.agent_preset_section_controller.store().snapshot());
+        self.agent_preset_section.update(cx, |view, cx| {
+            view.update(state, self.developer_tools, window, cx);
+        });
+        self.agent_preset_section.clone().into_any_element()
+    }
+
     fn settings_section_body(
         &mut self,
         active: Option<&str>,
@@ -10582,6 +10829,10 @@ impl HarnessShell {
             }
             other => self.simple_settings_body(other, cx).into_any_element(),
         }
+        let registry = self.settings_sections.clone();
+        registry
+            .render_in_context(active.unwrap_or("general"), self, window, cx)
+            .unwrap_or_else(|| div().into_any_element())
     }
 
     fn workspace_panel(
@@ -11701,24 +11952,44 @@ impl Render for HarnessShell {
         root = root.child(self.open_toast.clone());
         if self.settings_state.open {
             let rows = self.settings_rows(cx);
+            self.settings_panel_focus.sync_rows(&rows, cx);
             let active = self
                 .settings_state
                 .resolved_active(rows.as_slice())
                 .map(str::to_owned);
+            let initial_focus = self
+                .settings_panel_focus
+                .initial_focus(active.as_deref())
+                .clone();
             let body = self.settings_section_body(active.as_deref(), window, cx);
             let settings_sections = self.settings_sections.clone();
             root = root.child(settings_shell::render_settings_modal(
                 rows.as_slice(),
+            let focus_panel = self.settings_focus_pending;
+            if focus_panel && self.settings_previous_focus.is_none() {
+                self.settings_previous_focus = window.focused(cx);
+            }
+            self.settings_focus_pending = false;
+            root = root.child(render_settings_panel(
+                &self.settings_sections,
+                &rows,
                 active.as_deref(),
                 &move |id, active| settings_sections.icon_glyph(id, active),
                 Some(&self.settings_document),
                 &self.settings_nav_scroll,
                 &self.settings_options_scroll,
                 body,
+                f32::from(window.viewport_size().width),
+                f32::from(window.viewport_size().height),
+                window.is_fullscreen(),
+                &self.settings_panel_focus,
                 cx.global::<Catalog>().locale(),
                 &self.settings_dispatch,
                 cx,
             ));
+            if focus_panel {
+                initial_focus.focus(window);
+            }
         }
         if let Some(mount) = &self.onboarding_mount {
             match mount {

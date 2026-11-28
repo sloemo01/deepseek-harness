@@ -13,6 +13,7 @@ use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
     AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, SharedString, Window, prelude::*,
+    AnyElement, App, Div, FocusHandle, FontWeight, MouseButton, ScrollHandle, Window, prelude::*,
 };
 use dsh_ui_prelude::metrics::{radius, sidebar};
 use dsh_ui_prelude::{ActiveTheme, Elevation, FocusRing, Locale, components, div, icon, px};
@@ -151,6 +152,7 @@ impl Render for SettingsTriggerTooltip {
 }
 
 fn interactive_row(
+pub(crate) fn interactive_row(
     id: impl Into<dsh_ui_prelude::gpui::ElementId>,
     body: Div,
     gesture: Gesture,
@@ -181,6 +183,7 @@ pub fn render_trigger(
     shortcut: &SettingsShortcutPresentation,
     connection_indicator: Option<ConnectionIndicatorState>,
     desktop_update: &DesktopUpdateView,
+    trigger_focus: &FocusHandle,
     locale: Locale,
     dispatch: &Dispatch,
     cx: &App,
@@ -245,6 +248,8 @@ pub fn render_trigger(
             .into()
         });
     }
+    )
+    .track_focus(trigger_focus);
 
     let mut row = div()
         .flex()
