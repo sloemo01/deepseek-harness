@@ -482,6 +482,12 @@ pub struct ToolCallEvent {
 pub struct Message {
     pub role: MessageRole,
     pub content: Value,
+    /// Durable message identity when the value came from the canonical Session surface.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// Canonical producer metadata (`user`, `model`, `system-prompt`, or an extension source).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }

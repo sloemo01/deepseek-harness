@@ -1904,13 +1904,17 @@ dependencies = [
  "chrono",
  "dsh-core",
  "dsh-core-agent",
+ "dsh-core-agent-loop",
  "dsh-core-session",
+ "dsh-core-tools",
  "dsh-fs-fs",
+ "dsh-llm-llm",
  "dsh-prelude",
  "futures",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
  "uuid",
 ]
 

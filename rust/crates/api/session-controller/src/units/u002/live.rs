@@ -19,7 +19,9 @@ use dsh_core::session_header::{
     needs_inherited_seed_marker, validate_inherited_cut,
 };
 use dsh_core_agent::units::u031b::{AgentOptions, AgentRuntimeStatus};
-use dsh_core_agent::{Agent, AgentError, AgentLifecycleEdge, LiveAgentRegistry};
+use dsh_core_agent::{
+    Agent, AgentError, AgentLifecycleEdge, CancelCause, InboxTarget, LiveAgentRegistry, UserMessage,
+};
 use dsh_core_session::units::u023a::{LiveSession, SessionStore};
 use dsh_fs_fs::FileSystem;
 use dsh_prelude::async_trait;
@@ -29,6 +31,11 @@ use crate::units::u002::agent::{
     AgentCompositionRequest, AgentFacade, AgentHostFacade, AgentServiceFailure, ObserveFailure,
     SessionObservation,
 };
+use crate::units::u002::commands::{
+    CommandAgentFacade, CommandAgentResolver, CommandInboxSnapshot, CommandQueuedMessage,
+};
+use crate::units::u002::composer::{AgentTurnComposer, TurnCompositionServices};
+use crate::units::u002::error::RemoteError;
 use crate::units::u002::wire::{
     JsonMap, ModelSelection, SessionOrigin, SessionProjectionBaseline, SessionWireEvent,
     SessionWireHeader,
@@ -94,16 +101,159 @@ pub fn wire_event_to_core(event: &SessionWireEvent) -> Result<EventEnvelope, Str
 /// API Session facade over the identity-bearing live Agent object.
 pub struct LiveAgentFacade {
     agent: Arc<Agent>,
+    composer: Option<Arc<AgentTurnComposer>>,
 }
 
 impl LiveAgentFacade {
-    fn new(agent: Arc<Agent>) -> Self {
-        Self { agent }
+    fn new(agent: Arc<Agent>, composition: Option<TurnCompositionServices>) -> Self {
+        let composer = composition.map(|services| AgentTurnComposer::install(agent.clone(), services));
+        Self { agent, composer }
     }
 
     /// The exact underlying live Agent object.
     pub fn agent(&self) -> Arc<Agent> {
         self.agent.clone()
+    }
+
+    /// The composed production turn driver, when present.
+    pub fn turn_composer(&self) -> Option<Arc<AgentTurnComposer>> {
+        self.composer.clone()
+    }
+
+    fn require_composed(&self) -> Result<(), String> {
+        self.composer
+            .is_some()
+            .then_some(())
+            .ok_or_else(|| "agent has no production turn composition services".into())
+    }
+
+    fn splice_lane(
+        &self,
+        target: InboxTarget,
+        position: usize,
+        removed: usize,
+        inserted: Vec<UserMessage>,
+    ) -> Result<(), String> {
+        self.agent
+            .splice_inbox(target, position, removed, inserted)
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+}
+
+impl CommandAgentFacade for LiveAgentFacade {
+    fn id(&self) -> String {
+        self.agent.id().as_str().to_owned()
+    }
+
+    fn header(&self) -> SessionWireHeader {
+        core_header_to_wire(&self.agent.header())
+    }
+
+    fn status(&self) -> String {
+        <Self as AgentFacade>::status(self)
+    }
+
+    fn session_events(&self) -> Vec<SessionWireEvent> {
+        <Self as AgentFacade>::events(self)
+    }
+
+    fn inherited_event_count(&self) -> usize {
+        <Self as AgentFacade>::inherited_event_count(self)
+    }
+
+    fn current_model(&self) -> Option<ModelSelection> {
+        self.agent.model_current().map(|selection| ModelSelection {
+            provider: selection.provider,
+            model: selection.model,
+            reasoning_effort: selection.reasoning_effort,
+        })
+    }
+
+    fn select_model(&self, selection: &ModelSelection) -> Result<(), String> {
+        let mut data = dsh_prelude::serde_json::Map::new();
+        data.insert("provider".into(), selection.provider.clone().into());
+        data.insert("model".into(), selection.model.clone().into());
+        if let Some(effort) = &selection.reasoning_effort {
+            data.insert("reasoningEffort".into(), effort.clone().into());
+        }
+        self.agent
+            .append_event("model/selection", Value::Object(data))
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+
+    fn inbox_snapshot(&self) -> CommandInboxSnapshot {
+        let state = self.agent.inbox_state();
+        let convert = |messages: &[UserMessage]| {
+            messages
+                .iter()
+                .map(|message| CommandQueuedMessage {
+                    id: message.id().to_owned(),
+                    raw: message.as_value().clone(),
+                })
+                .collect()
+        };
+        CommandInboxSnapshot {
+            next_turn: convert(&state.next_turn),
+            next_step: convert(&state.next_step),
+        }
+    }
+
+    fn run_maintenance(
+        &self,
+        operation: &mut dyn FnMut() -> crate::units::u002::error::RemoteResult<crate::units::u002::wire::SessionPromptValue>,
+    ) -> crate::units::u002::error::RemoteResult<crate::units::u002::wire::SessionPromptValue> {
+        operation()
+    }
+
+    fn followup(&self, message: Value) -> Result<(), String> {
+        self.require_composed()?;
+        let message = UserMessage::from_value(message).map_err(|error| error.to_string())?;
+        self.agent.followup(message).map_err(|error| error.to_string())
+    }
+
+    fn steer(&self, message: Value) -> Result<(), String> {
+        self.require_composed()?;
+        let message = UserMessage::from_value(message).map_err(|error| error.to_string())?;
+        self.agent.steer(message).map_err(|error| error.to_string())
+    }
+
+    fn replace_inbox(&self, item_id: &str, content: Vec<Value>) -> Result<(), String> {
+        let state = self.agent.inbox_state();
+        for (target, lane) in [
+            (InboxTarget::NextTurn, &state.next_turn),
+            (InboxTarget::NextStep, &state.next_step),
+        ] {
+            if let Some(position) = lane.iter().position(|message| message.id() == item_id) {
+                let mut raw = lane[position].as_value().clone();
+                raw.as_object_mut()
+                    .ok_or_else(|| "inbox message must be an object".to_owned())?
+                    .insert("content".into(), Value::Array(content));
+                let replacement = UserMessage::from_value(raw).map_err(|error| error.to_string())?;
+                return self.splice_lane(target, position, 1, vec![replacement]);
+            }
+        }
+        Err(format!("inbox message \"{item_id}\" not found"))
+    }
+
+    fn remove_inbox(&self, item_id: &str) -> Result<(), String> {
+        let state = self.agent.inbox_state();
+        for (target, lane) in [
+            (InboxTarget::NextTurn, &state.next_turn),
+            (InboxTarget::NextStep, &state.next_step),
+        ] {
+            if let Some(position) = lane.iter().position(|message| message.id() == item_id) {
+                return self.splice_lane(target, position, 1, Vec::new());
+            }
+        }
+        Err(format!("inbox message \"{item_id}\" not found"))
+    }
+
+    fn cancel_user_keep_inbox(&self) -> Result<(), String> {
+        self.agent
+            .cancel(CancelCause::User, true)
+            .map_err(|error| error.to_string())
     }
 }
 
@@ -147,13 +297,17 @@ struct FacadeCache {
 }
 
 impl FacadeCache {
-    fn facade_for(&self, agent: Arc<Agent>) -> Arc<LiveAgentFacade> {
+    fn facade_for(
+        &self,
+        agent: Arc<Agent>,
+        composition: Option<TurnCompositionServices>,
+    ) -> Arc<LiveAgentFacade> {
         let key = Arc::as_ptr(&agent) as *const () as usize;
         let mut cache = self.by_agent.lock().expect("agent facade cache poisoned");
         if let Some(existing) = cache.get(&key).and_then(Weak::upgrade) {
             return existing;
         }
-        let facade = Arc::new(LiveAgentFacade::new(agent));
+        let facade = Arc::new(LiveAgentFacade::new(agent, composition));
         cache.insert(key, Arc::downgrade(&facade));
         facade
     }
@@ -356,6 +510,7 @@ pub struct LiveAgentHost {
     default_model: Arc<dyn DefaultModelProvider>,
     fs: Option<Arc<dyn FileSystem>>,
     facades: Arc<FacadeCache>,
+    turn_composition: Option<TurnCompositionServices>,
 }
 
 impl LiveAgentHost {
@@ -394,7 +549,14 @@ impl LiveAgentHost {
             default_model,
             fs,
             facades: Arc::new(FacadeCache::default()),
+            turn_composition: None,
         }
+    }
+
+    /// Attach production turn-execution services to every facade this host creates.
+    pub fn with_turn_composition(mut self, services: TurnCompositionServices) -> Self {
+        self.turn_composition = Some(services);
+        self
     }
 
     /// The underlying identity-preserving registry.
@@ -409,7 +571,8 @@ impl LiveAgentHost {
 
     /// Wrap one exact live Agent through the canonical facade cache.
     pub fn facade_for(&self, agent: Arc<Agent>) -> Arc<LiveAgentFacade> {
-        self.facades.facade_for(agent)
+        self.facades
+            .facade_for(agent, self.turn_composition.clone())
     }
 
     fn attach_session(&self, session: &LiveSession) -> Result<bool, AgentServiceFailure> {
@@ -633,6 +796,55 @@ impl AgentHostFacade for LiveAgentHost {
         fs.resolve(Path::new(path))
             .map(|target| target.key.to_string_lossy().into_owned())
             .map_err(|error| error.to_string())
+    }
+}
+
+
+#[async_trait]
+impl CommandAgentResolver for LiveAgentHost {
+    fn live_agent(&self, session_id: &str) -> Option<Arc<dyn CommandAgentFacade>> {
+        let id = CoreSessionId::from(session_id);
+        self.registry
+            .get(&id)
+            .map(|agent| self.facade_for(agent) as Arc<dyn CommandAgentFacade>)
+    }
+
+    async fn resolve_agent(
+        &self,
+        session_id: &str,
+    ) -> Result<Arc<dyn CommandAgentFacade>, RemoteError> {
+        if let Some(agent) = CommandAgentResolver::live_agent(self, session_id) {
+            return Ok(agent);
+        }
+        let observation = self
+            .observe_session(session_id)
+            .await
+            .map_err(|error| match error {
+                ObserveFailure::NotFound(_) => RemoteError::session_not_found(session_id),
+                ObserveFailure::Internal(message) => RemoteError::internal(message),
+            })?;
+        let request = AgentCompositionRequest {
+            session_id: session_id.to_owned(),
+            cwd: observation.header.cwd,
+            seed_events: None,
+            parent_source: None,
+            inherited_event_count: None,
+            agent_preset: observation.header.agent_preset,
+            model: self.default_model.current_model(),
+            is_seeded: observation.header.is_seeded,
+        };
+        <Self as AgentHostFacade>::resume_agent(self, request)
+            .await
+            .map_err(|error| match error {
+                AgentServiceFailure::NotFound(message) => RemoteError::new(
+                    "session/not-found",
+                    message,
+                    json!({ "sessionId": session_id }),
+                ),
+                other => RemoteError::internal(other.to_string()),
+            })?;
+        CommandAgentResolver::live_agent(self, session_id)
+            .ok_or_else(|| RemoteError::internal("activated agent missing from live registry"))
     }
 }
 
