@@ -59,10 +59,16 @@ pub struct IndexInjectionPage {
     pub body_html: Vec<String>,
 }
 
-/// Executes an external script through the page owner's asset transport.
+/// Executes scripts through the page owner's asset/script transport. Inline
+/// rows and external rows share one ordering boundary, as the document does.
 #[async_trait]
 pub trait ScriptLoader: Send + Sync {
     async fn load_script(&self, src: &str) -> Result<(), NodeError>;
+    async fn execute_inline_script(
+        &self,
+        text: &str,
+        placement: IndexInjectionPlacement,
+    ) -> Result<(), NodeError>;
 }
 
 /// Execute every row in table order. Script preload rows are advisory and
@@ -78,10 +84,13 @@ pub async fn apply_index_injections(
             IndexInjection::Global { name, value } => {
                 page.globals.insert(name.clone(), value.clone());
             }
-            IndexInjection::Script { placement, text } => match placement {
-                IndexInjectionPlacement::Head => page.head_scripts.push(text.clone()),
-                IndexInjectionPlacement::Body => page.body_scripts.push(text.clone()),
-            },
+            IndexInjection::Script { placement, text } => {
+                match placement {
+                    IndexInjectionPlacement::Head => page.head_scripts.push(text.clone()),
+                    IndexInjectionPlacement::Body => page.body_scripts.push(text.clone()),
+                }
+                load_script.execute_inline_script(text, *placement).await?;
+            }
             IndexInjection::ScriptSrc { src, .. } => load_script.load_script(src).await?,
             IndexInjection::ScriptPreload { .. } => {}
             IndexInjection::Style { text } => page.head_styles.push(text.clone()),
@@ -227,6 +236,13 @@ mod tests {
     #[async_trait]
     impl ScriptLoader for Loader {
         async fn load_script(&self, _src: &str) -> Result<(), NodeError> {
+            Ok(())
+        }
+        async fn execute_inline_script(
+            &self,
+            _text: &str,
+            _placement: IndexInjectionPlacement,
+        ) -> Result<(), NodeError> {
             Ok(())
         }
     }

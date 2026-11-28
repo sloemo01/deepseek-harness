@@ -60,10 +60,11 @@ pub const FEATURE_UNAVAILABLE_ON_PLATFORM: &str = "ERR_FEATURE_UNAVAILABLE_ON_PL
 /// also writes this line to the console before throwing; native Rust keeps the
 /// message structured, and tracing/logging integration belongs to the caller.
 pub fn not_available_error(module: &str, symbol: &str) -> NodeError {
-    NodeError::new(format!(
-        "web-preview: {module}.{symbol} is not available in the worker host"
-    ))
-    .with_code(FEATURE_UNAVAILABLE_ON_PLATFORM)
+    let message = format!("web-preview: {module}.{symbol} is not available in the worker host");
+    // The browser oracle writes the refusal to the console before throwing because
+    // callers frequently swallow the later error far from its cause.
+    dsh_prelude::tracing::error!("{message}");
+    NodeError::new(message).with_code(FEATURE_UNAVAILABLE_ON_PLATFORM)
 }
 
 /// Build the throwing stand-in used for a replaced structural export. Rust

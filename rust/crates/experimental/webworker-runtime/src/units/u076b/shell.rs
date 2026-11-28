@@ -15,28 +15,201 @@ use crate::units::u052a::posix_path;
 use super::error::NodeError;
 use super::storage::ActiveVfs;
 
-/// Type boundary corresponding to `@yarnpkg/parsers`' command node.
-///
-/// The parser itself belongs to the shell interpreter unit; these serde shapes
-/// preserve the three distinctions this module publicly names.
+/// Argument segment shape exactly following `@yarnpkg/parsers`' shell grammar.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum Command {
-    CommandChain,
+#[serde(tag = "type")]
+pub enum ArgumentSegment {
+    #[serde(rename = "text")]
+    Text { text: String },
+    #[serde(rename = "glob")]
+    Glob { pattern: String },
+    #[serde(rename = "shell")]
+    Shell { shell: ShellLine, quoted: bool },
+    #[serde(rename = "variable")]
+    Variable {
+        name: String,
+        #[serde(rename = "defaultValue", skip_serializing_if = "Option::is_none")]
+        default_value: Option<Vec<ValueArgument>>,
+        #[serde(rename = "alternativeValue", skip_serializing_if = "Option::is_none")]
+        alternative_value: Option<Vec<ValueArgument>>,
+        quoted: bool,
+    },
+    #[serde(rename = "arithmetic")]
+    Arithmetic { arithmetic: ArithmeticExpression },
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type")]
+pub enum ArithmeticPrimary {
+    #[serde(rename = "number")]
+    Number { value: f64 },
+    #[serde(rename = "variable")]
+    Variable { name: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type")]
+pub enum ArithmeticExpression {
+    #[serde(rename = "number")]
+    Number { value: f64 },
+    #[serde(rename = "variable")]
+    Variable { name: String },
+    #[serde(rename = "multiplication")]
+    Multiplication {
+        left: Box<ArithmeticExpression>,
+        right: Box<ArithmeticExpression>,
+    },
+    #[serde(rename = "division")]
+    Division {
+        left: Box<ArithmeticExpression>,
+        right: Box<ArithmeticExpression>,
+    },
+    #[serde(rename = "addition")]
+    Addition {
+        left: Box<ArithmeticExpression>,
+        right: Box<ArithmeticExpression>,
+    },
+    #[serde(rename = "subtraction")]
+    Subtraction {
+        left: Box<ArithmeticExpression>,
+        right: Box<ArithmeticExpression>,
+    },
+}
+
+/// An argument that becomes argv fields.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename = "argument")]
 pub struct ValueArgument {
-    pub value: String,
+    pub segments: Vec<ArgumentSegment>,
 }
 
+/// An argument that rewires a descriptor instead of becoming argv.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename = "redirection")]
 pub struct RedirectArgument {
-    pub descriptor: Option<u32>,
-    pub target: String,
+    pub subtype: RedirectSubtype,
+    pub fd: Option<u32>,
+    pub args: Vec<ValueArgument>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RedirectSubtype {
+    #[serde(rename = ">")]
+    Output,
+    #[serde(rename = "<")]
+    Input,
+    #[serde(rename = ">&")]
+    OutputDescriptor,
+    #[serde(rename = "<&")]
+    InputDescriptor,
+    #[serde(rename = ">>")]
+    Append,
+    #[serde(rename = "<<<")]
+    HereString,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Argument {
+    Redirect(RedirectArgument),
+    Value(ValueArgument),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EnvSegment {
+    pub name: String,
+    pub args: Vec<ValueArgument>,
+}
+
+/// One command node before its pipeline link.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type")]
+pub enum CommandNode {
+    #[serde(rename = "command")]
+    Command {
+        args: Vec<Argument>,
+        envs: Vec<EnvSegment>,
+    },
+    #[serde(rename = "subshell")]
+    Subshell {
+        subshell: ShellLine,
+        args: Vec<RedirectArgument>,
+    },
+    #[serde(rename = "group")]
+    Group {
+        group: ShellLine,
+        args: Vec<RedirectArgument>,
+    },
+    #[serde(rename = "envs")]
+    Envs { envs: Vec<EnvSegment> },
+}
+
+/// `CommandChain`: one command node plus its optional pipeline link. Serde's
+/// flattening preserves the oracle's object shape rather than wrapping it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandChain {
+    #[serde(flatten)]
+    pub command: CommandNode,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub then: Option<Box<CommandChainThen>>,
+}
+
+/// Public alias used by the oracle: one command node is the chain form.
+pub type Command = CommandChain;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandChainThen {
+    #[serde(rename = "type")]
+    pub kind: PipeOperator,
+    pub chain: Box<CommandChain>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PipeOperator {
+    #[serde(rename = "|")]
+    Pipe,
+    #[serde(rename = "|&")]
+    PipeWithStderr,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandLine {
+    pub chain: CommandChain,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub then: Option<Box<CommandLineThen>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandLineThen {
+    #[serde(rename = "type")]
+    pub kind: ChainOperator,
+    pub line: Box<CommandLine>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChainOperator {
+    #[serde(rename = "&&")]
+    And,
+    #[serde(rename = "||")]
+    Or,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ShellCommandLine {
+    #[serde(rename = "type")]
+    pub kind: ShellLineOperator,
+    pub command: CommandLine,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ShellLineOperator {
+    #[serde(rename = ";")]
+    Sequential,
+    #[serde(rename = "&")]
+    Background,
+}
+
+pub type ShellLine = Vec<ShellCommandLine>;
 
 /// Mutable state of one shell instance.
 #[derive(Debug, Clone)]
