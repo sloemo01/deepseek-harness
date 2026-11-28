@@ -17,14 +17,37 @@ pub struct StylesheetAsset {
 }
 
 pub const BASE_STYLESHEET: StylesheetAsset = StylesheetAsset {
-    source: "packages/client/web/src/base.css",
+    source: "crates/client/ui-leptos/src/base.css",
     owner: "@deepseek-ai/dsh-client-web",
 };
 pub const BRAND_FONT_STYLESHEET: StylesheetAsset = StylesheetAsset {
-    source: "packages/client/ui-theme/src/styles/brand-font.css",
+    source: "crates/client/ui-leptos/src/brand-font.css",
     owner: "@deepseek-ai/dsh-client-ui-theme",
 };
-pub const REQUIRED_STYLESHEETS: &[StylesheetAsset] = &[BASE_STYLESHEET, BRAND_FONT_STYLESHEET];
+pub const FOUNDATION_STYLESHEET: StylesheetAsset = StylesheetAsset {
+    source: "crates/client/ui-leptos/src/primitives/foundation.css",
+    owner: "dsh-client-ui-leptos",
+};
+pub const THEME_STYLESHEET: StylesheetAsset = StylesheetAsset {
+    source: "crates/client/ui-leptos/src/theme.css",
+    owner: "dsh-client-ui-leptos",
+};
+pub const SHELL_STYLESHEET: StylesheetAsset = StylesheetAsset {
+    source: "crates/client/ui-leptos/src/shell/shell.css",
+    owner: "dsh-client-ui-leptos",
+};
+pub const GEOMETRY_STYLESHEET: StylesheetAsset = StylesheetAsset {
+    source: "crates/client/ui-leptos/src/geometry.css",
+    owner: "dsh-client-ui-leptos",
+};
+pub const REQUIRED_STYLESHEETS: &[StylesheetAsset] = &[
+    BASE_STYLESHEET,
+    BRAND_FONT_STYLESHEET,
+    FOUNDATION_STYLESHEET,
+    THEME_STYLESHEET,
+    SHELL_STYLESHEET,
+    GEOMETRY_STYLESHEET,
+];
 
 /// Validate that a boot table contains no runtime `style` rows. The generic
 /// injection interpreter remains wire-compatible for foreign/static workers;
@@ -65,12 +88,16 @@ mod tests {
     #[test]
     fn declared_stylesheet_inputs_are_exactly_accounted() {
         validate_stylesheet_inputs(&[
-            "packages/client/web/src/base.css",
-            "packages/client/ui-theme/src/styles/brand-font.css",
+            "crates/client/ui-leptos/src/base.css",
+            "crates/client/ui-leptos/src/brand-font.css",
+            "crates/client/ui-leptos/src/primitives/foundation.css",
+            "crates/client/ui-leptos/src/theme.css",
+            "crates/client/ui-leptos/src/shell/shell.css",
+            "crates/client/ui-leptos/src/geometry.css",
         ])
         .unwrap();
         assert!(
-            validate_stylesheet_inputs(&["packages/client/web/src/base.css"])
+            validate_stylesheet_inputs(&["crates/client/ui-leptos/src/base.css"])
                 .unwrap_err()
                 .contains("brand-font.css")
         );

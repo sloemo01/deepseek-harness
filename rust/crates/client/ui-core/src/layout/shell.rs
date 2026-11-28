@@ -29,6 +29,36 @@ pub struct Columns {
     pub rightbar: f32,
 }
 
+/// Largest pixel position/width represented by generated external CSS class tokens.
+/// The token sheet is finite and cacheable; larger viewports clamp rather than
+/// allocating runtime stylesheet text.
+pub const LAYOUT_CLASS_MAX_PX: u32 = 8192;
+
+/// Resolve a pixel geometry value to external stylesheet binary-bit class tokens.
+/// Zero resolves to no bit classes; the shell base rule defines every bit as `0px`.
+pub fn layout_pixel_class(px: f32) -> String {
+    let px = if px.is_finite() {
+        px.round().clamp(0.0, LAYOUT_CLASS_MAX_PX as f32) as u32
+    } else {
+        0
+    };
+    (0..=13)
+        .filter(|bit| px & (1 << bit) != 0)
+        .map(|bit| format!("dsh-px-bit-{bit}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Width class tokens generated into the browser stylesheet artifact.
+pub fn layout_width_class(px: f32) -> String {
+    layout_pixel_class(px)
+}
+
+/// Horizontal-position class tokens generated into the browser stylesheet artifact.
+pub fn layout_x_class(px: f32) -> String {
+    layout_pixel_class(px)
+}
+
 /// Clamp a panel width into its contract range.
 pub fn clamp_width(px: f32, min: f32, max: f32) -> f32 {
     px.round().clamp(min, max)
@@ -348,5 +378,15 @@ mod tests {
     fn widths_are_clamped() {
         assert_eq!(clamp_width(100.0, SIDEBAR_MIN, SIDEBAR_MAX), SIDEBAR_MIN);
         assert_eq!(clamp_width(999.0, SIDEBAR_MIN, SIDEBAR_MAX), SIDEBAR_MAX);
+    }
+
+    #[test]
+    fn layout_pixel_classes_are_bounded_and_deterministic() {
+        assert_eq!(
+            layout_width_class(280.4),
+            "dsh-px-bit-3 dsh-px-bit-4 dsh-px-bit-8"
+        );
+        assert_eq!(layout_x_class(f32::INFINITY), "");
+        assert_eq!(layout_x_class(99999.0), "dsh-px-bit-13");
     }
 }

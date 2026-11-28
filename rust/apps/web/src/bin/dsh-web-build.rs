@@ -162,6 +162,7 @@ fn clear_generated_outputs(dist: &Path) -> Result<(), String> {
         };
         let owned = name == "index.html"
             || name == "snippets"
+            || name == "fonts"
             || name.starts_with("dsh_client_web")
             || name.starts_with(".wasm-bindgen-");
         if !owned {
@@ -189,8 +190,12 @@ fn clear_generated_outputs(dist: &Path) -> Result<(), String> {
 
 fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
     let inputs = [
+        "crates/client/ui-leptos/src/base.css",
+        "crates/client/ui-leptos/src/brand-font.css",
         "crates/client/ui-leptos/src/primitives/foundation.css",
+        "crates/client/ui-leptos/src/theme.css",
         "crates/client/ui-leptos/src/shell/shell.css",
+        "crates/client/ui-leptos/src/geometry.css",
     ];
     let mut output = Vec::new();
     for input in inputs {
@@ -201,6 +206,13 @@ fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
         output.push(b'\n');
     }
     Ok(output)
+}
+
+fn copy_brand_fonts(root: &Path, dist: &Path) -> Result<(), String> {
+    copy_tree(
+        &root.join("crates/client/ui-leptos/src/fonts"),
+        &dist.join("fonts"),
+    )
 }
 
 fn boot_config(glue_js: &str, wasm: &str, css: &str) -> String {
@@ -329,6 +341,7 @@ fn build(options: &Options) -> Result<(), String> {
     fs::write(options.dist.join(&css_name), css)
         .map_err(|error| format!("cannot write stylesheet: {error}"))?;
     copy_support_files(&staging, &options.dist)?;
+    copy_brand_fonts(&root, &options.dist)?;
     fs::write(
         options.dist.join("index.html"),
         index_html(&glue_name, &wasm_name, &css_name),

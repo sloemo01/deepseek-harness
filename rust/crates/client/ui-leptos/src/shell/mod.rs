@@ -5,12 +5,13 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use dsh_client_ui_core::layout::{CENTER_MIN, ShellLayout};
+use dsh_client_ui_core::layout::{ShellLayout, layout_width_class, layout_x_class};
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, closure::Closure};
 
-/// Shell stylesheet. Hosts should serve this as an external static asset when
-/// CSP disallows inline styles.
+/// Shell stylesheet compiled into the external browser artifact.
+/// It is exported for artifact tests and manifest validation; runtime code must
+/// reference the linked asset rather than injecting this text.
 pub const SHELL_CSS: &str = include_str!("shell.css");
 
 /// Which frame track a drag handle resizes.
@@ -61,13 +62,12 @@ pub fn ShellDragHandle(
 
     view! {
         <div
-            class="dsh-shell-resize-handle"
             data-side=match track {
                 ShellTrack::Sidebar => "sidebar",
                 ShellTrack::Rightbar => "rightbar",
             }
             data-dragging=move || active.get().then_some("")
-            style=move || format!("left: {:.0}px", left.get())
+            class=move || format!("dsh-shell-resize-handle {}", layout_x_class(left.get()))
             role="separator"
             aria-orientation="vertical"
             tabindex="0"
@@ -249,15 +249,7 @@ pub fn AppFrame(
         <div
             node_ref=frame_ref
             class="dsh-app-frame"
-            style=move || {
-                let frame = frame();
-                let center_min = if frame.columns.rightbar == 0.0 { 0.0 } else { CENTER_MIN };
-                let rightbar_max = if frame.columns.rightbar == 0.0 { 0.0 } else { frame.available_rightbar };
-                format!(
-                    "grid-template-columns: {:.0}px minmax({:.0}px, 1fr) minmax(0px, {:.0}px);",
-                    frame.columns.sidebar, center_min, rightbar_max,
-                )
-            }
+            data-rightbar-track=move || (frame().columns.rightbar > 0.0).then_some("")
             data-sidebar-collapsed=move || frame().sidebar_collapsed.then_some("")
             data-sidebar-drawer=move || frame().drawer.then_some("")
             data-rightbar-collapsed=move || (frame().columns.rightbar == 0.0).then_some("")
@@ -281,11 +273,7 @@ pub fn AppFrame(
                 }
             }}
             <div
-                class="dsh-shell-sidebar-column"
-                style=move || {
-                    let frame = frame();
-                    frame.drawer.then(|| format!("width: {:.0}px", frame.sidebar_width))
-                }
+                class=move || format!("dsh-shell-sidebar-column {}", layout_width_class(frame().sidebar_width))
                 inert=move || {
                     let frame = frame();
                     frame.drawer && frame.sidebar_collapsed
@@ -296,7 +284,7 @@ pub fn AppFrame(
             <div class="dsh-shell-center-column" inert=move || frame().drawer_open>
                 {main()}
             </div>
-            <div class="dsh-shell-rightbar-column" data-rightbar-col inert=move || frame().drawer_open>
+            <div class=move || format!("dsh-shell-rightbar-column {}", layout_width_class(frame().columns.rightbar)) data-rightbar-col inert=move || frame().drawer_open>
                 {rightbar.as_ref().map(|rightbar| rightbar())}
             </div>
             <div class="dsh-shell-bottom-row" data-shell-bottom inert=move || frame().drawer_open>
@@ -360,10 +348,4 @@ pub fn AppFrame(
             }}
         </div>
     }
-}
-
-/// Inline fallback style installer for development fixtures.
-#[component]
-pub fn ShellStyle() -> impl IntoView {
-    view! { <style>{SHELL_CSS}</style> }
 }

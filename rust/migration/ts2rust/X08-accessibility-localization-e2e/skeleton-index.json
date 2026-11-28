@@ -1,0 +1,46 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/locale/src/index.ts",
+      "lines": 33,
+      "bytes": 1171,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/locale.ts",
+      "lines": 1720,
+      "bytes": 105820,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/index.ts",
+      "lines": 66,
+      "bytes": 2753,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/apply-injections.ts",
+      "lines": 53,
+      "bytes": 1785,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ChatKey"
+  ],
+  "classes": [],
+  "functions": [
+    "apply",
+    "apply",
+    "assertNever",
+    "applyIndexInjections"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 2
+}
