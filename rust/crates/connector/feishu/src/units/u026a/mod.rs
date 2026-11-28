@@ -1,66 +1,72 @@
-//! Feishu CLI account connector registration contract.
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+//! Feishu connector plugin: managed `lark-cli`, account operations, Plugins-page
+//! presentation, localization, and the packaged entry skill.
+//!
+//! Cross-lane facades are intentionally narrow:
+//! - [`account::AbortSignal`] stands in for the Host cancellation token until the
+//!   subprocess/CLI-account lane lands its shared token type.
+//! - [`account::FeishuOperationControl`] is the exact control surface the TypeScript
+//!   CLI-account service supplies to plugin operations.
+//! - [`plugin::FeishuPluginHost`] is the registration seam a Cordis integration
+//!   adapter implements; this crate keeps plugin behavior independent of that host.
 
-pub const PROVIDER: &str = "feishu";
-pub const PACKAGE_NAME: &str = "@deepseek-ai/dsh-feishu";
+pub mod account;
+pub mod cli;
+pub mod locales;
+pub mod plugin;
+pub mod presentation;
+pub mod skills;
+pub mod types;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Config {
-    #[serde(default = "default_command")]
-    pub command: String,
-    #[serde(default = "default_timeout")]
-    pub timeout_ms: u64,
+pub use account::{
+    AbortSignal, Check, CliCommandResult, FeishuOperationControl, FeishuRunOptions, FeishuStream,
+    LineObserver, perform,
+};
+pub use cli::{
+    MANAGED_PACKAGE, MANAGED_PACKAGE_VERSION, PROGRAM, executable_file_name, parse_json,
+    resolve_cli_executable,
+};
+pub use locales::{FeishuTextKey, LocalizedText, dictionaries, text};
+pub use plugin::{Config, FeishuPluginHost, FeishuPluginSpec, apply, plugin_spec};
+pub use presentation::{
+    ConnectorAccountButton, ConnectorAccountCommand, ConnectorAccountConfirmation,
+    ConnectorAccountCopy, ConnectorAccountDisplay, ConnectorAccountFailure, ConnectorAccountNote,
+    ConnectorAccountOperation, ConnectorAccountPhase, FEISHU_PACKAGE, copy, operations,
+    present_account,
+};
+pub use skills::{FeishuSkillProvider, PACKAGED_SKILL};
+pub use types::{
+    FeishuAccountState, FeishuAppId, FeishuCommand, FeishuCommandFailure, FeishuOperation,
+    FeishuOperationKind, FeishuOperationPhase, FeishuOperationResult, FeishuOutcome, FeishuPhase,
+    FeishuStage, FeishuState,
+};
+
+use std::error::Error;
+use std::fmt::{Display, Formatter};
+
+/// Error type whose display text is the externally visible plugin diagnostic.
+/// Native command output is never copied into these messages because it may
+/// contain credentials, matching the TypeScript service contract.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FeishuError {
+    message: String,
 }
-fn default_command() -> String {
-    "feishu".into()
-}
-fn default_timeout() -> u64 {
-    10_000
-}
-impl Default for Config {
-    fn default() -> Self {
+
+impl FeishuError {
+    pub fn new(message: impl Into<String>) -> Self {
         Self {
-            command: default_command(),
-            timeout_ms: default_timeout(),
+            message: message.into(),
         }
     }
-}
-impl Config {
-    pub fn validate(&self) -> Result<(), String> {
-        if self.command.trim().is_empty() {
-            return Err("feishu: command must be non-empty".into());
-        }
-        if self.timeout_ms == 0 {
-            return Err("feishu: timeoutMs must be positive".into());
-        }
-        Ok(())
+
+    pub fn message(&self) -> &str {
+        &self.message
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AccountIdentity {
-    pub id: String,
-    pub display_name: Option<String>,
-    pub organization: Option<String>,
+impl Display for FeishuError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
 }
 
-pub fn project_identity(value: &Value) -> Option<AccountIdentity> {
-    let object = value.as_object()?;
-    let id = ["id", "userId", "openId", "unionId", "email"]
-        .iter()
-        .find_map(|key| object.get(*key).and_then(Value::as_str))?;
-    Some(AccountIdentity {
-        id: id.into(),
-        display_name: ["name", "displayName", "userName"]
-            .iter()
-            .find_map(|key| object.get(*key).and_then(Value::as_str))
-            .map(str::to_string),
-        organization: ["org", "organization", "tenant", "company"]
-            .iter()
-            .find_map(|key| object.get(*key).and_then(Value::as_str))
-            .map(str::to_string),
-    })
-}
-
-pub const MODEL_GUIDANCE: &str = "Use Feishu account tools only after confirming the user wants Feishu messaging or organization data.";
+impl Error for FeishuError {}
