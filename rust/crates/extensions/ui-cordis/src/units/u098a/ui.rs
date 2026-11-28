@@ -898,9 +898,15 @@ pub struct CordisPanelView {
     pub wide: bool,
     pub open: bool,
     pub running_count: usize,
+    pub current_session: Option<super::events::SessionId>,
     pub loading: bool,
     pub read_error: Option<String>,
     pub actions: HashMap<CordisDynamicPluginId, Vec<PanelAction>>,
+    pub failure_messages: HashMap<CordisDynamicPluginId, String>,
+    pub render_failure_messages: HashMap<CordisDynamicPluginId, String>,
+    pub action_errors: HashMap<CordisDynamicPluginId, String>,
+    pub on_select_version:
+        Option<Rc<dyn Fn(CordisDynamicPluginId, super::events::CordisDynamicPackageId)>>,
 }
 
 impl CordisPanelView {
@@ -913,9 +919,14 @@ impl CordisPanelView {
             wide,
             open: false,
             running_count: 0,
+            current_session: None,
             loading: false,
             read_error: None,
             actions: HashMap::new(),
+            failure_messages: HashMap::new(),
+            render_failure_messages: HashMap::new(),
+            action_errors: HashMap::new(),
+            on_select_version: None,
         }
     }
 }
@@ -928,12 +939,74 @@ impl Render for CordisPanelView {
             translate(language, "panel.runningCount"),
             &[("count", self.running_count)],
         );
+        let mine: Vec<_> = self
+            .rows
+            .iter()
+            .filter(|row| {
+                self.current_session
+                    .as_ref()
+                    .is_some_and(|session| &row.agent_id == session)
+            })
+            .cloned()
+            .collect();
+        let theirs: Vec<_> = self
+            .rows
+            .iter()
+            .filter(|row| {
+                self.current_session
+                    .as_ref()
+                    .is_none_or(|session| &row.agent_id != session)
+            })
+            .cloned()
+            .collect();
+        let make_rows = |rows: &[RowView]| -> Vec<AnyElement> {
+            rows.iter()
+                .map(|row| {
+                    panel_row(
+                        row,
+                        self.statuses.get(&row.plugin_id).copied(),
+                        self.selected.get(&row.plugin_id),
+                        language,
+                        self.actions.get(&row.plugin_id),
+                        self.failure_messages.get(&row.plugin_id),
+                        self.render_failure_messages.get(&row.plugin_id),
+                        self.action_errors.get(&row.plugin_id),
+                        self.on_select_version.clone(),
+                        cx,
+                    )
+                    .into_any_element()
+                })
+                .collect()
+        };
+        let make_group = |title: SharedString, rows: Vec<AnyElement>| -> Option<AnyElement> {
+            (!rows.is_empty()).then(|| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.0))
+                    .child(
+                        div()
+                            .text_size(px(11.0))
+                            .line_height(px(16.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(p.alias_label_caption)
+                            .child(title),
+                    )
+                    .child(div().flex().flex_col().gap(px(8.0)).children(rows))
+                    .into_any_element()
+            })
+        };
+        let current_group = make_group(tr(language, "panel.group.current"), make_rows(&mine));
+        let other_group = make_group(tr(language, "panel.group.others"), make_rows(&theirs));
         let mut root = div()
             .id("cordis-panel-layer")
             .flex()
             .items_center()
             .when(self.wide, |layer| layer.w_full().h(px(42.0)).mt(px(8.0)))
-            .when(!self.wide, |layer| layer.w(px(36.0)).h(px(36.0)));
+            .when(!self.wide, |layer| layer.w(px(36.0)).h(px(36.0)))
+            .when(self.rows.is_empty(), |layer| {
+                layer.w(px(0.0)).h(px(0.0)).overflow_hidden().opacity(0.0)
+            });
         if self.open {
             root = root.child(
                 div()
@@ -999,15 +1072,8 @@ impl Render for CordisPanelView {
                                         .child(tr(language, "panel.empty")),
                                 )
                             })
-                            .children(self.rows.iter().map(|row| {
-                                panel_row(
-                                    row,
-                                    self.statuses.get(&row.plugin_id).copied(),
-                                    language,
-                                    self.actions.get(&row.plugin_id),
-                                    cx,
-                                )
-                            })),
+                            .children(current_group)
+                            .children(other_group),
                     ),
             );
         }
@@ -1063,16 +1129,45 @@ impl Render for CordisPanelView {
 fn panel_row(
     row: &RowView,
     status: Option<PanelStatus>,
+    selected_id: Option<&super::events::CordisDynamicPackageId>,
     language: CordisLanguage,
     actions: Option<&Vec<PanelAction>>,
+    failure_text: Option<&String>,
+    render_failure_text: Option<&String>,
+    action_error: Option<&String>,
+    on_select_version: Option<
+        Rc<dyn Fn(CordisDynamicPluginId, super::events::CordisDynamicPackageId)>,
+    >,
     cx: &App,
 ) -> impl IntoElement {
     let p = cx.theme().palette;
     let status = status.unwrap_or(PanelStatus::Idle);
-    let package = row
-        .listed
-        .as_ref()
-        .and_then(|listed| listed.packages.last());
+    let package = row.listed.as_ref().and_then(|listed| {
+        selected_id
+            .and_then(|selected| {
+                listed
+                    .packages
+                    .iter()
+                    .find(|package| &package.package_id == selected)
+            })
+            .or_else(|| {
+                listed.next_package_id.as_ref().and_then(|id| {
+                    listed
+                        .packages
+                        .iter()
+                        .find(|package| &package.package_id == id)
+                })
+            })
+            .or_else(|| {
+                listed.current_package_id.as_ref().and_then(|id| {
+                    listed
+                        .packages
+                        .iter()
+                        .find(|package| &package.package_id == id)
+                })
+            })
+            .or_else(|| listed.packages.last())
+    });
     let name = package.map_or_else(|| row.plugin_id.to_string(), |package| package.name.clone());
     let purpose = package.map_or_else(String::new, |package| package.purpose.clone());
     let dot_color = match panel_dot_state(status, false) {
@@ -1171,6 +1266,10 @@ fn panel_row(
                         .justify_center()
                         .rounded_full()
                         .text_color(p.alias_label_tertiary)
+                        .tooltip({
+                            let label = tr(language, action.label_key);
+                            move |_, cx| cx.new(|_| CordisTooltip(label.clone())).into()
+                        })
                         .when(!action.disabled, |button| {
                             button
                                 .cursor_pointer()
@@ -1181,6 +1280,118 @@ fn panel_row(
                         .child(icon(action.icon).size(14.0))
                 })),
         )
+        .when_some(
+            row.listed
+                .as_ref()
+                .and_then(|listed| (listed.packages.len() > 1).then(|| listed.packages.clone())),
+            |card, packages| {
+                card.child(div().flex().flex_wrap().gap(px(6.0)).children(
+                    packages.into_iter().map(|version| {
+                        let selected =
+                            package.is_some_and(|package| package.package_id == version.package_id);
+                        let callback = on_select_version.clone();
+                        let plugin = row.plugin_id.clone();
+                        let package_id = version.package_id.clone();
+                        div()
+                            .id(SharedString::from(format!(
+                                "cordis-version-{}-{}",
+                                plugin, package_id
+                            )))
+                            .px(px(8.0))
+                            .h(px(22.0))
+                            .rounded_full()
+                            .text_size(px(11.0))
+                            .line_height(px(22.0))
+                            .bg(if selected {
+                                p.alias_interactive_bg_active
+                            } else {
+                                p.alias_bg_layer_1
+                            })
+                            .text_color(if selected {
+                                p.alias_label_primary
+                            } else {
+                                p.alias_label_tertiary
+                            })
+                            .when_some(callback, |button, callback| {
+                                button.cursor_pointer().on_click(move |_, _, _| {
+                                    callback(plugin.clone(), package_id.clone())
+                                })
+                            })
+                            .child(version.name)
+                    }),
+                ))
+            },
+        )
+        .when_some(
+            row.listed.as_ref().and_then(|listed| {
+                listed.active_run.as_ref().and_then(|active| {
+                    let active_id = &active.package_id;
+                    (Some(active_id) != package.map(|package| &package.package_id))
+                        .then(|| format!("{}: {}", tr(language, "panel.activeVersion"), active_id))
+                })
+            }),
+            |card, text| {
+                card.child(
+                    div()
+                        .text_size(px(11.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_label_caption)
+                        .child(text),
+                )
+            },
+        )
+        .when_some(
+            row.listed.as_ref().and_then(|listed| {
+                let current = listed.current_package_id.clone()?;
+                let next = listed.next_package_id.clone()?;
+                Some(format!(
+                    "{}: {} → {}",
+                    tr(language, "panel.transition"),
+                    current,
+                    next
+                ))
+            }),
+            |card, text| {
+                card.child(
+                    div()
+                        .text_size(px(11.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_label_caption)
+                        .child(text),
+                )
+            },
+        )
+        .when_some(action_error.cloned(), |card, message| {
+            card.child(
+                div()
+                    .text_size(px(11.0))
+                    .line_height(px(18.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(message),
+            )
+        })
+        .when_some(failure_text.cloned(), |card, message| {
+            card.child(
+                div()
+                    .text_size(px(11.0))
+                    .line_height(px(18.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(format!("{}: {}", tr(language, "panel.runFailed"), message)),
+            )
+        })
+        .when_some(render_failure_text.cloned(), |card, message| {
+            card.child(
+                div()
+                    .text_size(px(11.0))
+                    .line_height(px(18.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(format!(
+                        "{}: {}",
+                        tr(language, "panel.renderFailed"),
+                        message
+                    )),
+            )
+        })
 }
 
 /// Historical inventory lookup helper used by card adapters.
@@ -1189,4 +1400,120 @@ pub fn find_inventory_row<'a>(
     plugin_id: &CordisDynamicPluginId,
 ) -> Option<&'a DynamicCordisInventoryRow> {
     rows.iter().find(|row| &row.plugin_id == plugin_id)
+}
+
+/// Semantic lifecycle intent emitted by one panel control. This keeps exact
+/// action/request derivation in the unit while leaving async execution to the
+/// integration owner.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PanelIntent {
+    Approve {
+        plugin_id: CordisDynamicPluginId,
+        request_id: super::events::ApprovalRequestId,
+        approve_future_versions: bool,
+    },
+    Decline {
+        plugin_id: CordisDynamicPluginId,
+        request_id: super::events::ApprovalRequestId,
+    },
+    Run {
+        plugin_id: CordisDynamicPluginId,
+        request: super::events::CordisUserRunRequest,
+    },
+    Stop {
+        plugin_id: CordisDynamicPluginId,
+        session_id: super::events::SessionId,
+    },
+    Remove {
+        plugin_id: CordisDynamicPluginId,
+        session_id: super::events::SessionId,
+    },
+}
+
+/// Convert the platform-neutral row action list into clickable GPUI actions.
+pub fn panel_actions_for_model(
+    model: &super::panel::PanelRowModel,
+    invoke: Rc<dyn Fn(PanelIntent)>,
+) -> Vec<PanelAction> {
+    model
+        .actions
+        .iter()
+        .copied()
+        .filter_map(|kind| {
+            let intent = match kind {
+                super::panel::PanelActionKind::ApproveOnce => {
+                    model.awaiting.as_ref().map(|id| PanelIntent::Approve {
+                        plugin_id: model.plugin_id.clone(),
+                        request_id: id.clone(),
+                        approve_future_versions: false,
+                    })
+                }
+                super::panel::PanelActionKind::ApprovePlugin => {
+                    model.awaiting.as_ref().map(|id| PanelIntent::Approve {
+                        plugin_id: model.plugin_id.clone(),
+                        request_id: id.clone(),
+                        approve_future_versions: true,
+                    })
+                }
+                super::panel::PanelActionKind::Decline => {
+                    model.awaiting.as_ref().map(|id| PanelIntent::Decline {
+                        plugin_id: model.plugin_id.clone(),
+                        request_id: id.clone(),
+                    })
+                }
+                super::panel::PanelActionKind::RunSelected => {
+                    let selected = model.selected_package.as_ref()?;
+                    Some(PanelIntent::Run {
+                        plugin_id: model.plugin_id.clone(),
+                        request: super::events::CordisUserRunRequest {
+                            agent_id: model.agent_id.clone(),
+                            plugin_id: model.plugin_id.clone(),
+                            package_id: selected.package_id.clone(),
+                            mode: model
+                                .run_mode
+                                .unwrap_or(super::events::CordisDynamicRunMode::Run),
+                            has_client_half: selected.has_client_half,
+                        },
+                    })
+                }
+                super::panel::PanelActionKind::RunActiveClient => {
+                    let active = model.active_package.as_ref()?;
+                    Some(PanelIntent::Run {
+                        plugin_id: model.plugin_id.clone(),
+                        request: super::events::CordisUserRunRequest {
+                            agent_id: model.agent_id.clone(),
+                            plugin_id: model.plugin_id.clone(),
+                            package_id: active.package_id.clone(),
+                            mode: super::events::CordisDynamicRunMode::Run,
+                            has_client_half: true,
+                        },
+                    })
+                }
+                super::panel::PanelActionKind::Stop => Some(PanelIntent::Stop {
+                    plugin_id: model.plugin_id.clone(),
+                    session_id: model.agent_id.clone(),
+                }),
+                super::panel::PanelActionKind::Remove => Some(PanelIntent::Remove {
+                    plugin_id: model.plugin_id.clone(),
+                    session_id: model.agent_id.clone(),
+                }),
+            }?;
+            let invoke = invoke.clone();
+            Some(PanelAction {
+                id: match kind {
+                    super::panel::PanelActionKind::ApproveOnce => "approve-once",
+                    super::panel::PanelActionKind::ApprovePlugin => "approve-plugin",
+                    super::panel::PanelActionKind::Decline => "decline",
+                    super::panel::PanelActionKind::RunSelected => "run-selected",
+                    super::panel::PanelActionKind::RunActiveClient => "run-active-client",
+                    super::panel::PanelActionKind::Stop => "stop",
+                    super::panel::PanelActionKind::Remove => "remove",
+                },
+                label_key: kind.label_key(),
+                icon: kind.icon(),
+                disabled: model.busy,
+                trigger: Rc::new(move || invoke(intent.clone())),
+            })
+        })
+        .collect()
 }

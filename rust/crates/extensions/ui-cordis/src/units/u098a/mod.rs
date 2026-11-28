@@ -45,9 +45,13 @@ pub use run_card_index::{
     CordisRunCardPointer, CordisRunCardRegistry, CordisRunCardStore, CordisToolViewKey,
     cordis_tool_view_key,
 };
-pub use slots::{CordisToolViewOwnerProps, CordisToolViewSlotDeclaration};
+pub use slots::{
+    CordisCardFace, CordisPanelFace, CordisPanelHooks, CordisRunCardFace, CordisToolViewOwnerProps,
+    CordisToolViewSlotDeclaration, HostObservable,
+};
 pub use status::{CordisVisibleStatus, cordis_visible_status, package_of};
 pub use ui::{
     BusinessViewRenderer, CordisActionRowView, CordisDefineRowView, CordisPanelView,
-    CordisPreparingRowView, CordisRunRowView, PanelAction, SourceTab,
+    CordisPreparingRowView, CordisRunRowView, PanelAction, PanelIntent, SourceTab,
+    panel_actions_for_model,
 };
