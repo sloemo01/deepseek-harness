@@ -19,7 +19,7 @@ pub use feed::SessionReadFollower;
 pub use model::{SessionReadModel, SessionReadSnapshot};
 pub use observable::{Observable, SnapshotStore, notify_listeners};
 pub use service::{SessionStatusError, SessionStatusService};
-pub use status::{SessionStatus, SessionStatusSnapshot, UiSessionStatus};
+pub use status::{SessionStatus, SessionStatusRow, SessionStatusSnapshot, UiSessionStatus};
 pub use types::{
     SessionId, SessionReadAction, SessionReadFrame, SessionReadRecord, SessionReadState,
 };

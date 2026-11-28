@@ -584,7 +584,7 @@ impl Render for PanelTooltip {
 pub fn project_row(
     path: &str,
     home: Option<&str>,
-    copy: SessionPanelCopy,
+    _copy: SessionPanelCopy,
     open_menu: Rc<dyn Fn(&mut Window, &mut App)>,
     cx: &App,
 ) -> AnyElement {

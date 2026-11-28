@@ -353,9 +353,12 @@ mod tests {
 
     #[test]
     fn duplicate_and_missing_contributions_fail_loudly() {
-        let descriptor = SessionSourceDescriptor::new(["session"], Vec::<String>::new(), Vec::<String>::new(), |_| {
-            SessionSourceContribution::default()
-        });
+        let descriptor = SessionSourceDescriptor::new(
+            ["session"],
+            Vec::<String>::new(),
+            Vec::<String>::new(),
+            |_| SessionSourceContribution::default(),
+        );
         match materialize(&binding("s"), &[descriptor]) {
             Err(error) => assert!(error.contains("missing hook")),
             Ok(_) => panic!("missing hook must fail"),
