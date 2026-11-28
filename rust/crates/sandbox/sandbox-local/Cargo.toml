@@ -8,3 +8,5 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-sandbox-sandbox = { path = "../sandbox" }
+dsh-sandbox-sandbox-windows-acl = { path = "../sandbox-windows-acl" }
+rand = "0.9"
