@@ -1,0 +1,89 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-fold.ts",
+      "lines": 701,
+      "bytes": 25063
+    },
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-format.ts",
+      "lines": 158,
+      "bytes": 5806
+    },
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-snapshot-builder.ts",
+      "lines": 58,
+      "bytes": 2149
+    },
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-totals.ts",
+      "lines": 41,
+      "bytes": 1918
+    },
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/stats-usage.ts",
+      "lines": 70,
+      "bytes": 2520
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "clip",
+    "shortPath",
+    "argumentsOf",
+    "rawArgs",
+    "boundedText",
+    "countLines",
+    "ownValue",
+    "cell",
+    "lcsLength",
+    "diffLines",
+    "editDelta",
+    "toolHint",
+    "isCodeMode",
+    "callArguments",
+    "isTokenDelta",
+    "triggerSenderOf",
+    "answerOf",
+    "newState",
+    "resultText",
+    "resultInfo",
+    "promptOf",
+    "bumpTool",
+    "foldEvent",
+    "callList",
+    "sortedTools",
+    "toolSpanUnion",
+    "outputChars",
+    "stepMetrics",
+    "fallbackState",
+    "isNumber",
+    "formatMs",
+    "formatTokens",
+    "formatTokensShort",
+    "formatTokensDelta",
+    "formatChars",
+    "formatTps",
+    "formatPercent",
+    "formatClock",
+    "formatDateTimeShort",
+    "formatStamp",
+    "formatDateTimeMs",
+    "formatStepClock",
+    "formatDateTime",
+    "barShare",
+    "registerStatsConversationView",
+    "totalsFromProjections",
+    "isNumber",
+    "reported",
+    "contextTokens",
+    "outputTokens",
+    "cacheReadTokens",
+    "cacheWriteTokens",
+    "cacheHitRate"
+  ],
+  "jsxRoots": 0
+}
