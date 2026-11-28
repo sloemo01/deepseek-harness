@@ -30,6 +30,56 @@ fn validates_key_paste_without_rejecting_base64_padding() {
 }
 
 #[test]
+fn provider_path_ops_are_minimal_recursive_leaf_edits() {
+    let before = json!({
+        "a": 1,
+        "nest": {"keep": 1, "change": 2, "gone": 3},
+        "scalar": "x"
+    });
+    let after = json!({
+        "a": 1,
+        "nest": {"keep": 1, "change": 4, "new": 5},
+        "scalar": {"leaf": 6}
+    });
+    let base = vec!["profiles".to_owned(), "provider".to_owned()];
+    assert_eq!(
+        provider_path_ops(&base, Some(&before), &after),
+        vec![
+            SettingsPathOp::Set {
+                path: vec![
+                    "profiles".into(),
+                    "provider".into(),
+                    "nest".into(),
+                    "change".into()
+                ],
+                value: json!(4),
+            },
+            SettingsPathOp::Set {
+                path: vec![
+                    "profiles".into(),
+                    "provider".into(),
+                    "nest".into(),
+                    "new".into()
+                ],
+                value: json!(5),
+            },
+            SettingsPathOp::Unset {
+                path: vec![
+                    "profiles".into(),
+                    "provider".into(),
+                    "nest".into(),
+                    "gone".into()
+                ],
+            },
+            SettingsPathOp::Set {
+                path: vec!["profiles".into(), "provider".into(), "scalar".into()],
+                value: json!({"leaf": 6}),
+            },
+        ]
+    );
+}
+
+#[test]
 fn gemini_only_offers_supported_schema_levels_in_schema_order() {
     let levels = ["off", "minimal", "high", "xhigh", "low"].map(str::to_string);
     assert_eq!(
