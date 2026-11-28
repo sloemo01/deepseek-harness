@@ -32,6 +32,7 @@ impl ProjectionSession for LiveSession {
                 seq: event.seq.get(),
                 time: event.time,
                 data: event.data.clone(),
+                surface_op: event.surface_op.clone(),
             })
             .collect()
     }

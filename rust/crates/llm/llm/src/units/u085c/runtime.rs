@@ -1,5 +1,12 @@
 //! Provider adapter registry, exact-route validation, streaming preparation, and topology events.
 //!
+//! Contract decision: this module is the single production LLM runtime
+//! ownership plane. It owns adapter registration, configurable-provider topology,
+//! call preparation, canonical stream projection, replay stripping, and terminal
+//! stream-error normalization, matching oracle `index.ts`. The canonical data
+//! vocabulary is `u085b`, matching oracle `types.ts` and `message.ts`; legacy
+//! `u085a` serializer internals are not a second public runtime plane.
+//!
 //! The Cordis waterfall and attachment/filesystem services are represented by
 //! narrow native facades (`LlmStreamInterceptor` and `FileReadPathResolver`)
 //! until the integrating host wires the cross-lane services.
@@ -1447,6 +1454,41 @@ pub fn adapter_failure_chunk(error: &LlmError, signal: &Option<CancellationToken
             FinishReason::Error { failure }
         },
         replay_state: None,
+    }
+}
+
+/// Canonical service key for the production LLM runtime. This is the native
+/// counterpart of the oracle's `@deepseek-ai/dsh-llm` service contribution.
+pub const LLM_RUNTIME_SERVICE_KEY: &str = "llm";
+
+/// Cordis plugin that publishes the canonical `LlmRuntime` ownership plane.
+/// Provider plugins consume this service and register adapters against it; the
+/// runtime itself remains the sole owner of adapter routes, model resolution,
+/// stream projection, and terminal stream-error normalization.
+#[derive(Clone)]
+pub struct LlmServicePlugin {
+    runtime: LlmRuntime,
+}
+
+impl LlmServicePlugin {
+    pub fn new(runtime: LlmRuntime) -> Self {
+        Self { runtime }
+    }
+
+    pub fn runtime(&self) -> LlmRuntime {
+        self.runtime.clone()
+    }
+}
+
+#[async_trait]
+impl dsh_cordis::Plugin for LlmServicePlugin {
+    fn name(&self) -> &'static str {
+        "llm"
+    }
+
+    async fn apply(&self, ctx: &dsh_cordis::Context) -> anyhow::Result<()> {
+        ctx.provide(LLM_RUNTIME_SERVICE_KEY, Arc::new(self.runtime.clone()))?;
+        Ok(())
     }
 }
 

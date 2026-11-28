@@ -1,158 +1,218 @@
-//! Cross-lane service facades and the plugin activation (`apply` in the
-//! oracle's `packages/todo/tool-todo/src/index.ts`).
-//!
-//! CROSS-LANE FACADES: the oracle injects `tools` and `sessionProjections`,
-//! whose Rust counterparts (`dsh-core-tools` units `u022a`/`u022b` and
-//! `dsh-session-session-projection` unit `u038a`) are still placeholders owned
-//! by other lanes. The traits below are the narrowest seam this plugin
-//! consumes. When those lanes land, the integrator should replace these traits
-//! with adapters onto the real service types — the registration payloads
-//! ([`TodoToolDefinition`], [`TodosProjectionRegistration`]) already carry the
-//! complete oracle-authored data, so the adapter is mechanical.
+//! Canonical composition seam for `tool-todo`.
 
-use dsh_prelude::serde_json::Value;
+use std::sync::Arc;
 
-use super::projection::{self, STATE_VERSION, SUMMARY_INCLUDED, TodosState};
-use super::tool::{
-    Config, TOOL_NAME, TodoWriteArgs, TodoWriteSession, describe, execute, output_schema_spec,
-    parameter_schema_spec, present_call,
+use dsh_core_tools::units::u022a::{ToolRegistration, ToolRegistry};
+use dsh_core_tools::units::u022b::presentation::{GenericCallView, ToolCallView};
+use dsh_core_tools::units::u022b::{
+    ContentBlock, DefineToolOptions, HarnessError, ToolDefinition, ToolSchema, define_tool,
+    tool_args_error,
 };
-use super::types::TODOS_PROJECTION_KEY;
+use dsh_prelude::serde_json::{Value, json};
 
-/// Everything the `tools` registry needs to install `todo_write`, captured
-/// once per activation.
-///
-/// The registry owns shorthand-schema compilation, argument validation,
-/// execution-pipeline concerns, and disposal; this definition is the authored
-/// payload it consumes.
-#[derive(Debug, Clone)]
-pub struct TodoToolDefinition {
-    /// `todo_write`.
-    pub name: &'static str,
-    /// The model-facing description for this activation's parallel policy.
-    pub description: String,
-    /// The authored `ParameterSchemaSpec` shorthand tree.
-    pub parameters: Value,
-    /// The authored output `ValueSchemaSpec` shorthand tree.
-    pub output_schema: Value,
-    /// This activation's parallel-in-progress policy, closing over `execute`.
-    pub allow_parallel_in_progress: bool,
+use super::errors::ToolContextUnavailableError;
+use super::tool::TodoWriteOutput;
+use super::tool::{
+    Config, TOOL_NAME, TodoWriteArgs, describe, output_schema_spec, parameter_schema_spec,
+    to_todo_list,
+};
+use super::types::TodoItem;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TodoWriteAction {
+    Set,
+    Add,
+    Complete,
 }
 
-impl TodoToolDefinition {
-    /// Build the definition for one deployment config.
-    pub fn new(config: Config) -> Self {
-        Self {
-            name: TOOL_NAME,
-            description: describe(config.allow_parallel_in_progress),
-            parameters: parameter_schema_spec(),
-            output_schema: output_schema_spec(),
-            allow_parallel_in_progress: config.allow_parallel_in_progress,
+impl TodoWriteAction {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Set => "set",
+            Self::Add => "add",
+            Self::Complete => "complete",
         }
     }
-
-    /// Execute one schema-validated call, exactly as the oracle's `execute`.
-    pub fn execute(
-        &self,
-        args: &TodoWriteArgs,
-        session: Option<&mut dyn TodoWriteSession>,
-    ) -> Result<super::tool::TodoWriteOutput, super::errors::TodoWriteError> {
-        execute(args, self.allow_parallel_in_progress, session)
-    }
-
-    /// The oracle's `presentCall` for one call.
-    pub fn present_call(&self, args: &TodoWriteArgs) -> Value {
-        present_call(args)
-    }
 }
 
-/// Everything the `sessionProjections` registry needs to install the `todos`
-/// projection unit. `state_version` and the summary exclusion are part of the
-/// persisted/replay contract.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TodosState {
+    pub todos: Vec<TodoItem>,
+    pub last_action: Option<TodoWriteAction>,
+}
+
+#[derive(Debug, Clone)]
 pub struct TodosProjectionRegistration {
-    /// `todos`.
-    pub key: &'static str,
-    /// `2` in the oracle.
+    pub key: String,
     pub state_version: u32,
-    /// `false`: excluded from Session summary payloads.
     pub summary_included: bool,
 }
 
 impl Default for TodosProjectionRegistration {
     fn default() -> Self {
         Self {
-            key: TODOS_PROJECTION_KEY,
-            state_version: STATE_VERSION,
-            summary_included: SUMMARY_INCLUDED,
+            key: "todos".into(),
+            state_version: 2,
+            summary_included: false,
         }
     }
 }
 
 impl TodosProjectionRegistration {
-    /// `init`: `None` before the first write.
-    pub fn init(&self) -> TodosState {
-        projection::init()
+    pub fn init(&self) -> Option<TodosState> {
+        None
     }
 
-    /// One fold step; see [`projection::apply`].
-    pub fn apply(
-        &self,
-        state: TodosState,
-        event_type: &str,
-        data: &Value,
-    ) -> Result<TodosState, dsh_prelude::serde_json::Error> {
-        projection::apply(state, event_type, data)
-    }
-
-    /// `wire.view`: the identity projection.
-    pub fn view(&self, state: &TodosState) -> TodosState {
-        projection::view(state)
+    pub fn apply(&self, state: Option<TodosState>, payload: &Value) -> TodosState {
+        let todos = payload
+            .get("todos")
+            .and_then(Value::as_array)
+            .map(|raw| {
+                raw.iter()
+                    .filter_map(|value| {
+                        dsh_prelude::serde_json::from_value::<TodoItem>(value.clone()).ok()
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        match payload
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("set")
+        {
+            "add" => {
+                let mut state = state.unwrap_or(TodosState {
+                    todos: Vec::new(),
+                    last_action: None,
+                });
+                state.todos.extend(todos);
+                state.last_action = Some(TodoWriteAction::Add);
+                state
+            }
+            "complete" => {
+                let mut state = state.unwrap_or(TodosState {
+                    todos: Vec::new(),
+                    last_action: None,
+                });
+                for completed in todos {
+                    if let Some(existing) = state
+                        .todos
+                        .iter_mut()
+                        .find(|item| item.content == completed.content)
+                    {
+                        *existing = completed;
+                    }
+                }
+                state.last_action = Some(TodoWriteAction::Complete);
+                state
+            }
+            _ => TodosState {
+                todos,
+                last_action: Some(TodoWriteAction::Set),
+            },
+        }
     }
 }
 
-/// The narrowest `tools` registry seam this plugin consumes
-/// (`ctx.tools.register` in the oracle).
-pub trait ToolsRegistryFacade {
-    /// Install the `todo_write` definition. Registration is an effect: the
-    /// returned token stands for the registration's lifetime, and dropping or
-    /// disposing it unregisters the tool, mirroring the oracle registry's
-    /// disposer semantics.
-    fn register_todo_write(&mut self, definition: TodoToolDefinition);
-}
-
-/// The narrowest `sessionProjections` seam this plugin consumes
-/// (`ctx.sessionProjections.register` in the oracle).
 pub trait SessionProjectionsFacade {
-    /// Install the `todos` projection unit.
     fn register_todos(&mut self, registration: TodosProjectionRegistration);
 }
 
-/// The plugin activation: register the `todos` projection unit and the
-/// `todo_write` tool, in the oracle's order (projection first, tool second).
+/// Build the canonical model-facing `todo_write` tool.
+pub fn todo_tool_definition(config: Config) -> Result<ToolDefinition, HarnessError> {
+    let allow_parallel = config.allow_parallel_in_progress;
+    define_tool(DefineToolOptions {
+        name: TOOL_NAME.to_string(),
+        description: describe(allow_parallel),
+        parameters: parameter_schema_spec(),
+        output_schema: output_schema_spec(),
+        render: Arc::new(move |_args, value| {
+            let pending = value
+                .pointer("/counts/pending")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            let in_progress = value
+                .pointer("/counts/inProgress")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            let completed = value
+                .pointer("/counts/completed")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            Ok(vec![ContentBlock::Text {
+                text: format!(
+                    "Updated todo list: {pending} pending, {in_progress} in progress, {completed} completed."
+                ),
+            }])
+        }),
+        execute: Arc::new(move |args, exec| {
+            Box::pin(async move {
+                let typed: TodoWriteArgs = dsh_prelude::serde_json::from_value(args)
+                    .map_err(|error| tool_args_error(&[error.to_string()]))?;
+                let todos: Vec<TodoItem> =
+                    to_todo_list(&typed.todos, allow_parallel).map_err(HarnessError::from)?;
+                let agent = exec.agent.clone().ok_or_else(|| {
+                    HarnessError::from(ToolContextUnavailableError::new(
+                        "todo_write requires an owning agent session",
+                    ))
+                })?;
+                agent
+                    .append_event("todo/write", json!({ "todos": &todos }))
+                    .map_err(|error| {
+                        HarnessError::harness(error.to_string(), "SESSION_APPEND_FAILED")
+                    })?;
+                Ok::<_, HarnessError>(
+                    dsh_prelude::serde_json::to_value(TodoWriteOutput::from_todos(&todos))
+                        .expect("todo output is serializable"),
+                )
+            })
+        }),
+        timeout_ms: None,
+        presentation_meta: None,
+        defer_loading: None,
+        is_concurrency_safe: Some(Arc::new(|_| false)),
+        project_content: None,
+        finalize_content: None,
+        present_call: Some(Arc::new(|args| {
+            let count = args
+                .get("todos")
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len);
+            Some(ToolCallView::Generic(GenericCallView {
+                title: format!("Update todo list ({count} items)"),
+                ..GenericCallView::default()
+            }))
+        })),
+        present_result: None,
+    })
+}
+
+/// Register the `todos` projection unit and canonical `todo_write` tool, in
+/// the oracle's projection-first order.
 pub fn apply(
-    tools: &mut dyn ToolsRegistryFacade,
+    tools: &ToolRegistry,
     projections: &mut dyn SessionProjectionsFacade,
     config: Config,
-) {
+) -> Result<ToolRegistration, HarnessError> {
     projections.register_todos(TodosProjectionRegistration::default());
-    tools.register_todo_write(TodoToolDefinition::new(config));
+    tools.register(Arc::new(todo_tool_definition(config)?))
+}
+
+/// Canonical schema projection retained for snapshot consumers.
+pub fn todo_tool_schema(config: Config) -> Result<ToolSchema, HarnessError> {
+    Ok(todo_tool_definition(config)?.schema())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[derive(Default)]
-    struct RecordingTools {
-        tool: Option<TodoToolDefinition>,
-    }
-
-    impl ToolsRegistryFacade for RecordingTools {
-        fn register_todo_write(&mut self, definition: TodoToolDefinition) {
-            self.tool = Some(definition);
-        }
-    }
+    use dsh_core::ids::SessionId;
+    use dsh_core::session_header::SessionHeader;
+    use dsh_core_agent::Agent;
+    use dsh_core_agent::units::u031b::AgentOptions;
+    use dsh_core_session::units::u023a::LiveSession;
+    use dsh_core_tools::units::u022b::{ToolExecutionInput, ToolSignal};
+    use dsh_prelude::serde_json::json;
 
     #[derive(Default)]
     struct RecordingProjections {
@@ -165,33 +225,83 @@ mod tests {
         }
     }
 
+    fn input(agent: Option<Arc<Agent>>) -> ToolExecutionInput {
+        let mut input = ToolExecutionInput::root(
+            "call-1",
+            TOOL_NAME,
+            json!({
+                "todos": [{"content":"finish migration","status":"in_progress"}]
+            }),
+            ToolSignal::new(),
+        );
+        input.agent = agent;
+        input
+    }
+
+    fn agent() -> Arc<Agent> {
+        let session =
+            LiveSession::new(SessionHeader::new(SessionId::from("s1"), 1), Vec::new()).unwrap();
+        Agent::compose(session, AgentOptions::default()).unwrap()
+    }
+
     #[test]
-    fn apply_registers_projection_then_tool_with_oracle_payloads() {
-        let mut tools = RecordingTools::default();
+    fn projection_registration_projects_oracle_events() {
+        let registration = TodosProjectionRegistration::default();
+        assert_eq!(registration.key, "todos");
+        assert_eq!(registration.state_version, 2);
+        let state = registration.apply(
+            None,
+            &json!({"todos":[{"content":"x","status":"pending"}],"action":"set"}),
+        );
+        assert_eq!(state.todos[0].content, "x");
+        assert_eq!(state.last_action, Some(TodoWriteAction::Set));
+    }
+
+    #[tokio::test]
+    async fn canonical_registration_composes_with_a_real_agent() {
+        let registry = ToolRegistry::new();
         let mut projections = RecordingProjections::default();
-        apply(
-            &mut tools,
+        let registration = apply(
+            &registry,
             &mut projections,
             Config {
                 allow_parallel_in_progress: false,
             },
-        );
-        let projection = projections.projection.unwrap();
-        assert_eq!(projection.key, "todos");
-        assert_eq!(projection.state_version, 2);
-        assert!(!projection.summary_included);
-        assert_eq!(projection.init(), None);
-        let tool = tools.tool.unwrap();
-        assert_eq!(tool.name, "todo_write");
+        )
+        .unwrap();
+        assert!(projections.projection.is_some());
+        assert_eq!(registration.definition().name, TOOL_NAME);
         assert!(
-            tool.description
-                .contains("keep exactly one todo `in_progress`")
+            registration
+                .definition()
+                .description
+                .contains("exactly one todo")
         );
-        assert_eq!(tool.parameters["todos"]["type"], "array");
-        assert_eq!(
-            tool.parameters["todos"]["items"]["properties"]["status"]["enum"],
-            dsh_prelude::serde_json::json!(["pending", "in_progress", "completed"])
-        );
-        assert_eq!(tool.output_schema["type"], "object");
+
+        let agent = agent();
+        let result = registry.execute_input(input(Some(agent.clone()))).await;
+        assert!(!result.is_error, "{:?}", result.error);
+        let output = result.value.unwrap();
+        assert_eq!(output["counts"]["inProgress"], json!(1));
+        assert_eq!(agent.session().events()[0].kind, "todo/write");
+    }
+
+    #[tokio::test]
+    async fn non_agent_execution_is_the_oracle_context_failure() {
+        let registry = ToolRegistry::new();
+        let _registration = registry
+            .register(Arc::new(
+                todo_tool_definition(Config {
+                    allow_parallel_in_progress: true,
+                })
+                .unwrap(),
+            ))
+            .unwrap();
+        let result = registry.execute_input(input(None)).await;
+        let error = result.error.unwrap();
+        let info = error.info.unwrap();
+        assert_eq!(info.name, "ToolContextUnavailableError");
+        assert_eq!(info.code, "TOOL_CONTEXT_UNAVAILABLE");
+        assert_eq!(error.message, "todo_write requires an owning agent session");
     }
 }

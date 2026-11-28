@@ -2775,3 +2775,35 @@ mod tests {
         writer2.close().await.unwrap();
     }
 }
+
+/// Cordis provider for the JSONL backend. Construction resolves the durable
+/// root eagerly; activation publishes `sessionPersistence` plus the native
+/// lifecycle owner and closes all open writers during teardown.
+pub struct JsonlSessionPersistencePlugin {
+    config: Config,
+}
+
+impl JsonlSessionPersistencePlugin {
+    pub const PACKAGE_NAME: &'static str = "@deepseek-ai/dsh-session-persistence-jsonl";
+
+    pub fn new(config: Config) -> Self {
+        Self { config }
+    }
+
+    pub fn from_value(config: Value) -> Result<Self, serde_json::Error> {
+        serde_json::from_value(config).map(Self::new)
+    }
+}
+
+#[async_trait]
+impl dsh_cordis::Plugin for JsonlSessionPersistencePlugin {
+    fn name(&self) -> &'static str {
+        NAME
+    }
+
+    async fn apply(&self, ctx: &dsh_cordis::Context) -> dsh_prelude::anyhow::Result<()> {
+        let backend = JsonlSessionPersistence::new(self.config.clone())?;
+        dsh_session_session_persistence::runtime::install_in_context(ctx, Arc::new(backend))?;
+        Ok(())
+    }
+}

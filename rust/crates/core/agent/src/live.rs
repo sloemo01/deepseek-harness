@@ -28,9 +28,7 @@ use dsh_core::events::EventEnvelope;
 use dsh_core::ids::{SessionId, SessionLogOffset};
 use dsh_core::session_header::SessionHeader;
 use dsh_core_scope::units::u041a::ScopeKey;
-use dsh_core_session::units::u023a::{
-    LiveSession, SessionEventInput, SessionRuntimeError, fold_request_header,
-};
+use dsh_core_session::units::u023a::{LiveSession, SessionEventInput, SessionRuntimeError};
 use dsh_prelude::serde_json::{Value, json};
 use dsh_prelude::tokio::sync::watch;
 use dsh_prelude::uuid::Uuid;
@@ -506,7 +504,12 @@ impl Agent {
     /// `agent.session.requestHeader()?.config` — the folded latest canonical
     /// request header, when any request has been recorded.
     pub fn request_header(&self) -> Option<Value> {
-        fold_request_header(&self.inner.session.events(), None)
+        self.inner
+            .session
+            .request_header()
+            .ok()
+            .flatten()
+            .and_then(|header| dsh_prelude::serde_json::to_value(header).ok())
     }
 
     /// The `config` member of the folded request header, when present.
@@ -1327,7 +1330,7 @@ mod tests {
         agent
             .append_event(
                 "request/header",
-                json!({ "header": { "config": { "provider": "deepseek", "model": "deepseek-chat" } } }),
+                json!({ "header": { "config": { "provider": "deepseek", "model": "deepseek-chat" } }, "reason": "initial" }),
             )
             .unwrap();
         let config = agent.request_header_config().unwrap();

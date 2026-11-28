@@ -321,12 +321,16 @@ pub fn define_tool(options: DefineToolOptions) -> Result<ToolDefinition, Harness
             options.name
         )));
     }
-    let parameters = parameter_schema_spec_to_json_schema(&options.parameters)
+    let parameters_json = parameter_schema_spec_to_json_schema(&options.parameters)
         .map_err(schema_error_as_harness)?;
+    let parameters = parameters_json
+        .as_object()
+        .expect("compiled parameter schema is an object")
+        .clone();
     let output_schema = value_schema_spec_to_json_schema(&options.output_schema)
         .map_err(schema_error_as_harness)?;
 
-    let validation_schema = parameters.clone();
+    let validation_schema = parameters_json.clone();
     let user_execute = options.execute.clone();
     let execute: Arc<ExecuteFn> = Arc::new(
         move |args, exec| -> BoxFuture<'static, Result<Value, HarnessError>> {
@@ -342,7 +346,7 @@ pub fn define_tool(options: DefineToolOptions) -> Result<ToolDefinition, Harness
         },
     );
 
-    let validation_schema = parameters.clone();
+    let validation_schema = parameters_json.clone();
     let is_concurrency_safe = options.is_concurrency_safe.map(|user| {
         Arc::new(move |args: &Value| {
             if !validate_json_schema_value(&validation_schema, args, "").is_empty() {
@@ -352,7 +356,7 @@ pub fn define_tool(options: DefineToolOptions) -> Result<ToolDefinition, Harness
         }) as Arc<IsConcurrencySafeFn>
     });
 
-    let validation_schema = parameters.clone();
+    let validation_schema = parameters_json.clone();
     let present_call = options.present_call.map(|user| {
         Arc::new(move |args: &Value| {
             if !validate_json_schema_value(&validation_schema, args, "").is_empty() {
@@ -362,7 +366,7 @@ pub fn define_tool(options: DefineToolOptions) -> Result<ToolDefinition, Harness
         }) as Arc<PresentCallFn>
     });
 
-    let validation_schema = parameters.clone();
+    let validation_schema = parameters_json.clone();
     let present_result = options.present_result.map(|user| {
         Arc::new(move |args: &Value, result: &super::contracts::ToolResult| {
             if !validate_json_schema_value(&validation_schema, args, "").is_empty() {

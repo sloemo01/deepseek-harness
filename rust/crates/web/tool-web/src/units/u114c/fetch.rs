@@ -1,5 +1,7 @@
 use async_trait::async_trait;
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use dsh_web_web::units::u109b::{FetchProvider, FetchResult, WebBody};
 use htmd::HtmlToMarkdown;
 use htmd::element_handler::{Element, HandlerResult, Handlers};
@@ -109,15 +111,14 @@ struct FetchInput {
 #[async_trait]
 impl Tool for FetchTool {
     fn schema(&self) -> ToolSchema {
-        ToolSchema {
-            name: "web_fetch".into(),
-            description:
-                "Fetch the content of a specific HTTP(S) URL and return it decoded to text.".into(),
-            input_schema: json!({
+        canonical_tool_schema(
+            "web_fetch",
+            "Fetch the content of a specific HTTP(S) URL and return it decoded to text.",
+            json!({
                 "type": "object", "additionalProperties": false, "required": ["url"],
                 "properties": {"url": {"type": "string", "description": "The HTTP(S) URL to fetch."}}
             }),
-        }
+        )
     }
 
     fn output_schema(&self) -> Value {

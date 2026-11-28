@@ -55,6 +55,7 @@ pub fn projection_event(event: &EventEnvelope) -> ProjectionEvent {
         seq: event.seq.get(),
         time: event.time,
         data: event.data.clone(),
+        surface_op: event.surface_op.clone(),
     }
 }
 

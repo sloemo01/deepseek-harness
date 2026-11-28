@@ -118,7 +118,7 @@ impl DriverTool {
                 )
             })
         };
-        let input = compile(&schema.input_schema)?;
+        let input = compile(&Value::Object(schema.parameters.clone()))?;
         let output = compile(&output_schema)?;
         Ok(Self {
             schema,

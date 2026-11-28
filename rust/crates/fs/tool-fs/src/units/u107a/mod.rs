@@ -1,7 +1,9 @@
 mod window;
 
 use async_trait::async_trait;
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use dsh_fs_fs::{
     EditRequest, EntryKind, FileSystem, FsError, FsErrorCode, FsTarget, FsVersion, WriteIntent,
 };
@@ -272,11 +274,11 @@ impl Tool for FsTool {
                 vec!["file_path", "old_string", "new_string"],
             ),
         };
-        ToolSchema {
-            name: name.into(),
-            description: description.into(),
-            input_schema: json!({"type":"object","properties":properties,"required":required}),
-        }
+        canonical_tool_schema(
+            name,
+            description,
+            json!({"type":"object","properties":properties,"required":required}),
+        )
     }
 
     fn output_schema(&self) -> Value {

@@ -175,8 +175,9 @@ fn last_usage_chunk(stream: &Value) -> Option<&Value> {
 }
 
 /// The usage one durable Assistant settlement reports for its attempt, if any
-/// (`usageOf` in the oracle).
-fn usage_of(event: &ProjectionEvent) -> Option<TokenUsageBuckets> {
+/// (`usageOf` in the oracle). Shared with the context-pressure unit, whose
+/// sample stamping reads the exact same payload.
+pub fn usage_of(event: &ProjectionEvent) -> Option<TokenUsageBuckets> {
     if event.kind == "assistant/message" {
         if let Some(usage) = event.data.get("usage") {
             return buckets_from_usage(usage);
@@ -343,6 +344,7 @@ mod tests {
             seq,
             time: seq as i64,
             data,
+            surface_op: None,
         }
     }
 

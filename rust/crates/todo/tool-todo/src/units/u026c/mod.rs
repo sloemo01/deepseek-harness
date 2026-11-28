@@ -34,8 +34,8 @@ pub use errors::{
     ToolContextUnavailableError,
 };
 pub use facade::{
-    SessionProjectionsFacade, TodoToolDefinition, TodosProjectionRegistration, ToolsRegistryFacade,
-    apply,
+    SessionProjectionsFacade, TodoWriteAction, TodosProjectionRegistration, TodosState, apply,
+    todo_tool_definition, todo_tool_schema,
 };
 pub use tool::{
     Config, INJECT, PLUGIN_NAME, TOOL_NAME, TodoArgItem, TodoCounts, TodoWriteArgs,

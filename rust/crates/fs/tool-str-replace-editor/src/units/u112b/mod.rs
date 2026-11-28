@@ -2,7 +2,9 @@ mod presentation;
 #[cfg(test)]
 mod tests;
 
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use dsh_fs_fs::{EntryKind, FileSystem, FsErrorCode, FsInfo, FsTarget, FsVersion, WriteIntent};
 use dsh_prelude::async_trait;
 use serde_json::{Value, json};
@@ -78,11 +80,11 @@ impl Editor {
 #[async_trait]
 impl Tool for Editor {
     fn schema(&self) -> ToolSchema {
-        ToolSchema {
-            name: "str_replace_editor".into(),
-            description: self.description.clone(),
-            input_schema: presentation::schema(),
-        }
+        canonical_tool_schema(
+            "str_replace_editor",
+            self.description.clone(),
+            presentation::schema(),
+        )
     }
     fn output_schema(&self) -> Value {
         json!({"type":"string"})

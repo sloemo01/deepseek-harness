@@ -12,7 +12,7 @@ use dsh_core::events::is_known_session_event_type;
 use dsh_core::ids::{SessionLogOffset, SessionSeq};
 use dsh_prelude::serde_json::Value;
 
-use super::types::{SURFACE_EVENT_TYPES, SessionEvent};
+use super::types::{SURFACE_EVENT_TYPES, SessionEvent, SessionEventPayload};
 
 /// Model messages are provider/plugin-extensible JSON at this layer.
 pub type Message = Value;
@@ -196,6 +196,9 @@ pub fn validate_session_event_data(
     data: &Value,
     subject: &str,
 ) -> Result<(), String> {
+    if let Err(error) = SessionEventPayload::from_value(event_type, data.clone()) {
+        return Err(format!("{subject} has invalid data: {error}"));
+    }
     if is_surface_eligible_type(event_type) && is_record(data) {
         let message = if event_type == "user/message" {
             data

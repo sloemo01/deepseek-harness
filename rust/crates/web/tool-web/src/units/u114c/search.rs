@@ -1,6 +1,8 @@
 use super::fetch::EXTERNAL_NOTICE;
 use async_trait::async_trait;
-use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
+use dsh_fs_fs::units::u113a::tool_facade::{
+    Tool, ToolContext, ToolError, ToolSchema, canonical_tool_schema,
+};
 use dsh_web_web::units::u109b::{SearchProvider, SearchRequest, SearchResult};
 use futures::stream::{FuturesUnordered, StreamExt};
 use serde_json::{Value, json};
@@ -101,13 +103,13 @@ fn queries(input: &Value) -> Option<Vec<&str>> {
 #[async_trait]
 impl Tool for SearchTool {
     fn schema(&self) -> ToolSchema {
-        ToolSchema {
-            name: "web_search".into(),
-            description: "Search the web for current information. Returns an optional summary answer and a list of source URLs.".into(),
-            input_schema: json!({"type":"object","properties":{"queries":{"type":"array","items":{"type":"string"},
+        canonical_tool_schema(
+            "web_search",
+            "Search the web for current information. Returns an optional summary answer and a list of source URLs.",
+            json!({"type":"object","properties":{"queries":{"type":"array","items":{"type":"string"},
                 "description": format!("1–{} search queries; their results are merged.", self.max_queries)}},
                 "required":["queries"],"additionalProperties":false}),
-        }
+        )
     }
 
     fn output_schema(&self) -> Value {

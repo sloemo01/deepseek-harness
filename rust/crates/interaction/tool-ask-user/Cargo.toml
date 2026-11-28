@@ -6,6 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-core-tools = { path = "../../core/tools" }
 dsh-prelude = { path = "../../prelude" }
 serde.workspace = true
 serde_json.workspace = true
@@ -13,4 +14,7 @@ async-trait.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
+dsh-core = { path = "../../core" }
+dsh-core-agent = { path = "../../core/agent" }
+dsh-core-session = { path = "../../core/session" }
 tokio.workspace = true

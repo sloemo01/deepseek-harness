@@ -50,8 +50,9 @@ pub fn cursor_before(offset: SessionLogOffset) -> SessionSeqCursor {
 /// Lightweight event view consumed by pure session projections.
 ///
 /// Mirrors the wire shape of one committed `SessionEvent`: the discriminant
-/// `type`, the contiguous log `seq`, the commit `time`, and the whole-value
-/// `data` payload. A state-carrying event MUST carry the complete post-change
+/// `type`, the contiguous log `seq`, the commit `time`, the whole-value
+/// `data` payload, and the surface placement marker `surfaceOp` when present.
+/// A state-carrying event MUST carry the complete post-change
 /// state, never a bare delta.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
@@ -62,6 +63,14 @@ pub struct ProjectionEvent {
     pub time: i64,
     #[serde(default)]
     pub data: Value,
+    /// Surface placement marker of one committed surface event: the string
+    /// `"append"` or the object `{op: "replace", startSeq, endSeq}`. Absent
+    /// for non-surface events. The TypeScript `SessionEvent` carries this as
+    /// the top-level `surfaceOp` property; projections folding the
+    /// model-visible surface (token-meter's pressure and breakdown units)
+    /// cannot reconstruct a replacement without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_op: Option<Value>,
 }
 
 /// One domain's state-driven computation unit: a pure synchronous fold plus

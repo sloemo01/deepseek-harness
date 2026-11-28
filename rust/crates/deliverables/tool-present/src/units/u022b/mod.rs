@@ -25,6 +25,9 @@ pub mod tool;
 pub mod types;
 
 pub use errors::{HarnessError, PresentFailure};
+pub use facades::{
+    EnsureWorkingDirectoryFn, PresentToolResultObserver, apply, present_tool_definition,
+};
 pub use schema::{
     INJECT, PLUGIN_NAME, TOOL_DESCRIPTION, TOOL_NAME, output_json_schema, parameter_json_schema,
     render_output,

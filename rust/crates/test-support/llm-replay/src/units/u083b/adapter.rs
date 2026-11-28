@@ -447,14 +447,7 @@ impl LlmAdapter for ReplayAdapter {
                 .map(|image| LlmImageRequestPrice {
                     visual_tokens,
                     text: request_image_handle_text(
-                        &dsh_llm_llm::units::u085a::ImageAttachmentRef {
-                            attachment_id: image.attachment_id.clone(),
-                            width: image.width,
-                            height: image.height,
-                            bytes: image.bytes,
-                            media_type: image.media_type.clone(),
-                            name: None,
-                        },
+                        &image.attachment,
                         image.width,
                         image.height,
                         None,

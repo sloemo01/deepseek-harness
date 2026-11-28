@@ -209,31 +209,6 @@ pub mod agent {
     }
 }
 
-pub mod tools {
-    use super::{Deserialize, Serialize, Value, ids::ToolCallId};
-
-    #[derive(Debug, Clone, Serialize, Deserialize)]
-    pub struct ToolSchema {
-        pub name: String,
-        pub description: String,
-        pub input_schema: Value,
-    }
-
-    #[derive(Debug, Clone, Serialize, Deserialize)]
-    pub struct ToolCall {
-        pub id: ToolCallId,
-        pub name: String,
-        pub input: Value,
-    }
-
-    #[derive(Debug, Clone, Serialize, Deserialize)]
-    pub struct ToolResult {
-        pub call_id: ToolCallId,
-        pub output: Value,
-        pub is_error: bool,
-    }
-}
-
 pub mod session {
     use super::{
         Deserialize, Serialize,

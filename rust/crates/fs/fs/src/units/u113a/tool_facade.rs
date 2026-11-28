@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use dsh_core::error::HarnessError;
-pub use dsh_core::tools::ToolSchema;
+pub use dsh_llm_llm::units::u085a::ToolSchema;
 use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
@@ -65,6 +65,27 @@ impl std::fmt::Display for ToolError {
 }
 
 impl std::error::Error for ToolError {}
+
+/// Build the canonical model-facing schema from a raw JSON Schema object.
+///
+/// The LLM wire contract stores parameters as a typed JSON object rather than
+/// the legacy `input_schema`/`Value` pair. Tool authors pass their object here
+/// so a malformed authored schema fails loudly at composition time.
+pub fn canonical_tool_schema(
+    name: impl Into<String>,
+    description: impl Into<String>,
+    parameters: Value,
+) -> ToolSchema {
+    ToolSchema {
+        defer_loading: None,
+        name: name.into(),
+        description: description.into(),
+        parameters: parameters
+            .as_object()
+            .expect("tool parameter schema must be a JSON object")
+            .clone(),
+    }
+}
 
 #[async_trait]
 pub trait Tool: Send + Sync {

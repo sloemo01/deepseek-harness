@@ -6,6 +6,8 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-cordis = { path = "../../cordis" }
+anyhow.workspace = true
 dsh-attachment-attachment = { path = "../../attachment/attachment" }
 async-stream = "0.3"
 async-trait.workspace = true

@@ -127,7 +127,7 @@ pub fn normalized_image_facts(file: &UsedRequestFile) -> String {
         .attachment
         .name
         .as_deref()
-        .unwrap_or(&version.attachment.attachment_id);
+        .unwrap_or(version.attachment.attachment_id.as_str());
     let colour = if version.has_alpha { "sRGBA" } else { "sRGB" };
     format!(
         "\"{name}\" at message {}, image {} ({}, 8-bit {colour}, {}x{})",
@@ -331,18 +331,19 @@ impl RequestFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dsh_llm_llm::units::u085a::ImageAttachmentRef;
+    use dsh_llm_llm::units::u085a::{AttachmentId, ImageAttachmentRef, ImageMediaType};
 
     fn version(variant: &str) -> RequestImageVersion {
         RequestImageVersion {
             variant_id: variant.into(),
             attachment: ImageAttachmentRef {
-                attachment_id: "sha256:abc".into(),
+                attachment_id: AttachmentId::new("sha256:abc").unwrap(),
                 width: 10,
                 height: 20,
                 bytes: 30,
-                media_type: "image/png".into(),
+                media_type: ImageMediaType::Png,
                 name: Some("cat.png".into()),
+                original_dimensions: None,
             },
             data_base64: String::new(),
             media_type: "image/png".into(),

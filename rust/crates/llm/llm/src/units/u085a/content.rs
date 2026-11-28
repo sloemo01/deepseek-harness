@@ -25,7 +25,7 @@ fn digest8(id: &str) -> &str {
 
 fn image_identity(reference: &ImageAttachmentRef) -> String {
     match &reference.name {
-        None => reference.attachment_id.clone(),
+        None => reference.attachment_id.to_string(),
         Some(name) => format!("{} ({})", quoted(name), reference.attachment_id),
     }
 }
@@ -47,7 +47,7 @@ fn normalized_access_text(reference: &ImageAttachmentRef, readonly_path: &str) -
         reference.width,
         reference.height,
         reference.media_type,
-        extension(&reference.media_type)
+        extension(reference.media_type.as_str())
     )
 }
 
@@ -55,7 +55,7 @@ fn normalized_access_text(reference: &ImageAttachmentRef, readonly_path: &str) -
 pub fn text_only_image_text(reference: &ImageAttachmentRef) -> String {
     format!(
         "[image omitted because this model accepts text only; attachment sha256:{}]",
-        digest8(&reference.attachment_id)
+        digest8(reference.attachment_id.as_str())
     )
 }
 
@@ -107,7 +107,7 @@ pub fn file_handle_text(reference: &FileAttachmentRef, readonly_path: Option<&st
         "File {} ({} bytes, sha256:{})",
         quoted(&reference.name),
         reference.bytes,
-        digest8(&reference.attachment_id)
+        digest8(reference.attachment_id.as_str())
     );
     match readonly_path {
         None => format!(
@@ -523,7 +523,7 @@ pub fn request_image_budget_failure(
 ) -> Option<LlmFailure> {
     let offload_images = required_image_offload(messages, budget, |reference| {
         versions
-            .get(&reference.attachment_id)
+            .get(reference.attachment_id.as_str())
             .map_or(0, |version| version.bytes)
     });
     if offload_images == 0 {

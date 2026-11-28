@@ -11,16 +11,20 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use dsh_core_agent::Agent;
+use dsh_core_scope::units::u041a::ScopeKey;
 use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::serde_json::Value;
+use dsh_prelude::serde_json::{Map, Value};
 use dsh_prelude::tokio::sync::watch;
 
 use super::presentation::{ToolCallView, ToolResultView};
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type JsonValue = Value;
-pub type ContentBlock = Value;
-pub type UserMessage = Value;
+pub use dsh_llm_llm::units::u085a::{ContentBlock, ToolSchema};
+
+/// A durable user-role conversation message, owned by the LLM vocabulary crate.
+pub type UserMessage = dsh_llm_llm::units::u085a::Message;
 
 pub const RUN_CODE_NAME: &str = "run_code";
 pub const TOOL_ABORTED: &str = "ABORTED";
@@ -32,7 +36,7 @@ pub const APPROVAL_CANCELLED: &str = "APPROVAL_CANCELLED";
 pub const APPROVAL_UNAVAILABLE: &str = "APPROVAL_UNAVAILABLE";
 
 /// Structured error identity carried by tool and policy failures.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct HarnessError {
     pub message: String,
@@ -125,11 +129,97 @@ pub fn tool_output_error(tool_name: &str, violations: &[String]) -> HarnessError
 }
 
 pub fn tool_args_error(violations: &[String]) -> HarnessError {
-    HarnessError::named(
-        "ToolArgsError",
-        format!("invalid arguments: {}", violations.join("; ")),
-        "INVALID_ARGS",
-    )
+    ToolArgsError::new(violations.to_vec()).into()
+}
+
+/// Invalid model-generated arguments for a typed tool.
+///
+/// This is the canonical `ToolArgsError` subclass from the TypeScript oracle:
+/// name `ToolArgsError`, code `INVALID_ARGS`, and violations joined in schema
+/// walk order after the exact `invalid arguments: ` prefix.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolArgsError {
+    pub violations: Vec<String>,
+}
+
+impl ToolArgsError {
+    pub fn new(violations: Vec<String>) -> Self {
+        Self { violations }
+    }
+
+    pub fn error_name(&self) -> &'static str {
+        "ToolArgsError"
+    }
+
+    pub fn code(&self) -> &'static str {
+        "INVALID_ARGS"
+    }
+
+    pub fn into_harness_error(self) -> HarnessError {
+        HarnessError::named(self.error_name(), self.to_string(), self.code())
+    }
+}
+
+impl fmt::Display for ToolArgsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "invalid arguments: {}", self.violations.join("; "))
+    }
+}
+
+impl std::error::Error for ToolArgsError {}
+
+impl From<ToolArgsError> for HarnessError {
+    fn from(error: ToolArgsError) -> Self {
+        error.into_harness_error()
+    }
+}
+
+/// Required tool runtime context was unavailable.
+///
+/// This is the canonical `ToolContextUnavailableError` subclass: name
+/// `ToolContextUnavailableError`, code `TOOL_CONTEXT_UNAVAILABLE`, and the
+/// caller-supplied message verbatim.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolContextUnavailableError {
+    pub message: String,
+}
+
+impl ToolContextUnavailableError {
+    pub fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+        }
+    }
+
+    pub fn error_name(&self) -> &'static str {
+        "ToolContextUnavailableError"
+    }
+
+    pub fn code(&self) -> &'static str {
+        TOOL_CONTEXT_UNAVAILABLE
+    }
+
+    pub fn into_harness_error(self) -> HarnessError {
+        {
+            let name = self.error_name();
+            let code = self.code();
+            HarnessError::named(name, self.message, code)
+        }
+    }
+}
+
+impl fmt::Display for ToolContextUnavailableError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for ToolContextUnavailableError {}
+
+impl From<ToolContextUnavailableError> for HarnessError {
+    fn from(error: ToolContextUnavailableError) -> Self {
+        error.into_harness_error()
+    }
 }
 
 /// Structured error metadata preserved on a failed tool result.
@@ -149,17 +239,6 @@ pub struct ToolFailure {
     pub message: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub info: Option<ToolErrorInfo>,
-}
-
-/// Model-facing JSON schema declaration of a tool.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct ToolSchema {
-    pub name: String,
-    pub description: String,
-    pub parameters: Value,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub defer_loading: Option<bool>,
 }
 
 /// Cooperative cancellation signal analogous to `AbortSignal`.
@@ -262,7 +341,7 @@ pub enum ToolExecutionMode {
 #[derive(Clone, Default)]
 pub struct ResolvedToolSet {
     tools: Arc<HashMap<String, Arc<ToolDefinition>>>,
-    owner: Option<Value>,
+    owner: Option<ScopeKey>,
     closed: Arc<AtomicBool>,
 }
 
@@ -273,7 +352,7 @@ impl ResolvedToolSet {
 
     pub fn for_owner(
         tools: impl IntoIterator<Item = Arc<ToolDefinition>>,
-        owner: Option<Value>,
+        owner: Option<ScopeKey>,
     ) -> Self {
         Self {
             tools: Arc::new(
@@ -295,7 +374,7 @@ impl ResolvedToolSet {
         self.closed.store(true, Ordering::SeqCst);
     }
 
-    pub fn get_for(&self, name: &str, owner: Option<&Value>) -> Option<Arc<ToolDefinition>> {
+    pub fn get_for(&self, name: &str, owner: Option<&ScopeKey>) -> Option<Arc<ToolDefinition>> {
         if self.closed.load(Ordering::SeqCst) || self.owner.as_ref() != owner {
             return None;
         }
@@ -323,7 +402,7 @@ pub struct ToolExecutionInput {
     pub name: String,
     pub schema: Option<ToolSchema>,
     pub arguments: Value,
-    pub agent: Option<Value>,
+    pub agent: Option<Arc<Agent>>,
     pub tool_set: Option<ResolvedToolSet>,
     pub parent: Option<ToolExecutionToken>,
     pub signal: ToolSignal,
@@ -366,7 +445,7 @@ pub struct ToolRunContext {
     pub name: String,
     pub schema: Option<ToolSchema>,
     pub arguments: Value,
-    pub agent: Option<Value>,
+    pub agent: Option<Arc<Agent>>,
     pub tool_set: Option<ResolvedToolSet>,
     pub parent: Option<ToolExecutionToken>,
     signal: Arc<Mutex<ToolSignal>>,
@@ -484,10 +563,9 @@ impl ToolExecutionResult {
                 message: message.clone(),
                 info,
             }),
-            content: vec![dsh_prelude::serde_json::json!({
-                "type": "text",
-                "text": format!("Error: {message}"),
-            })],
+            content: vec![ContentBlock::Text {
+                text: format!("Error: {message}"),
+            }],
             meta: None,
             additional_contexts: Vec::new(),
             concludes_turn: None,
@@ -580,7 +658,7 @@ pub struct ToolOutputDefinition {
 pub struct ToolDefinition {
     pub name: String,
     pub description: String,
-    pub parameters: Value,
+    pub parameters: Map<String, Value>,
     pub defer_loading: Option<bool>,
     pub timeout_ms: Option<f64>,
     pub output: ToolOutputDefinition,

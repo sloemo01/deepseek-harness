@@ -1904,13 +1904,17 @@ dependencies = [
  "chrono",
  "dsh-core",
  "dsh-core-agent",
+ "dsh-core-agent-loop",
  "dsh-core-session",
+ "dsh-core-tools",
  "dsh-fs-fs",
+ "dsh-llm-llm",
  "dsh-prelude",
  "futures",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-util",
  "uuid",
 ]
 
@@ -2150,6 +2154,8 @@ dependencies = [
  "dsh-preset-agent-preset",
  "dsh-preset-agent-preset-registry",
  "dsh-preset-persona",
+ "dsh-session-session-persistence-jsonl",
+ "dsh-session-session-persistence-sqlite",
  "dsh-vendor-include",
  "dsh-vendor-loader",
  "regex",
@@ -3493,6 +3499,7 @@ name = "dsh-core-session"
 version = "0.0.0"
 dependencies = [
  "dsh-core",
+ "dsh-llm-llm",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -3524,7 +3531,13 @@ dependencies = [
 name = "dsh-core-tools"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-scope",
+ "dsh-core-session",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]
@@ -3582,6 +3595,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-core",
  "dsh-core-agent",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -4329,6 +4344,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-core",
+ "dsh-llm-llm",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -4520,6 +4536,8 @@ name = "dsh-guard-timeout-policy"
 version = "0.0.0"
 dependencies = [
  "dsh-cordis",
+ "dsh-core-agent",
+ "dsh-core-tools",
  "dsh-llm-llm",
  "dsh-prelude",
  "serde",
@@ -4736,6 +4754,10 @@ name = "dsh-interaction-tool-ask-user"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -4825,9 +4847,11 @@ dependencies = [
 name = "dsh-llm-llm"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-stream",
  "async-trait",
  "dsh-attachment-attachment",
+ "dsh-cordis",
  "dsh-prelude",
  "dsh-vendor-schemastery",
  "eventsource-stream",
@@ -4847,10 +4871,12 @@ dependencies = [
 name = "dsh-llm-llm-deepseek"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-stream",
  "async-trait",
  "base64 0.22.1",
  "chrono",
+ "dsh-cordis",
  "dsh-llm-llm",
  "dsh-prelude",
  "dsh-util-atomic-write",
@@ -5322,6 +5348,10 @@ name = "dsh-session-session-checkpoint-policy"
 version = "0.0.0"
 dependencies = [
  "async-stream",
+ "dsh-cordis",
+ "dsh-core-agent",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-llm-llm",
  "dsh-prelude",
  "futures",
@@ -5403,7 +5433,10 @@ name = "dsh-session-session-persistence"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-cordis",
  "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -5415,6 +5448,7 @@ name = "dsh-session-session-persistence-jsonl"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-cordis",
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-format",
@@ -5431,6 +5465,7 @@ name = "dsh-session-session-persistence-sqlite"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-cordis",
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-format",
@@ -5602,9 +5637,15 @@ dependencies = [
 name = "dsh-settings-settings"
 version = "0.0.0"
 dependencies = [
+ "dsh-boot-config-editor",
+ "dsh-cordis",
  "dsh-prelude",
+ "dsh-vendor-schemastery",
+ "indexmap",
  "serde",
  "serde_json",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]
@@ -6191,10 +6232,15 @@ dependencies = [
 name = "dsh-todo-tool-todo"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
+ "dsh-core-tools",
  "dsh-prelude",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]

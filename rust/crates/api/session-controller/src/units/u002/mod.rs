@@ -9,6 +9,7 @@ pub mod agent;
 pub mod assistant_stream;
 pub mod catalog;
 pub mod commands;
+pub mod composer;
 pub mod control;
 pub mod error;
 pub mod event_window;

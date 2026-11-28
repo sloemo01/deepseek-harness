@@ -8,6 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use dsh_core::ids::SessionSeq;
+use dsh_llm_llm::units::u085b::ToolSchema;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::Value;
 
@@ -18,13 +19,13 @@ use super::types::{SessionEvent, canonical_json_string};
 #[serde(rename_all = "camelCase")]
 pub struct ToolHistoryUpdate {
     pub message_id: String,
-    pub additions: Vec<Value>,
+    pub additions: Vec<ToolSchema>,
 }
 
 /// Immutable request snapshot of the current baseline and resolved updates.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToolHistory {
-    pub tools: Vec<Value>,
+    pub tools: Vec<ToolSchema>,
     pub updates: Vec<ToolHistoryUpdate>,
 }
 
@@ -37,8 +38,8 @@ impl Default for ToolHistory {
     }
 }
 
-fn tool_name(tool: &Value) -> Option<&str> {
-    tool.get("name").and_then(Value::as_str)
+fn decode_tool(value: &Value) -> Result<ToolSchema, String> {
+    dsh_prelude::serde_json::from_value(value.clone()).map_err(|error| error.to_string())
 }
 
 fn json_u64(value: &Value) -> Option<u64> {
@@ -49,19 +50,21 @@ fn json_u64(value: &Value) -> Option<u64> {
     (number.is_finite() && number.fract() == 0.0 && number >= 0.0).then_some(number as u64)
 }
 
-fn serialized(tool: &Value) -> String {
-    canonical_json_string(tool)
+fn serialized(tool: &ToolSchema) -> String {
+    canonical_json_string(
+        &dsh_prelude::serde_json::to_value(tool).expect("ToolSchema is JSON-serializable"),
+    )
 }
 
 /// Folds committed headers and developer messages independently of model capability.
 #[derive(Debug, Default)]
 pub struct ToolHistoryProjection {
     /// Historical declarations indexed by the header sequence referenced by additions.
-    headers: HashMap<SessionSeq, Vec<Value>>,
+    headers: HashMap<SessionSeq, Vec<ToolSchema>>,
     /// Definitions retained in the current declaration series, including removed tools.
-    declared: HashMap<String, Value>,
+    declared: HashMap<String, ToolSchema>,
     /// Active definitions from the latest request header.
-    active: Vec<Value>,
+    active: Vec<ToolSchema>,
     /// Active names reconstructed from the baseline and recorded updates.
     available: HashSet<String>,
     /// Header that starts the current declaration series.
@@ -79,17 +82,21 @@ impl ToolHistoryProjection {
     /// Consume the next committed event in log order.
     pub fn apply(&mut self, event: &SessionEvent) -> Result<(), String> {
         if event.kind == "request/header" {
-            let tools = event
+            let raw_tools = event
                 .data
                 .get("header")
                 .and_then(|header| header.get("tools"))
                 .and_then(Value::as_array)
                 .cloned()
                 .unwrap_or_default();
+            let tools = raw_tools
+                .iter()
+                .map(decode_tool)
+                .collect::<Result<Vec<_>, _>>()?;
             self.headers.insert(event.seq, tools.clone());
             let redeclared = tools.iter().any(|tool| {
-                tool_name(tool)
-                    .and_then(|name| self.declared.get(name))
+                self.declared
+                    .get(&tool.name)
                     .is_some_and(|before| serialized(before) != serialized(tool))
             });
             let starts_series =
@@ -99,16 +106,13 @@ impl ToolHistoryProjection {
                 self.baseline_seq = Some(event.seq);
                 self.declared = tools
                     .iter()
-                    .filter_map(|tool| tool_name(tool).map(|name| (name.to_owned(), tool.clone())))
+                    .map(|tool| (tool.name.clone(), tool.clone()))
                     .collect();
                 self.history = ToolHistory {
                     tools: tools.clone(),
                     updates: Vec::new(),
                 };
-                self.available = tools
-                    .iter()
-                    .filter_map(|tool| tool_name(tool).map(str::to_owned))
-                    .collect();
+                self.available = tools.iter().map(|tool| tool.name.clone()).collect();
             }
             self.active = tools;
             return Ok(());
@@ -138,18 +142,13 @@ impl ToolHistoryProjection {
                 continue;
             }
             let name = block.get("toolName").and_then(Value::as_str).unwrap_or("");
-            let Some(tool) = definitions
-                .iter()
-                .find(|tool| tool_name(tool) == Some(name))
-            else {
+            let Some(tool) = definitions.iter().find(|tool| tool.name == name) else {
                 return Err(format!("tool history: missing definition for {name}"));
             };
             additions.push(tool.clone());
         }
         for tool in &additions {
-            if let Some(name) = tool_name(tool) {
-                self.declared.insert(name.to_owned(), tool.clone());
-            }
+            self.declared.insert(tool.name.clone(), tool.clone());
         }
         for block in &content {
             match block.get("type").and_then(Value::as_str) {
@@ -183,7 +182,7 @@ impl ToolHistoryProjection {
             && self
                 .active
                 .iter()
-                .all(|tool| tool_name(tool).is_some_and(|name| self.available.contains(name)));
+                .all(|tool| self.available.contains(&tool.name));
         if !active_matches_available {
             return ToolHistory {
                 tools: self.active.clone(),
@@ -223,7 +222,10 @@ mod tests {
                 json!({"reason":"initial","header":{"config":{"provider":"test","model":"test"},"tools":[search.clone()]}}),
             ))
             .unwrap();
-        assert_eq!(projection.snapshot().tools, vec![search.clone()]);
+        assert_eq!(
+            projection.snapshot().tools,
+            vec![decode_tool(&search).unwrap()]
+        );
         projection
             .apply(&event(
                 "request/header",
@@ -234,7 +236,7 @@ mod tests {
         assert_eq!(
             projection.snapshot(),
             ToolHistory {
-                tools: vec![search.clone(), fetch.clone()],
+                tools: vec![decode_tool(&search).unwrap(), decode_tool(&fetch).unwrap()],
                 updates: vec![]
             }
         );
@@ -246,9 +248,12 @@ mod tests {
             ))
             .unwrap();
         let history = projection.snapshot();
-        assert_eq!(history.tools, vec![search]);
+        assert_eq!(history.tools, vec![decode_tool(&search).unwrap()]);
         assert_eq!(history.updates[0].message_id, "m");
-        assert_eq!(history.updates[0].additions, vec![fetch]);
+        assert_eq!(
+            history.updates[0].additions,
+            vec![decode_tool(&fetch).unwrap()]
+        );
     }
 
     #[test]
@@ -270,7 +275,10 @@ mod tests {
                 json!({"reason":"change","header":{"tools":[float]}}),
             ))
             .unwrap();
-        assert_eq!(projection.snapshot().tools, vec![integer]);
+        assert_eq!(
+            projection.snapshot().tools,
+            vec![decode_tool(&integer).unwrap()]
+        );
     }
 
     #[test]
