@@ -55,6 +55,16 @@ impl FiberState {
     }
 }
 
+/// Source loader-status labels indexed by Cordis's numeric fiber states.
+pub const STATE_LABELS: [LoaderEntryState; 6] = [
+    LoaderEntryState::Pending,
+    LoaderEntryState::Loading,
+    LoaderEntryState::Active,
+    LoaderEntryState::Failed,
+    LoaderEntryState::Disposed,
+    LoaderEntryState::Unloading,
+];
+
 /// One entry's projected lower-case fiber state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum LoaderEntryState {
@@ -65,6 +75,9 @@ pub enum LoaderEntryState {
     Disposed,
     Unloading,
 }
+
+/// Public label vocabulary exported by the source loader-status module.
+pub type EntryStateLabel = LoaderEntryState;
 
 impl LoaderEntryState {
     pub fn as_str(self) -> &'static str {
@@ -228,6 +241,21 @@ fn failure_reason(
             None => "failed".to_owned(),
         }),
         state => Some(state.as_str().to_owned()),
+    }
+}
+
+/// Source-shaped assertion API: success or the fatal audit report.
+///
+/// Optional failures remain warnings and therefore return success here, exactly as
+/// the source assertion logs them separately instead of throwing.
+pub fn assert_entries_active(
+    entries: &[LoaderEntryProjection],
+    import_error: impl Fn(&str) -> Option<String>,
+    service_available: impl Fn(&str) -> bool,
+) -> Result<(), String> {
+    match audit_entries(entries, import_error, service_available) {
+        EntriesAudit::Fatal { message, .. } => Err(message),
+        EntriesAudit::Active | EntriesAudit::Warning { .. } => Ok(()),
     }
 }
 

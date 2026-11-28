@@ -17,13 +17,14 @@ pub mod regions;
 pub mod seed;
 
 pub use audit::{
-    EntriesAudit, FiberProjection, FiberState, LoaderEntryProjection, LoaderEntryState,
-    REQUIRED_CLIENT_ENTRY_NAMES, audit_entries, is_required_client_entry,
+    ActivationFailure, EntriesAudit, EntryStateLabel, FiberProjection, FiberState,
+    LoaderEntryProjection, LoaderEntryState, REQUIRED_CLIENT_ENTRY_NAMES, STATE_LABELS,
+    assert_entries_active, audit_entries, is_required_client_entry,
 };
 pub use boot::{
-    AppBootHost, AppWebEntry, BootManifest, BootPluginRow, ClientBootAdapter, EntryStateCallback,
-    TransportHooks, activation_failure, boot_client, project_internal_status,
-    resolve_transport_hooks,
+    AppBootHost, AppWebEntry, BootManifest, BootPluginRow, BootSeams, ClientBootAdapter,
+    ClientModuleCreateOptions, EntryStateCallback, TransportHooks, activation_failure, boot_client,
+    client_module_create_options, project_internal_status, resolve_transport_hooks,
 };
 pub use injections::{
     IndexInjection, IndexInjectionPlacement, IndexInjectionSink, RecordingInjectionSink,
@@ -32,7 +33,8 @@ pub use injections::{
 pub use mount::{Attempt, BootOutcome, EntryFailure, MountDisposer, RendererMount, ShellMount};
 pub use platform::{PLATFORM_MODULES, PRELOADED_CLIENT_EXTERNALS, STATIC_MODULE_MANIFEST_EXPORT};
 pub use regions::{
-    DRAG_MARK, INTERACTIVE_SELECTOR, RECALL_MARK, RegionRect, contains_point, is_draggable_at,
+    DRAG_CONTROLS_MARK, DRAG_EXCLUDE_MARK, DRAG_MARK, INTERACTIVE_SELECTOR, RECALL_MARK,
+    ROW_SELECTOR, RegionRect, contains_point, is_draggable_at,
 };
 pub use seed::{
     ClientBundleRequire, ClientModuleMeta, ClientModuleStylesheetDescriptor, CompiledMetaShape,

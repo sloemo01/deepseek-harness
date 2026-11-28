@@ -3,7 +3,7 @@
 //! Regions are evaluated in document/composition order: the last box containing a
 //! point decides whether that point drags the window. Coordinates are viewport CSS
 //! pixels in the source contract and native logical pixels in the GPUI adaptation;
-//! both are the uns scaled coordinate space in which the boxes are collected.
+//! both are the unscaled coordinate space in which the boxes are collected.
 
 use dsh_ui_prelude::serde::{Deserialize, Serialize};
 
@@ -12,6 +12,15 @@ pub const DRAG_MARK: &str = "data-window-drag";
 
 /// The attribute the shell pulses to force a drag-rectangle recollection.
 pub const RECALL_MARK: &str = "data-window-drag-recall";
+
+/// Attribute for a viewport or subtree that explicitly subtracts its box.
+pub const DRAG_EXCLUDE_MARK: &str = "data-window-drag-exclude";
+
+/// Attribute for a scope whose interactive controls subtract their own boxes.
+pub const DRAG_CONTROLS_MARK: &str = "data-window-drag-controls";
+
+/// Selector used to enumerate marked chrome rows.
+pub const ROW_SELECTOR: &str = "[data-window-drag]";
 
 /// Interactive elements subtract themselves inside marked drag rows or controls scopes.
 pub const INTERACTIVE_SELECTOR: &str = "button, a, input, select, textarea, summary, [contenteditable='true'], [tabindex], [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip'], [role='button'], [role='link'], [role='tab'], [role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [role='option'], [role='checkbox'], [role='radio'], [role='switch'], [role='slider'], [role='combobox'], [role='textbox']";

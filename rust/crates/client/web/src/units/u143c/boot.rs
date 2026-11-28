@@ -7,6 +7,7 @@
 
 use std::fmt::Display;
 use std::future::Future;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use dsh_ui_prelude::{async_trait, futures::future::join_all, serde_json::Value};
@@ -135,6 +136,34 @@ pub struct TransportHooks<L, R> {
     pub resolve_asset: Option<R>,
 }
 
+/// Explicit boot seams accepted by the source application entry.
+pub type BootSeams<L, R> = TransportHooks<L, R>;
+
+/// Inputs passed to the Host-installed module-system facade.
+#[derive(Clone)]
+pub struct ClientModuleCreateOptions<L, R> {
+    pub boot: Value,
+    pub static_modules: Vec<super::seed::DshClientModuleManifest>,
+    pub load_bundle: Option<L>,
+    pub resolve_asset: Option<R>,
+}
+
+/// Assemble the module-system creation options with the source transport precedence.
+pub fn client_module_create_options<L: Clone, R: Clone>(
+    boot: Value,
+    static_modules: Vec<super::seed::DshClientModuleManifest>,
+    injected: &TransportHooks<L, R>,
+    seams: &TransportHooks<L, R>,
+) -> ClientModuleCreateOptions<L, R> {
+    let transport = resolve_transport_hooks(injected, seams);
+    ClientModuleCreateOptions {
+        boot,
+        static_modules,
+        load_bundle: transport.load_bundle,
+        resolve_asset: transport.resolve_asset,
+    }
+}
+
 /// Resolve transport precedence field by field: explicit caller seams, then the
 /// pre-injected transport, then the module-system default.
 pub fn resolve_transport_hooks<L: Clone, R: Clone>(
@@ -164,8 +193,13 @@ pub trait AppBootHost {
     async fn create_modules(&mut self) -> Result<(), String>;
     /// Parsed manifest owned by the created module system.
     fn manifest(&self) -> BootManifest;
-    /// Prefetch one entry; errors are ignored because the Loader import retries and reports them.
-    async fn prefetch(&self, id: &str) -> Result<(), String>;
+    /// Start one entry prefetch and return its completion future.
+    ///
+    /// Implementations must start transport work before returning, matching the
+    /// source's eager `modules.prefetch(id)` promises; Rust async bodies alone are
+    /// lazy and would invert the shell's set-total/prefetch ordering. Errors are
+    /// consumed by the future because the Loader import retries and reports them.
+    fn prefetch<'a>(&'a self, id: &'a str) -> Pin<Box<dyn Future<Output = ()> + 'a>>;
     /// Run the Loader composition and activation audit, normally through [`boot_client`].
     async fn compose_client(&mut self, on_entry_state: EntryStateCallback) -> Result<(), String>;
     /// Install the shell's window-drag recollection watcher.
@@ -255,12 +289,7 @@ impl<H: AppBootHost> AppWebEntry<H> {
             .filter(|row| row.immediately)
             .map(|row| row.id.clone())
             .collect();
-        let prefetching = immediate.into_iter().map(|id| {
-            let host = &self.host;
-            async move {
-                let _prefetch_error = host.prefetch(&id).await;
-            }
-        });
+        let prefetching: Vec<_> = immediate.iter().map(|id| self.host.prefetch(id)).collect();
         self.progress.set_total(manifest.plugins.len());
         join_all(prefetching).await;
 
@@ -305,14 +334,12 @@ impl<H: AppBootHost> AppWebEntry<H> {
             self.host.uninstall_drag_recall();
             self.drag_recall_installed = false;
         }
-        let mut first_error = self.host.dispose_plugins().await.err();
-        if let Err(error) = self.host.dispose_modules().await {
-            if first_error.is_none() {
-                first_error = Some(error);
-            }
-        }
+        let plugin_error = self.host.dispose_plugins().await.err();
+        let modules_error = self.host.dispose_modules().await.err();
         self.page_disposed = true;
-        match first_error {
+        // JavaScript `finally` propagation gives the module-system disposal error
+        // precedence when both nested teardown operations fail.
+        match modules_error.or(plugin_error) {
             Some(error) => Err(error),
             None => Ok(()),
         }
@@ -537,9 +564,9 @@ mod tests {
         fn manifest(&self) -> BootManifest {
             self.manifest.clone()
         }
-        async fn prefetch(&self, id: &str) -> Result<(), String> {
+        fn prefetch<'a>(&'a self, id: &'a str) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
             self.pending_prefetch.lock().unwrap().push_back(id.into());
-            Err("ignored".into())
+            Box::pin(async {})
         }
         async fn compose_client(
             &mut self,
