@@ -173,6 +173,11 @@ pub fn derive_stats_from_browser_rows(
     for row in rows {
         match row {
             BrowserTranscriptRow::Assistant(assistant) => {
+                // The oracle fold counts only settled steps (finalNode present);
+                // a streaming row has no completed timing/token evidence yet.
+                if assistant.status == "running" {
+                    continue;
+                }
                 turns.insert(assistant.turn);
                 stats.steps += 1;
                 if let Some(timing) = assistant.timing {
@@ -803,5 +808,73 @@ mod tests {
         apply_stats_pill_gesture(&mut open, StatsPillGesture::Toggle(StatId::Usage));
         assert!(!open.activity);
         assert!(open.usage);
+    }
+
+    #[test]
+    fn browser_rows_fallback_counts_settled_steps_and_tool_wall_time() {
+        use crate::browser::{
+            BrowserAssistantRow, BrowserAssistantTiming, BrowserToolCall, BrowserToolRow,
+            BrowserTranscriptRow,
+        };
+
+        fn assistant(status: &str, turn: u32, output_tokens: u64) -> BrowserTranscriptRow {
+            BrowserTranscriptRow::Assistant(BrowserAssistantRow {
+                key: format!("a-{turn}"),
+                anchor_seq: turn as f64,
+                time: 1.0,
+                turn,
+                step: 1,
+                status: status.to_owned(),
+                blocks: Vec::new(),
+                usage: Some(serde_json::json!({"outputTokens": output_tokens})),
+                provider_metadata: None,
+                request_config: None,
+                timing: Some(BrowserAssistantTiming {
+                    step_start_time: Some(1_000.0),
+                    first_token_time: Some(1_800.0),
+                    completed_time: 4_800.0,
+                }),
+                interrupted: false,
+            })
+        }
+        let rows = vec![
+            assistant("settled", 1, 60),
+            assistant("running", 1, 999),
+            BrowserTranscriptRow::Tool(BrowserToolRow {
+                key: "t".into(),
+                anchor_seq: 2.0,
+                call: BrowserToolCall {
+                    call_id: "c".into(),
+                    parent_call_id: None,
+                    name: "read".into(),
+                    turn: 1,
+                    step: 1,
+                    time: 100.0,
+                    phase: "settled".into(),
+                    args_raw: String::new(),
+                    result_seq: None,
+                    result_time: Some(350.0),
+                    result_content: Vec::new(),
+                    is_error: false,
+                    error: None,
+                    meta: None,
+                    sub_calls: Vec::new(),
+                },
+            }),
+        ];
+        let stats = derive_stats_from_browser_rows(&rows);
+        assert_eq!(
+            stats,
+            WindowStats {
+                turns: 1,
+                steps: 1,
+                llm_ms: 3_800,
+                tool_ms: 250,
+                ttft_ms: 800,
+                ttft_steps: 1,
+                decode_ms: 3_000,
+                decode_tokens: 60,
+            }
+        );
     }
 }
