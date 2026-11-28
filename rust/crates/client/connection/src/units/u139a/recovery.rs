@@ -50,8 +50,16 @@ impl Timing {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct GenerationId(u64);
+
+impl GenerationId {
+    /// Numeric generation for driver-local keyed cancellation state; ordering
+    /// or persistence is not part of the contract.
+    pub fn as_u64(self) -> u64 {
+        self.0
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
@@ -183,7 +191,12 @@ impl Controller {
         effects
     }
 
-    pub fn network_available(&mut self, online: bool, now: MonotonicMillis, jitter: f64) -> Vec<Effect> {
+    pub fn network_available(
+        &mut self,
+        online: bool,
+        now: MonotonicMillis,
+        jitter: f64,
+    ) -> Vec<Effect> {
         if self.online == online {
             return vec![];
         }
@@ -291,9 +304,8 @@ impl Controller {
 
     fn schedule_retry(&mut self, now: MonotonicMillis, jitter: f64, effects: &mut Vec<Effect>) {
         self.attempt = self.attempt.saturating_add(1);
-        self.retry_at = Some(
-            now.saturating_add(self.timing.delay(self.attempt, jitter).as_millis() as u64),
-        );
+        self.retry_at =
+            Some(now.saturating_add(self.timing.delay(self.attempt, jitter).as_millis() as u64));
         self.emit(State::Connecting, effects);
     }
 }
