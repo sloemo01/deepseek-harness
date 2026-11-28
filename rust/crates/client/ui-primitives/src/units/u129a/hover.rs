@@ -1,0 +1,730 @@
+//! Native hover-card state machine, group coordination, and GPUI presentation.
+//!
+//! Browser CSS anchor positioning has no direct GPUI layout primitive. The exact
+//! collision arithmetic lives in [`super::geometry`]; this view uses GPUI's anchored
+//! deferred layer for the common compact case while exposing the full state machine
+//! and measured placement inputs to hosts that need preview/media positioning.
+
+use std::{cell::RefCell, rc::Rc, time::Duration};
+
+use dsh_ui_prelude::{
+    ActiveTheme, div,
+    gpui::{
+        self, AnyElement, ClipboardItem, Context, Corner, IntoElement, MouseButton, Render, Timer,
+        Window, point, prelude::*,
+    },
+    metrics::radius,
+    px,
+};
+
+use super::geometry::{COPY_FEEDBACK_MS, POINTER_GRACE_MS, PREVIEW_FADE_MS, PREVIEW_MAX_HEIGHT};
+use super::styles::shadow_lv3;
+
+/// Card presentation variants from `HoverCard.tsx`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HoverCardVariant {
+    /// Compact card beside the anchor; browser CSS uses anchor positioning fallbacks.
+    #[default]
+    Compact,
+    /// Wide preview above/below the anchor with a 100ms opacity transition.
+    Preview,
+    /// Inline media preview; hover region connects anchor and preview across the gap.
+    Inline,
+}
+
+/// Open/close phase. A closing preview remains visible and group-owning for the fade.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HoverPhase {
+    #[default]
+    Closed,
+    Open,
+    Closing,
+}
+
+/// Pointer categories relevant to the web hover contract.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HoverPointerType {
+    Mouse,
+    Pen,
+    Touch,
+}
+
+/// What the dwell logic decided after a pointer entered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HoverOpenDecision {
+    Suppressed,
+    Immediate,
+    Delayed(u64),
+    AlreadyOpen,
+}
+
+/// Complete interaction state of one hover card. Timers are owned by the host/view,
+/// while all transition decisions and edge cases are implemented here.
+#[derive(Clone, Debug)]
+pub struct HoverCardModel {
+    pub phase: HoverPhase,
+    pub variant: HoverCardVariant,
+    pub open_delay_ms: u64,
+    pub disabled: bool,
+    pub grouped: bool,
+    pub fit_content: bool,
+    copied: bool,
+    copying: bool,
+    copy_height: Option<f32>,
+    copy_epoch: u64,
+}
+
+impl Default for HoverCardModel {
+    fn default() -> Self {
+        Self {
+            phase: HoverPhase::Closed,
+            variant: HoverCardVariant::Compact,
+            open_delay_ms: 500,
+            disabled: false,
+            grouped: false,
+            fit_content: false,
+            copied: false,
+            copying: false,
+            copy_height: None,
+            copy_epoch: 0,
+        }
+    }
+}
+
+impl HoverCardModel {
+    pub fn open(&self) -> bool {
+        self.phase != HoverPhase::Closed
+    }
+
+    pub fn closing(&self) -> bool {
+        self.phase == HoverPhase::Closing
+    }
+
+    /// Pointer entry. Touch never opens; mouse requires a hover-capable device.
+    /// Returning inside an open/closing card restores the open phase without dwell.
+    pub fn pointer_enter(
+        &mut self,
+        pointer_type: HoverPointerType,
+        any_hover: bool,
+        group_warm: bool,
+    ) -> HoverOpenDecision {
+        if self.disabled || pointer_type == HoverPointerType::Touch {
+            return HoverOpenDecision::Suppressed;
+        }
+        if pointer_type == HoverPointerType::Mouse && !any_hover {
+            return HoverOpenDecision::Suppressed;
+        }
+        if self.open() {
+            self.phase = HoverPhase::Open;
+            return HoverOpenDecision::AlreadyOpen;
+        }
+        if self.grouped && group_warm {
+            self.phase = HoverPhase::Open;
+            HoverOpenDecision::Immediate
+        } else {
+            HoverOpenDecision::Delayed(self.open_delay_ms)
+        }
+    }
+
+    /// Open-timer completion is ignored after a later cancellation/replacement.
+    pub fn finish_open(&mut self) {
+        if !self.disabled {
+            self.phase = HoverPhase::Open;
+        }
+    }
+
+    /// Leaving a closed card is a no-op; only an open card arms pointer grace.
+    pub fn pointer_leave(&mut self) -> bool {
+        self.open()
+    }
+
+    /// Keyboard focus opens only inline/media cards and only for visible focus.
+    pub fn focus_visible(&mut self) -> bool {
+        if self.variant == HoverCardVariant::Inline && !self.disabled {
+            self.phase = HoverPhase::Open;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Blur outside an inline card follows pointer-down/click dismissal.
+    pub fn blur_outside(&mut self) -> bool {
+        if self.variant == HoverCardVariant::Inline {
+            self.close();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Close according to variant: previews fade; compact and inline cards disappear now.
+    pub fn close(&mut self) {
+        self.copy_epoch = self.copy_epoch.wrapping_add(1);
+        self.clear_copy_feedback();
+        self.phase = match (self.variant, self.phase) {
+            (HoverCardVariant::Preview, HoverPhase::Open | HoverPhase::Closing) => {
+                HoverPhase::Closing
+            }
+            (_, HoverPhase::Closed) => HoverPhase::Closed,
+            _ => HoverPhase::Closed,
+        };
+    }
+
+    /// Escape dismisses only preview/inline cards; compact cards do not listen.
+    pub fn escape(&mut self) -> bool {
+        if !self.open() || self.variant == HoverCardVariant::Compact {
+            return false;
+        }
+        self.close();
+        true
+    }
+
+    /// The fade timer completing a preview close.
+    pub fn fade_finished(&mut self) {
+        if self.phase == HoverPhase::Closing {
+            self.phase = HoverPhase::Closed;
+        }
+    }
+
+    /// Immediate removal used by hidden/inert anchors and group replacement.
+    pub fn dismiss_immediately(&mut self) {
+        self.copy_epoch = self.copy_epoch.wrapping_add(1);
+        self.clear_copy_feedback();
+        self.phase = HoverPhase::Closed;
+    }
+
+    /// Owner disabling mid-hover starts the same close path as pointer dismissal.
+    pub fn set_disabled(&mut self, disabled: bool) {
+        self.disabled = disabled;
+        if disabled {
+            self.close();
+        }
+    }
+
+    /// Begin copy unless success or a write is already active.
+    pub fn begin_copy(&mut self) -> Option<u64> {
+        if self.copied || self.copying {
+            return None;
+        }
+        self.copying = true;
+        Some(self.copy_epoch)
+    }
+
+    /// Finish a copy attempt. Only an accepted, still-current write produces feedback.
+    pub fn finish_copy(&mut self, epoch: u64, accepted: bool, card_height: Option<f32>) -> bool {
+        self.copying = false;
+        if !accepted || epoch != self.copy_epoch || !self.open() {
+            return false;
+        }
+        self.copy_height = card_height.filter(|height| *height > 0.0);
+        self.copied = true;
+        true
+    }
+
+    pub fn clear_copy_feedback(&mut self) {
+        self.copied = false;
+        self.copy_height = None;
+    }
+
+    pub fn copied(&self) -> bool {
+        self.copied
+    }
+
+    pub fn copy_feedback_min_height(&self) -> Option<f32> {
+        self.copy_height
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum GroupPointer {
+    Outside,
+    List,
+    Card,
+}
+
+#[derive(Default)]
+struct GroupInner {
+    pointer: GroupPointer,
+    warm: bool,
+    active_owner: Option<usize>,
+}
+
+impl Default for GroupPointer {
+    fn default() -> Self {
+        Self::Outside
+    }
+}
+
+/// Private coordination shared only by opted-in cards inside one mounted group.
+///
+/// The native object mirrors `HoverCardGroup.tsx`. Element containment is necessarily
+/// host-specific in GPUI, so pointer enter/leave calls supply the already-resolved
+/// `over_card` / transition facts while owner replacement and warm-dwell state stay here.
+#[derive(Clone, Default)]
+pub struct HoverCardGroup {
+    inner: Rc<RefCell<GroupInner>>,
+}
+
+impl HoverCardGroup {
+    pub fn is_warm(&self) -> bool {
+        self.inner.borrow().warm
+    }
+
+    pub fn enter(&self, over_card: bool) {
+        let mut inner = self.inner.borrow_mut();
+        inner.pointer = if over_card {
+            GroupPointer::Card
+        } else {
+            GroupPointer::List
+        };
+        if over_card {
+            inner.warm = true;
+        }
+    }
+
+    pub fn leave(&self) {
+        let mut inner = self.inner.borrow_mut();
+        inner.pointer = GroupPointer::Outside;
+        if inner.active_owner.is_none() {
+            inner.warm = false;
+        }
+    }
+
+    /// Register the visible card. Returns the replaced owner; the caller must dismiss it.
+    pub fn shown(&self, owner: usize) -> Option<usize> {
+        let mut inner = self.inner.borrow_mut();
+        if inner.pointer == GroupPointer::Card {
+            inner.pointer = GroupPointer::Outside;
+            inner.warm = false;
+        }
+        if inner.pointer == GroupPointer::List {
+            inner.warm = true;
+        }
+        let previous = inner.active_owner;
+        inner.active_owner = Some(owner);
+        previous.filter(|previous| *previous != owner)
+    }
+
+    pub fn release(&self, owner: usize) {
+        let mut inner = self.inner.borrow_mut();
+        if inner.active_owner != Some(owner) {
+            return;
+        }
+        inner.active_owner = None;
+        if inner.pointer != GroupPointer::List {
+            inner.pointer = GroupPointer::Outside;
+            inner.warm = false;
+        }
+    }
+}
+
+/// Factory for anchor/card content. A factory is invoked on each render, so captured
+/// external state is projected fresh without trying to clone GPUI elements.
+pub type HoverElementFactory = Rc<dyn Fn() -> AnyElement>;
+
+/// GPUI hover card. The compact variant is fully self-contained; preview/inline
+/// hosts can use [`super::geometry::preview_position`] and
+/// [`super::geometry::inline_position`] when they need DOM-exact measured placement.
+pub struct HoverCardView {
+    anchor: HoverElementFactory,
+    content: HoverElementFactory,
+    pub model: HoverCardModel,
+    group: Option<HoverCardGroup>,
+    owner: usize,
+    copy_text: Option<String>,
+    copy_label: Option<String>,
+    copied_label: Option<String>,
+    open_generation: u64,
+    close_generation: u64,
+    fade_generation: u64,
+    copy_generation: u64,
+}
+
+impl HoverCardView {
+    pub fn new(anchor: HoverElementFactory, content: HoverElementFactory) -> Self {
+        static NEXT_OWNER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+        Self {
+            anchor,
+            content,
+            model: HoverCardModel::default(),
+            group: None,
+            owner: NEXT_OWNER.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            copy_text: None,
+            copy_label: None,
+            copied_label: None,
+            open_generation: 0,
+            close_generation: 0,
+            fade_generation: 0,
+            copy_generation: 0,
+        }
+    }
+
+    pub fn variant(mut self, variant: HoverCardVariant) -> Self {
+        self.model.variant = variant;
+        self
+    }
+
+    pub fn preview(mut self) -> Self {
+        self.model.variant = HoverCardVariant::Preview;
+        self
+    }
+
+    pub fn inline(mut self, fit_content: bool) -> Self {
+        self.model.variant = HoverCardVariant::Inline;
+        self.model.fit_content = fit_content;
+        self
+    }
+
+    pub fn open_delay_ms(mut self, delay: u64) -> Self {
+        self.model.open_delay_ms = delay;
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.model.disabled = disabled;
+        self
+    }
+
+    pub fn grouped(mut self, group: HoverCardGroup) -> Self {
+        self.model.grouped = true;
+        self.group = Some(group);
+        self
+    }
+
+    pub fn copyable(
+        mut self,
+        text: impl Into<String>,
+        copy_label: impl Into<String>,
+        copied_label: impl Into<String>,
+    ) -> Self {
+        self.copy_text = Some(text.into());
+        self.copy_label = Some(copy_label.into());
+        self.copied_label = Some(copied_label.into());
+        self
+    }
+
+    fn cancel_open(&mut self) {
+        self.open_generation = self.open_generation.wrapping_add(1);
+    }
+
+    fn cancel_close(&mut self) {
+        self.close_generation = self.close_generation.wrapping_add(1);
+    }
+
+    fn schedule_open(&mut self, delay: u64, cx: &mut Context<Self>) {
+        self.cancel_open();
+        self.open_generation = self.open_generation.wrapping_add(1);
+        let generation = self.open_generation;
+        if delay == 0 {
+            self.model.finish_open();
+            cx.notify();
+            return;
+        }
+        cx.spawn(async move |view, cx| {
+            Timer::after(Duration::from_millis(delay)).await;
+            let _ = view.update(cx, |this, cx| {
+                if this.open_generation == generation {
+                    this.model.finish_open();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn schedule_close(&mut self, cx: &mut Context<Self>) {
+        self.cancel_close();
+        self.close_generation = self.close_generation.wrapping_add(1);
+        let generation = self.close_generation;
+        cx.spawn(async move |view, cx| {
+            Timer::after(Duration::from_millis(POINTER_GRACE_MS)).await;
+            let _ = view.update(cx, |this, cx| {
+                if this.close_generation == generation {
+                    this.close(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn schedule_fade_finish(&mut self, cx: &mut Context<Self>) {
+        self.fade_generation = self.fade_generation.wrapping_add(1);
+        let generation = self.fade_generation;
+        cx.spawn(async move |view, cx| {
+            Timer::after(Duration::from_millis(PREVIEW_FADE_MS)).await;
+            let _ = view.update(cx, |this, cx| {
+                if this.fade_generation == generation {
+                    this.model.fade_finished();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Close through the variant-aware path and schedule the preview fade settlement.
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        self.cancel_open();
+        self.cancel_close();
+        self.model.close();
+        if self.model.closing() {
+            self.schedule_fade_finish(cx);
+        }
+        cx.notify();
+    }
+
+    /// Immediate removal for group replacement or an anchor that became hidden/inert.
+    pub fn dismiss_immediately(&mut self, cx: &mut Context<Self>) {
+        self.cancel_open();
+        self.cancel_close();
+        self.fade_generation = self.fade_generation.wrapping_add(1);
+        self.model.dismiss_immediately();
+        cx.notify();
+    }
+
+    fn hover_enter(&mut self, cx: &mut Context<Self>) {
+        self.cancel_close();
+        let warm = self.group.as_ref().is_some_and(HoverCardGroup::is_warm);
+        match self
+            .model
+            .pointer_enter(HoverPointerType::Mouse, true, warm)
+        {
+            HoverOpenDecision::Suppressed => {}
+            HoverOpenDecision::AlreadyOpen => cx.notify(),
+            HoverOpenDecision::Immediate => self.schedule_open(0, cx),
+            HoverOpenDecision::Delayed(delay) => self.schedule_open(delay, cx),
+        }
+    }
+
+    fn hover_leave(&mut self, cx: &mut Context<Self>) {
+        self.cancel_open();
+        if self.model.pointer_leave() {
+            self.schedule_close(cx);
+        }
+    }
+
+    fn copy(&mut self, cx: &mut Context<Self>) {
+        let Some(text) = self.copy_text.clone() else {
+            return;
+        };
+        let Some(epoch) = self.model.begin_copy() else {
+            return;
+        };
+        cx.write_to_clipboard(ClipboardItem::new_string(text));
+        self.model.finish_copy(epoch, true, None);
+        self.copy_generation = self.copy_generation.wrapping_add(1);
+        let generation = self.copy_generation;
+        cx.spawn(async move |view, cx| {
+            Timer::after(Duration::from_millis(COPY_FEEDBACK_MS)).await;
+            let _ = view.update(cx, |this, cx| {
+                if this.copy_generation == generation {
+                    this.model.clear_copy_feedback();
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+}
+
+impl Render for HoverCardView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        let model = self.model.clone();
+        let open = model.open();
+        let copyable = self.copy_text.is_some();
+        let anchor = (self.anchor)();
+        let content = if model.copied() {
+            div()
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(14.0))
+                .line_height(px(20.0))
+                .text_color(p.alias_hovercard_label_primary)
+                .child(self.copied_label.clone().unwrap_or_default())
+                .into_any_element()
+        } else {
+            (self.content)()
+        };
+
+        let owner = self.owner;
+        let mut root = div()
+            .id(("hover-card", owner))
+            .relative()
+            .child(anchor)
+            .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                if *hovered {
+                    this.hover_enter(cx);
+                } else {
+                    this.hover_leave(cx);
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.close(cx)),
+            )
+            .on_click(cx.listener(|this, _, _, cx| this.close(cx)));
+
+        if open {
+            let mut card = div()
+                .id(("hover-card-popover", owner))
+                .occlude()
+                .rounded(px(radius::LG))
+                .bg(match model.variant {
+                    HoverCardVariant::Compact => p.alias_hovercard_bg,
+                    HoverCardVariant::Preview => p.alias_bg_layer_1,
+                    HoverCardVariant::Inline => p.specific_menu,
+                })
+                .text_color(match model.variant {
+                    HoverCardVariant::Compact => p.alias_hovercard_label_primary,
+                    _ => p.alias_label_primary,
+                })
+                .shadow(match model.variant {
+                    HoverCardVariant::Compact => shadow_lv3(),
+                    _ => cx.theme().elevation_panel(p.alias_border_l1),
+                })
+                .child(content);
+            card = match model.variant {
+                HoverCardVariant::Compact => card.w(px(244.0)).px(px(16.0)).py(px(12.0)),
+                HoverCardVariant::Preview => card
+                    .flex()
+                    .flex_col()
+                    .overflow_hidden()
+                    .max_h(px(PREVIEW_MAX_HEIGHT))
+                    .opacity(if model.closing() { 0.0 } else { 1.0 }),
+                HoverCardVariant::Inline => {
+                    let sized = card.overflow_scroll().p(px(8.0));
+                    if model.fit_content {
+                        sized
+                    } else {
+                        sized.w(px(super::geometry::INLINE_PREVIEW_WIDTH))
+                    }
+                }
+            };
+            if copyable {
+                card = card
+                    .cursor_pointer()
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_click(cx.listener(|this, _, _, cx| this.copy(cx)));
+            }
+            let corner = match model.variant {
+                HoverCardVariant::Compact => Corner::TopLeft,
+                HoverCardVariant::Preview | HoverCardVariant::Inline => Corner::TopLeft,
+            };
+            let offset = match model.variant {
+                HoverCardVariant::Compact => point(px(8.0), px(0.0)),
+                _ => point(px(0.0), px(8.0)),
+            };
+            root = root.child(
+                div().absolute().top_0().left_0().child(
+                    gpui::deferred(
+                        gpui::anchored()
+                            .anchor(corner)
+                            .snap_to_window_with_margin(px(8.0))
+                            .offset(offset)
+                            .child(card),
+                    )
+                    .with_priority(2),
+                ),
+            );
+        }
+        root
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pointer_entry_suppression_and_dwell_match_web_rules() {
+        let mut model = HoverCardModel::default();
+        assert_eq!(
+            model.pointer_enter(HoverPointerType::Touch, true, false),
+            HoverOpenDecision::Suppressed
+        );
+        assert_eq!(
+            model.pointer_enter(HoverPointerType::Mouse, false, false),
+            HoverOpenDecision::Suppressed
+        );
+        assert_eq!(
+            model.pointer_enter(HoverPointerType::Mouse, true, false),
+            HoverOpenDecision::Delayed(500)
+        );
+        model.finish_open();
+        assert_eq!(
+            model.pointer_enter(HoverPointerType::Mouse, true, false),
+            HoverOpenDecision::AlreadyOpen
+        );
+    }
+
+    #[test]
+    fn warm_group_opens_immediately_and_replacement_is_reported() {
+        let group = HoverCardGroup::default();
+        group.enter(false);
+        assert_eq!(group.shown(1), None);
+        assert!(group.is_warm());
+        let mut model = HoverCardModel {
+            grouped: true,
+            ..HoverCardModel::default()
+        };
+        assert_eq!(
+            model.pointer_enter(HoverPointerType::Mouse, true, group.is_warm()),
+            HoverOpenDecision::Immediate
+        );
+        assert_eq!(group.shown(2), Some(1));
+        group.release(2);
+        assert!(!group.is_warm());
+    }
+
+    #[test]
+    fn preview_fades_and_compact_closes_immediately() {
+        let mut preview = HoverCardModel {
+            phase: HoverPhase::Open,
+            variant: HoverCardVariant::Preview,
+            ..HoverCardModel::default()
+        };
+        preview.close();
+        assert_eq!(preview.phase, HoverPhase::Closing);
+        preview.fade_finished();
+        assert_eq!(preview.phase, HoverPhase::Closed);
+
+        let mut compact = HoverCardModel {
+            phase: HoverPhase::Open,
+            ..HoverCardModel::default()
+        };
+        compact.close();
+        assert_eq!(compact.phase, HoverPhase::Closed);
+    }
+
+    #[test]
+    fn escape_only_dismisses_preview_and_inline_cards() {
+        let mut compact = HoverCardModel {
+            phase: HoverPhase::Open,
+            ..HoverCardModel::default()
+        };
+        assert!(!compact.escape());
+        assert!(compact.open());
+        compact.variant = HoverCardVariant::Inline;
+        assert!(compact.escape());
+        assert!(!compact.open());
+    }
+
+    #[test]
+    fn copy_feedback_requires_current_successful_write() {
+        let mut model = HoverCardModel {
+            phase: HoverPhase::Open,
+            ..HoverCardModel::default()
+        };
+        let epoch = model.begin_copy().unwrap();
+        assert!(model.finish_copy(epoch, true, Some(42.0)));
+        assert!(model.copied());
+        assert_eq!(model.copy_feedback_min_height(), Some(42.0));
+        assert!(model.begin_copy().is_none());
+        model.dismiss_immediately();
+        assert!(!model.copied());
+    }
+}
