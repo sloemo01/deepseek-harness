@@ -139,3 +139,42 @@ pub struct CordisPanelHooks {
         Arc<dyn HostObservable<OrderedMap<CordisDynamicPluginId, DynamicCordisRenderFailure>>>,
     pub loaded: Arc<dyn HostObservable<Vec<DynamicCordisLivePackage>>>,
 }
+
+/// Subscribe to every observable in a Define-card face. The returned guards
+/// must remain alive for the mounted card.
+pub fn subscribe_card_face(
+    face: &CordisCardFace,
+    listener: Arc<dyn Fn() + Send + Sync>,
+) -> Vec<Unsubscribe> {
+    vec![
+        face.hooks.inventory.subscribe(listener.clone()),
+        face.hooks.loaded.subscribe(listener),
+    ]
+}
+
+/// Subscribe to every observable in a Run-card face.
+pub fn subscribe_run_card_face(
+    face: &CordisRunCardFace,
+    listener: Arc<dyn Fn() + Send + Sync>,
+) -> Vec<Unsubscribe> {
+    vec![
+        face.hooks.inventory.subscribe(listener.clone()),
+        face.hooks.loaded.subscribe(listener.clone()),
+        face.hooks.run_cards.subscribe(listener.clone()),
+        face.hooks.active_runs.subscribe(listener),
+    ]
+}
+
+/// Subscribe to every frame-wide observable in a panel face.
+pub fn subscribe_panel_face(
+    face: &CordisPanelFace,
+    listener: Arc<dyn Fn() + Send + Sync>,
+) -> Vec<Unsubscribe> {
+    vec![
+        face.hooks.inventory.subscribe(listener.clone()),
+        face.hooks.active_runs.subscribe(listener.clone()),
+        face.hooks.run_errors.subscribe(listener.clone()),
+        face.hooks.render_failures.subscribe(listener.clone()),
+        face.hooks.loaded.subscribe(listener),
+    ]
+}
