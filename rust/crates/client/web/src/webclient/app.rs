@@ -230,7 +230,7 @@ pub fn boot_accessibility(progress: &Progress, copy: &Copy) -> Vec<Accessibility
 }
 
 #[cfg(test)]
-mod tests {
+mod accessibility_tests {
     use super::*;
     use crate::units::u143c::State;
     use dsh_ui_prelude::Locale;
