@@ -6,7 +6,6 @@
 //! guards, fused cancellation, content projection/finalization, deferred
 //! context propagation, and canonical result normalization.
 
-use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -16,14 +15,14 @@ use dsh_prelude::serde_json::Value;
 use dsh_prelude::tokio::task::JoinHandle;
 
 use super::super::u022a::json_schema::validate_json_schema_value;
+use super::contracts::ToolDefinition;
 use super::contracts::{
     APPROVAL_CANCELLED, APPROVAL_ERROR_NAME, APPROVAL_REJECTED, APPROVAL_UNAVAILABLE,
     ApprovalOutcome, BoxFuture, ContentBlock, HarnessError, PostToolDecision, PreToolDecision,
     ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolErrorInfo, ToolExecutionInput,
-    ToolExecutionMode, ToolExecutionResult, ToolExecutionToken, ToolGuardDenial, ToolRunContext,
-    ToolSignal, create_execution_token, tool_not_found_error, tool_output_error,
+    ToolExecutionMode, ToolExecutionResult, ToolGuardDenial, ToolRunContext, ToolSignal,
+    create_execution_token, tool_not_found_error, tool_output_error,
 };
-use super::contracts::{FinalizeContentFn, ProjectContentFn, ToolDefinition};
 
 /// The one-shot continuation from Cordis waterfall dispatch. Dropping it ends
 /// the chain without invoking later listeners or the fallback.
@@ -151,11 +150,6 @@ struct ToolAskResolution {
     approval_cancelled: bool,
 }
 
-struct ExecutionState {
-    finalizer: Option<Arc<FinalizeContentFn>>,
-    projector: Option<Arc<ProjectContentFn>>,
-}
-
 /// Shared invocation stages for batch and program schedulers.
 pub struct ToolExecutionPipeline {
     tools: ResolvedToolSet,
@@ -164,9 +158,8 @@ pub struct ToolExecutionPipeline {
     execute_listeners: Mutex<Vec<Arc<ExecuteListener>>>,
     post_execute_listeners: Mutex<Vec<Arc<PostExecuteListener>>>,
     guards: Mutex<Vec<Arc<dyn ToolGuard>>>,
-    result_observers: Mutex<Vec<Arc<dyn ToolResultObserver>>>,
+    result_observers: Arc<Mutex<Vec<Arc<dyn ToolResultObserver>>>>,
     approval: Mutex<Option<Arc<dyn ApprovalService>>>,
-    states: Mutex<HashMap<ToolExecutionToken, ExecutionState>>,
 }
 
 impl ToolExecutionPipeline {
@@ -178,9 +171,8 @@ impl ToolExecutionPipeline {
             execute_listeners: Mutex::new(Vec::new()),
             post_execute_listeners: Mutex::new(Vec::new()),
             guards: Mutex::new(Vec::new()),
-            result_observers: Mutex::new(Vec::new()),
+            result_observers: Arc::new(Mutex::new(Vec::new())),
             approval: Mutex::new(None),
-            states: Mutex::new(HashMap::new()),
         }
     }
 
@@ -223,6 +215,13 @@ impl ToolExecutionPipeline {
             .lock()
             .expect("tool result observers poisoned")
             .push(observer);
+    }
+
+    pub(crate) fn use_result_observers(
+        &mut self,
+        observers: Arc<Mutex<Vec<Arc<dyn ToolResultObserver>>>>,
+    ) {
+        self.result_observers = observers;
     }
 
     pub fn set_approval(&self, approval: Option<Arc<dyn ApprovalService>>) {
@@ -309,16 +308,15 @@ impl ToolExecutionPipeline {
         } else {
             captured_finalizer
         };
-        self.states
+        *exec
+            .content_finalizer
             .lock()
-            .expect("pipeline execution states poisoned")
-            .insert(
-                token,
-                ExecutionState {
-                    finalizer,
-                    projector: (!rejected).then_some(captured_projector).flatten(),
-                },
-            );
+            .expect("execution content finalizer poisoned") = finalizer;
+        *exec
+            .content_projector
+            .lock()
+            .expect("execution content projector poisoned") =
+            (!rejected).then_some(captured_projector).flatten();
 
         if let Some(rejection) = rejection {
             if input.signal.aborted() {
@@ -630,12 +628,11 @@ impl ToolExecutionPipeline {
         exec: &ToolRunContext,
         result: ToolExecutionResult,
     ) -> Result<ToolExecutionResult, HarnessError> {
-        let projector = self
-            .states
+        let projector = exec
+            .content_projector
             .lock()
-            .expect("pipeline execution states poisoned")
-            .get_mut(&exec.token)
-            .and_then(|state| state.projector.take());
+            .expect("execution content projector poisoned")
+            .take();
         let Some(projector) = projector else {
             return Ok(result);
         };
@@ -734,10 +731,6 @@ impl ToolExecutionPipeline {
             Err(error) => self.materialize_final_result(tool_error_result(error, None)),
         };
         self.notify_result(exec, &final_result).await;
-        self.states
-            .lock()
-            .expect("pipeline execution states poisoned")
-            .remove(&exec.token);
         final_result
     }
 
@@ -746,12 +739,11 @@ impl ToolExecutionPipeline {
         exec: &ToolRunContext,
         result: ToolExecutionResult,
     ) -> Result<ToolExecutionResult, HarnessError> {
-        let finalizer = self
-            .states
+        let finalizer = exec
+            .content_finalizer
             .lock()
-            .expect("pipeline execution states poisoned")
-            .get(&exec.token)
-            .and_then(|state| state.finalizer.clone());
+            .expect("execution content finalizer poisoned")
+            .clone();
         let Some(finalizer) = finalizer else {
             return Ok(result);
         };
@@ -1098,6 +1090,12 @@ impl Drop for FusedToolSignal {
 /// Fuse caller and wrapper cancellation for one dispatch scope. The relay task
 /// is aborted when the body settles, matching listener cleanup in the oracle.
 fn fuse_tool_signals(caller: &ToolSignal, wrapper: &ToolSignal) -> FusedToolSignal {
+    if caller.same_as(wrapper) {
+        return FusedToolSignal {
+            signal: caller.clone(),
+            task: None,
+        };
+    }
     let signal = ToolSignal::new();
     if wrapper.aborted() {
         if let Some(reason) = wrapper.reason() {

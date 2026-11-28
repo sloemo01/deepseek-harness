@@ -22,6 +22,7 @@ use super::presentation::{ToolCallView, ToolResultView};
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type JsonValue = Value;
 pub use dsh_llm_llm::units::u085a::{ContentBlock, ToolSchema};
+pub use dsh_llm_llm::units::u085b::ToolCallBlock;
 
 /// A durable user-role conversation message, owned by the LLM vocabulary crate.
 pub type UserMessage = dsh_llm_llm::units::u085a::Message;
@@ -286,15 +287,24 @@ impl ToolSignal {
     }
 
     pub fn abort(&self, reason: HarnessError) {
-        if self.inner.aborted.swap(true, Ordering::SeqCst) {
+        let mut stored_reason = self.inner.reason.lock().expect("signal reason poisoned");
+        if self.inner.aborted.load(Ordering::SeqCst) {
             return;
         }
-        *self.inner.reason.lock().expect("signal reason poisoned") = Some(reason);
+        *stored_reason = Some(reason);
+        self.inner.aborted.store(true, Ordering::SeqCst);
+        drop(stored_reason);
         self.inner.updates.send_replace(true);
     }
 
     pub fn aborted(&self) -> bool {
         self.inner.aborted.load(Ordering::SeqCst)
+    }
+
+    /// Whether two handles share one signal state, matching AbortSignal object
+    /// identity in the oracle's cancellation fusion fast path.
+    pub fn same_as(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.inner, &other.inner)
     }
 
     pub fn reason(&self) -> Option<HarnessError> {
@@ -453,6 +463,8 @@ pub struct ToolRunContext {
     pub(crate) body_invoked: Arc<AtomicBool>,
     deferred_contexts: Arc<Mutex<Vec<UserMessage>>>,
     concluded: Arc<AtomicBool>,
+    pub(crate) content_finalizer: Arc<Mutex<Option<Arc<FinalizeContentFn>>>>,
+    pub(crate) content_projector: Arc<Mutex<Option<Arc<ProjectContentFn>>>>,
 }
 
 impl ToolRunContext {
@@ -475,6 +487,8 @@ impl ToolRunContext {
             body_invoked: Arc::new(AtomicBool::new(false)),
             deferred_contexts: Arc::new(Mutex::new(Vec::new())),
             concluded: Arc::new(AtomicBool::new(false)),
+            content_finalizer: Arc::new(Mutex::new(None)),
+            content_projector: Arc::new(Mutex::new(None)),
         }
     }
 
