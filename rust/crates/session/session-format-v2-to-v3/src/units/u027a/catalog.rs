@@ -39,16 +39,17 @@ fn format_error(message: impl Into<String>) -> SessionFormatError {
     SessionFormatError::Format(message.into())
 }
 
-fn record<'a>(value: Option<&'a Value>, label: &str) -> Result<&'a Map<String, Value>, SessionFormatError> {
+fn record<'a>(
+    value: Option<&'a Value>,
+    label: &str,
+) -> Result<&'a Map<String, Value>, SessionFormatError> {
     value
         .and_then(Value::as_object)
         .ok_or_else(|| format_error(format!("{label} must be an object")))
 }
 
 /// Validate v3 logical metadata with the released-v2 fields.
-pub fn assert_released_v3_header(
-    header: &SessionFormatHeader,
-) -> Result<(), SessionFormatError> {
+pub fn assert_released_v3_header(header: &SessionFormatHeader) -> Result<(), SessionFormatError> {
     if header.get("version") != Some(&json!(3)) {
         return Err(format_error("expected format v3 header"));
     }
@@ -96,11 +97,9 @@ impl SessionFormatCodec for ReleasedV3SessionFormatCodec {
         3
     }
 
-    fn decode_header(
-        &self,
-        value: &Value,
-    ) -> Result<SessionFormatHeader, SessionFormatError> {
-        let inner = ReleasedV2SessionFormatCodec.decode_header(&Value::Object(v2_physical_header(value)?))?;
+    fn decode_header(&self, value: &Value) -> Result<SessionFormatHeader, SessionFormatError> {
+        let inner = ReleasedV2SessionFormatCodec
+            .decode_header(&Value::Object(v2_physical_header(value)?))?;
         Ok(v3_header(inner))
     }
 
@@ -127,7 +126,8 @@ impl SessionFormatCurrentEncoder for ReleasedV3SessionFormatCodec {
         &self,
         header: &SessionFormatHeader,
         inherited_event_count: u64,
-    ) -> Result<dsh_session_session_format::units::u034a::SessionFormatJsonObject, SessionFormatError> {
+    ) -> Result<dsh_session_session_format::units::u034a::SessionFormatJsonObject, SessionFormatError>
+    {
         assert_released_v3_header(header)?;
         let mut downgraded = header.clone();
         downgraded.insert("version".into(), json!(2));
@@ -140,7 +140,8 @@ impl SessionFormatCurrentEncoder for ReleasedV3SessionFormatCodec {
     fn encode_event(
         &self,
         event: &SessionFormatEvent,
-    ) -> Result<dsh_session_session_format::units::u034a::SessionFormatJsonObject, SessionFormatError> {
+    ) -> Result<dsh_session_session_format::units::u034a::SessionFormatJsonObject, SessionFormatError>
+    {
         let value = Value::Object(event.clone());
         assert_v3_event_admission(&value).map_err(bridge)?;
         assert_v3_event(&value).map_err(bridge)?;
@@ -316,9 +317,7 @@ impl SessionFormatMigration for SessionFormatV2ToV3Migration {
         };
         let inner = ReleasedV2ToV3Stage::new(
             Value::Object(input.source_header.clone()),
-            input
-                .source_inherited_event_count
-                .map(|count| count as u32),
+            input.source_inherited_event_count.map(|count| count as u32),
         )
         .map_err(bridge)?;
         Ok(Box::new(V2ToV3StageAdapter {
@@ -411,7 +410,9 @@ fn relationship_event(event: &SessionFormatEvent) -> SessionFormatEvent {
         }
         "system/message" => {
             let data = event.get("data").and_then(Value::as_object);
-            let message = data.and_then(|data| data.get("message")).and_then(Value::as_object);
+            let message = data
+                .and_then(|data| data.get("message"))
+                .and_then(Value::as_object);
             if let Some(message) = message {
                 let mut user_message = message.clone();
                 user_message.insert("role".into(), json!("user"));
@@ -516,7 +517,8 @@ pub fn restore_released_v3_artifact(
                     head = Some(seq);
                 }
             }
-        } else if is_surface_type(kind) && event.get("surfaceOp").and_then(Value::as_str) != Some("append")
+        } else if is_surface_type(kind)
+            && event.get("surfaceOp").and_then(Value::as_str) != Some("append")
         {
             if let Some(replace) = event.get("surfaceOp").and_then(Value::as_object) {
                 let start = replace.get("startSeq").and_then(Value::as_u64);

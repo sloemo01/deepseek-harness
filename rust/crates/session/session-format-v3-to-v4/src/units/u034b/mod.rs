@@ -20,9 +20,9 @@ pub use facts::{
     historical_child_catalog_source,
 };
 pub use migration::{
-    SessionFormatV3ToV4Migration, assert_released_v3_header, assert_released_v4_header,
-    create_session_format_v3_to_v4, namespace_v3_opaque_event, released_v3_event_type,
-    validate_delivery_accepted,
+    RELEASED_V3_EVENT_TYPES, SessionFormatV3ToV4Migration, assert_released_v3_header,
+    assert_released_v4_header, create_session_format_v3_to_v4, namespace_v3_opaque_event,
+    released_v3_event_type, validate_delivery_accepted,
 };
 pub use references::remap_v3_references;
 pub use sources::{map_event_messages, rewrite_plugin_source, rewrite_v3_message_source};

@@ -6,10 +6,15 @@
 //! Concrete generation codecs/migrations remain in their owning sibling crates
 //! and enter through the narrow `FirstPartySessionFormatParts` facade.
 
+pub mod assembly;
 pub mod current;
 pub mod format;
 pub mod generated;
 
+pub use assembly::{
+    create_session_format_catalog_with_children, historical_session_format_catalog,
+    session_format_catalog,
+};
 pub use current::{
     CURRENT_SESSION_MESSAGE_PROJECTIONS, ImageOffloadProjection, SessionMessageProjection,
     SessionMessageProjectionContext, offload_message_images, project_image_offload,
@@ -31,6 +36,5 @@ pub use format::{
 pub use generated::{
     FirstPartySessionFormatParts, ReleasedArtifactRestorer, ReleasedHeaderValidator,
     SessionFormatV3ToV4Factory, create_first_party_session_format_catalog,
-    create_historical_session_format_catalog, create_session_format_catalog_with_children,
-    unsupported_migration_error,
+    create_historical_session_format_catalog, unsupported_migration_error,
 };
