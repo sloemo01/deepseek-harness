@@ -3,7 +3,8 @@
 use std::collections::{HashMap, VecDeque};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex as StdMutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::units::u037a::sha256::sha256;
@@ -177,6 +178,35 @@ fn millis(time: SystemTime) -> u64 {
 
 type Warn = Arc<dyn Fn(String) + Send + Sync>;
 
+/// Delete output directories, including earlier process leftovers, older than retention.
+async fn sweep_expired_root(root: &str, retention_ms: u64, warn: &Warn) {
+    let cutoff = millis(SystemTime::now()).saturating_sub(retention_ms);
+    for owner in generated_directories(root, true).await {
+        for directory in generated_directories(&owner, false).await {
+            match fs::symlink_metadata(&directory).await {
+                Ok(metadata)
+                    if metadata.file_type().is_dir()
+                        && millis(metadata.modified().unwrap_or(UNIX_EPOCH)) < cutoff =>
+                {
+                    if let Err(error) = fs::remove_dir_all(&directory).await {
+                        warn(format!(
+                            "office-kit: could not sweep output {}: {}",
+                            directory, error
+                        ));
+                    }
+                }
+                Ok(_) => {}
+                Err(error) => warn(format!(
+                    "office-kit: could not sweep output {}: {}",
+                    directory, error
+                )),
+            }
+        }
+        // A directory that still holds another process's output, or no longer exists, is left as is.
+        let _ = fs::remove_dir(PathBuf::from(owner)).await;
+    }
+}
+
 /// Keeps each saved output in its own private directory under a per-owner directory.
 ///
 /// Files leave when retention expires, when newer files need the byte budget, when their owner is
@@ -187,16 +217,30 @@ pub struct OutputStore {
     warn: Warn,
     state: Arc<Mutex<StoreState>>,
     saving: Mutex<()>,
+    sweep_handle: StdMutex<Option<dsh_prelude::tokio::task::JoinHandle<()>>>,
+    sweep_done: AtomicBool,
 }
 
 impl OutputStore {
     /// Create a store. Cleanup failures are passed to `warn` and otherwise contained.
     pub fn new(options: OutputStoreOptions, warn: Warn) -> Self {
+        let sweep_handle = dsh_prelude::tokio::runtime::Handle::try_current()
+            .ok()
+            .map(|_| {
+                let root = options.root.clone();
+                let retention_ms = options.retention_ms;
+                let sweep_warn = Arc::clone(&warn);
+                dsh_prelude::tokio::spawn(async move {
+                    sweep_expired_root(&root, retention_ms, &sweep_warn).await;
+                })
+            });
         Self {
             options,
             warn,
             state: Arc::new(Mutex::new(StoreState::default())),
             saving: Mutex::new(()),
+            sweep_handle: StdMutex::new(sweep_handle),
+            sweep_done: AtomicBool::new(false),
         }
     }
 
@@ -208,7 +252,7 @@ impl OutputStore {
         data: &[u8],
     ) -> Result<String, OfficeKitError> {
         let _save_order = self.saving.lock().await;
-        self.sweep_expired().await;
+        self.wait_for_sweep().await;
         let mut state = self.state.lock().await;
         if state.disposed {
             return Err(OfficeKitError::new(
@@ -320,8 +364,8 @@ impl OutputStore {
             let mut state = self.state.lock().await;
             state.disposed = true;
         }
-        self.sweep_expired().await;
         let _save_order = self.saving.lock().await;
+        self.wait_for_sweep().await;
         let owners = {
             let state = self.state.lock().await;
             state
@@ -367,32 +411,18 @@ impl OutputStore {
         let _ = fs::remove_dir(directory).await;
     }
 
-    /// Delete output directories, including earlier process leftovers, older than retention.
-    async fn sweep_expired(&self) {
-        let cutoff = millis(SystemTime::now()).saturating_sub(self.options.retention_ms);
-        for owner in generated_directories(&self.options.root, true).await {
-            for directory in generated_directories(&owner, false).await {
-                match fs::symlink_metadata(&directory).await {
-                    Ok(metadata)
-                        if metadata.file_type().is_dir()
-                            && millis(metadata.modified().unwrap_or(UNIX_EPOCH)) < cutoff =>
-                    {
-                        if let Err(error) = fs::remove_dir_all(&directory).await {
-                            (self.warn)(format!(
-                                "office-kit: could not sweep output {}: {}",
-                                directory, error
-                            ));
-                        }
-                    }
-                    Ok(_) => {}
-                    Err(error) => (self.warn)(format!(
-                        "office-kit: could not sweep output {}: {}",
-                        directory, error
-                    )),
-                }
-            }
-            self.remove_empty(PathBuf::from(owner)).await;
+    /// Complete the startup sweep before the first serialized save or dispose cleanup.
+    async fn wait_for_sweep(&self) {
+        if self.sweep_done.load(Ordering::SeqCst) {
+            return;
         }
+        let handle = self.sweep_handle.lock().unwrap().take();
+        if let Some(handle) = handle {
+            let _ = handle.await;
+        } else {
+            sweep_expired_root(&self.options.root, self.options.retention_ms, &self.warn).await;
+        }
+        self.sweep_done.store(true, Ordering::SeqCst);
     }
 }
 

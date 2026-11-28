@@ -249,3 +249,152 @@ fn provider_saves_independent_cached_file_outputs() {
         provider.dispose().await.unwrap();
     });
 }
+
+struct TestWorkspaceFiles;
+
+#[async_trait]
+impl crate::units::u037a::remote::WorkspaceFiles for TestWorkspaceFiles {
+    async fn read_bytes(
+        &self,
+        _scope: &crate::units::u037a::remote::WorkspaceFileScope,
+        path: &str,
+        _range: Option<crate::units::u037a::remote::WorkspaceFileRange>,
+        _signal: CancellationToken,
+    ) -> Result<
+        crate::units::u037a::remote::WorkspaceFileBytes,
+        crate::units::u037a::remote::OfficeAccessError,
+    > {
+        Ok(crate::units::u037a::remote::WorkspaceFileBytes {
+            absolute_path: format!("/workspace/{path}"),
+            version: "v1".to_owned(),
+            bytes: Some(4),
+            offset: 0,
+            eof: false,
+            data: b"P".to_vec(),
+        })
+    }
+
+    async fn stat(
+        &self,
+        _scope: &crate::units::u037a::remote::WorkspaceFileScope,
+        path: &str,
+        _signal: CancellationToken,
+    ) -> Result<
+        crate::units::u037a::remote::WorkspaceFileStat,
+        crate::units::u037a::remote::OfficeAccessError,
+    > {
+        Ok(crate::units::u037a::remote::WorkspaceFileStat {
+            absolute_path: format!("/workspace/{path}"),
+            version: "v1".to_owned(),
+            bytes: Some(4),
+        })
+    }
+}
+
+struct TestFileSystem;
+
+#[async_trait]
+impl crate::units::u037a::remote::FileSystem for TestFileSystem {
+    async fn resolve(
+        &self,
+        path: &str,
+        _signal: CancellationToken,
+    ) -> Result<crate::units::u037a::remote::FsTarget, crate::units::u037a::remote::OfficeAccessError>
+    {
+        Ok(crate::units::u037a::remote::FsTarget {
+            target_key: "target".to_owned(),
+            display_path: path.to_owned(),
+        })
+    }
+
+    async fn stat(
+        &self,
+        _target: &crate::units::u037a::remote::FsTarget,
+        _signal: CancellationToken,
+    ) -> Result<
+        Option<crate::units::u037a::remote::FsInfo>,
+        crate::units::u037a::remote::OfficeAccessError,
+    > {
+        Ok(Some(crate::units::u037a::remote::FsInfo {
+            kind: crate::units::u037a::remote::FsInfoKind::File,
+            version: "v1".to_owned(),
+            size: Some(4),
+        }))
+    }
+
+    fn process_path(&self, target: &crate::units::u037a::remote::FsTarget) -> String {
+        target.display_path.clone()
+    }
+
+    async fn read_file_bytes(
+        &self,
+        _target: &crate::units::u037a::remote::FsTarget,
+        _signal: CancellationToken,
+        _max_bytes: u64,
+    ) -> Result<Vec<u8>, crate::units::u037a::remote::OfficeAccessError> {
+        Ok(b"inpu".to_vec())
+    }
+}
+
+#[test]
+fn remote_render_authorizes_source_and_returns_pdf_identity() {
+    block_on(async {
+        let converter = Arc::new(FakeConverter::new());
+        let provider = OfficeKit::new(test_config(), factory(converter)).unwrap();
+        provider.configure_file_access(crate::units::u037a::remote::OfficeFileAccess {
+            workspace_files: Arc::new(TestWorkspaceFiles),
+            file_system: Arc::new(TestFileSystem),
+        });
+        let result = provider
+            .render(
+                crate::units::u037a::remote::WorkspaceFileScope {
+                    session_id: "document-test".to_owned(),
+                    workspace_root: "/workspace".to_owned(),
+                },
+                "report.DOCX".to_owned(),
+                OfficeKitPriority::Foreground,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(result.absolute_path, "/workspace/report.DOCX");
+        assert_eq!(result.version, "v1");
+        assert_eq!(result.data, PDF);
+        assert_eq!(result.bytes, PDF.len() as u64);
+        assert!(result.eof);
+        provider.dispose().await.unwrap();
+    });
+}
+
+#[test]
+fn remote_render_rejects_unsupported_extension_before_file_access() {
+    block_on(async {
+        let converter = Arc::new(FakeConverter::new());
+        let provider = OfficeKit::new(test_config(), factory(converter)).unwrap();
+        provider.configure_file_access(crate::units::u037a::remote::OfficeFileAccess {
+            workspace_files: Arc::new(TestWorkspaceFiles),
+            file_system: Arc::new(TestFileSystem),
+        });
+        let error = provider
+            .render(
+                crate::units::u037a::remote::WorkspaceFileScope {
+                    session_id: "document-test".to_owned(),
+                    workspace_root: "/workspace".to_owned(),
+                },
+                "report.odt".to_owned(),
+                OfficeKitPriority::Foreground,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error.code(), "document-render/failed");
+        assert!(matches!(
+            error,
+            crate::units::u037a::remote::OfficeRenderError::DocumentRenderFailed {
+                reason: crate::units::u037a::errors::OfficeKitErrorCode::UnsupportedFormat,
+                ..
+            }
+        ));
+        provider.dispose().await.unwrap();
+    });
+}
