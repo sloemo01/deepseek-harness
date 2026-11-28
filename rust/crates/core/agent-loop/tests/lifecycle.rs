@@ -76,6 +76,8 @@ impl TurnSession for Fixture {
                     message: Message {
                         role: MessageRole::Assistant,
                         content: json!(message.blocks),
+                        id: None,
+                        source: None,
                         name: None,
                     },
                     replay_state: message.replay_state.clone(),
@@ -91,6 +93,8 @@ impl TurnSession for Fixture {
                             ToolResult::Output(output) => output.clone(),
                             ToolResult::Error(_) => Value::Null,
                         },
+                        id: None,
+                        source: None,
                         name: None,
                     },
                     replay_state: None,
@@ -247,6 +251,8 @@ fn input() -> TurnInput {
         messages: vec![Message {
             role: MessageRole::User,
             content: json!("prompt"),
+            id: None,
+            source: None,
             name: None,
         }],
     }

@@ -10,6 +10,10 @@ dsh-prelude = { path = "../../prelude" }
 dsh-core = { path = "../../core" }
 dsh-core-agent = { path = "../../core/agent" }
 dsh-core-session = { path = "../../core/session" }
+dsh-core-agent-loop = { path = "../../core/agent-loop" }
+dsh-core-tools = { path = "../../core/tools" }
+dsh-llm-llm = { path = "../../llm/llm" }
+tokio-util = "0.7"
 dsh-fs-fs = { path = "../../fs/fs" }
 serde.workspace = true
 serde_json.workspace = true
