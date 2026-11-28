@@ -322,6 +322,7 @@ mod tests {
     }
 }
 
+#[path = "args.rs"]
 pub mod args;
 
 pub use args::{

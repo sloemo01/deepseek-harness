@@ -1,6 +1,6 @@
 //! Declarative agent preset definitions and retained activation revisions.
 
-use dsh_cordis::{Context, Plugin, js_bridge::stringify_entry_yaml};
+use dsh_cordis::{Context, Plugin};
 use dsh_prelude::{
     anyhow::{Result, anyhow, ensure},
     async_trait,

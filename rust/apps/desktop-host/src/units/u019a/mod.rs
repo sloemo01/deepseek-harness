@@ -243,7 +243,7 @@ pub use authentication::{
 pub use control::{
     AgentTaskFacts, DesktopHostControlMessage, DesktopQuitInspection, DesktopUpdateTaskControl,
     FileDragRequests, JobTaskFacts, LocalDragResource, OperationDiagnosticBudget,
-    PlatformSessionPublisher, UpdateTaskAction, desktop_package_manager_path,
+    PlatformSessionPublisher, UpdateTaskAction as DesktopUpdateTaskAction, desktop_package_manager_path,
     has_desktop_active_tasks, has_scheduled_tasks, parse_control_message, runtime_archive_path,
     sha256_hex, unavailable_quit_inspection, verified_drag_resource, windows_console_event_result,
 };
