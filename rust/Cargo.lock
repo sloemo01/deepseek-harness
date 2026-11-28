@@ -2730,8 +2730,10 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-values",
  "indexmap",
  "pulldown-cmark",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
