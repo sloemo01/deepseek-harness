@@ -1,10 +1,18 @@
 //! Fail-closed desktop analytics policy synchronized from the Host.
 
+mod client;
 mod environment;
+mod environment_query;
 mod events;
+mod host;
+pub use client::*;
 pub use environment::*;
+pub use environment_query::*;
 pub use events::*;
+pub use host::*;
 
+pub const POLICY_STREAM_NAME: &str = "product analytics policy";
+pub const POLICY_STREAM_ENDED: &str = "product analytics policy stream ended";
 pub const POLICY_ROUTE: &str = "productAnalytics/watchPolicy";
 pub const REPORT_ROUTE: &str = "productAnalytics/report";
 

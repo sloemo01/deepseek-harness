@@ -1,9 +1,9 @@
 use dsh_prelude::{
-    serde::{Deserialize, Serialize},
+    serde::{Deserialize, Deserializer, Serialize, Serializer},
     serde_json::{self, Map, Value},
 };
 
-use super::Environment;
+use super::{Environment, EnvironmentAttributes};
 
 macro_rules! categories {
     ($($name:ident { $($variant:ident $(= $value:literal)?),+ }),+ $(,)?) => {$(
@@ -165,12 +165,50 @@ pub enum Event {
     },
 }
 
+/// Oracle-compatible names for the public analytics dimensions.
+pub type SidebarAnalyticsEntry = SidebarEntry;
+pub type SidebarAnalyticsPosition = SidebarPosition;
+pub type EntryAnalyticsRegion = Region;
+pub type AnalyticsPreset = Preset;
+
+/// Callback passed into presentation components; omitted when collection is disabled.
+pub type TrackProductEvent = dyn Fn(Event) + Send + Sync;
+
+fn serialize_timestamp<S>(timestamp: &f64, serializer: S) -> Result<S::Ok, S::Error>
+where
+    S: Serializer,
+{
+    if !timestamp.is_finite() {
+        return Err(dsh_prelude::serde::ser::Error::custom(
+            "timestamp must be a finite number",
+        ));
+    }
+    if timestamp.fract() == 0.0 && *timestamp >= 0.0 && *timestamp <= u64::MAX as f64 {
+        return serializer.serialize_u64(*timestamp as u64);
+    }
+    if timestamp.fract() == 0.0 && *timestamp >= i64::MIN as f64 && *timestamp <= i64::MAX as f64 {
+        return serializer.serialize_i64(*timestamp as i64);
+    }
+    serializer.serialize_f64(*timestamp)
+}
+
+fn deserialize_timestamp<'de, D>(deserializer: D) -> Result<f64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    f64::deserialize(deserializer)
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(crate = "dsh_prelude::serde")]
 pub struct ProductEvent {
     #[serde(flatten)]
     pub event: Event,
-    pub timestamp: u64,
+    #[serde(
+        serialize_with = "serialize_timestamp",
+        deserialize_with = "deserialize_timestamp"
+    )]
+    pub timestamp: f64,
 }
 
 #[derive(Default)]
@@ -179,19 +217,32 @@ pub struct Identity {
     pub user_id: Option<String>,
 }
 
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, Deserialize, PartialEq, Serialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct Telemetry {
     pub event_name: String,
     pub body: String,
     pub attributes: Map<String, Value>,
-    pub timestamp: u64,
+    #[serde(
+        serialize_with = "serialize_timestamp",
+        deserialize_with = "deserialize_timestamp"
+    )]
+    pub timestamp: f64,
 }
 
 impl ProductEvent {
     pub(crate) fn telemetry(
         self,
         environment: &Environment,
+        identity: &Identity,
+        app_version: Option<&str>,
+    ) -> serde_json::Result<Telemetry> {
+        self.telemetry_with_attributes(&environment.structured_attributes(), identity, app_version)
+    }
+
+    pub(crate) fn telemetry_with_attributes(
+        self,
+        environment: &EnvironmentAttributes,
         identity: &Identity,
         app_version: Option<&str>,
     ) -> serde_json::Result<Telemetry> {
@@ -206,7 +257,7 @@ impl ProductEvent {
             event_name,
             mut attributes,
         } = serde_json::from_value(serde_json::to_value(self.event)?)?;
-        attributes.extend(environment.attributes());
+        attributes.extend(environment.telemetry_attributes());
         for (key, value) in [
             ("device_id", identity.device_id.as_deref()),
             ("user_id", identity.user_id.as_deref()),
@@ -244,6 +295,46 @@ mod tests {
                 "eventName": "send_button_click", "timestamp": 50,
                 "attributes": { "run_mode": "plan", "msg_type": "steer", "is_new_session": false, "agent_preset": "other" }
             })
+        );
+    }
+
+    #[test]
+    fn empty_event_attributes_and_fractional_timestamps_keep_their_wire_shape() {
+        let empty = ProductEvent {
+            event: Event::DesktopAppLaunch {},
+            timestamp: 25,
+        };
+        assert_eq!(
+            serde_json::to_value(&empty).unwrap(),
+            json!({"eventName": "desktop_app_launch", "timestamp": 25, "attributes": {}})
+        );
+        let fractional = ProductEvent {
+            event: Event::AuthPageView {},
+            timestamp: 25.5,
+        };
+        assert_eq!(
+            serde_json::to_value(&fractional).unwrap(),
+            json!({"eventName": "auth_page_view", "timestamp": 25.5, "attributes": {}})
+        );
+    }
+
+    #[test]
+    fn public_dimension_names_match_the_oracle_wire_values() {
+        assert_eq!(
+            serde_json::to_value(SidebarAnalyticsEntry::NewSession).unwrap(),
+            json!("new_session")
+        );
+        assert_eq!(
+            serde_json::to_value(SidebarAnalyticsPosition::SidebarMore).unwrap(),
+            json!("sidebar_more")
+        );
+        assert_eq!(
+            serde_json::to_value(EntryAnalyticsRegion::Conversation).unwrap(),
+            json!("conversation")
+        );
+        assert_eq!(
+            serde_json::to_value(AnalyticsPreset::Creator).unwrap(),
+            json!("creator")
         );
     }
 }

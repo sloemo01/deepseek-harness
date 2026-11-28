@@ -1,0 +1,62 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/product-analytics/src/client/index.ts",
+      "lines": 64,
+      "bytes": 2625
+    },
+    {
+      "path": "packages/client/product-analytics/src/environment-query.ts",
+      "lines": 49,
+      "bytes": 2374
+    },
+    {
+      "path": "packages/client/product-analytics/src/environment.ts",
+      "lines": 175,
+      "bytes": 8951
+    },
+    {
+      "path": "packages/client/product-analytics/src/events.ts",
+      "lines": 81,
+      "bytes": 4050
+    },
+    {
+      "path": "packages/client/product-analytics/src/index.ts",
+      "lines": 131,
+      "bytes": 5692
+    },
+    {
+      "path": "packages/client/product-analytics/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 146
+    }
+  ],
+  "interfaces": [
+    "QueryOptions",
+    "EnvironmentAttributes",
+    "ProductEventMap",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "MissingReason",
+    "QueryResult",
+    "EnvironmentField",
+    "SidebarAnalyticsEntry",
+    "SidebarAnalyticsPosition",
+    "EntryAnalyticsRegion",
+    "AnalyticsPreset",
+    "OnboardingPage",
+    "ProductEvent",
+    "TrackProductEvent"
+  ],
+  "functions": [
+    "apply",
+    "queryEnvironment",
+    "collectEnvironment",
+    "lines",
+    "decode"
+  ],
+  "jsxRoots": 0
+}
