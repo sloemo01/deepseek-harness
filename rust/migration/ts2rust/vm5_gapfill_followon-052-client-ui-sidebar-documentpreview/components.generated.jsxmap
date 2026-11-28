@@ -1,0 +1,426 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "LoadingIndicator",
+  "props": {
+    "label": "{t('loading')}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('failed')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "iframe",
+  "props": {
+    "key": "{frame.url}",
+    "name": "{frameName}",
+    "className": "{css.frame}",
+    "src": "{frame.url}",
+    "sandbox": "\"allow-scripts\"",
+    "title": "{t('frame')}",
+    "data-html-preview": "true"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "BasicHtmlFrame",
+  "props": {
+    "data": "{content.data}",
+    "frameName": "{frameName}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "HtmlFrame",
+  "props": {
+    "key": "{resourceAddress}",
+    "data": "{content.data}",
+    "resourceAddress": "{resourceAddress}",
+    "readRelated": "{readRelated}",
+    "signal": "{tab.signal}",
+    "frameName": "{frameName}",
+    "addResource": "{addResource}",
+    "setResources": "{setResources}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('failed')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "iframe",
+  "props": {
+    "name": "{frameName}",
+    "className": "{css.frame}",
+    "srcDoc": "{html}",
+    "sandbox": "\"\"",
+    "title": "{t('frame')}",
+    "data-html-preview": "true"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('unsupported')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "LoadingIndicator",
+  "props": {
+    "label": "{t('loading')}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('failed')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "LoadedImage",
+  "props": {
+    "fileDrag": "{props.fileDrag}",
+    "contextMenuProps": "{getTriggerProps({ kind: 'image', value: { sessionId: props.sessionId, path, url: source.url, mediaType } })}",
+    "resourceAddress": "{resourceAddress}",
+    "key": "{source.url}",
+    "url": "{source.url}",
+    "name": "{name}",
+    "file": "{source.file}",
+    "preference": "{preference}",
+    "onPreference": "{setPreference}",
+    "labels": "{labels}",
+    "signal": "{tab.signal}",
+    "scrollportRef": "{props.scrollportRef}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "ZoomViewport",
+  "props": {
+    "preference": "{preference}",
+    "intrinsicWidth": "{width}",
+    "horizontalInset": "{24}",
+    "labels": "{labels}",
+    "signal": "{signal}",
+    "scrollportRef": "{scrollportRef}",
+    "onPreference": "{onPreference}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.frame}",
+        "data-image-preview": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "state === 'loading' && <LoadingIndicator label={t('loading')} />"
+        },
+        {
+          "type": "expression",
+          "text": "state === 'failed' && <p className={css.status} role=\"alert\">{t('failed')}</p>"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{`${css.surface} ${zoomSurfaceClass}`}",
+            "data-document-zoom-surface": "true",
+            "style": "{{ '--document-zoom-width': `${width ?? 0}px` } as CSSProperties}",
+            "hidden": "{state !== 'ready'}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "DraggableImage",
+              "props": {
+                "fileDrag": "{fileDrag}",
+                "...contextMenuProps": "spread",
+                "resourceAddress": "{resourceAddress}",
+                "ref": "{attachImage}",
+                "className": "{css.image}",
+                "src": "{url}",
+                "alt": "{t('preview', { name })}",
+                "decoding": "\"async\"",
+                "name": "{name}",
+                "original": "{file}",
+                "referrerPolicy": "\"no-referrer\"",
+                "onLoad": "{(event) => { setWidth(event.currentTarget.naturalWidth); setState('ready') }}",
+                "onError": "{() => { setState('failed') }}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('unsupported')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "failureText(load.error, t)"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "onClick": "{() => { setAttempt(value => value + 1) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.body}",
+    "data-pdf-preview": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "Array.from({ length: load.document.numPages }, (_, index) => (\n      <PdfPage key={index} document={load.document} page={index + 1}\n        requested={index === 0 || view.page === index + 1} onVisible={pageVisible} signal={tab.signal}\n        onWidth={index === 0 ? setPageWidth : undefined} zoom={renderZoom} zoomSurfaceClass={zoomSurfaceClass} t={t} />\n    ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "ZoomViewport",
+  "props": {
+    "preference": "{preference}",
+    "intrinsicWidth": "{pageWidth}",
+    "horizontalInset": "{24}",
+    "labels": "{labels}",
+    "signal": "{tab.signal}",
+    "scrollportRef": "{props.scrollportRef}",
+    "onPreference": "{setPreference}",
+    "onRenderZoom": "{setRenderZoom}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "pages"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{host}",
+    "className": "{css.page}",
+    "data-pdf-page": "{page}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "failure === undefined && state !== 'ready' && (requested\n      ? <div className={css.placeholder} role=\"status\" aria-label={t('rendering')} />\n      : <div className={css.placeholder} />)"
+    },
+    {
+      "type": "expression",
+      "text": "failure !== undefined && <div className={css.status} role=\"alert\">\n      <span>{failureText(failure.error, t)}</span>\n      <Button size=\"sm\" onClick={() => { setAttempt(value => value + 1) }}>{t('retry')}</Button>\n    </div>"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{`${css.surface} ${zoomSurfaceClass}`}",
+        "data-document-zoom-surface": "true",
+        "style": "{{ '--document-zoom-width': `${width ?? 0}px` } as CSSProperties}",
+        "hidden": "{state !== 'ready'}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "canvas",
+          "props": {
+            "ref": "{canvas}",
+            "className": "{css.canvas}",
+            "role": "\"img\"",
+            "aria-label": "{t('pageImage', { page })}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "ref": "{text}",
+            "className": "{css.text}",
+            "data-pdf-text": "true"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/zoom/ZoomViewport.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "ref": "{attachFrame}",
+    "className": "{css.frame}",
+    "data-document-zoom-frame": "true",
+    "data-document-zoom-mode": "{modeRef.current}",
+    "style": "{{ '--document-zoom': zoomRef.current,\n      '--document-zoom-reveal-height': `${String(CONTROLS_REVEAL_HEIGHT_PX)}px` } as CSSProperties}",
+    "onPointerMove": "{handlePointerMove}",
+    "onPointerLeave": "{handlePointerLeave}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{attachScrollport}",
+        "className": "{css.scrollport}",
+        "data-document-zoom-scrollport": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "props.children"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.revealZone}",
+        "data-document-zoom-reveal-zone": "true",
+        "aria-hidden": "\"true\""
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "props.intrinsicWidth !== undefined && <ZoomControls ref={controls} zoom={zoomRef.current}\n      fit={{ label: props.labels.fitWidth, selected: modeRef.current === 'fit-width', onSelect: fitWidth }}\n      labels={props.labels} visible={controlsVisible} onZoom={setZoom} onActiveChange={handleControlsActive} />"
+    }
+  ]
+}
