@@ -588,3 +588,80 @@ fn cancelled_claimed_round_pauses_at_idle() {
         assert_eq!(goal.activation, GoalActivation::Disarmed);
     })
 }
+
+#[test]
+fn stale_reservation_is_rejected_restores_context_and_reschedules_exact_revision() {
+    block_on(async {
+        let test = harness(goal(0, 2), false);
+        let agent = TestAgent::new("session-stale", 5);
+        let handle = agent.as_handle();
+        test.directory.add(handle.clone());
+        test.driver.agent_created(handle.clone());
+        test.driver.goal_changed(
+            handle.clone(),
+            GoalChanged {
+                operation: GoalOperation::Create,
+                goal_ref: GoalRef {
+                    id: "goal-1".into(),
+                    revision: 1,
+                },
+            },
+        );
+        eventually(|| !agent.followups().is_empty()).await;
+        let reserved = agent.followups()[0].clone();
+
+        let competing = create_user_message(
+            vec![ContentBlock::Text {
+                text: "human joined the pending batch".into(),
+            }],
+            MessageSource::User,
+        );
+        agent.followup(competing.clone()).unwrap();
+        test.driver.inbox_inserted(handle.clone(), &competing);
+        test.driver.inbox_claimed(handle.clone(), &reserved);
+
+        let claimed_context = create_user_message(
+            vec![ContentBlock::Text {
+                text: "claimed context to restore".into(),
+            }],
+            MessageSource::User,
+        );
+        let round_zero = create_user_message(
+            vec![ContentBlock::Text {
+                text: "obsolete goal context".into(),
+            }],
+            MessageSource::Goal(GoalMessageSource {
+                goal_id: "goal-1".into(),
+                revision: 1,
+                round: 0,
+            }),
+        );
+        let messages = vec![reserved.clone(), claimed_context.clone(), round_zero];
+        let decision = test
+            .driver
+            .pre_step(
+                handle.clone(),
+                messages,
+                PreStepSignal::default(),
+                || async { panic!("stale reservation must not enter the downstream chain") },
+            )
+            .await
+            .unwrap();
+        assert_eq!(decision, PreStepDecision::Reject);
+        assert_eq!(
+            agent.inner.next_step.lock().unwrap()[0].id,
+            claimed_context.id
+        );
+        assert_eq!(agent.inner.next_step.lock().unwrap().len(), 1);
+
+        test.driver
+            .agent_status(handle.clone(), AgentRuntimeStatus::Idle);
+        eventually(|| agent.followups().len() >= 3).await;
+        let replacement = agent.followups()[2].clone();
+        let source = replacement.source.as_goal().unwrap();
+        assert_eq!(source.goal_id, "goal-1");
+        assert_eq!(source.revision, 1);
+        assert_eq!(source.round, 1);
+        assert_ne!(replacement.id, reserved.id);
+    })
+}
