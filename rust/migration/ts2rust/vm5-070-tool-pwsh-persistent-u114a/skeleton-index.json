@@ -1,0 +1,39 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/shell/tool-pwsh-persistent/src/index.ts",
+      "lines": 501,
+      "bytes": 19694
+    }
+  ],
+  "interfaces": [
+    "ResolvedConfig",
+    "CommandMarkers",
+    "RetainedOutput",
+    "CapturedOutput",
+    "PersistentShells"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "maybeTruncate",
+    "markers",
+    "quoteForPwsh",
+    "wrapCommand",
+    "trimTrailingNewline",
+    "commandOutput",
+    "partialOutput",
+    "pause",
+    "nextScrollbackOffset",
+    "retainedScrollback",
+    "renderCaptured",
+    "appendStatusMarker",
+    "renderShellExitStatus",
+    "respondToSessionExit",
+    "persistentShells",
+    "executeCommand",
+    "registerPersistentPwsh"
+  ],
+  "jsxRoots": 1
+}
