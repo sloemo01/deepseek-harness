@@ -2950,6 +2950,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-core",
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
