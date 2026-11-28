@@ -1,59 +1,35 @@
-//! `session_list` tool contract: paginated listing and concise summary rendering.
+//! Migration unit `u031c` for `packages/session-query/tool-session-list`.
 //!
-//! Ported from `packages/session-query/tool-session-list/src/index.ts`.
+//! Implements the read-only `list_workspace` and `list_session` tool behavior:
+//! exact pagination validation, Workspace membership and archive filtering,
+//! subagent exclusion, live/cached metadata selection, activity ordering,
+//! ECMAScript ISO timestamp formatting, model-visible JSON Schemas, output
+//! rendering, and generic read-card presentation. Cross-lane service seams are
+//! narrow documented facades in `facades.rs` until the owning registry,
+//! Session query, projection, cache, and Cordis tool-runtime units land.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
+pub mod error;
+pub mod facades;
+pub mod list;
+pub mod pagination;
+pub mod schema;
+pub mod time;
+pub mod tool;
 
-pub const TOOL_SESSION_LIST_NAME: &str = "session_list";
-
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct SessionListArgs {
-    pub workspace_id: Option<String>,
-    pub query: Option<String>,
-    #[serde(default)]
-    pub include_archived: bool,
-    pub limit: Option<usize>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct SessionListItem {
-    pub session_id: String,
-    pub title: String,
-    pub updated_at_ms: i64,
-    pub turn_count: u64,
-}
-
-pub fn format_session_list(items: &[SessionListItem]) -> String {
-    if items.is_empty() {
-        return "No sessions found.".into();
-    }
-    items
-        .iter()
-        .map(|it| {
-            format!(
-                "- {} ({}, {} turns)",
-                it.title, it.session_id, it.turn_count
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn formats_empty_and_nonempty_lists() {
-        assert_eq!(format_session_list(&[]), "No sessions found.");
-        let s = format_session_list(&[SessionListItem {
-            session_id: "s1".into(),
-            title: "Main".into(),
-            updated_at_ms: 1,
-            turn_count: 2,
-        }]);
-        assert!(s.contains("Main (s1, 2 turns)"));
-    }
-}
+pub use error::{AbortError, InvalidTimestampError, SessionListError, ToolArgsError};
+pub use facades::{
+    CachedListSnapshot, LiveListMetadata, LiveSessionMetadataFacade, SessionListMetadata,
+    SessionListServices, SessionProjectionCacheFacade, SessionQueryFacade, WorkspaceListRecord,
+    WorkspaceRegistryFacade,
+};
+pub use list::{SessionListItem, WorkspaceListItem, list_sessions, list_workspaces};
+pub use pagination::{
+    DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, PageInput, ResolvedPage, SessionListInput, resolve_page,
+};
+pub use schema::{
+    INJECT, LIST_SESSION_DESCRIPTION, LIST_WORKSPACE_DESCRIPTION, PLUGIN_NAME,
+    session_output_schema, session_parameters_schema, validate_session_arguments,
+    validate_workspace_arguments, workspace_output_schema, workspace_parameters_schema,
+};
+pub use time::{format_iso8601_millis, format_iso8601_time_millis};
+pub use tool::{ContentBlock, SessionListRuntime, SessionListTool, SessionListToolKind};
