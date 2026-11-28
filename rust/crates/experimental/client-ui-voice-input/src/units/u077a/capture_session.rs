@@ -551,7 +551,7 @@ mod tests {
                 accept: true,
                 ..FakeDraft::default()
             };
-            let generation = begin_voice_capture(&mut session, &catalog, true, false, &mut draft)
+            let generation = begin_voice_capture(&session, &catalog, true, false, &mut draft)
                 .expect("ready catalog starts capture");
             let mut device = Recording::new("fake-usb");
             device.start().unwrap();
@@ -583,7 +583,7 @@ mod tests {
             let catalog = catalog();
             let session = VoiceCaptureSession::new();
             let mut draft = FakeDraft::default();
-            let generation = begin_voice_capture(&mut session, &catalog, true, false, &mut draft)
+            let generation = begin_voice_capture(&session, &catalog, true, false, &mut draft)
                 .expect("ready catalog starts capture");
             let mut device = Recording::new("fake-usb");
             device.start().unwrap();
