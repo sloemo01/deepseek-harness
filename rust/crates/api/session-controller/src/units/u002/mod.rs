@@ -22,6 +22,7 @@ pub mod listeners;
 pub mod live;
 pub mod locale;
 pub mod projection_publication;
+pub mod presets;
 pub mod projection_store;
 pub mod skill_catalog;
 pub mod state;

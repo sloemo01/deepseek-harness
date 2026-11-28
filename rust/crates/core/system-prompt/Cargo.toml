@@ -6,4 +6,6 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-cordis = { path = "../../cordis" }
+dsh-core-scope = { path = "../scope" }
 dsh-prelude = { path = "../../prelude" }

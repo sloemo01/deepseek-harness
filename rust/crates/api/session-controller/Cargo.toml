@@ -7,10 +7,11 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-api-gateway = { path = "../gateway" }
 dsh-core = { path = "../../core" }
 dsh-core-agent = { path = "../../core/agent" }
 dsh-core-session = { path = "../../core/session" }
-dsh-session-session-projection = { path = "../../session/session-projection" }
+dsh-core-scope = { path = "../../core/scope" }
 dsh-core-agent-loop = { path = "../../core/agent-loop" }
 dsh-core-tools = { path = "../../core/tools" }
 dsh-llm-llm = { path = "../../llm/llm" }
@@ -19,6 +20,8 @@ dsh-session-query-session-query = { path = "../../session-query/session-query" }
 dsh-llm-token-meter = { path = "../../llm/token-meter" }
 tokio-util = "0.7"
 dsh-fs-fs = { path = "../../fs/fs" }
+dsh-preset-agent-preset-registry = { path = "../../preset/agent-preset-registry" }
+dsh-session-session-projection = { path = "../../session/session-projection" }
 serde.workspace = true
 serde_json.workspace = true
 async-trait.workspace = true
@@ -27,3 +30,6 @@ futures.workspace = true
 uuid.workspace = true
 chrono.workspace = true
 base64 = "0.22"
+
+[dev-dependencies]
+dsh-cordis = { path = "../../cordis" }

@@ -36,7 +36,7 @@ use dsh_client_ui_agent_preset::units::u154a::{
 };
 use dsh_client_ui_agent_preset::units::u154b::{
     AgentPresetSectionController, ConfigFormStatus, PresetFormSnapshot,
-    SnapshotStore as AgentPresetSnapshotStore,
+    SnapshotStore as AgentPresetSnapshotStore, section_store::BlankSessionSync,
 };
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
@@ -989,6 +989,7 @@ struct HarnessShell {
     agent_preset_form: AgentPresetSnapshotStore<PresetFormSnapshot>,
     _agent_preset_section_observation:
         dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
+    agent_preset_sync_session: Rc<RefCell<Option<String>>>,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
@@ -1108,7 +1109,11 @@ impl HarnessShell {
         let mut right_controller = SidebarRightController::new("local-session");
         right_controller.hide();
         let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
-        let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
+        let runtime_subscription = cx.observe(&runtime, |this, runtime, cx| {
+            let session = runtime.read(cx).active_session_id.clone();
+            *this.agent_preset_sync_session.borrow_mut() = session.map(|id| id.as_str().to_owned());
+            cx.notify()
+        });
         let terminal_shutdown = cx.on_app_quit(|this, _| {
             for presentation in this.terminal_presentations.values_mut() {
                 presentation.unmount();
@@ -1166,6 +1171,26 @@ impl HarnessShell {
             Rc::new(agent_preset_form.clone()),
             agent_preset_copy,
         );
+        let agent_preset_sync_session = Rc::new(RefCell::new(None::<String>));
+        let agent_preset_blank_sync: BlankSessionSync = {
+            let bridge = host_bridge.clone();
+            let session = agent_preset_sync_session.clone();
+            Rc::new(move |selected| {
+                let bridge = bridge.clone();
+                let session = session.borrow().clone();
+                async move {
+                    let Some(session) = session else {
+                        return None;
+                    };
+                    bridge
+                        .rpc_local("agentPresets/select", vec![json!(session), json!(selected)])
+                        .await
+                        .err()
+                        .map(|error| error.message)
+                }
+                .boxed_local()
+            })
+        };
         let agent_preset_actions = {
             let controller = agent_preset_section_controller.clone();
             let load = {
@@ -1200,8 +1225,9 @@ impl HarnessShell {
                 Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
                     let id = id.to_owned();
+                    let sync = Some(agent_preset_blank_sync.clone());
                     cx.spawn(async move |_| {
-                        controller.make_default(&id, None).await;
+                        controller.make_default(&id, sync).await;
                     })
                     .detach();
                 }) as dsh_client_ui_agent_preset::units::u154a::IdAction
@@ -1352,6 +1378,7 @@ impl HarnessShell {
             agent_preset_section,
             agent_preset_form,
             _agent_preset_section_observation: agent_preset_section_observation,
+            agent_preset_sync_session,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
@@ -1515,6 +1542,11 @@ impl HarnessShell {
                         self.connection_indicator = None;
                         if Self::wire_json_allowed(&value) {
                             self.apply_settings_describe(&value, cx);
+                            let load = self.agent_preset_section_controller.load();
+                            cx.spawn(async move |_, _| {
+                                load.await;
+                            })
+                            .detach();
                         } else {
                             self.settings_error =
                                 Some("settings/describe exceeded the shell memory budget".into());

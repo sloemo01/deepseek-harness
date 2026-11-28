@@ -295,7 +295,7 @@ mod tests {
             base_url: None,
             auth,
             models: Default::default(),
-            implementation: "test".into(),
+            implementation: Some("test".into()),
         }
     }
 
@@ -329,4 +329,199 @@ mod tests {
         });
         assert!(matches!(restated, PiAuthorizationPrompt::Text { .. }));
     }
+}
+
+use std::sync::Arc;
+
+use dsh_credentials_authorization::units::u005b::{
+    AuthorizationError, AuthorizationFlow, AuthorizationFlowRegistration, AuthorizationMethod,
+    AuthorizationNotice, AuthorizationPrompt, AuthorizationPromptOption, AuthorizationService,
+    AuthorizationSession,
+};
+use dsh_credentials_credentials::units::u007a::is_credential_key_segment;
+use dsh_prelude::async_trait;
+use futures::future::BoxFuture;
+
+use crate::units::u084a::auth::record_key_for;
+
+fn convert_notice(notice: PiAuthorizationNotice) -> AuthorizationNotice {
+    AuthorizationNotice {
+        message: notice.message,
+        url: notice.url,
+        code: notice.code,
+    }
+}
+
+fn convert_prompt(prompt: PiAuthorizationPrompt) -> AuthorizationPrompt {
+    match prompt {
+        PiAuthorizationPrompt::Select {
+            message, options, ..
+        } => AuthorizationPrompt::Select {
+            message,
+            options: options
+                .into_iter()
+                .map(|option| AuthorizationPromptOption {
+                    id: option.id,
+                    label: option.label,
+                    description: option.description,
+                })
+                .collect(),
+        },
+        PiAuthorizationPrompt::Secret {
+            message,
+            placeholder,
+            ..
+        } => AuthorizationPrompt::Secret {
+            message,
+            placeholder,
+        },
+        PiAuthorizationPrompt::Text {
+            message,
+            placeholder,
+            ..
+        } => AuthorizationPrompt::Text {
+            message,
+            placeholder,
+        },
+    }
+}
+
+/// The interaction surface one running pi-ai login converses through. This is
+/// the exact pi-ai-side vocabulary: implementors of the login execution seam
+/// raise pi-ai events and prompts, never neutral ones, so the translation in
+/// this module remains the whole boundary exactly as the oracle owns it.
+pub trait PiLoginInteraction: Send + Sync {
+    fn notify(&self, event: PiAuthEvent);
+    fn prompt(&self, prompt: PiAuthPrompt) -> BoxFuture<'_, Result<String, String>>;
+    fn cancellation(&self) -> CancellationToken;
+}
+
+/// pi-ai login execution seam. The oracle delegates to `models.login`, which
+/// is pi-ai protocol behavior owned by the runtime integration plane; this
+/// crate owns registration and translation, not how one provider's OAuth or
+/// interactive key exchange is driven.
+#[async_trait]
+pub trait PiLoginExecutor: Send + Sync {
+    async fn login(
+        &self,
+        provider_id: &str,
+        auth_type: &str,
+        interaction: &dyn PiLoginInteraction,
+    ) -> Result<(), String>;
+}
+
+struct SessionInteraction<'a> {
+    session: &'a dyn AuthorizationSession,
+}
+
+impl PiLoginInteraction for SessionInteraction<'_> {
+    fn notify(&self, event: PiAuthEvent) {
+        self.session.notify(convert_notice(relay_notice(&event)));
+    }
+
+    fn prompt(&self, prompt: PiAuthPrompt) -> BoxFuture<'_, Result<String, String>> {
+        let converted = convert_prompt(restate_prompt(&prompt));
+        Box::pin(async move {
+            self.session
+                .prompt(converted)
+                .await
+                .map_err(|error| error.message)
+        })
+    }
+
+    fn cancellation(&self) -> CancellationToken {
+        self.session.cancellation()
+    }
+}
+
+struct PiAiAuthorizationFlow {
+    key: dsh_credentials_credentials::units::u007a::CredentialKey,
+    label: String,
+    methods: Vec<AuthorizationMethod>,
+    provider_id: String,
+    executor: Arc<dyn PiLoginExecutor>,
+}
+
+#[async_trait]
+impl AuthorizationFlow for PiAiAuthorizationFlow {
+    fn key(&self) -> &dsh_credentials_credentials::units::u007a::CredentialKey {
+        &self.key
+    }
+
+    fn label(&self) -> &str {
+        &self.label
+    }
+
+    fn methods(&self) -> &[AuthorizationMethod] {
+        &self.methods
+    }
+
+    async fn run(&self, session: &dyn AuthorizationSession) -> Result<(), AuthorizationError> {
+        // Total over the ids this flow declares: the seam only ever hands
+        // back one a flow declared.
+        let auth_type = if session.method() == "oauth" {
+            "oauth"
+        } else {
+            "api_key"
+        };
+        let interaction = SessionInteraction { session };
+        self.executor
+            .login(&self.provider_id, auth_type, &interaction)
+            .await
+            .map_err(|message| AuthorizationError::new(message, "LOGIN_FAILED"))
+    }
+}
+
+/// Register one authorization flow per catalog provider that ships a login.
+/// Registration is unconditional on configuration: a provider has to be
+/// signed into before a route for it is worth adding, so the flow exists from
+/// the moment the plugin mounts. The catalog lookup is integration-supplied
+/// because installed-catalog auth facts are materialized beside the provider
+/// runtime plane; the returned registrations withdraw their flows when
+/// dropped, so the caller owns them for the plugin activation's lifetime.
+pub fn register_pi_ai_flows(
+    service: &AuthorizationService,
+    executor: Arc<dyn PiLoginExecutor>,
+    provider_ids: &[String],
+    catalog: &dyn Fn(&str) -> Option<PiProvider>,
+    mut warn: impl FnMut(&str),
+) -> Result<Vec<AuthorizationFlowRegistration>, AuthorizationError> {
+    let mut registrations = Vec::new();
+    for provider_id in provider_ids {
+        let provider = catalog(provider_id);
+        let methods = login_methods(provider.as_ref());
+        let Some(provider) = provider.as_ref() else {
+            continue;
+        };
+        if methods.is_empty() {
+            continue;
+        }
+        if !is_credential_key_segment(provider_id) {
+            warn(&format!(
+                "llm-pi-ai: catalog provider \"{provider_id}\" cannot address a credential record; its sign-in is not offered"
+            ));
+            continue;
+        }
+        let key = record_key_for(provider_id).map_err(|error| {
+            AuthorizationError::new(
+                format!("llm-pi-ai: catalog provider \"{provider_id}\" has no valid credential key: {error}"),
+                "INVALID_FLOW",
+            )
+        })?;
+        let flow = PiAiAuthorizationFlow {
+            key,
+            label: provider.name.clone(),
+            methods: methods
+                .into_iter()
+                .map(|method| AuthorizationMethod {
+                    id: method.id,
+                    label: method.label,
+                })
+                .collect(),
+            provider_id: provider_id.clone(),
+            executor: executor.clone(),
+        };
+        registrations.push(service.register_flow(Arc::new(flow))?);
+    }
+    Ok(registrations)
 }

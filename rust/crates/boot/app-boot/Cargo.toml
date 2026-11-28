@@ -38,3 +38,4 @@ dsh-spill-spill-local = { path = "../../spill/spill-local" }
 
 [dev-dependencies]
 tempfile = "3"
+tokio = { workspace = true }
