@@ -1914,6 +1914,7 @@ dependencies = [
  "dsh-llm-llm",
  "dsh-prelude",
  "dsh-preset-agent-preset-registry",
+ "dsh-session-session-projection",
  "futures",
  "serde",
  "serde_json",
