@@ -1,0 +1,2906 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:49:47.948Z",
+  "fileCount": 11,
+  "files": [
+    {
+      "path": "packages/client/ui-secret-mask/src/client/SecretText.tsx",
+      "bytes": 2950,
+      "lines": 69,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextNodeProps",
+                "local": "UserTextNodeProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./credential-masks.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MASK",
+                "local": "MASK"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SecretText.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SecretText"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EYE_CONTOUR = 'M1.5 8C2.9 5.25 5.25 3.5 8 3.5C10.75 3.5 13.1 5.25 14.5 8C13.1 10.75 10.75 12.5 8 12.5C5.25 12.5 2.9 10.75 1.5 8Z'",
+          "variables": [
+            {
+              "name": "EYE_CONTOUR",
+              "type": null,
+              "initializer": "'M1.5 8C2.9 5.25 5.25 3.5 8 3.5C10.75 3.5 13.1 5.25 14.5 8C13.1 10.75 10.75 12.5 8 12.5C5.25 12.5 2.9 10.75 1.5 8Z'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EYE_PATH = `${EYE_CONTOUR}M10 8C10 9.1 9.1 10 8 10C6.9 10 6 9.1 6 8C6 6.9 6.9 6 8 6C9.1 6 10 6.9 10 8Z`",
+          "variables": [
+            {
+              "name": "EYE_PATH",
+              "type": null,
+              "initializer": "`${EYE_CONTOUR}M10 8C10 9.1 9.1 10 8 10C6.9 10 6 9.1 6 8C6 6.9 6.9 6 8 6C9.1 6 10 6.9 10 8Z`"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EYE_OFF_PATH = `${EYE_CONTOUR}M2.5 2.5L13.5 13.5`",
+          "variables": [
+            {
+              "name": "EYE_OFF_PATH",
+              "type": null,
+              "initializer": "`${EYE_CONTOUR}M2.5 2.5L13.5 13.5`"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MASK_RUNS = new RegExp(`(\\\\${MASK}+)`, 'u')",
+          "variables": [
+            {
+              "name": "MASK_RUNS",
+              "type": null,
+              "initializer": "new RegExp(`(\\\\${MASK}+)`, 'u')"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "EyeGlyph",
+          "exported": false,
+          "modifiers": [],
+          "text": "function EyeGlyph({ path }: { readonly path: string }) {\n  return (\n    <svg className={css.icon} viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" strokeWidth={1.3} strokeLinecap=\"round\" aria-hidden=\"true\">\n      <path d={path} />\n    </svg>\n  )\n}",
+          "params": [
+            {
+              "name": "{ path }",
+              "type": "{ readonly path: string }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  return (\n    <svg className={css.icon} viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" strokeWidth={1.3} strokeLinecap=\"round\" aria-hidden=\"true\">\n      <path d={path} />\n    </svg>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "MaskedText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function MaskedText({ masked }: { readonly masked: string }) {\n  let offset = 0\n  return masked.split(MASK_RUNS).map((part) => {\n    const key = offset\n    offset += part.length\n    if (part === '') return null\n    return part.startsWith(MASK)\n      ? <span key={key} className={css.mask}>{part}</span>\n      : <span key={key}>{part}</span>\n  })\n}",
+          "params": [
+            {
+              "name": "{ masked }",
+              "type": "{ readonly masked: string }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  let offset = 0\n  return masked.split(MASK_RUNS).map((part) => {\n    const key = offset\n    offset += part.length\n    if (part === '') return null\n    return part.startsWith(MASK)\n      ? <span key={key} className={css.mask}>{part}</span>\n      : <span key={key}>{part}</span>\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SecretTextProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type SecretTextProps = UserTextNodeProps<'secret'> & PropsLocale<typeof NS>",
+          "aliasType": "UserTextNodeProps<'secret'> & PropsLocale<typeof NS>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SecretText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function SecretText({ node, raw, interactive, t }: SecretTextProps) {\n  // Holding the revealed value instead of a flag re-masks a different credential that reuses this element.\n  const [revealedRaw, setRevealedRaw] = useState<string | undefined>()\n  const revealed = interactive && revealedRaw === raw\n  return (\n    <span className={css.secret} data-secret=\"\">\n      <span className={css.value}>{revealed ? raw : <MaskedText masked={node.data.masked} />}</span>\n      {interactive && (\n        <button\n          type=\"button\"\n          className={css.toggle}\n          aria-pressed={revealed}\n          aria-label={t(revealed ? 'secret.hide' : 'secret.reveal')}\n          onClick={() => { setRevealedRaw(revealed ? undefined : raw) }}\n        >\n          <EyeGlyph path={revealed ? EYE_OFF_PATH : EYE_PATH} />\n        </button>\n      )}\n    </span>\n  )\n}",
+          "params": [
+            {
+              "name": "{ node, raw, interactive, t }",
+              "type": "SecretTextProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  // Holding the revealed value instead of a flag re-masks a different credential that reuses this element.\n  const [revealedRaw, setRevealedRaw] = useState<string | undefined>()\n  const revealed = interactive && revealedRaw === raw\n  return (\n    <span className={css.secret} data-secret=\"\">\n      <span className={css.value}>{revealed ? raw : <MaskedText masked={node.data.masked} />}</span>\n      {interactive && (\n        <button\n          type=\"button\"\n          className={css.toggle}\n          aria-pressed={revealed}\n          aria-label={t(revealed ? 'secret.hide' : 'secret.reveal')}\n          onClick={() => { setRevealedRaw(revealed ? undefined : raw) }}\n        >\n          <EyeGlyph path={revealed ? EYE_OFF_PATH : EYE_PATH} />\n        </button>\n      )}\n    </span>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "svg",
+          "props": {
+            "className": "{css.icon}",
+            "viewBox": "\"0 0 16 16\"",
+            "fill": "\"none\"",
+            "stroke": "\"currentColor\"",
+            "strokeWidth": "{1.3}",
+            "strokeLinecap": "\"round\"",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "path",
+              "props": {
+                "d": "{path}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "key": "{key}",
+            "className": "{css.mask}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "part"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "key": "{key}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "part"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.secret}",
+            "data-secret": "\"\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.value}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "revealed ? raw : <MaskedText masked={node.data.masked} />"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "interactive && (\n        <button\n          type=\"button\"\n          className={css.toggle}\n          aria-pressed={revealed}\n          aria-label={t(revealed ? 'secret.hide' : 'secret.reveal')}\n          onClick={() => { setRevealedRaw(revealed ? undefined : raw) }}\n        >\n          <EyeGlyph path={revealed ? EYE_OFF_PATH : EYE_PATH} />\n        </button>\n      )"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/credential-formats.ts",
+      "bytes": 3727,
+      "lines": 101,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "CredentialFormat",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const KEY = 1",
+          "variables": [
+            {
+              "name": "KEY",
+              "type": null,
+              "initializer": "1"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ALNUM = 2",
+          "variables": [
+            {
+              "name": "ALNUM",
+              "type": null,
+              "initializer": "2"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const WORD = 4",
+          "variables": [
+            {
+              "name": "WORD",
+              "type": null,
+              "initializer": "4"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ALNUM_DASH = 8",
+          "variables": [
+            {
+              "name": "ALNUM_DASH",
+              "type": null,
+              "initializer": "8"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const UPPER_ALNUM = 16",
+          "variables": [
+            {
+              "name": "UPPER_ALNUM",
+              "type": null,
+              "initializer": "16"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const LABEL = 32",
+          "variables": [
+            {
+              "name": "LABEL",
+              "type": null,
+              "initializer": "32"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const SCHEME = 64",
+          "variables": [
+            {
+              "name": "SCHEME",
+              "type": null,
+              "initializer": "64"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const LOWER = 128",
+          "variables": [
+            {
+              "name": "LOWER",
+              "type": null,
+              "initializer": "128"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const USER = 256",
+          "variables": [
+            {
+              "name": "USER",
+              "type": null,
+              "initializer": "256"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PASSWORD = 512",
+          "variables": [
+            {
+              "name": "PASSWORD",
+              "type": null,
+              "initializer": "512"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const KEY_BLOCK = 0",
+          "variables": [
+            {
+              "name": "KEY_BLOCK",
+              "type": null,
+              "initializer": "0"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ADDRESS = 1",
+          "variables": [
+            {
+              "name": "ADDRESS",
+              "type": null,
+              "initializer": "1"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PREFIXED = 2",
+          "variables": [
+            {
+              "name": "PREFIXED",
+              "type": null,
+              "initializer": "2"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const RUN = 0",
+          "variables": [
+            {
+              "name": "RUN",
+              "type": null,
+              "initializer": "0"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const BOUNDED = 1",
+          "variables": [
+            {
+              "name": "BOUNDED",
+              "type": null,
+              "initializer": "1"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const SK = 2",
+          "variables": [
+            {
+              "name": "SK",
+              "type": null,
+              "initializer": "2"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const GOOGLE = 3",
+          "variables": [
+            {
+              "name": "GOOGLE",
+              "type": null,
+              "initializer": "3"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JWT = 4",
+          "variables": [
+            {
+              "name": "JWT",
+              "type": null,
+              "initializer": "4"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CredentialFormat",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CredentialFormat {\n  /** ASCII literal the candidate begins with; no literal occurs inside another. */\n  readonly literal: string\n  readonly kind: typeof KEY_BLOCK | typeof ADDRESS | typeof PREFIXED\n  /** Prefixed formats only: how the run after the literal is validated. */\n  readonly shape: number\n  /** Prefixed formats only: the class bit of the run after the literal. */\n  readonly run: number\n  readonly min: number\n  readonly max: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "literal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "typeof KEY_BLOCK | typeof ADDRESS | typeof PREFIXED",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shape",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "run",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "min",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "max",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const prefixed = (literal: string, shape: number, run: number, min: number, max = 0): CredentialFormat =>\n  ({ literal, kind: PREFIXED, shape, run, min, max })",
+          "variables": [
+            {
+              "name": "prefixed",
+              "type": null,
+              "initializer": "(literal: string, shape: number, run: number, min: number, max = 0): CredentialFormat =>\n  ({ literal, kind: PREFIXED, shape, run, min, max })"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const CREDENTIAL_FORMATS: readonly CredentialFormat[] = [\n  { literal: '-----BEGIN ', kind: KEY_BLOCK, shape: RUN, run: 0, min: 0, max: 0 },\n  { literal: '://', kind: ADDRESS, shape: RUN, run: 0, min: 0, max: 0 },\n  // Model services: `sk-` keys carry a digit, which hyphenated identifiers rarely do.\n  prefixed('sk-', SK, KEY, 20),\n  prefixed('AIza', GOOGLE, KEY, 35),\n  // Code hosting and package registries.\n  prefixed('ghp_', RUN, ALNUM, 36),\n  prefixed('gho_', RUN, ALNUM, 36),\n  prefixed('ghu_', RUN, ALNUM, 36),\n  prefixed('ghs_', RUN, ALNUM, 36),\n  prefixed('ghr_', RUN, ALNUM, 36),\n  prefixed('github_pat_', RUN, WORD, 22),\n  prefixed('glpat-', RUN, KEY, 20),\n  prefixed('npm_', RUN, ALNUM, 36),\n  prefixed('hf_', RUN, ALNUM, 30),\n  // Cloud access key IDs.\n  prefixed('AKIA', BOUNDED, UPPER_ALNUM, 16, 16),\n  prefixed('ASIA', BOUNDED, UPPER_ALNUM, 16, 16),\n  prefixed('LTAI', BOUNDED, ALNUM, 12, 20),\n  prefixed('AKID', BOUNDED, ALNUM, 28, 36),\n  // Collaboration and payment services.\n  prefixed('xoxa-', RUN, ALNUM_DASH, 10),\n  prefixed('xoxb-', RUN, ALNUM_DASH, 10),\n  prefixed('xoxp-', RUN, ALNUM_DASH, 10),\n  prefixed('xoxr-', RUN, ALNUM_DASH, 10),\n  prefixed('xoxs-', RUN, ALNUM_DASH, 10),\n  prefixed('sk_live_', RUN, ALNUM, 16),\n  prefixed('sk_test_', RUN, ALNUM, 16),\n  prefixed('rk_live_', RUN, ALNUM, 16),\n  prefixed('rk_test_', RUN, ALNUM, 16),\n  prefixed('whsec_', RUN, ALNUM, 24),\n  prefixed('eyJ', JWT, KEY, 8, 2048),\n]",
+          "variables": [
+            {
+              "name": "CREDENTIAL_FORMATS",
+              "type": "readonly CredentialFormat[]",
+              "initializer": "[\n  { literal: '-----BEGIN ', kind: KEY_BLOCK, shape: RUN, run: 0, min: 0, max: 0 },\n  { literal: '://', kind: ADDRESS, shape: RUN, run: 0, min: 0, max: 0 },\n  // Model services: `sk-` keys carry a digit, which hyphenated identifiers rarely do.\n  prefixed('sk-', SK, KEY, 20),\n  prefixed('AIza', GOOGLE, KEY, 35),\n  // Code hosting and package registries.\n  prefixed('ghp_', RUN, ALNUM, 36),\n  prefixed('gho_', RUN, ALNUM, 36),\n  prefixed('ghu_', RUN, ALNUM, 36),\n  prefixed('ghs_', RUN, ALNUM, 36),\n  prefixed('ghr_', RUN, ALNUM, 36),\n  prefixed('github_pat_', RUN, WORD, 22),\n  prefixed('glpat-', RUN, KEY, 20),\n  prefixed('npm_', RUN, ALNUM, 36),\n  prefixed('hf_', RUN, ALNUM, 30),\n  // Cloud access key IDs.\n  prefixed('AKIA', BOUNDED, UPPER_ALNUM, 16, 16),\n  prefixed('ASIA', BOUNDED, UPPER_ALNUM, 16, 16),\n  prefixed('LTAI', BOUNDED, ALNUM, 12, 20),\n  prefixed('AKID', BOUNDED, ALNUM, 28, 36),\n  // Collaboration and payment services.\n  prefixed('xoxa-', RUN, ALNUM_DASH, 10),\n  prefixed('xoxb-', RUN, ALNUM_DASH, 10),\n  prefixed('xoxp-', RUN, ALNUM_DASH, 10),\n  prefixed('xoxr-', RUN, ALNUM_DASH, 10),\n  prefixed('xoxs-', RUN, ALNUM_DASH, 10),\n  prefixed('sk_live_', RUN, ALNUM, 16),\n  prefixed('sk_test_', RUN, ALNUM, 16),\n  prefixed('rk_live_', RUN, ALNUM, 16),\n  prefixed('rk_test_', RUN, ALNUM, 16),\n  prefixed('whsec_', RUN, ALNUM, 24),\n  prefixed('eyJ', JWT, KEY, 8, 2048),\n]"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/credential-masks.ts",
+      "bytes": 5197,
+      "lines": 128,
+      "imports": [
+        {
+          "module": "./credential-formats.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ADDRESS",
+                "local": "ADDRESS"
+              },
+              {
+                "imported": "PREFIXED",
+                "local": "PREFIXED"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "CredentialMasks"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MASK = '*'",
+          "variables": [
+            {
+              "name": "MASK",
+              "type": null,
+              "initializer": "'*'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const VISIBLE_PREFIX = 8",
+          "variables": [
+            {
+              "name": "VISIBLE_PREFIX",
+              "type": null,
+              "initializer": "8"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SHARED_MARKS = 4096",
+          "variables": [
+            {
+              "name": "SHARED_MARKS",
+              "type": null,
+              "initializer": "4096"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "CredentialMasks",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class CredentialMasks {\n  private readonly marksOnly = MASK.repeat(SHARED_MARKS)\n  private readonly marksLf = `${this.marksOnly}\\n`\n  private readonly marksCr = `${this.marksOnly}\\r`\n  /** Code units that `lines` counts without inspection: neither line breaks nor surrogates. Set `lastIndex` before each test. */\n  private readonly ordinary = /[^\\r\\n\\ud800-\\udfff]*/y\n\n  /**\n   * The display form of `text[start, end)`, whose earliest candidate has `kind`.\n   * @param text - the queried text.\n   * @param kind - the literal kind of the range's earliest candidate.\n   * @param plain - the range holds only prefixed-format characters: ASCII without line breaks.\n   * @param start - first offset of the range.\n   * @param end - offset after the range.\n   * @returns the mask; line breaks stay in place, one mark per code point.\n   */\n  masked(text: string, kind: number, plain: boolean, start: number, end: number): string {\n    if (kind === ADDRESS) return this.range(text, start, end)\n    if (kind === PREFIXED) {\n      const prefix = text.slice(start, start + VISIBLE_PREFIX)\n      return prefix + (plain ? this.marks(end - start - VISIBLE_PREFIX) : this.range(text, start + VISIBLE_PREFIX, end))\n    }\n    return this.keyBlock(text, start, end)\n  }\n\n  /** `count` marks: up to the shared string's length, one slice of it. */\n  private marks(count: number): string {\n    return count <= SHARED_MARKS ? this.marksOnly.slice(0, count) : MASK.repeat(count)\n  }\n\n  /** `count` marks and then the line break `code`, 10 or 13: one slice where `marks` would be one. */\n  private marksThen(count: number, code: number): string {\n    return count <= SHARED_MARKS\n      ? (code === 10 ? this.marksLf : this.marksCr).slice(SHARED_MARKS - count)\n      : MASK.repeat(count) + (code === 10 ? '\\n' : '\\r')\n  }\n\n  /**\n   * Keep the `BEGIN` line, the `END` line when present, and every line break; a block written on\n   * one line is masked whole. Both searches stay inside the range, so they cost what the mask costs.\n   */\n  private keyBlock(text: string, start: number, end: number): string {\n    let bodyStart = start\n    for (let index = start; index < end; index++) {\n      if (text.charCodeAt(index) === 10) {\n        bodyStart = index + 1\n        break\n      }\n    }\n    let bodyEnd = end\n    for (let index = end - '\\n-----END'.length; index >= bodyStart; index--) {\n      if (text.charCodeAt(index) === 10 && text.startsWith('-----END', index + 1)) {\n        bodyEnd = index\n        break\n      }\n    }\n    // Native runs stop at a line break or the end of the text, so they stay inside a body that ends at one.\n    const bounded = bodyEnd === text.length || text.charCodeAt(bodyEnd) === 10 || text.charCodeAt(bodyEnd) === 13\n    const body = bounded ? this.lines(text, bodyStart, bodyEnd) : this.range(text, bodyStart, bodyEnd)\n    return text.slice(start, bodyStart) + body + text.slice(bodyEnd, end)\n  }\n\n  /**\n   * `text[start, end)` with every character except line breaks replaced; a surrogate pair is one\n   * character, as `[^\\r\\n]` with the `u` flag counts it. A character loop: a native run could read far past `end`.\n   */\n  private range(text: string, start: number, end: number): string {\n    let masked = ''\n    let count = 0\n    for (let index = start; index < end; index++) {\n      const code = text.charCodeAt(index)\n      if (code === 10 || code === 13) {\n        masked += this.marksThen(count, code)\n        count = 0\n        continue\n      }\n      if (code >= 0xd800 && code <= 0xdbff && index + 1 < end) {\n        const next = text.charCodeAt(index + 1)\n        if (next >= 0xdc00 && next <= 0xdfff) index++\n      }\n      count++\n    }\n    return masked + this.marks(count)\n  }\n\n  /** `range` for a body that ends at a line break or the end of the text, where native runs stop. */\n  private lines(text: string, start: number, end: number): string {\n    const ordinary = this.ordinary\n    let masked = ''\n    let count = 0\n    let index = start\n    while (index < end) {\n      ordinary.lastIndex = index\n      ordinary.test(text)\n      const stop = Math.min(ordinary.lastIndex, end)\n      count += stop - index\n      if (stop === end) break\n      const code = text.charCodeAt(stop)\n      index = stop + 1\n      if (code === 10 || code === 13) {\n        masked += this.marksThen(count, code)\n        count = 0\n        continue\n      }\n      // A high surrogate followed by a low one is one character.\n      if (code <= 0xdbff && index < end) {\n        const next = text.charCodeAt(index)\n        if (next >= 0xdc00 && next <= 0xdfff) index++\n      }\n      count++\n    }\n    return masked + this.marks(count)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "marksOnly",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "MASK.repeat(SHARED_MARKS)"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "marksLf",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "`${this.marksOnly}\\n`"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "marksCr",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "`${this.marksOnly}\\r`"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ordinary",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "/[^\\r\\n\\ud800-\\udfff]*/y"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "masked",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "kind",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "plain",
+                  "type": "boolean",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "start",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "end",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    if (kind === ADDRESS) return this.range(text, start, end)\n    if (kind === PREFIXED) {\n      const prefix = text.slice(start, start + VISIBLE_PREFIX)\n      return prefix + (plain ? this.marks(end - start - VISIBLE_PREFIX) : this.range(text, start + VISIBLE_PREFIX, end))\n    }\n    return this.keyBlock(text, start, end)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "marks",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "count",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    return count <= SHARED_MARKS ? this.marksOnly.slice(0, count) : MASK.repeat(count)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "marksThen",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "count",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    return count <= SHARED_MARKS\n      ? (code === 10 ? this.marksLf : this.marksCr).slice(SHARED_MARKS - count)\n      : MASK.repeat(count) + (code === 10 ? '\\n' : '\\r')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "keyBlock",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "start",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "end",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    let bodyStart = start\n    for (let index = start; index < end; index++) {\n      if (text.charCodeAt(index) === 10) {\n        bodyStart = index + 1\n        break\n      }\n    }\n    let bodyEnd = end\n    for (let index = end - '\\n-----END'.length; index >= bodyStart; index--) {\n      if (text.charCodeAt(index) === 10 && text.startsWith('-----END', index + 1)) {\n        bodyEnd = index\n        break\n      }\n    }\n    // Native runs stop at a line break or the end of the text, so they stay inside a body that ends at one.\n    const bounded = bodyEnd === text.length || text.charCodeAt(bodyEnd) === 10 || text.charCodeAt(bodyEnd) === 13\n    const body = bounded ? this.lines(text, bodyStart, bodyEnd) : this.range(text, bodyStart, bodyEnd)\n    return text.slice(start, bodyStart) + body + text.slice(bodyEnd, end)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "range",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "start",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "end",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    let masked = ''\n    let count = 0\n    for (let index = start; index < end; index++) {\n      const code = text.charCodeAt(index)\n      if (code === 10 || code === 13) {\n        masked += this.marksThen(count, code)\n        count = 0\n        continue\n      }\n      if (code >= 0xd800 && code <= 0xdbff && index + 1 < end) {\n        const next = text.charCodeAt(index + 1)\n        if (next >= 0xdc00 && next <= 0xdfff) index++\n      }\n      count++\n    }\n    return masked + this.marks(count)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "lines",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "start",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "end",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    const ordinary = this.ordinary\n    let masked = ''\n    let count = 0\n    let index = start\n    while (index < end) {\n      ordinary.lastIndex = index\n      ordinary.test(text)\n      const stop = Math.min(ordinary.lastIndex, end)\n      count += stop - index\n      if (stop === end) break\n      const code = text.charCodeAt(stop)\n      index = stop + 1\n      if (code === 10 || code === 13) {\n        masked += this.marksThen(count, code)\n        count = 0\n        continue\n      }\n      // A high surrogate followed by a low one is one character.\n      if (code <= 0xdbff && index < end) {\n        const next = text.charCodeAt(index)\n        if (next >= 0xdc00 && next <= 0xdfff) index++\n      }\n      count++\n    }\n    return masked + this.marks(count)\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/credential-scanner.ts",
+      "bytes": 16058,
+      "lines": 359,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextNode",
+                "local": "UserTextNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./credential-formats.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ADDRESS",
+                "local": "ADDRESS"
+              },
+              {
+                "imported": "ALNUM",
+                "local": "ALNUM"
+              },
+              {
+                "imported": "ALNUM_DASH",
+                "local": "ALNUM_DASH"
+              },
+              {
+                "imported": "BOUNDED",
+                "local": "BOUNDED"
+              },
+              {
+                "imported": "GOOGLE",
+                "local": "GOOGLE"
+              },
+              {
+                "imported": "KEY_BLOCK",
+                "local": "KEY_BLOCK"
+              },
+              {
+                "imported": "LABEL",
+                "local": "LABEL"
+              },
+              {
+                "imported": "LOWER",
+                "local": "LOWER"
+              },
+              {
+                "imported": "PREFIXED",
+                "local": "PREFIXED"
+              },
+              {
+                "imported": "RUN",
+                "local": "RUN"
+              },
+              {
+                "imported": "SCHEME",
+                "local": "SCHEME"
+              },
+              {
+                "imported": "SK",
+                "local": "SK"
+              },
+              {
+                "imported": "UPPER_ALNUM",
+                "local": "UPPER_ALNUM"
+              },
+              {
+                "imported": "USER",
+                "local": "USER"
+              },
+              {
+                "imported": "WORD",
+                "local": "WORD"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./credential-masks.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CredentialMasks",
+                "local": "CredentialMasks"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./format-tables.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FormatTables",
+                "local": "FormatTables"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "CredentialScanner"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const KEY_SLOTS = 0",
+          "variables": [
+            {
+              "name": "KEY_SLOTS",
+              "type": null,
+              "initializer": "0"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const KEY_NEXT = 8",
+          "variables": [
+            {
+              "name": "KEY_NEXT",
+              "type": null,
+              "initializer": "8"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ALNUM_SLOT = 9",
+          "variables": [
+            {
+              "name": "ALNUM_SLOT",
+              "type": null,
+              "initializer": "9"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const WORD_SLOT = 11",
+          "variables": [
+            {
+              "name": "WORD_SLOT",
+              "type": null,
+              "initializer": "11"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ALNUM_DASH_SLOT = 13",
+          "variables": [
+            {
+              "name": "ALNUM_DASH_SLOT",
+              "type": null,
+              "initializer": "13"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const UPPER_ALNUM_SLOT = 15",
+          "variables": [
+            {
+              "name": "UPPER_ALNUM_SLOT",
+              "type": null,
+              "initializer": "15"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const USER_SLOT = 17",
+          "variables": [
+            {
+              "name": "USER_SLOT",
+              "type": null,
+              "initializer": "17"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PASSWORD_SLOT = 19",
+          "variables": [
+            {
+              "name": "PASSWORD_SLOT",
+              "type": null,
+              "initializer": "19"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DIGIT_FROM = 21",
+          "variables": [
+            {
+              "name": "DIGIT_FROM",
+              "type": null,
+              "initializer": "21"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DIGIT_AT = 22",
+          "variables": [
+            {
+              "name": "DIGIT_AT",
+              "type": null,
+              "initializer": "22"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BLOCK_FROM = 23",
+          "variables": [
+            {
+              "name": "BLOCK_FROM",
+              "type": null,
+              "initializer": "23"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BLOCK_END_START = 24",
+          "variables": [
+            {
+              "name": "BLOCK_END_START",
+              "type": null,
+              "initializer": "24"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BLOCK_END = 25",
+          "variables": [
+            {
+              "name": "BLOCK_END",
+              "type": null,
+              "initializer": "25"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CANDIDATE_START = 26",
+          "variables": [
+            {
+              "name": "CANDIDATE_START",
+              "type": null,
+              "initializer": "26"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MEMO_SIZE = 27",
+          "variables": [
+            {
+              "name": "MEMO_SIZE",
+              "type": null,
+              "initializer": "27"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isWideSpace",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isWideSpace(code: number): boolean {\n  return code === 0xa0 || code === 0x1680 || (code >= 0x2000 && code <= 0x200a) || code === 0x2028 || code === 0x2029\n    || code === 0x202f || code === 0x205f || code === 0x3000 || code === 0xfeff\n}",
+          "params": [
+            {
+              "name": "code",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return code === 0xa0 || code === 0x1680 || (code >= 0x2000 && code <= 0x200a) || code === 0x2028 || code === 0x2029\n    || code === 0x202f || code === 0x205f || code === 0x3000 || code === 0xfeff\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runEnd",
+          "exported": false,
+          "modifiers": [],
+          "text": "function runEnd(pattern: RegExp, text: string, start: number): number {\n  pattern.lastIndex = start\n  pattern.test(text)\n  return pattern.lastIndex\n}",
+          "params": [
+            {
+              "name": "pattern",
+              "type": "RegExp",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  pattern.lastIndex = start\n  pattern.test(text)\n  return pattern.lastIndex\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "CredentialScanner",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class CredentialScanner {\n  private readonly classes: Uint16Array\n  private readonly literals: readonly string[]\n  private readonly literalLength: Uint8Array\n  private readonly literalKind: Uint8Array\n  private readonly literalShape: Uint8Array\n  private readonly literalMin: Int32Array\n  private readonly literalMax: Int32Array\n  private readonly literalOverlap: Uint8Array\n  private readonly ending: Int8Array\n  private readonly sharedEndings: readonly (readonly number[] | undefined)[]\n  /** Memo slot of each prefixed format's run class; 0 for `[A-Za-z0-9_-]`, which has four. */\n  private readonly literalSlot: Uint8Array\n  private readonly literalPattern: readonly RegExp[]\n  private readonly prefixes: RegExp\n  // Sticky run patterns: nothing follows the starred class, so nothing backtracks, and `test` allocates nothing.\n  private readonly keyRun = /[A-Za-z0-9_-]*/y\n  private readonly userRun = /[^\\s/:@?#]*/y\n  private readonly passwordRun = /[^\\s/@?#]*/y\n  private readonly nonDigits = /\\D*/y\n  private readonly masks = new CredentialMasks()\n  private readonly memo = new Int32Array(MEMO_SIZE).fill(-1)\n  private text = ''\n\n  constructor(tables: FormatTables) {\n    this.classes = tables.classes\n    this.literals = tables.literals\n    this.literalLength = tables.literalLength\n    this.literalKind = tables.literalKind\n    this.literalShape = tables.literalShape\n    this.literalMin = tables.literalMin\n    this.literalMax = tables.literalMax\n    this.literalOverlap = tables.literalOverlap\n    this.ending = tables.ending\n    this.sharedEndings = tables.sharedEndings\n    this.prefixes = new RegExp(tables.prefixSource, 'g')\n    const patterns = new Map<number, readonly [slot: number, pattern: RegExp]>([\n      [ALNUM, [ALNUM_SLOT, /[A-Za-z0-9]*/y]],\n      [WORD, [WORD_SLOT, /\\w*/y]],\n      [ALNUM_DASH, [ALNUM_DASH_SLOT, /[A-Za-z0-9-]*/y]],\n      [UPPER_ALNUM, [UPPER_ALNUM_SLOT, /[A-Z0-9]*/y]],\n    ])\n    this.literalSlot = Uint8Array.from(tables.literalRun, run => patterns.get(run)?.[0] ?? 0)\n    this.literalPattern = Array.from(tables.literalRun, run => patterns.get(run)?.[1] ?? this.keyRun)\n  }\n\n  /**\n   * The nearest credential at or after `from`. Overlapping candidates of any format join the earliest\n   * one and take its mask, so no credential is drawn half masked. Candidates arrive in start order;\n   * an address password waits until the scan passes its start, and no other `://` can occur before\n   * then, because a user name and a password exclude `/`. A password that starts inside a range also\n   * ends inside it: the range holds the `:` before the password, so it is a key block, whose `END`\n   * line has spaces, or one that runs to the end of the text.\n   * @param text - the complete original text.\n   * @param from - the query offset.\n   * @returns the `secret` node, or undefined when no credential starts at or after `from`.\n   */\n  match(text: string, from: number): UserTextNode<'secret'> | undefined {\n    if (text !== this.text) {\n      this.memo.fill(-1)\n      this.text = text\n    }\n    const prefixes = this.prefixes\n    const length = text.length\n    let start = -1\n    let end = -1\n    let kind = PREFIXED\n    let plain = true\n    let deferredEnd = this.addressBefore(from)\n    let deferredStart = deferredEnd < 0 ? -1 : this.slot(CANDIDATE_START)\n    prefixes.lastIndex = from\n    while (prefixes.test(text)) {\n      const literalEnd = prefixes.lastIndex\n      const literal = this.literalEndingAt(literalEnd)\n      const at = literalEnd - (this.literalLength[literal] as number)\n      prefixes.lastIndex = literalEnd - (this.literalOverlap[literal] as number)\n      if (deferredStart >= 0 && deferredStart <= at) {\n        if (start < 0) {\n          start = deferredStart\n          end = deferredEnd\n          kind = ADDRESS\n        } else if (deferredStart >= end) {\n          break\n        }\n        deferredStart = -1\n      }\n      // A candidate starts at or after its literal, so none past the range reaches it; nothing extends a range to the end.\n      if (start >= 0 && (at >= end || end === length)) break\n      const literalKind = this.literalKind[literal] as number\n      if (literalKind === ADDRESS) {\n        deferredEnd = this.addressPassword(at)\n        deferredStart = deferredEnd < 0 ? -1 : this.slot(CANDIDATE_START)\n        continue\n      }\n      const candidateEnd = literalKind === KEY_BLOCK ? this.keyBlockEnd(at) : this.prefixedEnd(literal, at)\n      if (candidateEnd < 0) continue\n      if (start < 0) {\n        start = at\n        end = candidateEnd\n        kind = literalKind\n        plain = literalKind === PREFIXED\n      } else if (candidateEnd > end) {\n        end = candidateEnd\n        if (literalKind !== PREFIXED) plain = false\n      }\n    }\n    if (start < 0 && deferredStart >= 0) {\n      start = deferredStart\n      end = deferredEnd\n      kind = ADDRESS\n    }\n    if (start < 0) return undefined\n    return { id: 'secret', start, end, data: { masked: this.masks.masked(text, kind, plain, start, end) } }\n  }\n\n  /** Memo entry at `index`; the layout keeps every index inside the array. */\n  private slot(index: number): number {\n    return this.memo[index] as number\n  }\n\n  /** `\\w` at `index`; out of range is not a word character. */\n  private isWordAt(index: number): boolean {\n    const code = this.text.charCodeAt(index)\n    return code < 128 && ((this.classes[code] as number) & WORD) !== 0\n  }\n\n  /** `[^\\s/:@?#]` for one UTF-16 code unit; NaN, read out of range, is not one. */\n  private isUserCode(code: number): boolean {\n    return code < 128 ? ((this.classes[code] as number) & USER) !== 0 : code === code && !isWideSpace(code)\n  }\n\n  /** Index of the literal the prefix scan matched ending at `end`; one literal sharing the ending matches, so the last needs no check. */\n  private literalEndingAt(end: number): number {\n    const text = this.text\n    const key = text.charCodeAt(end - 2) * 128 + text.charCodeAt(end - 1)\n    const literal = this.ending[key] as number\n    if (literal > 0) return literal - 1\n    const shared = this.sharedEndings[key] as readonly number[]\n    let index = 0\n    for (; index < shared.length - 1; index++) {\n      const candidate = shared[index] as number\n      if (text.startsWith(this.literals[candidate] as string, end - (this.literalLength[candidate] as number))) break\n    }\n    return shared[index] as number\n  }\n\n  /** End of the `[A-Za-z0-9_-]*` run at `start`, through four memo pairs replaced in turn. */\n  private keyRunEnd(start: number): number {\n    for (let slot = KEY_SLOTS; slot < KEY_NEXT; slot += 2) {\n      if (this.slot(slot) <= start && start <= this.slot(slot + 1)) return this.slot(slot + 1)\n    }\n    const end = runEnd(this.keyRun, this.text, start)\n    const next = (this.slot(KEY_NEXT) + 1) & 3\n    this.memo[KEY_NEXT] = next\n    this.memo[KEY_SLOTS + 2 * next] = start\n    this.memo[KEY_SLOTS + 2 * next + 1] = end\n    return end\n  }\n\n  /** End of the run `pattern` matches at `start`, through the memo pair at `slot`. */\n  private memoRunEnd(pattern: RegExp, start: number, slot: number): number {\n    if (this.slot(slot) <= start && start <= this.slot(slot + 1)) return this.slot(slot + 1)\n    const end = runEnd(pattern, this.text, start)\n    this.memo[slot] = start\n    this.memo[slot + 1] = end\n    return end\n  }\n\n  /** Offset of the first digit at or after `start`, or the text length. */\n  private nextDigit(start: number): number {\n    if (this.slot(DIGIT_FROM) <= start && start <= this.slot(DIGIT_AT)) return this.slot(DIGIT_AT)\n    this.memo[DIGIT_FROM] = start\n    this.memo[DIGIT_AT] = runEnd(this.nonDigits, this.text, start)\n    return this.slot(DIGIT_AT)\n  }\n\n  /** Offset after `[A-Z0-9 ]{0,40}PRIVATE KEY-----` at `start`, or -1; reads at most 52 characters. */\n  private labelEnd(start: number): number {\n    const text = this.text\n    const limit = Math.min(text.length, start + 52)\n    let index = start\n    while (index < limit) {\n      const code = text.charCodeAt(index)\n      if (code > 127 || ((this.classes[code] as number) & LABEL) === 0) break\n      index++\n    }\n    // \"PRIVATE KEY\" is label characters and the `-` after it is not, so the run ends right after it.\n    const tail = index - 'PRIVATE KEY'.length\n    return index < start + 52 && tail >= start && text.startsWith('PRIVATE KEY-----', tail) ? tail + 'PRIVATE KEY-----'.length : -1\n  }\n\n  /**\n   * End of the `-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----` block at `at`: after its first complete\n   * `END` line, or the end of the text; -1 for an invalid header.\n   */\n  private keyBlockEnd(at: number): number {\n    const header = this.labelEnd(at + '-----BEGIN '.length)\n    if (header < 0) return -1\n    if (this.slot(BLOCK_FROM) <= header && header <= this.slot(BLOCK_END_START)) return this.slot(BLOCK_END)\n    const text = this.text\n    this.memo[BLOCK_FROM] = header\n    this.memo[BLOCK_END_START] = text.length\n    this.memo[BLOCK_END] = text.length\n    for (let line = text.indexOf('-----END ', header); line >= 0; line = text.indexOf('-----END ', line + 1)) {\n      const end = this.labelEnd(line + '-----END '.length)\n      if (end < 0) continue\n      this.memo[BLOCK_END_START] = line\n      this.memo[BLOCK_END] = end\n      break\n    }\n    return this.slot(BLOCK_END)\n  }\n\n  /** Whether `\\b[a-z][a-z0-9+.-]{1,15}` ends at `at`; reads at most 17 characters back. */\n  private schemeBefore(at: number): boolean {\n    const text = this.text\n    for (let start = at - 1; start >= 0 && start >= at - 16; start--) {\n      const code = text.charCodeAt(start)\n      const bits = code < 128 ? (this.classes[code] as number) : 0\n      if ((bits & SCHEME) === 0) return false\n      if ((bits & LOWER) !== 0 && at - start >= 2 && !this.isWordAt(start - 1)) return true\n    }\n    return false\n  }\n\n  /**\n   * The password in `\\b[a-z][a-z0-9+.-]{1,15}://[^\\s/:@?#]{0,256}:[^\\s/@?#]+@` for the `://` at\n   * `at`; neither part crosses `?` or `#`, where the authority ends. Callers pass a `://` at or after\n   * the query offset, or one whose user name reaches it, so the password never starts before it.\n   * @returns the password end with its start in the memo, or -1.\n   */\n  private addressPassword(at: number): number {\n    if (!this.schemeBefore(at)) return -1\n    const text = this.text\n    const userStart = at + '://'.length\n    const userEnd = this.memoRunEnd(this.userRun, userStart, USER_SLOT)\n    if (userEnd - userStart > 256 || text.charCodeAt(userEnd) !== 58) return -1\n    const start = userEnd + 1\n    const end = this.memoRunEnd(this.passwordRun, start, PASSWORD_SLOT)\n    if (end === start || text.charCodeAt(end) !== 64) return -1\n    this.memo[CANDIDATE_START] = start\n    return end\n  }\n\n  /**\n   * The address password at or after `from` whose `://` starts before `from`, as `addressPassword`\n   * returns it. The walk back over the user name runs only when a `:`, a password, and `@` follow.\n   */\n  private addressBefore(from: number): number {\n    const text = this.text\n    if (from < 3) return -1\n    // `from` inside the `://`.\n    if (text.startsWith('://', from - 1)) return this.addressPassword(from - 1)\n    if (text.startsWith('://', from - 2)) return this.addressPassword(from - 2)\n    let index = from - 1\n    const before = text.charCodeAt(index)\n    let passwordStart: number\n    if (before === 58) {\n      // The password starts at `from`, right after the user name's `:`.\n      passwordStart = from\n      index--\n    } else if (this.isUserCode(before)) {\n      const userEnd = this.memoRunEnd(this.userRun, from, USER_SLOT)\n      if (text.charCodeAt(userEnd) !== 58) return -1\n      passwordStart = userEnd + 1\n    } else {\n      return text.startsWith('://', from - 3) ? this.addressPassword(from - 3) : -1\n    }\n    const passwordEnd = this.memoRunEnd(this.passwordRun, passwordStart, PASSWORD_SLOT)\n    if (passwordEnd === passwordStart || text.charCodeAt(passwordEnd) !== 64) return -1\n    // A user name is at most 256 characters, followed by `:`.\n    const lowest = Math.max(0, passwordStart - 258)\n    while (index >= lowest && this.isUserCode(text.charCodeAt(index))) index--\n    return index >= 2 && text.startsWith('://', index - 2) ? this.addressPassword(index - 2) : -1\n  }\n\n  /** End of the prefixed credential whose literal starts at `at`, or -1. */\n  private prefixedEnd(literal: number, at: number): number {\n    if (this.isWordAt(at - 1)) return -1\n    const text = this.text\n    const start = at + (this.literalLength[literal] as number)\n    const shape = this.literalShape[literal] as number\n    const min = this.literalMin[literal] as number\n    if (shape === SK) {\n      // `(?=[A-Za-z0-9_-]{0,255}\\d)[A-Za-z0-9_-]{20,}`: the memoized next digit rejects a digit-free `sk-` before any run is measured.\n      const digit = this.nextDigit(start)\n      if (digit - start > 255) return -1\n      const end = this.keyRunEnd(start)\n      return end - start >= min && digit < end ? end : -1\n    }\n    const slot = this.literalSlot[literal] as number\n    const end = slot === 0 ? this.keyRunEnd(start) : this.memoRunEnd(this.literalPattern[literal] as RegExp, start, slot)\n    const length = end - start\n    if (length < min) return -1\n    if (shape === RUN) return end\n    if (shape === GOOGLE) return start + min\n    if (shape === BOUNDED) return length <= (this.literalMax[literal] as number) && !this.isWordAt(end) ? end : -1\n    // `[A-Za-z0-9_-]{8,2048}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}` after `eyJ`.\n    if (length > (this.literalMax[literal] as number) || !text.startsWith('.eyJ', end)) return -1\n    const payloadStart = end + '.eyJ'.length\n    const payloadEnd = this.keyRunEnd(payloadStart)\n    if (payloadEnd - payloadStart < min || text.charCodeAt(payloadEnd) !== 46) return -1\n    const signatureEnd = this.keyRunEnd(payloadEnd + 1)\n    return signatureEnd - (payloadEnd + 1) >= min ? signatureEnd : -1\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "classes",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint16Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literals",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literalLength",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literalKind",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literalShape",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literalMin",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Int32Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literalMax",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Int32Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literalOverlap",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ending",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Int8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "sharedEndings",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly (readonly number[] | undefined)[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literalSlot",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "literalPattern",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly RegExp[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "prefixes",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "RegExp",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "keyRun",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "/[A-Za-z0-9_-]*/y"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "userRun",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "/[^\\s/:@?#]*/y"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "passwordRun",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "/[^\\s/@?#]*/y"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "nonDigits",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "/\\D*/y"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "masks",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new CredentialMasks()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "memo",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Int32Array(MEMO_SIZE).fill(-1)"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "text",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "''"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "tables",
+                  "type": "FormatTables",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.classes = tables.classes\n    this.literals = tables.literals\n    this.literalLength = tables.literalLength\n    this.literalKind = tables.literalKind\n    this.literalShape = tables.literalShape\n    this.literalMin = tables.literalMin\n    this.literalMax = tables.literalMax\n    this.literalOverlap = tables.literalOverlap\n    this.ending = tables.ending\n    this.sharedEndings = tables.sharedEndings\n    this.prefixes = new RegExp(tables.prefixSource, 'g')\n    const patterns = new Map<number, readonly [slot: number, pattern: RegExp]>([\n      [ALNUM, [ALNUM_SLOT, /[A-Za-z0-9]*/y]],\n      [WORD, [WORD_SLOT, /\\w*/y]],\n      [ALNUM_DASH, [ALNUM_DASH_SLOT, /[A-Za-z0-9-]*/y]],\n      [UPPER_ALNUM, [UPPER_ALNUM_SLOT, /[A-Z0-9]*/y]],\n    ])\n    this.literalSlot = Uint8Array.from(tables.literalRun, run => patterns.get(run)?.[0] ?? 0)\n    this.literalPattern = Array.from(tables.literalRun, run => patterns.get(run)?.[1] ?? this.keyRun)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "match",
+              "modifiers": [],
+              "type": "UserTextNode<'secret'> | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "from",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "UserTextNode<'secret'> | undefined",
+              "body": "{\n    if (text !== this.text) {\n      this.memo.fill(-1)\n      this.text = text\n    }\n    const prefixes = this.prefixes\n    const length = text.length\n    let start = -1\n    let end = -1\n    let kind = PREFIXED\n    let plain = true\n    let deferredEnd = this.addressBefore(from)\n    let deferredStart = deferredEnd < 0 ? -1 : this.slot(CANDIDATE_START)\n    prefixes.lastIndex = from\n    while (prefixes.test(text)) {\n      const literalEnd = prefixes.lastIndex\n      const literal = this.literalEndingAt(literalEnd)\n      const at = literalEnd - (this.literalLength[literal] as number)\n      prefixes.lastIndex = literalEnd - (this.literalOverlap[literal] as number)\n      if (deferredStart >= 0 && deferredStart <= at) {\n        if (start < 0) {\n          start = deferredStart\n          end = deferredEnd\n          kind = ADDRESS\n        } else if (deferredStart >= end) {\n          break\n        }\n        deferredStart = -1\n      }\n      // A candidate starts at or after its literal, so none past the range reaches it; nothing extends a range to the end.\n      if (start >= 0 && (at >= end || end === length)) break\n      const literalKind = this.literalKind[literal] as number\n      if (literalKind === ADDRESS) {\n        deferredEnd = this.addressPassword(at)\n        deferredStart = deferredEnd < 0 ? -1 : this.slot(CANDIDATE_START)\n        continue\n      }\n      const candidateEnd = literalKind === KEY_BLOCK ? this.keyBlockEnd(at) : this.prefixedEnd(literal, at)\n      if (candidateEnd < 0) continue\n      if (start < 0) {\n        start = at\n        end = candidateEnd\n        kind = literalKind\n        plain = literalKind === PREFIXED\n      } else if (candidateEnd > end) {\n        end = candidateEnd\n        if (literalKind !== PREFIXED) plain = false\n      }\n    }\n    if (start < 0 && deferredStart >= 0) {\n      start = deferredStart\n      end = deferredEnd\n      kind = ADDRESS\n    }\n    if (start < 0) return undefined\n    return { id: 'secret', start, end, data: { masked: this.masks.masked(text, kind, plain, start, end) } }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "slot",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "index",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    return this.memo[index] as number\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "isWordAt",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "index",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    const code = this.text.charCodeAt(index)\n    return code < 128 && ((this.classes[code] as number) & WORD) !== 0\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "isUserCode",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "code",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    return code < 128 ? ((this.classes[code] as number) & USER) !== 0 : code === code && !isWideSpace(code)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "literalEndingAt",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "end",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    const text = this.text\n    const key = text.charCodeAt(end - 2) * 128 + text.charCodeAt(end - 1)\n    const literal = this.ending[key] as number\n    if (literal > 0) return literal - 1\n    const shared = this.sharedEndings[key] as readonly number[]\n    let index = 0\n    for (; index < shared.length - 1; index++) {\n      const candidate = shared[index] as number\n      if (text.startsWith(this.literals[candidate] as string, end - (this.literalLength[candidate] as number))) break\n    }\n    return shared[index] as number\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "keyRunEnd",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "start",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    for (let slot = KEY_SLOTS; slot < KEY_NEXT; slot += 2) {\n      if (this.slot(slot) <= start && start <= this.slot(slot + 1)) return this.slot(slot + 1)\n    }\n    const end = runEnd(this.keyRun, this.text, start)\n    const next = (this.slot(KEY_NEXT) + 1) & 3\n    this.memo[KEY_NEXT] = next\n    this.memo[KEY_SLOTS + 2 * next] = start\n    this.memo[KEY_SLOTS + 2 * next + 1] = end\n    return end\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "memoRunEnd",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "pattern",
+                  "type": "RegExp",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "start",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "slot",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    if (this.slot(slot) <= start && start <= this.slot(slot + 1)) return this.slot(slot + 1)\n    const end = runEnd(pattern, this.text, start)\n    this.memo[slot] = start\n    this.memo[slot + 1] = end\n    return end\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "nextDigit",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "start",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    if (this.slot(DIGIT_FROM) <= start && start <= this.slot(DIGIT_AT)) return this.slot(DIGIT_AT)\n    this.memo[DIGIT_FROM] = start\n    this.memo[DIGIT_AT] = runEnd(this.nonDigits, this.text, start)\n    return this.slot(DIGIT_AT)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "labelEnd",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "start",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    const text = this.text\n    const limit = Math.min(text.length, start + 52)\n    let index = start\n    while (index < limit) {\n      const code = text.charCodeAt(index)\n      if (code > 127 || ((this.classes[code] as number) & LABEL) === 0) break\n      index++\n    }\n    // \"PRIVATE KEY\" is label characters and the `-` after it is not, so the run ends right after it.\n    const tail = index - 'PRIVATE KEY'.length\n    return index < start + 52 && tail >= start && text.startsWith('PRIVATE KEY-----', tail) ? tail + 'PRIVATE KEY-----'.length : -1\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "keyBlockEnd",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "at",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    const header = this.labelEnd(at + '-----BEGIN '.length)\n    if (header < 0) return -1\n    if (this.slot(BLOCK_FROM) <= header && header <= this.slot(BLOCK_END_START)) return this.slot(BLOCK_END)\n    const text = this.text\n    this.memo[BLOCK_FROM] = header\n    this.memo[BLOCK_END_START] = text.length\n    this.memo[BLOCK_END] = text.length\n    for (let line = text.indexOf('-----END ', header); line >= 0; line = text.indexOf('-----END ', line + 1)) {\n      const end = this.labelEnd(line + '-----END '.length)\n      if (end < 0) continue\n      this.memo[BLOCK_END_START] = line\n      this.memo[BLOCK_END] = end\n      break\n    }\n    return this.slot(BLOCK_END)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "schemeBefore",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "at",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    const text = this.text\n    for (let start = at - 1; start >= 0 && start >= at - 16; start--) {\n      const code = text.charCodeAt(start)\n      const bits = code < 128 ? (this.classes[code] as number) : 0\n      if ((bits & SCHEME) === 0) return false\n      if ((bits & LOWER) !== 0 && at - start >= 2 && !this.isWordAt(start - 1)) return true\n    }\n    return false\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "addressPassword",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "at",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    if (!this.schemeBefore(at)) return -1\n    const text = this.text\n    const userStart = at + '://'.length\n    const userEnd = this.memoRunEnd(this.userRun, userStart, USER_SLOT)\n    if (userEnd - userStart > 256 || text.charCodeAt(userEnd) !== 58) return -1\n    const start = userEnd + 1\n    const end = this.memoRunEnd(this.passwordRun, start, PASSWORD_SLOT)\n    if (end === start || text.charCodeAt(end) !== 64) return -1\n    this.memo[CANDIDATE_START] = start\n    return end\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "addressBefore",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "from",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    const text = this.text\n    if (from < 3) return -1\n    // `from` inside the `://`.\n    if (text.startsWith('://', from - 1)) return this.addressPassword(from - 1)\n    if (text.startsWith('://', from - 2)) return this.addressPassword(from - 2)\n    let index = from - 1\n    const before = text.charCodeAt(index)\n    let passwordStart: number\n    if (before === 58) {\n      // The password starts at `from`, right after the user name's `:`.\n      passwordStart = from\n      index--\n    } else if (this.isUserCode(before)) {\n      const userEnd = this.memoRunEnd(this.userRun, from, USER_SLOT)\n      if (text.charCodeAt(userEnd) !== 58) return -1\n      passwordStart = userEnd + 1\n    } else {\n      return text.startsWith('://', from - 3) ? this.addressPassword(from - 3) : -1\n    }\n    const passwordEnd = this.memoRunEnd(this.passwordRun, passwordStart, PASSWORD_SLOT)\n    if (passwordEnd === passwordStart || text.charCodeAt(passwordEnd) !== 64) return -1\n    // A user name is at most 256 characters, followed by `:`.\n    const lowest = Math.max(0, passwordStart - 258)\n    while (index >= lowest && this.isUserCode(text.charCodeAt(index))) index--\n    return index >= 2 && text.startsWith('://', index - 2) ? this.addressPassword(index - 2) : -1\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "prefixedEnd",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "literal",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "at",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    if (this.isWordAt(at - 1)) return -1\n    const text = this.text\n    const start = at + (this.literalLength[literal] as number)\n    const shape = this.literalShape[literal] as number\n    const min = this.literalMin[literal] as number\n    if (shape === SK) {\n      // `(?=[A-Za-z0-9_-]{0,255}\\d)[A-Za-z0-9_-]{20,}`: the memoized next digit rejects a digit-free `sk-` before any run is measured.\n      const digit = this.nextDigit(start)\n      if (digit - start > 255) return -1\n      const end = this.keyRunEnd(start)\n      return end - start >= min && digit < end ? end : -1\n    }\n    const slot = this.literalSlot[literal] as number\n    const end = slot === 0 ? this.keyRunEnd(start) : this.memoRunEnd(this.literalPattern[literal] as RegExp, start, slot)\n    const length = end - start\n    if (length < min) return -1\n    if (shape === RUN) return end\n    if (shape === GOOGLE) return start + min\n    if (shape === BOUNDED) return length <= (this.literalMax[literal] as number) && !this.isWordAt(end) ? end : -1\n    // `[A-Za-z0-9_-]{8,2048}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}` after `eyJ`.\n    if (length > (this.literalMax[literal] as number) || !text.startsWith('.eyJ', end)) return -1\n    const payloadStart = end + '.eyJ'.length\n    const payloadEnd = this.keyRunEnd(payloadStart)\n    if (payloadEnd - payloadStart < min || text.charCodeAt(payloadEnd) !== 46) return -1\n    const signatureEnd = this.keyRunEnd(payloadEnd + 1)\n    return signatureEnd - (payloadEnd + 1) >= min ? signatureEnd : -1\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/format-tables.ts",
+      "bytes": 4701,
+      "lines": 114,
+      "imports": [
+        {
+          "module": "./credential-formats.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ALNUM",
+                "local": "ALNUM"
+              },
+              {
+                "imported": "ALNUM_DASH",
+                "local": "ALNUM_DASH"
+              },
+              {
+                "imported": "CREDENTIAL_FORMATS",
+                "local": "CREDENTIAL_FORMATS"
+              },
+              {
+                "imported": "KEY",
+                "local": "KEY"
+              },
+              {
+                "imported": "LABEL",
+                "local": "LABEL"
+              },
+              {
+                "imported": "LOWER",
+                "local": "LOWER"
+              },
+              {
+                "imported": "PASSWORD",
+                "local": "PASSWORD"
+              },
+              {
+                "imported": "SCHEME",
+                "local": "SCHEME"
+              },
+              {
+                "imported": "UPPER_ALNUM",
+                "local": "UPPER_ALNUM"
+              },
+              {
+                "imported": "USER",
+                "local": "USER"
+              },
+              {
+                "imported": "WORD",
+                "local": "WORD"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FormatTables",
+        "formatTables"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "FormatTables",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface FormatTables {\n  /** Class bits per ASCII code unit. */\n  readonly classes: Uint16Array\n  readonly literals: readonly string[]\n  readonly literalLength: Uint8Array\n  readonly literalKind: Uint8Array\n  readonly literalShape: Uint8Array\n  readonly literalRun: Uint16Array\n  readonly literalMin: Int32Array\n  readonly literalMax: Int32Array\n  /**\n   * Length of the longest proper suffix of each literal that begins a literal. The\n   * scan resumes there, so a key block whose first dash ends `sk-` is still seen.\n   */\n  readonly literalOverlap: Uint8Array\n  /** Literal-only alternation of every literal, grouped by shared leading characters; no quantifier. */\n  readonly prefixSource: string\n  /** Per key `code[-2] * 128 + code[-1]`: the literal with that ending plus one, or -1 where several share it. */\n  readonly ending: Int8Array\n  /** Literals sharing an ending, by the same key. */\n  readonly sharedEndings: readonly (readonly number[] | undefined)[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "classes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint16Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "literals",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "literalLength",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "literalKind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "literalShape",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "literalRun",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint16Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "literalMin",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Int32Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "literalMax",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Int32Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "literalOverlap",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Uint8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "prefixSource",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ending",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Int8Array",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sharedEndings",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly (readonly number[] | undefined)[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "let tables: FormatTables | undefined",
+          "variables": [
+            {
+              "name": "tables",
+              "type": "FormatTables | undefined",
+              "initializer": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatTables",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function formatTables(): FormatTables {\n  tables ??= buildTables()\n  return tables\n}",
+          "params": [],
+          "returnType": "FormatTables",
+          "body": "{\n  tables ??= buildTables()\n  return tables\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "buildTables",
+          "exported": false,
+          "modifiers": [],
+          "text": "function buildTables(): FormatTables {\n  const formats = CREDENTIAL_FORMATS\n  const literals = formats.map(f => f.literal)\n  const { ending, sharedEndings } = endingTables(literals)\n  return {\n    classes: charClasses(),\n    literals,\n    literalLength: Uint8Array.from(literals, literal => literal.length),\n    literalKind: Uint8Array.from(formats, f => f.kind),\n    literalShape: Uint8Array.from(formats, f => f.shape),\n    literalRun: Uint16Array.from(formats, f => f.run),\n    literalMin: Int32Array.from(formats, f => f.min),\n    literalMax: Int32Array.from(formats, f => f.max),\n    literalOverlap: Uint8Array.from(literals, literal => overlap(literal, literals)),\n    prefixSource: alternation(literals),\n    ending,\n    sharedEndings,\n  }\n}",
+          "params": [],
+          "returnType": "FormatTables",
+          "body": "{\n  const formats = CREDENTIAL_FORMATS\n  const literals = formats.map(f => f.literal)\n  const { ending, sharedEndings } = endingTables(literals)\n  return {\n    classes: charClasses(),\n    literals,\n    literalLength: Uint8Array.from(literals, literal => literal.length),\n    literalKind: Uint8Array.from(formats, f => f.kind),\n    literalShape: Uint8Array.from(formats, f => f.shape),\n    literalRun: Uint16Array.from(formats, f => f.run),\n    literalMin: Int32Array.from(formats, f => f.min),\n    literalMax: Int32Array.from(formats, f => f.max),\n    literalOverlap: Uint8Array.from(literals, literal => overlap(literal, literals)),\n    prefixSource: alternation(literals),\n    ending,\n    sharedEndings,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "charClasses",
+          "exported": false,
+          "modifiers": [],
+          "text": "function charClasses(): Uint16Array {\n  const classes = new Uint16Array(128)\n  for (let code = 0; code < 128; code++) {\n    const upper = code >= 65 && code <= 90\n    const lower = code >= 97 && code <= 122\n    const digit = code >= 48 && code <= 57\n    const alnum = upper || lower || digit\n    const authority = !((code >= 9 && code <= 13) || code === 32 || code === 47 || code === 64 || code === 63 || code === 35)\n    classes[code] = (alnum || code === 95 || code === 45 ? KEY : 0) | (alnum ? ALNUM : 0) | (alnum || code === 95 ? WORD : 0)\n      | (alnum || code === 45 ? ALNUM_DASH : 0) | (upper || digit ? UPPER_ALNUM : 0) | (upper || digit || code === 32 ? LABEL : 0)\n      | (lower || digit || code === 43 || code === 46 || code === 45 ? SCHEME : 0) | (lower ? LOWER : 0)\n      | (authority && code !== 58 ? USER : 0) | (authority ? PASSWORD : 0)\n  }\n  return classes\n}",
+          "params": [],
+          "returnType": "Uint16Array",
+          "body": "{\n  const classes = new Uint16Array(128)\n  for (let code = 0; code < 128; code++) {\n    const upper = code >= 65 && code <= 90\n    const lower = code >= 97 && code <= 122\n    const digit = code >= 48 && code <= 57\n    const alnum = upper || lower || digit\n    const authority = !((code >= 9 && code <= 13) || code === 32 || code === 47 || code === 64 || code === 63 || code === 35)\n    classes[code] = (alnum || code === 95 || code === 45 ? KEY : 0) | (alnum ? ALNUM : 0) | (alnum || code === 95 ? WORD : 0)\n      | (alnum || code === 45 ? ALNUM_DASH : 0) | (upper || digit ? UPPER_ALNUM : 0) | (upper || digit || code === 32 ? LABEL : 0)\n      | (lower || digit || code === 43 || code === 46 || code === 45 ? SCHEME : 0) | (lower ? LOWER : 0)\n      | (authority && code !== 58 ? USER : 0) | (authority ? PASSWORD : 0)\n  }\n  return classes\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "overlap",
+          "exported": false,
+          "modifiers": [],
+          "text": "function overlap(literal: string, literals: readonly string[]): number {\n  for (let size = literal.length - 1; size > 0; size--) {\n    const suffix = literal.slice(-size)\n    if (literals.some(other => other.startsWith(suffix))) return size\n  }\n  return 0\n}",
+          "params": [
+            {
+              "name": "literal",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "literals",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  for (let size = literal.length - 1; size > 0; size--) {\n    const suffix = literal.slice(-size)\n    if (literals.some(other => other.startsWith(suffix))) return size\n  }\n  return 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "endingTables",
+          "exported": false,
+          "modifiers": [],
+          "text": "function endingTables(literals: readonly string[]): Pick<FormatTables, 'ending' | 'sharedEndings'> {\n  const ending = new Int8Array(128 * 128)\n  const sharedEndings: number[][] = []\n  literals.forEach((literal, index) => {\n    const key = literal.charCodeAt(literal.length - 2) * 128 + literal.charCodeAt(literal.length - 1)\n    const existing = ending[key] as number\n    if (existing === 0) {\n      ending[key] = index + 1\n      return\n    }\n    if (existing > 0) {\n      sharedEndings[key] = [existing - 1]\n      ending[key] = -1\n    }\n    (sharedEndings[key] as number[]).push(index)\n  })\n  return { ending, sharedEndings }\n}",
+          "params": [
+            {
+              "name": "literals",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Pick<FormatTables, 'ending' | 'sharedEndings'>",
+          "body": "{\n  const ending = new Int8Array(128 * 128)\n  const sharedEndings: number[][] = []\n  literals.forEach((literal, index) => {\n    const key = literal.charCodeAt(literal.length - 2) * 128 + literal.charCodeAt(literal.length - 1)\n    const existing = ending[key] as number\n    if (existing === 0) {\n      ending[key] = index + 1\n      return\n    }\n    if (existing > 0) {\n      sharedEndings[key] = [existing - 1]\n      ending[key] = -1\n    }\n    (sharedEndings[key] as number[]).push(index)\n  })\n  return { ending, sharedEndings }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const escape = (literal: string): string => literal.replace(/[.*+?^${}()|[\\]\\\\/]/gu, '\\\\$&')",
+          "variables": [
+            {
+              "name": "escape",
+              "type": null,
+              "initializer": "(literal: string): string => literal.replace(/[.*+?^${}()|[\\]\\\\/]/gu, '\\\\$&')"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "alternation",
+          "exported": false,
+          "modifiers": [],
+          "text": "function alternation(literals: readonly string[]): string {\n  const groups = new Map<string, string[]>()\n  for (const literal of literals) groups.set(literal.charAt(0), [...groups.get(literal.charAt(0)) ?? [], literal.slice(1)])\n  return [...groups].map(([head, tails]) => tails.length === 1\n    ? escape(head + tails.join(''))\n    : `${escape(head)}(?:${alternation(tails)})`).join('|')\n}",
+          "params": [
+            {
+              "name": "literals",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const groups = new Map<string, string[]>()\n  for (const literal of literals) groups.set(literal.charAt(0), [...groups.get(literal.charAt(0)) ?? [], literal.slice(1)])\n  return [...groups].map(([head, tails]) => tails.length === 1\n    ? escape(head + tails.join(''))\n    : `${escape(head)}(?:${alternation(tails)})`).join('|')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/index.ts",
+      "bytes": 1655,
+      "lines": 34,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./SecretText.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SecretText",
+                "local": "SecretText"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./secret-rule.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSecretRule",
+                "local": "createSecretRule"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "NS",
+                "local": "NS"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {} from './secret-rule.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['locale', 'slots', 'uiConversation']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['locale', 'slots', 'uiConversation']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: ClientContext): void {\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-secret-mask: dictionaries')\n  ctx.uiConversation.userText.register(createSecretRule())\n  ctx.slots.inject('conversation.user.text.node', () => ctx.slots.register({\n    name: 'conversation.user.text.node', key: 'secret', priority: 100, locale: NS,\n  }, SecretText))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-secret-mask: dictionaries')\n  ctx.uiConversation.userText.register(createSecretRule())\n  ctx.slots.inject('conversation.user.text.node', () => ctx.slots.register({\n    name: 'conversation.user.text.node', key: 'secret', priority: 100, locale: NS,\n  }, SecretText))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/locales.ts",
+      "bytes": 2141,
+      "lines": 65,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "SecretMaskKey",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const NS = 'secretMask'",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'secretMask'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh = {\n  'secret.reveal': '显示密钥',\n  'secret.hide': '隐藏密钥',\n} satisfies Record<string, string>",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  'secret.reveal': '显示密钥',\n  'secret.hide': '隐藏密钥',\n} satisfies Record<string, string>"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SecretMaskKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SecretMaskKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Accessible names of the control that reveals one masked credential. */\n    secretMask: SecretMaskKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Accessible names of the control that reveals one masked credential. */\n    secretMask: SecretMaskKey\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en = {\n  'secret.reveal': 'Show secret',\n  'secret.hide': 'Hide secret',\n} satisfies Record<SecretMaskKey, string>",
+          "variables": [
+            {
+              "name": "en",
+              "type": null,
+              "initializer": "{\n  'secret.reveal': 'Show secret',\n  'secret.hide': 'Hide secret',\n} satisfies Record<SecretMaskKey, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja = {\n  'secret.reveal': 'シークレットを表示',\n  'secret.hide': 'シークレットを隠す',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "ja",
+              "type": null,
+              "initializer": "{\n  'secret.reveal': 'シークレットを表示',\n  'secret.hide': 'シークレットを隠す',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es = {\n  'secret.reveal': 'Mostrar secreto',\n  'secret.hide': 'Ocultar secreto',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "es",
+              "type": null,
+              "initializer": "{\n  'secret.reveal': 'Mostrar secreto',\n  'secret.hide': 'Ocultar secreto',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr = {\n  'secret.reveal': 'Afficher le secret',\n  'secret.hide': 'Cacher le secret',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "fr",
+              "type": null,
+              "initializer": "{\n  'secret.reveal': 'Afficher le secret',\n  'secret.hide': 'Cacher le secret',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de = {\n  'secret.reveal': 'Geheimnis zeigen',\n  'secret.hide': 'Geheimnis verbergen',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "de",
+              "type": null,
+              "initializer": "{\n  'secret.reveal': 'Geheimnis zeigen',\n  'secret.hide': 'Geheimnis verbergen',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru = {\n  'secret.reveal': 'Показать секрет',\n  'secret.hide': 'Скрыть секрет',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "ru",
+              "type": null,
+              "initializer": "{\n  'secret.reveal': 'Показать секрет',\n  'secret.hide': 'Скрыть секрет',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt = {\n  'secret.reveal': 'Mostrar segredo',\n  'secret.hide': 'Ocultar segredo',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "pt",
+              "type": null,
+              "initializer": "{\n  'secret.reveal': 'Mostrar segredo',\n  'secret.hide': 'Ocultar segredo',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/secret-rule.ts",
+      "bytes": 1454,
+      "lines": 37,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextRule",
+                "local": "UserTextRule"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./credential-scanner.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CredentialScanner",
+                "local": "CredentialScanner"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./format-tables.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatTables",
+                "local": "formatTables"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "createSecretRule"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-conversation/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-conversation/client' {\n  interface UserTextDataMap {\n    /** One recognized credential range. */\n    secret: {\n      /** Display form of the original range; line breaks stay in place. */\n      readonly masked: string\n    }\n  }\n}",
+          "moduleBody": "{\n  interface UserTextDataMap {\n    /** One recognized credential range. */\n    secret: {\n      /** Display form of the original range; line breaks stay in place. */\n      readonly masked: string\n    }\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createSecretRule",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createSecretRule(): UserTextRule<'secret'> {\n  const scanner = new CredentialScanner(formatTables())\n  return {\n    id: 'secret',\n    // Same-start ties with other rules draw the credential masked.\n    order: 0,\n    match: (text, from) => scanner.match(text, from),\n  }\n}",
+          "params": [],
+          "returnType": "UserTextRule<'secret'>",
+          "body": "{\n  const scanner = new CredentialScanner(formatTables())\n  return {\n    id: 'secret',\n    // Same-start ties with other rules draw the credential masked.\n    order: 0,\n    match: (text, from) => scanner.match(text, from),\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/css-modules.d.ts",
+      "bytes": 123,
+      "lines": 7,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.module.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.module.css' {\n  const classes: Record<string, string>\n  export default classes\n}",
+          "moduleBody": "{\n  const classes: Record<string, string>\n  export default classes\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.css'",
+          "moduleBody": null
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/index.ts",
+      "bytes": 379,
+      "lines": 10,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-secret-mask/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

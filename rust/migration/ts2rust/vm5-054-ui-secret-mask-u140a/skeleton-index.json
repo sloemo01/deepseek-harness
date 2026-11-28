@@ -1,0 +1,86 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-secret-mask/src/client/SecretText.tsx",
+      "lines": 69,
+      "bytes": 2950
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/credential-formats.ts",
+      "lines": 101,
+      "bytes": 3727
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/credential-masks.ts",
+      "lines": 128,
+      "bytes": 5197
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/credential-scanner.ts",
+      "lines": 359,
+      "bytes": 16058
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/format-tables.ts",
+      "lines": 114,
+      "bytes": 4701
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/index.ts",
+      "lines": 34,
+      "bytes": 1655
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/locales.ts",
+      "lines": 65,
+      "bytes": 2141
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/client/secret-rule.ts",
+      "lines": 37,
+      "bytes": 1454
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/client/ui-secret-mask/src/index.ts",
+      "lines": 10,
+      "bytes": 379
+    },
+    {
+      "path": "packages/client/ui-secret-mask/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "CredentialFormat",
+    "FormatTables"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SecretTextProps",
+    "SecretMaskKey"
+  ],
+  "functions": [
+    "EyeGlyph",
+    "MaskedText",
+    "SecretText",
+    "isWideSpace",
+    "runEnd",
+    "formatTables",
+    "buildTables",
+    "charClasses",
+    "overlap",
+    "endingTables",
+    "alternation",
+    "apply",
+    "createSecretRule",
+    "apply"
+  ],
+  "jsxRoots": 4
+}
