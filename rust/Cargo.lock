@@ -1949,7 +1949,13 @@ dependencies = [
 name = "dsh-bundle-sdk-app"
 version = "0.0.0"
 dependencies = [
+ "dsh-boot-cmdline",
+ "dsh-cordis",
  "dsh-prelude",
+ "dsh-vendor-loader",
+ "libc",
+ "serde",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

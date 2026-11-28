@@ -149,9 +149,9 @@ pub struct ErrorIdentity {
 
 impl ErrorIdentity {
     /// Construct a structured error identity.
-    pub fn new(name: impl Into<String>, code: impl Into<String>) -> Self {
+    pub fn new(error_name: impl Into<String>, code: impl Into<String>) -> Self {
         Self {
-            name: name.into(),
+            name: error_name.into(),
             code: code.into(),
         }
     }
@@ -183,13 +183,13 @@ impl RuntimeFailure {
 
     /// Construct a non-worktree HarnessError failure.
     pub fn harness(
-        name: impl Into<String>,
+        error_name: impl Into<String>,
         code: impl Into<String>,
         message: impl Into<String>,
     ) -> Self {
         Self {
             message: message.into(),
-            identity: Some(ErrorIdentity::new(name, code)),
+            identity: Some(ErrorIdentity::new(error_name, code)),
             worktree_error: false,
         }
     }
@@ -779,8 +779,8 @@ pub fn enter_argument_violations(args: &Value) -> Vec<String> {
         return vec!["\"arguments\" must be an object".to_string()];
     };
     let mut violations = Vec::new();
-    if let Some(name) = object.get("name")
-        && !name.is_string()
+    if let Some(worktree_name) = object.get("name")
+        && !worktree_name.is_string()
     {
         violations.push("\"name\" must be a string".to_string());
     }
@@ -1197,11 +1197,11 @@ pub trait WorktreeRuntime: Send + Sync {
 /// the exact `instanceof WorktreeError` fallback distinction.
 pub async fn execute_enter_worktree(
     runtime: &dyn WorktreeRuntime,
-    name: Option<&str>,
+    worktree_name: Option<&str>,
     from: Option<&str>,
 ) -> Result<Value, WorktreeRuntimeError> {
-    if name.is_some() && from.is_none() {
-        match runtime.enter(name.expect("checked")).await {
+    if worktree_name.is_some() && from.is_none() {
+        match runtime.enter(worktree_name.expect("checked")).await {
             Ok(report) => return Ok(report.to_json(false)),
             Err(error) => {
                 if error.code != WorktreeErrorCode::NotFound.as_str() {
@@ -1210,7 +1210,7 @@ pub async fn execute_enter_worktree(
             }
         }
     }
-    let report = runtime.create(name, from).await?;
+    let report = runtime.create(worktree_name, from).await?;
     Ok(report.to_json(true))
 }
 
