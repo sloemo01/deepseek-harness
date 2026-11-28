@@ -1,0 +1,1604 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/web/web/src/index.ts",
+      "bytes": 14898,
+      "lines": 338,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Remote",
+                "local": "Remote"
+              },
+              {
+                "imported": "TypertRemoteService",
+                "local": "TypertRemoteService"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebFetchProvider",
+                "local": "WebFetchProvider"
+              },
+              {
+                "imported": "WebFetchRequest",
+                "local": "WebFetchRequest"
+              },
+              {
+                "imported": "WebFetchResult",
+                "local": "WebFetchResult"
+              },
+              {
+                "imported": "WebProviderInfo",
+                "local": "WebProviderInfo"
+              },
+              {
+                "imported": "WebProviderList",
+                "local": "WebProviderList"
+              },
+              {
+                "imported": "WebSearchProvider",
+                "local": "WebSearchProvider"
+              },
+              {
+                "imported": "WebSearchRequest",
+                "local": "WebSearchRequest"
+              },
+              {
+                "imported": "WebSearchResult",
+                "local": "WebSearchResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebError",
+                "local": "WebError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "WebRuntimeConfig",
+        "WebRuntime"
+      ],
+      "exportDetails": [
+        {
+          "name": "WebRuntimeConfig",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebRuntime",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export {\n  WebError,\n} from './types.ts'",
+          "module": "./types.ts",
+          "typeOnly": false,
+          "exportClause": "{\n  WebError,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  WebFetchBody,\n  WebFetchProvider,\n  WebFetchRequest,\n  WebFetchResult,\n  WebProviderInfo,\n  WebProviderList,\n  WebSearchProvider,\n  WebSearchRequest,\n  WebSearchResult,\n  WebSearchSource,\n} from './types.ts'",
+          "module": "./types.ts",
+          "typeOnly": true,
+          "exportClause": "{\n  WebFetchBody,\n  WebFetchProvider,\n  WebFetchRequest,\n  WebFetchResult,\n  WebProviderInfo,\n  WebProviderList,\n  WebSearchProvider,\n  WebSearchRequest,\n  WebSearchResult,\n  WebSearchSource,\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    web: WebRuntime\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    web: WebRuntime\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Selection",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "P",
+              "constraint": null,
+              "default": null
+            }
+          ],
+          "text": "interface Selection<P> {\n  /** The configured provider id for this capability, if any. */\n  readonly configuredId?: string\n  /** Providers registered for this capability kind. */\n  readonly providers: ReadonlyMap<string, P>\n  /** The provider that wins among the usable ones while none is configured, if it is usable. */\n  readonly preferredId?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "configuredId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "providers",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "ReadonlyMap<string, P>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "preferredId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const DEEPSEEK_MODEL_ROUTES: ReadonlySet<string> = new Set(['deepseek-official', 'deepseek-account'])",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "DEEPSEEK_MODEL_ROUTES",
+              "type": "ReadonlySet<string>",
+              "initializer": "new Set(['deepseek-official', 'deepseek-account'])",
+              "initializerKind": "NewExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const DEEPSEEK_ROUTE_SEARCH_PROVIDER = 'deepseek-official'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "DEEPSEEK_ROUTE_SEARCH_PROVIDER",
+              "type": null,
+              "initializer": "'deepseek-official'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const OTHER_ROUTE_SEARCH_PROVIDER = 'deepseek-search-api'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "OTHER_ROUTE_SEARCH_PROVIDER",
+              "type": null,
+              "initializer": "'deepseek-search-api'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebRuntimeConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebRuntimeConfig {\n  /**\n   * Explicit search provider id. Omitted = the usable DeepSeek provider assigned to the route of the model\n   * request, and otherwise auto-select when exactly one usable.\n   */\n  readonly searchProvider: Volatile<string | undefined>\n  /** Explicit fetch provider id. Omitted = auto-select when exactly one usable. */\n  readonly fetchProvider: Volatile<string | undefined>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "searchProvider",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "Volatile<string | undefined>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fetchProvider",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "Volatile<string | undefined>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WebRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class WebRuntime extends TypertRemoteService {\n  /**\n   * Provider selection config. Operational env overrides feed the SAME fields:\n   * `$DSH_WEB_SEARCH_PROVIDER` / `$DSH_WEB_FETCH_PROVIDER` are equivalent to\n   * `searchProvider` / `fetchProvider` and are NOT a hidden priority chain.\n   */\n  static Config = z.object({\n    searchProvider: z.string().volatile(),\n    fetchProvider: z.string().volatile(),\n  })\n\n  private searchProviders = new Map<string, WebSearchProvider>()\n  private fetchProviders = new Map<string, WebFetchProvider>()\n  private readonly searchProviderEnv: string | undefined\n  private readonly fetchProviderEnv: string | undefined\n\n  constructor(ctx: Context, private readonly config: WebRuntimeConfig) {\n    super(ctx, 'web')\n    this.searchProviderEnv = process.env.DSH_WEB_SEARCH_PROVIDER\n    this.fetchProviderEnv = process.env.DSH_WEB_FETCH_PROVIDER\n  }\n\n  /**\n   * Register a search provider. `listProviders()` lists it until the\n   * registration is disposed, which happens with the calling fiber or through\n   * the returned disposer; registration and disposal each emit\n   * `web/providers-changed`. Throws {@link WebError} `WEB_DUPLICATE_PROVIDER`\n   * if its id is already registered for search.\n   * @param provider - the provider; its `id` is the registry key.\n   * @returns the disposer that unregisters the provider.\n   */\n  registerSearchProvider(provider: WebSearchProvider): () => void {\n    return this.registerProvider(this.searchProviders, provider)\n  }\n\n  /**\n   * Register a fetch provider, with the listing, disposal, and event behavior\n   * of {@link WebRuntime.registerSearchProvider}. Throws {@link WebError}\n   * `WEB_DUPLICATE_PROVIDER` if its id is already registered for fetch.\n   * @param provider - the provider; its `id` is the registry key.\n   * @returns the disposer that unregisters the provider.\n   */\n  registerFetchProvider(provider: WebFetchProvider): () => void {\n    return this.registerProvider(this.fetchProviders, provider)\n  }\n\n  private registerProvider<P extends { readonly id: string }>(store: Map<string, P>, provider: P): () => void {\n    if (store.has(provider.id)) {\n      throw new WebError(`a web provider with id \"${provider.id}\" is already registered`, 'WEB_DUPLICATE_PROVIDER')\n    }\n    const emitChanged = (): void => { this.emitProvidersChanged() }\n    const dispose = this.ctx.effect(function* () {\n      store.set(provider.id, provider)\n      emitChanged()\n      yield () => {\n        store.delete(provider.id)\n        emitChanged()\n      }\n    }, 'web.registerProvider()')\n    // ctx.effect's disposer returns Promise<void>; our disposer API is\n    // synchronous fire-and-forget — discard the (always-resolved) promise.\n    return () => void dispose()\n  }\n\n  /**\n   * List every registered search and fetch provider for provider pickers.\n   * Availability does not filter the lists.\n   * @returns detached `{ id, title, description }` entries per capability, in registration order.\n   */\n  @Remote\n  listProviders(): WebProviderList {\n    return {\n      search: [...this.searchProviders.values()].map(providerInfo),\n      fetch: [...this.fetchProviders.values()].map(providerInfo),\n    }\n  }\n\n  /** Emit `web/providers-changed`, containing each listener's failure so none vetoes the mutation. */\n  private emitProvidersChanged(): void {\n    for (const listener of this.ctx.events.dispatch('emit', ['web/providers-changed'])) {\n      try {\n        const returned: unknown = listener()\n        void Promise.resolve(returned).catch((error: unknown) => { this.warnListenerFailure(error) })\n      } catch (error: unknown) {\n        this.warnListenerFailure(error)\n      }\n    }\n  }\n\n  private warnListenerFailure(error: unknown): void {\n    this.ctx.logger.warn('web: a web/providers-changed listener failed')\n    this.ctx.logger.warn(error)\n  }\n\n  /**\n   * Run one search through the selected provider. Resolves the provider at call\n   * time with the selection rules above; throws {@link WebError} when the\n   * capability cannot run. The seam enforces `request.maxResults` on the result:\n   * if the provider over-returns, `sources[]` is truncated and `truncated` set.\n   * @param request - the query, the optional result limit, and the route of the model request the search serves.\n   * @param signal - optional cancellation signal forwarded to the provider.\n   * @returns the provider's results, capped to `request.maxResults`.\n   */\n  async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {\n    const result = await this.selectSearchProvider(request.llmProvider).search(request, signal)\n    return capSources(result, request.maxResults)\n  }\n\n  /**\n   * Whether the provider `search()` would select can authenticate a search made for a\n   * model request on the `llmProvider` chat route. Asks only that provider's `ready()`;\n   * one without `ready()` counts as ready. Makes no network calls. A selection failure\n   * answers true, because `search()` reports that failure as a structured `WebError`.\n   * @param llmProvider - the provider route id of the model request, when known.\n   * @returns false only when the selected provider reports that it cannot authenticate.\n   */\n  async searchReady(llmProvider?: string): Promise<boolean> {\n    return await selectedProviderReady(() => this.selectSearchProvider(llmProvider), llmProvider)\n  }\n\n  /**\n   * Select the search provider with the rules above, throwing the matching {@link WebError}.\n   * @param llmProvider - provider route id of the model request the search serves, when known.\n   * @returns the provider the search runs through.\n   */\n  private selectSearchProvider(llmProvider: string | undefined): WebSearchProvider {\n    const configuredId = this.config.searchProvider.get() ?? this.searchProviderEnv\n    const preferredId = llmProvider !== undefined && DEEPSEEK_MODEL_ROUTES.has(llmProvider)\n      ? DEEPSEEK_ROUTE_SEARCH_PROVIDER\n      : OTHER_ROUTE_SEARCH_PROVIDER\n    return resolveProvider({\n      providers: this.searchProviders,\n      preferredId,\n      ...configuredId !== undefined ? { configuredId } : {},\n    })\n  }\n\n  /**\n   * Retrieve one URL through the selected provider. Resolves the provider at\n   * call time with the selection rules above; throws {@link WebError} when the\n   * capability cannot run. A non-2xx response is a result, not a throw.\n   * @param request - the URL plus retrieval options.\n   * @param signal - optional cancellation signal forwarded to the provider.\n   * @returns the retrieval outcome; non-2xx responses resolve descriptively.\n   */\n  async fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult> {\n    return await this.selectFetchProvider().fetch(request, signal)\n  }\n\n  /**\n   * Whether the provider `fetch()` would select can authenticate a fetch made for a\n   * model request on the `llmProvider` chat route. Asks only that provider's `ready()`;\n   * one without `ready()` counts as ready. Makes no network calls. A selection failure\n   * answers true, because `fetch()` reports that failure as a structured `WebError`.\n   * @param llmProvider - the provider route id of the model request, when known.\n   * @returns false only when the selected provider reports that it cannot authenticate.\n   */\n  async fetchReady(llmProvider?: string): Promise<boolean> {\n    return await selectedProviderReady(() => this.selectFetchProvider(), llmProvider)\n  }\n\n  /** Select the fetch provider with the rules above, throwing the matching {@link WebError}. */\n  private selectFetchProvider(): WebFetchProvider {\n    const configuredId = this.config.fetchProvider.get() ?? this.fetchProviderEnv\n    return resolveProvider({\n      providers: this.fetchProviders,\n      ...configuredId !== undefined ? { configuredId } : {},\n    })\n  }\n}",
+          "heritage": [
+            "extends TypertRemoteService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    searchProvider: z.string().volatile(),\n    fetchProvider: z.string().volatile(),\n  })",
+              "initializerKind": "CallExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "searchProviders",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<string, WebSearchProvider>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "fetchProviders",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<string, WebFetchProvider>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "searchProviderEnv",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "fetchProviderEnv",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "WebRuntimeConfig",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'web')\n    this.searchProviderEnv = process.env.DSH_WEB_SEARCH_PROVIDER\n    this.fetchProviderEnv = process.env.DSH_WEB_FETCH_PROVIDER\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "registerSearchProvider",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "provider",
+                  "type": "WebSearchProvider",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    return this.registerProvider(this.searchProviders, provider)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "registerFetchProvider",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "provider",
+                  "type": "WebFetchProvider",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    return this.registerProvider(this.fetchProviders, provider)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "registerProvider",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "store",
+                  "type": "Map<string, P>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "provider",
+                  "type": "P",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    if (store.has(provider.id)) {\n      throw new WebError(`a web provider with id \"${provider.id}\" is already registered`, 'WEB_DUPLICATE_PROVIDER')\n    }\n    const emitChanged = (): void => { this.emitProvidersChanged() }\n    const dispose = this.ctx.effect(function* () {\n      store.set(provider.id, provider)\n      emitChanged()\n      yield () => {\n        store.delete(provider.id)\n        emitChanged()\n      }\n    }, 'web.registerProvider()')\n    // ctx.effect's disposer returns Promise<void>; our disposer API is\n    // synchronous fire-and-forget — discard the (always-resolved) promise.\n    return () => void dispose()\n  }",
+              "async": false,
+              "typeParameters": [
+                {
+                  "name": "P",
+                  "constraint": "{ readonly id: string }",
+                  "default": null
+                }
+              ]
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "listProviders",
+              "modifiers": [],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "WebProviderList",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "WebProviderList",
+              "body": "{\n    return {\n      search: [...this.searchProviders.values()].map(providerInfo),\n      fetch: [...this.fetchProviders.values()].map(providerInfo),\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "emitProvidersChanged",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    for (const listener of this.ctx.events.dispatch('emit', ['web/providers-changed'])) {\n      try {\n        const returned: unknown = listener()\n        void Promise.resolve(returned).catch((error: unknown) => { this.warnListenerFailure(error) })\n      } catch (error: unknown) {\n        this.warnListenerFailure(error)\n      }\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "warnListenerFailure",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "error",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.ctx.logger.warn('web: a web/providers-changed listener failed')\n    this.ctx.logger.warn(error)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "search",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<WebSearchResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "WebSearchRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WebSearchResult>",
+              "body": "{\n    const result = await this.selectSearchProvider(request.llmProvider).search(request, signal)\n    return capSources(result, request.maxResults)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "searchReady",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "llmProvider",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    return await selectedProviderReady(() => this.selectSearchProvider(llmProvider), llmProvider)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "selectSearchProvider",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "WebSearchProvider",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "llmProvider",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "WebSearchProvider",
+              "body": "{\n    const configuredId = this.config.searchProvider.get() ?? this.searchProviderEnv\n    const preferredId = llmProvider !== undefined && DEEPSEEK_MODEL_ROUTES.has(llmProvider)\n      ? DEEPSEEK_ROUTE_SEARCH_PROVIDER\n      : OTHER_ROUTE_SEARCH_PROVIDER\n    return resolveProvider({\n      providers: this.searchProviders,\n      preferredId,\n      ...configuredId !== undefined ? { configuredId } : {},\n    })\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fetch",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<WebFetchResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "WebFetchRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WebFetchResult>",
+              "body": "{\n    return await this.selectFetchProvider().fetch(request, signal)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fetchReady",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "llmProvider",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    return await selectedProviderReady(() => this.selectFetchProvider(), llmProvider)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "selectFetchProvider",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "WebFetchProvider",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "WebFetchProvider",
+              "body": "{\n    const configuredId = this.config.fetchProvider.get() ?? this.fetchProviderEnv\n    return resolveProvider({\n      providers: this.fetchProviders,\n      ...configuredId !== undefined ? { configuredId } : {},\n    })\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "providerInfo",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function providerInfo(provider: WebSearchProvider | WebFetchProvider): WebProviderInfo {\n  return {\n    id: provider.id,\n    ...provider.title === undefined ? {} : { title: provider.title },\n    ...provider.description === undefined ? {} : { description: provider.description },\n  }\n}",
+          "params": [
+            {
+              "name": "provider",
+              "type": "WebSearchProvider | WebFetchProvider",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebProviderInfo",
+          "body": "{\n  return {\n    id: provider.id,\n    ...provider.title === undefined ? {} : { title: provider.title },\n    ...provider.description === undefined ? {} : { description: provider.description },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolvableProvider",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface ResolvableProvider {\n  readonly id: string\n  available(): boolean\n  ready?(llmProvider: string | undefined): Promise<boolean>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "available",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "ready",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<boolean>",
+              "optional": true,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "llmProvider",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "selectedProviderReady",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function selectedProviderReady(select: () => ResolvableProvider, llmProvider: string | undefined): Promise<boolean> {\n  let provider: ResolvableProvider\n  try { provider = select() }\n  catch (_selectionFailure) { return true /* The operation surfaces the same failure when called. */ }\n  return await provider.ready?.(llmProvider) ?? true\n}",
+          "params": [
+            {
+              "name": "select",
+              "type": "() => ResolvableProvider",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "llmProvider",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  let provider: ResolvableProvider\n  try { provider = select() }\n  catch (_selectionFailure) { return true /* The operation surfaces the same failure when called. */ }\n  return await provider.ready?.(llmProvider) ?? true\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveProvider",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "P",
+              "constraint": "ResolvableProvider",
+              "default": null
+            }
+          ],
+          "text": "function resolveProvider<P extends ResolvableProvider>(selection: Selection<P>): P {\n  const { configuredId, providers } = selection\n  if (configuredId !== undefined) {\n    const provider = providers.get(configuredId)\n    if (!provider) {\n      throw new WebError(`configured web provider \"${configuredId}\" is not registered`, 'WEB_PROVIDER_CONFIGURED_MISSING')\n    }\n    if (!provider.available()) {\n      throw new WebError(`configured web provider \"${configuredId}\" is registered but unavailable`, 'WEB_PROVIDER_CONFIGURED_UNAVAILABLE')\n    }\n    return provider\n  }\n  const usable = [...providers.values()].filter(provider => provider.available())\n  const preferred = usable.find(provider => provider.id === selection.preferredId)\n  if (preferred !== undefined) return preferred\n  const [single] = usable\n  if (single === undefined) {\n    throw new WebError('no usable web provider is registered', 'WEB_PROVIDER_UNAVAILABLE')\n  }\n  if (usable.length > 1) {\n    const ids = usable.map(provider => provider.id).join(', ')\n    throw new WebError(`multiple usable web providers are registered (${ids}); configure one explicitly`, 'WEB_PROVIDER_AMBIGUOUS')\n  }\n  return single\n}",
+          "params": [
+            {
+              "name": "selection",
+              "type": "Selection<P>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "P",
+          "body": "{\n  const { configuredId, providers } = selection\n  if (configuredId !== undefined) {\n    const provider = providers.get(configuredId)\n    if (!provider) {\n      throw new WebError(`configured web provider \"${configuredId}\" is not registered`, 'WEB_PROVIDER_CONFIGURED_MISSING')\n    }\n    if (!provider.available()) {\n      throw new WebError(`configured web provider \"${configuredId}\" is registered but unavailable`, 'WEB_PROVIDER_CONFIGURED_UNAVAILABLE')\n    }\n    return provider\n  }\n  const usable = [...providers.values()].filter(provider => provider.available())\n  const preferred = usable.find(provider => provider.id === selection.preferredId)\n  if (preferred !== undefined) return preferred\n  const [single] = usable\n  if (single === undefined) {\n    throw new WebError('no usable web provider is registered', 'WEB_PROVIDER_UNAVAILABLE')\n  }\n  if (usable.length > 1) {\n    const ids = usable.map(provider => provider.id).join(', ')\n    throw new WebError(`multiple usable web providers are registered (${ids}); configure one explicitly`, 'WEB_PROVIDER_AMBIGUOUS')\n  }\n  return single\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "capSources",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function capSources(result: WebSearchResult, maxResults: number | undefined): WebSearchResult {\n  if (maxResults === undefined || result.sources.length <= maxResults) return result\n  return { ...result, sources: result.sources.slice(0, maxResults), truncated: true }\n}",
+          "params": [
+            {
+              "name": "result",
+              "type": "WebSearchResult",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxResults",
+              "type": "number | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebSearchResult",
+          "body": "{\n  if (maxResults === undefined || result.sources.length <= maxResults) return result\n  return { ...result, sources: result.sources.slice(0, maxResults), truncated: true }\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export default WebRuntime",
+          "expression": "WebRuntime"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/web/web/src/types.ts",
+      "bytes": 8944,
+      "lines": 209,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-error",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WebSearchRequest",
+        "WebSearchResult",
+        "WebSearchSource",
+        "WebFetchRequest",
+        "WebFetchResult",
+        "WebFetchBody",
+        "WebSearchProvider",
+        "WebFetchProvider",
+        "WebProviderInfo",
+        "WebProviderList",
+        "WebError"
+      ],
+      "exportDetails": [
+        {
+          "name": "WebSearchRequest",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebSearchResult",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebSearchSource",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebFetchRequest",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebFetchResult",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebFetchBody",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebSearchProvider",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebFetchProvider",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebProviderInfo",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebProviderList",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebError",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Events {\n    /**\n     * The set of registered search or fetch providers changed: one provider\n     * registered, or its registration was disposed. Payload-free; consumers\n     * re-read `ctx.web.listProviders()` (Remote `web/listProviders`) for the\n     * new list. Fires after each committed registry mutation. Observer failures\n     * are contained and cannot veto the mutation.\n     * @mode emit\n     */\n    'web/providers-changed'(): void\n  }\n}",
+          "moduleBody": "{\n  interface Events {\n    /**\n     * The set of registered search or fetch providers changed: one provider\n     * registered, or its registration was disposed. Payload-free; consumers\n     * re-read `ctx.web.listProviders()` (Remote `web/listProviders`) for the\n     * new list. Fires after each committed registry mutation. Observer failures\n     * are contained and cannot veto the mutation.\n     * @mode emit\n     */\n    'web/providers-changed'(): void\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebSearchRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebSearchRequest {\n  readonly query: string\n  /**\n   * Upper bound on returned sources; the seam truncates to it. Omitted = no\n   * bound. `dsh-tool-web` always sets it. A provider whose API supports a\n   * result-count control (the DeepSeek Search API's `count`) should apply it\n   * at the request layer as a cost/latency optimization; the seam enforces the\n   * bound regardless.\n   */\n  readonly maxResults?: number\n  /**\n   * Provider route id of the model request this search serves. While no search\n   * provider is configured, the seam selects with it, as `searchReady()` selects\n   * with its argument. Omitted = the search serves no model request.\n   */\n  readonly llmProvider?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "query",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxResults",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "llmProvider",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebSearchResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebSearchResult {\n  /** Optional provider-generated answer text, search context, or summary. */\n  readonly content?: string\n  /** Citeable sources, already truncated to the request's `maxResults`. */\n  readonly sources: readonly WebSearchSource[]\n  /** True when the seam dropped sources to honor `maxResults`. */\n  readonly truncated: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "content",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sources",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "readonly WebSearchSource[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebSearchSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebSearchSource {\n  readonly url: string\n  readonly title?: string\n  /** Short excerpt suited to display. */\n  readonly snippet?: string\n  /** Longer excerpt suited to model reading; consumers bound its length. */\n  readonly summary?: string\n  /** Publication/crawl timestamp as a provider-supplied ISO-8601 string. */\n  readonly publishedAt?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "snippet",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "summary",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "publishedAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebFetchRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebFetchRequest {\n  readonly url: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebFetchResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebFetchResult {\n  /** The final URL after allowed redirects (the request URL is in the request). */\n  readonly url: string\n  /** HTTP status code of the fetched response. */\n  readonly statusCode: number\n  /** Decoded body, classified by content kind. */\n  readonly body: WebFetchBody\n  /** True when the provider capped the decoded body. */\n  readonly truncated: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "statusCode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "body",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "WebFetchBody",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WebFetchBody",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type WebFetchBody =\n  | { readonly kind: 'html'; readonly content: string }\n  | { readonly kind: 'text'; readonly content: string }",
+          "aliasType": "| { readonly kind: 'html'; readonly content: string }\n  | { readonly kind: 'text'; readonly content: string }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebSearchProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebSearchProvider {\n  readonly id: string\n  /** Display name of this provider; consumers display `id` when it is omitted. */\n  readonly title?: string\n  /**\n   * What a provider picker shows under this provider when it is selected: what the provider\n   * is suited for and what it costs or cannot do. Translations are keyed by lowercase language\n   * id with a required English entry; consumers show nothing when it is omitted.\n   */\n  readonly description?: LocalizedText\n  /** Cheap local usability check; must not make network calls. */\n  available(): boolean\n  /**\n   * Whether a search made for a model request on the `llmProvider` chat route has a\n   * credential to send. Checks configuration only and must not make network calls.\n   * Omitted = ready.\n   * @param llmProvider - the provider route id of the model request, when known.\n   * @returns false when that request's searches could not authenticate.\n   */\n  ready?(llmProvider: string | undefined): Promise<boolean>\n  /** Run one search; honor `signal` for cancellation. */\n  search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "available",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "ready",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<boolean>",
+              "optional": true,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "llmProvider",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "search",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<WebSearchResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "WebSearchRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WebSearchResult>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebFetchProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebFetchProvider {\n  readonly id: string\n  /** Display name of this provider; consumers display `id` when it is omitted. */\n  readonly title?: string\n  /**\n   * What a provider picker shows under this provider when it is selected: what the provider\n   * is suited for and what it costs or cannot do. Translations are keyed by lowercase language\n   * id with a required English entry; consumers show nothing when it is omitted.\n   */\n  readonly description?: LocalizedText\n  /** Cheap local usability check; must not make network calls. */\n  available(): boolean\n  /**\n   * Whether a fetch made for a model request on the `llmProvider` chat route has a\n   * credential to send. Checks configuration only and must not make network calls.\n   * Omitted = ready.\n   * @param llmProvider - the provider route id of the model request, when known.\n   * @returns false when that request's fetches could not authenticate.\n   */\n  ready?(llmProvider: string | undefined): Promise<boolean>\n  /** Retrieve one URL; honor `signal` for cancellation. */\n  fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "available",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "ready",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<boolean>",
+              "optional": true,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "llmProvider",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "fetch",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<WebFetchResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "WebFetchRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WebFetchResult>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebProviderInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebProviderInfo {\n  /** The provider's registry id, the value `searchProvider` / `fetchProvider` select. */\n  readonly id: string\n  /** The provider's display name; absent when the provider declares none. */\n  readonly title?: string\n  /** The provider's picker description; absent when the provider declares none. */\n  readonly description?: LocalizedText\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebProviderList",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebProviderList {\n  /** Registered search providers. */\n  readonly search: readonly WebProviderInfo[]\n  /** Registered fetch providers. */\n  readonly fetch: readonly WebProviderInfo[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "search",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "readonly WebProviderInfo[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fetch",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "readonly WebProviderInfo[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WebError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class WebError extends HarnessError {}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": []
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
