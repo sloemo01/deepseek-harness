@@ -1,0 +1,1330 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:47:11.468Z",
+  "fileCount": 7,
+  "files": [
+    {
+      "path": "packages/connector/wecom/src/account.ts",
+      "bytes": 3589,
+      "lines": 70,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-cli-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CliOperationControl",
+                "local": "CliOperationControl"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UpstreamSkillsHandle",
+                "local": "UpstreamSkillsHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WecomAccountState",
+                "local": "WecomAccountState"
+              },
+              {
+                "imported": "WecomCommand",
+                "local": "WecomCommand"
+              },
+              {
+                "imported": "WecomOperationKind",
+                "local": "WecomOperationKind"
+              },
+              {
+                "imported": "WecomPhase",
+                "local": "WecomPhase"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "performWith"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const AUTHORIZATION_LINK = /^\\s*(https:\\/\\/\\S+)\\s*$/u",
+          "variables": [
+            {
+              "name": "AUTHORIZATION_LINK",
+              "type": null,
+              "initializer": "/^\\s*(https:\\/\\/\\S+)\\s*$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const STATUS_LINE = /^Status:[ \\t]*(authorized|unauthorized)[ \\t]*$/mu",
+          "variables": [
+            {
+              "name": "STATUS_LINE",
+              "type": null,
+              "initializer": "/^Status:[ \\t]*(authorized|unauthorized)[ \\t]*$/mu"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BOT_LINE = /^Bot ID:[ \\t]*(\\S+)[ \\t]*$/mu",
+          "variables": [
+            {
+              "name": "BOT_LINE",
+              "type": null,
+              "initializer": "/^Bot ID:[ \\t]*(\\S+)[ \\t]*$/mu"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Control",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Control = CliOperationControl<WecomAccountState, WecomPhase, WecomCommand>",
+          "aliasType": "CliOperationControl<WecomAccountState, WecomPhase, WecomCommand>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Guides",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Guides = Pick<UpstreamSkillsHandle, 'state' | 'retry'>",
+          "aliasType": "Pick<UpstreamSkillsHandle, 'state' | 'retry'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "performWith",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function performWith(guides: Guides): (kind: WecomOperationKind, control: Control, signal: AbortSignal) => Promise<void> {\n  return async (kind, control, signal) => {\n    switch (kind) {\n      case 'check':\n        await check(guides, control, signal)\n        return\n      case 'connect': return connect(guides, control, signal)\n      /* v8 ignore next -- closed operation kind union */\n      default: return assertNever(kind)\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "guides",
+              "type": "Guides",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "(kind: WecomOperationKind, control: Control, signal: AbortSignal) => Promise<void>",
+          "body": "{\n  return async (kind, control, signal) => {\n    switch (kind) {\n      case 'check':\n        await check(guides, control, signal)\n        return\n      case 'connect': return connect(guides, control, signal)\n      /* v8 ignore next -- closed operation kind union */\n      default: return assertNever(kind)\n    }\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "connect",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function connect(guides: Guides, control: Control, signal: AbortSignal): Promise<void> {\n  control.stage('authorizing')\n  const init = await control.run('auth-init', ['auth', 'init', '--noninteractive', '--no-browser'], signal, {\n    awaitsUser: true,\n    onLine: (stream, line) => {\n      const link = stream === 'stdout' ? AUTHORIZATION_LINK.exec(line) : null\n      if (link !== null) control.offer(link[1] as string)\n    },\n  })\n  if (init.exitCode !== 0) throw new Error(`wecom: auth init exited with ${String(init.exitCode)}`)\n  control.stage('checking')\n  if ((await check(guides, control, signal)).state !== 'authorized') throw new Error('wecom: auth init left no authorization')\n}",
+          "params": [
+            {
+              "name": "guides",
+              "type": "Guides",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "control",
+              "type": "Control",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  control.stage('authorizing')\n  const init = await control.run('auth-init', ['auth', 'init', '--noninteractive', '--no-browser'], signal, {\n    awaitsUser: true,\n    onLine: (stream, line) => {\n      const link = stream === 'stdout' ? AUTHORIZATION_LINK.exec(line) : null\n      if (link !== null) control.offer(link[1] as string)\n    },\n  })\n  if (init.exitCode !== 0) throw new Error(`wecom: auth init exited with ${String(init.exitCode)}`)\n  control.stage('checking')\n  if ((await check(guides, control, signal)).state !== 'authorized') throw new Error('wecom: auth init left no authorization')\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "check",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function check(guides: Guides, control: Control, signal: AbortSignal): Promise<WecomAccountState> {\n  guides.retry()\n  const result = await control.run('auth-status', ['auth', 'show'], signal)\n  const state = STATUS_LINE.exec(result.stdout)?.[1]\n  if (result.exitCode !== 0 || (state !== 'authorized' && state !== 'unauthorized')) {\n    throw new Error(`wecom: auth show exited with ${String(result.exitCode)} or printed an unknown status`)\n  }\n  const botId = state === 'authorized' ? BOT_LINE.exec(result.stdout)?.[1] : undefined\n  const account: WecomAccountState = { state, ...botId === undefined ? {} : { botId }, skills: guides.state }\n  control.publish(account)\n  return account\n}",
+          "params": [
+            {
+              "name": "guides",
+              "type": "Guides",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "control",
+              "type": "Control",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<WecomAccountState>",
+          "body": "{\n  guides.retry()\n  const result = await control.run('auth-status', ['auth', 'show'], signal)\n  const state = STATUS_LINE.exec(result.stdout)?.[1]\n  if (result.exitCode !== 0 || (state !== 'authorized' && state !== 'unauthorized')) {\n    throw new Error(`wecom: auth show exited with ${String(result.exitCode)} or printed an unknown status`)\n  }\n  const botId = state === 'authorized' ? BOT_LINE.exec(result.stdout)?.[1] : undefined\n  const account: WecomAccountState = { state, ...botId === undefined ? {} : { botId }, skills: guides.state }\n  control.publish(account)\n  return account\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/wecom/src/directory.ts",
+      "bytes": 1786,
+      "lines": 44,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "accessSync",
+                "local": "accessSync"
+              },
+              {
+                "imported": "constants",
+                "local": "constants"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:module",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRequire",
+                "local": "createRequire"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "executableFileName",
+        "resolveCliExecutable"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PROGRAM = 'wecom-cli'",
+          "variables": [
+            {
+              "name": "PROGRAM",
+              "type": null,
+              "initializer": "'wecom-cli'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "executableFileName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function executableFileName(platform: NodeJS.Platform): string {\n  return platform === 'win32' ? `${PROGRAM}.exe` : PROGRAM\n}",
+          "params": [
+            {
+              "name": "platform",
+              "type": "NodeJS.Platform",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return platform === 'win32' ? `${PROGRAM}.exe` : PROGRAM\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "platformDirectory",
+          "exported": false,
+          "modifiers": [],
+          "text": "function platformDirectory(): string {\n  const platformPackage = `@wecom/cli-${process.platform}-${process.arch}`\n  try {\n    const require = createRequire(import.meta.resolve('@wecom/cli/package.json'))\n    return join(dirname(require.resolve(`${platformPackage}/package.json`)), 'bin')\n  } catch (error) {\n    throw new Error(`wecom: ${platformPackage} is not installed; @wecom/cli has no binary for this platform, or set binDir`, { cause: error })\n  }\n}",
+          "params": [],
+          "returnType": "string",
+          "body": "{\n  const platformPackage = `@wecom/cli-${process.platform}-${process.arch}`\n  try {\n    const require = createRequire(import.meta.resolve('@wecom/cli/package.json'))\n    return join(dirname(require.resolve(`${platformPackage}/package.json`)), 'bin')\n  } catch (error) {\n    throw new Error(`wecom: ${platformPackage} is not installed; @wecom/cli has no binary for this platform, or set binDir`, { cause: error })\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveCliExecutable",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveCliExecutable(binDir: string | undefined): string {\n  const program = join(binDir ?? platformDirectory(), executableFileName(process.platform))\n  try {\n    accessSync(program, constants.X_OK)\n  } catch (error) {\n    throw new Error(`wecom: ${program} is not executable; reinstall the plugin or set binDir`, { cause: error })\n  }\n  return program\n}",
+          "params": [
+            {
+              "name": "binDir",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const program = join(binDir ?? platformDirectory(), executableFileName(process.platform))\n  try {\n    accessSync(program, constants.X_OK)\n  } catch (error) {\n    throw new Error(`wecom: ${program} is not executable; reinstall the plugin or set binDir`, { cause: error })\n  }\n  return program\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/wecom/src/index.ts",
+      "bytes": 3066,
+      "lines": 67,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-cli-account",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./account.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "performWith",
+                "local": "performWith"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./directory.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PROGRAM",
+                "local": "PROGRAM"
+              },
+              {
+                "imported": "resolveCliExecutable",
+                "local": "resolveCliExecutable"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dictionaries",
+                "local": "dictionaries"
+              },
+              {
+                "imported": "WecomTextKey",
+                "local": "WecomTextKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./presentation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "copy",
+                "local": "copy"
+              },
+              {
+                "imported": "operations",
+                "local": "operations"
+              },
+              {
+                "imported": "presentAccount",
+                "local": "presentAccount"
+              },
+              {
+                "imported": "WECOM_PACKAGE",
+                "local": "WECOM_PACKAGE"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./skills.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ENTRY",
+                "local": "ENTRY"
+              },
+              {
+                "imported": "WECOM_SKILLS",
+                "local": "WECOM_SKILLS"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WecomAccountState",
+                "local": "WecomAccountState"
+              },
+              {
+                "imported": "WecomCommand",
+                "local": "WecomCommand"
+              },
+              {
+                "imported": "WecomOperationKind",
+                "local": "WecomOperationKind"
+              },
+              {
+                "imported": "WecomPhase",
+                "local": "WecomPhase"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'wecom'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'wecom'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['cliAccounts', 'upstreamSkills']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['cliAccounts', 'upstreamSkills']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Absolute directory holding the `wecom-cli` executable; defaults to the installed platform package of `@wecom/cli`. */\n  binDir?: string\n  /** Absolute directory holding the upstream guides at their repository paths; when set, nothing is downloaded. */\n  skillsDir?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "binDir",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "skillsDir",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  binDir: z.string().min(1),\n  skillsDir: z.string().min(1),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  binDir: z.string().min(1),\n  skillsDir: z.string().min(1),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  const executable = resolveCliExecutable(config.binDir)\n  const guides = ctx.upstreamSkills.register({ name, entry: ENTRY, set: WECOM_SKILLS, skillsDir: config.skillsDir })\n  const account = ctx.cliAccounts.register<WecomAccountState, WecomOperationKind, WecomPhase, WecomCommand, WecomTextKey>({\n    name,\n    packageName: WECOM_PACKAGE,\n    cli: { product: 'WeCom', program: PROGRAM, executable, scripts: true },\n    account: { state: 'unchecked', skills: guides.state },\n    check: 'check',\n    cancellable: ['authorizing'],\n    authorizationHosts: ['work.weixin.qq.com'],\n    perform: performWith(guides),\n    dictionaries,\n    operations,\n    copy,\n    present: presentAccount,\n  })\n  ctx.effect(() => guides.watch((skills) => { account.publish({ ...account.snapshot().account, skills }) }), 'wecom: guides')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const executable = resolveCliExecutable(config.binDir)\n  const guides = ctx.upstreamSkills.register({ name, entry: ENTRY, set: WECOM_SKILLS, skillsDir: config.skillsDir })\n  const account = ctx.cliAccounts.register<WecomAccountState, WecomOperationKind, WecomPhase, WecomCommand, WecomTextKey>({\n    name,\n    packageName: WECOM_PACKAGE,\n    cli: { product: 'WeCom', program: PROGRAM, executable, scripts: true },\n    account: { state: 'unchecked', skills: guides.state },\n    check: 'check',\n    cancellable: ['authorizing'],\n    authorizationHosts: ['work.weixin.qq.com'],\n    perform: performWith(guides),\n    dictionaries,\n    operations,\n    copy,\n    present: presentAccount,\n  })\n  ctx.effect(() => guides.watch((skills) => { account.publish({ ...account.snapshot().account, skills }) }), 'wecom: guides')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/wecom/src/locales.ts",
+      "bytes": 21195,
+      "lines": 280,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "WecomTextKey",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh = {\n  'section.title': '企业微信授权',\n  'status.checking': '正在检查授权',\n  'status.disconnected': '未授权',\n  'status.unavailable': '暂时无法读取授权状态',\n  'status.connected': '已授权',\n  'step.authorizing': '等待扫码授权',\n  'step.connecting': '正在确认授权',\n  'detail.disconnected': '用企业微信扫码绑定一个智能机器人。授权后，可以在对话中通过这个机器人使用企业微信的文档、日程、会议、待办和消息等功能。',\n  'detail.unavailable': '没能读取 wecom-cli 的授权状态，可以稍后重试。',\n  'detail.connected': '可以在对话中直接请 Agent 使用企业微信。',\n  'detail.authorizing': '在打开的页面中用企业微信扫码并确认，完成后回到这里查看结果。页面没有打开时，点击“打开扫码页面”。',\n  'skills.downloading': '正在从 GitHub 下载企业微信技能，下载完成后即可在对话中使用。',\n  'skills.failed': '企业微信技能没能下载，Agent 暂时用不了企业微信的子指南。请确认这台电脑能访问 GitHub，然后重试。',\n  hint: '授权与这台电脑终端里的 wecom-cli 共用；关闭插件不会解除授权。',\n  failed: '操作未完成，请重试',\n  'action.connect': '连接企业微信',\n  'action.rebind': '更换机器人',\n  'rebind.title': '更换机器人？',\n  'rebind.body': '将重新扫码绑定一个智能机器人，替换这台电脑上 wecom-cli 当前绑定的机器人，终端里的 wecom-cli 也一起更换。',\n  'bot.bound': '已绑定机器人：{id}',\n  'action.open': '打开扫码页面',\n  'action.cancel': '取消',\n  'action.retry': '重试',\n  'badge.connected': '已授权',\n  'badge.disconnected': '未授权',\n  'badge.connecting': '授权中',\n  'badge.unavailable': '待确认',\n  'activation.title': '连接企业微信',\n  'activation.body': '企业微信插件已开启。扫码授权后，就可以在对话中使用它。',\n  'notice.connected': '企业微信已授权',\n}",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  'section.title': '企业微信授权',\n  'status.checking': '正在检查授权',\n  'status.disconnected': '未授权',\n  'status.unavailable': '暂时无法读取授权状态',\n  'status.connected': '已授权',\n  'step.authorizing': '等待扫码授权',\n  'step.connecting': '正在确认授权',\n  'detail.disconnected': '用企业微信扫码绑定一个智能机器人。授权后，可以在对话中通过这个机器人使用企业微信的文档、日程、会议、待办和消息等功能。',\n  'detail.unavailable': '没能读取 wecom-cli 的授权状态，可以稍后重试。',\n  'detail.connected': '可以在对话中直接请 Agent 使用企业微信。',\n  'detail.authorizing': '在打开的页面中用企业微信扫码并确认，完成后回到这里查看结果。页面没有打开时，点击“打开扫码页面”。',\n  'skills.downloading': '正在从 GitHub 下载企业微信技能，下载完成后即可在对话中使用。',\n  'skills.failed': '企业微信技能没能下载，Agent 暂时用不了企业微信的子指南。请确认这台电脑能访问 GitHub，然后重试。',\n  hint: '授权与这台电脑终端里的 wecom-cli 共用；关闭插件不会解除授权。',\n  failed: '操作未完成，请重试',\n  'action.connect': '连接企业微信',\n  'action.rebind': '更换机器人',\n  'rebind.title': '更换机器人？',\n  'rebind.body': '将重新扫码绑定一个智能机器人，替换这台电脑上 wecom-cli 当前绑定的机器人，终端里的 wecom-cli 也一起更换。',\n  'bot.bound': '已绑定机器人：{id}',\n  'action.open': '打开扫码页面',\n  'action.cancel': '取消',\n  'action.retry': '重试',\n  'badge.connected': '已授权',\n  'badge.disconnected': '未授权',\n  'badge.connecting': '授权中',\n  'badge.unavailable': '待确认',\n  'activation.title': '连接企业微信',\n  'activation.body': '企业微信插件已开启。扫码授权后，就可以在对话中使用它。',\n  'notice.connected': '企业微信已授权',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WecomTextKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WecomTextKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en: Record<WecomTextKey, string> = {\n  'section.title': 'WeCom authorization',\n  'status.checking': 'Checking authorization',\n  'status.disconnected': 'Not authorized',\n  'status.unavailable': 'Cannot read authorization right now',\n  'status.connected': 'Authorized',\n  'step.authorizing': 'Waiting for the QR code scan',\n  'step.connecting': 'Confirming authorization',\n  'detail.disconnected': 'Scan a QR code with WeCom to bind a smart bot. After that, you can use WeCom docs, calendar, meetings, to-dos, messages, and other features through this bot in conversations.',\n  'detail.unavailable': 'The wecom-cli authorization could not be read. Try again later.',\n  'detail.connected': 'Ask the agent to use WeCom directly in a conversation.',\n  'detail.authorizing': 'Scan the QR code with WeCom on the page that opened and confirm, then come back here to see the result. If the page did not open, select Open QR code page.',\n  'skills.downloading': 'Downloading the WeCom skills from GitHub. They become available in conversations when the download finishes.',\n  'skills.failed': 'The WeCom skills could not be downloaded, so the agent cannot use the WeCom guides yet. Check that this computer can reach GitHub, then retry.',\n  hint: 'The authorization is shared with wecom-cli in this computer\\'s terminal. Turning the plugin off does not revoke it.',\n  failed: 'The action did not finish. Try again.',\n  'action.connect': 'Connect WeCom',\n  'action.rebind': 'Change bot',\n  'rebind.title': 'Change the bot?',\n  'rebind.body': 'You will scan a QR code to bind another smart bot. It replaces the bot that wecom-cli on this computer is bound to, including the wecom-cli in your terminal.',\n  'bot.bound': 'Bound bot: {id}',\n  'action.open': 'Open QR code page',\n  'action.cancel': 'Cancel',\n  'action.retry': 'Retry',\n  'badge.connected': 'Authorized',\n  'badge.disconnected': 'Not authorized',\n  'badge.connecting': 'Authorizing',\n  'badge.unavailable': 'Unconfirmed',\n  'activation.title': 'Connect WeCom',\n  'activation.body': 'The WeCom plugin is on. Scan a QR code to authorize it, then use it in conversations.',\n  'notice.connected': 'WeCom authorized',\n}",
+          "variables": [
+            {
+              "name": "en",
+              "type": "Record<WecomTextKey, string>",
+              "initializer": "{\n  'section.title': 'WeCom authorization',\n  'status.checking': 'Checking authorization',\n  'status.disconnected': 'Not authorized',\n  'status.unavailable': 'Cannot read authorization right now',\n  'status.connected': 'Authorized',\n  'step.authorizing': 'Waiting for the QR code scan',\n  'step.connecting': 'Confirming authorization',\n  'detail.disconnected': 'Scan a QR code with WeCom to bind a smart bot. After that, you can use WeCom docs, calendar, meetings, to-dos, messages, and other features through this bot in conversations.',\n  'detail.unavailable': 'The wecom-cli authorization could not be read. Try again later.',\n  'detail.connected': 'Ask the agent to use WeCom directly in a conversation.',\n  'detail.authorizing': 'Scan the QR code with WeCom on the page that opened and confirm, then come back here to see the result. If the page did not open, select Open QR code page.',\n  'skills.downloading': 'Downloading the WeCom skills from GitHub. They become available in conversations when the download finishes.',\n  'skills.failed': 'The WeCom skills could not be downloaded, so the agent cannot use the WeCom guides yet. Check that this computer can reach GitHub, then retry.',\n  hint: 'The authorization is shared with wecom-cli in this computer\\'s terminal. Turning the plugin off does not revoke it.',\n  failed: 'The action did not finish. Try again.',\n  'action.connect': 'Connect WeCom',\n  'action.rebind': 'Change bot',\n  'rebind.title': 'Change the bot?',\n  'rebind.body': 'You will scan a QR code to bind another smart bot. It replaces the bot that wecom-cli on this computer is bound to, including the wecom-cli in your terminal.',\n  'bot.bound': 'Bound bot: {id}',\n  'action.open': 'Open QR code page',\n  'action.cancel': 'Cancel',\n  'action.retry': 'Retry',\n  'badge.connected': 'Authorized',\n  'badge.disconnected': 'Not authorized',\n  'badge.connecting': 'Authorizing',\n  'badge.unavailable': 'Unconfirmed',\n  'activation.title': 'Connect WeCom',\n  'activation.body': 'The WeCom plugin is on. Scan a QR code to authorize it, then use it in conversations.',\n  'notice.connected': 'WeCom authorized',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja: Record<WecomTextKey, string> = {\n  'section.title': 'WeCom の認可',\n  'status.checking': '認可を確認中',\n  'status.disconnected': '未認可',\n  'status.unavailable': '現在認可状態を読み取れません',\n  'status.connected': '認可済み',\n  'step.authorizing': 'QR コードのスキャン待ち',\n  'step.connecting': '認可を確定中',\n  'detail.disconnected': 'WeCom で QR コードをスキャンしてスマートボットを紐付けます。その後、会話の中でこのボットを通じて WeCom のドキュメント、カレンダー、会議、ToDo、メッセージなどの機能を使用できます。',\n  'detail.unavailable': 'wecom-cli の認可状態を読み取れませんでした。しばらくしてから再試行してください。',\n  'detail.connected': '会話の中でエージェントに WeCom の使用を直接依頼できます。',\n  'detail.authorizing': '開いたページで WeCom を使って QR コードをスキャンして確定し、完了したらここに戻って結果を確認してください。ページが開かない場合は、「QR コードページを開く」を選択してください。',\n  'skills.downloading': 'GitHub から WeCom のスキルをダウンロードしています。ダウンロードが完了すると、会話の中で使用できます。',\n  'skills.failed': 'WeCom のスキルをダウンロードできなかったため、エージェントはまだ WeCom のガイドを使用できません。このコンピューターから GitHub にアクセスできることを確認してから、再試行してください。',\n  hint: '認可は、このコンピューターのターミナルにある wecom-cli と共有されます。プラグインをオフにしても認可は解除されません。',\n  failed: '操作が完了しませんでした。もう一度お試しください。',\n  'action.connect': 'WeCom を接続',\n  'action.rebind': 'ボットを変更',\n  'rebind.title': 'ボットを変更しますか？',\n  'rebind.body': 'QR コードを再度スキャンして別のスマートボットをバインドします。このコンピューター上の wecom-cli が現在バインドしているボットは、ターミナルの wecom-cli も含めて置き換えられます。',\n  'bot.bound': 'バインド済みボット：{id}',\n  'action.open': 'QR コードページを開く',\n  'action.cancel': 'キャンセル',\n  'action.retry': '再試行',\n  'badge.connected': '認可済み',\n  'badge.disconnected': '未認可',\n  'badge.connecting': '認可中',\n  'badge.unavailable': '未確認',\n  'activation.title': 'WeCom を接続',\n  'activation.body': 'WeCom プラグインがオンになりました。QR コードをスキャンして認可すると、会話の中で使用できます。',\n  'notice.connected': 'WeCom を認可しました',\n}",
+          "variables": [
+            {
+              "name": "ja",
+              "type": "Record<WecomTextKey, string>",
+              "initializer": "{\n  'section.title': 'WeCom の認可',\n  'status.checking': '認可を確認中',\n  'status.disconnected': '未認可',\n  'status.unavailable': '現在認可状態を読み取れません',\n  'status.connected': '認可済み',\n  'step.authorizing': 'QR コードのスキャン待ち',\n  'step.connecting': '認可を確定中',\n  'detail.disconnected': 'WeCom で QR コードをスキャンしてスマートボットを紐付けます。その後、会話の中でこのボットを通じて WeCom のドキュメント、カレンダー、会議、ToDo、メッセージなどの機能を使用できます。',\n  'detail.unavailable': 'wecom-cli の認可状態を読み取れませんでした。しばらくしてから再試行してください。',\n  'detail.connected': '会話の中でエージェントに WeCom の使用を直接依頼できます。',\n  'detail.authorizing': '開いたページで WeCom を使って QR コードをスキャンして確定し、完了したらここに戻って結果を確認してください。ページが開かない場合は、「QR コードページを開く」を選択してください。',\n  'skills.downloading': 'GitHub から WeCom のスキルをダウンロードしています。ダウンロードが完了すると、会話の中で使用できます。',\n  'skills.failed': 'WeCom のスキルをダウンロードできなかったため、エージェントはまだ WeCom のガイドを使用できません。このコンピューターから GitHub にアクセスできることを確認してから、再試行してください。',\n  hint: '認可は、このコンピューターのターミナルにある wecom-cli と共有されます。プラグインをオフにしても認可は解除されません。',\n  failed: '操作が完了しませんでした。もう一度お試しください。',\n  'action.connect': 'WeCom を接続',\n  'action.rebind': 'ボットを変更',\n  'rebind.title': 'ボットを変更しますか？',\n  'rebind.body': 'QR コードを再度スキャンして別のスマートボットをバインドします。このコンピューター上の wecom-cli が現在バインドしているボットは、ターミナルの wecom-cli も含めて置き換えられます。',\n  'bot.bound': 'バインド済みボット：{id}',\n  'action.open': 'QR コードページを開く',\n  'action.cancel': 'キャンセル',\n  'action.retry': '再試行',\n  'badge.connected': '認可済み',\n  'badge.disconnected': '未認可',\n  'badge.connecting': '認可中',\n  'badge.unavailable': '未確認',\n  'activation.title': 'WeCom を接続',\n  'activation.body': 'WeCom プラグインがオンになりました。QR コードをスキャンして認可すると、会話の中で使用できます。',\n  'notice.connected': 'WeCom を認可しました',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es: Record<WecomTextKey, string> = {\n  'section.title': 'Autorización de WeCom',\n  'status.checking': 'Comprobando la autorización',\n  'status.disconnected': 'Sin autorizar',\n  'status.unavailable': 'No se puede leer la autorización en este momento',\n  'status.connected': 'Autorizado',\n  'step.authorizing': 'Esperando el escaneo del código QR',\n  'step.connecting': 'Confirmando la autorización',\n  'detail.disconnected': 'Escanee un código QR con WeCom para vincular un bot inteligente. Después, podrá usar en las conversaciones, a través de este bot, los documentos, el calendario, las reuniones, las tareas pendientes, los mensajes y otras funciones de WeCom.',\n  'detail.unavailable': 'No se pudo leer la autorización de wecom-cli. Inténtelo de nuevo más tarde.',\n  'detail.connected': 'Pida al agente que use WeCom directamente en una conversación.',\n  'detail.authorizing': 'Escanee el código QR con WeCom en la página que se abrió y confirme; luego vuelva aquí para ver el resultado. Si la página no se abrió, seleccione “Abrir página del código QR”.',\n  'skills.downloading': 'Descargando las habilidades de WeCom desde GitHub. Estarán disponibles en las conversaciones cuando termine la descarga.',\n  'skills.failed': 'No se pudieron descargar las habilidades de WeCom, por lo que el agente aún no puede usar las guías de WeCom. Compruebe que esta computadora puede acceder a GitHub y vuelva a intentarlo.',\n  hint: 'La autorización se comparte con wecom-cli en la terminal de esta computadora. Desactivar el complemento no la revoca.',\n  failed: 'La acción no se completó. Inténtelo de nuevo.',\n  'action.connect': 'Conectar WeCom',\n  'action.rebind': 'Cambiar bot',\n  'rebind.title': '¿Cambiar el bot?',\n  'rebind.body': 'Escaneará un código QR para vincular otro bot inteligente. Sustituye al bot al que está vinculado wecom-cli en este equipo, incluido el wecom-cli de su terminal.',\n  'bot.bound': 'Bot vinculado: {id}',\n  'action.open': 'Abrir página del código QR',\n  'action.cancel': 'Cancelar',\n  'action.retry': 'Reintentar',\n  'badge.connected': 'Autorizado',\n  'badge.disconnected': 'Sin autorizar',\n  'badge.connecting': 'Autorizando',\n  'badge.unavailable': 'Sin confirmar',\n  'activation.title': 'Conectar WeCom',\n  'activation.body': 'El complemento de WeCom está activado. Escanee un código QR para autorizarlo y luego úselo en las conversaciones.',\n  'notice.connected': 'WeCom autorizado',\n}",
+          "variables": [
+            {
+              "name": "es",
+              "type": "Record<WecomTextKey, string>",
+              "initializer": "{\n  'section.title': 'Autorización de WeCom',\n  'status.checking': 'Comprobando la autorización',\n  'status.disconnected': 'Sin autorizar',\n  'status.unavailable': 'No se puede leer la autorización en este momento',\n  'status.connected': 'Autorizado',\n  'step.authorizing': 'Esperando el escaneo del código QR',\n  'step.connecting': 'Confirmando la autorización',\n  'detail.disconnected': 'Escanee un código QR con WeCom para vincular un bot inteligente. Después, podrá usar en las conversaciones, a través de este bot, los documentos, el calendario, las reuniones, las tareas pendientes, los mensajes y otras funciones de WeCom.',\n  'detail.unavailable': 'No se pudo leer la autorización de wecom-cli. Inténtelo de nuevo más tarde.',\n  'detail.connected': 'Pida al agente que use WeCom directamente en una conversación.',\n  'detail.authorizing': 'Escanee el código QR con WeCom en la página que se abrió y confirme; luego vuelva aquí para ver el resultado. Si la página no se abrió, seleccione “Abrir página del código QR”.',\n  'skills.downloading': 'Descargando las habilidades de WeCom desde GitHub. Estarán disponibles en las conversaciones cuando termine la descarga.',\n  'skills.failed': 'No se pudieron descargar las habilidades de WeCom, por lo que el agente aún no puede usar las guías de WeCom. Compruebe que esta computadora puede acceder a GitHub y vuelva a intentarlo.',\n  hint: 'La autorización se comparte con wecom-cli en la terminal de esta computadora. Desactivar el complemento no la revoca.',\n  failed: 'La acción no se completó. Inténtelo de nuevo.',\n  'action.connect': 'Conectar WeCom',\n  'action.rebind': 'Cambiar bot',\n  'rebind.title': '¿Cambiar el bot?',\n  'rebind.body': 'Escaneará un código QR para vincular otro bot inteligente. Sustituye al bot al que está vinculado wecom-cli en este equipo, incluido el wecom-cli de su terminal.',\n  'bot.bound': 'Bot vinculado: {id}',\n  'action.open': 'Abrir página del código QR',\n  'action.cancel': 'Cancelar',\n  'action.retry': 'Reintentar',\n  'badge.connected': 'Autorizado',\n  'badge.disconnected': 'Sin autorizar',\n  'badge.connecting': 'Autorizando',\n  'badge.unavailable': 'Sin confirmar',\n  'activation.title': 'Conectar WeCom',\n  'activation.body': 'El complemento de WeCom está activado. Escanee un código QR para autorizarlo y luego úselo en las conversaciones.',\n  'notice.connected': 'WeCom autorizado',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr: Record<WecomTextKey, string> = {\n  'section.title': 'Autorisation WeCom',\n  'status.checking': 'Vérification de l’autorisation',\n  'status.disconnected': 'Non autorisé',\n  'status.unavailable': 'Impossible de lire l’autorisation pour le moment',\n  'status.connected': 'Autorisé',\n  'step.authorizing': 'En attente du scan du code QR',\n  'step.connecting': 'Confirmation de l’autorisation',\n  'detail.disconnected': 'Scannez un code QR avec WeCom pour lier un bot intelligent. Vous pourrez ensuite utiliser dans les conversations, via ce bot, les documents, le calendrier, les réunions, les tâches, les messages et les autres fonctionnalités de WeCom.',\n  'detail.unavailable': 'Impossible de lire l’autorisation de wecom-cli. Réessayez plus tard.',\n  'detail.connected': 'Demandez à l’agent d’utiliser WeCom directement dans une conversation.',\n  'detail.authorizing': 'Scannez le code QR avec WeCom sur la page qui s’est ouverte et confirmez, puis revenez ici pour voir le résultat. Si la page ne s’est pas ouverte, sélectionnez « Ouvrir la page du code QR ».',\n  'skills.downloading': 'Téléchargement des compétences WeCom depuis GitHub. Elles seront disponibles dans les conversations une fois le téléchargement terminé.',\n  'skills.failed': 'Les compétences WeCom n’ont pas pu être téléchargées : l’agent ne peut donc pas encore utiliser les guides WeCom. Vérifiez que cet ordinateur peut accéder à GitHub, puis réessayez.',\n  hint: 'L’autorisation est partagée avec wecom-cli dans le terminal de cet ordinateur. Désactiver le plugin ne la révoque pas.',\n  failed: 'L’action n’a pas abouti. Réessayez.',\n  'action.connect': 'Connecter WeCom',\n  'action.rebind': 'Changer de bot',\n  'rebind.title': 'Changer de bot ?',\n  'rebind.body': 'Vous scannerez un QR code pour lier un autre bot intelligent. Il remplace le bot auquel wecom-cli est lié sur cet ordinateur, y compris le wecom-cli de votre terminal.',\n  'bot.bound': 'Bot lié : {id}',\n  'action.open': 'Ouvrir la page du code QR',\n  'action.cancel': 'Annuler',\n  'action.retry': 'Réessayer',\n  'badge.connected': 'Autorisé',\n  'badge.disconnected': 'Non autorisé',\n  'badge.connecting': 'Autorisation en cours',\n  'badge.unavailable': 'Non confirmé',\n  'activation.title': 'Connecter WeCom',\n  'activation.body': 'Le plugin WeCom est activé. Scannez un code QR pour l’autoriser, puis utilisez-le dans les conversations.',\n  'notice.connected': 'WeCom autorisé',\n}",
+          "variables": [
+            {
+              "name": "fr",
+              "type": "Record<WecomTextKey, string>",
+              "initializer": "{\n  'section.title': 'Autorisation WeCom',\n  'status.checking': 'Vérification de l’autorisation',\n  'status.disconnected': 'Non autorisé',\n  'status.unavailable': 'Impossible de lire l’autorisation pour le moment',\n  'status.connected': 'Autorisé',\n  'step.authorizing': 'En attente du scan du code QR',\n  'step.connecting': 'Confirmation de l’autorisation',\n  'detail.disconnected': 'Scannez un code QR avec WeCom pour lier un bot intelligent. Vous pourrez ensuite utiliser dans les conversations, via ce bot, les documents, le calendrier, les réunions, les tâches, les messages et les autres fonctionnalités de WeCom.',\n  'detail.unavailable': 'Impossible de lire l’autorisation de wecom-cli. Réessayez plus tard.',\n  'detail.connected': 'Demandez à l’agent d’utiliser WeCom directement dans une conversation.',\n  'detail.authorizing': 'Scannez le code QR avec WeCom sur la page qui s’est ouverte et confirmez, puis revenez ici pour voir le résultat. Si la page ne s’est pas ouverte, sélectionnez « Ouvrir la page du code QR ».',\n  'skills.downloading': 'Téléchargement des compétences WeCom depuis GitHub. Elles seront disponibles dans les conversations une fois le téléchargement terminé.',\n  'skills.failed': 'Les compétences WeCom n’ont pas pu être téléchargées : l’agent ne peut donc pas encore utiliser les guides WeCom. Vérifiez que cet ordinateur peut accéder à GitHub, puis réessayez.',\n  hint: 'L’autorisation est partagée avec wecom-cli dans le terminal de cet ordinateur. Désactiver le plugin ne la révoque pas.',\n  failed: 'L’action n’a pas abouti. Réessayez.',\n  'action.connect': 'Connecter WeCom',\n  'action.rebind': 'Changer de bot',\n  'rebind.title': 'Changer de bot ?',\n  'rebind.body': 'Vous scannerez un QR code pour lier un autre bot intelligent. Il remplace le bot auquel wecom-cli est lié sur cet ordinateur, y compris le wecom-cli de votre terminal.',\n  'bot.bound': 'Bot lié : {id}',\n  'action.open': 'Ouvrir la page du code QR',\n  'action.cancel': 'Annuler',\n  'action.retry': 'Réessayer',\n  'badge.connected': 'Autorisé',\n  'badge.disconnected': 'Non autorisé',\n  'badge.connecting': 'Autorisation en cours',\n  'badge.unavailable': 'Non confirmé',\n  'activation.title': 'Connecter WeCom',\n  'activation.body': 'Le plugin WeCom est activé. Scannez un code QR pour l’autoriser, puis utilisez-le dans les conversations.',\n  'notice.connected': 'WeCom autorisé',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de: Record<WecomTextKey, string> = {\n  'section.title': 'WeCom-Autorisierung',\n  'status.checking': 'Autorisierung wird geprüft',\n  'status.disconnected': 'Nicht autorisiert',\n  'status.unavailable': 'Autorisierung kann gerade nicht gelesen werden',\n  'status.connected': 'Autorisiert',\n  'step.authorizing': 'Warten auf das Scannen des QR-Codes',\n  'step.connecting': 'Autorisierung wird bestätigt',\n  'detail.disconnected': 'Scannen Sie mit WeCom einen QR-Code, um einen smarten Bot zu verknüpfen. Danach können Sie über diesen Bot Dokumente, Kalender, Besprechungen, Aufgaben, Nachrichten und weitere Funktionen von WeCom in Unterhaltungen verwenden.',\n  'detail.unavailable': 'Die Autorisierung von wecom-cli konnte nicht gelesen werden. Versuchen Sie es später erneut.',\n  'detail.connected': 'Bitten Sie den Agenten, WeCom direkt in einer Unterhaltung zu verwenden.',\n  'detail.authorizing': 'Scannen Sie auf der geöffneten Seite den QR-Code mit WeCom, bestätigen Sie und kehren Sie dann hierher zurück, um das Ergebnis zu sehen. Falls sich die Seite nicht geöffnet hat, wählen Sie „QR-Code-Seite öffnen“.',\n  'skills.downloading': 'Die Fertigkeiten von WeCom werden von GitHub heruntergeladen. Sie stehen in Unterhaltungen zur Verfügung, sobald der Download abgeschlossen ist.',\n  'skills.failed': 'Die Fertigkeiten von WeCom konnten nicht heruntergeladen werden, daher kann der Agent die WeCom-Anleitungen noch nicht verwenden. Prüfen Sie, ob dieser Computer GitHub erreichen kann, und versuchen Sie es dann erneut.',\n  hint: 'Die Autorisierung wird mit wecom-cli im Terminal dieses Computers geteilt. Wenn Sie das Plugin deaktivieren, wird sie nicht widerrufen.',\n  failed: 'Die Aktion wurde nicht abgeschlossen. Versuchen Sie es erneut.',\n  'action.connect': 'WeCom verbinden',\n  'action.rebind': 'Bot wechseln',\n  'rebind.title': 'Bot wechseln?',\n  'rebind.body': 'Sie scannen einen QR-Code, um einen anderen Smart-Bot zu binden. Er ersetzt den Bot, an den wecom-cli auf diesem Computer gebunden ist, einschließlich des wecom-cli in Ihrem Terminal.',\n  'bot.bound': 'Gebundener Bot: {id}',\n  'action.open': 'QR-Code-Seite öffnen',\n  'action.cancel': 'Abbrechen',\n  'action.retry': 'Erneut versuchen',\n  'badge.connected': 'Autorisiert',\n  'badge.disconnected': 'Nicht autorisiert',\n  'badge.connecting': 'Wird autorisiert',\n  'badge.unavailable': 'Unbestätigt',\n  'activation.title': 'WeCom verbinden',\n  'activation.body': 'Das WeCom-Plugin ist aktiviert. Scannen Sie einen QR-Code, um es zu autorisieren, und verwenden Sie es dann in Unterhaltungen.',\n  'notice.connected': 'WeCom autorisiert',\n}",
+          "variables": [
+            {
+              "name": "de",
+              "type": "Record<WecomTextKey, string>",
+              "initializer": "{\n  'section.title': 'WeCom-Autorisierung',\n  'status.checking': 'Autorisierung wird geprüft',\n  'status.disconnected': 'Nicht autorisiert',\n  'status.unavailable': 'Autorisierung kann gerade nicht gelesen werden',\n  'status.connected': 'Autorisiert',\n  'step.authorizing': 'Warten auf das Scannen des QR-Codes',\n  'step.connecting': 'Autorisierung wird bestätigt',\n  'detail.disconnected': 'Scannen Sie mit WeCom einen QR-Code, um einen smarten Bot zu verknüpfen. Danach können Sie über diesen Bot Dokumente, Kalender, Besprechungen, Aufgaben, Nachrichten und weitere Funktionen von WeCom in Unterhaltungen verwenden.',\n  'detail.unavailable': 'Die Autorisierung von wecom-cli konnte nicht gelesen werden. Versuchen Sie es später erneut.',\n  'detail.connected': 'Bitten Sie den Agenten, WeCom direkt in einer Unterhaltung zu verwenden.',\n  'detail.authorizing': 'Scannen Sie auf der geöffneten Seite den QR-Code mit WeCom, bestätigen Sie und kehren Sie dann hierher zurück, um das Ergebnis zu sehen. Falls sich die Seite nicht geöffnet hat, wählen Sie „QR-Code-Seite öffnen“.',\n  'skills.downloading': 'Die Fertigkeiten von WeCom werden von GitHub heruntergeladen. Sie stehen in Unterhaltungen zur Verfügung, sobald der Download abgeschlossen ist.',\n  'skills.failed': 'Die Fertigkeiten von WeCom konnten nicht heruntergeladen werden, daher kann der Agent die WeCom-Anleitungen noch nicht verwenden. Prüfen Sie, ob dieser Computer GitHub erreichen kann, und versuchen Sie es dann erneut.',\n  hint: 'Die Autorisierung wird mit wecom-cli im Terminal dieses Computers geteilt. Wenn Sie das Plugin deaktivieren, wird sie nicht widerrufen.',\n  failed: 'Die Aktion wurde nicht abgeschlossen. Versuchen Sie es erneut.',\n  'action.connect': 'WeCom verbinden',\n  'action.rebind': 'Bot wechseln',\n  'rebind.title': 'Bot wechseln?',\n  'rebind.body': 'Sie scannen einen QR-Code, um einen anderen Smart-Bot zu binden. Er ersetzt den Bot, an den wecom-cli auf diesem Computer gebunden ist, einschließlich des wecom-cli in Ihrem Terminal.',\n  'bot.bound': 'Gebundener Bot: {id}',\n  'action.open': 'QR-Code-Seite öffnen',\n  'action.cancel': 'Abbrechen',\n  'action.retry': 'Erneut versuchen',\n  'badge.connected': 'Autorisiert',\n  'badge.disconnected': 'Nicht autorisiert',\n  'badge.connecting': 'Wird autorisiert',\n  'badge.unavailable': 'Unbestätigt',\n  'activation.title': 'WeCom verbinden',\n  'activation.body': 'Das WeCom-Plugin ist aktiviert. Scannen Sie einen QR-Code, um es zu autorisieren, und verwenden Sie es dann in Unterhaltungen.',\n  'notice.connected': 'WeCom autorisiert',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru: Record<WecomTextKey, string> = {\n  'section.title': 'Авторизация WeCom',\n  'status.checking': 'Проверка авторизации',\n  'status.disconnected': 'Не авторизовано',\n  'status.unavailable': 'Сейчас не удаётся прочитать состояние авторизации',\n  'status.connected': 'Авторизовано',\n  'step.authorizing': 'Ожидание сканирования QR-кода',\n  'step.connecting': 'Подтверждение авторизации',\n  'detail.disconnected': 'Отсканируйте QR-код в WeCom, чтобы привязать умного бота. После этого в беседах через этого бота можно будет использовать документы, календарь, встречи, задачи, сообщения и другие функции WeCom.',\n  'detail.unavailable': 'Не удалось прочитать авторизацию wecom-cli. Повторите попытку позже.',\n  'detail.connected': 'Попросите агента использовать WeCom прямо в беседе.',\n  'detail.authorizing': 'Отсканируйте QR-код в WeCom на открывшейся странице и подтвердите, затем вернитесь сюда, чтобы увидеть результат. Если страница не открылась, нажмите «Открыть страницу с QR-кодом».',\n  'skills.downloading': 'Навыки WeCom загружаются с GitHub. Они станут доступны в беседах, когда загрузка завершится.',\n  'skills.failed': 'Не удалось загрузить навыки WeCom, поэтому агент пока не может использовать руководства WeCom. Убедитесь, что этот компьютер может подключиться к GitHub, затем повторите попытку.',\n  hint: 'Авторизация общая с wecom-cli в терминале этого компьютера. Отключение плагина её не отменяет.',\n  failed: 'Действие не завершено. Повторите попытку.',\n  'action.connect': 'Подключить WeCom',\n  'action.rebind': 'Сменить бота',\n  'rebind.title': 'Сменить бота?',\n  'rebind.body': 'Вы отсканируете QR-код, чтобы привязать другого умного бота. Он заменит бота, к которому привязан wecom-cli на этом компьютере, включая wecom-cli в вашем терминале.',\n  'bot.bound': 'Привязанный бот: {id}',\n  'action.open': 'Открыть страницу с QR-кодом',\n  'action.cancel': 'Отмена',\n  'action.retry': 'Повторить',\n  'badge.connected': 'Авторизовано',\n  'badge.disconnected': 'Не авторизовано',\n  'badge.connecting': 'Авторизация',\n  'badge.unavailable': 'Не подтверждено',\n  'activation.title': 'Подключить WeCom',\n  'activation.body': 'Плагин WeCom включён. Отсканируйте QR-код, чтобы авторизовать его, и используйте его в беседах.',\n  'notice.connected': 'WeCom авторизован',\n}",
+          "variables": [
+            {
+              "name": "ru",
+              "type": "Record<WecomTextKey, string>",
+              "initializer": "{\n  'section.title': 'Авторизация WeCom',\n  'status.checking': 'Проверка авторизации',\n  'status.disconnected': 'Не авторизовано',\n  'status.unavailable': 'Сейчас не удаётся прочитать состояние авторизации',\n  'status.connected': 'Авторизовано',\n  'step.authorizing': 'Ожидание сканирования QR-кода',\n  'step.connecting': 'Подтверждение авторизации',\n  'detail.disconnected': 'Отсканируйте QR-код в WeCom, чтобы привязать умного бота. После этого в беседах через этого бота можно будет использовать документы, календарь, встречи, задачи, сообщения и другие функции WeCom.',\n  'detail.unavailable': 'Не удалось прочитать авторизацию wecom-cli. Повторите попытку позже.',\n  'detail.connected': 'Попросите агента использовать WeCom прямо в беседе.',\n  'detail.authorizing': 'Отсканируйте QR-код в WeCom на открывшейся странице и подтвердите, затем вернитесь сюда, чтобы увидеть результат. Если страница не открылась, нажмите «Открыть страницу с QR-кодом».',\n  'skills.downloading': 'Навыки WeCom загружаются с GitHub. Они станут доступны в беседах, когда загрузка завершится.',\n  'skills.failed': 'Не удалось загрузить навыки WeCom, поэтому агент пока не может использовать руководства WeCom. Убедитесь, что этот компьютер может подключиться к GitHub, затем повторите попытку.',\n  hint: 'Авторизация общая с wecom-cli в терминале этого компьютера. Отключение плагина её не отменяет.',\n  failed: 'Действие не завершено. Повторите попытку.',\n  'action.connect': 'Подключить WeCom',\n  'action.rebind': 'Сменить бота',\n  'rebind.title': 'Сменить бота?',\n  'rebind.body': 'Вы отсканируете QR-код, чтобы привязать другого умного бота. Он заменит бота, к которому привязан wecom-cli на этом компьютере, включая wecom-cli в вашем терминале.',\n  'bot.bound': 'Привязанный бот: {id}',\n  'action.open': 'Открыть страницу с QR-кодом',\n  'action.cancel': 'Отмена',\n  'action.retry': 'Повторить',\n  'badge.connected': 'Авторизовано',\n  'badge.disconnected': 'Не авторизовано',\n  'badge.connecting': 'Авторизация',\n  'badge.unavailable': 'Не подтверждено',\n  'activation.title': 'Подключить WeCom',\n  'activation.body': 'Плагин WeCom включён. Отсканируйте QR-код, чтобы авторизовать его, и используйте его в беседах.',\n  'notice.connected': 'WeCom авторизован',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt: Record<WecomTextKey, string> = {\n  'section.title': 'Autorização do WeCom',\n  'status.checking': 'Verificando a autorização',\n  'status.disconnected': 'Não autorizado',\n  'status.unavailable': 'Não é possível ler a autorização no momento',\n  'status.connected': 'Autorizado',\n  'step.authorizing': 'Aguardando a leitura do código QR',\n  'step.connecting': 'Confirmando a autorização',\n  'detail.disconnected': 'Leia um código QR com o WeCom para vincular um bot inteligente. Depois disso, você poderá usar nas conversas, por meio desse bot, os documentos, a agenda, as reuniões, as tarefas, as mensagens e outros recursos do WeCom.',\n  'detail.unavailable': 'Não foi possível ler a autorização do wecom-cli. Tente novamente mais tarde.',\n  'detail.connected': 'Peça ao agente que use o WeCom diretamente em uma conversa.',\n  'detail.authorizing': 'Leia o código QR com o WeCom na página que foi aberta e confirme; depois volte aqui para ver o resultado. Se a página não abriu, selecione “Abrir página do código QR”.',\n  'skills.downloading': 'Baixando as habilidades do WeCom do GitHub. Elas ficarão disponíveis nas conversas quando o download terminar.',\n  'skills.failed': 'Não foi possível baixar as habilidades do WeCom, então o agente ainda não pode usar os guias do WeCom. Verifique se este computador consegue acessar o GitHub e tente novamente.',\n  hint: 'A autorização é compartilhada com o wecom-cli no terminal deste computador. Desativar o plugin não a revoga.',\n  failed: 'A ação não foi concluída. Tente novamente.',\n  'action.connect': 'Conectar WeCom',\n  'action.rebind': 'Trocar bot',\n  'rebind.title': 'Trocar o bot?',\n  'rebind.body': 'Você vai escanear um QR code para vincular outro bot inteligente. Ele substitui o bot ao qual o wecom-cli está vinculado neste computador, incluindo o wecom-cli do seu terminal.',\n  'bot.bound': 'Bot vinculado: {id}',\n  'action.open': 'Abrir página do código QR',\n  'action.cancel': 'Cancelar',\n  'action.retry': 'Tentar novamente',\n  'badge.connected': 'Autorizado',\n  'badge.disconnected': 'Não autorizado',\n  'badge.connecting': 'Autorizando',\n  'badge.unavailable': 'Não confirmado',\n  'activation.title': 'Conectar WeCom',\n  'activation.body': 'O plugin do WeCom está ativado. Leia um código QR para autorizá-lo e depois use-o nas conversas.',\n  'notice.connected': 'WeCom autorizado',\n}",
+          "variables": [
+            {
+              "name": "pt",
+              "type": "Record<WecomTextKey, string>",
+              "initializer": "{\n  'section.title': 'Autorização do WeCom',\n  'status.checking': 'Verificando a autorização',\n  'status.disconnected': 'Não autorizado',\n  'status.unavailable': 'Não é possível ler a autorização no momento',\n  'status.connected': 'Autorizado',\n  'step.authorizing': 'Aguardando a leitura do código QR',\n  'step.connecting': 'Confirmando a autorização',\n  'detail.disconnected': 'Leia um código QR com o WeCom para vincular um bot inteligente. Depois disso, você poderá usar nas conversas, por meio desse bot, os documentos, a agenda, as reuniões, as tarefas, as mensagens e outros recursos do WeCom.',\n  'detail.unavailable': 'Não foi possível ler a autorização do wecom-cli. Tente novamente mais tarde.',\n  'detail.connected': 'Peça ao agente que use o WeCom diretamente em uma conversa.',\n  'detail.authorizing': 'Leia o código QR com o WeCom na página que foi aberta e confirme; depois volte aqui para ver o resultado. Se a página não abriu, selecione “Abrir página do código QR”.',\n  'skills.downloading': 'Baixando as habilidades do WeCom do GitHub. Elas ficarão disponíveis nas conversas quando o download terminar.',\n  'skills.failed': 'Não foi possível baixar as habilidades do WeCom, então o agente ainda não pode usar os guias do WeCom. Verifique se este computador consegue acessar o GitHub e tente novamente.',\n  hint: 'A autorização é compartilhada com o wecom-cli no terminal deste computador. Desativar o plugin não a revoga.',\n  failed: 'A ação não foi concluída. Tente novamente.',\n  'action.connect': 'Conectar WeCom',\n  'action.rebind': 'Trocar bot',\n  'rebind.title': 'Trocar o bot?',\n  'rebind.body': 'Você vai escanear um QR code para vincular outro bot inteligente. Ele substitui o bot ao qual o wecom-cli está vinculado neste computador, incluindo o wecom-cli do seu terminal.',\n  'bot.bound': 'Bot vinculado: {id}',\n  'action.open': 'Abrir página do código QR',\n  'action.cancel': 'Cancelar',\n  'action.retry': 'Tentar novamente',\n  'badge.connected': 'Autorizado',\n  'badge.disconnected': 'Não autorizado',\n  'badge.connecting': 'Autorizando',\n  'badge.unavailable': 'Não confirmado',\n  'activation.title': 'Conectar WeCom',\n  'activation.body': 'O plugin do WeCom está ativado. Leia um código QR para autorizá-lo e depois use-o nas conversas.',\n  'notice.connected': 'WeCom autorizado',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const dictionaries = { zh, en, ja, es, fr, de, ru, pt }",
+          "variables": [
+            {
+              "name": "dictionaries",
+              "type": null,
+              "initializer": "{ zh, en, ja, es, fr, de, ru, pt }"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/wecom/src/presentation.ts",
+      "bytes": 5893,
+      "lines": 117,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-cli-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CliAccountText",
+                "local": "CliAccountText"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-connector-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectorAccountButton",
+                "local": "ConnectorAccountButton"
+              },
+              {
+                "imported": "ConnectorAccountCopy",
+                "local": "ConnectorAccountCopy"
+              },
+              {
+                "imported": "ConnectorAccountDisplay",
+                "local": "ConnectorAccountDisplay"
+              },
+              {
+                "imported": "ConnectorAccountFailure",
+                "local": "ConnectorAccountFailure"
+              },
+              {
+                "imported": "ConnectorAccountNote",
+                "local": "ConnectorAccountNote"
+              },
+              {
+                "imported": "ConnectorAccountOperation",
+                "local": "ConnectorAccountOperation"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UpstreamSkillsState",
+                "local": "UpstreamSkillsState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WecomTextKey",
+                "local": "WecomTextKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WecomOperationKind",
+                "local": "WecomOperationKind"
+              },
+              {
+                "imported": "WecomState",
+                "local": "WecomState"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "operations",
+        "copy",
+        "presentAccount"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Text",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Text = CliAccountText<WecomTextKey>",
+          "aliasType": "CliAccountText<WecomTextKey>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const WECOM_PACKAGE = '@deepseek-ai/dsh-wecom'",
+          "variables": [
+            {
+              "name": "WECOM_PACKAGE",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-wecom'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "operations",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function operations(text: Text): readonly ConnectorAccountOperation<WecomOperationKind>[] {\n  return [\n    { kind: 'check' },\n    { kind: 'connect', notice: text('notice.connected') },\n  ]\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly ConnectorAccountOperation<WecomOperationKind>[]",
+          "body": "{\n  return [\n    { kind: 'check' },\n    { kind: 'connect', notice: text('notice.connected') },\n  ]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "copy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function copy(text: Text): ConnectorAccountCopy {\n  return {\n    title: text('section.title'),\n    hint: text('hint'),\n    activation: { title: text('activation.title'), body: text('activation.body'), connect: text('action.connect') },\n  }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountCopy",
+          "body": "{\n  return {\n    title: text('section.title'),\n    hint: text('hint'),\n    activation: { title: text('activation.title'), body: text('activation.body'), connect: text('action.connect') },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CHECK = { kind: 'start', operation: 'check' } as const",
+          "variables": [
+            {
+              "name": "CHECK",
+              "type": null,
+              "initializer": "{ kind: 'start', operation: 'check' } as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CONNECT = { kind: 'start', operation: 'connect' } as const",
+          "variables": [
+            {
+              "name": "CONNECT",
+              "type": null,
+              "initializer": "{ kind: 'start', operation: 'connect' } as const"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "skillsNotes",
+          "exported": false,
+          "modifiers": [],
+          "text": "function skillsNotes(skills: UpstreamSkillsState, text: Text): ConnectorAccountNote[] {\n  switch (skills) {\n    case 'installed': return []\n    case 'downloading': return [{ text: text('skills.downloading') }]\n    case 'failed': return [{ text: text('skills.failed'), button: { label: text('action.retry'), command: CHECK } }]\n    /* v8 ignore next -- closed skills state union */\n    default: return assertNever(skills)\n  }\n}",
+          "params": [
+            {
+              "name": "skills",
+              "type": "UpstreamSkillsState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountNote[]",
+          "body": "{\n  switch (skills) {\n    case 'installed': return []\n    case 'downloading': return [{ text: text('skills.downloading') }]\n    case 'failed': return [{ text: text('skills.failed'), button: { label: text('action.retry'), command: CHECK } }]\n    /* v8 ignore next -- closed skills state union */\n    default: return assertNever(skills)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "connectingButtons",
+          "exported": false,
+          "modifiers": [],
+          "text": "function connectingButtons(operation: NonNullable<WecomState['operation']>, text: Text): ConnectorAccountButton[] {\n  const buttons: ConnectorAccountButton[] = []\n  if (operation.authorizationUrl !== undefined) buttons.push({ label: text('action.open'), command: { kind: 'open' }, variant: 'primary' })\n  if (operation.cancellable) buttons.push({ label: text('action.cancel'), command: { kind: 'cancel' }, variant: 'ghost' })\n  return buttons\n}",
+          "params": [
+            {
+              "name": "operation",
+              "type": "NonNullable<WecomState['operation']>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountButton[]",
+          "body": "{\n  const buttons: ConnectorAccountButton[] = []\n  if (operation.authorizationUrl !== undefined) buttons.push({ label: text('action.open'), command: { kind: 'open' }, variant: 'primary' })\n  if (operation.cancellable) buttons.push({ label: text('action.cancel'), command: { kind: 'cancel' }, variant: 'ghost' })\n  return buttons\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "presentAccount",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function presentAccount(view: WecomState, text: Text): ConnectorAccountDisplay {\n  const notes = skillsNotes(view.account.skills, text)\n  const { operation } = view\n  if (operation?.kind === 'check') return { phase: 'checking', status: text('status.checking'), buttons: [], notes }\n  if (operation !== undefined) {\n    return {\n      phase: 'connecting', status: text(operation.phase === 'authorizing' ? 'step.authorizing' : 'step.connecting'),\n      badge: text('badge.connecting'), buttons: connectingButtons(operation, text), notes,\n      ...operation.authorizationUrl === undefined ? {} : { detail: text('detail.authorizing') },\n    }\n  }\n  const failed = view.result?.outcome === 'failed'\n  // The Service adds the failed command and its exit code.\n  const failure: { failure?: ConnectorAccountFailure } = failed ? { failure: { text: text('failed') } } : {}\n  switch (view.account.state) {\n    case 'unchecked':\n      if (!failed) return { phase: 'checking', status: text('status.checking'), buttons: [], notes }\n      return {\n        phase: 'unavailable', status: text('status.unavailable'), badge: text('badge.unavailable'),\n        buttons: [{ label: text('action.retry'), command: CHECK }], detail: text('detail.unavailable'), notes, ...failure,\n      }\n    case 'unauthorized':\n      return {\n        phase: 'disconnected', status: text('status.disconnected'), badge: text('badge.disconnected'),\n        buttons: [{ label: text('action.connect'), command: CONNECT, variant: 'primary' }], connect: CONNECT,\n        detail: text('detail.disconnected'), notes, ...failure,\n      }\n    case 'authorized':\n      return {\n        phase: 'connected', status: text('status.connected'), badge: text('badge.connected'),\n        // Binding again replaces the bot in the CLI's configuration, which the terminal shares, so it asks first.\n        buttons: [{\n          label: text('action.rebind'), command: CONNECT,\n          confirm: { title: text('rebind.title'), body: text('rebind.body'), label: text('action.rebind') },\n        }],\n        detail: text('detail.connected'),\n        notes: [...view.account.botId === undefined ? [] : [{ text: text('bot.bound', { id: view.account.botId }) }], ...notes],\n        ...failure,\n      }\n    /* v8 ignore next -- closed account state union */\n    default: return assertNever(view.account.state)\n  }\n}",
+          "params": [
+            {
+              "name": "view",
+              "type": "WecomState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "Text",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ConnectorAccountDisplay",
+          "body": "{\n  const notes = skillsNotes(view.account.skills, text)\n  const { operation } = view\n  if (operation?.kind === 'check') return { phase: 'checking', status: text('status.checking'), buttons: [], notes }\n  if (operation !== undefined) {\n    return {\n      phase: 'connecting', status: text(operation.phase === 'authorizing' ? 'step.authorizing' : 'step.connecting'),\n      badge: text('badge.connecting'), buttons: connectingButtons(operation, text), notes,\n      ...operation.authorizationUrl === undefined ? {} : { detail: text('detail.authorizing') },\n    }\n  }\n  const failed = view.result?.outcome === 'failed'\n  // The Service adds the failed command and its exit code.\n  const failure: { failure?: ConnectorAccountFailure } = failed ? { failure: { text: text('failed') } } : {}\n  switch (view.account.state) {\n    case 'unchecked':\n      if (!failed) return { phase: 'checking', status: text('status.checking'), buttons: [], notes }\n      return {\n        phase: 'unavailable', status: text('status.unavailable'), badge: text('badge.unavailable'),\n        buttons: [{ label: text('action.retry'), command: CHECK }], detail: text('detail.unavailable'), notes, ...failure,\n      }\n    case 'unauthorized':\n      return {\n        phase: 'disconnected', status: text('status.disconnected'), badge: text('badge.disconnected'),\n        buttons: [{ label: text('action.connect'), command: CONNECT, variant: 'primary' }], connect: CONNECT,\n        detail: text('detail.disconnected'), notes, ...failure,\n      }\n    case 'authorized':\n      return {\n        phase: 'connected', status: text('status.connected'), badge: text('badge.connected'),\n        // Binding again replaces the bot in the CLI's configuration, which the terminal shares, so it asks first.\n        buttons: [{\n          label: text('action.rebind'), command: CONNECT,\n          confirm: { title: text('rebind.title'), body: text('rebind.body'), label: text('action.rebind') },\n        }],\n        detail: text('detail.connected'),\n        notes: [...view.account.botId === undefined ? [] : [{ text: text('bot.bound', { id: view.account.botId }) }], ...notes],\n        ...failure,\n      }\n    /* v8 ignore next -- closed account state union */\n    default: return assertNever(view.account.state)\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/wecom/src/skills.ts",
+      "bytes": 809,
+      "lines": 19,
+      "imports": [
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UpstreamSkillSet",
+                "local": "UpstreamSkillSet"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ENTRY = fileURLToPath(new URL('../skills/wecom/SKILL.md', import.meta.url))",
+          "variables": [
+            {
+              "name": "ENTRY",
+              "type": null,
+              "initializer": "fileURLToPath(new URL('../skills/wecom/SKILL.md', import.meta.url))"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const WECOM_SKILLS: UpstreamSkillSet = {\n  repository: 'WecomTeam/wecom-cli',\n  commit: '4c74ff28838d8fba267eaab5179d9d56f9ca61ae',\n  directory: 'skills',\n  exclude: [],\n  license: 'LICENSE',\n  bytes: 1_754_686,\n  sha256: 'c75045cc5297d5886c8a7ff01c993a782e50cbd4aa6f6559394b695157d52e10',\n}",
+          "variables": [
+            {
+              "name": "WECOM_SKILLS",
+              "type": "UpstreamSkillSet",
+              "initializer": "{\n  repository: 'WecomTeam/wecom-cli',\n  commit: '4c74ff28838d8fba267eaab5179d9d56f9ca61ae',\n  directory: 'skills',\n  exclude: [],\n  license: 'LICENSE',\n  bytes: 1_754_686,\n  sha256: 'c75045cc5297d5886c8a7ff01c993a782e50cbd4aa6f6559394b695157d52e10',\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/connector/wecom/src/types.ts",
+      "bytes": 1314,
+      "lines": 26,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-cli-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CliAccountView",
+                "local": "CliAccountView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-upstream-skills/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UpstreamSkillsState",
+                "local": "UpstreamSkillsState"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WecomAccountState",
+        "WecomOperationKind",
+        "WecomPhase",
+        "WecomCommand",
+        "WecomState"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WecomAccountState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WecomAccountState {\n  readonly state: 'unchecked' | 'unauthorized' | 'authorized'\n  /** The bound bot's id, when the CLI reports one with an authorized state. */\n  readonly botId?: string\n  /** Whether the guides the `wecom` skill indexes are in place, downloading, or unavailable until a check retries them. */\n  readonly skills: UpstreamSkillsState\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'unchecked' | 'unauthorized' | 'authorized'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "botId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "skills",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "UpstreamSkillsState",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WecomOperationKind",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WecomOperationKind = 'check' | 'connect'",
+          "aliasType": "'check' | 'connect'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WecomPhase",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WecomPhase = 'authorizing'",
+          "aliasType": "'authorizing'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WecomCommand",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WecomCommand = 'auth-init' | 'auth-status'",
+          "aliasType": "'auth-init' | 'auth-status'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WecomState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WecomState = CliAccountView<WecomAccountState, WecomOperationKind, WecomPhase, WecomCommand>",
+          "aliasType": "CliAccountView<WecomAccountState, WecomOperationKind, WecomPhase, WecomCommand>"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

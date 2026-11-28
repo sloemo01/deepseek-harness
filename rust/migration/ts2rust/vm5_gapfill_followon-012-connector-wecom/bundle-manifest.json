@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-012-connector-wecom",
+  "file_count": 7,
+  "files": [
+    "packages/connector/wecom/src/account.ts",
+    "packages/connector/wecom/src/directory.ts",
+    "packages/connector/wecom/src/index.ts",
+    "packages/connector/wecom/src/locales.ts",
+    "packages/connector/wecom/src/presentation.ts",
+    "packages/connector/wecom/src/skills.ts",
+    "packages/connector/wecom/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
