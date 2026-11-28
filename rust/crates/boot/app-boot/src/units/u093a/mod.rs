@@ -19,7 +19,7 @@ pub use composition::{
     SkippedBundle, compose_profile, init_profile, profile_directory, resolve_home, template,
 };
 pub use environment::{EnvironmentLayer, LaunchEnvironment, environment};
-pub use presets::register_presets;
+pub use presets::{register_preset_declarations, register_presets};
 
 pub mod env;
 pub mod patch;
@@ -106,6 +106,7 @@ pub async fn boot_with(
     providers: &[&dyn Plugin],
 ) -> Result<Booted> {
     let mut registry = registry.clone();
+    register_preset_declarations(&mut registry);
     dsh_bundle_web_app::units::u099c::register_web_startup(&mut registry);
     let scope = EvalScope {
         env: environment.values(),
