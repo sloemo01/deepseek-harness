@@ -158,9 +158,9 @@ pub fn pi_model_from_catalog(model: &PiAiModel) -> PiModel {
     let headers = extra
         .remove("headers")
         .and_then(|value| serde_json::from_value::<BTreeMap<String, String>>(value).ok());
-    let thinking_level_map = extra.remove("thinkingLevelMap").and_then(|value| {
-        serde_json::from_value::<BTreeMap<String, Option<String>>>(value).ok()
-    });
+    let thinking_level_map = extra
+        .remove("thinkingLevelMap")
+        .and_then(|value| serde_json::from_value::<BTreeMap<String, Option<String>>>(value).ok());
     let input_limits = extra.remove("inputLimits");
     let model_type = extra
         .remove("type")
@@ -168,16 +168,20 @@ pub fn pi_model_from_catalog(model: &PiAiModel) -> PiModel {
     let prompt_cache = extra.remove("promptCache");
     let sampling_params = extra.remove("samplingParams");
     let sampling_params_by_thinking_level = extra.remove("samplingParamsByThinkingLevel");
-    let compat = extra.remove("compat").and_then(|value| {
-        serde_json::from_value::<Map<String, Value>>(value).ok()
-    });
+    let compat = extra
+        .remove("compat")
+        .and_then(|value| serde_json::from_value::<Map<String, Value>>(value).ok());
     PiModel {
         id: model.id.clone(),
         name: model.name.clone(),
         api: model.api.clone(),
         provider: model.provider.clone(),
         base_url: model.base_url.clone().unwrap_or_default(),
-        input: model.input.iter().map(|modality| modality.as_str().into()).collect(),
+        input: model
+            .input
+            .iter()
+            .map(|modality| modality.as_str().into())
+            .collect(),
         input_limits,
         cost,
         headers,
@@ -201,7 +205,11 @@ pub fn pi_model_from_catalog(model: &PiAiModel) -> PiModel {
 /// configurable-provider directory read — are reproduced exactly.
 pub fn pi_provider_from_catalog(provider: &PiAiCatalogProvider) -> PiProvider {
     let mut converted = pi_provider_descriptor_from_catalog(provider);
-    converted.models = provider.chat_models.iter().map(pi_model_from_catalog).collect();
+    converted.models = provider
+        .chat_models
+        .iter()
+        .map(pi_model_from_catalog)
+        .collect();
     converted
 }
 

@@ -1361,7 +1361,9 @@ pub fn resolve_profiles_with_catalog(
             .display_name
             .clone()
             .unwrap_or_else(|| provider.clone());
-        let mut catalog_error = None;
+        // Both match arms assign before any read: the Ok arm takes the first
+        // retained model diagnostic, the Err arm the resolution failure itself.
+        let mut catalog_error: Option<String>;
         let mut pi_provider = None;
         let mut model_errors = IndexMap::new();
         let mut configured_max_tokens = IndexMap::new();
@@ -1575,7 +1577,12 @@ mod tests {
             provider.models.len() > 1,
             "the installed deepseek catalog ships more than one chat model"
         );
-        assert!(provider.models.iter().any(|model| model.id == "deepseek-flash"));
+        assert!(
+            provider
+                .models
+                .iter()
+                .any(|model| model.id == "deepseek-flash")
+        );
         assert_eq!(provider.implementation.as_deref(), Some("deepseek"));
         assert!(provider.auth.get("apiKey").is_some());
     }
@@ -1588,7 +1595,12 @@ mod tests {
         let provider = resolved["opencode"].pi_provider.as_ref().unwrap();
         assert!(provider.base_url.is_none());
         assert!(!provider.models.is_empty());
-        assert!(provider.models.iter().all(|model| !model.base_url.is_empty()));
+        assert!(
+            provider
+                .models
+                .iter()
+                .all(|model| !model.base_url.is_empty())
+        );
     }
 
     #[test]
@@ -1692,7 +1704,10 @@ mod tests {
             .find(|model| model.id == "deepseek-flash")
             .unwrap();
         assert_eq!(flash.max_tokens, 4096);
-        assert_eq!(resolved["deepseek"].configured_max_tokens["deepseek-flash"], 4096);
+        assert_eq!(
+            resolved["deepseek"].configured_max_tokens["deepseek-flash"],
+            4096
+        );
     }
 
     #[test]
@@ -1747,10 +1762,8 @@ mod tests {
             .collect();
         assert_eq!(embedded, generated);
         let served = crate::units::u084a::model::catalog_provider_ids();
-        let generated_served: Vec<&String> = generated
-            .iter()
-            .filter(|id| served.contains(id))
-            .collect();
+        let generated_served: Vec<&String> =
+            generated.iter().filter(|id| served.contains(id)).collect();
         assert_eq!(
             served.iter().collect::<Vec<_>>(),
             generated_served,
@@ -1771,7 +1784,10 @@ mod tests {
                 .expect("catalog provider missing from generated table");
             assert_eq!(
                 entry.env,
-                row.env.iter().map(|value| (*value).to_owned()).collect::<Vec<_>>(),
+                row.env
+                    .iter()
+                    .map(|value| (*value).to_owned())
+                    .collect::<Vec<_>>(),
                 "env drift at {}",
                 entry.id
             );
