@@ -168,6 +168,8 @@ pub struct PluginMarketCore {
     config: PluginMarketConfig,
     cache: Mutex<HashMap<String, CachedIndex>>,
     errors: Mutex<HashMap<String, String>>,
+    /// Per-URL fetch serialization: concurrent reads of one URL share one fetch.
+    fetch_locks: Mutex<HashMap<String, Arc<dsh_prelude::tokio::sync::Mutex<()>>>>,
     /// The clone cache behind detail and Git index reads.
     pub repositories: Arc<RepositoryCache>,
 }
@@ -188,6 +190,7 @@ impl PluginMarketCore {
             config,
             cache: Mutex::new(HashMap::new()),
             errors: Mutex::new(HashMap::new()),
+            fetch_locks: Mutex::new(HashMap::new()),
             repositories,
         }
     }
@@ -299,6 +302,37 @@ impl PluginMarketCore {
             };
             if !refresh && usable {
                 return Ok(cached);
+            }
+        }
+        // Concurrent reads of one URL share one fetch: the second waiter reuses the document the
+        // first fetched, because a successful fetch is cached before the lock is released.
+        let lock = {
+            let mut locks = self.fetch_locks.lock().await;
+            locks
+                .entry(url.to_string())
+                .or_insert_with(|| Arc::new(dsh_prelude::tokio::sync::Mutex::new(())))
+                .clone()
+        };
+        let _guard = lock.lock().await;
+        if !refresh {
+            let now = now_ms();
+            let cached = self
+                .cache
+                .lock()
+                .await
+                .get(url)
+                .map(|cached| cached.document.clone());
+            if let Some(cached) = cached {
+                let usable = {
+                    let cache = self.cache.lock().await;
+                    cache.get(url).is_some_and(|entry| {
+                        entry.expires_at > now
+                            || entry.document.fetched_at == fetched_at.unwrap_or(0)
+                    })
+                };
+                if usable {
+                    return Ok(cached);
+                }
             }
         }
         self.fetch_shared(url).await
