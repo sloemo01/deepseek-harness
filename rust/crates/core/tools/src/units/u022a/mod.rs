@@ -156,6 +156,11 @@ pub struct ToolRegistration {
 }
 
 impl ToolRegistration {
+    /// The immutable definition this registration installed.
+    pub fn definition(&self) -> Arc<ToolDefinition> {
+        self.definition.clone()
+    }
+
     pub fn dispose(&mut self) {
         if self.active.swap(false, Ordering::SeqCst) {
             self.state
