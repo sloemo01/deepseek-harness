@@ -48,12 +48,6 @@ impl<V: Clone> OrderedMap<V> {
         self.entries.insert(key, value);
     }
 
-    fn remove(&mut self, key: &str) {
-        if self.entries.remove(key).is_some() {
-            self.order.retain(|candidate| candidate != key);
-        }
-    }
-
     fn contains(&self, key: &str) -> bool {
         self.entries.contains_key(key)
     }
