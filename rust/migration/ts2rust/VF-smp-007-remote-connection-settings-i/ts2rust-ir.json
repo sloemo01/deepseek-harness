@@ -1,0 +1,369 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/client/remote-connection/src/client/index.ts",
+      "bytes": 5421,
+      "lines": 101,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-remote-connection/remote",
+          "clause": {
+            "default": "remoteConnectionRemote",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "writeClipboard",
+                "local": "writeClipboard"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./remote-connection-controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteConnectionController",
+                "local": "RemoteConnectionController"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./login-link-controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LoginLinkController",
+                "local": "LoginLinkController"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./LoginLinkToast.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LoginLinkToast",
+                "local": "LoginLinkToast"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./RemoteConnectionSection.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteConnectionSection",
+                "local": "RemoteConnectionSection"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./RemoteConnectionSettings.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteConnectionSettings",
+                "local": "RemoteConnectionSettings"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./pairing-approval.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PairingApproval",
+                "local": "PairingApproval"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./pairing-resource.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "requestsResource",
+                "local": "requestsResource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PairingRequests.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PairingToast",
+                "local": "PairingToast"
+              },
+              {
+                "imported": "PairingInjected",
+                "local": "PairingInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "RemoteConnectionLocaleKey",
+                "local": "RemoteConnectionLocaleKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { RemoteConnectionContentProps, RemoteConnectionExtensionProps } from './slots.ts'",
+          "module": "./slots.ts",
+          "typeOnly": true,
+          "exportClause": "{ RemoteConnectionContentProps, RemoteConnectionExtensionProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { RemoteConnectionState } from './remote-connection-controller.ts'",
+          "module": "./remote-connection-controller.ts",
+          "typeOnly": true,
+          "exportClause": "{ RemoteConnectionState }"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Remote connection settings copy. */\n    remoteConnection: RemoteConnectionLocaleKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Remote connection settings copy. */\n    remoteConnection: RemoteConnectionLocaleKey\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['slots', 'locale', 'remote', 'remoteAccess', 'resources']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'remote', 'remoteAccess', 'resources']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function apply(ctx: Context): Promise<void> {\n  await ctx.remote.$mount(remoteConnectionRemote)\n  if ('dshDesktop' in globalThis) return\n  ctx.effect(() => ctx.locale.register('remoteConnection', { en, zh, ja, es, fr, de, ru, pt }), 'remote-connection: dictionaries')\n  const t = ctx.locale.bind('remoteConnection')\n  ctx.inject(['remote.remoteConnection'], (scope) => {\n    const controller = new RemoteConnectionController(scope.remote.remoteConnection)\n    let loginAddress: string | null = null\n    const link = new LoginLinkController(scope.remote.remoteConnection, writeClipboard,\n      () => controller.store.getSnapshot().deployment?.url ?? null,\n      () => loginAddress !== null)\n    const pairing = requestsResource(scope.remote.remoteConnection)\n    const approval = new PairingApproval(scope.remote.remoteConnection, id => pairing.confirmed(id))\n    const pairingFace = (): PairingInjected => ({\n      hooks: { approval: approval.state },\n      decide: (id, decision) => approval.decide(id, decision),\n      dismiss: () => { approval.dismiss() },\n    })\n    const invitationFace = controller.inject()\n    const linkFace = link.inject()\n    const approvalFace = pairingFace()\n    const face = {\n      ...invitationFace, ...linkFace, ...approvalFace,\n      hooks: { ...invitationFace.hooks, ...linkFace.hooks, ...approvalFace.hooks },\n    }\n    scope.effect(() => () => controller.dispose(), 'remote-connection: invitation lifetime')\n    scope.effect(() => () => link.dispose(), 'remote-connection: login link')\n    scope.effect(() => controller.store.subscribe(() => {\n      const deployment = controller.store.getSnapshot().deployment\n      const address = deployment?.loginUrlAllowed ? deployment.url : null\n      if (address === loginAddress) return\n      loginAddress = address\n      link.invalidate()\n      if (address !== null) void link.load()\n    }), 'remote-connection: login address')\n    scope.on('connection/reset', () => { void controller.reconnect() })\n    scope.slots.inject('settings.section', () => scope.slots.register({\n      name: 'settings.section', id: 'remote-connection', order: 25,\n      label: () => t('title'),\n      inject: () => ({ onLeave: () => { link.resetCopyWarning() } }),\n      children: {\n        'settings.remoteConnection.content': { kind: 'single', scope: 'root', inject: face },\n        'settings.remoteConnection.extensions': { kind: 'list', scope: 'root', inject: face },\n      },\n    }, RemoteConnectionSettings))\n    scope.slots.inject('settings.remoteConnection.content', () => scope.slots.register({\n      name: 'settings.remoteConnection.content', locale: 'remoteConnection',\n    }, RemoteConnectionSection))\n    scope.slots.inject('shell.overlay', () => scope.slots.register({\n      name: 'shell.overlay', id: 'remote-connection-copy', locale: 'remoteConnection', inject: () => linkFace,\n    }, LoginLinkToast))\n    scope.remoteAccess.whenAccess('remoteConnection/pairingRequests', function* () {\n      approval.activate()\n      yield () => { approval.dispose() }\n      yield scope.resources.register(pairing.provider)\n      yield scope.slots.inject('shell.overlay', () => scope.slots.register({\n        name: 'shell.overlay', id: 'remote-connection-pairing-notice', locale: 'remoteConnection', inject: pairingFace,\n      }, PairingToast))\n    })\n    void controller.load()\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  await ctx.remote.$mount(remoteConnectionRemote)\n  if ('dshDesktop' in globalThis) return\n  ctx.effect(() => ctx.locale.register('remoteConnection', { en, zh, ja, es, fr, de, ru, pt }), 'remote-connection: dictionaries')\n  const t = ctx.locale.bind('remoteConnection')\n  ctx.inject(['remote.remoteConnection'], (scope) => {\n    const controller = new RemoteConnectionController(scope.remote.remoteConnection)\n    let loginAddress: string | null = null\n    const link = new LoginLinkController(scope.remote.remoteConnection, writeClipboard,\n      () => controller.store.getSnapshot().deployment?.url ?? null,\n      () => loginAddress !== null)\n    const pairing = requestsResource(scope.remote.remoteConnection)\n    const approval = new PairingApproval(scope.remote.remoteConnection, id => pairing.confirmed(id))\n    const pairingFace = (): PairingInjected => ({\n      hooks: { approval: approval.state },\n      decide: (id, decision) => approval.decide(id, decision),\n      dismiss: () => { approval.dismiss() },\n    })\n    const invitationFace = controller.inject()\n    const linkFace = link.inject()\n    const approvalFace = pairingFace()\n    const face = {\n      ...invitationFace, ...linkFace, ...approvalFace,\n      hooks: { ...invitationFace.hooks, ...linkFace.hooks, ...approvalFace.hooks },\n    }\n    scope.effect(() => () => controller.dispose(), 'remote-connection: invitation lifetime')\n    scope.effect(() => () => link.dispose(), 'remote-connection: login link')\n    scope.effect(() => controller.store.subscribe(() => {\n      const deployment = controller.store.getSnapshot().deployment\n      const address = deployment?.loginUrlAllowed ? deployment.url : null\n      if (address === loginAddress) return\n      loginAddress = address\n      link.invalidate()\n      if (address !== null) void link.load()\n    }), 'remote-connection: login address')\n    scope.on('connection/reset', () => { void controller.reconnect() })\n    scope.slots.inject('settings.section', () => scope.slots.register({\n      name: 'settings.section', id: 'remote-connection', order: 25,\n      label: () => t('title'),\n      inject: () => ({ onLeave: () => { link.resetCopyWarning() } }),\n      children: {\n        'settings.remoteConnection.content': { kind: 'single', scope: 'root', inject: face },\n        'settings.remoteConnection.extensions': { kind: 'list', scope: 'root', inject: face },\n      },\n    }, RemoteConnectionSettings))\n    scope.slots.inject('settings.remoteConnection.content', () => scope.slots.register({\n      name: 'settings.remoteConnection.content', locale: 'remoteConnection',\n    }, RemoteConnectionSection))\n    scope.slots.inject('shell.overlay', () => scope.slots.register({\n      name: 'shell.overlay', id: 'remote-connection-copy', locale: 'remoteConnection', inject: () => linkFace,\n    }, LoginLinkToast))\n    scope.remoteAccess.whenAccess('remoteConnection/pairingRequests', function* () {\n      approval.activate()\n      yield () => { approval.dispose() }\n      yield scope.resources.register(pairing.provider)\n      yield scope.slots.inject('shell.overlay', () => scope.slots.register({\n        name: 'shell.overlay', id: 'remote-connection-pairing-notice', locale: 'remoteConnection', inject: pairingFace,\n      }, PairingToast))\n    })\n    void controller.load()\n  })\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 mod launch;
 mod plugin_manager;
+mod qr;
 mod remote;
 mod resilience;
 mod settings_integrations;
@@ -45,6 +46,12 @@ use dsh_client_ui_account_notifications::units::u140a::{
     account_ui_refreshed, create_notification_client, locale_changed, notice_interaction,
     notification_plugin_disposed,
 };
+use dsh_client_remote_connection::units::u134a::{PairingDecision, PairingRequestsValue};
+use dsh_client_remote_connection::units::u134c::{
+    self as remote_connection, ConnectionNoticeModel, RemoteConnectionComposition,
+    RemoteConnectionFailure, RemoteConnectionPhase, RemoteOutcome,
+};
+use dsh_client_store::units::u139b::ObservableSnapshot;
 use dsh_client_ui_agent_preset::units::u154a::{
     AgentPresetCopy, AgentPresetSeatView, AgentPresetSectionView, SeatActions, SectionActions,
     create_plugin_menu_item as agent_preset_create_plugin_menu_item,
@@ -210,7 +217,9 @@ use futures::{SinkExt, StreamExt};
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
 use settings_integrations::{
-    NativeAgentPresetsRemote, NativeModelsHost, NativeSettingsSchema, NativeSettingsUpdateRemote,
+    ClipboardWriteReceiver, ClipboardWriteSender, NativeAgentPresetsRemote, NativeClipboardWriter,
+    NativeModelsHost, NativeRemoteConnectionRemote, NativeSettingsSchema,
+    NativeSettingsUpdateRemote, remote_connection_call_raw, remote_connection_method_missing,
 };
 use terminal::TerminalPresentation;
 use workspace_files::{
@@ -1502,6 +1511,21 @@ async fn host_rpc_payload(
 }
 
 pub(crate) async fn host_rpc_typed_value(
+    args: Vec<Value>,
+) -> Result<Value, HostRpcError> {
+    host_rpc_args_typed(backend, method, json!(args)).await
+}
+
+/// Generated Typert unary call with its exact named-argument object.
+pub(crate) async fn host_rpc_named_typed(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Value,
+) -> Result<Value, HostRpcError> {
+    host_rpc_args_typed(backend, method, args).await
+}
+
+async fn host_rpc_args_typed(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Value,
@@ -1799,6 +1823,15 @@ struct HarnessShell {
     _agent_preset_section_observation:
         dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
     plugin_manager_surface: Entity<plugin_manager::PluginManagerSurface>,
+    plugin_bundles: Option<Value>,
+    remote_connection_probe_started: bool,
+    remote_connection_available: bool,
+    remote_connection: Option<Arc<RemoteConnectionComposition>>,
+    remote_connection_pairing: Arc<std::sync::Mutex<Option<RemoteOutcome<PairingRequestsValue>>>>,
+    remote_connection_pairing_task: Option<tokio::task::JoinHandle<()>>,
+    remote_connection_clipboard_sender: ClipboardWriteSender,
+    remote_connection_clipboard_receiver: ClipboardWriteReceiver,
+    _remote_connection_unsubscribers: Vec<Box<dyn Fn() + Send + Sync>>,
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
     session_log_upload: bool,
@@ -2003,6 +2036,50 @@ fn register_product_settings_sections(
             harness_section_factory(render_agent_presets_settings_section),
         )),
     ]
+fn remote_qr_element(value: &str, dark: gpui::Hsla, light: gpui::Hsla) -> gpui::AnyElement {
+    let modules = qr::encode_qr_modules(value).unwrap_or_default();
+    gpui::canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            let size = bounds.size.width.min(bounds.size.height);
+            window.paint_quad(gpui::fill(
+                gpui::Bounds::new(bounds.origin, gpui::size(size, size)),
+                light,
+            ));
+            if modules.is_empty() {
+                return;
+            }
+            let count = modules.len() as f32;
+            let quiet = 4.0;
+            let cell = f32::from(size) / (count + quiet * 2.0);
+            for (row_index, row) in modules.iter().enumerate() {
+                let mut column = 0usize;
+                while column < row.len() {
+                    if !row[column] {
+                        column += 1;
+                        continue;
+                    }
+                    let start = column;
+                    while column < row.len() && row[column] {
+                        column += 1;
+                    }
+                    window.paint_quad(gpui::fill(
+                        gpui::Bounds::new(
+                            gpui::point(
+                                bounds.origin.x + px(cell * (start as f32 + quiet)),
+                                bounds.origin.y + px(cell * (row_index as f32 + quiet)),
+                            ),
+                            gpui::size(px(cell * (column - start) as f32), px(cell)),
+                        ),
+                        dark,
+                    ));
+                }
+            }
+        },
+    )
+    .size(px(240.0))
+    .flex_none()
+    .into_any_element()
 }
 
 impl HarnessShell {
@@ -2568,6 +2645,8 @@ impl HarnessShell {
                 cx,
             )
         });
+        let (remote_connection_clipboard_sender, remote_connection_clipboard_receiver) =
+            mpsc::channel();
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -2625,6 +2704,14 @@ impl HarnessShell {
             _agent_preset_roster_observation: agent_preset_roster_observation,
             plugin_bundles: None,
             plugin_manager_surface,
+            remote_connection_probe_started: false,
+            remote_connection_available: false,
+            remote_connection: None,
+            remote_connection_pairing: Arc::new(std::sync::Mutex::new(None)),
+            remote_connection_pairing_task: None,
+            remote_connection_clipboard_sender,
+            remote_connection_clipboard_receiver,
+            _remote_connection_unsubscribers: Vec::new(),
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
             session_log_upload: false,
@@ -2759,14 +2846,15 @@ impl HarnessShell {
                 while let Ok(event) = rx.try_recv() {
                     events.push(event);
                 }
-                if !events.is_empty() {
-                    let _ = entity.update(cx, |this, cx| {
+                let _ = entity.update(cx, |this, cx| {
+                    this.drain_remote_connection_clipboard(cx);
+                    if !events.is_empty() {
                         for event in events {
                             this.apply_host_event(event, cx);
                         }
                         cx.notify();
-                    });
-                }
+                    }
+                });
                 Timer::after(Duration::from_millis(50)).await;
             }
         })
@@ -4321,10 +4409,14 @@ impl HarnessShell {
         match gesture {
             G::Open => {
                 self.settings_state.open();
+                self.ensure_remote_connection_probe(cx);
                 self.request_settings_describe();
             }
             G::Close => {
                 self.unmount_agent_preset_section(window, cx);
+                if self.settings_state.active_id.as_deref() == Some("remote-connection") {
+                    self.leave_remote_connection_settings();
+                }
                 self.settings_state.close()
             }
             G::SelectSection(id) => {
@@ -4333,12 +4425,24 @@ impl HarnessShell {
                 {
                     self.unmount_agent_preset_section(window, cx);
                 }
+                if self.settings_state.active_id.as_deref() == Some("remote-connection")
+                    && id != "remote-connection"
+                {
+                    self.leave_remote_connection_settings();
+                }
                 self.settings_state.select(id.clone());
+                if id == "remote-connection" {
+                    self.activate_remote_connection_settings(cx);
+                }
                 self.request_section_data(&id, cx);
             }
             G::OpenSection(id) => {
                 self.settings_state.open();
+                self.ensure_remote_connection_probe(cx);
                 self.request_section_data(&id, cx);
+                if id == "remote-connection" {
+                    self.activate_remote_connection_settings(cx);
+                }
                 self.settings_state.select(id);
             }
             G::ToggleDeveloperTools(enabled) => {
@@ -7432,6 +7536,188 @@ impl HarnessShell {
 
     fn settings_rows(&self, cx: &App) -> Rc<Vec<SettingsSectionRow>> {
         self.settings_sections.rows(cx.global::<Catalog>().locale())
+    fn drain_remote_connection_clipboard(&mut self, cx: &mut Context<Self>) {
+        while let Ok((text, done)) = self.remote_connection_clipboard_receiver.try_recv() {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
+            let _ = done.send(true);
+        }
+    }
+
+    fn ensure_remote_connection_probe(&mut self, cx: &mut Context<Self>) {
+        self.drain_remote_connection_clipboard(cx);
+        if self.remote_connection_available || self.remote_connection_probe_started {
+            return;
+        }
+        self.remote_connection_probe_started = true;
+        let bridge = self.host_bridge.clone();
+        cx.spawn(async move |entity, cx| {
+            let result = remote_connection_call_raw(
+                &bridge,
+                "remoteConnection/status",
+                json!({ "id": null }),
+            )
+            .await;
+            let _ = entity.update(cx, |this, cx| {
+                this.finish_remote_connection_probe(result, cx);
+            });
+        })
+        .detach();
+    }
+
+    fn finish_remote_connection_probe(
+        &mut self,
+        result: Result<Value, HostRpcError>,
+        cx: &mut Context<Self>,
+    ) {
+        match result {
+            Ok(_) => {
+                self.remote_connection_available = true;
+                self.create_remote_connection_composition();
+            }
+            Err(error) if remote_connection_method_missing(&error) => {
+                self.remote_connection_available = false;
+            }
+            Err(error)
+                if !error.code.starts_with("gateway/") && !error.code.starts_with("transport/") =>
+            {
+                // A feature business error still proves that the composed endpoint exists.
+                self.remote_connection_available = true;
+                self.create_remote_connection_composition();
+            }
+            Err(_) => {
+                // Host startup/transport failure is not evidence of absence; retry on next open.
+                self.remote_connection_probe_started = false;
+            }
+        }
+        cx.notify();
+    }
+
+    fn create_remote_connection_composition(&mut self) {
+        if self.remote_connection.is_some() {
+            return;
+        }
+        let remote = NativeRemoteConnectionRemote::new(self.host_bridge.clone());
+        let remotes = remote_connection::RemoteConnectionRemotes {
+            connection: remote.clone(),
+            login_link: remote.clone(),
+            pairing_decisions: remote.clone(),
+            pairing_requests: remote,
+        };
+        let clipboard = NativeClipboardWriter::new(self.remote_connection_clipboard_sender.clone());
+        // Native GPUI owns the browser-feature face here; true enables the oracle's
+        // login-address invalidation wiring while browser-only slot registration remains absent.
+        let composition = RemoteConnectionComposition::new(remotes, clipboard, true);
+        composition.activate_pairing_approval();
+        let mut unsubscribe: Vec<Box<dyn Fn() + Send + Sync>> = Vec::new();
+        macro_rules! observe_remote_store {
+            ($store:expr) => {{
+                let store = ($store).clone();
+                let events = Arc::new(std::sync::Mutex::new(self.host_events.clone()));
+                unsubscribe.push(store.subscribe(Box::new(move || {
+                    if let Ok(events) = events.lock() {
+                        let _ = events.send(HostEvent {
+                            method: "remoteConnection/changed",
+                            result: Ok(json!(true)),
+                        });
+                    }
+                })));
+            }};
+        }
+        observe_remote_store!(composition.connection.store);
+        observe_remote_store!(composition.login_link.store);
+        observe_remote_store!(composition.approval.state);
+        self._remote_connection_unsubscribers = unsubscribe;
+        self.remote_connection = Some(composition);
+    }
+
+    fn activate_remote_connection_settings(&mut self, cx: &mut Context<Self>) {
+        self.ensure_remote_connection_probe(cx);
+        let Some(composition) = self.remote_connection.clone() else {
+            return;
+        };
+        composition.activate_pairing_approval();
+        let initial = {
+            let state = composition.connection.store.get_snapshot();
+            state.deployment.is_none() && state.phase == RemoteConnectionPhase::Loading
+        };
+        if initial {
+            let connection = composition.connection.clone();
+            self.runtime_handle
+                .spawn(async move { connection.load().await });
+        }
+        let inactive = self
+            .remote_connection_pairing_task
+            .as_ref()
+            .map(|task| task.is_finished())
+            .unwrap_or(true);
+        if inactive {
+            let mut stream = composition.pairing_requests.open();
+            let pairing = self.remote_connection_pairing.clone();
+            let events = self.host_events.clone();
+            self.remote_connection_pairing_task = Some(self.runtime_handle.spawn(async move {
+                while let Some(outcome) = stream.next().await {
+                    *pairing.lock().expect("pairing projection poisoned") = Some(outcome);
+                    let _ = events.send(HostEvent {
+                        method: "remoteConnection/changed",
+                        result: Ok(json!(true)),
+                    });
+                }
+            }));
+        }
+    }
+
+    fn leave_remote_connection_settings(&mut self) {
+        if let Some(composition) = &self.remote_connection {
+            composition.settings_leave();
+        }
+        if let Some(task) = self.remote_connection_pairing_task.take() {
+            task.abort();
+        }
+        *self
+            .remote_connection_pairing
+            .lock()
+            .expect("pairing projection poisoned") = None;
+    }
+
+    fn settings_rows(&self, cx: &App) -> Vec<SettingsSectionRow> {
+        let locale = cx.global::<Catalog>().locale();
+        let language = locale.code();
+        let models = ModelsCopy::current(cx);
+        let mut rows = Vec::new();
+        if let Ok(entries) = self
+            .browser_settings_report
+            .registry
+            .entries(SETTINGS_SECTIONS_SLOT)
+        {
+            for entry in entries {
+                let Some(section) = entry.value.downcast_ref::<SettingsSectionContribution>()
+                else {
+                    continue;
+                };
+                let label = match section.id.as_str() {
+                    "account" => account_copy(locale, "nav").unwrap_or("Account").into(),
+                    "general" => settings_shell::copy(locale, "general.nav").into(),
+                    "models" => models.text("nav"),
+                    "agent-presets" => AgentPresetCopy::new(locale).t("nav").to_string().into(),
+                    "plugins" => plugin_copy(language, "settingsEntry", &[]),
+                    _ => continue,
+                };
+                rows.push(SettingsSectionRow {
+                    id: section.id.clone().into(),
+                    order: section.order,
+                    label,
+                });
+            }
+        }
+        if self.remote_connection_available {
+            rows.push(SettingsSectionRow {
+                id: "remote-connection".into(),
+                order: 25,
+                label: remote_connection::remote_connection_copy(language, "title").into(),
+            });
+        }
+        rows.sort_by_key(|row| row.order);
+        rows
     }
 
     fn settings_row(
@@ -7504,6 +7790,548 @@ impl HarnessShell {
             .child(label)
             .on_click(cx.listener(move |this, _, window, cx| on_click(this, window, cx)))
             .into_any_element()
+    }
+
+    fn remote_settings_button(
+        &self,
+        id: impl Into<gpui::ElementId>,
+        label: SharedString,
+        enabled: bool,
+        on_click: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> gpui::AnyElement {
+        let p = cx.theme().palette;
+        div()
+            .id(id)
+            .flex()
+            .items_center()
+            .justify_center()
+            .min_w(px(72.0))
+            .h(px(30.0))
+            .px(px(10.0))
+            .rounded(px(radius::MD))
+            .bg(p.alias_bg_module_platform)
+            .hover(move |s| {
+                if enabled {
+                    s.bg(p.alias_interactive_bg_hover)
+                } else {
+                    s
+                }
+            })
+            .cursor_pointer()
+            .text_size(px(12.0))
+            .text_color(if enabled {
+                p.alias_label_primary
+            } else {
+                p.alias_label_tertiary
+            })
+            .child(label)
+            .on_click(cx.listener(move |this, _, window, cx| {
+                if enabled {
+                    on_click(this, window, cx)
+                }
+            }))
+            .into_any_element()
+    }
+
+    fn remote_connection_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
+        self.drain_remote_connection_clipboard(cx);
+        let locale = cx.global::<Catalog>().locale();
+        let language = locale.code();
+        let t = |key: &str| remote_connection::remote_connection_copy(language, key);
+        let p = cx.theme().palette;
+        let mut section = div().flex().flex_col().w_full().gap(px(18.0)).child(
+            div()
+                .text_size(px(20.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(p.alias_label_primary)
+                .child(t("title")),
+        );
+        let Some(composition) = self.remote_connection.clone() else {
+            return section.child(
+                div()
+                    .py(px(12.0))
+                    .text_size(px(13.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(t("loading")),
+            );
+        };
+
+        let connection_state = composition.connection.store.get_snapshot();
+        let link_state = composition.login_link.store.get_snapshot();
+        let approval_state = composition.approval.state.get_snapshot();
+        if remote_connection::section_initial_loading(&connection_state) {
+            section = section.child(
+                div()
+                    .py(px(12.0))
+                    .text_size(px(13.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(t("loading")),
+            );
+        } else {
+            match remote_connection::connection_notice(&connection_state, |key| t(key).to_owned()) {
+                ConnectionNoticeModel::Hidden => {}
+                ConnectionNoticeModel::Description => {
+                    section = section.child(
+                        div()
+                            .text_size(px(13.0))
+                            .line_height(px(20.0))
+                            .text_color(p.alias_label_secondary)
+                            .child(t("addressDescription")),
+                    );
+                }
+                ConnectionNoticeModel::Caution { message, steps } => {
+                    let mut caution = div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(5.0))
+                        .p(px(12.0))
+                        .rounded(px(radius::MD))
+                        .bg(p.alias_bg_layer_2)
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_state_error_primary)
+                        .child(message);
+                    for step in steps {
+                        caution = caution.child(step);
+                    }
+                    section = section.child(caution);
+                }
+            }
+
+            let access = remote_connection::access_address_card(&connection_state, &link_state);
+            let mut access_card = div()
+                .flex()
+                .flex_col()
+                .gap(px(12.0))
+                .p(px(14.0))
+                .rounded(px(radius::LG))
+                .border(px(0.5))
+                .border_color(p.alias_border_l2)
+                .bg(p.alias_bg_module_platform)
+                .child(
+                    div()
+                        .text_size(px(15.0))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(p.alias_label_primary)
+                        .child(t("addressTitle")),
+                );
+            if !connection_state
+                .deployment
+                .as_ref()
+                .is_some_and(|deployment| deployment.available())
+                && let Some(error) = access.error
+            {
+                let key = match error {
+                    RemoteConnectionFailure::LoadFailed => "loadFailed",
+                    RemoteConnectionFailure::CreateFailed => "createFailed",
+                    RemoteConnectionFailure::CancelFailed => "cancelFailed",
+                    RemoteConnectionFailure::StatusFailed => "statusFailed",
+                };
+                access_card = access_card
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .text_color(p.alias_state_error_primary)
+                            .child(t(key)),
+                    )
+                    .child(self.remote_settings_button(
+                        "remote-connection-access-retry",
+                        t("retry").into(),
+                        true,
+                        |this, _, _| {
+                            if let Some(composition) = this.remote_connection.clone() {
+                                let connection = composition.connection.clone();
+                                let link = composition.login_link.clone();
+                                this.runtime_handle.spawn(async move {
+                                    connection.load().await;
+                                    link.load().await;
+                                });
+                            }
+                        },
+                        cx,
+                    ));
+            }
+            if let Some(displayed_url) = access.displayed_url.clone() {
+                let copy = self.remote_settings_button(
+                    "remote-connection-copy-link",
+                    t("copyLink").into(),
+                    !access.copy_disabled,
+                    |this, _, _| {
+                        if let Some(composition) = this.remote_connection.clone() {
+                            let link = composition.login_link.clone();
+                            this.runtime_handle.spawn(async move { link.copy().await });
+                        }
+                    },
+                    cx,
+                );
+                access_card = access_card.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(10.0))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .px(px(10.0))
+                                .py(px(8.0))
+                                .rounded(px(radius::MD))
+                                .bg(p.alias_bg_layer_2)
+                                .text_size(px(12.0))
+                                .text_color(p.alias_label_secondary)
+                                .child(truncated(displayed_url)),
+                        )
+                        .child(copy),
+                );
+            }
+            if access.show_credential_warning {
+                access_card = access_card.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.0))
+                        .p(px(10.0))
+                        .rounded(px(radius::MD))
+                        .bg(p.alias_bg_layer_2)
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_state_warn_primary)
+                        .child(t("linkWarningTitle"))
+                        .child(t("linkWarning"))
+                        .when(access.http, |this| this.child(t("httpWarning"))),
+                );
+            }
+            section = section.child(access_card);
+
+            let available = connection_state
+                .deployment
+                .as_ref()
+                .is_some_and(|deployment| deployment.available());
+            if available {
+                let qr = remote_connection::qr_login_card(&connection_state);
+                let generate_label = if qr.regenerate {
+                    t("regenerate")
+                } else {
+                    t("generate")
+                };
+                let generate = self.remote_settings_button(
+                    "remote-connection-generate",
+                    generate_label.into(),
+                    !qr.busy,
+                    |this, _, _| {
+                        if let Some(composition) = this.remote_connection.clone() {
+                            let connection = composition.connection.clone();
+                            this.runtime_handle
+                                .spawn(async move { connection.create().await });
+                        }
+                    },
+                    cx,
+                );
+                let mut actions = div().flex().items_center().gap(px(8.0)).child(generate);
+                if qr.show_cancel {
+                    actions = actions.child(self.remote_settings_button(
+                        "remote-connection-cancel",
+                        t("cancel").into(),
+                        !qr.busy,
+                        |this, _, _| {
+                            if let Some(composition) = this.remote_connection.clone() {
+                                let connection = composition.connection.clone();
+                                this.runtime_handle
+                                    .spawn(async move { connection.cancel().await });
+                            }
+                        },
+                        cx,
+                    ));
+                }
+                let mut qr_card = div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.0))
+                    .p(px(14.0))
+                    .rounded(px(radius::LG))
+                    .border(px(0.5))
+                    .border_color(p.alias_border_l2)
+                    .bg(p.alias_bg_module_platform)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .gap(px(12.0))
+                            .child(
+                                div()
+                                    .text_size(px(15.0))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(p.alias_label_primary)
+                                    .child(t("qrTitle")),
+                            )
+                            .child(actions),
+                    );
+                if qr.show_qr_body {
+                    let mut body = div().flex().flex_col().gap(px(10.0));
+                    if let Some(url) = qr.visible_ticket_url.clone() {
+                        body = body.child(
+                            div()
+                                .p(px(8.0))
+                                .rounded(px(radius::MD))
+                                .bg(gpui::white())
+                                .child(remote_qr_element(&url, gpui::black(), gpui::white())),
+                        );
+                    }
+                    if qr.busy {
+                        let key = match qr.progress_label.unwrap_or(RemoteConnectionPhase::Loading)
+                        {
+                            RemoteConnectionPhase::Creating => "creating",
+                            RemoteConnectionPhase::Cancelling => "cancelling",
+                            _ => "loading",
+                        };
+                        body = body.child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(p.alias_label_secondary)
+                                .child(t(key)),
+                        );
+                    }
+                    if qr.show_details {
+                        body = body.child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(p.alias_label_secondary)
+                                .child(
+                                    t("expires")
+                                        .replace("{seconds}", &qr.remaining_seconds.to_string()),
+                                ),
+                        );
+                        body = body.child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(4.0))
+                                .p(px(10.0))
+                                .rounded(px(radius::MD))
+                                .bg(p.alias_bg_layer_2)
+                                .text_size(px(12.0))
+                                .line_height(px(18.0))
+                                .text_color(p.alias_state_warn_primary)
+                                .child(t("warningTitle"))
+                                .child(t("warning"))
+                                .when(qr.http, |this| this.child(t("httpWarning"))),
+                        );
+                    }
+                    if qr.expired_notice {
+                        body = body.child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(p.alias_state_error_primary)
+                                .child(t("expired")),
+                        );
+                    }
+                    if let Some(settled) = qr.settled_notice {
+                        let key = match settled {
+                            RemoteConnectionPhase::Used => "used",
+                            _ => "replaced",
+                        };
+                        body = body.child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(p.alias_label_secondary)
+                                .child(t(key)),
+                        );
+                    }
+                    if let Some(error) = qr.error {
+                        let key = match error {
+                            RemoteConnectionFailure::LoadFailed => "loadFailed",
+                            RemoteConnectionFailure::CreateFailed => "createFailed",
+                            RemoteConnectionFailure::CancelFailed => "cancelFailed",
+                            RemoteConnectionFailure::StatusFailed => "statusFailed",
+                        };
+                        body = body.child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(p.alias_state_error_primary)
+                                .child(t(key)),
+                        );
+                    }
+                    if qr.show_retry {
+                        body = body.child(self.remote_settings_button(
+                            "remote-connection-retry",
+                            t("retry").into(),
+                            true,
+                            |this, _, _| {
+                                if let Some(composition) = this.remote_connection.clone() {
+                                    let connection = composition.connection.clone();
+                                    let link = composition.login_link.clone();
+                                    this.runtime_handle.spawn(async move {
+                                        connection.load().await;
+                                        link.load().await;
+                                    });
+                                }
+                            },
+                            cx,
+                        ));
+                    }
+                    qr_card = qr_card.child(body);
+                }
+                section = section.child(qr_card);
+            }
+        }
+
+        if approval_state.available {
+            let pairing_outcome = self
+                .remote_connection_pairing
+                .lock()
+                .expect("pairing projection poisoned")
+                .clone();
+            let mut pairing_card = div()
+                .flex()
+                .flex_col()
+                .gap(px(10.0))
+                .p(px(14.0))
+                .rounded(px(radius::LG))
+                .border(px(0.5))
+                .border_color(p.alias_border_l2)
+                .bg(p.alias_bg_module_platform)
+                .child(
+                    div()
+                        .text_size(px(15.0))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(p.alias_label_primary)
+                        .child(t("pairing.title")),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(t("pairing.description")),
+                );
+            match pairing_outcome {
+                None => {
+                    pairing_card = pairing_card.child(
+                        div()
+                            .text_size(px(12.0))
+                            .text_color(p.alias_label_secondary)
+                            .child(t("pairing.loading")),
+                    );
+                }
+                Some(RemoteOutcome::Err { .. }) => {
+                    pairing_card = pairing_card
+                        .child(
+                            div()
+                                .text_size(px(12.0))
+                                .text_color(p.alias_state_error_primary)
+                                .child(t("pairing.readFailed")),
+                        )
+                        .child(self.remote_settings_button(
+                            "remote-pairing-retry",
+                            t("pairing.retry").into(),
+                            true,
+                            |this, _, cx| {
+                                if let Some(task) = this.remote_connection_pairing_task.take() {
+                                    task.abort();
+                                }
+                                *this
+                                    .remote_connection_pairing
+                                    .lock()
+                                    .expect("pairing projection poisoned") = None;
+                                this.activate_remote_connection_settings(cx);
+                            },
+                            cx,
+                        ));
+                }
+                Some(RemoteOutcome::Ok { value }) => {
+                    if !value.requests.is_empty() {
+                        pairing_card = pairing_card.child(
+                            div()
+                                .text_size(px(12.0))
+                                .line_height(px(18.0))
+                                .text_color(p.alias_state_warn_primary)
+                                .child(t("pairing.permission")),
+                        );
+                    }
+                    for request in value.requests.iter().take(64) {
+                        let id = request.id.clone();
+                        let approve = self.remote_settings_button(
+                            SharedString::from(format!("remote-pairing-approve-{id}")),
+                            t("pairing.approve").into(),
+                            !approval_state.busy,
+                            move |this, _, _| {
+                                if let Some(composition) = this.remote_connection.clone() {
+                                    let approval = composition.approval.clone();
+                                    let id = id.clone();
+                                    this.runtime_handle.spawn(async move {
+                                        approval.decide(id, PairingDecision::Allow).await;
+                                    });
+                                }
+                            },
+                            cx,
+                        );
+                        let id = request.id.clone();
+                        let deny = self.remote_settings_button(
+                            SharedString::from(format!("remote-pairing-deny-{id}")),
+                            t("pairing.deny").into(),
+                            !approval_state.busy,
+                            move |this, _, _| {
+                                if let Some(composition) = this.remote_connection.clone() {
+                                    let approval = composition.approval.clone();
+                                    let id = id.clone();
+                                    this.runtime_handle.spawn(async move {
+                                        approval.decide(id, PairingDecision::Deny).await;
+                                    });
+                                }
+                            },
+                            cx,
+                        );
+                        let code = if request.code.chars().count() > 4 {
+                            let prefix: String = request.code.chars().take(4).collect();
+                            let rest: String = request.code.chars().skip(4).collect();
+                            format!("{prefix} {rest}")
+                        } else {
+                            request.code.clone()
+                        };
+                        pairing_card = pairing_card.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(10.0))
+                                .py(px(8.0))
+                                .border_t(px(0.5))
+                                .border_color(p.alias_border_l2)
+                                .child(
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(3.0))
+                                        .child(
+                                            div()
+                                                .text_size(px(13.0))
+                                                .text_color(p.alias_label_primary)
+                                                .child(format!("{}: {code}", t("pairing.code"))),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_size(px(11.0))
+                                                .text_color(p.alias_label_tertiary)
+                                                .child(format!(
+                                                    "{}: {}",
+                                                    t("pairing.sourceIp"),
+                                                    request.source_ip.clone().unwrap_or_else(
+                                                        || t("pairing.sourceIpUnknown").into()
+                                                    )
+                                                )),
+                                        ),
+                                )
+                                .child(div().flex().gap(px(8.0)).child(approve).child(deny)),
+                        );
+                    }
+                }
+            }
+            section = section.child(pairing_card);
+        }
+        section
     }
 
     fn general_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
@@ -8072,6 +8900,7 @@ impl HarnessShell {
                 .account_ui
                 .update(cx, |ui, cx| ui.render_section(window, cx)),
             "plugins" => self.plugin_manager_surface.clone().into_any_element(),
+            "remote-connection" => self.remote_connection_settings_body(cx).into_any_element(),
             "agent-presets" => {
                 let state = Self::agent_preset_view_state(
                     &self.agent_preset_section_controller.store().snapshot(),
