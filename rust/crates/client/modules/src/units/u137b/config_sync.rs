@@ -169,7 +169,7 @@ impl SyncedConfigPublisher {
             .schema
             .filter(|schema| has_synced_fields(schema).unwrap_or(false));
         let defaults = match (&schema, snapshot.empty_config) {
-            (Some(schema), Some(empty)) => self.default_values(schema, &empty, id)?,
+            (Some(schema), Some(empty)) => self.default_values(schema, &empty, id),
             _ => None,
         };
         let values = match (&schema, snapshot.effective) {
@@ -227,8 +227,10 @@ impl SyncedConfigPublisher {
         schema: &SchemaNode,
         empty_config: &EffectiveConfig,
         id: &str,
-    ) -> Result<Option<SyncedConfigValues>, String> {
-        synced_values_from_effective(schema, empty_config, id)
+    ) -> Option<SyncedConfigValues> {
+        // Required fields without defaults reject empty config in the source;
+        // such rows simply expose no non-owner values.
+        synced_values_from_effective(schema, empty_config, id).unwrap_or(None)
     }
 
     fn notify_changed(&self) {

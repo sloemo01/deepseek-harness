@@ -288,6 +288,10 @@ pub fn synced_values(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
+    use serde_json::Value;
+
     use super::*;
 
     fn node(type_name: &str, meta: SchemaMeta) -> SchemaNode {
