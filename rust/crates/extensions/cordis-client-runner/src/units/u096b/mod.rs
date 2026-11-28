@@ -29,6 +29,6 @@ pub use node_evaluator::{
 };
 pub use plugin::{
     CordisClientRunnerAssembly, CordisRunnerFace, DynamicCordisRunnerEvents,
-    DynamicCordisRunnerRemote, RemoteAnswer, RemoteCarrierError, RemoteCordisRunHost,
+    DynamicCordisRunnerRemote, INJECT, NAME, RemoteAnswer, RemoteCarrierError, RemoteCordisRunHost,
     RemoteDynamicHostInvoker, RemoteInspectHost, invoke_failure, wire_failure,
 };

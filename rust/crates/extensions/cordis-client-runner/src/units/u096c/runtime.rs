@@ -245,6 +245,7 @@ struct ComponentOwner {
 
 struct RunnerState {
     live: HashMap<CordisDynamicPluginId, LivePackage>,
+    live_order: Vec<CordisDynamicPluginId>,
     queues: HashMap<CordisDynamicPluginId, Arc<tokio::sync::Mutex<()>>>,
     listeners: Vec<(usize, Arc<dyn Fn() + Send + Sync>)>,
     owners: HashMap<u64, ComponentOwner>,
@@ -269,6 +270,7 @@ impl DynamicCordisPackageRunner {
             env,
             state: Mutex::new(RunnerState {
                 live: HashMap::new(),
+                live_order: Vec::new(),
                 queues: HashMap::new(),
                 listeners: Vec::new(),
                 owners: HashMap::new(),
@@ -338,9 +340,10 @@ impl DynamicCordisPackageRunner {
         if let Some(cache) = &state.snapshot_cache {
             return cache.clone();
         }
-        let mut rows = state
-            .live
-            .values()
+        let rows = state
+            .live_order
+            .iter()
+            .filter_map(|id| state.live.get(id))
             .map(|live| {
                 let mut slots = Vec::new();
                 for row in live.ledger.lock().expect("ledger poisoned").iter() {
@@ -358,7 +361,6 @@ impl DynamicCordisPackageRunner {
                 }
             })
             .collect::<Vec<_>>();
-        rows.sort_by(|left, right| left.plugin_id.cmp(&right.plugin_id));
         let cache = Arc::new(rows);
         state.snapshot_cache = Some(cache.clone());
         cache
@@ -467,12 +469,16 @@ impl DynamicCordisPackageRunner {
             unwatch();
         }
         let current = {
-            self.state
-                .lock()
-                .expect("runner poisoned")
-                .live
+            let state = self.state.lock().expect("runner poisoned");
+            state
+                .live_order
                 .iter()
-                .map(|(id, live)| (id.clone(), live.entry_id.clone(), live.styles.clone()))
+                .filter_map(|id| {
+                    state
+                        .live
+                        .get(id)
+                        .map(|live| (id.clone(), live.entry_id.clone(), live.styles.clone()))
+                })
                 .collect::<Vec<_>>()
         };
         for (id, entry_id, styles) in current {
@@ -642,6 +648,9 @@ impl DynamicCordisPackageRunner {
         };
         {
             let mut state = self.state.lock().expect("runner poisoned");
+            if !state.live.contains_key(&half.plugin_id) {
+                state.live_order.push(half.plugin_id.clone());
+            }
             state.live.insert(half.plugin_id.clone(), record);
             state.failures.remove(&half.plugin_id);
         }
@@ -666,6 +675,7 @@ impl DynamicCordisPackageRunner {
         {
             let mut state = self.state.lock().expect("runner poisoned");
             state.live.remove(id);
+            state.live_order.retain(|live_id| live_id != id);
             state.failures.remove(id);
         }
         let fiber = self.env.runtime.resolve_fiber(entry_id);
@@ -730,7 +740,6 @@ impl PackageRunnerLoader {
     }
 }
 
-#[async_trait]
 #[async_trait]
 impl DynamicClientHalfLoader for PackageRunnerLoader {
     async fn load(

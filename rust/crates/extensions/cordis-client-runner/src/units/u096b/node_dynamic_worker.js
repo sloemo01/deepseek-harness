@@ -364,7 +364,13 @@ async function handle(message) {
       if (pending !== undefined) {
         hostCalls.delete(message.id)
         if (message.ok) pending.resolve(message.value)
-        else pending.reject(Object.assign(new Error(message.message ?? 'host call failed'), message.stack ? { stack: message.stack } : {}))
+        else {
+          const error = new Error(message.message ?? 'host call failed')
+          if (typeof message.stack === 'string') {
+            error.stack = `${error.stack ?? error.message}\nHost stack:\n${message.stack}`
+          }
+          pending.reject(error)
+        }
       }
     } else if (message.type === 'shutdown') {
       send({ type: 'response', id: message.id, ok: true })

@@ -15,7 +15,7 @@ use std::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
-use tokio::sync::Notify;
+use tokio::sync::watch;
 
 /// Cancellation broadcast by the Host. This mirrors the small AbortSignal
 /// surface providers need while staying native and transport-independent.
@@ -26,7 +26,7 @@ pub struct InspectCancellation {
 
 struct InspectCancellationState {
     aborted: AtomicBool,
-    notify: Notify,
+    sender: watch::Sender<bool>,
 }
 
 impl std::fmt::Debug for InspectCancellation {
@@ -45,17 +45,18 @@ impl Default for InspectCancellation {
 
 impl InspectCancellation {
     pub fn new() -> Self {
+        let (sender, _) = watch::channel(false);
         Self {
             state: Arc::new(InspectCancellationState {
                 aborted: AtomicBool::new(false),
-                notify: Notify::new(),
+                sender,
             }),
         }
     }
 
     pub fn abort(&self) {
         self.state.aborted.store(true, Ordering::SeqCst);
-        self.state.notify.notify_waiters();
+        self.state.sender.send_replace(true);
     }
 
     pub fn is_aborted(&self) -> bool {
@@ -63,8 +64,17 @@ impl InspectCancellation {
     }
 
     pub async fn cancelled(&self) {
-        while !self.is_aborted() {
-            self.state.notify.notified().await;
+        if self.is_aborted() {
+            return;
+        }
+        let mut receiver = self.state.sender.subscribe();
+        if *receiver.borrow() {
+            return;
+        }
+        while receiver.changed().await.is_ok() {
+            if *receiver.borrow() {
+                return;
+            }
         }
     }
 }
@@ -125,6 +135,7 @@ struct StoredProvider {
 
 struct RegistryState {
     providers: HashMap<String, StoredProvider>,
+    provider_order: Vec<String>,
     active: HashMap<CordisInspectRequestId, InspectCancellation>,
     publish_queued: bool,
 }
@@ -144,6 +155,7 @@ impl ClientCordisInspectRegistry {
             host,
             state: Mutex::new(RegistryState {
                 providers: HashMap::new(),
+                provider_order: Vec::new(),
                 active: HashMap::new(),
                 publish_queued: false,
             }),
@@ -162,15 +174,6 @@ impl ClientCordisInspectRegistry {
         if manifest.id.trim().is_empty() {
             return Err("Client Cordis inspect provider id must not be empty".to_owned());
         }
-        let mut names = std::collections::HashSet::new();
-        for method in &manifest.methods {
-            if !names.insert(method.name.as_str()) {
-                return Err(format!(
-                    "Client Cordis inspect provider \"{}\" repeats method \"{}\"",
-                    manifest.id, method.name
-                ));
-            }
-        }
         let registration_id = manifest.id.clone();
         let token = self.next_token.fetch_add(1, Ordering::Relaxed);
         {
@@ -181,6 +184,16 @@ impl ClientCordisInspectRegistry {
                     manifest.id
                 ));
             }
+            let mut names = std::collections::HashSet::new();
+            for method in &manifest.methods {
+                if !names.insert(method.name.as_str()) {
+                    return Err(format!(
+                        "Client Cordis inspect provider \"{}\" repeats method \"{}\"",
+                        manifest.id, method.name
+                    ));
+                }
+            }
+            state.provider_order.push(manifest.id.clone());
             state.providers.insert(
                 manifest.id.clone(),
                 StoredProvider {
@@ -200,7 +213,7 @@ impl ClientCordisInspectRegistry {
             disposed = true;
             let removed = {
                 let mut state = registry.state.lock().expect("inspect registry poisoned");
-                if state
+                let removed = if state
                     .providers
                     .get(&id)
                     .is_some_and(|stored| stored.token == token)
@@ -208,7 +221,13 @@ impl ClientCordisInspectRegistry {
                     state.providers.remove(&id).is_some()
                 } else {
                     false
+                };
+                if removed {
+                    state
+                        .provider_order
+                        .retain(|provider_id| provider_id != &id);
                 }
+                removed
             };
             if removed {
                 registry.publish();
@@ -233,8 +252,9 @@ impl ClientCordisInspectRegistry {
                 let mut state = registry.state.lock().expect("inspect registry poisoned");
                 state.publish_queued = false;
                 state
-                    .providers
-                    .values()
+                    .provider_order
+                    .iter()
+                    .filter_map(|id| state.providers.get(id))
                     .map(|stored| stored.registration.manifest.clone())
                     .collect::<Vec<_>>()
             };

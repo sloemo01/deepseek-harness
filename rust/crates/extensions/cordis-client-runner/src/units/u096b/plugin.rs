@@ -15,12 +15,24 @@ use crate::units::u096c::wire::{
     CordisInspectRequestId, CordisInspectResolveAck, DynamicCordisClientSource,
     DynamicCordisHostHalfResult, DynamicCordisInventoryRow, DynamicCordisInvokeErrorCode,
     DynamicCordisInvokeResult, DynamicCordisRequestResolved, DynamicCordisResolveAck,
-    DynamicCordisRunRequest, DynamicCordisRunResolution, DynamicCordisRunResponse,
-    DynamicCordisStopResponse, DynamicCordisUndefineReceipt, SessionId,
+    DynamicCordisRetracted, DynamicCordisRunRequest, DynamicCordisRunResolution,
+    DynamicCordisRunResponse, DynamicCordisStopResponse, DynamicCordisUndefineReceipt, SessionId,
 };
 use async_trait::async_trait;
 use serde_json::Value;
 use std::sync::Arc;
+
+/// Stable Cordis plugin name exported by the TypeScript client entry.
+pub const NAME: &str = "cordis-client-runner";
+
+/// Required services declared by the TypeScript client entry, in declaration order.
+pub const INJECT: [&str; 5] = [
+    "loader",
+    "modules",
+    "slots",
+    "remote",
+    "remote.dynamicCordisRunner",
+];
 
 /// Teaching text for a routing failure the infrastructure itself reports.
 pub fn invoke_failure(
@@ -335,16 +347,10 @@ impl crate::units::u096c::runtime::DynamicHostInvoker for RemoteDynamicHostInvok
                 message,
                 stack,
                 ..
-            } => {
-                let mut failure = invoke_failure(&plugin_id, &method, code, &message);
-                if let Some(host_stack) = stack {
-                    failure = format!("{failure}\nHost stack:\n{host_stack}");
-                }
-                Err(CordisErrorDetails {
-                    message: failure,
-                    stack: None,
-                })
-            }
+            } => Err(CordisErrorDetails {
+                message: invoke_failure(&plugin_id, &method, code, &message),
+                stack,
+            }),
         }
     }
 }
@@ -472,6 +478,11 @@ pub trait DynamicCordisRunnerEvents: Send + Sync {
         listener: Arc<dyn Fn(DynamicCordisRequestResolved) + Send + Sync>,
     ) -> Result<Box<dyn FnOnce() + Send>, String>;
 
+    fn on_dynamic_retract(
+        &self,
+        listener: Arc<dyn Fn(DynamicCordisRetracted) + Send + Sync>,
+    ) -> Result<Box<dyn FnOnce() + Send>, String>;
+
     fn on_inspect_query(
         &self,
         listener: Arc<dyn Fn(CordisInspectQueryRequest) + Send + Sync>,
@@ -537,6 +548,12 @@ impl CordisClientRunnerAssembly {
             let orchestrator = Arc::clone(&orchestrator);
             event_disposers.push(events.on_request_run_resolved(Arc::new(move |resolved| {
                 orchestrator.close(&resolved.request_id);
+            }))?);
+        }
+        {
+            let runner = Arc::clone(&runner);
+            event_disposers.push(events.on_dynamic_retract(Arc::new(move |retracted| {
+                runner.retract(retracted.plugin_id, retracted.plugin_run_id);
             }))?);
         }
         {
