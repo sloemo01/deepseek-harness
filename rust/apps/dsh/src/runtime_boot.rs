@@ -63,8 +63,8 @@ impl RuntimeBoot {
     }
 
     /// Exit requested by a mounted application plugin, if any.
-    pub fn exit_requested(&self) -> Option<u8> {
-        *self.exit_requests.borrow()
+    pub fn exit_events(&self) -> watch::Receiver<Option<u8>> {
+        self.exit_requests.clone()
     }
 
     pub async fn shutdown(self) {

@@ -189,7 +189,8 @@ pub async fn run(
         })
         .await?;
 
-    let trigger = serve_control(&mut reader, &events, &mut signals).await;
+    let mut exit_events = runtime.exit_events();
+    let trigger = serve_control(&mut reader, &events, &mut signals, &mut exit_events).await;
     let exit = shutdown(
         trigger,
         async {
@@ -219,10 +220,22 @@ async fn serve_control(
     reader: &mut BufReader<OwnedReadHalf>,
     events: &Events,
     signals: &mut crate::Signals,
+    exit_events: &mut tokio::sync::watch::Receiver<Option<u8>>,
 ) -> Trigger {
+    if let Some(code) = *exit_events.borrow() {
+        return Trigger::Natural(code);
+    }
     loop {
         let message = tokio::select! {
             code = signals.wait() => return Trigger::Signal(code),
+            changed = exit_events.changed() => {
+                if changed.is_ok() {
+                    if let Some(code) = *exit_events.borrow() {
+                        return Trigger::Natural(code);
+                    }
+                }
+                continue;
+            }
             message = next_message(reader) => message,
         };
         let reply = match message {
