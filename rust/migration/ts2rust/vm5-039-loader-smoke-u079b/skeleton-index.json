@@ -1,0 +1,40 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/loader-smoke/src/agent-turn.ts",
+      "lines": 117,
+      "bytes": 4482
+    },
+    {
+      "path": "packages/test-support/loader-smoke/src/index.ts",
+      "lines": 260,
+      "bytes": 12104
+    }
+  ],
+  "interfaces": [
+    "FixtureTurnResult",
+    "FixtureTurnOptions",
+    "ExampleLaunchOptions",
+    "ExampleLaunch",
+    "LoaderSmokeBaseOptions",
+    "LoaderSmokeResult"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ExampleMode",
+    "LoaderSmokeOptions"
+  ],
+  "functions": [
+    "addUsage",
+    "assistantText",
+    "onlyRootAgent",
+    "runFixtureTurn",
+    "resolveExampleMode",
+    "toLibBin",
+    "resolveExampleLaunch",
+    "hasProvidedCwd",
+    "runLoaderSmoke"
+  ],
+  "jsxRoots": 0
+}
