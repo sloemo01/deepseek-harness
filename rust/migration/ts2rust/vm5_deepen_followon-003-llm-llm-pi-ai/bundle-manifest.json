@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "vm5_deepen_followon-003-llm-llm-pi-ai",
+  "file_count": 4,
+  "files": [
+    "packages/llm/llm-pi-ai/scripts/gen-provider-data.ts",
+    "packages/llm/llm-pi-ai/src/adapter.ts",
+    "packages/llm/llm-pi-ai/src/auth.ts",
+    "packages/llm/llm-pi-ai/src/catalog.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
