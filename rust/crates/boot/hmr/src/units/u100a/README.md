@@ -1,5 +1,7 @@
 # Native HMR integration
 
+English | [中文](README.zh.md)
+
 Mount `HmrPlugin` after the launcher provides `appReady`. Set watch roots and the polling interval in the application’s profile configuration. Profile, home, and command-line patches use exact paths, including paths whose parent directories do not exist at launch.
 
 Implement `Runtime` in the Loader owner. Supply canonical file paths and the active module dependency graph from the legacy bridge. Mark modules linked by the process entry point as host-owned. Resolve each active plugin to its managed Loader entry, or mark the module unmanaged. Keep module loading, cache eviction, and generation publication in the runtime owner. For a native-only runtime return an available, empty graph.

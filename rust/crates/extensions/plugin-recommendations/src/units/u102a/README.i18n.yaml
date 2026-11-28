@@ -1,0 +1,7 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write rust/crates/extensions/plugin-recommendations/src/units/u102a/README.md
+/official-plugin-recommendations:
+  en: e8c028c1ba8eb1eb
+  zh: a6a5cc5ec0599d4d
