@@ -55,9 +55,14 @@ not yet wired into this Rust launcher.
 
 The launcher installs the real browser admission/cookie flow, static dist
 fallback, unary `/api` envelope transport, and `/api/remote.mux` stream carrier.
-Its Gateway dispatcher currently has no product controller methods registered:
-the Rust controller crates exist, but the migration does not yet contain the
-composition layer that registers workspace/session/job settings methods into
-`TypertGatewayDispatcher`. Consequently the UI shell can load, while product
-data RPCs fail with remote `gateway/no-method`-style errors rather than being
-faked. That registration seam is the remaining backend integration blocker.
+It composes durable workspace and session backends with canonical compressed
+JSONL session persistence. Implemented product methods include workspace
+initialization/create/rename/session pin/archive operations and workspace
+follow, plus session list/create/rename/cancel/follow.
+
+Composer execution is not yet wired because the production agent-loop model and
+tool adapter composition is still being migrated. `session/prompt` therefore
+fails loudly with `session/agent-unavailable` instead of faking a turn. Full
+controller paging, projections, subagent/assistant streaming, jobs, settings,
+uploads, workspace file actions, and multi-process live-session coordination
+remain migration gaps.
