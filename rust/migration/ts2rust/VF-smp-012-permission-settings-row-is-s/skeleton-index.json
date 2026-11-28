@@ -1,0 +1,33 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-permission-presets/src/client/PermissionRow.tsx",
+      "lines": 136,
+      "bytes": 4874,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/index.ts",
+      "lines": 203,
+      "bytes": 9497,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "PermissionRowInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PermissionRowProps"
+  ],
+  "classes": [],
+  "functions": [
+    "PermissionRow",
+    "selectionOf",
+    "optionsOf",
+    "apply"
+  ],
+  "jsxRoots": 1,
+  "typeConversionNotes": 6
+}
