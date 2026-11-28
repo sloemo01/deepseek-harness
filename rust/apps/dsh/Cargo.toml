@@ -14,6 +14,7 @@ anyhow = { workspace = true }
 dsh-host = { path = "../../crates/host" }
 dsh-boot-app-boot = { path = "../../crates/boot/app-boot" }
 dsh-boot-cmdline = { path = "../../crates/boot/cmdline" }
+dsh-bundle-web-app = { path = "../../crates/bundle/web-app" }
 dsh-cordis = { path = "../../crates/cordis" }
 dsh-vendor-include = { path = "../../crates/vendor/include" }
 serde_json = { workspace = true }

@@ -1,12 +1,15 @@
-use dsh_host::HostOptions;
-use std::{net::IpAddr, path::PathBuf};
+use std::path::PathBuf;
 
-pub const USAGE: &str = "Usage: dsh [--profile] web [--host <ip>] [--port <port>] [--no-open]\n       dsh desktop-host [<runtime-dir> <project-dir>]";
+pub const USAGE: &str = "Usage: dsh [--profile] <name> [--patch <file>] [app-args...]\n       dsh desktop-host [<runtime-dir> <project-dir>]";
 
 #[derive(Debug)]
 pub enum Command {
     Help,
-    Serve(HostOptions),
+    Serve {
+        profile: String,
+        args: Vec<String>,
+        overlays: Vec<PathBuf>,
+    },
     /// Host child of the native desktop shell. Packaged launches pass the
     /// immutable runtime directory and the mutable project profile directory.
     DesktopHost {
@@ -15,73 +18,69 @@ pub enum Command {
     },
 }
 
-/// Resolve the Rust Host's supported listener options before acquiring resources.
-/// Defaults and wildcard behavior follow `packages/bundle/web-app/src/startup.ts`
-/// and its bundle patch. No browser is launched by this binary.
+/// Parse only launcher-owned flags. The first token the launcher does not own
+/// starts the booted application's arguments, which are forwarded verbatim.
+/// Oracle: `apps/cli/src/args.ts`.
 pub fn parse(args: impl IntoIterator<Item = String>) -> anyhow::Result<Command> {
-    let mut options = HostOptions::default();
-    let mut args = args.into_iter().peekable();
-    if args.peek().map(String::as_str) == Some("desktop-host") {
-        args.next();
-        let positional: Vec<String> = args.collect();
+    let args: Vec<String> = args.into_iter().collect();
+    if args.first().map(String::as_str) == Some("desktop-host") {
+        let positional = &args[1..];
         anyhow::ensure!(
             positional.len() == 0 || positional.len() == 2,
             "desktop-host takes either no arguments or <runtime-dir> <project-dir>"
         );
-        let mut positional = positional.into_iter();
         return Ok(Command::DesktopHost {
-            runtime_dir: positional.next().map(PathBuf::from),
-            project_dir: positional.next().map(PathBuf::from),
+            runtime_dir: positional.first().map(PathBuf::from),
+            project_dir: positional.get(1).map(PathBuf::from),
         });
     }
+
     let mut profile = None;
-    while let Some(arg) = args.next() {
-        match arg.as_str() {
-            "-h" | "--help" => return Ok(Command::Help),
-            "web" if profile.is_none() => profile = Some(arg),
+    let mut overlays = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
             "--profile" if profile.is_none() => {
-                profile = Some(
-                    args.next()
-                        .ok_or_else(|| anyhow::anyhow!("--profile needs a name"))?,
-                );
+                index += 1;
+                let name = args
+                    .get(index)
+                    .ok_or_else(|| anyhow::anyhow!("--profile needs a name"))?;
+                anyhow::ensure!(!name.is_empty(), "--profile needs a name");
+                profile = Some(name.clone());
             }
-            "--host" => {
-                let value = args
-                    .next()
-                    .ok_or_else(|| anyhow::anyhow!("--host needs an IP address"))?;
-                let ip = value.parse::<IpAddr>().map_err(|_| {
-                    anyhow::anyhow!("--host needs a concrete IPv4 or IPv6 address, got {value:?}")
-                })?;
-                let wildcard = ip.is_unspecified()
-                    || matches!(ip, IpAddr::V6(ip) if ip.to_ipv4_mapped().is_some_and(|mapped| mapped.is_unspecified()));
-                anyhow::ensure!(
-                    !wildcard,
-                    "--host {value} is an unspecified (wildcard) address"
-                );
-                options.bind.set_ip(ip);
+            "--patch" => {
+                index += 1;
+                let path = args
+                    .get(index)
+                    .ok_or_else(|| anyhow::anyhow!("--patch needs a path"))?;
+                anyhow::ensure!(!path.is_empty(), "--patch needs a path");
+                overlays.push(PathBuf::from(path));
             }
-            "--port" => {
-                let value = args
-                    .next()
-                    .ok_or_else(|| anyhow::anyhow!("--port needs a number"))?;
-                anyhow::ensure!(
-                    !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()),
-                    "--port must be a number, got {value:?}"
-                );
-                let port = value.parse::<u16>().map_err(|_| {
-                    anyhow::anyhow!("--port must be between 0 and 65535, got {value:?}")
-                })?;
-                options.bind.set_port(port);
+            "-h" | "--help" if profile.is_none() && args.len() == 1 => {
+                return Ok(Command::Help);
             }
-            "--no-open" => {}
-            _ => anyhow::bail!("unknown argument {arg:?}\n{USAGE}"),
+            token if profile.is_none() && !token.starts_with('-') => {
+                profile = Some(token.to_owned());
+            }
+            _ => break,
         }
+        index += 1;
     }
-    match profile.as_deref() {
-        Some("web") => Ok(Command::Serve(options)),
-        Some(name) => anyhow::bail!("profile {name:?} is not supported by the Rust Host"),
-        None => anyhow::bail!("--profile <name> is required\n{USAGE}"),
-    }
+    let profile =
+        profile.ok_or_else(|| anyhow::anyhow!("--profile <name> is required\n{USAGE}"))?;
+    anyhow::ensure!(
+        !profile.eq_ignore_ascii_case("desktop"),
+        "profile \"desktop\" is managed exclusively by the native desktop application"
+    );
+    anyhow::ensure!(
+        profile == "web",
+        "profile {profile:?} is not supported by the Rust Host yet"
+    );
+    Ok(Command::Serve {
+        profile,
+        args: args[index..].to_vec(),
+        overlays,
+    })
 }
 
 #[cfg(test)]
@@ -93,27 +92,46 @@ mod tests {
     }
 
     #[test]
-    fn web_listener_defaults_and_explicit_ephemeral_port() {
-        let Command::Serve(defaults) = args(&["web"]).unwrap() else {
-            panic!("expected web profile")
-        };
-        assert_eq!(defaults.bind.to_string(), "127.0.0.1:3080");
-        let Command::Serve(options) =
-            args(&["--profile", "web", "--host", "::1", "--port", "0"]).unwrap()
+    fn web_invocation_forwards_inner_arguments_verbatim() {
+        let Command::Serve {
+            profile,
+            args: inner_args,
+            overlays,
+        } = args(&[
+            "--patch",
+            "one.yml",
+            "web",
+            "--host",
+            "::1",
+            "--port",
+            "0",
+            "--patch",
+            "inner.yml",
+        ])
+        .unwrap()
         else {
             panic!("expected web profile")
         };
-        assert_eq!(options.bind.to_string(), "[::1]:0");
+        assert_eq!(profile, "web");
+        assert_eq!(overlays, vec![PathBuf::from("one.yml")]);
+        assert_eq!(
+            inner_args,
+            ["--host", "::1", "--port", "0", "--patch", "inner.yml"]
+        );
+        let Command::Serve { args: inner, .. } = args(&["--profile", "web", "--help"]).unwrap()
+        else {
+            panic!("expected web profile")
+        };
+        assert_eq!(inner, ["--help"]);
     }
 
     #[test]
     fn invalid_invocations_do_not_produce_boot_options() {
         for input in [
-            &["web", "--port"][..],
-            &["web", "--port", "65536"],
-            &["web", "--host", "0.0.0.0"],
-            &["web", "--host", "::ffff:0.0.0.0"],
+            &["--profile"][..],
+            &["--patch"],
             &["--profile", "headless"],
+            &["desktop"],
             &[],
         ] {
             assert!(args(input).is_err(), "{input:?}");
@@ -134,6 +152,5 @@ mod tests {
             }
         ));
         assert!(args(&["desktop-host", "/runtime"]).is_err());
-        assert!(args(&["desktop-host", "--port", "1"]).is_err());
     }
 }

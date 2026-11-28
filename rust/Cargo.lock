@@ -1539,6 +1539,7 @@ dependencies = [
  "anyhow",
  "dsh-boot-app-boot",
  "dsh-boot-cmdline",
+ "dsh-bundle-web-app",
  "dsh-cordis",
  "dsh-host",
  "dsh-prelude",

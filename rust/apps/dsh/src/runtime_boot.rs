@@ -17,6 +17,7 @@ use dsh_cordis::js_bridge::{NodeJsBridge, NodeJsBridgeConfig};
 use dsh_prelude::anyhow::{Context as _, Result, anyhow, ensure};
 use dsh_vendor_include::units::u102a as include;
 use std::{
+    collections::HashMap,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -138,6 +139,65 @@ pub fn install_anchor(install_directory: &Path) -> PathBuf {
     install_directory.join("package.json")
 }
 
+fn export_target(value: &serde_json::Value) -> Option<&str> {
+    match value {
+        serde_json::Value::String(target) => Some(target),
+        serde_json::Value::Object(conditions) => ["import", "node", "default"]
+            .iter()
+            .find_map(|key| conditions.get(*key).and_then(export_target)),
+        _ => None,
+    }
+}
+
+/// Resolve one package or package subpath through its package.json exports.
+/// The oracle intercepts Node resolution with the immutable runtime package
+/// table; the Node compatibility worker cannot intercept nested imports, so
+/// the admission boundary resolves the entrypoint explicitly and Node's real
+/// package-local links resolve nested dependencies.
+fn package_entrypoint(package_dir: &Path, package_root: &str, name: &str) -> Result<PathBuf> {
+    let manifest_path = package_dir.join("package.json");
+    let manifest: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(&manifest_path)
+            .with_context(|| format!("read {}", manifest_path.display()))?,
+    )
+    .with_context(|| format!("parse {}", manifest_path.display()))?;
+    let suffix = name
+        .strip_prefix(package_root)
+        .expect("package root is a prefix");
+    ensure!(
+        suffix.is_empty() || suffix.starts_with('/'),
+        "invalid package subpath {name:?}"
+    );
+    let export_key = if suffix.is_empty() {
+        ".".to_owned()
+    } else {
+        format!(".{suffix}")
+    };
+    let exports = manifest.get("exports");
+    let target = exports
+        .and_then(|exports| exports.get(&export_key))
+        .and_then(export_target)
+        .or_else(|| {
+            if suffix.is_empty() {
+                manifest.get("main").and_then(serde_json::Value::as_str)
+            } else {
+                None
+            }
+        })
+        .ok_or_else(|| anyhow!("package {package_root} exports no entry {export_key}"))?;
+    ensure!(
+        target.starts_with("./") && !target.split('/').any(|part| part == ".."),
+        "package {package_root} export {export_key} is not a package-local file"
+    );
+    let path = package_dir.join(target.strip_prefix("./").expect("checked prefix"));
+    ensure!(
+        path.is_file(),
+        "package {package_root} entry {} does not exist",
+        path.display()
+    );
+    Ok(path)
+}
+
 fn valid_package_root(name: &str) -> Option<String> {
     let valid_part = |part: &str| {
         !part.is_empty()
@@ -164,6 +224,7 @@ fn valid_package_root(name: &str) -> Option<String> {
 struct RuntimeLegacyResolver {
     install_directory: PathBuf,
     profile_directory: PathBuf,
+    packages: HashMap<String, PathBuf>,
 }
 
 impl LegacyResolver for RuntimeLegacyResolver {
@@ -181,6 +242,13 @@ impl LegacyResolver for RuntimeLegacyResolver {
         let Some(package_root) = valid_package_root(name) else {
             return Ok(None);
         };
+        if let Some(package_dir) = self.packages.get(&package_root) {
+            let entrypoint = package_entrypoint(package_dir, &package_root, name)?;
+            return Ok(Some(LegacyModule {
+                specifier: entrypoint.display().to_string(),
+                base_url: Some(package_dir.display().to_string()),
+            }));
+        }
         let source_cli = self.install_directory.join("apps/cli");
         for base in [
             self.profile_directory.clone(),
@@ -342,11 +410,32 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
     let (environment, mut warnings) = launch_environment(&options)?;
     warnings.extend(composition.warnings.iter().cloned());
 
+    let install_anchor = install_anchor(&options.install_directory);
+    let resolution_profile = app_boot::profile::load_profile_directory(
+        "dsh",
+        &composition.directory,
+        &install_anchor,
+        true,
+    )
+    .map_err(|message| anyhow!(message))?;
+    let resolution = app_boot::profile::create_runtime_resolution(
+        &install_anchor,
+        Some(&resolution_profile),
+        &options.home,
+    )
+    .map_err(|message| anyhow!(message))?;
+    let packages = resolution
+        .entries
+        .iter()
+        .map(|entry| (entry.name.clone(), entry.package_dir.clone()))
+        .collect();
+
     let mut registry = Registry::default();
     let profile_directory = composition.directory.clone();
     registry.set_legacy_resolver(Arc::new(RuntimeLegacyResolver {
         install_directory: options.install_directory.clone(),
         profile_directory,
+        packages,
     }));
 
     let (exit_sender, exit_requests) = watch::channel(None::<u8>);
@@ -395,4 +484,65 @@ pub async fn boot_profile(options: RuntimeBootOptions) -> Result<RuntimeBoot> {
         ready,
         exit_requests,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn package_entrypoint_uses_exact_runtime_exports() {
+        let root =
+            std::env::temp_dir().join(format!("dsh-runtime-boot-test-{}", uuid::Uuid::new_v4()));
+        let package = root.join("package");
+        std::fs::create_dir_all(package.join("lib")).unwrap();
+        std::fs::write(
+            package.join("package.json"),
+            r#"{
+              "name":"@deepseek-ai/fixture",
+              "exports":{
+                ".":{"types":"./lib/index.d.ts","default":"./lib/index.js"},
+                "./host":"./lib/host.js"
+              }
+            }"#,
+        )
+        .unwrap();
+        std::fs::write(package.join("lib/index.js"), "").unwrap();
+        std::fs::write(package.join("lib/host.js"), "").unwrap();
+        assert_eq!(
+            package_entrypoint(&package, "@deepseek-ai/fixture", "@deepseek-ai/fixture").unwrap(),
+            package.join("lib/index.js")
+        );
+        assert_eq!(
+            package_entrypoint(
+                &package,
+                "@deepseek-ai/fixture",
+                "@deepseek-ai/fixture/host"
+            )
+            .unwrap(),
+            package.join("lib/host.js")
+        );
+        assert!(
+            package_entrypoint(
+                &package,
+                "@deepseek-ai/fixture",
+                "@deepseek-ai/fixture/missing"
+            )
+            .is_err()
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn package_roots_are_scoped_and_reject_traversal() {
+        assert_eq!(
+            valid_package_root("@deepseek-ai/dsh-tool-cordis/host"),
+            Some("@deepseek-ai/dsh-tool-cordis".to_owned())
+        );
+        assert_eq!(
+            valid_package_root("plain/subpath"),
+            Some("plain".to_owned())
+        );
+        assert!(valid_package_root("../escape").is_none());
+    }
 }
