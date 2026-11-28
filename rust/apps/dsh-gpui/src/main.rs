@@ -8,15 +8,14 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
     TerminalPhase, TerminalProcessState, TerminalStatus, TerminalViewState, fit_grid,
     status_locale_key, terminal_copy, terminal_status,
 };
-use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
 use std::time::Duration;
+use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
 
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
     self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
     MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, div,
-    linear_color_stop,
-    linear_gradient, prelude::*, px, relative,
+    linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -209,13 +208,19 @@ impl HarnessShell {
     }
 
     fn active_terminal(&self) -> Option<(String, TerminalSnapshot)> {
-        let key = self.terminal_sidebar.layout.primary.active.clone().or_else(|| {
-            self.terminal_sidebar
-                .layout
-                .secondary
-                .as_ref()
-                .and_then(|pane| pane.active.clone())
-        })?;
+        let key = self
+            .terminal_sidebar
+            .layout
+            .primary
+            .active
+            .clone()
+            .or_else(|| {
+                self.terminal_sidebar
+                    .layout
+                    .secondary
+                    .as_ref()
+                    .and_then(|pane| pane.active.clone())
+            })?;
         let id = self.terminal_id_for_key(&key)?;
         let terminal = self.terminal_manager.get(&id)?;
         Some((key, terminal.snapshot()))
@@ -261,7 +266,8 @@ impl HarnessShell {
 
     fn terminal_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let ks = &event.keystroke;
-        let paste = (ks.modifiers.platform || ks.modifiers.control) && ks.key.eq_ignore_ascii_case("v");
+        let paste =
+            (ks.modifiers.platform || ks.modifiers.control) && ks.key.eq_ignore_ascii_case("v");
         if paste {
             if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
                 self.write_terminal_input(&text, true, cx);
@@ -275,7 +281,7 @@ impl HarnessShell {
         let data = if ks.modifiers.control && ks.key.len() == 1 {
             let byte = ks.key.as_bytes()[0].to_ascii_lowercase();
             match byte {
-                b'a'..=b'z' => Some((byte - b'a' + 1).to_string()),
+                b'a'..=b'z' => Some(char::from(byte - b'a' + 1).to_string()),
                 b'[' => Some("\x1b".into()),
                 b'\\' => Some("\x1c".into()),
                 b']' => Some("\x1d".into()),
@@ -661,13 +667,8 @@ impl HarnessShell {
             .overflow_hidden();
         for tab in self.terminal_sidebar.layout.primary.tabs.clone() {
             let key = occurrence_key(&tab);
-            let active_key = self
-                .terminal_sidebar
-                .layout
-                .primary
-                .active
-                .as_deref()
-                == Some(key.as_str());
+            let active_key =
+                self.terminal_sidebar.layout.primary.active.as_deref() == Some(key.as_str());
             let terminal_title = tab
                 .content_key
                 .as_deref()
@@ -741,9 +742,7 @@ impl HarnessShell {
                     let label = new_label.clone();
                     move |_, cx| cx.new(|_| Tooltip(label.clone())).into()
                 })
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.open_terminal(None, window, cx)
-                }))
+                .on_click(cx.listener(|this, _, window, cx| this.open_terminal(None, window, cx)))
                 .child(icon("plus-outline").size(15.0).color(p.alias_label_primary)),
         );
 
@@ -842,7 +841,9 @@ impl HarnessShell {
                     )
                     .relative()
                     .when(
-                        focused && snapshot.state == ProcessState::Running && !snapshot.cursor_hidden,
+                        focused
+                            && snapshot.state == ProcessState::Running
+                            && !snapshot.cursor_hidden,
                         |this| {
                             this.child(
                                 div()
@@ -885,7 +886,11 @@ impl HarnessShell {
                 .justify_center()
                 .gap(px(12.0))
                 .px(px(18.0))
-                .child(icon("code-outline").size(34.0).color(p.alias_label_secondary))
+                .child(
+                    icon("code-outline")
+                        .size(34.0)
+                        .color(p.alias_label_secondary),
+                )
                 .child(
                     div()
                         .text_size(px(14.0))
@@ -975,7 +980,9 @@ impl HarnessShell {
                                 let selected = self
                                     .terminal_selected_shell
                                     .clone()
-                                    .or_else(|| self.terminal_shells.first().map(|shell| shell.path.clone()))
+                                    .or_else(|| {
+                                        self.terminal_shells.first().map(|shell| shell.path.clone())
+                                    })
                                     .and_then(|path| {
                                         self.terminal_shells
                                             .iter()
@@ -1146,6 +1153,27 @@ impl HarnessShell {
         div().flex().justify_center().w_full().child(card)
     }
 
+    fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        let label = terminal_copy(cx, "title", &[]);
+        div()
+            .id("conversation-terminal-toggle")
+            .flex()
+            .items_center()
+            .justify_center()
+            .size(px(28.0))
+            .rounded(px(radius::MD))
+            .cursor_pointer()
+            .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+            .tooltip(move |_, cx| cx.new(|_| Tooltip(label.clone())).into())
+            .on_click(
+                cx.listener(|this, _, window, cx| {
+                    this.toggle_terminal(&ToggleTerminal, window, cx)
+                }),
+            )
+            .child(icon("code-outline").size(16.0).color(p.alias_label_primary))
+    }
+
     fn conversation(
         &self,
         column: f32,
@@ -1196,8 +1224,14 @@ impl HarnessShell {
                         ),
                 )
             })
+            .when(!platform.has_custom_titlebar(), |h| {
+                h.child(div().flex_1())
+                    .child(self.terminal_header_button(cx))
+            })
             .when(platform.has_custom_titlebar(), |h| {
-                h.child(div().flex_1()).child(windows_caption_controls(cx))
+                h.child(div().flex_1())
+                    .child(self.terminal_header_button(cx))
+                    .child(windows_caption_controls(cx))
             });
         let body = if blank {
             div()
@@ -1340,7 +1374,8 @@ impl Render for HarnessShell {
         } else {
             0.0
         };
-        let columns = layout::compute_columns(viewport, requested, right_requested, collapsed, false);
+        let columns =
+            layout::compute_columns(viewport, requested, right_requested, collapsed, false);
         let theme = cx.theme();
         let p = theme.palette;
         let background = theme.window_background();

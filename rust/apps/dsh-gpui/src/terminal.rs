@@ -85,7 +85,8 @@ struct TitleCallback {
 
 impl vt100::Callbacks for TitleCallback {
     fn set_window_title(&mut self, _: &mut vt100::Screen, title: &[u8]) {
-        *self.title.lock().expect("terminal title") = Some(String::from_utf8_lossy(title).into_owned());
+        *self.title.lock().expect("terminal title") =
+            Some(String::from_utf8_lossy(title).into_owned());
     }
 }
 
@@ -94,7 +95,6 @@ pub struct NativeTerminal {
     master: Arc<Mutex<Box<dyn MasterPty>>>,
     writer: Arc<Mutex<Box<dyn Write + Send>>>,
     killer: Arc<Mutex<Box<dyn portable_pty::ChildKiller + Send + Sync>>>,
-    osc_title: Arc<Mutex<Option<String>>>,
     pub id: String,
     pub shell: TerminalShell,
     pub cwd: String,
@@ -187,7 +187,8 @@ impl NativeTerminal {
                                     .lock()
                                     .expect("terminal title")
                                     .clone();
-                                if let Some(title) = title.filter(|title| !title.trim().is_empty()) {
+                                if let Some(title) = title.filter(|title| !title.trim().is_empty())
+                                {
                                     state.title = title.chars().take(120).collect();
                                 }
                                 state.revision += 1;
@@ -211,7 +212,8 @@ impl NativeTerminal {
                     match result {
                         Ok(status) => {
                             state.state = ProcessState::Exited;
-                            state.exit_code = Some(status.exit_code() as i32);
+                            state.exit_code =
+                                (status.signal().is_none()).then_some(status.exit_code() as i32);
                         }
                         Err(error) => {
                             state.state = ProcessState::Failed;
@@ -230,7 +232,6 @@ impl NativeTerminal {
             master: Arc::new(Mutex::new(master)),
             writer: Arc::new(Mutex::new(writer)),
             killer: Arc::new(Mutex::new(killer)),
-            osc_title,
             id,
             shell,
             cwd: cwd.to_string_lossy().into_owned(),
@@ -273,11 +274,10 @@ impl NativeTerminal {
             // transition matters for agent terminals when the agent surface is
             // wired; this facade deliberately keeps the transition point here.
         }
-        self.writer
-            .lock()
-            .expect("terminal writer")
+        let mut writer = self.writer.lock().expect("terminal writer");
+        writer
             .write_all(data.as_bytes())
-            .and_then(|()| self.writer.lock().expect("terminal writer").flush())
+            .and_then(|()| writer.flush())
             .map_err(|error| error.to_string())
     }
 
@@ -296,9 +296,10 @@ impl NativeTerminal {
             })
             .map_err(|error| error.to_string())?;
         let mut state = self.shared.lock().expect("terminal state");
-        state
-            .parser
-            .set_size(NonZeroU16::new(rows).expect("rows"), NonZeroU16::new(cols).expect("cols"));
+        state.parser.set_size(
+            NonZeroU16::new(rows).expect("rows"),
+            NonZeroU16::new(cols).expect("cols"),
+        );
         state.cols = cols;
         state.rows = rows;
         state.revision += 1;
@@ -340,7 +341,12 @@ impl Drop for TerminalManager {
 }
 
 impl TerminalManager {
-    pub fn create(&mut self, shell_path: Option<&str>, cols: u16, rows: u16) -> Result<String, String> {
+    pub fn create(
+        &mut self,
+        shell_path: Option<&str>,
+        cols: u16,
+        rows: u16,
+    ) -> Result<String, String> {
         if self.terminals.len() >= MAX_TERMINALS {
             return Err("Session terminal limit reached".into());
         }
@@ -351,13 +357,17 @@ impl TerminalManager {
             .unwrap_or_else(|| PathBuf::from("/"));
         self.next += 1;
         let id = format!("terminal-{}", self.next);
-        let terminal = NativeTerminal::spawn(id.clone(), shell, cwd, cols, rows, self.events_tx.clone())?;
+        let terminal =
+            NativeTerminal::spawn(id.clone(), shell, cwd, cols, rows, self.events_tx.clone())?;
         self.terminals.insert(id.clone(), Arc::new(terminal));
         Ok(id)
     }
 
     pub fn list(&self) -> Vec<TerminalSnapshot> {
-        self.terminals.values().map(|terminal| terminal.snapshot()).collect()
+        self.terminals
+            .values()
+            .map(|terminal| terminal.snapshot())
+            .collect()
     }
 
     pub fn get(&self, id: &str) -> Option<Arc<NativeTerminal>> {
@@ -396,15 +406,22 @@ pub fn discover_shells() -> Vec<TerminalShell> {
 
 fn push_shell(shells: &mut Vec<TerminalShell>, shell: TerminalShell) {
     let kind = shell_kind(&shell.path);
-    if !shells.iter().any(|existing| shell_kind(&existing.path) == kind) {
+    if !shells
+        .iter()
+        .any(|existing| shell_kind(&existing.path) == kind)
+    {
         shells.push(shell);
     }
 }
 
 fn resolve_shell(requested: Option<&str>) -> Result<TerminalShell, String> {
     let path = if let Some(requested) = requested {
-        resolve_executable(requested).ok_or_else(|| format!("shell {requested} is not available"))?
-    } else if let Some(shell) = std::env::var_os("SHELL").map(PathBuf::from).filter(|path| path.is_file()) {
+        resolve_executable(requested)
+            .ok_or_else(|| format!("shell {requested} is not available"))?
+    } else if let Some(shell) = std::env::var_os("SHELL")
+        .map(PathBuf::from)
+        .filter(|path| path.is_file())
+    {
         shell
     } else {
         ["/bin/zsh", "/bin/bash", "/bin/sh"]
@@ -454,4 +471,47 @@ fn resolve_executable(program: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?)
         .map(|directory| directory.join(program))
         .find(|candidate| candidate.is_file())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shell_discovery_has_unique_named_profiles() {
+        let shells = discover_shells();
+        if shells.is_empty() {
+            return;
+        }
+        let mut kinds = std::collections::BTreeSet::new();
+        for shell in &shells {
+            assert!(!shell.path.is_empty());
+            assert!(kinds.insert(shell_kind(&shell.path)));
+        }
+    }
+
+    #[test]
+    fn real_pty_accepts_input_output_resize_and_close() {
+        if resolve_shell(None).is_err() {
+            return;
+        }
+        let mut manager = TerminalManager::default();
+        let id = manager.create(None, 80, 24).expect("spawn shell");
+        let terminal = manager.get(&id).expect("terminal");
+        terminal
+            .write("printf '__dsh_terminal_test__\\n'\r", true)
+            .expect("write");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(4);
+        while std::time::Instant::now() < deadline {
+            if terminal.snapshot().screen.contains("__dsh_terminal_test__") {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        assert!(terminal.snapshot().screen.contains("__dsh_terminal_test__"));
+        terminal.resize(100, 30).expect("resize");
+        let snapshot = terminal.snapshot();
+        assert_eq!((snapshot.cols, snapshot.rows), (100, 30));
+        assert!(manager.close(&id));
+    }
 }
