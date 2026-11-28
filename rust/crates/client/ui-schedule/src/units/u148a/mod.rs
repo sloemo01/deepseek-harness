@@ -4,6 +4,7 @@
 //! native GPUI task-management views.
 
 pub mod copy;
+pub mod editor_timing;
 pub mod cron;
 #[rustfmt::skip]
 pub mod locales_data;
