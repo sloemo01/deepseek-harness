@@ -39,6 +39,13 @@ dsh-workspace-workspace = { path = "../../crates/workspace/workspace" }
 dsh-fs-fs = { path = "../../crates/fs/fs" }
 dsh-fs-fs-local = { path = "../../crates/fs/fs-local" }
 dsh-host-open-in-app = { path = "../../crates/host/open-in-app" }
+portable-pty = "0.9.0"
+vt100 = "0.18.1"
+dsh-client-ui-sidebar-terminal = { path = "../../crates/client/ui-sidebar-terminal" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.26.0"
