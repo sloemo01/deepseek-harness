@@ -1,0 +1,9 @@
+[package]
+name = "dsh-experimental-client-ui-cot-translation"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+dsh-prelude = { path = "../../prelude" }
