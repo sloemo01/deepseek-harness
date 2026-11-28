@@ -41,11 +41,25 @@ use dsh_client_ui_agent_preset::units::u154b::{
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
+use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
+use dsh_client_ui_chat::units::u115a::stats_pills::{
+    ComposerStatsOpen, StatsPillDispatch, WindowStats, activity_pill_model,
+    apply_stats_pill_gesture, derive_stats_from_browser_rows, render_stats_pills,
+    select_session_stats, select_token_usage, usage_pill_model,
+};
 use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_within, render_row};
+use dsh_client_ui_chat::units::u116b::usage::render_turn_usage_panel;
+use dsh_client_ui_chat::units::u116c::framework::SessionEventLike;
+use dsh_client_ui_chat::units::u116c::turn_tail::transcript_tail_rows;
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
+use dsh_client_ui_conversation::units::u117c::context_meter::{
+    ContextMeterDispatch, ContextMeterGesture,
+};
+use dsh_client_ui_conversation::units::u117c::{ContextMeterState, render_context_meter};
+use dsh_client_ui_conversation::units::u121c::{select_context_breakdown, select_context_pressure};
 use dsh_client_ui_directory_picker_native::units::u134c::LocalDirectoryPicker;
 use dsh_client_ui_open_in_app::units::u169a::{
     applications::app_label_key,
@@ -178,6 +192,15 @@ struct ChatRuntime {
     terminals: Option<Arc<ClientTerminals>>,
     error: Option<String>,
     revision: u64,
+    /// Host-pushed projection frames (`sessionStats`, `tokenUsage`,
+    /// `contextPressure`, `contextBreakdown`); values are small wire JSON.
+    projection_values: BTreeMap<String, Value>,
+    /// Completed-turn footer rows derived once per event-window revision, in
+    /// durable order with browser-scaled seqs so they merge into the row stream.
+    turn_tail_rows: Vec<Row>,
+    /// Window-scoped statistics fallback recomputed with the assembler; the
+    /// whole-log `sessionStats` projection supersedes it when served.
+    fallback_stats: WindowStats,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
@@ -204,6 +227,24 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
             transient: true,
         },
     }
+}
+
+/// Durable entries in the shape the turn-tail accounting bridge consumes.
+/// Transient live chunks never carry turn lifecycle or usage evidence.
+fn runtime_session_event(entry: &api::SessionEventLikeEntry) -> Option<SessionEventLike> {
+    let api::SessionEventLikeEntry::Event(event) = entry else {
+        return None;
+    };
+    Some(SessionEventLike {
+        event_type: event.event_type.clone(),
+        seq: event.seq.max(0) as u64,
+        time: event.time.max(0) as u64,
+        data: event.data.clone(),
+        surface_op: event
+            .surface_op
+            .clone()
+            .and_then(|value| serde_json::from_value(value).ok()),
+    })
 }
 
 fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
@@ -233,6 +274,41 @@ impl ChatRuntime {
     fn rebuild(&mut self) {
         self.assembler
             .replace(self.entries.iter().map(runtime_event));
+        let events: Vec<SessionEventLike> = self
+            .entries
+            .iter()
+            .filter_map(runtime_session_event)
+            .collect();
+        // Browser rows scale durable seqs by 1024; tail rows join the same
+        // ordering space with the oracle's finalized-followup offset so the
+        // footer settles after the turn's content rows.
+        const BROWSER_SEQ_SCALE: u64 = 1024;
+        const FINALIZED_FOLLOWUP_SCALED: u64 = 102;
+        self.turn_tail_rows = transcript_tail_rows(&events)
+            .into_iter()
+            .map(|row| match row {
+                Row::TurnTail {
+                    seq,
+                    mut data,
+                    has_later_chat_node,
+                } => {
+                    // The shell renders the accounting surface only; retaining
+                    // the closing assistant's full text per turn would
+                    // duplicate transcript memory without a consumer.
+                    data.closing = None;
+                    Row::TurnTail {
+                        seq: seq
+                            .saturating_mul(BROWSER_SEQ_SCALE)
+                            .saturating_add(FINALIZED_FOLLOWUP_SCALED),
+                        data,
+                        has_later_chat_node,
+                    }
+                }
+                other => other,
+            })
+            .collect();
+        let snapshot = self.assembler.snapshot();
+        self.fallback_stats = derive_stats_from_browser_rows(&snapshot.rows);
     }
 
     fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
@@ -258,6 +334,24 @@ impl ChatRuntime {
             on_retire: None,
         });
     }
+}
+
+/// Projection keys the composer dock and context meter consume. The frame
+/// only ever holds these few small wire values, so polling stays bounded.
+const COMPOSER_PROJECTION_KEYS: [&str; 4] = [
+    "sessionStats",
+    "tokenUsage",
+    "contextPressure",
+    "contextBreakdown",
+];
+
+fn composer_projection_frame(
+    store: &dsh_api_session_controller::units::u003::ProjectionValueStore,
+) -> BTreeMap<String, Value> {
+    COMPOSER_PROJECTION_KEYS
+        .iter()
+        .filter_map(|key| store.get(key).map(|value| ((*key).to_owned(), value)))
+        .collect()
 }
 
 fn install_session_runtime(
@@ -289,11 +383,14 @@ fn install_session_runtime(
         Ok(binding) => {
             let source = binding.event_source.clone();
             let initial = source.snapshot().entries.clone();
+            let projections = binding.session.projections.clone();
+            let initial_projections = composer_projection_frame(&projections);
             let _ = entity.update(cx, |runtime, cx| {
                 runtime.reference = Some(reference);
                 runtime.session = Some(binding.session.clone());
                 runtime.sessions = Some(sessions.clone());
                 runtime.terminals = Some(terminals.clone());
+                runtime.projection_values = initial_projections;
                 runtime.replace_entries(initial);
                 cx.notify();
             });
@@ -303,15 +400,23 @@ fn install_session_runtime(
                 loop {
                     gpui::Timer::after(std::time::Duration::from_millis(100)).await;
                     let window = source.snapshot();
-                    if window.revision == revision {
-                        continue;
-                    }
-                    revision = window.revision;
-                    let entries = window.entries.clone();
+                    let entries_changed = window.revision != revision;
+                    let frame = composer_projection_frame(&projections);
                     if entity
                         .update(cx, |runtime, cx| {
-                            runtime.replace_entries(entries);
-                            cx.notify();
+                            let mut dirty = false;
+                            if entries_changed {
+                                revision = window.revision;
+                                runtime.replace_entries(window.entries.clone());
+                                dirty = true;
+                            }
+                            if frame != runtime.projection_values {
+                                runtime.projection_values = frame;
+                                dirty = true;
+                            }
+                            if dirty {
+                                cx.notify();
+                            }
                         })
                         .is_err()
                     {
@@ -602,6 +707,19 @@ fn workspace_location_for_session(
         .map(|workspace| (workspace.workspace_id.clone(), workspace.path.clone()))
 }
 
+fn row_order_seq(row: &Row) -> u64 {
+    match row {
+        Row::User { seq, .. }
+        | Row::Assistant { seq, .. }
+        | Row::Reasoning { seq, .. }
+        | Row::Process { seq, .. }
+        | Row::Tool { seq, .. }
+        | Row::Notice { seq, .. }
+        | Row::Error { seq, .. }
+        | Row::TurnTail { seq, .. } => *seq,
+    }
+}
+
 fn row_resident_bytes(row: &Row) -> usize {
     let text_bytes = match row {
         Row::User {
@@ -870,6 +988,9 @@ struct HarnessShell {
     runtime_revision: u64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
+    stats_open: ComposerStatsOpen,
+    context_meter_open: bool,
+    turn_usage_open: BTreeSet<u32>,
     sidebar_scroll: ScrollHandle,
     _central_effects: CentralWorkflowEffects,
     central_engine: CentralConversationEngine,
@@ -1230,6 +1351,9 @@ impl HarnessShell {
             runtime_revision: 0,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
+            stats_open: ComposerStatsOpen::default(),
+            context_meter_open: false,
+            turn_usage_open: BTreeSet::new(),
             sidebar_scroll: ScrollHandle::new(),
             _central_effects: central_effects,
             central_engine,
@@ -2757,6 +2881,9 @@ impl HarnessShell {
     }
 
     fn reset_session(&mut self, cx: &mut Context<Self>) {
+        self.stats_open = ComposerStatsOpen::default();
+        self.context_meter_open = false;
+        self.turn_usage_open.clear();
         self.composer.update(cx, |input, cx| {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
@@ -2983,6 +3110,9 @@ impl HarnessShell {
     }
 
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
+        self.stats_open = ComposerStatsOpen::default();
+        self.context_meter_open = false;
+        self.turn_usage_open.clear();
         self.workspace_snapshot.selected_session = Some(session.to_owned());
         self.publish_workspace_snapshot(cx);
         let runtime_state = self.runtime.read(cx);
@@ -5463,7 +5593,98 @@ impl HarnessShell {
                     ))
                     .child(send),
             );
-        div().flex().justify_center().w_full().child(card)
+        let dock = self.composer_dock(hero, column, cx);
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .w_full()
+            .child(div().flex().justify_center().w_full().child(card))
+            .children(dock)
+    }
+
+    /// The chat `performanceUsage` display preference: compact keeps only
+    /// speed/cache-hit readings and hides per-turn accounting; detailed adds
+    /// counts, totals, and dialogs.
+    fn performance_usage_mode(&self) -> PerformanceUsageMode {
+        self.setting("ui-chat", "performanceUsage")
+            .and_then(Value::as_str)
+            .and_then(PerformanceUsageMode::parse)
+            .unwrap_or_default()
+    }
+
+    /// The `conversation.composer.dock` row: whole-log statistics pills in dock
+    /// order followed by the context occupancy meter. The docked composer
+    /// reserves the row height so arriving projections never shift the layout;
+    /// the hero hides an empty dock entirely.
+    fn composer_dock(
+        &self,
+        hero: bool,
+        column: f32,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui::AnyElement> {
+        let locale = cx.global::<Catalog>().locale();
+        let runtime = self.runtime.read(cx);
+        let values = &runtime.projection_values;
+        let stats = select_session_stats(values)
+            .map(WindowStats::from)
+            .unwrap_or(runtime.fallback_stats);
+        let token_usage = select_token_usage(values);
+        let pressure = select_context_pressure(values);
+        let breakdown = select_context_breakdown(values);
+        let mode = self.performance_usage_mode();
+        let activity = activity_pill_model(stats, mode, locale);
+        let usage = usage_pill_model(token_usage.as_ref(), mode, locale);
+        let entity = cx.entity();
+        let stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = entity.update(cx, |this, cx| {
+                apply_stats_pill_gesture(&mut this.stats_open, gesture);
+                cx.notify();
+            });
+        });
+        let pills = render_stats_pills(
+            activity.as_ref(),
+            usage.as_ref(),
+            self.stats_open,
+            &stats_dispatch,
+            cx,
+        );
+        let meter_state = ContextMeterState {
+            pressure,
+            breakdown,
+            open: self.context_meter_open
+                && dsh_client_ui_conversation::units::u117c::context_occupancy(pressure).is_some(),
+        };
+        let meter_entity = cx.entity();
+        let meter_dispatch: ContextMeterDispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = meter_entity.update(cx, |this, cx| {
+                match gesture {
+                    ContextMeterGesture::Toggle => {
+                        this.context_meter_open = !this.context_meter_open;
+                    }
+                    ContextMeterGesture::Close => this.context_meter_open = false,
+                }
+                cx.notify();
+            });
+        });
+        let meter = render_context_meter(&meter_state, locale.code(), &meter_dispatch, cx);
+        if hero && pills.is_empty() && meter.is_none() {
+            return None;
+        }
+        Some(
+            div()
+                .flex()
+                .items_center()
+                .justify_center()
+                .gap(px(12.0))
+                .pt(px(4.0))
+                .min_h(px(22.0))
+                .w_full()
+                .max_w(px(cm::card_max_width(column)))
+                .children(pills)
+                .children(meter)
+                .into_any_element(),
+        )
     }
 
     fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -5497,16 +5718,35 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
-        let runtime_state = self.runtime.read(cx);
-        let snapshot = runtime_state.snapshot();
-        let runtime_error = runtime_state.error.clone();
+        // The oracle shows per-turn accounting only in the detailed
+        // performance-usage mode; compact hides the footer pill entirely.
+        let detailed_usage = self.performance_usage_mode() == PerformanceUsageMode::Detailed;
+        let (snapshot, runtime_error, usage_tail_rows) = {
+            let runtime_state = self.runtime.read(cx);
+            (
+                runtime_state.snapshot(),
+                runtime_state.error.clone(),
+                if detailed_usage {
+                    runtime_state
+                        .turn_tail_rows
+                        .iter()
+                        .filter(|row| {
+                            matches!(row, Row::TurnTail { data, .. } if data.token_usage.is_some())
+                        })
+                        .cloned()
+                        .collect::<Vec<_>>()
+                } else {
+                    Vec::new()
+                },
+            )
+        };
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank =
             snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
-        let chat_language = cx
+        let chat_locale = cx
             .try_global::<Catalog>()
-            .map_or(Locale::En, |catalog| catalog.locale())
-            .code();
+            .map_or(Locale::En, |catalog| catalog.locale());
+        let chat_language = chat_locale.code();
         let right_expanded = self.right_sidebar.read(cx).controller.is_expanded();
         let clearance = if self.sidebar_open {
             0.0
@@ -5630,16 +5870,32 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let mut transcript_rows = Vec::new();
-            let mut resident_bytes = 0usize;
-            for row in browser_rows_within(
+            let content_rows = browser_rows_within(
                 &snapshot,
                 chat_language,
                 self.transcript_limits.max_item_bytes,
-            )
-            .into_iter()
-            .rev()
-            {
+            );
+            // Merge completed-turn accounting footers into the durable seq
+            // order. Both inputs are ascending; ties keep content first so the
+            // footer settles after the turn's rows. Footers without exact
+            // usage evidence carry no accounting surface yet (copy/branch
+            // actions belong to the branching lane) and are not emitted.
+            let mut merged_rows = Vec::with_capacity(content_rows.len() + usage_tail_rows.len());
+            let mut tail_iter = usage_tail_rows.into_iter().peekable();
+            for row in content_rows {
+                while let Some(tail) = tail_iter.peek() {
+                    if row_order_seq(tail) <= row_order_seq(&row) {
+                        merged_rows.push(tail_iter.next().expect("peeked tail row"));
+                    } else {
+                        break;
+                    }
+                }
+                merged_rows.push(row);
+            }
+            merged_rows.extend(tail_iter);
+            let mut transcript_rows = Vec::new();
+            let mut resident_bytes = 0usize;
+            for row in merged_rows.into_iter().rev() {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes
@@ -5665,9 +5921,38 @@ impl HarnessShell {
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
+            let shell_entity = cx.entity();
+            let usage_open_rows = self.turn_usage_open.clone();
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    render_row(&transcript_rows[index], cx)
+                    match &transcript_rows[index] {
+                        Row::TurnTail { data, .. } => {
+                            if let Some(usage) = &data.token_usage {
+                                let turn = data.turn;
+                                let toggle_entity = shell_entity.clone();
+                                let toggle: Rc<dyn Fn(&mut Window, &mut App)> =
+                                    Rc::new(move |_window, cx| {
+                                        let _ = toggle_entity.update(cx, |this, cx| {
+                                            if !this.turn_usage_open.remove(&turn) {
+                                                this.turn_usage_open.insert(turn);
+                                            }
+                                            cx.notify();
+                                        });
+                                    });
+                                render_turn_usage_panel(
+                                    &format!("shell-{turn}"),
+                                    usage,
+                                    usage_open_rows.contains(&turn),
+                                    toggle,
+                                    chat_locale,
+                                    cx,
+                                )
+                            } else {
+                                div().into_any_element()
+                            }
+                        }
+                        row => render_row(row, cx),
+                    }
                 } else {
                     div()
                         .flex()
