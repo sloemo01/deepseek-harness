@@ -18,8 +18,8 @@ use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
 };
 use dsh_api_terminal_controller::units::u004c::{
-    InventoryLoad, MemoryKeyValueStorage, TerminalInventory, TerminalRemote,
-    TerminalView as ControllerTerminalView, remember_shell,
+    InventoryLoad, TerminalInventory, TerminalRemote, TerminalView as ControllerTerminalView,
+    preferred_shell, remember_shell,
 };
 use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
@@ -432,7 +432,7 @@ struct HarnessShell {
     terminal_layouts: BTreeMap<String, SidebarRightLayout>,
     terminal_manager: Arc<Mutex<TerminalManager>>,
     terminal_remote: Arc<terminal::LocalTerminalRemote>,
-    terminal_storage: Arc<MemoryKeyValueStorage>,
+    terminal_storage: Arc<terminal::ProfileKeyValueStorage>,
     terminal_inventories: BTreeMap<String, Arc<TerminalInventory>>,
     terminal_views: BTreeMap<(String, String), Arc<ControllerTerminalView>>,
     terminal_view_disposers: BTreeMap<(String, String), Box<dyn FnOnce()>>,
@@ -648,7 +648,8 @@ impl HarnessShell {
         let terminal_manager = Arc::new(Mutex::new(TerminalManager::default()));
         let terminal_remote =
             Arc::new(terminal::LocalTerminalRemote::new(terminal_manager.clone()));
-        let terminal_storage = Arc::new(MemoryKeyValueStorage::new());
+        let terminal_storage = Arc::new(terminal::ProfileKeyValueStorage::new());
+        let preferred_terminal_shell = preferred_shell(terminal_storage.as_ref());
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -690,7 +691,7 @@ impl HarnessShell {
             terminal_views: BTreeMap::new(),
             terminal_view_disposers: BTreeMap::new(),
             terminal_shells: discover_shells(),
-            terminal_selected_shell: None,
+            terminal_selected_shell: preferred_terminal_shell,
             terminal_error: None,
             terminal_scroll: ScrollHandle::new(),
             terminal_follow_bottom: true,
@@ -1978,10 +1979,6 @@ impl HarnessShell {
         self.terminal_views.insert(view_key.clone(), view.clone());
         self.terminal_view_disposers
             .insert(view_key, Box::new(disposer));
-        self.runtime_handle.spawn(async move {
-            let _ = view.refresh().await;
-        });
-
         self.terminal_error = None;
         let key = self.terminal_sidebar.open_content(
             "terminal",

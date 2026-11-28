@@ -16,6 +16,7 @@ use dsh_api_terminal_controller::units::u004b::types::{
 use dsh_api_terminal_controller::units::u004c::remote::{
     RemoteOutput, TerminalAttachmentStream, TerminalRemote,
 };
+use dsh_api_terminal_controller::units::u004c::storage::KeyValueStorage;
 use dsh_client_ui_sidebar_terminal::units::u168c::TerminalTheme;
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::collections::{BTreeMap, VecDeque};
@@ -1045,6 +1046,98 @@ fn resolve_executable(program: &str) -> Option<PathBuf> {
         .find(|candidate| candidate.is_file())
 }
 
+/// Persistent localStorage-compatible profile storage used by the converted terminal model.
+///
+/// The TypeScript oracle stores shell preference in browser localStorage. GPUI has no browser
+/// storage, so the native embedding owns the same nonfatal key/value behavior in a small profile
+/// JSON document. Writes are serialized and replaced atomically enough for a single desktop profile.
+pub struct ProfileKeyValueStorage {
+    path: PathBuf,
+    values: Mutex<BTreeMap<String, String>>,
+}
+
+impl ProfileKeyValueStorage {
+    pub fn new() -> Self {
+        let root = if cfg!(target_os = "macos") {
+            std::env::var_os("HOME").map(PathBuf::from).map(|home| {
+                home.join("Library")
+                    .join("Application Support")
+                    .join("DeepSeek Harness")
+            })
+        } else if cfg!(windows) {
+            std::env::var_os("APPDATA")
+                .map(PathBuf::from)
+                .map(|root| root.join("DeepSeek Harness"))
+        } else {
+            std::env::var_os("XDG_CONFIG_HOME")
+                .map(PathBuf::from)
+                .or_else(|| {
+                    std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config"))
+                })
+                .map(|root| root.join("deepseek-harness"))
+        };
+        let path = root
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("terminal-client-storage.json");
+        let values = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|text| serde_json::from_str::<BTreeMap<String, String>>(&text).ok())
+            .unwrap_or_default();
+        Self {
+            path,
+            values: Mutex::new(values),
+        }
+    }
+
+    fn persist(&self, values: &BTreeMap<String, String>) -> Result<(), String> {
+        if let Some(parent) = self.path.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        }
+        let temporary = self.path.with_extension("json.tmp");
+        let text = serde_json::to_string(values).map_err(|error| error.to_string())?;
+        std::fs::write(&temporary, text).map_err(|error| error.to_string())?;
+        std::fs::rename(&temporary, &self.path).map_err(|error| error.to_string())?;
+        Ok(())
+    }
+}
+
+impl KeyValueStorage for ProfileKeyValueStorage {
+    fn get(&self, key: &str) -> Option<String> {
+        self.values
+            .lock()
+            .expect("profile key/value storage poisoned")
+            .get(key)
+            .cloned()
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), String> {
+        let mut values = self
+            .values
+            .lock()
+            .expect("profile key/value storage poisoned");
+        values.insert(key.to_owned(), value.to_owned());
+        self.persist(&values)
+    }
+
+    fn remove(&self, key: &str) -> Result<(), String> {
+        let mut values = self
+            .values
+            .lock()
+            .expect("profile key/value storage poisoned");
+        values.remove(key);
+        self.persist(&values)
+    }
+
+    fn keys(&self) -> Vec<String> {
+        self.values
+            .lock()
+            .expect("profile key/value storage poisoned")
+            .keys()
+            .cloned()
+            .collect()
+    }
+}
+
 fn wire_shell(shell: &TerminalShell) -> WireTerminalShell {
     WireTerminalShell {
         path: shell.path.clone(),
@@ -1411,7 +1504,7 @@ mod tests {
         }
         let styled = capture_styled_screen(&mut parser);
         assert!(styled.scrollback_len > 0);
-        assert!(styled.rows.len() > usize::from(5));
+        assert!(styled.rows.len() > 5);
         let red = styled
             .rows
             .iter()
@@ -1437,6 +1530,85 @@ mod tests {
         parser.process(b"\x1b]4;1;rgb:f/0/0\x07");
         let theme = parser.callbacks().theme.lock().expect("theme").clone();
         assert_eq!(theme.indexed.get(&1).map(String::as_str), Some("#ff0000"));
+    }
+
+    #[test]
+    fn oracle_derived_rendering_fixtures_match_styled_capture() {
+        #[derive(serde::Deserialize)]
+        struct FixtureExpect {
+            scrollback: Option<bool>,
+            #[serde(rename = "encodedContains")]
+            encoded_contains: Option<Vec<String>>,
+            #[serde(rename = "firstCellText")]
+            first_cell_text: Option<String>,
+            #[serde(rename = "firstCellIndexedForeground")]
+            first_cell_indexed_foreground: Option<u8>,
+            #[serde(rename = "firstCellInverse")]
+            first_cell_inverse: Option<bool>,
+            #[serde(rename = "themeIndexed1")]
+            theme_indexed_1: Option<String>,
+        }
+        #[derive(serde::Deserialize)]
+        struct FixtureCase {
+            name: String,
+            rows: u16,
+            cols: u16,
+            scrollback: usize,
+            input: String,
+            expect: FixtureExpect,
+        }
+        #[derive(serde::Deserialize)]
+        struct Fixtures {
+            cases: Vec<FixtureCase>,
+        }
+        let fixtures: Fixtures =
+            serde_json::from_str(include_str!("terminal_rendering_fixtures.json"))
+                .expect("terminal rendering fixtures parse");
+        assert_eq!(fixtures.cases.len(), 3);
+        for case in fixtures.cases {
+            let mut parser = test_parser(case.rows, case.cols, case.scrollback);
+            parser.process(case.input.as_bytes());
+            let styled = capture_styled_screen(&mut parser);
+            let encoded = capture_encoded_screen(&parser);
+            if case.expect.scrollback.unwrap_or(false) {
+                assert!(styled.scrollback_len > 0, "{}", case.name);
+                assert!(styled.rows.len() > usize::from(case.rows), "{}", case.name);
+            }
+            for expected in case.expect.encoded_contains.unwrap_or_default() {
+                assert!(
+                    encoded.contains(&expected),
+                    "{} missing {expected:?}",
+                    case.name
+                );
+            }
+            if let Some(text) = case.expect.first_cell_text {
+                assert_eq!(styled.rows[0].cells[0].text, text, "{}", case.name);
+            }
+            if let Some(index) = case.expect.first_cell_indexed_foreground {
+                assert_eq!(
+                    styled.rows[0].cells[0].style.foreground,
+                    TerminalCellColor::Indexed { index },
+                    "{}",
+                    case.name
+                );
+            }
+            if let Some(inverse) = case.expect.first_cell_inverse {
+                assert_eq!(
+                    styled.rows[0].cells[0].style.inverse, inverse,
+                    "{}",
+                    case.name
+                );
+            }
+            if let Some(color) = case.expect.theme_indexed_1 {
+                let theme = parser.callbacks().theme.lock().expect("theme").clone();
+                assert_eq!(
+                    theme.indexed.get(&1).map(String::as_str),
+                    Some(color.as_str()),
+                    "{}",
+                    case.name
+                );
+            }
+        }
     }
 
     #[test]
