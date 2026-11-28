@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-013-workspace-u036b",
+  "file_count": 5,
+  "files": [
+    "packages/workspace/workspace/src/entity.ts",
+    "packages/workspace/workspace/src/index.ts",
+    "packages/workspace/workspace/src/paths.ts",
+    "packages/workspace/workspace/src/spec.ts",
+    "packages/workspace/workspace/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

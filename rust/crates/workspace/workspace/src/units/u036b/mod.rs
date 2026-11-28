@@ -137,9 +137,15 @@ pub struct WorkspaceRecord {
 )]
 pub enum PendingWorkspaceMutation {
     #[serde(rename = "create")]
-    Create { workspace_id: WorkspaceId },
+    Create {
+        #[serde(rename = "workspaceId")]
+        workspace_id: WorkspaceId,
+    },
     #[serde(rename = "delete")]
-    Delete { workspace_id: WorkspaceId },
+    Delete {
+        #[serde(rename = "workspaceId")]
+        workspace_id: WorkspaceId,
+    },
 }
 
 impl PendingWorkspaceMutation {
@@ -2437,6 +2443,17 @@ mod tests {
         assert!(encoded.get("sessionIds").is_some());
         assert!(encoded.get("createdAt").is_some());
         assert!(encoded.get("id").is_none());
+
+        let pending = PendingWorkspaceMutation::Create {
+            workspace_id: workspace_id("w1"),
+        };
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(&pending).unwrap(),
+            dsh_prelude::serde_json::json!({
+                "operation": "create",
+                "workspaceId": "w1"
+            })
+        );
     }
 
     #[test]
@@ -2725,7 +2742,7 @@ mod tests {
             assert!(registry.delete(&workspace.id).await.unwrap());
             assert!(registry.get(&workspace.id).is_none());
             assert_eq!(workspace.title(), "kept");
-            assert_eq!(workspace.path(), workspace.path());
+            assert_eq!(workspace.path(), dir);
             assert_eq!(registry.delete(&workspace.id).await.unwrap(), false);
         });
     }
