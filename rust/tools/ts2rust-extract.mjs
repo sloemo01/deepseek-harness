@@ -3,7 +3,7 @@
 // Usage: node rust/tools/ts2rust-extract.mjs --root <repo> --out <ir.json> <source-file>...
 import fs from 'node:fs'
 import path from 'node:path'
-import ts from 'typescript'
+import { createRequire } from 'node:module'
 
 const args = process.argv.slice(2)
 function valueOf(flag, fallback) {
@@ -11,6 +11,8 @@ function valueOf(flag, fallback) {
   return index >= 0 ? args[index + 1] : fallback
 }
 const root = path.resolve(valueOf('--root', process.cwd()))
+const oracleRequire = createRequire(path.join(root, 'package.json'))
+const ts = oracleRequire('typescript')
 const out = path.resolve(valueOf('--out', '-'))
 const files = args.filter((x, i) => !x.startsWith('--') && args[i - 1] !== '--root' && args[i - 1] !== '--out')
 if (files.length === 0) {
