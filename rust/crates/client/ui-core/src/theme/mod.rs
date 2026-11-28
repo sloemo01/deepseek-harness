@@ -1,6 +1,8 @@
 //! Platform-neutral theme identity, preference and typography-scale types.
 
 pub mod assets;
+pub mod palette;
+mod palette_fields;
 pub mod tokens;
 
 use serde::{Deserialize, Serialize};
