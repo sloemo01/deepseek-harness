@@ -2642,10 +2642,13 @@ dependencies = [
 name = "dsh-client-ui-tool"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "regex",
  "serde",
  "serde_json",
+ "url",
 ]
 
 [[package]]
