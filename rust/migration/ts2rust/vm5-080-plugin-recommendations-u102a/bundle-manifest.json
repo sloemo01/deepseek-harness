@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-080-plugin-recommendations-u102a",
+  "file_count": 4,
+  "files": [
+    "packages/extensions/plugin-recommendations/src/index.ts",
+    "packages/extensions/plugin-recommendations/src/skill.ts",
+    "packages/extensions/plugin-recommendations/src/types.ts",
+    "packages/extensions/plugin-recommendations/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
