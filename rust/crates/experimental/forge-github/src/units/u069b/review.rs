@@ -17,10 +17,10 @@ fn inline(comment: &ForgeLineComment) -> Value {
         "RIGHT"
     };
     let mut value = json!({
-        "path": comment.path,
+        "path": &comment.path,
         "side": side,
         "line": comment.end_line,
-        "body": comment.body,
+        "body": &comment.body,
     });
     if comment.start_line != comment.end_line {
         value["start_line"] = json!(comment.start_line);
@@ -69,13 +69,20 @@ fn event_name(event: ForgeReviewEvent) -> &'static str {
 }
 
 fn valid_receipt_host(raw_url: &str, host: &str) -> bool {
-    let Some(rest) = raw_url.strip_prefix("https://") else {
+    let Ok(parsed) = url::Url::parse(raw_url) else {
         return false;
     };
-    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let authority = &rest[..end];
-    let authority = authority.rsplit('@').next().unwrap_or(authority);
-    authority.eq_ignore_ascii_case(host)
+    if parsed.scheme() != "https" {
+        return false;
+    }
+    let Some(parsed_host) = parsed.host_str() else {
+        return false;
+    };
+    let authority = match parsed.port() {
+        Some(port) => format!("{parsed_host}:{port}"),
+        None => parsed_host.to_owned(),
+    };
+    authority == host
 }
 
 /// Send one review mutation using JSON on stdin, never shell or argument

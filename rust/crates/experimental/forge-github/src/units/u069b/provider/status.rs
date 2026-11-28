@@ -295,6 +295,8 @@ struct PullAuthor {
 #[derive(Clone, Debug, Deserialize)]
 struct SnapshotPull {
     id: String,
+    #[allow(dead_code)]
+    number: u64,
     url: String,
     title: String,
     state: String,
@@ -637,6 +639,9 @@ fn reviewers_of(node: &SnapshotPull) -> Vec<ChangeRequestReviewer> {
         let value = if let Some((_, existing)) =
             reviewers.iter_mut().find(|(existing, _)| existing == &key)
         {
+            if existing.avatar_url.is_none() {
+                existing.avatar_url = account.avatar_url.clone();
+            }
             existing.verdict = Some(verdict_value);
             existing.reviewed_sha = review.commit.as_ref().map(|commit| commit.oid.clone());
             continue;
@@ -682,17 +687,27 @@ fn to_snapshot(
                             "unexpected GitHub check fields",
                         )
                     })?;
-                    let workflow = run
-                        .check_suite
+                    let CheckRun {
+                        id,
+                        database_id,
+                        name,
+                        status,
+                        conclusion,
+                        details_url,
+                        started_at,
+                        completed_at,
+                        check_suite,
+                    } = run;
+                    let workflow = check_suite
                         .as_ref()
                         .and_then(|suite| suite.workflow_run.as_ref());
-                    let key = if run.database_id.is_none() {
-                        serde_json::json!(["unranked-run", run.id]).to_string()
+                    let key = if database_id.is_none() {
+                        serde_json::json!(["unranked-run", id]).to_string()
                     } else {
                         serde_json::json!([
                             "run",
-                            run.name,
-                            run.check_suite
+                            name,
+                            check_suite
                                 .as_ref()
                                 .and_then(|suite| suite.app.as_ref())
                                 .map(|app| &app.id),
@@ -704,14 +719,14 @@ fn to_snapshot(
                     retain_check(
                         &mut latest,
                         key,
-                        run.database_id.unwrap_or(0),
+                        database_id.unwrap_or(0),
                         ChangeRequestCheck {
-                            name: run.name,
-                            state: check_run_state(&run.status, run.conclusion.as_deref()),
-                            url: run.details_url,
+                            name,
+                            state: check_run_state(&status, conclusion.as_deref()),
+                            url: details_url,
                             workflow: workflow.map(|workflow| workflow.workflow.name.clone()),
-                            started_at: run.started_at,
-                            completed_at: run.completed_at,
+                            started_at,
+                            completed_at,
                             rerun: workflow
                                 .and_then(|workflow| workflow.database_id)
                                 .map(actions_run),
@@ -734,7 +749,7 @@ fn to_snapshot(
                     };
                     retain_check(
                         &mut latest,
-                        serde_json::json!(["status", status.context]).to_string(),
+                        serde_json::json!(["status", &status.context]).to_string(),
                         order.max(0) as u64,
                         ChangeRequestCheck {
                             name: status.context,
@@ -1086,6 +1101,10 @@ async fn map_snapshot_response(
                 continue;
             }
         };
+        if !matches!(node.state.as_str(), "OPEN" | "CLOSED" | "MERGED") {
+            results.insert(target.key, Err(target.failure));
+            continue;
+        }
         let settings = target
             .repository
             .clone()
@@ -1421,6 +1440,9 @@ async fn fetch_snapshot_impl(
 fn brief_failure_or_value(target: &StatusTarget<'_>) -> ForgeRead<ChangeRequestBrief> {
     let node = target.node.clone().unwrap_or(Value::Null);
     let node: BriefPull = serde_json::from_value(node).map_err(|_| target.failure.clone())?;
+    if !matches!(node.state.as_str(), "OPEN" | "CLOSED" | "MERGED") {
+        return Err(target.failure.clone());
+    }
     Ok(ChangeRequestBrief {
         reference: target.reference.clone(),
         url: node.url,
@@ -1475,7 +1497,7 @@ pub(crate) async fn fetch_briefs_impl(
         let body = parse_json(&output.stdout);
         if body.as_ref().is_some_and(has_graphql_fields) {
             for target in status_targets(body.as_ref().expect("checked body"), &query) {
-                results.insert(target.key, brief_failure_or_value(&target));
+                results.insert(target.key.clone(), brief_failure_or_value(&target));
             }
         } else {
             for (key, result) in fail_all_status(&query, response_failure(&output, body.as_ref())) {

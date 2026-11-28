@@ -1,0 +1,89 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/forge-github/src/provider.ts",
+      "lines": 692,
+      "bytes": 36928
+    },
+    {
+      "path": "packages/experimental/forge-github/src/pull-request-node.ts",
+      "lines": 43,
+      "bytes": 2345
+    },
+    {
+      "path": "packages/experimental/forge-github/src/review-writes.ts",
+      "lines": 193,
+      "bytes": 11944
+    },
+    {
+      "path": "packages/experimental/forge-github/src/review.ts",
+      "lines": 60,
+      "bytes": 3413
+    },
+    {
+      "path": "packages/experimental/forge-github/src/threads.ts",
+      "lines": 268,
+      "bytes": 13298
+    },
+    {
+      "path": "packages/experimental/forge-github/src/urls.ts",
+      "lines": 90,
+      "bytes": 3883
+    },
+    {
+      "path": "packages/experimental/forge-github/src/viewed.ts",
+      "lines": 133,
+      "bytes": 6648
+    },
+    {
+      "path": "packages/experimental/forge-github/src/viewer.ts",
+      "lines": 186,
+      "bytes": 9295
+    }
+  ],
+  "interfaces": [
+    "GitHubLimits",
+    "ReviewLimits",
+    "GitHubLocation"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ThreadNode",
+    "CommentNode"
+  ],
+  "functions": [
+    "failAll",
+    "processFailure",
+    "refusal",
+    "hostMessage",
+    "encodedPath",
+    "responseFailure",
+    "parseJson",
+    "firstLine",
+    "pullRequestNode",
+    "writeGitHubReview",
+    "targetOf",
+    "draftThread",
+    "missingReview",
+    "inline",
+    "failed",
+    "submitGitHubReview",
+    "readReviewThreads",
+    "toThread",
+    "anchor",
+    "toComment",
+    "isSegment",
+    "checkedRepository",
+    "isCommit",
+    "parseRemoteUrl",
+    "parsePullRequestUrl",
+    "readViewed",
+    "writeViewed",
+    "searchText",
+    "readViewerList",
+    "countViewerLists",
+    "summaryOf"
+  ],
+  "jsxRoots": 0
+}

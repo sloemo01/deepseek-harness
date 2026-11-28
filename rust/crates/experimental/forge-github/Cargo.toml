@@ -9,3 +9,5 @@ publish = false
 dsh-prelude = { path = "../../prelude" }
 dsh-experimental-forge = { path = "../forge" }
 serde_json = { workspace = true }
+regex = "1"
+url = "2"

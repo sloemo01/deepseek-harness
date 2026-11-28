@@ -86,117 +86,41 @@ fn location(host: &str, path: &str) -> Option<GitHubLocation> {
     })
 }
 
-fn split_user_host_path(rest: &str, keep_port: bool) -> Option<(&str, &str)> {
-    if rest.starts_with('/') {
-        return None;
-    }
-    let no_user = if let Some((user, after)) = rest.split_once('@') {
-        if user.is_empty() || user.contains('/') {
-            return None;
-        }
-        after
-    } else {
-        rest
-    };
-    let (authority, path) = no_user.split_once('/')?;
-    if authority.is_empty() || path.is_empty() {
-        return None;
-    }
-    let host = if keep_port {
-        let (name, port) = authority.rsplit_once(':').unwrap_or((authority, ""));
-        if authority.contains(':') {
-            if name.is_empty()
-                || name.contains('/')
-                || port.is_empty()
-                || !port.bytes().all(|byte| byte.is_ascii_digit())
-            {
-                return None;
-            }
-        }
-        authority
-    } else {
-        let (name, port) = authority.split_once(':').unwrap_or((authority, ""));
-        if authority.contains(':')
-            && (port.is_empty() || !port.bytes().all(|byte| byte.is_ascii_digit()))
-        {
-            return None;
-        }
-        name
-    };
-    if host.is_empty() || host.contains('/') {
-        return None;
-    }
-    Some((host, path))
-}
-
 /// Parse a Git remote URL. HTTP(S) ports belong to the host identity; SSH and
 /// Git transport ports do not.
 pub fn parse_remote_url(url: &str) -> Option<GitHubLocation> {
     let trimmed = url.trim();
-    let lower = trimmed.to_ascii_lowercase();
-    if lower.starts_with("http://") || lower.starts_with("https://") {
-        let scheme_len = if lower.starts_with("https://") { 8 } else { 7 };
-        let (host, path) = split_user_host_path(&trimmed[scheme_len..], true)?;
-        return location(host, path);
-    }
-    if lower.starts_with("ssh://") || lower.starts_with("git://") {
-        let scheme_len = 6;
-        let (host, path) = split_user_host_path(&trimmed[scheme_len..], false)?;
-        return location(host, path);
-    }
-    // Scp-like `[user@]host:owner/name`, excluding every `scheme://` shape.
-    if trimmed.contains("://") {
-        return None;
-    }
-    let no_user = if let Some((user, after)) = trimmed.split_once('@') {
-        if user.is_empty() || user.contains('/') || user.contains(':') {
-            return None;
-        }
-        after
-    } else {
-        trimmed
-    };
-    let (host, path) = no_user.split_once(':')?;
-    if host.is_empty() || host.contains('/') || path.is_empty() || path.starts_with("//") {
-        return None;
-    }
+    let http = regex::Regex::new(r"(?i)^https?://(?:[^@/]+@)?([^/:]+(?::[0-9]+)?)/(.+)$")
+        .expect("HTTP remote regex is valid");
+    let ssh = regex::Regex::new(r"(?i)^(?:ssh|git)://(?:[^@/]+@)?([^/:]+)(?::[0-9]+)?/(.+)$")
+        .expect("SSH remote regex is valid");
+    let scp_expression =
+        regex::Regex::new(r"^(?:[^@/:]+@)?([^/:]+):(.+)$").expect("scp remote regex is valid");
+    let scheme = http.captures(trimmed).or_else(|| ssh.captures(trimmed));
+    let captures = scheme.or_else(|| {
+        scp_expression.captures(trimmed).filter(|captures| {
+            !captures
+                .get(2)
+                .is_some_and(|path| path.as_str().starts_with("//"))
+        })
+    })?;
+    let host = captures.get(1)?.as_str();
+    let path = captures.get(2)?.as_str();
     location(host, path)
 }
 
 /// Parse a pull request web URL such as
 /// `https://github.com/owner/name/pull/12/files`.
 pub fn parse_pull_request_url(url: &str) -> Option<(GitHubLocation, u64)> {
-    let trimmed = url.trim();
-    let lower = trimmed.to_ascii_lowercase();
-    let scheme_len = if lower.starts_with("https://") {
-        8
-    } else if lower.starts_with("http://") {
-        7
-    } else {
-        return None;
-    };
-    let rest = &trimmed[scheme_len..];
-    let mut parts = rest.split('/');
-    let host = parts.next()?;
-    let owner = parts.next()?;
-    let name = parts.next()?;
-    if parts.next()? != "pull" {
-        return None;
-    }
-    let digits_and_tail = parts.next()?;
-    let digit_len = digits_and_tail
-        .bytes()
-        .take_while(|byte| byte.is_ascii_digit())
-        .count();
-    if digit_len == 0 {
-        return None;
-    }
-    let tail = &digits_and_tail[digit_len..];
-    if !tail.is_empty() && !matches!(tail.as_bytes()[0], b'/' | b'?' | b'#') {
-        return None;
-    }
-    // There may be path segments after the delimiter, but no other shape.
-    let number = digits_and_tail[..digit_len].parse::<u64>().ok()?;
+    let expression =
+        regex::Regex::new(r"(?i)^https?://([^/]+)/([^/]+)/([^/]+)/pull/([0-9]+)(?:[/?#].*)?$")
+            .expect("pull request URL regex is valid");
+    let captures = expression.captures(url.trim())?;
+    let host = captures.get(1)?.as_str();
+    let owner = captures.get(2)?.as_str();
+    let name = captures.get(3)?.as_str();
+    let digits = captures.get(4)?.as_str();
+    let number = digits.parse::<u64>().ok()?;
     if number == 0 || number > MAX_SAFE_INTEGER || !is_segment(owner) || !is_segment(name) {
         return None;
     }

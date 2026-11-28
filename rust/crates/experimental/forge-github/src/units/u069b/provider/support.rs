@@ -1,20 +1,19 @@
-//! Pull-request support operations used by the GitHub provider: commits,
-//! comparisons, descriptions, overview writes, reruns, and branch lookups.
+//! Provider operations composed from the GraphQL document ports: commits,
+//! diffs, descriptions, review requests, branch updates, and check reruns.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use dsh_experimental_forge::units::u075a::*;
 use dsh_prelude::serde::Deserialize;
 use dsh_prelude::serde_json::{self, Value, json};
 
 use super::status::{HEAD_QUERY, PULL_REQUEST_COMMITS_QUERY, actions_run_of, fetch_checks_impl};
-use super::{GitHubProvider, Transport, failure, has_graphql_fields, parse_json};
+use super::{GitHubProvider, Transport, failure, has_graphql_fields, parse_json, response_failure};
 use crate::units::u069b::common::{GraphqlMutation, GraphqlReader, GraphqlWriter};
 use crate::units::u069b::pull_request_node::pull_request_node;
 use crate::units::u069b::urls::{checked_repository, is_commit};
 
-const COMMIT_PAGE: u64 = 100;
-
+/// One page of a pull request's commits with its head.
 pub(crate) const COMMITS_QUERY: &str = r#"query($owner: String!, $name: String!, $number: Int!, $first: Int!, $cursor: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
@@ -28,6 +27,8 @@ pub(crate) const COMMITS_QUERY: &str = r#"query($owner: String!, $name: String!,
   }
 }"#;
 
+const COMMIT_PAGE: u64 = 100;
+
 #[derive(Clone, Debug, Deserialize)]
 struct PageInfo {
     #[serde(rename = "hasNextPage")]
@@ -37,14 +38,14 @@ struct PageInfo {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct CommitUser {
-    login: String,
-}
-
-#[derive(Clone, Debug, Deserialize)]
 struct CommitAuthor {
     name: Option<String>,
     user: Option<CommitUser>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct CommitUser {
+    login: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -58,7 +59,7 @@ struct Parents {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct ListedCommit {
+struct CommitNode {
     oid: String,
     #[serde(rename = "messageHeadline")]
     message_headline: String,
@@ -69,24 +70,24 @@ struct ListedCommit {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct CommitNode {
-    commit: ListedCommit,
+struct CommitWrapper {
+    commit: CommitNode,
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct CommitConnection {
+struct CommitsConnection {
     #[serde(rename = "totalCount")]
     total_count: u64,
     #[serde(rename = "pageInfo")]
     page_info: PageInfo,
-    nodes: Vec<CommitNode>,
+    nodes: Vec<CommitWrapper>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 struct CommitPull {
     #[serde(rename = "headRefOid")]
     head_ref_oid: String,
-    commits: CommitConnection,
+    commits: CommitsConnection,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -105,8 +106,8 @@ struct CommitPage {
     data: CommitData,
 }
 
-/// List a pull request's commits oldest first, at most `limit`, pinned to one
-/// head and one commit count across pages.
+/// List a pull request's commits oldest first, at most `limit`, pinned to the
+/// head and total count of the first page.
 pub(crate) async fn list_commits(
     read: &dyn GraphqlReader,
     reference: &ChangeRequestRef,
@@ -161,7 +162,7 @@ pub(crate) async fn list_commits(
         let head = pull.head_ref_oid;
         let total = pull.commits.total_count;
         if let Some((first_head, first_total)) = &first {
-            if first_head != &head || first_total != &total {
+            if first_head != &head || *first_total != total {
                 return Err(failure(
                     ForgeFailureCode::Unavailable,
                     "The pull request head changed while its commits were read",
@@ -170,8 +171,9 @@ pub(crate) async fn list_commits(
         } else {
             first = Some((head.clone(), total));
         }
-        for node in pull.commits.nodes {
-            let commit = node.commit;
+        let connection = pull.commits;
+        for wrapper in connection.nodes {
+            let commit = wrapper.commit;
             commits.push(ForgeCommit {
                 sha: commit.oid,
                 parent: commit
@@ -182,25 +184,18 @@ pub(crate) async fn list_commits(
                 title: commit.message_headline,
                 author: commit
                     .author
-                    .as_ref()
-                    .and_then(|author| author.user.as_ref().map(|user| user.login.clone()))
-                    .or_else(|| {
-                        commit
-                            .author
-                            .as_ref()
-                            .and_then(|author| author.name.clone())
-                    }),
+                    .and_then(|author| author.user.map(|user| user.login).or(author.name)),
                 authored_at: commit.authored_date,
             });
         }
-        if !pull.commits.page_info.has_next_page || commits.len() as u64 >= limit {
+        if !connection.page_info.has_next_page || commits.len() as u64 >= limit {
             return Ok(ForgeCommitList {
                 head_sha: head,
                 truncated: total > commits.len() as u64,
                 commits,
             });
         }
-        let Some(end_cursor) = pull.commits.page_info.end_cursor else {
+        let Some(end_cursor) = connection.page_info.end_cursor else {
             return Err(failure(
                 ForgeFailureCode::Unavailable,
                 "GitHub commit pagination did not advance",
@@ -216,9 +211,12 @@ pub(crate) async fn list_commits(
     }
 }
 
+const ALLOW_ESCAPES: &str = "--allow-escape-sequences";
+const UNKNOWN_ALLOW_ESCAPES: &str = "unknown flag: --allow-escape-sequences";
+
 /// Read the unified patch from the merge base of `base` and `head` to `head`.
 pub(crate) async fn read_comparison(
-    transport: &Transport,
+    read: &Transport,
     repository: &ForgeRepository,
     base: &str,
     head: &str,
@@ -232,7 +230,7 @@ pub(crate) async fn read_comparison(
             ));
         }
     }
-    let request = [
+    let request = vec![
         "-H".to_owned(),
         "Accept: application/vnd.github.diff".to_owned(),
         format!(
@@ -244,130 +242,26 @@ pub(crate) async fn read_comparison(
         "api".to_owned(),
         "--hostname".to_owned(),
         repository.host.clone(),
-        "--allow-escape-sequences".to_owned(),
+        ALLOW_ESCAPES.to_owned(),
     ];
     args.extend(request.iter().cloned());
-    let patch = transport.read_text(&args, cancellation.clone()).await;
+    let patch = read.read_text(&args, cancellation.clone()).await;
     match patch {
-        Err(error)
-            if error
-                .message
-                .starts_with("unknown flag: --allow-escape-sequences") =>
-        {
-            let mut fallback = vec![
+        Ok(patch) => Ok(patch),
+        Err(error) if error.message.starts_with(UNKNOWN_ALLOW_ESCAPES) => {
+            let mut retry = vec![
                 "api".to_owned(),
                 "--hostname".to_owned(),
                 repository.host.clone(),
             ];
-            fallback.extend(request);
-            transport.read_text(&fallback, cancellation).await
+            retry.extend(request);
+            read.read_text(&retry, cancellation).await
         }
-        other => other,
+        Err(error) => Err(error),
     }
 }
 
-/// Read the pull request head and base recorded by GitHub, then its diff at a
-/// fixed head. When a plausible base is supplied, the comparison starts
-/// concurrently and is discarded if the recorded base differs.
-pub(crate) async fn diff_impl(
-    provider: &GitHubProvider,
-    reference: &ChangeRequestRef,
-    head_sha: &str,
-    cancellation: Cancellation,
-    base: Option<&str>,
-) -> ForgeRead<String> {
-    let repository = checked_repository(reference)?;
-    let speculation = Cancellation::new();
-    let early = base.map(|base| {
-        let transport = provider.transport().clone();
-        let repository = repository.clone();
-        let base = base.to_owned();
-        let head = head_sha.to_owned();
-        let operation = speculation.clone();
-        (
-            base.clone(),
-            dsh_prelude::tokio::spawn(async move {
-                read_comparison(&transport, &repository, &base, &head, operation).await
-            }),
-        )
-    });
-    let query_args = vec![
-        "api".to_owned(),
-        "graphql".to_owned(),
-        "--hostname".to_owned(),
-        repository.host.clone(),
-        "-f".to_owned(),
-        format!("query={PULL_REQUEST_COMMITS_QUERY}"),
-        "-f".to_owned(),
-        format!("owner={}", repository.owner),
-        "-f".to_owned(),
-        format!("name={}", repository.name),
-        "-F".to_owned(),
-        format!("number={}", reference.number),
-    ];
-    let output = provider
-        .transport()
-        .read_text(&query_args, cancellation.clone())
-        .await;
-    let output = match output {
-        Ok(output) => output,
-        Err(error) => {
-            speculation.cancel();
-            if let Some((_, task)) = early {
-                let _ = task.await;
-            }
-            return Err(error);
-        }
-    };
-    let body = parse_json(&output);
-    let commits = body.as_ref().and_then(|body| {
-        let pull = body.get("data")?.get("repository")?.get("pullRequest")?;
-        let head = pull.get("headRefOid")?.as_str()?;
-        let base = pull.get("baseRefOid")?.as_str()?;
-        (is_commit(head) && is_commit(base)).then(|| (head.to_owned(), base.to_owned()))
-    });
-    let Some((head, recorded_base)) = commits else {
-        speculation.cancel();
-        if let Some((_, task)) = early {
-            let _ = task.await;
-        }
-        return Err(failure(
-            ForgeFailureCode::Unavailable,
-            "unexpected GitHub response to the pull request commit read",
-        ));
-    };
-    if !head.eq_ignore_ascii_case(head_sha) {
-        speculation.cancel();
-        if let Some((_, task)) = early {
-            let _ = task.await;
-        }
-        return Err(failure(
-            ForgeFailureCode::Stale,
-            format!("the pull request head moved from {head_sha} to {head}"),
-        ));
-    }
-    if let Some((early_base, task)) = early {
-        if early_base.eq_ignore_ascii_case(&recorded_base) {
-            return task.await.unwrap_or_else(|_| {
-                Err(failure(
-                    ForgeFailureCode::Unavailable,
-                    "GitHub comparison task failed",
-                ))
-            });
-        }
-        speculation.cancel();
-        let _ = task.await;
-    }
-    read_comparison(
-        provider.transport(),
-        &repository,
-        &recorded_base,
-        head_sha,
-        cancellation,
-    )
-    .await
-}
-
+/// Pull request description, rendered form, and labels.
 pub(crate) const DESCRIPTION_QUERY: &str = r#"query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) { body bodyHTML createdAt labels(first: 100) { totalCount nodes { name color } } }
@@ -381,7 +275,7 @@ struct LabelNode {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct Labels {
+struct LabelsConnection {
     #[serde(rename = "totalCount")]
     total_count: u64,
     nodes: Vec<LabelNode>,
@@ -394,7 +288,7 @@ struct DescriptionPull {
     body_html: String,
     #[serde(rename = "createdAt")]
     created_at: String,
-    labels: Labels,
+    labels: LabelsConnection,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -413,160 +307,99 @@ struct DescriptionPage {
     data: DescriptionData,
 }
 
-fn uuid_at(text: &str, start: usize) -> bool {
-    let bytes = text.as_bytes();
-    if start + 36 > bytes.len() {
-        return false;
-    }
-    for (offset, expected_dash) in [(8, true), (13, true), (18, true), (23, true)] {
-        if bytes[start + offset] != b'-' && expected_dash {
-            return false;
-        }
-    }
-    bytes[start..start + 36]
-        .iter()
-        .enumerate()
-        .all(|(index, byte)| matches!(index, 8 | 13 | 18 | 23) || byte.is_ascii_hexdigit())
+fn hex_color(value: &str) -> bool {
+    value.len() == 6 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-fn attachment_matches(body: &str) -> Vec<(String, String)> {
-    let lower = body.to_ascii_lowercase();
-    let mut matches = Vec::new();
-    let mut offset = 0;
-    while let Some(index) = lower[offset..].find("https://").map(|index| index + offset) {
-        let mut end = index + 8;
-        while end < body.len() {
-            let ch = body.as_bytes()[end];
-            if ch.is_ascii_whitespace() || matches!(ch, b'\'' | b'"' | b'(' | b')' | b'<' | b'>') {
-                break;
-            }
-            end += 1;
-        }
-        let address = &body[index..end];
-        if let Some(marker) = address
-            .to_ascii_lowercase()
-            .find("/user-attachments/assets/")
-            .map(|position| position + "/user-attachments/assets/".len())
-        {
-            if uuid_at(address, marker) {
-                matches.push((
-                    address.to_owned(),
-                    address[marker..marker + 36].to_ascii_lowercase(),
-                ));
-            }
-        }
-        offset = end.max(index + 8);
-    }
-    matches
-}
-
-fn base64url_decode(text: &str) -> Option<Vec<u8>> {
+fn base64url_decode(value: &str) -> Option<Vec<u8>> {
     let mut bits = 0_u32;
-    let mut bit_count = 0_u32;
+    let mut count = 0_u32;
     let mut output = Vec::new();
-    for byte in text.bytes() {
-        let value = match byte {
-            b'A'..=b'Z' => byte - b'A',
-            b'a'..=b'z' => byte - b'a' + 26,
-            b'0'..=b'9' => byte - b'0' + 52,
+    for byte in value.bytes() {
+        let digit = match byte {
+            b'A'..=b'Z' => u32::from(byte - b'A'),
+            b'a'..=b'z' => u32::from(byte - b'a') + 26,
+            b'0'..=b'9' => u32::from(byte - b'0') + 52,
             b'-' => 62,
             b'_' => 63,
-            b'=' => continue,
+            b'=' => break,
             _ => return None,
-        } as u32;
-        bits = (bits << 6) | value;
-        bit_count += 6;
-        if bit_count >= 8 {
-            bit_count -= 8;
-            output.push((bits >> bit_count) as u8);
-            bits &= (1 << bit_count) - 1;
+        };
+        bits = (bits << 6) | digit;
+        count += 6;
+        if count >= 8 {
+            count -= 8;
+            output.push(((bits >> count) & 0xff) as u8);
+            bits &= (1_u32 << count).saturating_sub(1);
         }
     }
     Some(output)
 }
 
-fn expiry_of(token: &str) -> Option<i64> {
+fn jwt_expiry(token: &str) -> Option<u64> {
     let payload = token.split('.').nth(1)?;
-    let bytes = base64url_decode(payload)?;
-    let claims: Value = serde_json::from_slice(&bytes).ok()?;
-    claims.get("exp").and_then(Value::as_i64)
+    let decoded = base64url_decode(payload)?;
+    let value: Value = serde_json::from_slice(&decoded).ok()?;
+    value
+        .get("exp")
+        .and_then(Value::as_f64)
+        .filter(|expiry| expiry.is_finite() && *expiry >= 0.0)
+        .map(|expiry| expiry as u64)
+}
+
+fn iso_time(seconds: u64) -> Option<String> {
+    dsh_prelude::chrono::DateTime::from_timestamp(seconds as i64, 0)
+        .map(|time| time.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string())
 }
 
 fn signed_images(body: &str, html: &str) -> (BTreeMap<String, String>, Option<String>) {
-    let mut signed = BTreeMap::<String, (String, Option<i64>)>::new();
-    let lower = html.to_ascii_lowercase();
-    let mut offset = 0;
-    while let Some(tag) = lower[offset..].find("<img").map(|index| index + offset) {
-        let tag_end = lower[tag..]
-            .find('>')
-            .map(|index| tag + index)
-            .unwrap_or(html.len());
-        let segment = &lower[tag..tag_end];
-        if let Some(src_position) = segment.find("src=\"") {
-            let start = tag + src_position + 5;
-            let Some(end) = html[start..].find('"').map(|index| start + index) else {
-                break;
-            };
-            let raw = &html[start..end];
-            let lower_url = raw.to_ascii_lowercase();
-            if lower_url.starts_with("https://") {
-                for index in 0..lower_url.len().saturating_sub(38) {
-                    if !uuid_at(&lower_url, index)
-                        || index == 0
-                        || lower_url.as_bytes()[index - 1] != b'-'
-                    {
-                        continue;
-                    }
-                    let after = index + 36;
-                    let Some(rest) = lower_url.get(after..) else {
-                        continue;
-                    };
-                    if !rest.starts_with('.') {
-                        continue;
-                    }
-                    let Some(query) = rest.find('?').map(|query| &rest[query + 1..]) else {
-                        continue;
-                    };
-                    if !rest[1..rest.find('?').unwrap_or(rest.len())]
-                        .bytes()
-                        .all(|byte| byte.is_ascii_alphanumeric())
-                    {
-                        continue;
-                    }
-                    let token = query.split('&').find_map(|part| part.strip_prefix("jwt="));
-                    if let Some(token) = token {
-                        let url = raw.replace("&amp;", "&");
-                        signed.insert(
-                            lower_url[index..index + 36].to_owned(),
-                            (url, expiry_of(token)),
-                        );
-                    }
-                }
-            }
-            offset = end;
-        } else {
-            offset = tag_end.max(tag + 4);
-        }
+    const UUID: &str = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+    let attachment_pattern =
+        String::from(r#"(?i)https://[^\s"'()<>]+/user-attachments/assets/("#) + UUID + ")";
+    let attachment = regex::Regex::new(&attachment_pattern).expect("attachment regex is valid");
+    let signed_pattern = String::from(r#"(?i)<img\b[^>]*\bsrc="(https://[^"]+-("#)
+        + UUID
+        + r#")\.[a-z0-9]+\?[^"]*\bjwt=([^"&]+)[^"]*)""#;
+    let signed_expression =
+        regex::Regex::new(&signed_pattern).expect("signed image regex is valid");
+    let mut signed: HashMap<String, (String, Option<u64>)> = HashMap::new();
+    for captures in signed_expression.captures_iter(html) {
+        let Some(source) = captures.get(1).map(|capture| capture.as_str()) else {
+            continue;
+        };
+        let Some(uuid) = captures.get(2).map(|capture| capture.as_str()) else {
+            continue;
+        };
+        let token = captures
+            .get(3)
+            .map(|capture| capture.as_str())
+            .unwrap_or("");
+        signed.insert(
+            uuid.to_ascii_lowercase(),
+            (source.replace("&amp;", "&"), jwt_expiry(token)),
+        );
     }
     let mut images = BTreeMap::new();
-    let mut earliest: Option<i64> = None;
-    for (address, uuid) in attachment_matches(body) {
-        if let Some((url, expires)) = signed.get(&uuid) {
-            images.insert(address, url.clone());
+    let mut earliest: Option<u64> = None;
+    for captures in attachment.captures_iter(body) {
+        let Some(address) = captures.get(0).map(|capture| capture.as_str()) else {
+            continue;
+        };
+        let Some(uuid) = captures.get(1).map(|capture| capture.as_str()) else {
+            continue;
+        };
+        if let Some((url, expires)) = signed.get(&uuid.to_ascii_lowercase()) {
+            images.insert(address.to_owned(), url.clone());
             if let Some(expires) = expires {
                 earliest = Some(earliest.map_or(*expires, |current| current.min(*expires)));
             }
         }
     }
-    let expires_at = earliest.and_then(|seconds| {
-        dsh_prelude::chrono::DateTime::from_timestamp_millis(seconds * 1000)
-            .map(|time| time.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string())
-    });
-    (images, expires_at)
+    (images, earliest.and_then(iso_time))
 }
 
-/// Read a pull request description and its labels, mapping uploaded attachment
-/// Markdown addresses to the signed image addresses in GitHub's rendering.
+/// Read a pull request's description. Markdown attachment addresses are
+/// paired with their short-lived signed image addresses from the rendered body.
 pub(crate) async fn read_description(
     read: &dyn GraphqlReader,
     reference: &ChangeRequestRef,
@@ -605,20 +438,19 @@ pub(crate) async fn read_description(
         ));
     };
     let (images, images_expire_at) = signed_images(&pull.body, &pull.body_html);
+    let labels_truncated = pull.labels.total_count > pull.labels.nodes.len() as u64;
     Ok(ChangeRequestDescription {
         body: pull.body,
         labels: pull
             .labels
             .nodes
-            .iter()
+            .into_iter()
             .map(|label| ChangeRequestLabel {
-                name: label.name.clone(),
-                color: (label.color.len() == 6
-                    && label.color.bytes().all(|byte| byte.is_ascii_hexdigit()))
-                .then(|| label.color.to_ascii_lowercase()),
+                name: label.name,
+                color: hex_color(&label.color).then(|| label.color.to_lowercase()),
             })
             .collect(),
-        labels_truncated: pull.labels.total_count > pull.labels.nodes.len() as u64,
+        labels_truncated,
         images,
         images_expire_at,
         created_at: pull.created_at,
@@ -660,7 +492,6 @@ struct HeadPage {
     data: HeadData,
 }
 
-/// Find open non-fork pull requests whose head branch is `branch`.
 pub(crate) async fn find_by_head_impl(
     provider: &GitHubProvider,
     repository: &ForgeRepository,
@@ -681,15 +512,15 @@ pub(crate) async fn find_by_head_impl(
         "-f".to_owned(),
         format!("branch={branch}"),
     ];
-    let output = provider.transport().read_text(&args, cancellation).await?;
-    let body = parse_json(&output)
-        .filter(has_graphql_fields)
-        .ok_or_else(|| {
-            failure(
-                ForgeFailureCode::Unavailable,
-                "forge-github: head branch lookup failed: unexpected GitHub response",
-            )
-        })?;
+    let output = provider
+        .gh
+        .run(&args, cancellation, None)
+        .await
+        .map_err(super::process_failure)?;
+    let body = parse_json(&output.stdout).unwrap_or(Value::Null);
+    if output.exit_code != 0 || !has_graphql_fields(&body) {
+        return Err(response_failure(&output, Some(&body)));
+    }
     let page: HeadPage = serde_json::from_value(body).map_err(|_| {
         failure(
             ForgeFailureCode::Unavailable,
@@ -707,7 +538,6 @@ pub(crate) async fn find_by_head_impl(
     };
     if found
         .default_branch_ref
-        .as_ref()
         .is_some_and(|default| default.name == branch)
     {
         return Ok(Vec::new());
@@ -716,128 +546,188 @@ pub(crate) async fn find_by_head_impl(
         .pull_requests
         .nodes
         .into_iter()
-        .filter(|node| !node.is_cross_repository)
-        .map(|node| ChangeRequestRef {
+        .filter(|pull| !pull.is_cross_repository)
+        .map(|pull| ChangeRequestRef {
             repository: repository.clone(),
-            number: node.number,
+            number: pull.number,
         })
         .collect())
 }
 
-/// Rerun every finished workflow run with a failed GitHub Actions job on the
-/// confirmed head commit.
-pub(crate) async fn rerun_checks_impl(
-    provider: &GitHubProvider,
-    reference: &ChangeRequestRef,
-    repository: &ForgeRepository,
-    request: ForgeRerunRequest,
+struct SpeculativeComparison {
+    base: String,
     cancellation: Cancellation,
-) -> Option<ForgeActionFailure> {
-    let snapshot = match fetch_checks_impl(provider, reference, cancellation.clone()).await {
-        Ok(snapshot) => snapshot,
-        Err(error) => {
-            return Some(ForgeActionFailure {
-                code: if error.code == ForgeFailureCode::Unauthenticated {
-                    ActionFailureCode::Unauthenticated
-                } else {
-                    ActionFailureCode::Failed
-                },
-                message: error.message,
-            });
-        }
-    };
-    if !snapshot.head_sha.eq_ignore_ascii_case(&request.head_sha) {
-        return Some(ForgeActionFailure {
-            code: ActionFailureCode::Stale,
-            message: format!(
-                "the pull request head moved from {} to {}",
-                request.head_sha, snapshot.head_sha
-            ),
-        });
-    }
-    let endpoint = format!("repos/{}/{}/actions", repository.owner, repository.name);
-    let mut failed_runs = Vec::<u64>::new();
-    let mut running = HashSet::<u64>::new();
-    for check in &snapshot.checks {
-        let Some(id) = &check.rerun else {
-            continue;
-        };
-        let Some(run) = actions_run_of(id) else {
-            continue;
-        };
-        if check.state == CheckState::Failure {
-            if !failed_runs.contains(&run) {
-                failed_runs.push(run);
-            }
-        } else if check.state == CheckState::Pending {
-            running.insert(run);
-        }
-    }
-    let runs: Vec<_> = failed_runs
-        .iter()
-        .copied()
-        .filter(|run| !running.contains(run))
-        .collect();
-    if runs.is_empty() {
-        return Some(ForgeActionFailure {
-            code: ActionFailureCode::Failed,
-            message: if failed_runs.is_empty() {
-                "No failed GitHub Actions job of the head commit can be rerun".to_owned()
-            } else {
-                "Every workflow run with a failed job is still running; rerun it once it finishes"
-                    .to_owned()
-            },
-        });
-    }
-    let mut refusals = Vec::new();
-    for run in &runs {
-        let refused = provider
-            .act(
-                &[
-                    "api".into(),
-                    "--hostname".into(),
-                    repository.host.clone(),
-                    "--method".into(),
-                    "POST".into(),
-                    format!("{endpoint}/runs/{run}/rerun-failed-jobs"),
-                ],
-                cancellation.clone(),
+    handle: dsh_prelude::tokio::task::JoinHandle<ForgeRead<String>>,
+    stop: dsh_prelude::tokio::sync::oneshot::Sender<()>,
+    watcher: dsh_prelude::tokio::task::JoinHandle<()>,
+}
+
+impl SpeculativeComparison {
+    fn start(
+        transport: Transport,
+        repository: ForgeRepository,
+        base: String,
+        head: String,
+        outer: Cancellation,
+    ) -> Self {
+        let cancellation = Cancellation::new();
+        let task_cancellation = cancellation.clone();
+        let task_base = base.clone();
+        let handle = dsh_prelude::tokio::spawn(async move {
+            read_comparison(
+                &transport,
+                &repository,
+                &task_base,
+                &head,
+                task_cancellation,
             )
-            .await;
-        if let Some(refused) = refused {
-            if refused.code == ActionFailureCode::Unauthenticated {
-                return Some(refused);
+            .await
+        });
+        let linked = cancellation.clone();
+        let (stop, stopped) = dsh_prelude::tokio::sync::oneshot::channel();
+        let watcher = dsh_prelude::tokio::spawn(async move {
+            dsh_prelude::tokio::select! {
+                _ = stopped => {}
+                _ = async move {
+                    loop {
+                        if outer.is_cancelled() {
+                            linked.cancel();
+                            break;
+                        }
+                        dsh_prelude::tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+                    }
+                } => {}
             }
-            refusals.push(format!("run {run}: {}", refused.message));
+        });
+        Self {
+            base,
+            cancellation,
+            handle,
+            stop,
+            watcher,
         }
     }
-    if refusals.is_empty() {
-        None
-    } else {
-        Some(ForgeActionFailure {
-            code: ActionFailureCode::Failed,
-            message: format!(
-                "GitHub refused to rerun {} of {} workflow runs: {}",
-                refusals.len(),
-                runs.len(),
-                refusals.join("; ")
-            ),
-        })
+
+    async fn discard(self) {
+        self.cancellation.cancel();
+        let _ = self.stop.send(());
+        let _ = self.handle.await;
+        let _ = self.watcher.await;
+    }
+
+    async fn finish(self) -> ForgeRead<String> {
+        let _ = self.stop.send(());
+        let _ = self.watcher.await;
+        match self.handle.await {
+            Ok(result) => result,
+            Err(error) => Err(failure(
+                ForgeFailureCode::Unavailable,
+                format!("the speculative comparison did not finish: {error}"),
+            )),
+        }
     }
 }
 
+pub(crate) async fn diff_impl(
+    provider: &GitHubProvider,
+    reference: &ChangeRequestRef,
+    head_sha: &str,
+    cancellation: Cancellation,
+    requested_base: Option<&str>,
+) -> ForgeRead<String> {
+    let repository = checked_repository(reference)?;
+    let transport = provider.transport().clone();
+    let compare = |base: String, cancellation: Cancellation| {
+        let transport = transport.clone();
+        let repository = repository.clone();
+        let head = head_sha.to_owned();
+        async move { read_comparison(&transport, &repository, &base, &head, cancellation).await }
+    };
+    let early = requested_base.map(|base| {
+        SpeculativeComparison::start(
+            transport.clone(),
+            repository.clone(),
+            base.to_owned(),
+            head_sha.to_owned(),
+            cancellation.clone(),
+        )
+    });
+    let args = vec![
+        "api".to_owned(),
+        "graphql".to_owned(),
+        "--hostname".to_owned(),
+        repository.host.clone(),
+        "-f".to_owned(),
+        format!("query={PULL_REQUEST_COMMITS_QUERY}"),
+        "-f".to_owned(),
+        format!("owner={}", repository.owner),
+        "-f".to_owned(),
+        format!("name={}", repository.name),
+        "-F".to_owned(),
+        format!("number={}", reference.number),
+    ];
+    let output = match transport.read_text(&args, cancellation.clone()).await {
+        Ok(output) => output,
+        Err(error) => {
+            if let Some(early) = early {
+                early.discard().await;
+            }
+            return Err(error);
+        }
+    };
+    let body = parse_json(&output).unwrap_or(Value::Null);
+    let commits = body
+        .get("data")
+        .and_then(|data| data.get("repository"))
+        .and_then(|repository| repository.get("pullRequest"))
+        .and_then(|pull| {
+            let head = pull.get("headRefOid").and_then(Value::as_str)?;
+            let base = pull.get("baseRefOid").and_then(Value::as_str)?;
+            (is_commit(head) && is_commit(base)).then(|| (head.to_owned(), base.to_owned()))
+        });
+    let Some((head, base)) = commits else {
+        if let Some(early) = early {
+            early.discard().await;
+        }
+        return Err(failure(
+            ForgeFailureCode::Unavailable,
+            "unexpected GitHub response to the pull request commit read",
+        ));
+    };
+    if !head.eq_ignore_ascii_case(head_sha) {
+        if let Some(early) = early {
+            early.discard().await;
+        }
+        return Err(failure(
+            ForgeFailureCode::Stale,
+            format!("the pull request head moved from {head_sha} to {head}"),
+        ));
+    }
+    if let Some(early) = early {
+        if early.base.eq_ignore_ascii_case(&base) {
+            return early.finish().await;
+        }
+        early.discard().await;
+    }
+    compare(base, cancellation).await
+}
+
+/// Mutation for user and team review requests.
 pub(crate) const REQUEST_REVIEWS_MUTATION: &str = r#"mutation($input: RequestReviewsInput!) {
   requestReviews(input: $input) { clientMutationId }
 }"#;
 
+/// Mutation for bot review requests, which use login names.
 pub(crate) const REQUEST_BOT_REVIEWS_MUTATION: &str = r#"mutation($input: RequestReviewsByLoginInput!) {
   requestReviewsByLogin(input: $input) { clientMutationId }
 }"#;
 
+/// Merge or rebase the base branch into the head branch.
 pub(crate) const UPDATE_BRANCH_MUTATION: &str = r#"mutation($input: UpdatePullRequestBranchInput!) {
   updatePullRequestBranch(input: $input) { clientMutationId }
 }"#;
 
+/// Accounts that can review and GitHub's suggestions.
 pub(crate) const CANDIDATES_QUERY: &str = r#"query($owner: String!, $name: String!, $number: Int!, $search: String!) {
   repository(owner: $owner, name: $name) {
     assignableUsers(first: 20, query: $search) { nodes { login name avatarUrl } }
@@ -845,19 +735,21 @@ pub(crate) const CANDIDATES_QUERY: &str = r#"query($owner: String!, $name: Strin
   }
 }"#;
 
+fn team_of(login: &str) -> Option<(String, String)> {
+    let mut parts = login.split('/');
+    let organization = parts.next()?;
+    let slug = parts.next()?;
+    if organization.is_empty() || slug.is_empty() || parts.next().is_some() {
+        None
+    } else {
+        Some((organization.to_owned(), slug.to_owned()))
+    }
+}
+
 fn action_failure(code: ActionFailureCode, message: impl Into<String>) -> ForgeActionFailure {
     ForgeActionFailure {
         code,
         message: message.into(),
-    }
-}
-
-fn team_of(login: &str) -> Option<(String, String)> {
-    let parts: Vec<_> = login.split('/').collect();
-    if parts.len() == 2 && !parts[0].is_empty() && !parts[1].is_empty() {
-        Some((parts[0].to_owned(), parts[1].to_owned()))
-    } else {
-        None
     }
 }
 
@@ -910,14 +802,14 @@ async fn reviewer_ids(
     let body = read
         .read_graphql(&args, cancellation)
         .await
-        .map_err(|error| {
+        .map_err(|failure_value| {
             action_failure(
-                if error.code == ForgeFailureCode::Unauthenticated {
+                if failure_value.code == ForgeFailureCode::Unauthenticated {
                     ActionFailureCode::Unauthenticated
                 } else {
                     ActionFailureCode::Failed
                 },
-                error.message,
+                failure_value.message,
             )
         })?;
     let Some(data) = body.get("data").and_then(Value::as_object) else {
@@ -944,7 +836,7 @@ async fn reviewer_ids(
     for (index, (organization, slug)) in teams.iter().enumerate() {
         let id = data
             .get(&format!("t{index}"))
-            .and_then(|organization_node| organization_node.get("team"))
+            .and_then(|organization_value| organization_value.get("team"))
             .and_then(|team| team.get("id"))
             .and_then(Value::as_str);
         let Some(id) = id else {
@@ -958,7 +850,14 @@ async fn reviewer_ids(
     Ok((user_ids, team_ids))
 }
 
-/// Request reviews, adding users and teams by node id and bots by login.
+fn mutation_input(mutation: &str, field: &str, input: Value) -> GraphqlMutation {
+    GraphqlMutation::new(
+        mutation,
+        field,
+        BTreeMap::from([("input".to_owned(), input)]),
+    )
+}
+
 pub(crate) async fn request_reviews_impl(
     read: &dyn GraphqlReader,
     write: &dyn GraphqlWriter,
@@ -979,16 +878,15 @@ pub(crate) async fn request_reviews_impl(
         .map(|reviewer| reviewer.login.clone())
         .collect();
     let mut teams = Vec::new();
-    for login in request
+    for reviewer in request
         .reviewers
         .iter()
         .filter(|reviewer| reviewer.kind == ReviewerKind::Team)
-        .map(|reviewer| reviewer.login.clone())
     {
-        let Some(team) = team_of(&login) else {
+        let Some(team) = team_of(&reviewer.login) else {
             return Some(action_failure(
                 ActionFailureCode::Failed,
-                format!("Team {login:?} is not named organization/slug"),
+                format!("Team {:?} is not named organization/slug", reviewer.login),
             ));
         };
         teams.push(team);
@@ -1007,64 +905,49 @@ pub(crate) async fn request_reviews_impl(
         .collect();
     let id = match pull_request_node(read, reference, None, cancellation.clone()).await {
         Ok(id) => id,
-        Err(failure) => return Some(failure),
+        Err(failure_value) => return Some(failure_value),
     };
     let host = &reference.repository.host;
     if !users.is_empty() || !teams.is_empty() {
         let (user_ids, team_ids) =
             match reviewer_ids(read, host, &users, &teams, cancellation.clone()).await {
                 Ok(ids) => ids,
-                Err(failure) => return Some(failure),
+                Err(failure_value) => return Some(failure_value),
             };
-        let mut input = json!({
-            "pullRequestId": id,
-            "union": true,
-        });
+        let mut input = json!({ "pullRequestId": id, "union": true });
         if !user_ids.is_empty() {
             input["userIds"] = json!(user_ids);
         }
         if !team_ids.is_empty() {
             input["teamIds"] = json!(team_ids);
         }
-        let mut variables = BTreeMap::new();
-        variables.insert("input".to_owned(), input);
-        if let Some(failure) = write
+        if let Some(failure_value) = write
             .write_graphql(
                 host,
-                GraphqlMutation::new(REQUEST_REVIEWS_MUTATION, "requestReviews", variables),
+                mutation_input(REQUEST_REVIEWS_MUTATION, "requestReviews", input),
                 cancellation.clone(),
             )
             .await
         {
-            return Some(failure);
+            return Some(failure_value);
         }
     }
     if bots.is_empty() {
         return None;
     }
-    let mut variables = BTreeMap::new();
-    variables.insert(
-        "input".to_owned(),
-        json!({
-            "pullRequestId": id,
-            "union": true,
-            "botLogins": bots,
-        }),
-    );
     write
         .write_graphql(
             host,
-            GraphqlMutation::new(
+            mutation_input(
                 REQUEST_BOT_REVIEWS_MUTATION,
                 "requestReviewsByLogin",
-                variables,
+                json!({ "pullRequestId": id, "union": true, "botLogins": bots }),
             ),
             cancellation,
         )
         .await
 }
 
-/// Update the pull request branch after confirming the head.
 pub(crate) async fn update_branch_impl(
     read: &dyn GraphqlReader,
     write: &dyn GraphqlWriter,
@@ -1087,21 +970,20 @@ pub(crate) async fn update_branch_impl(
     .await
     {
         Ok(id) => id,
-        Err(failure) => return Some(failure),
+        Err(failure_value) => return Some(failure_value),
     };
-    let mut variables = BTreeMap::new();
-    variables.insert(
-        "input".to_owned(),
-        json!({
-            "pullRequestId": id,
-            "expectedHeadOid": request.head_sha,
-            "updateMethod": if request.method == BranchUpdateMethod::Rebase { "REBASE" } else { "MERGE" },
-        }),
-    );
     write
         .write_graphql(
             &reference.repository.host,
-            GraphqlMutation::new(UPDATE_BRANCH_MUTATION, "updatePullRequestBranch", variables),
+            mutation_input(
+                UPDATE_BRANCH_MUTATION,
+                "updatePullRequestBranch",
+                json!({
+                    "pullRequestId": id,
+                    "expectedHeadOid": request.head_sha,
+                    "updateMethod": if request.method == BranchUpdateMethod::Rebase { "REBASE" } else { "MERGE" },
+                }),
+            ),
             cancellation,
         )
         .await
@@ -1121,18 +1003,13 @@ struct AssignableUsers {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct CandidateAuthor {
-    login: String,
-}
-
-#[derive(Clone, Debug, Deserialize)]
 struct SuggestedReviewer {
     reviewer: Account,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 struct CandidatePull {
-    author: Option<CandidateAuthor>,
+    author: Option<Account>,
     #[serde(rename = "suggestedReviewers")]
     suggested_reviewers: Vec<SuggestedReviewer>,
 }
@@ -1155,8 +1032,6 @@ struct CandidatePage {
     data: CandidateData,
 }
 
-/// List accounts a review can be requested from, suggestions first when the
-/// query is empty, each once and without the pull request author.
 pub(crate) async fn reviewer_candidates_impl(
     read: &dyn GraphqlReader,
     reference: &ChangeRequestRef,
@@ -1188,7 +1063,7 @@ pub(crate) async fn reviewer_candidates_impl(
             "unexpected GitHub response to the reviewer listing",
         )
     })?;
-    let Some(found) = page.data.repository else {
+    let Some(repository_node) = page.data.repository else {
         return Err(failure(
             ForgeFailureCode::NotFound,
             format!(
@@ -1197,34 +1072,34 @@ pub(crate) async fn reviewer_candidates_impl(
             ),
         ));
     };
-    let author = found
+    let author = repository_node
         .pull_request
         .as_ref()
         .and_then(|pull| pull.author.as_ref())
         .map(|author| author.login.to_lowercase());
     let mut listed: Vec<(String, ForgeReviewerCandidate)> = Vec::new();
-    let mut add = |account: &Account, suggested: bool| {
+    let mut add = |account: Account, suggested: bool| {
         let key = account.login.to_lowercase();
         if Some(&key) != author.as_ref() && !listed.iter().any(|(existing, _)| existing == &key) {
             listed.push((
                 key,
                 ForgeReviewerCandidate {
-                    login: account.login.clone(),
-                    name: account.name.clone(),
-                    avatar_url: account.avatar_url.clone(),
+                    login: account.login,
+                    name: account.name,
+                    avatar_url: account.avatar_url,
                     suggested,
                 },
             ));
         }
     };
     if search.is_empty() {
-        if let Some(pull) = &found.pull_request {
+        if let Some(pull) = &repository_node.pull_request {
             for suggestion in &pull.suggested_reviewers {
-                add(&suggestion.reviewer, true);
+                add(suggestion.reviewer.clone(), true);
             }
         }
     }
-    for user in &found.assignable_users.nodes {
+    for user in repository_node.assignable_users.nodes {
         add(user, false);
     }
     Ok(listed
@@ -1232,4 +1107,98 @@ pub(crate) async fn reviewer_candidates_impl(
         .take(20)
         .map(|(_, candidate)| candidate)
         .collect())
+}
+
+pub(crate) async fn rerun_checks_impl(
+    provider: &GitHubProvider,
+    reference: &ChangeRequestRef,
+    repository: &ForgeRepository,
+    request: ForgeRerunRequest,
+    cancellation: Cancellation,
+) -> Option<ForgeActionFailure> {
+    let snapshot = match fetch_checks_impl(provider, reference, cancellation.clone()).await {
+        Ok(snapshot) => snapshot,
+        Err(error) => {
+            return Some(action_failure(
+                if error.code == ForgeFailureCode::Unauthenticated {
+                    ActionFailureCode::Unauthenticated
+                } else {
+                    ActionFailureCode::Failed
+                },
+                error.message,
+            ));
+        }
+    };
+    if !snapshot.head_sha.eq_ignore_ascii_case(&request.head_sha) {
+        return Some(action_failure(
+            ActionFailureCode::Stale,
+            format!(
+                "the pull request head moved from {} to {}",
+                request.head_sha, snapshot.head_sha
+            ),
+        ));
+    }
+    let endpoint = format!("repos/{}/{}/actions", repository.owner, repository.name);
+    let mut failed = HashSet::new();
+    let mut running = HashSet::new();
+    for check in &snapshot.checks {
+        let Some(run) = check.rerun.as_ref().and_then(actions_run_of) else {
+            continue;
+        };
+        if check.state == CheckState::Failure {
+            failed.insert(run);
+        } else if check.state == CheckState::Pending {
+            running.insert(run);
+        }
+    }
+    let runs: Vec<_> = failed
+        .iter()
+        .copied()
+        .filter(|run| !running.contains(run))
+        .collect();
+    if runs.is_empty() {
+        return Some(action_failure(
+            ActionFailureCode::Failed,
+            if failed.is_empty() {
+                "No failed GitHub Actions job of the head commit can be rerun"
+            } else {
+                "Every workflow run with a failed job is still running; rerun it once it finishes"
+            },
+        ));
+    }
+    let mut refusals = Vec::new();
+    for run in &runs {
+        let refused = provider
+            .act(
+                &[
+                    "api".into(),
+                    "--hostname".into(),
+                    repository.host.clone(),
+                    "--method".into(),
+                    "POST".into(),
+                    format!("{endpoint}/runs/{run}/rerun-failed-jobs"),
+                ],
+                cancellation.clone(),
+            )
+            .await;
+        if let Some(refused) = refused {
+            if refused.code == ActionFailureCode::Unauthenticated {
+                return Some(refused);
+            }
+            refusals.push(format!("run {run}: {}", refused.message));
+        }
+    }
+    if refusals.is_empty() {
+        None
+    } else {
+        Some(action_failure(
+            ActionFailureCode::Failed,
+            format!(
+                "GitHub refused to rerun {} of {} workflow runs: {}",
+                refusals.len(),
+                runs.len(),
+                refusals.join("; ")
+            ),
+        ))
+    }
 }

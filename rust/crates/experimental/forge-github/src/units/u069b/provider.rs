@@ -22,7 +22,7 @@ use super::viewer::{VIEWER_FILTERS, count_viewer_lists, read_viewer_list};
 mod status;
 mod support;
 
-use status::{fetch_briefs_impl, fetch_impl};
+use status::{fetch_briefs_impl, fetch_checks_impl, fetch_impl};
 use support::{
     list_commits, read_comparison, read_description, request_reviews_impl,
     reviewer_candidates_impl, update_branch_impl,
@@ -630,13 +630,7 @@ impl ForgeProvider for GitHubProvider {
         if let Some(failure) = self.host_failure(&reference.repository.host) {
             return Err(failure);
         }
-        let mut results = fetch_impl(self, std::slice::from_ref(reference), cancellation).await;
-        results.remove(&reference.key()).unwrap_or_else(|| {
-            Err(failure(
-                ForgeFailureCode::Unavailable,
-                "unexpected GitHub response",
-            ))
-        })
+        fetch_checks_impl(self, reference, cancellation).await
     }
 
     async fn find_by_head(
