@@ -4104,6 +4104,7 @@ name = "dsh-skill-skill-filesystem"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]
