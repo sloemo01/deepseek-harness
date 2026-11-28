@@ -2462,6 +2462,10 @@ name = "dsh-connector-dingtalk"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2469,6 +2473,10 @@ name = "dsh-connector-feishu"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2497,6 +2505,10 @@ name = "dsh-connector-tencent-meeting"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2504,6 +2516,10 @@ name = "dsh-connector-upstream-skills"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -2511,6 +2527,10 @@ name = "dsh-connector-wecom"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
