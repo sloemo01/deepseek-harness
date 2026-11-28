@@ -16,7 +16,6 @@ use crate::navigation::{
     NavigationAction, NavigationController, NavigationEffect, NavigationStreamEvent, SessionRow,
     SidebarProjection, WorkspaceRow,
 };
-use crate::navigation::{SessionRow, SidebarProjection, WorkspaceRow};
 use crate::webclient::settings::{render_settings_modal, snapshot_from_slot_data};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1037,6 +1036,9 @@ mod tests {
         assert!(html.contains("dsh-chat-surface-user"));
         assert!(html.contains("hello"));
         assert!(html.contains("data-session-id=\"s\""));
+    }
+
+    #[test]
     fn settings_overlay_is_a_composable_panel_with_exact_endpoint_metadata() {
         let input = BrowserRendererInput {
             slot: "shell.overlay".into(),

@@ -32,15 +32,16 @@ use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
+use dsh_client_shortcuts::units::u144a::{
+    ShortcutCommandId, ShortcutContext, ShortcutDispatch, ShortcutRegion, ShortcutSource,
+    gesture_from_native_input,
+};
 use dsh_client_ui_account_notifications::units::u140a::{
     self as account_notifications, ABSENT_POLL_INTERVAL_MS, AccountNotificationBatch,
     AccountNotificationEvent, AccountNotificationId, NoticeStack, NoticeSubscription,
     NotificationClient, NotificationLifecycle, NotificationRemote, account_ui_changed,
     account_ui_refreshed, create_notification_client, locale_changed, notice_interaction,
     notification_plugin_disposed,
-use dsh_client_shortcuts::units::u144a::{
-    ShortcutCommandId, ShortcutContext, ShortcutDispatch, ShortcutRegion, ShortcutSource,
-    gesture_from_native_input,
 };
 use dsh_client_ui_agent_preset::units::u154a::{
     AgentPresetCopy, AgentPresetSeatView, AgentPresetSectionView, SeatActions, SectionActions,
@@ -58,9 +59,8 @@ use dsh_client_ui_chat::browser::{
 };
 use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
 use dsh_client_ui_chat::units::u115a::stats_pills::{
-    self as stats_pills, ComposerStatsOpen, SESSION_STATS_KEY, StatsPillDispatch, TOKEN_USAGE_KEY,
-    ComposerStatsOpen, SESSION_STATS_KEY, SessionStatsWireProjection, StatsPillDispatch,
-    TOKEN_USAGE_KEY, TokenUsageWireProjection, WindowStats, activity_pill_model,
+    self as stats_pills, ComposerStatsOpen, SESSION_STATS_KEY, SessionStatsWireProjection,
+    StatsPillDispatch, TOKEN_USAGE_KEY, TokenUsageWireProjection, WindowStats, activity_pill_model,
     apply_stats_pill_gesture, decode_session_stats, decode_token_usage,
     derive_stats_from_browser_rows, render_stats_pills, usage_pill_model,
 };
@@ -115,6 +115,7 @@ use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState, SettingsShortcutPresentation,
 };
+use dsh_client_ui_settings_general::units::u158b::commands::settings_open_shortcut;
 use dsh_client_ui_settings_general::units::u158b::{
     SettingsSectionContribution, SettingsSectionFactory, SettingsSectionLabel,
     SettingsSectionRegistration, SettingsSectionRegistry,
@@ -126,9 +127,6 @@ use dsh_client_ui_settings_models::units::u155b::{
 use dsh_client_ui_settings_models::units::u155c::{
     self as models_join, ModelsSettingsStore, ModelsStatus,
 };
-use dsh_client_ui_settings_general::units::u158b::commands::settings_open_shortcut;
-use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
-use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_shortcuts::units::u142c::gpui_key_identity;
 use dsh_client_ui_sidebar::units::u168a::{
@@ -176,12 +174,9 @@ use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, tru
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
     self, App, Application, ClipboardItem, Context, Div, Entity, ExternalPaths, FocusHandle,
-    Focusable, FontWeight, KeyBinding, KeyDownEvent, ListAlignment, ListState, MouseButton,
-    ScrollHandle, SharedString, Subscription, Timer, Window, actions, anchored, deferred, div,
-    linear_color_stop, linear_gradient, point, prelude::*, px, relative,
     Focusable, FontWeight, KeyBinding, KeyDownEvent, KeyUpEvent, ListAlignment, ListState,
-    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, div,
-    linear_color_stop, linear_gradient, prelude::*, px, relative,
+    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, anchored,
+    deferred, div, linear_color_stop, linear_gradient, point, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -248,6 +243,9 @@ impl Drop for SessionRuntimeOwner {
             drop(task);
         }
         self.reference.release();
+    }
+}
+
 /// Composer projections retained in typed scalar form. Copying only these
 /// fixed-size wire views keeps projection residency independent of the rest of
 /// the Session projection store (inbox, catalogs, and other variable-size keys).
@@ -280,10 +278,8 @@ fn composer_projection_values(session: &api::Session) -> ComposerProjectionValue
 #[derive(Default)]
 struct ChatRuntime {
     assembler: BrowserTranscriptAssembler,
-    /// Latest window awaiting one render-time central-engine replacement.
-    /// Keeping it pending rather than retaining every published window avoids a
-    /// second long-lived raw-event copy; superseded windows are dropped unread.
-    pending_entries: RefCell<Vec<api::SessionEventLikeEntry>>,
+    /// Latest central-event window awaiting one observer-time engine replacement.
+    /// Superseded windows are dropped unread instead of retaining every raw event.
     pending_central_events: Option<Vec<CentralEvent>>,
     composer_projections: ComposerProjectionValues,
     session: Option<std::sync::Arc<api::Session>>,
@@ -292,14 +288,11 @@ struct ChatRuntime {
     workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
     active_session_id: Option<api::SessionId>,
     running_turn_start_ms: Option<i64>,
-    reference: Option<SessionReference>,
     session_runtime: Option<SessionRuntimeOwner>,
     session_generation: u64,
     terminals: Option<Arc<ClientTerminals>>,
     error: Option<String>,
     revision: u64,
-    generation: u64,
-    projection_unsubscribers: Vec<Box<dyn Fn() + Send + Sync + 'static>>,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
@@ -396,32 +389,6 @@ impl ChatRuntime {
         self.assembler.snapshot()
     }
 
-    fn replace_entries(&mut self, entries: Vec<api::SessionEventLikeEntry>) {
-        self.entries = entries;
-        self.running_turn_start_ms = running_turn_start_ms(&self.entries);
-        self.rebuild();
-        self.assembler.replace(entries.iter().map(runtime_event));
-        *self.pending_entries.borrow_mut() = entries;
-        self.revision = self.revision.saturating_add(1);
-    }
-
-    fn take_central_events(&self) -> Vec<CentralEvent> {
-        let entries = std::mem::take(&mut *self.pending_entries.borrow_mut());
-        entries.iter().map(runtime_central_event).collect()
-    }
-
-    fn clear_projection_unsubscribers(&mut self) {
-        for unsubscribe in self.projection_unsubscribers.drain(..) {
-            unsubscribe();
-        }
-    }
-
-    fn install_projection_unsubscribers(
-        &mut self,
-        unsubscribers: Vec<Box<dyn Fn() + Send + Sync + 'static>>,
-    ) {
-        self.clear_projection_unsubscribers();
-        self.projection_unsubscribers = unsubscribers;
     /// Replace the contiguous window while retaining no duplicate raw event
     /// vector. Browser rows own transcript state; central workflow events are
     /// held only until the shell consumes them once.
@@ -430,10 +397,12 @@ impl ChatRuntime {
         entries: Vec<api::SessionEventLikeEntry>,
         composer_projections: ComposerProjectionValues,
     ) {
+        self.running_turn_start_ms = running_turn_start_ms(&entries);
         let central_events = entries.iter().map(runtime_central_event).collect();
         self.assembler.replace(entries.iter().map(runtime_event));
         self.pending_central_events = Some(central_events);
         self.composer_projections = composer_projections;
+        self.revision = self.revision.saturating_add(1);
     }
 
     fn take_central_events(&mut self) -> Option<Vec<CentralEvent>> {
@@ -479,66 +448,54 @@ fn install_session_runtime(
     let entity = runtime_entity.clone();
     let generation = entity
         .update(cx, |runtime, cx| {
+            let generation = runtime.session_generation.wrapping_add(1);
+            runtime.session_generation = generation;
+            if let Some(previous) = runtime.session_runtime.take() {
+                drop(previous);
+            }
+            runtime.session_runtime =
+                Some(SessionRuntimeOwner::new(generation, Arc::clone(&reference)));
             runtime.active_session_id = Some(session_id.clone());
-            runtime.generation = runtime.generation.saturating_add(1);
-            runtime.clear_projection_unsubscribers();
+            runtime.session = None;
+            runtime.sessions = Some(sessions.clone());
+            runtime.terminals = Some(terminals.clone());
+            runtime.error = None;
+            runtime.replace_window(Vec::new(), ComposerProjectionValues::default());
             cx.notify();
-            runtime.generation
+            generation
         })
         .unwrap_or(0);
-    cx.spawn(async move |cx| match reference.ready().await {
+
+    let weak = entity.downgrade();
+    let ready_reference = Arc::clone(&reference);
+    let task = cx.spawn(async move |cx| match ready_reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
-            let initial = source.snapshot().entries.clone();
-            // Projection notifications are coalesced signals, not data: one
-            // pending slot is enough because the render path rereads the small
-            // canonical values. This keeps a stalled UI from queueing host
-            // updates without bound.
-            let (projection_tx, projection_rx) = mpsc::sync_channel::<()>(1);
-            let current = entity
+            let initial_window = source.snapshot();
+            let initial_revision = initial_window.revision;
+            let initial_entries = initial_window.entries;
+            let initial_projections = composer_projection_values(&binding.session);
+            let Some(entity) = weak.upgrade() else {
+                return;
+            };
+            let published = entity
                 .update(cx, |runtime, cx| {
-                    if runtime.generation != generation {
+                    if !runtime.owns_session_generation(generation) {
                         return false;
                     }
-                    let projections = binding.session.projections.clone();
-                    let projection_unsubscribers = [SESSION_STATS_KEY, TOKEN_USAGE_KEY]
-                        .into_iter()
-                        .map(|key| {
-                            let projection_tx = projection_tx.clone();
-                            projections.subscribe_key(
-                                key,
-                                Arc::new(move || {
-                                    let _ = projection_tx.try_send(());
-                                }),
-                            )
-                        })
-                        .collect::<Vec<_>>();
-                    runtime.reference = Some(reference);
                     runtime.session = Some(binding.session.clone());
                     runtime.sessions = Some(sessions.clone());
                     runtime.terminals = Some(terminals.clone());
-                    runtime.replace_entries(initial);
-                    runtime.install_projection_unsubscribers(projection_unsubscribers);
+                    runtime.replace_window(initial_entries, initial_projections);
                     cx.notify();
                     true
                 })
                 .unwrap_or(false);
-            if !current {
+            if !published {
                 return;
             }
-            let initial_window = source.snapshot();
-            let initial_revision = initial_window.revision;
-            let initial = initial_window.entries;
-            let initial_projections = composer_projection_values(&binding.session);
-            let _ = entity.update(cx, |runtime, cx| {
-                runtime.reference = Some(reference);
-                runtime.session = Some(binding.session.clone());
-                runtime.sessions = Some(sessions.clone());
-                runtime.terminals = Some(terminals.clone());
-                runtime.replace_window(initial, initial_projections);
-                cx.notify();
-            });
-            let source = binding.event_source.clone();
+            drop(entity);
+
             let session = binding.session.clone();
             let watched_session_id = session_id.clone();
             cx.spawn(async move |cx| {
@@ -560,26 +517,6 @@ fn install_session_runtime(
                 let mut revision = initial_revision;
                 let mut last_projections = Some(initial_projections);
                 loop {
-                    gpui::Timer::after(std::time::Duration::from_millis(100)).await;
-                    let mut projections_changed = false;
-                    while projection_rx.try_recv().is_ok() {
-                        projections_changed = true;
-                    }
-                    let window = source.snapshot();
-                    let entries_changed = window.revision != revision;
-                    if !entries_changed && !projections_changed {
-                        continue;
-                    }
-                    revision = window.revision;
-                    let entries = entries_changed.then(|| window.entries.clone());
-                    let current = entity
-                        .update(cx, |runtime, cx| {
-                            if runtime.generation != generation {
-                                return false;
-                            }
-                            if let Some(entries) = entries {
-                                runtime.replace_entries(entries);
-                            }
                     tokio::select! {
                         notice = notice_rx.recv() => {
                             if notice.is_none() {
@@ -589,10 +526,11 @@ fn install_session_runtime(
                         _ = gpui::Timer::after(std::time::Duration::from_secs(1)) => {}
                     }
                     while notice_rx.try_recv().is_ok() {}
+                    let Some(entity) = weak.upgrade() else {
+                        break;
+                    };
                     let session_still_active = entity
-                        .update(cx, |runtime, _| {
-                            runtime.active_session_id.as_ref() == Some(&watched_session_id)
-                        })
+                        .update(cx, |runtime, _| runtime.owns_session_generation(generation))
                         .unwrap_or(false);
                     if !session_still_active {
                         break;
@@ -609,7 +547,7 @@ fn install_session_runtime(
                     let entries = window.entries;
                     let keep_watching = entity
                         .update(cx, |runtime, cx| {
-                            if runtime.active_session_id.as_ref() != Some(&watched_session_id) {
+                            if !runtime.owns_session_generation(generation) {
                                 return false;
                             }
                             runtime.replace_window(entries, projections);
@@ -617,78 +555,10 @@ fn install_session_runtime(
                             true
                         })
                         .unwrap_or(false);
-                    if !current {
                     if !keep_watching {
                         break;
-    let generation = entity.update(cx, |runtime, cx| {
-        let generation = runtime.session_generation.wrapping_add(1);
-        runtime.session_generation = generation;
-        if let Some(previous) = runtime.session_runtime.take() {
-            drop(previous);
-        }
-        runtime.session_runtime =
-            Some(SessionRuntimeOwner::new(generation, Arc::clone(&reference)));
-        runtime.active_session_id = Some(session_id.clone());
-        runtime.session = None;
-        runtime.sessions = Some(sessions.clone());
-        runtime.terminals = Some(terminals.clone());
-        runtime.error = None;
-        runtime.replace_entries(Vec::new());
-        cx.notify();
-        generation
-    });
-
-    let weak = entity.downgrade();
-    let ready_reference = Arc::clone(&reference);
-    let task = cx.spawn(async move |cx| match ready_reference.ready().await {
-        Ok(binding) => {
-            let source = binding.event_source.clone();
-            let initial = source.snapshot();
-            let mut revision = initial.revision;
-            let entries = initial.entries;
-            let Some(entity) = weak.upgrade() else {
-                return;
-            };
-            let published = entity
-                .update(cx, |runtime, cx| {
-                    if !runtime.owns_session_generation(generation) {
-                        return false;
                     }
-                    runtime.session = Some(binding.session.clone());
-                    runtime.replace_entries(entries);
-                    cx.notify();
-                    true
-                })
-                .unwrap_or(false);
-            if !published {
-                return;
-            }
-            drop(entity);
-            loop {
-                gpui::Timer::after(std::time::Duration::from_millis(100)).await;
-                let window = source.snapshot();
-                if window.revision == revision {
-                    continue;
                 }
-                revision = window.revision;
-                let entries = window.entries;
-                let Some(entity) = weak.upgrade() else {
-                    break;
-                };
-                let published = entity
-                    .update(cx, |runtime, cx| {
-                        if !runtime.owns_session_generation(generation) {
-                            return false;
-                        }
-                        runtime.replace_entries(entries);
-                        cx.notify();
-                        true
-                    })
-                    .unwrap_or(false);
-                if !published {
-                    break;
-                }
-            }
                 unsubscribe_events();
                 unsubscribe_projections();
             })
@@ -699,7 +569,6 @@ fn install_session_runtime(
                 return;
             };
             let _ = entity.update(cx, |runtime, cx| {
-                if runtime.generation == generation {
                 if runtime.owns_session_generation(generation) {
                     runtime.error = Some(error);
                     cx.notify();
@@ -2822,6 +2691,9 @@ impl HarnessShell {
         {
             self.composer_stats_open = ComposerStatsOpen::default();
             cx.notify();
+        }
+    }
+
     fn performance_usage_mode(&self) -> PerformanceUsageMode {
         match self
             .setting("ui-chat", "performanceUsage")
@@ -3327,6 +3199,7 @@ impl HarnessShell {
                     self.settings_state.open();
                     self.settings_state.select("models".to_owned());
                 }
+            }
             AccountCommand::Contact => {
                 let uid = match &self.account_profile {
                     Some(AccountQuery::Ready(profile)) => profile.id.as_deref().map(str::to_owned),
@@ -3350,10 +3223,6 @@ impl HarnessShell {
                 ) {
                     cx.open_url(&url);
                 }
-            }
-            AccountCommand::UseApiKey { .. } => {
-                self.settings_state.open();
-                self.settings_state.select("models".to_owned());
             }
             AccountCommand::SetLoginVisible(_) => {}
             AccountCommand::AvatarFailed { .. }
@@ -5004,10 +4873,7 @@ impl HarnessShell {
             None
         };
         self.composer_stats_open = ComposerStatsOpen::default();
-        self.composer.update(cx, |input, cx| {
-            input.set_draft(Draft::new(""), cx);
-            input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
-        self.reset_session_with_preset(None, true, cx);
+        self.reset_session_with_preset(agent_preset, true, draft_prompt, previous_draft, cx);
     }
 
     /// Enter the self-referential authoring flow. When navigation will reuse
@@ -5027,13 +4893,15 @@ impl HarnessShell {
         if stage_for_reused_blank {
             self.agent_preset_seat_controller.stage("cordis", true);
         }
-        self.reset_session_with_preset(Some("cordis".to_owned()), false, cx);
+        self.reset_session_with_preset(Some("cordis".to_owned()), false, None, None, cx);
     }
 
     fn reset_session_with_preset(
         &mut self,
         agent_preset: Option<String>,
         clear_previous_draft: bool,
+        draft_prompt: Option<String>,
+        previous_draft: Option<String>,
         cx: &mut Context<Self>,
     ) {
         if clear_previous_draft {
@@ -6388,17 +6256,6 @@ impl HarnessShell {
             .flex_none()
             .when(wide, |column| column.child(notices))
             .child(row)
-    fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
-        settings_shell::render_trigger(
-            wide,
-            self.settings_state.open,
-            &self.settings_shortcut(),
-            self.connection_indicator,
-            &self.settings_desktop_update,
-            cx.global::<Catalog>().locale(),
-            &self.settings_dispatch,
-            cx,
-        )
     }
 
     fn sidebar(
@@ -7082,40 +6939,6 @@ impl HarnessShell {
 
     fn settings_rows(&self, cx: &App) -> Rc<Vec<SettingsSectionRow>> {
         self.settings_sections.rows(cx.global::<Catalog>().locale())
-    fn settings_rows(&self, cx: &App) -> Vec<SettingsSectionRow> {
-        let locale = cx.global::<Catalog>().locale();
-        let language = locale.code();
-        let models = ModelsCopy::current(cx);
-        let mut rows = Vec::new();
-        if let Ok(entries) = self
-            .browser_settings_report
-            .registry
-            .entries(SETTINGS_SECTIONS_SLOT)
-        {
-            for entry in entries {
-                let Some(section) = entry.value.downcast_ref::<SettingsSectionContribution>()
-                else {
-                    continue;
-                };
-                if section.id == "account" && !self.account_ui.read(cx).signed_in() {
-                    continue;
-                }
-                let label = match section.id.as_str() {
-                    "account" => account_copy(locale, "nav").unwrap_or("Account").into(),
-                    "general" => settings_shell::copy(locale, "general.nav").into(),
-                    "models" => models.text("nav"),
-                    "agent-presets" => AgentPresetCopy::new(locale).t("nav").to_string().into(),
-                    "plugins" => plugin_copy(language, "settingsEntry", &[]),
-                    _ => continue,
-                };
-                rows.push(SettingsSectionRow {
-                    id: section.id.clone().into(),
-                    order: section.order,
-                    label,
-                });
-            }
-        }
-        rows
     }
 
     fn settings_row(
@@ -8077,28 +7900,6 @@ impl HarnessShell {
                     ))
                     .child(send),
             );
-        let mut root = div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .on_key_down(
-                cx.listener(|this, event, _, cx| this.close_stats_popover_on_escape(event, cx)),
-            )
-            .child(div().flex().justify_center().w_full().child(card));
-        if !stat_entries.is_empty() {
-            root = root.child(
-                div()
-                    .w_full()
-                    .max_w(px(cm::card_max_width(column)))
-                    .mx_auto()
-                    .pb(px(4.0))
-                    .flex()
-                    .items_center()
-                    .justify_end()
-                    .min_h(px(20.0))
-                    .children(stat_entries),
-            );
-
         let (projections, session_connected) = {
             let runtime = self.runtime.read(cx);
             (runtime.composer_projections, runtime.session.is_some())
@@ -8341,7 +8142,6 @@ impl HarnessShell {
                                 ),
                         )
                         .child(self.agent_preset_seat.clone())
-                        .child(self.composer(true, column, window, cx)),
                         .child(self.composer(true, column, &snapshot, window, cx)),
                 )
                 .into_any_element()
@@ -8494,21 +8294,12 @@ impl Render for HarnessShell {
                 browser.replace_snapshot(snapshot, window, cx);
             });
         }
-        let (runtime_revision, remote_session_id) = {
-            let runtime = self.runtime.read(cx);
-            (
-                runtime.revision,
-                runtime
-                    .session_runtime
-                    .as_ref()
-                    .map(|owner| owner.reference.session_id().clone()),
-            )
         let remote_session_id = {
             let runtime = self.runtime.read(cx);
             runtime
-                .reference
+                .session_runtime
                 .as_ref()
-                .map(|reference| reference.session_id().clone())
+                .map(|owner| owner.reference.session_id().clone())
         };
         if let Some(session_id) = remote_session_id {
             if self.session_id.0 != session_id.as_str() {
@@ -8526,13 +8317,6 @@ impl Render for HarnessShell {
         let _ = self.ensure_terminal_service(cx);
         self.ensure_terminal_watch();
         self.sync_workspace_sessions(cx);
-        if runtime_revision != self.runtime_revision {
-            let central_events = self.runtime.read(cx).take_central_events();
-            if let Err(error) = self.central_engine.replace_window(central_events) {
-                eprintln!("dsh-gpui: conversation engine rejected window: {error}");
-            }
-            self.runtime_revision = runtime_revision;
-        }
         self.sync_workflow_panels(window, cx);
         self.coordinate_settings_onboarding(window, cx);
         self.start_terminal_pump(cx);

@@ -27,9 +27,6 @@ use crate::units::u115a::locale::{t, t_with};
 use crate::units::u115a::model::{ChatNode, ChatNodeData, ToolCallBlock, assistant_step_reading};
 use crate::units::u115a::settings::PerformanceUsageMode;
 
-/// Canonical whole-log projection keys read by the composer pills.
-pub const SESSION_STATS_KEY: &str = SESSION_STATS_PROJECTION_KEY;
-pub const TOKEN_USAGE_KEY: &str = TokenUsageProjectionDefinition::KEY;
 /// Canonical projection keys and wire views for shells that must keep only the
 /// composer-relevant scalar projections in resident memory.
 pub const SESSION_STATS_KEY: &str = SESSION_STATS_PROJECTION_KEY;
