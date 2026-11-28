@@ -1,3 +1,4 @@
-//! Migration unit `u064c`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Migration unit `u064c`: storage memory VFS and tunnel transport.
+
+pub mod memory;
+pub mod tunnel;
