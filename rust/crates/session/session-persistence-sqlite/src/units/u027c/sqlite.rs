@@ -966,8 +966,27 @@ impl SqliteStore {
         inherited_count: u64,
         source: ParentForkSource,
     ) -> Result<SqliteSessionHandle, SessionPersistenceError> {
-        // A live writer's operations are serialized by the database mutex in this
-        // Rust port; durable metadata is therefore current at this point.
+        // A live parent writer drains its admitted events first so the shared
+        // prefix is durable; an already-closing writer is joined instead.
+        let parent_writer = {
+            let state = self.lock_state();
+            state.shared.handles.iter().find_map(|weak| {
+                let shared = weak.upgrade()?;
+                (shared.access == SessionAccess::Write && shared.header.id == source.session_id)
+                    .then_some(shared)
+            })
+        };
+        if let Some(shared) = parent_writer {
+            let close_started = {
+                let state = shared.state.lock().expect("sqlite handle mutex poisoned");
+                state.closing || state.closed
+            };
+            if close_started {
+                drop(shared.close_lock.lock().await);
+            } else {
+                SqliteSessionHandle { shared }.flush().await?;
+            }
+        }
         // `parentSource.events` is the complete child history from seq 0; the
         // sharing backend persists only the private suffix after `endSeq` and
         // references the parent's durable prefix through Segment ancestry.

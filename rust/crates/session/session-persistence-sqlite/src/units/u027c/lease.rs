@@ -253,7 +253,19 @@ pub fn project_key(cwd: &str) -> Result<String, SessionPersistenceError> {
     let readable = escape_utf16_units(cwd, true);
     let slug = readable.trim_start_matches('-');
     let slug = if slug.is_empty() { "root" } else { slug };
-    let truncated: String = slug.chars().take(251).collect();
+    // The oracle bounds UTF-16 code units, not Unicode scalar values.
+    let mut units = 0usize;
+    let truncated: String = slug
+        .chars()
+        .take_while(|ch| {
+            let width = ch.len_utf16();
+            if units + width > 251 {
+                return false;
+            }
+            units += width;
+            true
+        })
+        .collect();
     Ok(format!("--{truncated}--"))
 }
 
