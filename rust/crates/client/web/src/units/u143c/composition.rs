@@ -523,7 +523,7 @@ pub fn browser_settings_manifest_rows() -> Vec<(&'static str, i32, &'static str,
             SETTINGS_AGENT_PRESETS_PANEL_SLOT,
             false,
         ),
-        ("plugins", 30, SETTINGS_PLUGINS_PANEL_SLOT, false),
+        ("plugins", 15, SETTINGS_PLUGINS_PANEL_SLOT, false),
     ]
 }
 
