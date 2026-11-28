@@ -408,7 +408,7 @@ dependencies = [
  "futures-core",
  "futures-io",
  "futures-lite 2.6.1",
- "gloo-timers 0.3.0",
+ "gloo-timers",
  "kv-log-macro",
  "log",
  "memchr",
@@ -568,7 +568,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "31b698c5f9a010f6573133b09e0de5408834d0c82f8d7475a89fc1867a71cd90"
 dependencies = [
  "axum-core",
- "base64 0.22.1",
  "bytes",
  "form_urlencoded",
  "futures-util",
@@ -587,10 +586,8 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "serde_urlencoded",
- "sha1",
  "sync_wrapper",
  "tokio",
- "tokio-tungstenite 0.29.0",
  "tower",
  "tower-layer",
  "tower-service",
@@ -1002,12 +999,6 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "cfg_aliases"
-version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd16c4719339c4530435d38e511904438d07cce7950afa3718a84ac36c10e89e"
-
-[[package]]
-name = "cfg_aliases"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
@@ -1220,16 +1211,6 @@ dependencies = [
  "serde_core",
  "toml 1.2.3+spec-1.1.0",
  "winnow 1.0.5",
-]
-
-[[package]]
-name = "console_error_panic_hook"
-version = "0.1.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a06aeb73f470f66dcdbf7223caeebb85984942f22f1adb2a088cf9668146bbbc"
-dependencies = [
- "cfg-if",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -1849,7 +1830,7 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
- "tokio-tungstenite 0.27.0",
+ "tokio-tungstenite",
  "uuid",
 ]
 
@@ -2065,40 +2046,17 @@ dependencies = [
 name = "dsh-app-web"
 version = "0.0.0"
 dependencies = [
- "async-stream",
- "async-trait",
- "axum",
- "bytes",
- "dsh-api-gateway",
- "dsh-api-session-controller",
- "dsh-api-workspace-controller",
- "dsh-bundle-web-app",
- "dsh-client-connection",
- "dsh-core",
- "dsh-host",
- "dsh-host-authentication-token",
- "dsh-host-frontend-static",
+ "dsh-client-web",
  "dsh-host-webserver",
  "dsh-prelude",
- "dsh-session-session-persistence",
- "dsh-session-session-persistence-jsonl",
  "dsh-ui-prelude",
- "dsh-workspace-workspace",
- "futures",
  "image",
  "resvg",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
  "tokio",
- "tokio-tungstenite 0.27.0",
- "tokio-util",
- "tower",
- "tracing",
- "tracing-subscriber",
  "url",
  "usvg",
- "uuid",
 ]
 
 [[package]]
@@ -2336,7 +2294,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
- "tokio-tungstenite 0.27.0",
+ "tokio-tungstenite",
  "tracing",
  "uuid",
 ]
@@ -2530,13 +2488,13 @@ dependencies = [
 name = "dsh-client-ui-chat"
 version = "0.0.0"
 dependencies = [
- "dsh-api-session-controller",
- "dsh-client-store",
  "dsh-client-ui-conversation",
- "dsh-client-ui-core",
+ "dsh-llm-token-meter",
  "dsh-prelude",
+ "dsh-session-session-stats",
  "dsh-ui-prelude",
  "dsh-util-values",
+ "dsh-util-workspace-path",
  "serde",
  "serde_json",
  "unicode-segmentation",
@@ -2577,6 +2535,7 @@ dependencies = [
  "dsh-client-ui-core",
  "dsh-client-ui-primitives",
  "dsh-cordis",
+ "dsh-llm-token-meter",
  "dsh-prelude",
  "dsh-ui-prelude",
  "dsh-util-values",
@@ -2614,6 +2573,7 @@ name = "dsh-client-ui-deliverables"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
  "gpui",
 ]
 
@@ -2746,6 +2706,7 @@ dependencies = [
 name = "dsh-client-ui-open-in-app"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-store",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -2926,6 +2887,7 @@ dependencies = [
 name = "dsh-client-ui-settings-models"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-settings",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -3028,6 +2990,7 @@ dependencies = [
 name = "dsh-client-ui-sidebar-terminal"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-terminal-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -3132,25 +3095,12 @@ dependencies = [
 name = "dsh-client-web"
 version = "0.0.0"
 dependencies = [
- "async-trait",
- "console_error_panic_hook",
- "dsh-client-connection",
- "dsh-client-ui-core",
- "dsh-client-ui-leptos",
  "dsh-prelude",
  "dsh-ui-prelude",
- "futures",
- "gloo-net 0.8.0",
- "gloo-timers 0.4.1",
- "js-sys",
- "leptos",
+ "percent-encoding",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
- "uuid",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
+ "url",
 ]
 
 [[package]]
@@ -3717,7 +3667,11 @@ name = "dsh-experimental-client-ui-stats"
 version = "0.0.0"
 dependencies = [
  "dsh-api-session-controller",
+ "dsh-client-store",
+ "dsh-llm-token-meter",
  "dsh-prelude",
+ "dsh-session-session-projection",
+ "dsh-session-session-stats",
  "dsh-ui-prelude",
  "gpui",
  "indexmap",
@@ -3729,6 +3683,7 @@ name = "dsh-experimental-client-ui-voice-input"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
  "serde",
 ]
 
@@ -3946,7 +3901,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tokio",
- "tokio-tungstenite 0.27.0",
+ "tokio-tungstenite",
  "tokio-util",
  "tracing",
  "uuid",
@@ -4426,11 +4381,14 @@ dependencies = [
  "chrono",
  "cocoa 0.26.0",
  "dsh-api-session-controller",
+ "dsh-api-terminal-controller",
+ "dsh-api-workspace-controller",
  "dsh-api-workspace-files",
  "dsh-client-central-workflows",
  "dsh-client-ui-agent-preset",
  "dsh-client-ui-chat",
  "dsh-client-ui-conversation",
+ "dsh-client-ui-directory-picker-native",
  "dsh-client-ui-file-drag",
  "dsh-client-ui-open-in-app",
  "dsh-client-ui-permission-presets",
@@ -4459,12 +4417,11 @@ dependencies = [
  "gpui",
  "libc",
  "objc",
- "portable-pty",
  "reqwest",
  "serde",
  "serde_json",
  "tokio",
- "tokio-tungstenite 0.27.0",
+ "tokio-tungstenite",
  "uuid",
  "vt100",
 ]
@@ -4506,7 +4463,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
- "tokio-tungstenite 0.27.0",
+ "tokio-tungstenite",
  "tower",
  "tower-http",
  "tracing",
@@ -6676,7 +6633,7 @@ dependencies = [
  "rustc_version",
  "toml 1.2.3+spec-1.1.0",
  "vswhom",
- "winreg 0.56.0",
+ "winreg",
 ]
 
 [[package]]
@@ -7359,34 +7316,13 @@ dependencies = [
  "futures-channel",
  "futures-core",
  "futures-sink",
- "gloo-utils 0.2.0",
+ "gloo-utils",
  "http",
  "js-sys",
  "pin-project",
  "serde",
  "serde_json",
  "thiserror 1.0.69",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
-
-[[package]]
-name = "gloo-net"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca0d014b3eb3645bf8e44000afb0ed0faf33b42bec5f463fa9d233b7da45feac"
-dependencies = [
- "futures-channel",
- "futures-core",
- "futures-sink",
- "gloo-utils 0.3.1",
- "http",
- "js-sys",
- "pin-project",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -7405,35 +7341,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "gloo-timers"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4460540da666acdb5722b2a62ac47d18f627fcfc0c728d04dc7226b3f6d40a7"
-dependencies = [
- "futures-channel",
- "futures-core",
- "js-sys",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "gloo-utils"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b5555354113b18c547c1d3a98fbf7fb32a9ff4f6fa112ce823a21641a0ba3aa"
-dependencies = [
- "js-sys",
- "serde",
- "serde_json",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "gloo-utils"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b49e445aecd7ad851e4a3704f370f53ae7b267ace62d17be3ec4fac5024eec0e"
 dependencies = [
  "js-sys",
  "serde",
@@ -9306,7 +9217,7 @@ dependencies = [
  "arrayvec",
  "bit-set",
  "bitflags 2.13.2",
- "cfg_aliases 0.2.2",
+ "cfg_aliases",
  "codespan-reporting",
  "half",
  "hashbrown 0.15.5",
@@ -9362,25 +9273,13 @@ checksum = "60993920e071b0c9b66f14e2b32740a4e27ffc82854dcd72035887f336a09a28"
 
 [[package]]
 name = "nix"
-version = "0.28.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab2156c4fce2f8df6c499cc1c763e4394b7482525bf2a9701c9d79d215f519e4"
-dependencies = [
- "bitflags 2.13.2",
- "cfg-if",
- "cfg_aliases 0.1.1",
- "libc",
-]
-
-[[package]]
-name = "nix"
 version = "0.29.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "71e2746dc3a24dd78b3cfcb7be93368c6de9963d30f43a6a73998a9cf4b17b46"
 dependencies = [
  "bitflags 2.13.2",
  "cfg-if",
- "cfg_aliases 0.2.2",
+ "cfg_aliases",
  "libc",
 ]
 
@@ -9392,7 +9291,7 @@ checksum = "2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7"
 dependencies = [
  "bitflags 2.13.2",
  "cfg-if",
- "cfg_aliases 0.2.2",
+ "cfg_aliases",
  "libc",
 ]
 
@@ -10103,27 +10002,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "portable-pty"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4a596a2b3d2752d94f51fac2d4a96737b8705dddd311a32b9af47211f08671e"
-dependencies = [
- "anyhow",
- "bitflags 1.3.2",
- "downcast-rs",
- "filedescriptor",
- "lazy_static",
- "libc",
- "log",
- "nix 0.28.0",
- "serial2",
- "shared_library",
- "shell-words",
- "winapi",
- "winreg 0.10.1",
-]
-
-[[package]]
 name = "postage"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10326,7 +10204,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4051e23e9185c255a7e33ef59cdbca87a22d359052eecd22fc6b901fb37d9d11"
 dependencies = [
  "bytes",
- "cfg_aliases 0.2.2",
+ "cfg_aliases",
  "pin-project-lite",
  "quinn-proto",
  "quinn-udp",
@@ -10367,7 +10245,7 @@ version = "0.5.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "af66907df18639dcf4db56ca65490cabc4b27a97dbadd96f2926cca73298f016"
 dependencies = [
- "cfg_aliases 0.2.2",
+ "cfg_aliases",
  "libc",
  "once_cell",
  "socket2",
@@ -11368,17 +11246,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serial2"
-version = "0.2.39"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c924c7ef58d1fb741cfecb65b9b38a9e049841edd1e419544089f0cbb5a127e7"
-dependencies = [
- "cfg-if",
- "libc",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "server_fn"
 version = "0.8.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11389,7 +11256,7 @@ dependencies = [
  "const-str",
  "const_format",
  "futures",
- "gloo-net 0.6.0",
+ "gloo-net",
  "http",
  "js-sys",
  "or_poisoned",
@@ -11483,22 +11350,6 @@ checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
 dependencies = [
  "lazy_static",
 ]
-
-[[package]]
-name = "shared_library"
-version = "0.1.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a9e7e0f2bfae24d8a5b5a66c5b257a83c7412304311512a0c054cd5e619da11"
-dependencies = [
- "lazy_static",
- "libc",
-]
-
-[[package]]
-name = "shell-words"
-version = "1.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc6fe69c597f9c37bfeeeeeb33da3530379845f10be461a66d16d03eca2ded77"
 
 [[package]]
 name = "shlex"
@@ -12326,19 +12177,7 @@ dependencies = [
  "futures-util",
  "log",
  "tokio",
- "tungstenite 0.27.0",
-]
-
-[[package]]
-name = "tokio-tungstenite"
-version = "0.29.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f72a05e828585856dacd553fba484c242c46e391fb0e58917c942ee9202915c"
-dependencies = [
- "futures-util",
- "log",
- "tokio",
- "tungstenite 0.29.0",
+ "tungstenite",
 ]
 
 [[package]]
@@ -12599,22 +12438,6 @@ dependencies = [
  "sha1",
  "thiserror 2.0.21",
  "utf-8",
-]
-
-[[package]]
-name = "tungstenite"
-version = "0.29.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c01152af293afb9c7c2a57e4b559c5620b421f6d133261c60dd2d0cdb38e6b8"
-dependencies = [
- "bytes",
- "data-encoding",
- "http",
- "httparse",
- "log",
- "rand 0.9.5",
- "sha1",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -13774,15 +13597,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "winreg"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "80d0f4e272c85def139476380b12f9ac60926689dd2e01d4923222f40580869d"
-dependencies = [
- "winapi",
 ]
 
 [[package]]

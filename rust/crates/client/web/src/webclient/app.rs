@@ -6,13 +6,18 @@
 
 use serde_json::Value;
 
-use crate::units::u143c::TransportHooks;
-
 use super::boot::{
     BootConfig, BootConfigError, InitialRoute, ResolvedBootConfig, api_url_for_endpoint,
     asset_url_for_reference, boot_config_from_globals, parse_boot_config,
     parse_initial_route_location, resolve_boot_config, websocket_url_for_path,
 };
+
+/// Transport hooks whose per-field explicit seams win over a pre-injected page transport.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TransportHooks<L, R> {
+    pub load_bundle: Option<L>,
+    pub resolve_asset: Option<R>,
+}
 
 /// Boot-config-backed asset resolver consumable by the client boot transport seam.
 ///
