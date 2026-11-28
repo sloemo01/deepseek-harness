@@ -9,6 +9,7 @@
 pub mod row;
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{self, Value};
@@ -2176,6 +2177,454 @@ pub fn image_card_model(block: &ToolCallBlock) -> Option<ImageCardModel> {
     })
 }
 
+/// Translator facade supplied by the conversation locale owner. Arguments use
+/// named interpolation keys; implementations own plural/select formatting.
+pub type DetailTranslate = Rc<dyn Fn(&str, &BTreeMap<String, String>) -> String>;
+
+fn tr(t: &DetailTranslate, key: &str) -> String {
+    t(key, &BTreeMap::new())
+}
+
+fn tr_count(t: &DetailTranslate, key: &str, count: usize) -> String {
+    let mut args = BTreeMap::new();
+    args.insert("count".into(), count.to_string());
+    t(key, &args)
+}
+
+/// Semantic tone of a detail badge.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DetailTone {
+    /// Neutral recorded value.
+    Neutral,
+    /// Successful terminal value.
+    Success,
+    /// Failed terminal value.
+    Error,
+    /// Warning/blocked/inactive value.
+    Warning,
+    /// Running/informational value.
+    Info,
+}
+
+/// One localized badge on a detail row.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DetailBadge {
+    /// Label.
+    pub label: String,
+    /// Tone.
+    pub tone: DetailTone,
+}
+
+/// Localize a recorded status without implying a live subscription.
+pub fn detail_badge(status: &str, t: &DetailTranslate) -> DetailBadge {
+    let key = match status {
+        "corrupt" => Some("detail.status.corrupt"),
+        "unsupported" => Some("detail.status.unsupported"),
+        "unavailable" => Some("detail.status.unavailable"),
+        "running" => Some("detail.status.running"),
+        "idle" => Some("detail.status.idle"),
+        "ready" => Some("detail.status.ready"),
+        "inactive" => Some("detail.status.inactive"),
+        "provisioning" => Some("detail.status.provisioning"),
+        "failed" | "error" => Some("detail.status.failed"),
+        "completed" | "complete" | "done" => Some("detail.status.completed"),
+        "pending" => Some("detail.todo.pending"),
+        "in_progress" => Some("detail.todo.in_progress"),
+        "deleted" => Some("detail.status.deleted"),
+        "killed" => Some("detail.status.killed"),
+        "blocked" => Some("detail.goal.blocked"),
+        "accepted" => Some("detail.status.accepted"),
+        "queued" => Some("detail.status.queued"),
+        _ => None,
+    };
+    let tone = match status {
+        "completed" | "complete" | "done" | "accepted" => DetailTone::Success,
+        "failed" | "error" => DetailTone::Error,
+        "blocked" | "killed" | "pending" | "queued" | "inactive" => DetailTone::Warning,
+        "running" | "in_progress" | "provisioning" => DetailTone::Info,
+        _ => DetailTone::Neutral,
+    };
+    DetailBadge {
+        label: key.map_or_else(|| status.to_string(), |key| tr(t, key)),
+        tone,
+    }
+}
+
+/// One scalar detail field.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ToolDetailField {
+    /// Label.
+    pub label: String,
+    /// Value.
+    pub value: String,
+}
+
+/// One code payload in a detail row.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ToolDetailCode {
+    /// Verbatim text.
+    pub text: String,
+    /// Language token.
+    pub language: Option<String>,
+}
+
+/// One nested disclosure group.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ToolDetailGroup {
+    /// Group label.
+    pub label: String,
+    /// Rows.
+    pub items: Vec<ToolDetailItem>,
+}
+
+/// One compact detail row derived from durable tool output.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ToolDetailItem {
+    /// Optional title.
+    pub title: Option<String>,
+    /// Optional description.
+    pub description: Option<String>,
+    /// Semantic badge.
+    pub badge: Option<DetailBadge>,
+    /// Todo status value and localized label.
+    pub status: Option<(String, String)>,
+    /// Previous todo status label for an update.
+    pub previous_status: Option<String>,
+    /// Todo change value and localized label.
+    pub change: Option<(String, String)>,
+    /// Scalar fields.
+    pub fields: Vec<ToolDetailField>,
+    /// Nested groups.
+    pub groups: Vec<ToolDetailGroup>,
+    /// Code payload.
+    pub code: Option<ToolDetailCode>,
+}
+
+impl ToolDetailItem {
+    /// Construct an empty row.
+    pub fn new() -> Self {
+        Self {
+            title: None,
+            description: None,
+            badge: None,
+            status: None,
+            previous_status: None,
+            change: None,
+            fields: Vec::new(),
+            groups: Vec::new(),
+            code: None,
+        }
+    }
+}
+
+impl Default for ToolDetailItem {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A compact details card.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ToolDetailsModel {
+    /// Rows in recorded order.
+    pub items: Vec<ToolDetailItem>,
+    /// Optional summary.
+    pub summary: Option<String>,
+    /// Optional caption.
+    pub caption: Option<String>,
+    /// Empty-state text.
+    pub empty: Option<String>,
+    /// Collapsed unchanged rows in a todo diff.
+    pub unchanged: Option<(String, Vec<ToolDetailItem>)>,
+}
+
+/// Decode a complete JSON result.
+pub fn detail_json(text: &str) -> Option<Value> {
+    serde_json::from_str(text).ok()
+}
+
+fn nonempty_json(value: Option<&Value>) -> Option<&str> {
+    value?.as_str().filter(|value| !value.trim().is_empty())
+}
+
+fn nonnegative_count(value: Option<&Value>) -> Option<usize> {
+    value?.as_u64().map(|value| value as usize)
+}
+
+/// Derive the compact todo list from a todo_write call.
+pub fn todos_detail(
+    args: &serde_json::Map<String, Value>,
+    t: &DetailTranslate,
+) -> Option<ToolDetailsModel> {
+    let todos = args.get("todos")?.as_array()?;
+    let mut items = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for todo in todos {
+        let object = todo.as_object()?;
+        let content = nonempty_json(object.get("content"))?.trim().to_string();
+        let status = object.get("status")?.as_str()?;
+        if !matches!(status, "completed" | "in_progress" | "pending")
+            || !seen.insert(content.clone())
+        {
+            return None;
+        }
+        let key = match status {
+            "completed" => "detail.todo.completed",
+            "in_progress" => "detail.todo.in_progress",
+            _ => "detail.todo.pending",
+        };
+        let mut item = ToolDetailItem::new();
+        item.title = Some(content);
+        item.status = Some((status.into(), tr(t, key)));
+        items.push(item);
+    }
+    Some(ToolDetailsModel {
+        items,
+        summary: None,
+        caption: None,
+        empty: Some(tr(t, "detail.todo.empty")),
+        unchanged: None,
+    })
+}
+
+/// Derive a recorded goal detail.
+pub fn goal_detail(value: &Value, t: &DetailTranslate) -> Option<ToolDetailsModel> {
+    let object = value.as_object()?;
+    if object.get("goal") == Some(&Value::Null) {
+        return Some(ToolDetailsModel {
+            items: Vec::new(),
+            summary: None,
+            caption: None,
+            empty: Some(tr(t, "detail.goal.empty")),
+            unchanged: None,
+        });
+    }
+    let goal = object.get("goal")?.as_object()?;
+    nonempty_json(goal.get("id"))?;
+    let objective = nonempty_json(goal.get("objective"))?;
+    nonnegative_count(goal.get("revision"))?;
+    let rounds_started = nonnegative_count(goal.get("roundsStarted"))?;
+    let max_rounds = nonnegative_count(goal.get("maxGoalRounds"))?;
+    let phase = goal.get("phase")?.as_str()?;
+    if !matches!(phase, "active" | "paused" | "blocked" | "complete") {
+        return None;
+    }
+    let activation = object.get("activation")?.as_str()?;
+    if !matches!(activation, "armed" | "disarmed") {
+        return None;
+    }
+    let state_key = if phase == "active" && activation == "disarmed" {
+        "detail.goal.disarmed"
+    } else {
+        match phase {
+            "active" => "detail.goal.active",
+            "paused" => "detail.goal.paused",
+            "blocked" => "detail.goal.blocked",
+            _ => "detail.goal.complete",
+        }
+    };
+    let mut fields = vec![
+        ToolDetailField {
+            label: tr(t, "detail.state"),
+            value: tr(t, state_key),
+        },
+        ToolDetailField {
+            label: tr(t, "detail.goal.rounds"),
+            value: format!("{rounds_started} / {max_rounds}"),
+        },
+    ];
+    if let Some(reason) = goal.get("blockedReason") {
+        let reason = reason.as_object()?;
+        nonempty_json(reason.get("code"))?;
+        let message = nonempty_json(reason.get("message"))?;
+        fields.push(ToolDetailField {
+            label: tr(t, "detail.goal.reason"),
+            value: message.into(),
+        });
+    }
+    let mut item = ToolDetailItem::new();
+    item.title = Some(objective.into());
+    item.fields = fields;
+    Some(ToolDetailsModel {
+        items: vec![item],
+        summary: None,
+        caption: None,
+        empty: None,
+        unchanged: None,
+    })
+}
+
+/// Baseline of one prior todo_write. `todos: None` means the start of that
+/// list is unavailable in the loaded window, distinct from a valid empty list.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TodoBaseline {
+    /// Recorded todos, or absent when unavailable.
+    pub todos: Option<Vec<TodoBaselineItem>>,
+}
+
+/// One todo list item recorded before another write.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TodoBaselineItem {
+    /// Todo content/title.
+    pub content: String,
+    /// Todo status.
+    pub status: String,
+}
+
+/// Compare a todo_write result with its preceding recorded write.
+pub fn todo_diff_model(
+    block: &ToolCallBlock,
+    baseline: Option<&TodoBaseline>,
+    has_more: bool,
+    t: &DetailTranslate,
+) -> Option<(ToolDetailsModel, Option<String>)> {
+    let ToolCallBlock::Result(result) = block else {
+        return None;
+    };
+    if result.is_error {
+        return None;
+    }
+    let call = parsed_tool_call(block)?;
+    if call.name != "todo_write" {
+        return None;
+    }
+    let current = todos_detail(&call.args, t)?;
+    let previous = baseline
+        .and_then(|baseline| baseline.todos.as_ref())
+        .map(|todos| {
+            todos
+                .iter()
+                .map(|todo| {
+                    let mut item = ToolDetailItem::new();
+                    item.title = Some(todo.content.clone());
+                    let key = match todo.status.as_str() {
+                        "completed" => "detail.todo.completed",
+                        "in_progress" => "detail.todo.in_progress",
+                        _ => "detail.todo.pending",
+                    };
+                    item.status = Some((todo.status.clone(), tr(t, key)));
+                    item
+                })
+                .collect::<Vec<_>>()
+        });
+    let baseline_items_unavailable = baseline.is_some_and(|baseline| baseline.todos.is_none());
+    if baseline.is_none() || (baseline_items_unavailable && has_more) {
+        let mut details = current;
+        details.caption = Some(tr(t, "todo.diff.unavailable"));
+        return Some((details, None));
+    }
+    let previous = previous.unwrap_or_default();
+    let mut previous_by_title: Vec<(String, ToolDetailItem)> = previous
+        .iter()
+        .cloned()
+        .map(|item| (item.title.clone().unwrap_or_default(), item))
+        .collect();
+    let current_titles: std::collections::HashSet<_> = current
+        .items
+        .iter()
+        .filter_map(|item| item.title.clone())
+        .collect();
+    let mut retained_positions = BTreeMap::new();
+    let mut retained_index = 0usize;
+    for item in &previous {
+        if let Some(title) = &item.title
+            && current_titles.contains(title)
+        {
+            retained_positions.insert(title.clone(), retained_index);
+            retained_index += 1;
+        }
+    }
+    let mut retained_index = 0usize;
+    let mut items = Vec::new();
+    let mut unchanged = Vec::new();
+    let mut added = 0usize;
+    let mut updated = 0usize;
+    for item in &current.items {
+        let title = item.title.clone().unwrap_or_default();
+        let before = previous_by_title
+            .iter()
+            .position(|(before_title, _)| *before_title == title)
+            .map(|index| previous_by_title.remove(index).1);
+        let Some(before) = before else {
+            added += 1;
+            let mut row = item.clone();
+            row.change = Some(("added".into(), tr(t, "todo.diff.addedItem")));
+            items.push(row);
+            continue;
+        };
+        let moved = retained_positions.get(&title).copied() != Some(retained_index);
+        retained_index += 1;
+        let status_changed = before.status.as_ref().map(|status| &status.0)
+            != item.status.as_ref().map(|status| &status.0);
+        if status_changed || moved {
+            updated += 1;
+            let mut row = item.clone();
+            if status_changed && let Some((_, label)) = &before.status {
+                row.previous_status = Some(label.clone());
+            }
+            row.change = Some((
+                "updated".into(),
+                tr(
+                    t,
+                    if status_changed {
+                        "todo.diff.updatedItem"
+                    } else {
+                        "todo.diff.movedItem"
+                    },
+                ),
+            ));
+            items.push(row);
+        } else {
+            unchanged.push(item.clone());
+        }
+    }
+    let removed = previous_by_title.len();
+    for (_, item) in previous_by_title {
+        let mut row = item;
+        row.change = Some(("removed".into(), tr(t, "todo.diff.removedItem")));
+        items.push(row);
+    }
+    let mut parts = Vec::new();
+    if added > 0 {
+        parts.push(tr_count(t, "todo.diff.added", added));
+    }
+    if updated > 0 {
+        parts.push(tr_count(t, "todo.diff.updated", updated));
+    }
+    if removed > 0 {
+        parts.push(tr_count(t, "todo.diff.removed", removed));
+    }
+    let summary = if parts.is_empty() {
+        tr(t, "todo.diff.noChanges")
+    } else {
+        parts.join(" · ")
+    };
+    let details = ToolDetailsModel {
+        items,
+        summary: None,
+        caption: Some(tr(
+            t,
+            if previous.is_empty() {
+                "todo.diff.initial"
+            } else {
+                "todo.diff.compare"
+            },
+        )),
+        empty: Some(if current.items.is_empty() && previous.is_empty() {
+            tr(t, "detail.todo.empty")
+        } else {
+            tr(t, "todo.diff.noChanges")
+        }),
+        unchanged: (!unchanged.is_empty()).then(|| {
+            (
+                tr_count(t, "todo.diff.unchanged", unchanged.len()),
+                unchanged,
+            )
+        }),
+    };
+    Some((details, Some(summary)))
+}
+
 /// Phase projected for one atomic call.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ToolCallPhase {
@@ -2406,5 +2855,48 @@ mod tests {
         assert_eq!(card.path, "shot.png");
         assert_eq!(card.images.len(), 1);
         assert_eq!(card.images[0].attachment_id, "a1");
+    }
+
+    #[test]
+    fn todo_diff_marks_added_updated_removed_and_unchanged() {
+        let translate: DetailTranslate = Rc::new(|key, args| {
+            if args.is_empty() {
+                key.to_string()
+            } else {
+                format!("{key}:{}", args.get("count").unwrap())
+            }
+        });
+        let args = serde_json::json!({"todos":[
+            {"content":"keep","status":"pending"},
+            {"content":"change","status":"completed"},
+            {"content":"new","status":"pending"}
+        ]})
+        .to_string();
+        let call = started("todo_write", &args);
+        let result = result_for(call, "ok", false);
+        let baseline = TodoBaseline {
+            todos: Some(vec![
+                TodoBaselineItem {
+                    content: "keep".into(),
+                    status: "pending".into(),
+                },
+                TodoBaselineItem {
+                    content: "remove".into(),
+                    status: "pending".into(),
+                },
+                TodoBaselineItem {
+                    content: "change".into(),
+                    status: "pending".into(),
+                },
+            ]),
+        };
+        let (details, summary) =
+            todo_diff_model(&result, Some(&baseline), false, &translate).unwrap();
+        assert_eq!(
+            summary.as_deref(),
+            Some("todo.diff.added:1 · todo.diff.updated:1 · todo.diff.removed:1")
+        );
+        assert_eq!(details.unchanged.as_ref().unwrap().1.len(), 1);
+        assert_eq!(details.items.len(), 3);
     }
 }
