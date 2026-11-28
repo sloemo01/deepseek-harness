@@ -535,6 +535,68 @@ mod tests {
     }
 
     #[test]
+    fn oracle_plain_patch_and_empty_range_positions() {
+        let files = parse_diff("--- old\n+++ new\n@@ -1 +1 @@\n-a\n+b\n");
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].path, "new");
+        assert_eq!(files[0].status, ForgeDiffStatus::Modified);
+
+        let added = parse_diff(
+            "diff --git a/nonl.txt b/nonl.txt\nnew file mode 100644\n--- /dev/null\n+++ b/nonl.txt\n@@ -0,0 +1 @@\n+no newline\n\\ No newline at end of file\n",
+        );
+        assert_eq!(added[0].hunks[0].old_start, 1);
+        assert_eq!(added[0].hunks[0].old_lines, 0);
+
+        let deleted = parse_diff(
+            "diff --git a/gone.txt b/gone.txt\ndeleted file mode 100644\n--- a/gone.txt\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-q\n-z\n",
+        );
+        assert_eq!(deleted[0].hunks[0].new_start, 1);
+        assert_eq!(deleted[0].hunks[0].new_lines, 0);
+    }
+
+    #[test]
+    fn oracle_git_paths_binary_modes_and_leader_digest_rules() {
+        let patch = [
+            "diff --git \"a/quo\\\"te.txt\" \"b/quo\\\"te.txt\"",
+            "index bca70f3..9e1ab28 100644",
+            "--- \"a/quo\\\"te.txt\"",
+            "+++ \"b/quo\\\"te.txt\"",
+            "@@ -1 +1,2 @@",
+            " q",
+            "+z",
+            "diff --git a/with space.txt b/with space.txt",
+            "index de98044..7be73ce 100644",
+            "--- a/with space.txt\t",
+            "+++ b/with space.txt\t",
+            "@@ -1 +1 @@",
+            "-x",
+            "+y",
+            "",
+        ]
+        .join("\n");
+        let files = parse_diff(&patch);
+        assert_eq!(files[0].path, "quo\"te.txt");
+        assert_eq!(files[1].path, "with space.txt");
+
+        let mode_only = "diff --git a/run.sh b/run.sh\nold mode 100644\nnew mode 100755\n";
+        assert_ne!(
+            parse_diff(mode_only)[0].digest,
+            parse_diff(&mode_only.replace("100755", "100700"))[0].digest
+        );
+
+        let binary = "diff --git a/x.png b/x.png\nindex 1111111..2222222 100644\nBinary files a/x.png and b/x.png differ\n";
+        assert_ne!(
+            parse_diff(binary)[0].digest,
+            parse_diff(&binary.replace("2222222", "3333333"))[0].digest
+        );
+        let with_leader = format!("--- a/y\n+++ b/y\n@@ -1 +1 @@\n-a\n+b\n{binary}");
+        assert_eq!(
+            parse_diff(&with_leader)[1].digest,
+            parse_diff(&with_leader.replace("2222222", "3333333"))[1].digest
+        );
+    }
+
+    #[test]
     fn untracked_text_and_numstat() {
         let file = untracked_file("x", b"a\nb");
         assert_eq!(file.additions, 2);
