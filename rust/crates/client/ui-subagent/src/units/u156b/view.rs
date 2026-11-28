@@ -10,7 +10,7 @@ use dsh_ui_prelude::gpui::{
 };
 use dsh_ui_prelude::icons::{IconWeight, icon_asset_path};
 use dsh_ui_prelude::locale::Catalog;
-use dsh_ui_prelude::metrics::radius;
+use dsh_ui_prelude::metrics::{motion, radius};
 use dsh_ui_prelude::{ActiveTheme, Locale};
 
 use super::conversation::{ConversationSlotInput, ConversationSlotPlan, conversation_slot_plan};
@@ -203,11 +203,14 @@ impl SessionDropZoneView {
                 "session-drop-zone-in-{}-{key}",
                 self.drag_generation
             ));
-            zone.child(card.with_animation(
-                animation_id,
-                Animation::new(Duration::from_millis(140)).with_easing(|t| 1.0 - (1.0 - t).powi(3)),
-                |card, delta| card.opacity(delta),
-            ))
+            zone.child(
+                card.with_animation(
+                    animation_id,
+                    Animation::new(Duration::from_millis(140))
+                        .with_easing(|t| motion::cubic_bezier((0.0, 0.0, 0.58, 1.0), t)),
+                    |card, delta| card.opacity(delta),
+                ),
+            )
             .into_any_element()
         }
     }
