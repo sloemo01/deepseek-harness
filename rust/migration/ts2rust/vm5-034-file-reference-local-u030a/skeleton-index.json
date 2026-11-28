@@ -1,0 +1,40 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/context/file-reference-local/src/index.ts",
+      "lines": 138,
+      "bytes": 5491
+    },
+    {
+      "path": "packages/context/file-reference-local/src/search.ts",
+      "lines": 388,
+      "bytes": 15365
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "FileSearchConfig",
+    "IndexedPath",
+    "RankedPath",
+    "IndexGeneration",
+    "SettledIndex"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "validateConfig",
+    "resolveDisplayDirectory",
+    "readWorkspaceRoot",
+    "readDirectory",
+    "visibleForGlobalQuery",
+    "rankCandidates",
+    "scoreCandidate",
+    "subsequenceScore",
+    "kindRank",
+    "compareText",
+    "waitForPromise",
+    "errorReason"
+  ],
+  "jsxRoots": 0
+}
