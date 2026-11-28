@@ -1,0 +1,526 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:43:05.707Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/shell/bash-sandbox/src/helpers.ts",
+      "bytes": 732,
+      "lines": 15,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-shell",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShellRunResult",
+                "local": "ShellRunResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "matchesSignature",
+                "local": "matchesSignature"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "classifyDenial"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { isRunnerSpawnFailure, classifyRunnerFailure, matchesSignature } from '@deepseek-ai/dsh-sandbox'"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "classifyDenial",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function classifyDenial(result: ShellRunResult, signatures: readonly string[]): boolean {\n  return matchesSignature(result.exitCode, result.stderr.text, signatures)\n}",
+          "params": [
+            {
+              "name": "result",
+              "type": "ShellRunResult",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signatures",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return matchesSignature(result.exitCode, result.stderr.text, signatures)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/shell/bash-sandbox/src/index.ts",
+      "bytes": 8389,
+      "lines": 193,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-shell",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShellExecRequest",
+                "local": "ShellExecRequest"
+              },
+              {
+                "imported": "ShellExecSpec",
+                "local": "ShellExecSpec"
+              },
+              {
+                "imported": "ShellExecution",
+                "local": "ShellExecution"
+              },
+              {
+                "imported": "ShellProcess",
+                "local": "ShellProcess"
+              },
+              {
+                "imported": "ShellRunResult",
+                "local": "ShellRunResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxUnavailableError",
+                "local": "SandboxUnavailableError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConfinedArgv",
+                "local": "ConfinedArgv"
+              },
+              {
+                "imported": "ConfinedSandboxMode",
+                "local": "ConfinedSandboxMode"
+              },
+              {
+                "imported": "RunnerFailureRule",
+                "local": "RunnerFailureRule"
+              },
+              {
+                "imported": "SandboxEnforcement",
+                "local": "SandboxEnforcement"
+              },
+              {
+                "imported": "SandboxExecutionPolicy",
+                "local": "SandboxExecutionPolicy"
+              },
+              {
+                "imported": "SandboxMode",
+                "local": "SandboxMode"
+              },
+              {
+                "imported": "SandboxPolicy",
+                "local": "SandboxPolicy"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox-policy",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-bash-local",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalBashExecutor",
+                "local": "LocalBashExecutor"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-bash-local",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Config",
+                "local": "LocalConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./helpers.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "classifyDenial",
+                "local": "classifyDenial"
+              },
+              {
+                "imported": "classifyRunnerFailure",
+                "local": "classifyRunnerFailure"
+              },
+              {
+                "imported": "isRunnerSpawnFailure",
+                "local": "isRunnerSpawnFailure"
+              },
+              {
+                "imported": "matchesSignature",
+                "local": "matchesSignature"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Config",
+        "SandboxBashExecutor"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type Config = LocalConfig",
+          "aliasType": "LocalConfig"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SandboxBashExecutor",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SandboxBashExecutor extends LocalBashExecutor {\n  static override inject = ['subprocess', 'sandbox', 'sandboxPolicy']\n\n  // No own Config: the sandbox default (mode + workspaceRoot) is owned by\n  // ctx.sandboxPolicy, so this executor inherits LocalBashExecutor's Config\n  // verbatim (the config catalog walks the inherited static).\n\n  private readonly mode: SandboxMode\n  /**\n   * Per-process confinement facts retained until settlement. Providers may\n   * vary enforcement and diagnostic dialect between overlapping calls, so a\n   * shared latest-wrap value would classify a process against the wrong facts.\n   * Unconfined processes have no entry.\n   */\n  private readonly processFacts = new Map<ShellProcess, {\n    mode: ConfinedSandboxMode\n    enforcement: SandboxEnforcement\n    denialSignatures: readonly string[]\n    runnerFailureRules: readonly RunnerFailureRule[]\n    runnerProgram: string | undefined\n    workdir: string\n  }>()\n\n  constructor(ctx: Context, config: Config) {\n    super(ctx, config)\n    // The default mode is the capability fact used for schema advertisement;\n    // actual tool executions carry their resolved per-call policy.\n    this.mode = ctx.sandboxPolicy.defaultMode\n  }\n\n  /** The configured default mode — the capability fact the tool layer reads. */\n  override get sandboxMode(): SandboxMode {\n    return this.mode\n  }\n\n  /**\n   * Stamp a complete per-call policy onto the spec. Tool calls supply the\n   * calling session's resolved mode and root; lower-level callers fall back to\n   * the deployment policy.\n   */\n  override resolve(request: ShellExecRequest): ShellExecSpec {\n    return { ...super.resolve(request), sandboxPolicy: request.sandboxPolicy ?? this.ctx.sandboxPolicy.resolve() }\n  }\n\n  override async execute(spec: ShellExecSpec): Promise<ShellExecution> {\n    const policy = spec.sandboxPolicy as SandboxExecutionPolicy\n    const { mode } = policy\n    if (mode === 'danger-full-access') {\n      return SandboxBashExecutor.decorateResult(\n        await super.execute(spec),\n        result => ({ ...result, sandbox: { mode, denied: false } }),\n      )\n    }\n    let confined: ConfinedArgv | undefined\n    const ex = await this.executeArgv(spec, async (signal) => {\n      const prepared = await this.confine(spec.command, { ...policy, mode }, signal)\n      signal.throwIfAborted()\n      confined = prepared\n      return prepared.argv\n    }, (process) => {\n      const facts = confined as ConfinedArgv\n      this.processFacts.set(process, {\n        mode,\n        enforcement: facts.enforcement,\n        denialSignatures: facts.denialSignatures,\n        runnerFailureRules: facts.runnerFailureRules,\n        runnerProgram: facts.argv[0],\n        workdir: spec.workdir,\n      })\n    })\n    return SandboxBashExecutor.decorateResult(ex, (result) => {\n      if (confined === undefined) return { ...result, sandbox: { mode, denied: false } }\n      const { enforcement, denialSignatures, runnerFailureRules } = confined\n      // Runner failure outranks denial because the command did not run. Carry\n      // the matched fatal line, not an informational line that preceded it.\n      const runnerFailure = classifyRunnerFailure(result.exitCode, result.stderr.text, runnerFailureRules)\n      if (runnerFailure !== undefined) {\n        throw new SandboxUnavailableError(mode, runnerFailure.detail)\n      }\n      return { ...result, sandbox: { mode, denied: classifyDenial(result, denialSignatures), enforcement } }\n    }, (error) => {\n      // An upstream abort remains cancellation even when it prevents spawn.\n      if (spec.signal?.aborted === true) spec.signal.throwIfAborted()\n      if (confined !== undefined && isRunnerSpawnFailure(error, confined.argv[0], spec.workdir)) {\n        throw new SandboxUnavailableError(mode, String(error))\n      }\n      throw error\n    })\n  }\n\n  /**\n   * Decorate the handle's foreground projection in place, memoized once. The\n   * handle keeps its identity (never wrapped in a second object) because the\n   * per-process facts and `onProcessDone` key on the exact instance.\n   */\n  private static decorateResult(\n    ex: ShellExecution,\n    map: (result: ShellRunResult) => ShellRunResult,\n    mapError?: (error: unknown) => never,\n  ): ShellExecution {\n    const base = ex.result.bind(ex)\n    let decorated: Promise<ShellRunResult> | undefined\n    ex.result = () => {\n      decorated ??= base().then(map, mapError)\n      return decorated\n    }\n    return ex\n  }\n\n  /**\n   * Stamp per-process sandbox facts before `done` settles. Full-access processes\n   * have no facts; signal deaths are not denials.\n   */\n  protected override onProcessDone(proc: ShellProcess, stderr: string, providerRejected: boolean, providerError?: unknown): void {\n    const facts = this.processFacts.get(proc)\n    if (facts !== undefined) {\n      this.processFacts.delete(proc)\n      // A provider rejection exposes no public failure stage. Attribute it to\n      // the confinement runner only when the error independently names argv[0].\n      // Otherwise settled runner failure outranks denial-like diagnostics.\n      const runnerFailed = providerRejected\n        ? isRunnerSpawnFailure(providerError, facts.runnerProgram, facts.workdir)\n        : classifyRunnerFailure(proc.exitCode, stderr, facts.runnerFailureRules) !== undefined\n      proc.sandbox = {\n        mode: facts.mode,\n        denied: !runnerFailed && matchesSignature(proc.exitCode, stderr, facts.denialSignatures),\n        enforcement: facts.enforcement,\n        ...(runnerFailed ? { runnerFailed } : {}),\n      }\n    }\n    super.onProcessDone(proc, stderr, providerRejected, providerError)\n  }\n\n  /**\n   * Wrap one shell command via the `ctx.sandbox` provider. Provider errors\n   * propagate unchanged; the returned argv is handed directly to the local\n   * executor's subprocess path.\n   * @param command - shell source for the confined inner `bash -c`.\n   * @param policy - resolved confined execution policy.\n   * @param signal - cancellation of confinement preparation.\n   * @returns the provider's exact argv and settlement-classification facts.\n   */\n  private confine(command: string, policy: SandboxPolicy, signal?: AbortSignal): Promise<ConfinedArgv> {\n    return this.ctx.sandbox.confine(['bash', '-c', command], policy, signal)\n  }\n}",
+          "heritage": [
+            "extends LocalBashExecutor"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword",
+                "OverrideKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['subprocess', 'sandbox', 'sandboxPolicy']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "mode",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "SandboxMode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "processFacts",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<ShellProcess, {\n    mode: ConfinedSandboxMode\n    enforcement: SandboxEnforcement\n    denialSignatures: readonly string[]\n    runnerFailureRules: readonly RunnerFailureRule[]\n    runnerProgram: string | undefined\n    workdir: string\n  }>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, config)\n    // The default mode is the capability fact used for schema advertisement;\n    // actual tool executions carry their resolved per-call policy.\n    this.mode = ctx.sandboxPolicy.defaultMode\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "sandboxMode",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "SandboxMode",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "SandboxMode",
+              "body": "{\n    return this.mode\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "ShellExecSpec",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "ShellExecRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ShellExecSpec",
+              "body": "{\n    return { ...super.resolve(request), sandboxPolicy: request.sandboxPolicy ?? this.ctx.sandboxPolicy.resolve() }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "execute",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ShellExecution>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "ShellExecSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ShellExecution>",
+              "body": "{\n    const policy = spec.sandboxPolicy as SandboxExecutionPolicy\n    const { mode } = policy\n    if (mode === 'danger-full-access') {\n      return SandboxBashExecutor.decorateResult(\n        await super.execute(spec),\n        result => ({ ...result, sandbox: { mode, denied: false } }),\n      )\n    }\n    let confined: ConfinedArgv | undefined\n    const ex = await this.executeArgv(spec, async (signal) => {\n      const prepared = await this.confine(spec.command, { ...policy, mode }, signal)\n      signal.throwIfAborted()\n      confined = prepared\n      return prepared.argv\n    }, (process) => {\n      const facts = confined as ConfinedArgv\n      this.processFacts.set(process, {\n        mode,\n        enforcement: facts.enforcement,\n        denialSignatures: facts.denialSignatures,\n        runnerFailureRules: facts.runnerFailureRules,\n        runnerProgram: facts.argv[0],\n        workdir: spec.workdir,\n      })\n    })\n    return SandboxBashExecutor.decorateResult(ex, (result) => {\n      if (confined === undefined) return { ...result, sandbox: { mode, denied: false } }\n      const { enforcement, denialSignatures, runnerFailureRules } = confined\n      // Runner failure outranks denial because the command did not run. Carry\n      // the matched fatal line, not an informational line that preceded it.\n      const runnerFailure = classifyRunnerFailure(result.exitCode, result.stderr.text, runnerFailureRules)\n      if (runnerFailure !== undefined) {\n        throw new SandboxUnavailableError(mode, runnerFailure.detail)\n      }\n      return { ...result, sandbox: { mode, denied: classifyDenial(result, denialSignatures), enforcement } }\n    }, (error) => {\n      // An upstream abort remains cancellation even when it prevents spawn.\n      if (spec.signal?.aborted === true) spec.signal.throwIfAborted()\n      if (confined !== undefined && isRunnerSpawnFailure(error, confined.argv[0], spec.workdir)) {\n        throw new SandboxUnavailableError(mode, String(error))\n      }\n      throw error\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "decorateResult",
+              "modifiers": [
+                "PrivateKeyword",
+                "StaticKeyword"
+              ],
+              "type": "ShellExecution",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ex",
+                  "type": "ShellExecution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "map",
+                  "type": "(result: ShellRunResult) => ShellRunResult",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mapError",
+                  "type": "(error: unknown) => never",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ShellExecution",
+              "body": "{\n    const base = ex.result.bind(ex)\n    let decorated: Promise<ShellRunResult> | undefined\n    ex.result = () => {\n      decorated ??= base().then(map, mapError)\n      return decorated\n    }\n    return ex\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "onProcessDone",
+              "modifiers": [
+                "ProtectedKeyword",
+                "OverrideKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "proc",
+                  "type": "ShellProcess",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "stderr",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "providerRejected",
+                  "type": "boolean",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "providerError",
+                  "type": "unknown",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const facts = this.processFacts.get(proc)\n    if (facts !== undefined) {\n      this.processFacts.delete(proc)\n      // A provider rejection exposes no public failure stage. Attribute it to\n      // the confinement runner only when the error independently names argv[0].\n      // Otherwise settled runner failure outranks denial-like diagnostics.\n      const runnerFailed = providerRejected\n        ? isRunnerSpawnFailure(providerError, facts.runnerProgram, facts.workdir)\n        : classifyRunnerFailure(proc.exitCode, stderr, facts.runnerFailureRules) !== undefined\n      proc.sandbox = {\n        mode: facts.mode,\n        denied: !runnerFailed && matchesSignature(proc.exitCode, stderr, facts.denialSignatures),\n        enforcement: facts.enforcement,\n        ...(runnerFailed ? { runnerFailed } : {}),\n      }\n    }\n    super.onProcessDone(proc, stderr, providerRejected, providerError)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "confine",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<ConfinedArgv>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "command",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "policy",
+                  "type": "SandboxPolicy",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ConfinedArgv>",
+              "body": "{\n    return this.ctx.sandbox.confine(['bash', '-c', command], policy, signal)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default SandboxBashExecutor"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
