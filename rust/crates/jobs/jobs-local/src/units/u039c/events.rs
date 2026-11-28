@@ -64,6 +64,29 @@ impl ScopeGraph {
         Ok(())
     }
 
+    /// Re-link an already bound key after cycle checking. This is the binding
+    /// operation the core scope package exposes through its privileged handle.
+    pub fn rebind_scope_parent(&self, key: ScopeKey, parent: ScopeKey) -> Result<(), String> {
+        let mut parents = self.parents.lock().expect("scope graph lock poisoned");
+        let mut cursor = Some(parent);
+        while let Some(current) = cursor {
+            if current == key {
+                return Err("dsh-scope: scope parent link would form a cycle".to_owned());
+            }
+            cursor = parents.get(&current).copied();
+        }
+        parents.insert(key, parent);
+        Ok(())
+    }
+
+    pub fn scope_parent_of(&self, key: ScopeKey) -> Option<ScopeKey> {
+        self.parents
+            .lock()
+            .expect("scope graph lock poisoned")
+            .get(&key)
+            .copied()
+    }
+
     /// Nearest-first chain `[key, parent, grandparent, ...]`.
     pub fn scope_chain_of(&self, scope: Option<ScopeKey>) -> Vec<ScopeKey> {
         let parents = self.parents.lock().expect("scope graph lock poisoned");

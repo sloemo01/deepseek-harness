@@ -103,11 +103,36 @@ where
         .map(|source| PumpState { source, cursor: 0 })
         .collect();
     let duration = Duration::from_secs_f64(poll_ms / 1000.0);
+
+    // An async JavaScript function executes until its first `await` when it is
+    // created. Preserve that observable behavior: the first drain is part of
+    // `start_pump` itself, while a failure becomes the asynchronously observed
+    // `done` failure rather than a synchronous throw.
+    let initial = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        drain(&mut states, &mut sink)
+    }));
+    let initial = match initial {
+        Ok(result) => result,
+        Err(payload) => {
+            let detail = if let Some(text) = payload.downcast_ref::<&str>() {
+                (*text).to_owned()
+            } else if let Some(text) = payload.downcast_ref::<String>() {
+                text.clone()
+            } else {
+                "unknown panic".to_owned()
+            };
+            Err(detail)
+        }
+    };
+    if let Err(error) = initial {
+        let done = async move { Err(error) }.boxed().shared();
+        return Ok(PumpHandle { done });
+    }
+
     let task = async move {
         let mut until = until.boxed();
         let mut settled = false;
         while !settled {
-            drain(&mut states, &mut sink)?;
             tokio::select! {
                 biased;
                 _ = &mut until => {
@@ -115,12 +140,15 @@ where
                 }
                 _ = tokio::time::sleep(duration) => {}
             }
+            if !settled {
+                drain(&mut states, &mut sink)?;
+            }
         }
         drain(&mut states, &mut sink)?;
         Ok(())
     };
-    // Spawn eagerly: `startPump` starts its asynchronous drain loop before the
-    // caller awaits `done`, so early output is visible while the job is live.
+    // Spawn eagerly after the synchronous first drain; polling `done` is not
+    // what starts the pump.
     let join = tokio::spawn(task);
     let done = async move {
         match join.await {

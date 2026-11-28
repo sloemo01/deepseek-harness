@@ -177,7 +177,7 @@ pub struct JobOutputCoordinates {
 }
 
 /// Fresh read-only projection of one job.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct JobView {
     pub id: JobId,
@@ -193,7 +193,7 @@ pub struct JobView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub exit_code: Option<i64>,
+    pub exit_code: Option<f64>,
     pub started_at: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finished_at: Option<u64>,
@@ -236,14 +236,14 @@ pub struct JobSettledData {
 }
 
 /// Terminal result supplied by a producer through `JobHooks.done`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct JobOutcome {
     pub status: JobOutcomeStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub exit_code: Option<i64>,
+    pub exit_code: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
 }

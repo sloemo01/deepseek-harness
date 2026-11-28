@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-020-jobs-local-u039c",
+  "file_count": 4,
+  "files": [
+    "packages/jobs/jobs-local/src/events.ts",
+    "packages/jobs/jobs-local/src/index.ts",
+    "packages/jobs/jobs-local/src/pump.ts",
+    "packages/jobs/jobs-local/src/ring.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

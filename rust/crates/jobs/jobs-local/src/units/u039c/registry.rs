@@ -35,6 +35,7 @@ const DEFAULT_MAX_CONCURRENT_JOBS_PER_OWNER: u64 = 10;
 const DEFAULT_RETAIN_BYTES: u64 = 256 * 1024;
 const DEFAULT_SETTLED_RETAIN_BYTES: u64 = 16 * 1024;
 const DEFAULT_PUMP_POLL_MS: u64 = 150;
+const MAX_TIMER_DELAY_MS: f64 = 2_147_483_647.0;
 
 /// Configuration for the process-local job registry.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
@@ -244,7 +245,7 @@ struct JobShared {
     result_delivered: bool,
     progress: Option<String>,
     detail: Option<String>,
-    exit_code: Option<i64>,
+    exit_code: Option<f64>,
     result: Option<String>,
     started_at: u64,
     finished_at: Option<u64>,
@@ -385,10 +386,26 @@ fn emit_output_event(hub: &JobEventHub, id: JobId, owner: Option<&JobOwner>, tot
     );
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum OwnerBucketKey {
+    Unowned,
+    Instance(Uuid),
+}
+
+fn owner_bucket_key(owner: Option<&JobOwner>) -> OwnerBucketKey {
+    owner.map_or(OwnerBucketKey::Unowned, |owner| {
+        OwnerBucketKey::Instance(owner.instance)
+    })
+}
+
 #[derive(Default)]
 struct RegistryState {
     order: Vec<JobId>,
     jobs: HashMap<JobId, Arc<TrackedJob>>,
+    // Starting a producer is observable but does not commit its row until the
+    // starter returns. Reserve an active slot across that window so concurrent
+    // Rust callers cannot overrun a limit that was atomic in JavaScript.
+    pending_active: HashMap<OwnerBucketKey, u64>,
 }
 
 impl RegistryState {
@@ -521,7 +538,8 @@ impl LocalJobRegistry {
             )));
         }
 
-        if self.active_job_count(owner.as_ref()) >= self.config.max_concurrent_jobs_per_owner {
+        let reservation = owner_bucket_key(owner.as_ref());
+        if !self.reserve_active_slot(reservation, owner.as_ref()) {
             return Err(JobError::coded(
                 JobErrorCode::LimitReached,
                 format!(
@@ -563,7 +581,20 @@ impl LocalJobRegistry {
             warn: self.warn.clone(),
         };
 
-        let hooks = (spec.run)(handle.clone()).map_err(JobError::plain)?;
+        let hooks = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            (spec.run)(handle.clone()).map_err(JobError::plain)
+        }));
+        let hooks = match hooks {
+            Ok(Ok(hooks)) => hooks,
+            Ok(Err(error)) => {
+                self.release_active_slot(reservation);
+                return Err(error);
+            }
+            Err(payload) => {
+                self.release_active_slot(reservation);
+                std::panic::resume_unwind(payload);
+            }
+        };
         let (settled_tx, _) = watch::channel(false);
         let tracked = Arc::new(TrackedJob {
             shared: shared.clone(),
@@ -575,10 +606,11 @@ impl LocalJobRegistry {
         // Binding registration is the commit: writes staged inside the starter
         // are already present and later handle calls emit normally.
         lock_shared(&shared).registered = true;
-        self.state
-            .lock()
-            .expect("job registry lock poisoned")
-            .insert(tracked.clone());
+        {
+            let mut state = self.state.lock().expect("job registry lock poisoned");
+            state.insert(tracked.clone());
+            Self::release_active_slot_in(&mut state, reservation);
+        }
         self.record_session_event(&tracked, None);
         self.emit(
             JobEvent::Registered {
@@ -613,8 +645,8 @@ impl LocalJobRegistry {
             let until = async move {
                 tokio::select! {
                     biased;
-                    _ = wait_for_terminal_signal(terminal_rx) => {}
                     _ = done_for_until => {}
+                    _ = wait_for_terminal_signal(terminal_rx) => {}
                 }
             };
             match start_pump(guarded, sink, self.config.pump_poll_ms as f64, until) {
@@ -797,6 +829,11 @@ impl LocalJobRegistry {
                 json_number(timeout_ms)
             )));
         }
+        if timeout_ms > MAX_TIMER_DELAY_MS {
+            return Err(JobError::plain(
+                "deadline timeoutMs must be a positive finite number no greater than 2147483647",
+            ));
+        }
         let mut settled_rx = tracked.settled_tx.subscribe();
         let waiter_id = NEXT_WAITER_ID.fetch_add(1, Ordering::Relaxed);
         {
@@ -814,11 +851,12 @@ impl LocalJobRegistry {
             Cancelled,
         }
         let wake = tokio::select! {
+            biased;
+            _ = &mut cancellation => Wake::Cancelled,
             result = settled_rx.changed() => {
                 if result.is_ok() { Wake::Settled } else { Wake::Settled }
             }
             _ = tokio::time::sleep(duration) => Wake::Timeout,
-            _ = &mut cancellation => Wake::Cancelled,
         };
         lock_shared(&tracked.shared).waiter_ids.remove(&waiter_id);
         match wake {
@@ -902,12 +940,25 @@ impl LocalJobRegistry {
         self.layers.serves(owner.and_then(JobOwner::scope))
     }
 
-    fn active_job_count(&self, owner: Option<&JobOwner>) -> u64 {
-        let jobs = {
-            let state = self.state.lock().expect("job registry lock poisoned");
-            state.jobs.values().cloned().collect::<Vec<_>>()
-        };
-        jobs.into_iter()
+    fn release_active_slot_in(state: &mut RegistryState, key: OwnerBucketKey) {
+        if let Some(count) = state.pending_active.get_mut(&key) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                state.pending_active.remove(&key);
+            }
+        }
+    }
+
+    fn release_active_slot(&self, key: OwnerBucketKey) {
+        let mut state = self.state.lock().expect("job registry lock poisoned");
+        Self::release_active_slot_in(&mut state, key);
+    }
+
+    fn reserve_active_slot(&self, key: OwnerBucketKey, owner: Option<&JobOwner>) -> bool {
+        let mut state = self.state.lock().expect("job registry lock poisoned");
+        let active = state
+            .jobs
+            .values()
             .filter(|job| {
                 let shared = lock_shared(&job.shared);
                 let same_owner = match (&shared.owner, owner) {
@@ -917,7 +968,13 @@ impl LocalJobRegistry {
                 };
                 same_owner && matches!(shared.status, JobStatus::Running | JobStatus::Stopping)
             })
-            .count() as u64
+            .count() as u64;
+        let pending = state.pending_active.get(&key).copied().unwrap_or(0);
+        if active + pending >= self.config.max_concurrent_jobs_per_owner {
+            return false;
+        }
+        *state.pending_active.entry(key).or_insert(0) += 1;
+        true
     }
 
     fn allocate_id(&self, kind: &str) -> JobId {
@@ -1057,7 +1114,7 @@ impl LocalJobRegistry {
         cause: JobSettleCause,
         producer_reported: bool,
     ) {
-        let (view, owner, settlement_record, awaited) = {
+        let (owner, settlement_record) = {
             let mut job = lock_shared(&tracked.shared);
             if job.status.is_terminal() {
                 return;
@@ -1078,13 +1135,6 @@ impl LocalJobRegistry {
             job.exit_code = outcome.exit_code;
             job.result = outcome.result.clone();
             job.finished_at = Some(epoch_ms());
-            let trim_to = self
-                .config
-                .settled_retain_bytes
-                .max(job.ring.total.saturating_sub(job.model_cursor));
-            job.ring.trim(trim_to);
-            let awaited = !job.waiter_ids.is_empty();
-            job.waiter_ids.clear();
             let settlement_record = SettlementRecord {
                 finished_at: job.finished_at.expect("settlement assigned"),
                 status: outcome.status,
@@ -1092,14 +1142,24 @@ impl LocalJobRegistry {
                 producer_reported,
                 detail: job.detail.clone(),
             };
-            (
-                job_view(&job),
-                job.owner.clone(),
-                settlement_record,
-                awaited,
-            )
+            (job.owner.clone(), settlement_record)
         };
+        // The durable settlement sees the terminal record before the ring is
+        // reduced; the ring trim is the next synchronous mutation after the
+        // append attempt, matching the TypeScript operation order.
         self.record_session_event(tracked, Some(settlement_record));
+
+        let (view, owner, awaited) = {
+            let mut job = lock_shared(&tracked.shared);
+            let trim_to = self
+                .config
+                .settled_retain_bytes
+                .max(job.ring.total.saturating_sub(job.model_cursor));
+            job.ring.trim(trim_to);
+            let awaited = !job.waiter_ids.is_empty();
+            job.waiter_ids.clear();
+            (job_view(&job), job.owner.clone().or(owner), awaited)
+        };
         let _ = tracked.settled_tx.send(true);
         let owner_for_event = owner.clone();
         self.emit(
@@ -1110,8 +1170,6 @@ impl LocalJobRegistry {
             },
             owner_for_event.as_ref(),
         );
-        // The ring's stream ends with settlement; the output signal follows
-        // the committed terminal state so observers read terminal metadata.
         let (id, total) = {
             let job = lock_shared(&tracked.shared);
             (job.id.clone(), job.ring.total)
@@ -1192,7 +1250,8 @@ impl LocalJobRegistry {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
 pub enum KillResult {
     Requested,
     AlreadyFinished,
@@ -1390,7 +1449,7 @@ mod tests {
             .send(JobOutcome {
                 status: super::super::types::JobOutcomeStatus::Completed,
                 detail: Some("done".to_owned()),
-                exit_code: Some(0),
+                exit_code: Some(0.0),
                 result: Some("result text".to_owned()),
             })
             .unwrap();
