@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-sandbox-sandbox = { path = "../../sandbox/sandbox" }
+dsh-shell-shell = { path = "../shell" }
+dsh-subprocess-subprocess = { path = "../../subprocess/subprocess" }

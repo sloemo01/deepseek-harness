@@ -9,7 +9,7 @@ publish = false
 dsh-prelude = { path = "../../prelude" }
 dsh-shell-shell = { path = "../shell" }
 dsh-subprocess-subprocess-local = { path = "../../subprocess/subprocess-local" }
+dsh-subprocess-subprocess = { path = "../../subprocess/subprocess" }
 
 [dev-dependencies]
-dsh-subprocess-subprocess = { path = "../../subprocess/subprocess" }
 tokio = { workspace = true }
