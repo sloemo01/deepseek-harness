@@ -536,6 +536,94 @@ mod tests {
         assert_eq!(patches[1]["config"], Value::Object(config));
     }
 
+    struct ConfigurationProfile {
+        entries: Vec<Entry>,
+    }
+
+    #[async_trait]
+    impl LiveProfile for ConfigurationProfile {
+        fn layers(&self) -> Result<ProfileLayers> {
+            Ok(ProfileLayers {
+                bundle_patches: vec![json!({"insert": [
+                    {"id":"first","name":"probe","config":{"ordinary":"fixed","token":"private"}},
+                    {"id":"second","name":"probe","config":{"ordinary":"second"}}
+                ]})],
+                home_and_command_line_patches: Vec::new(),
+            })
+        }
+
+        fn entries(&self) -> Vec<Entry> {
+            self.entries.clone()
+        }
+
+        fn current_config(&self, _entry: &Entry) -> Result<Config> {
+            unreachable!("configuration reads do not inspect live configs")
+        }
+
+        async fn validate(&self, _entry: &Entry, _config: &Config) -> Result<()> {
+            unreachable!("configuration reads do not validate")
+        }
+
+        async fn reconcile(&self, _tree: ComposedEntries, _required: Option<&str>) -> Result<()> {
+            unreachable!("configuration reads do not reconcile")
+        }
+    }
+
+    #[test]
+    fn configuration_detaches_inheritance_and_uses_the_last_raw_config_row() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("cordis.patch.yml");
+        fs::write(
+            &path,
+            "- id: first\n  name: wrong-name\n  config:\n    count: 8\n- id: first\n  config:\n    count: 9\n- id: first\n  insert: []\n  config:\n    count: 10\n",
+        )
+        .unwrap();
+        let first = Entry {
+            id: "first".into(),
+            name: "probe".into(),
+            revision: 0,
+        };
+        let second = Entry {
+            id: "second".into(),
+            name: "probe".into(),
+            revision: 0,
+        };
+        let profile = Arc::new(ConfigurationProfile {
+            entries: vec![first.clone(), first.clone(), second.clone()],
+        });
+        let editor = Editor::new(path, profile, Arc::new(Mutex::new(())));
+        assert_eq!(editor.entries(), vec![second.clone()]);
+        let rows = editor.configuration().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            rows[0].inherited,
+            json!({"ordinary":"second"}).as_object().unwrap().clone()
+        );
+        assert!(rows[0].r#override.is_empty());
+
+        let profile = Arc::new(ConfigurationProfile {
+            entries: vec![first.clone()],
+        });
+        let editor = Editor::new(
+            directory.path().join("cordis.patch.yml"),
+            profile,
+            Arc::new(Mutex::new(())),
+        );
+        let rows = editor.configuration().unwrap();
+        assert_eq!(rows[0].entry, first);
+        assert_eq!(
+            rows[0].inherited,
+            json!({"ordinary":"fixed","token":"private"})
+                .as_object()
+                .unwrap()
+                .clone()
+        );
+        assert_eq!(
+            rows[0].r#override,
+            json!({"count":10}).as_object().unwrap().clone()
+        );
+    }
+
     struct Profile {
         document: PathBuf,
         entry: Entry,
