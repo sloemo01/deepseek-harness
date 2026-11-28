@@ -1,10 +1,13 @@
 //! Client application of the plugin-events baseline and increments.
 
-use dsh_prelude::serde::{self, Deserialize};
+use dsh_prelude::serde::{self, Deserialize, Serialize};
+
+mod transport;
+pub use transport::{ClientFollow, FollowEnd, Generation, HostEvents, HostFollow};
 
 pub const ENDPOINT: &str = "pluginEvents/follow";
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(crate = "serde", tag = "type", rename_all = "lowercase")]
 pub enum Frame<G> {
     Baseline {
@@ -24,7 +27,7 @@ pub enum Frame<G> {
 pub fn retry_after_failure(code: &str) -> bool {
     matches!(
         code,
-        "gateway/invocation-unavailable" | "gateway/service-unavailable"
+        "gateway/carrier-lost" | "gateway/invocation-unavailable" | "gateway/service-unavailable"
     )
 }
 
