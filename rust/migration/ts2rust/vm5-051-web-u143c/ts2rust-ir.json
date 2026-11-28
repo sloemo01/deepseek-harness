@@ -1,0 +1,1890 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:30.808Z",
+  "fileCount": 13,
+  "files": [
+    {
+      "path": "packages/client/web/src/apply-injections.ts",
+      "bytes": 1785,
+      "lines": 53,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-host-webserver",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IndexInjection",
+                "local": "IndexInjection"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "applyIndexInjections"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertNever",
+          "exported": false,
+          "modifiers": [],
+          "text": "function assertNever(row: never): never {\n  throw new Error(`web boot: unknown index injection row ${JSON.stringify(row)}`)\n}",
+          "params": [
+            {
+              "name": "row",
+              "type": "never",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new Error(`web boot: unknown index injection row ${JSON.stringify(row)}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "applyIndexInjections",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function applyIndexInjections(\n  rows: readonly IndexInjection[],\n  loadScript: (src: string) => Promise<void>,\n): Promise<void> {\n  for (const row of rows) {\n    switch (row.kind) {\n      case 'global':\n        (globalThis as Record<string, unknown>)[row.name] = row.value\n        break\n      case 'script': {\n        const el = document.createElement('script')\n        el.textContent = row.text\n        ;(row.placement === 'head' ? document.head : document.body).append(el)\n        break\n      }\n      case 'script-src':\n        await loadScript(row.src)\n        break\n      case 'script-preload':\n        // Some transports cannot preload without executing; loadScript owns the actual request.\n        break\n      case 'style': {\n        const el = document.createElement('style')\n        el.textContent = row.text\n        document.head.append(el)\n        break\n      }\n      case 'html':\n        (row.placement === 'head' ? document.head : document.body).insertAdjacentHTML('beforeend', row.html)\n        break\n      default:\n        assertNever(row)\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "rows",
+              "type": "readonly IndexInjection[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "loadScript",
+              "type": "(src: string) => Promise<void>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  for (const row of rows) {\n    switch (row.kind) {\n      case 'global':\n        (globalThis as Record<string, unknown>)[row.name] = row.value\n        break\n      case 'script': {\n        const el = document.createElement('script')\n        el.textContent = row.text\n        ;(row.placement === 'head' ? document.head : document.body).append(el)\n        break\n      }\n      case 'script-src':\n        await loadScript(row.src)\n        break\n      case 'script-preload':\n        // Some transports cannot preload without executing; loadScript owns the actual request.\n        break\n      case 'style': {\n        const el = document.createElement('style')\n        el.textContent = row.text\n        document.head.append(el)\n        break\n      }\n      case 'html':\n        (row.placement === 'head' ? document.head : document.body).insertAdjacentHTML('beforeend', row.html)\n        break\n      default:\n        assertNever(row)\n    }\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/boot-client.ts",
+      "bytes": 7018,
+      "lines": 152,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Fiber",
+                "local": "Fiber"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": "Loader",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BootManifest",
+                "local": "BootManifest"
+              },
+              {
+                "imported": "ClientModuleLoader",
+                "local": "ClientModuleLoader"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./loader-status.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "STATE_LABELS",
+                "local": "STATE_LABELS"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "EntryStateLabel",
+        "ClientBootOptions",
+        "bootClient",
+        "assertEntriesActive"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EntryStateLabel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type EntryStateLabel = (typeof STATE_LABELS)[keyof typeof STATE_LABELS] | 'loading' | 'failed'",
+          "aliasType": "(typeof STATE_LABELS)[keyof typeof STATE_LABELS] | 'loading' | 'failed'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const requiredClientEntryNames = new Set<string>([\n  '@deepseek-ai/dsh-client-modules',\n  '@deepseek-ai/dsh-api-session-controller',\n  '@deepseek-ai/dsh-client-ui-renderer',\n  '@deepseek-ai/dsh-client-ui-layout',\n  '@deepseek-ai/dsh-client-ui-session',\n  '@deepseek-ai/dsh-client-ui-session-status',\n  '@deepseek-ai/dsh-client-ui-chat',\n  '@deepseek-ai/dsh-client-ui-sidebar',\n])",
+          "variables": [
+            {
+              "name": "requiredClientEntryNames",
+              "type": null,
+              "initializer": "new Set<string>([\n  '@deepseek-ai/dsh-client-modules',\n  '@deepseek-ai/dsh-api-session-controller',\n  '@deepseek-ai/dsh-client-ui-renderer',\n  '@deepseek-ai/dsh-client-ui-layout',\n  '@deepseek-ai/dsh-client-ui-session',\n  '@deepseek-ai/dsh-client-ui-session-status',\n  '@deepseek-ai/dsh-client-ui-chat',\n  '@deepseek-ai/dsh-client-ui-sidebar',\n])"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ClientBootOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ClientBootOptions {\n  /** Fresh root Context that will own the plugin tree. */\n  readonly ctx: Context\n  /** Module system installed as `loader.internal`. */\n  readonly modules: ClientModuleLoader\n  /** Parsed manifest whose `plugins` rows become Loader entries (entry name = row id). */\n  readonly manifest: BootManifest\n  /** Per-entry state reporting (the boot page); omitted when no one renders progress. */\n  readonly onEntryState?: (name: string, state: EntryStateLabel) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "ctx",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Context",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "modules",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ClientModuleLoader",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "manifest",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "BootManifest",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onEntryState",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(name: string, state: EntryStateLabel) => void",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "bootClient",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function bootClient(options: ClientBootOptions): Promise<void> {\n  const { ctx, manifest, onEntryState } = options\n  await ctx.plugin(Loader)\n  const loader = ctx.loader\n  loader.internal = options.modules as never\n\n  ctx.on('internal/status', (fiber) => {\n    const entry = fiber.entry\n    if (entry === undefined || entry.fiber === undefined) return\n    onEntryState?.(entry.options.name, STATE_LABELS[entry.fiber.state])\n  })\n\n  const rows = manifest.plugins.map(row => row.id)\n  for (const name of rows) onEntryState?.(name, 'loading')\n  await options.modules.entries.start(loader, manifest)\n  for (const entry of loader.entries()) {\n    if (entry.fiber === undefined) onEntryState?.(entry.options.name, 'failed')\n  }\n\n  await loader.await()\n  await assertEntriesActive(ctx, options.modules)\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ClientBootOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const { ctx, manifest, onEntryState } = options\n  await ctx.plugin(Loader)\n  const loader = ctx.loader\n  loader.internal = options.modules as never\n\n  ctx.on('internal/status', (fiber) => {\n    const entry = fiber.entry\n    if (entry === undefined || entry.fiber === undefined) return\n    onEntryState?.(entry.options.name, STATE_LABELS[entry.fiber.state])\n  })\n\n  const rows = manifest.plugins.map(row => row.id)\n  for (const name of rows) onEntryState?.(name, 'loading')\n  await options.modules.entries.start(loader, manifest)\n  for (const entry of loader.entries()) {\n    if (entry.fiber === undefined) onEntryState?.(entry.options.name, 'failed')\n  }\n\n  await loader.await()\n  await assertEntriesActive(ctx, options.modules)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertEntriesActive",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function assertEntriesActive(\n  ctx: Context,\n  modules: Pick<ClientModuleLoader, 'importError'>,\n  warn: (message: string) => void = (message) => { console.warn(message) },\n): Promise<void> {\n  const failures: { name: string; reason: string }[] = []\n  for (const entry of ctx.loader.entries()) {\n    const name = entry.options.name\n    if (entry.fiber === undefined) {\n      const importError = modules.importError(name)\n      failures.push({\n        name,\n        reason: importError === undefined\n          ? 'import failed (see console for the import error)'\n          : `import failed: ${importError.message}`,\n      })\n      continue\n    }\n    const state = STATE_LABELS[entry.fiber.state]\n    if (state === 'active') continue\n    if (state === 'pending') {\n      const missing = Object.keys(entry.fiber.inject).filter(service => ctx.get(service) === undefined)\n      failures.push({ name, reason: `pending (waiting for service${missing.length === 1 ? '' : 's'}: ${missing.join(', ') || 'unknown'})` })\n    } else if (state === 'failed') {\n      failures.push({ name, reason: await activationFailure(entry.fiber) })\n    } else {\n      failures.push({ name, reason: state })\n    }\n  }\n  if (failures.length === 0) return\n  const isRequired = (name: string): boolean => requiredClientEntryNames.has(name)\n  const required = failures.filter(({ name }) => isRequired(name)).length\n  if (required > 0) {\n    const lines = failures.map(({ name, reason }) => `${name}${isRequired(name) ? ' (required)' : ''}: ${reason}`)\n    throw new Error(`web boot: ${String(required)} required ${entryNoun(required)} did not activate\\n${lines.join('\\n')}`)\n  }\n  const lines = failures.map(({ name, reason }) => `${name}: ${reason}`)\n  warn(`web boot: warning: ${String(failures.length)} ${entryNoun(failures.length)} did not activate\\n${lines.join('\\n')}`)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "modules",
+              "type": "Pick<ClientModuleLoader, 'importError'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "warn",
+              "type": "(message: string) => void",
+              "optional": false,
+              "variadic": false,
+              "default": "(message) => { console.warn(message) }"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const failures: { name: string; reason: string }[] = []\n  for (const entry of ctx.loader.entries()) {\n    const name = entry.options.name\n    if (entry.fiber === undefined) {\n      const importError = modules.importError(name)\n      failures.push({\n        name,\n        reason: importError === undefined\n          ? 'import failed (see console for the import error)'\n          : `import failed: ${importError.message}`,\n      })\n      continue\n    }\n    const state = STATE_LABELS[entry.fiber.state]\n    if (state === 'active') continue\n    if (state === 'pending') {\n      const missing = Object.keys(entry.fiber.inject).filter(service => ctx.get(service) === undefined)\n      failures.push({ name, reason: `pending (waiting for service${missing.length === 1 ? '' : 's'}: ${missing.join(', ') || 'unknown'})` })\n    } else if (state === 'failed') {\n      failures.push({ name, reason: await activationFailure(entry.fiber) })\n    } else {\n      failures.push({ name, reason: state })\n    }\n  }\n  if (failures.length === 0) return\n  const isRequired = (name: string): boolean => requiredClientEntryNames.has(name)\n  const required = failures.filter(({ name }) => isRequired(name)).length\n  if (required > 0) {\n    const lines = failures.map(({ name, reason }) => `${name}${isRequired(name) ? ' (required)' : ''}: ${reason}`)\n    throw new Error(`web boot: ${String(required)} required ${entryNoun(required)} did not activate\\n${lines.join('\\n')}`)\n  }\n  const lines = failures.map(({ name, reason }) => `${name}: ${reason}`)\n  warn(`web boot: warning: ${String(failures.length)} ${entryNoun(failures.length)} did not activate\\n${lines.join('\\n')}`)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "entryNoun",
+          "exported": false,
+          "modifiers": [],
+          "text": "function entryNoun(count: number): string {\n  return count === 1 ? 'entry' : 'entries'\n}",
+          "params": [
+            {
+              "name": "count",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return count === 1 ? 'entry' : 'entries'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "activationFailure",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function activationFailure(fiber: Pick<Fiber, 'await'>): Promise<string> {\n  try {\n    await fiber.await()\n  } catch (error) {\n    return `failed: ${String(error)}`\n  }\n  return 'failed'\n}",
+          "params": [
+            {
+              "name": "fiber",
+              "type": "Pick<Fiber, 'await'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  try {\n    await fiber.await()\n  } catch (error) {\n    return `failed: ${String(error)}`\n  }\n  return 'failed'\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/boot-page.ts",
+      "bytes": 3482,
+      "lines": 104,
+      "imports": [
+        {
+          "module": "./loader-status.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LoaderEntryState",
+                "local": "LoaderEntryState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./boot-page.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "BootPage"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "div",
+          "exported": false,
+          "modifiers": [],
+          "text": "function div(className: string | undefined, text?: string): HTMLDivElement {\n  const el = document.createElement('div')\n  el.className = className ?? ''\n  if (text !== undefined) el.textContent = text\n  return el\n}",
+          "params": [
+            {
+              "name": "className",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "HTMLDivElement",
+          "body": "{\n  const el = document.createElement('div')\n  el.className = className ?? ''\n  if (text !== undefined) el.textContent = text\n  return el\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "BootPage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class BootPage {\n  private readonly root: HTMLDivElement\n  private readonly card: HTMLDivElement\n  private readonly wordmark: HTMLDivElement\n  private readonly spinner: HTMLDivElement\n  private readonly hint: HTMLDivElement\n  private readonly states = new Map<string, LoaderEntryState>()\n  private readonly active = new Set<string>()\n  private total = 0\n  private failure: string | undefined\n\n  /**\n   * Build and attach the boot page.\n   * @param container - Application mount point.\n   */\n  constructor(container: HTMLElement) {\n    this.root = div(css.boot)\n    this.root.dataset.dshBoot = ''\n    this.card = div(css.card)\n    this.wordmark = div(css.wordmark, 'HARNESS')\n    this.spinner = div(css.spinner)\n    this.spinner.dataset.dshBootSpinner = ''\n    this.hint = div(css.hint, 'Loading plugins…')\n    this.card.append(this.wordmark, this.spinner, this.hint)\n    this.root.append(this.card)\n    container.append(this.root)\n    this.updateProgress()\n  }\n\n  /**\n   * Set the number of loader entries represented by the progress arc.\n   * @param total - Complete boot roster size.\n   */\n  setTotal(total: number): void {\n    this.total = total\n    this.updateProgress()\n  }\n\n  /**\n   * Project one loader entry's fiber state.\n   * @param id - Loader entry name.\n   * @param state - Projected fiber state.\n   */\n  setState(id: string, state: LoaderEntryState): void {\n    this.states.set(id, state)\n    if (state === 'active') this.active.add(id)\n    this.updateProgress()\n    this.render()\n  }\n\n  /**\n   * Display the boot failure report.\n   * @param message - Failure report text.\n   */\n  fail(message: string): void {\n    this.failure = message\n    this.render()\n  }\n\n  /** Detach the page before or after the UI renderer takes the mount point. */\n  dispose(): void {\n    this.root.remove()\n  }\n\n  /** Redraw the state-dependent content below the wordmark. */\n  private render(): void {\n    const failed = [...this.states].filter(([, state]) => state === 'failed').map(([id]) => id)\n    if (this.failure === undefined && failed.length === 0) {\n      if (this.spinner.parentElement !== this.card) {\n        this.card.replaceChildren(this.wordmark, this.spinner, this.hint)\n      }\n      return\n    }\n    const report = div(css.failed)\n    report.append(div(css.failedTitle, 'Failed to load plugins'))\n    for (const id of failed) report.append(div(css.failedItem, id))\n    if (this.failure !== undefined) report.append(div(css.failedItem, this.failure))\n    this.card.replaceChildren(this.wordmark, report)\n  }\n\n  /** Grow the rotating arc monotonically as loader entries activate. */\n  private updateProgress(): void {\n    const ratio = this.total === 0 ? 0 : Math.min(this.active.size / this.total, 1)\n    this.spinner.style.setProperty('--dsh-boot-arc', `${String(Math.round(72 + ratio * 216))}deg`)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "root",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "HTMLDivElement",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "card",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "HTMLDivElement",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "wordmark",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "HTMLDivElement",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "spinner",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "HTMLDivElement",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "hint",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "HTMLDivElement",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "states",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, LoaderEntryState>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "active",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<string>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "total",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "failure",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "container",
+                  "type": "HTMLElement",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.root = div(css.boot)\n    this.root.dataset.dshBoot = ''\n    this.card = div(css.card)\n    this.wordmark = div(css.wordmark, 'HARNESS')\n    this.spinner = div(css.spinner)\n    this.spinner.dataset.dshBootSpinner = ''\n    this.hint = div(css.hint, 'Loading plugins…')\n    this.card.append(this.wordmark, this.spinner, this.hint)\n    this.root.append(this.card)\n    container.append(this.root)\n    this.updateProgress()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "setTotal",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "total",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.total = total\n    this.updateProgress()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "setState",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "state",
+                  "type": "LoaderEntryState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.states.set(id, state)\n    if (state === 'active') this.active.add(id)\n    this.updateProgress()\n    this.render()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fail",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.failure = message\n    this.render()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.root.remove()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "render",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const failed = [...this.states].filter(([, state]) => state === 'failed').map(([id]) => id)\n    if (this.failure === undefined && failed.length === 0) {\n      if (this.spinner.parentElement !== this.card) {\n        this.card.replaceChildren(this.wordmark, this.spinner, this.hint)\n      }\n      return\n    }\n    const report = div(css.failed)\n    report.append(div(css.failedTitle, 'Failed to load plugins'))\n    for (const id of failed) report.append(div(css.failedItem, id))\n    if (this.failure !== undefined) report.append(div(css.failedItem, this.failure))\n    this.card.replaceChildren(this.wordmark, report)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "updateProgress",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const ratio = this.total === 0 ? 0 : Math.min(this.active.size / this.total, 1)\n    this.spinner.style.setProperty('--dsh-boot-arc', `${String(Math.round(72 + ratio * 216))}deg`)\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/boot.ts",
+      "bytes": 5965,
+      "lines": 136,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BootManifest",
+                "local": "BootManifest"
+              },
+              {
+                "imported": "ClientModuleCreateOptions",
+                "local": "ClientModuleCreateOptions"
+              },
+              {
+                "imported": "ClientModuleSystem",
+                "local": "ClientModuleSystem"
+              },
+              {
+                "imported": "DshWindow",
+                "local": "DshWindow"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./boot-client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "bootClient",
+                "local": "bootClient"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./boot-page.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BootPage",
+                "local": "BootPage"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./mount.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mountClient",
+                "local": "mountClient"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./seed.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "getStaticModules",
+                "local": "getStaticModules"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./window-drag/recall.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "installWindowDragRecall",
+                "local": "installWindowDragRecall"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./base.css",
+          "clause": {
+            "sideEffectOnly": true
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "BootSeams",
+        "AppWebEntry"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "BootSeams",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type BootSeams = Pick<ClientModuleCreateOptions, 'loadBundle' | 'resolveAsset'>",
+          "aliasType": "Pick<ClientModuleCreateOptions, 'loadBundle' | 'resolveAsset'>"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "AppWebEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class AppWebEntry {\n  private readonly container: HTMLElement\n  private readonly seams: BootSeams | undefined\n  private readonly page: BootPage\n  private ctx: Context | undefined\n  private stopDragRecall: (() => void) | undefined\n  private modules: ClientModuleSystem | undefined\n  private manifest!: BootManifest\n\n  /**\n   * Draw the boot page; {@link run} starts the loader.\n   * @param container - Application mount point.\n   * @param seams - Optional module transport replacement.\n   */\n  constructor(container: HTMLElement, seams?: BootSeams) {\n    this.container = container\n    this.seams = seams\n    this.page = new BootPage(container)\n  }\n\n  /**\n   * Load and activate every client entry, audit activation, then hand the\n   * mount point to the UI renderer. A required-entry failure remains visible\n   * on the boot page; optional-entry failures are reported to the console and\n   * the application mounts without them.\n   * @param onFailure - Optional carrier-owned fatal presentation; keeps the boot page visible.\n   * @returns Resolves after application mount or failure reporting.\n   */\n  async run(onFailure?: (reason: unknown) => void): Promise<void> {\n    try {\n      // Boot-readiness gate: whichever bootstrap applies the injection table\n      // settles this deferred once every row has taken effect — the served\n      // index resolves it in the rendered tail, so the await returns on the\n      // next microtask; an asynchronous bootstrap resolves it after its last\n      // row, or rejects it into the failure rendering below. An absent global\n      // means no bootstrap owns the document and there is nothing to wait for.\n      await (globalThis as { __DSH_BOOT_READY__?: { promise: Promise<void> } }).__DSH_BOOT_READY__?.promise\n      const win = globalThis as DshWindow\n      const moduleLoader = win.__ModuleLoader__\n      if (moduleLoader === undefined) {\n        throw new Error('web boot: window.__ModuleLoader__ bootstrap facade is missing')\n      }\n      // A pre-injected transport (the worker preview page) owns bundle and asset\n      // bytes; its loadBundle and resolveAsset are the defaults and explicit seams still win. The global\n      // is `ClientTransportHooks`, owned by @deepseek-ai/dsh-client-connection;\n      // this structural slice reads two optional members without adding a\n      // package edge.\n      const transport = (globalThis as {\n        __DSH_TRANSPORT__?: Pick<ClientModuleCreateOptions, 'loadBundle' | 'resolveAsset'>\n      }).__DSH_TRANSPORT__\n      const modules = moduleLoader.create({\n        boot: win.__DSH_BOOT__,\n        staticModules: getStaticModules(),\n        ...transport?.loadBundle === undefined ? {} : { loadBundle: transport.loadBundle },\n        ...transport?.resolveAsset === undefined ? {} : { resolveAsset: transport.resolveAsset },\n        ...this.seams,\n      })\n      this.modules = modules\n      this.manifest = modules.manifest\n\n      const prefetching = this.prefetchImmediateTier(modules)\n      const ctx = new Context()\n      this.ctx = ctx\n      this.page.setTotal(this.manifest.plugins.length)\n      await prefetching\n      await bootClient({\n        ctx,\n        modules,\n        manifest: this.manifest,\n        // A failed entry may be optional; only the audit decides whether the boot page reports a failure.\n        onEntryState: (name, state) => {\n          if (state !== 'failed') this.page.setState(name, state)\n        },\n      })\n      // The shell owns the one watcher that keeps Electron's window drag rects in\n      // step with the rows that own them (electron#32341), so no chrome row has to\n      // know that trap. It installs before the first mount, so the surface the\n      // renderer draws is the one the first frame measures.\n      this.stopDragRecall = installWindowDragRecall({ document: this.container.ownerDocument })\n      await mountClient(ctx, this.container)\n    } catch (reason) {\n      console.error(reason)\n      if (onFailure !== undefined) onFailure(reason)\n      else this.page.fail(reason instanceof Error ? reason.message : String(reason))\n    }\n  }\n\n  /** Dispose the client plugin tree and whichever page owns the mount point. */\n  async dispose(): Promise<void> {\n    this.stopDragRecall?.()\n    this.stopDragRecall = undefined\n    const ctx = this.ctx\n    this.ctx = undefined\n    try {\n      if (ctx !== undefined) await ctx.fiber.dispose()\n    } finally {\n      try {\n        await this.modules?.dispose()\n      } finally {\n        this.page.dispose()\n      }\n    }\n  }\n\n  /** Prefetch stage-one bundles and their dynamic requests before concurrent plugin imports. */\n  private async prefetchImmediateTier(modules: ClientModuleSystem): Promise<void> {\n    await Promise.all(this.manifest.plugins\n      .filter(row => row.immediately)\n      .map(row => modules.prefetch(row.id).catch((_prefetchError: unknown) => {\n        // Prefetch only starts transport early; the Loader import retries and reports this bundle failure.\n      })))\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "container",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "HTMLElement",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "seams",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "BootSeams | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "page",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "BootPage",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ctx",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Context | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stopDragRecall",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "(() => void) | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "modules",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ClientModuleSystem | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "manifest",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "BootManifest",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "container",
+                  "type": "HTMLElement",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "seams",
+                  "type": "BootSeams",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.container = container\n    this.seams = seams\n    this.page = new BootPage(container)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "run",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "onFailure",
+                  "type": "(reason: unknown) => void",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    try {\n      // Boot-readiness gate: whichever bootstrap applies the injection table\n      // settles this deferred once every row has taken effect — the served\n      // index resolves it in the rendered tail, so the await returns on the\n      // next microtask; an asynchronous bootstrap resolves it after its last\n      // row, or rejects it into the failure rendering below. An absent global\n      // means no bootstrap owns the document and there is nothing to wait for.\n      await (globalThis as { __DSH_BOOT_READY__?: { promise: Promise<void> } }).__DSH_BOOT_READY__?.promise\n      const win = globalThis as DshWindow\n      const moduleLoader = win.__ModuleLoader__\n      if (moduleLoader === undefined) {\n        throw new Error('web boot: window.__ModuleLoader__ bootstrap facade is missing')\n      }\n      // A pre-injected transport (the worker preview page) owns bundle and asset\n      // bytes; its loadBundle and resolveAsset are the defaults and explicit seams still win. The global\n      // is `ClientTransportHooks`, owned by @deepseek-ai/dsh-client-connection;\n      // this structural slice reads two optional members without adding a\n      // package edge.\n      const transport = (globalThis as {\n        __DSH_TRANSPORT__?: Pick<ClientModuleCreateOptions, 'loadBundle' | 'resolveAsset'>\n      }).__DSH_TRANSPORT__\n      const modules = moduleLoader.create({\n        boot: win.__DSH_BOOT__,\n        staticModules: getStaticModules(),\n        ...transport?.loadBundle === undefined ? {} : { loadBundle: transport.loadBundle },\n        ...transport?.resolveAsset === undefined ? {} : { resolveAsset: transport.resolveAsset },\n        ...this.seams,\n      })\n      this.modules = modules\n      this.manifest = modules.manifest\n\n      const prefetching = this.prefetchImmediateTier(modules)\n      const ctx = new Context()\n      this.ctx = ctx\n      this.page.setTotal(this.manifest.plugins.length)\n      await prefetching\n      await bootClient({\n        ctx,\n        modules,\n        manifest: this.manifest,\n        // A failed entry may be optional; only the audit decides whether the boot page reports a failure.\n        onEntryState: (name, state) => {\n          if (state !== 'failed') this.page.setState(name, state)\n        },\n      })\n      // The shell owns the one watcher that keeps Electron's window drag rects in\n      // step with the rows that own them (electron#32341), so no chrome row has to\n      // know that trap. It installs before the first mount, so the surface the\n      // renderer draws is the one the first frame measures.\n      this.stopDragRecall = installWindowDragRecall({ document: this.container.ownerDocument })\n      await mountClient(ctx, this.container)\n    } catch (reason) {\n      console.error(reason)\n      if (onFailure !== undefined) onFailure(reason)\n      else this.page.fail(reason instanceof Error ? reason.message : String(reason))\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.stopDragRecall?.()\n    this.stopDragRecall = undefined\n    const ctx = this.ctx\n    this.ctx = undefined\n    try {\n      if (ctx !== undefined) await ctx.fiber.dispose()\n    } finally {\n      try {\n        await this.modules?.dispose()\n      } finally {\n        this.page.dispose()\n      }\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "prefetchImmediateTier",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "modules",
+                  "type": "ClientModuleSystem",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await Promise.all(this.manifest.plugins\n      .filter(row => row.immediately)\n      .map(row => modules.prefetch(row.id).catch((_prefetchError: unknown) => {\n        // Prefetch only starts transport early; the Loader import retries and reports this bundle failure.\n      })))\n  }",
+              "async": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/css-modules.d.ts",
+      "bytes": 123,
+      "lines": 7,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.module.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.module.css' {\n  const classes: Record<string, string>\n  export default classes\n}",
+          "moduleBody": "{\n  const classes: Record<string, string>\n  export default classes\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.css'",
+          "moduleBody": null
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/index.ts",
+      "bytes": 582,
+      "lines": 13,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { AppWebEntry, type BootSeams } from './boot.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { getStaticModules } from './seed.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { PLATFORM_MODULES, PRELOADED_CLIENT_EXTERNALS, type PlatformModule } from './platform.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { applyIndexInjections } from './apply-injections.ts'"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/loader-status.ts",
+      "bytes": 1424,
+      "lines": 36,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FiberState",
+                "local": "FiberState"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "LoaderEntryState",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const FIBER_STATE = {\n  PENDING: 0 as FiberState.PENDING,\n  LOADING: 1 as FiberState.LOADING,\n  ACTIVE: 2 as FiberState.ACTIVE,\n  FAILED: 3 as FiberState.FAILED,\n  DISPOSED: 4 as FiberState.DISPOSED,\n  UNLOADING: 5 as FiberState.UNLOADING,\n} as const",
+          "variables": [
+            {
+              "name": "FIBER_STATE",
+              "type": null,
+              "initializer": "{\n  PENDING: 0 as FiberState.PENDING,\n  LOADING: 1 as FiberState.LOADING,\n  ACTIVE: 2 as FiberState.ACTIVE,\n  FAILED: 3 as FiberState.FAILED,\n  DISPOSED: 4 as FiberState.DISPOSED,\n  UNLOADING: 5 as FiberState.UNLOADING,\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "LoaderEntryState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type LoaderEntryState = 'pending' | 'loading' | 'active' | 'failed' | 'disposed' | 'unloading'",
+          "aliasType": "'pending' | 'loading' | 'active' | 'failed' | 'disposed' | 'unloading'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const STATE_LABELS: Record<FiberState, LoaderEntryState> = {\n  [FIBER_STATE.PENDING]: 'pending',\n  [FIBER_STATE.LOADING]: 'loading',\n  [FIBER_STATE.ACTIVE]: 'active',\n  [FIBER_STATE.FAILED]: 'failed',\n  [FIBER_STATE.DISPOSED]: 'disposed',\n  [FIBER_STATE.UNLOADING]: 'unloading',\n}",
+          "variables": [
+            {
+              "name": "STATE_LABELS",
+              "type": "Record<FiberState, LoaderEntryState>",
+              "initializer": "{\n  [FIBER_STATE.PENDING]: 'pending',\n  [FIBER_STATE.LOADING]: 'loading',\n  [FIBER_STATE.ACTIVE]: 'active',\n  [FIBER_STATE.FAILED]: 'failed',\n  [FIBER_STATE.DISPOSED]: 'disposed',\n  [FIBER_STATE.UNLOADING]: 'unloading',\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/mount.ts",
+      "bytes": 1065,
+      "lines": 25,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "mountClient"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mountClient",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function mountClient(ctx: Context, container: HTMLElement): Promise<void> {\n  const mounted = ctx.inject(['uiRenderer'], (scope) => {\n    scope.effect(() => scope.uiRenderer.mount(container), 'web boot: application mount')\n  })\n  await mounted\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "container",
+              "type": "HTMLElement",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const mounted = ctx.inject(['uiRenderer'], (scope) => {\n    scope.effect(() => scope.uiRenderer.mount(container), 'web boot: application mount')\n  })\n  await mounted\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/platform.ts",
+      "bytes": 1207,
+      "lines": 30,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "PlatformModule"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PLATFORM_MODULES = [\n  'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@deepseek-ai/cordis',\n  'zod', '@tanstack/react-virtual',\n  '@deepseek-ai/dsh-client-store',\n  '@deepseek-ai/dsh-client-ui-slots',\n  '@deepseek-ai/dsh-client-ui-primitives',\n  '@deepseek-ai/dsh-client-ui-dockkit',\n] as const",
+          "variables": [
+            {
+              "name": "PLATFORM_MODULES",
+              "type": null,
+              "initializer": "[\n  'react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@deepseek-ai/cordis',\n  'zod', '@tanstack/react-virtual',\n  '@deepseek-ai/dsh-client-store',\n  '@deepseek-ai/dsh-client-ui-slots',\n  '@deepseek-ai/dsh-client-ui-primitives',\n  '@deepseek-ai/dsh-client-ui-dockkit',\n] as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const STATIC_MODULE_MANIFEST_EXPORT = '__$dsh_client_module_manifest'",
+          "variables": [
+            {
+              "name": "STATIC_MODULE_MANIFEST_EXPORT",
+              "type": null,
+              "initializer": "'__$dsh_client_module_manifest'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PRELOADED_CLIENT_EXTERNALS = [\n] as const",
+          "variables": [
+            {
+              "name": "PRELOADED_CLIENT_EXTERNALS",
+              "type": null,
+              "initializer": "[\n] as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PlatformModule",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PlatformModule = (typeof PLATFORM_MODULES)[number]",
+          "aliasType": "(typeof PLATFORM_MODULES)[number]"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/seed.ts",
+      "bytes": 2827,
+      "lines": 51,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": "React",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react/jsx-runtime",
+          "clause": {
+            "default": null,
+            "namespace": "ReactJsxRuntime",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react-dom",
+          "clause": {
+            "default": null,
+            "namespace": "ReactDom",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react-dom/client",
+          "clause": {
+            "default": null,
+            "namespace": "ReactDomClient",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": "Cordis",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": "Zod",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@tanstack/react-virtual",
+          "clause": {
+            "default": null,
+            "namespace": "ReactVirtual",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": "ClientStore",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": "UiSlots",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": "UiPrimitives",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-dockkit",
+          "clause": {
+            "default": null,
+            "namespace": "UiDockkit",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DshClientModuleManifest",
+                "local": "DshClientModuleManifest"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./platform.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "STATIC_MODULE_MANIFEST_EXPORT",
+                "local": "STATIC_MODULE_MANIFEST_EXPORT"
+              },
+              {
+                "imported": "PlatformModule",
+                "local": "PlatformModule"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "getStaticModules"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compiledModule",
+          "exported": false,
+          "modifiers": [],
+          "text": "function compiledModule(id: string, namespace: object): DshClientModuleManifest {\n  const manifest: unknown = Reflect.get(namespace, STATIC_MODULE_MANIFEST_EXPORT)\n  if (typeof manifest !== 'object' || manifest === null\n    || !('id' in manifest) || manifest.id !== id\n    || !('factory' in manifest) || typeof manifest.factory !== 'function'\n    || ('meta' in manifest && manifest.meta !== undefined && typeof manifest.meta !== 'function')) {\n    throw new Error(`web boot: ${id} must be built with staticLinked before shell assembly`)\n  }\n  return manifest as DshClientModuleManifest\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "namespace",
+              "type": "object",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DshClientModuleManifest",
+          "body": "{\n  const manifest: unknown = Reflect.get(namespace, STATIC_MODULE_MANIFEST_EXPORT)\n  if (typeof manifest !== 'object' || manifest === null\n    || !('id' in manifest) || manifest.id !== id\n    || !('factory' in manifest) || typeof manifest.factory !== 'function'\n    || ('meta' in manifest && manifest.meta !== undefined && typeof manifest.meta !== 'function')) {\n    throw new Error(`web boot: ${id} must be built with staticLinked before shell assembly`)\n  }\n  return manifest as DshClientModuleManifest\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "platform",
+          "exported": false,
+          "modifiers": [],
+          "text": "function platform(id: string, exports: Record<string, unknown>): DshClientModuleManifest {\n  return { id, factory: () => exports }\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exports",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DshClientModuleManifest",
+          "body": "{\n  return { id, factory: () => exports }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "getStaticModules",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function getStaticModules(): readonly DshClientModuleManifest[] {\n  return Object.values({\n    'react': platform('react', React),\n    'react/jsx-runtime': platform('react/jsx-runtime', ReactJsxRuntime),\n    'react-dom': platform('react-dom', ReactDom),\n    'react-dom/client': platform('react-dom/client', ReactDomClient),\n    '@deepseek-ai/cordis': platform('@deepseek-ai/cordis', Cordis),\n    'zod': platform('zod', Zod),\n    '@tanstack/react-virtual': platform('@tanstack/react-virtual', ReactVirtual),\n    '@deepseek-ai/dsh-client-store': compiledModule('@deepseek-ai/dsh-client-store', ClientStore),\n    '@deepseek-ai/dsh-client-ui-slots': compiledModule('@deepseek-ai/dsh-client-ui-slots', UiSlots),\n    '@deepseek-ai/dsh-client-ui-primitives': compiledModule('@deepseek-ai/dsh-client-ui-primitives', UiPrimitives),\n    '@deepseek-ai/dsh-client-ui-dockkit': compiledModule('@deepseek-ai/dsh-client-ui-dockkit', UiDockkit),\n  } satisfies Record<PlatformModule, DshClientModuleManifest>)\n}",
+          "params": [],
+          "returnType": "readonly DshClientModuleManifest[]",
+          "body": "{\n  return Object.values({\n    'react': platform('react', React),\n    'react/jsx-runtime': platform('react/jsx-runtime', ReactJsxRuntime),\n    'react-dom': platform('react-dom', ReactDom),\n    'react-dom/client': platform('react-dom/client', ReactDomClient),\n    '@deepseek-ai/cordis': platform('@deepseek-ai/cordis', Cordis),\n    'zod': platform('zod', Zod),\n    '@tanstack/react-virtual': platform('@tanstack/react-virtual', ReactVirtual),\n    '@deepseek-ai/dsh-client-store': compiledModule('@deepseek-ai/dsh-client-store', ClientStore),\n    '@deepseek-ai/dsh-client-ui-slots': compiledModule('@deepseek-ai/dsh-client-ui-slots', UiSlots),\n    '@deepseek-ai/dsh-client-ui-primitives': compiledModule('@deepseek-ai/dsh-client-ui-primitives', UiPrimitives),\n    '@deepseek-ai/dsh-client-ui-dockkit': compiledModule('@deepseek-ai/dsh-client-ui-dockkit', UiDockkit),\n  } satisfies Record<PlatformModule, DshClientModuleManifest>)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/window-drag/recall.ts",
+      "bytes": 9933,
+      "lines": 225,
+      "imports": [
+        {
+          "module": "./regions.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DRAG_MARK",
+                "local": "DRAG_MARK"
+              },
+              {
+                "imported": "RECALL_MARK",
+                "local": "RECALL_MARK"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "WindowDragRecallOptions",
+        "installWindowDragRecall"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ROW_SELECTOR = `[${DRAG_MARK}]`",
+          "variables": [
+            {
+              "name": "ROW_SELECTOR",
+              "type": null,
+              "initializer": "`[${DRAG_MARK}]`"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GRACE_FRAMES = 2",
+          "variables": [
+            {
+              "name": "GRACE_FRAMES",
+              "type": null,
+              "initializer": "2"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MOTION_EVENTS = ['transitionstart', 'transitionend', 'animationstart', 'animationend'] as const",
+          "variables": [
+            {
+              "name": "MOTION_EVENTS",
+              "type": null,
+              "initializer": "['transitionstart', 'transitionend', 'animationstart', 'animationend'] as const"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WindowDragRecallOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WindowDragRecallOptions {\n  /** Document whose marked rows are watched. */\n  readonly document: Document\n  /**\n   * Schedules one frame callback and returns its canceller. The callback runs\n   * asynchronously, as `requestAnimationFrame` does.\n   */\n  readonly scheduleFrame?: (frame: () => void) => () => void\n  /**\n   * Watches one row's border box and calls `changed` whenever it resizes, returning\n   * a disposer. Defaults to a `ResizeObserver`; a document without one watches no\n   * boxes and relies on the DOM changes alone.\n   */\n  readonly watchBox?: (row: Element, changed: () => void) => () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "document",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Document",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "scheduleFrame",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(frame: () => void) => () => void",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "watchBox",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(row: Element, changed: () => void) => () => void",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "installWindowDragRecall",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function installWindowDragRecall(options: WindowDragRecallOptions): () => void {\n  const doc = options.document\n  if (doc.documentElement.dataset.platform !== 'darwin') return () => {}\n  const scheduleFrame = options.scheduleFrame ?? defaultScheduleFrame\n  const watchBox = options.watchBox ?? defaultWatchBox\n  /** The last frame's measurement per row, the baseline a change is read against. */\n  let geometry = new Map<Element, string>()\n  /** One box watcher per row currently rendered. */\n  const boxes = new Map<Element, () => void>()\n  let scheduled = false\n  let disposed = false\n  let cancelPending: (() => void) | undefined\n  /** Quiet frames left before the loop may stop; refreshed by every report. */\n  let grace = 0\n\n  /**\n   * Measure every marked row and pulse when any box differs from the last frame's.\n   * Runs once per frame while the surface keeps moving.\n   */\n  const measure = (): void => {\n    // Clearing first is part of the pulse, and the clear must be flushed before the\n    // measurement below reads it: one style pass between the two writes is what makes\n    // Electron observe a computed app-region value that changed back. Reordering these\n    // two statements silently drops the pulse.\n    doc.body.removeAttribute(RECALL_MARK)\n    const rows = Array.from(doc.querySelectorAll(ROW_SELECTOR))\n    watchBoxes(rows)\n    const next = new Map(rows.map(row => [row, readBox(row)] as const))\n    const moved = rows.length !== geometry.size\n      || rows.some(row => geometry.get(row) !== next.get(row))\n    geometry = next\n    if (moved) {\n      doc.body.setAttribute(RECALL_MARK, '')\n      grace = 0\n      schedule()\n      return\n    }\n    if (grace === 0) return\n    grace -= 1\n    schedule()\n  }\n\n  /** Report that the surface may be moving, opening the grace window again. */\n  const arm = (): void => {\n    grace = GRACE_FRAMES\n    schedule()\n  }\n\n  /** Schedule one frame, keeping at most one pending. */\n  const schedule = (): void => {\n    if (scheduled) return\n    scheduled = true\n    cancelPending = scheduleFrame(() => {\n      scheduled = false\n      cancelPending = undefined\n      // A seam that cannot cancel has already handed the frame over; a disposed\n      // watcher must not measure, mark, or re-arm from it.\n      if (disposed) return\n      measure()\n    })\n  }\n\n  /** Keep one box watcher per live row, re-watching when its frame moves or unmounts. */\n  const watchBoxes = (rows: readonly Element[]): void => {\n    for (const [row, dispose] of boxes) {\n      if (rows.includes(row)) continue\n      dispose()\n      boxes.delete(row)\n    }\n    for (const row of rows) {\n      if (boxes.has(row)) continue\n      boxes.set(row, watchBox(row, arm))\n    }\n  }\n\n  /**\n   * Whether a motion event can be moving a marked row: the transitioning element is\n   * one, holds one, or lives inside one.\n   * @param target - the event target to classify.\n   * @returns true when the drag surface has to be re-measured.\n   */\n  const movesRows = (target: EventTarget | null): boolean => {\n    if (!(target instanceof Element)) return false\n    return target.closest(ROW_SELECTOR) !== null || target.querySelector(ROW_SELECTOR) !== null\n  }\n\n  /** Re-arm for a transition or animation that can be sliding a marked row. */\n  const onMotion = (event: Event): void => {\n    if (movesRows(event.target)) arm()\n  }\n\n  const observer = new MutationObserver((records) => {\n    if (records.some(record => touchesRows(record, geometry.keys()))) arm()\n  })\n  observer.observe(doc.body, { subtree: true, childList: true, attributes: true, characterData: true })\n  for (const type of MOTION_EVENTS) doc.addEventListener(type, onMotion, true)\n  // The first frame collects the surface as it stands today.\n  arm()\n\n  return () => {\n    disposed = true\n    observer.disconnect()\n    for (const type of MOTION_EVENTS) doc.removeEventListener(type, onMotion, true)\n    if (cancelPending !== undefined) cancelPending()\n    for (const dispose of boxes.values()) dispose()\n    boxes.clear()\n    geometry.clear()\n    doc.body.removeAttribute(RECALL_MARK)\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "WindowDragRecallOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => void",
+          "body": "{\n  const doc = options.document\n  if (doc.documentElement.dataset.platform !== 'darwin') return () => {}\n  const scheduleFrame = options.scheduleFrame ?? defaultScheduleFrame\n  const watchBox = options.watchBox ?? defaultWatchBox\n  /** The last frame's measurement per row, the baseline a change is read against. */\n  let geometry = new Map<Element, string>()\n  /** One box watcher per row currently rendered. */\n  const boxes = new Map<Element, () => void>()\n  let scheduled = false\n  let disposed = false\n  let cancelPending: (() => void) | undefined\n  /** Quiet frames left before the loop may stop; refreshed by every report. */\n  let grace = 0\n\n  /**\n   * Measure every marked row and pulse when any box differs from the last frame's.\n   * Runs once per frame while the surface keeps moving.\n   */\n  const measure = (): void => {\n    // Clearing first is part of the pulse, and the clear must be flushed before the\n    // measurement below reads it: one style pass between the two writes is what makes\n    // Electron observe a computed app-region value that changed back. Reordering these\n    // two statements silently drops the pulse.\n    doc.body.removeAttribute(RECALL_MARK)\n    const rows = Array.from(doc.querySelectorAll(ROW_SELECTOR))\n    watchBoxes(rows)\n    const next = new Map(rows.map(row => [row, readBox(row)] as const))\n    const moved = rows.length !== geometry.size\n      || rows.some(row => geometry.get(row) !== next.get(row))\n    geometry = next\n    if (moved) {\n      doc.body.setAttribute(RECALL_MARK, '')\n      grace = 0\n      schedule()\n      return\n    }\n    if (grace === 0) return\n    grace -= 1\n    schedule()\n  }\n\n  /** Report that the surface may be moving, opening the grace window again. */\n  const arm = (): void => {\n    grace = GRACE_FRAMES\n    schedule()\n  }\n\n  /** Schedule one frame, keeping at most one pending. */\n  const schedule = (): void => {\n    if (scheduled) return\n    scheduled = true\n    cancelPending = scheduleFrame(() => {\n      scheduled = false\n      cancelPending = undefined\n      // A seam that cannot cancel has already handed the frame over; a disposed\n      // watcher must not measure, mark, or re-arm from it.\n      if (disposed) return\n      measure()\n    })\n  }\n\n  /** Keep one box watcher per live row, re-watching when its frame moves or unmounts. */\n  const watchBoxes = (rows: readonly Element[]): void => {\n    for (const [row, dispose] of boxes) {\n      if (rows.includes(row)) continue\n      dispose()\n      boxes.delete(row)\n    }\n    for (const row of rows) {\n      if (boxes.has(row)) continue\n      boxes.set(row, watchBox(row, arm))\n    }\n  }\n\n  /**\n   * Whether a motion event can be moving a marked row: the transitioning element is\n   * one, holds one, or lives inside one.\n   * @param target - the event target to classify.\n   * @returns true when the drag surface has to be re-measured.\n   */\n  const movesRows = (target: EventTarget | null): boolean => {\n    if (!(target instanceof Element)) return false\n    return target.closest(ROW_SELECTOR) !== null || target.querySelector(ROW_SELECTOR) !== null\n  }\n\n  /** Re-arm for a transition or animation that can be sliding a marked row. */\n  const onMotion = (event: Event): void => {\n    if (movesRows(event.target)) arm()\n  }\n\n  const observer = new MutationObserver((records) => {\n    if (records.some(record => touchesRows(record, geometry.keys()))) arm()\n  })\n  observer.observe(doc.body, { subtree: true, childList: true, attributes: true, characterData: true })\n  for (const type of MOTION_EVENTS) doc.addEventListener(type, onMotion, true)\n  // The first frame collects the surface as it stands today.\n  arm()\n\n  return () => {\n    disposed = true\n    observer.disconnect()\n    for (const type of MOTION_EVENTS) doc.removeEventListener(type, onMotion, true)\n    if (cancelPending !== undefined) cancelPending()\n    for (const dispose of boxes.values()) dispose()\n    boxes.clear()\n    geometry.clear()\n    doc.body.removeAttribute(RECALL_MARK)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readBox",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readBox(row: Element): string {\n  const rect = row.getBoundingClientRect()\n  return `${rect.x},${rect.y},${rect.width},${rect.height}`\n}",
+          "params": [
+            {
+              "name": "row",
+              "type": "Element",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const rect = row.getBoundingClientRect()\n  return `${rect.x},${rect.y},${rect.width},${rect.height}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "touchesRows",
+          "exported": false,
+          "modifiers": [],
+          "text": "function touchesRows(record: MutationRecord, rows: Iterable<Element>): boolean {\n  // The pulse writes its own mark on the body; that write is not a movement, and\n  // treating it as one would re-arm the watcher from its own output every frame.\n  if (record.attributeName === RECALL_MARK) return false\n  for (const node of [...record.addedNodes, ...record.removedNodes]) {\n    if (node instanceof Element && (node.matches(ROW_SELECTOR) || node.querySelector(ROW_SELECTOR) !== null)) {\n      return true\n    }\n  }\n  const target = record.target instanceof Element ? record.target : record.target.parentElement\n  /* v8 ignore next -- the observer watches body's subtree, so a text target always has a parent element. */\n  if (target === null) return false\n  if (record.type === 'childList') {\n    // A plain sibling inserted or removed beside a marked row shifts that row without\n    // resizing it, so the box watcher never reports it. Only the container a row lives\n    // in can move it, which keeps streamed appends outside the surface out of here.\n    for (const row of rows) if (target.contains(row)) return true\n    return false\n  }\n  return target.closest(ROW_SELECTOR) !== null || target.querySelector(ROW_SELECTOR) !== null\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "MutationRecord",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rows",
+              "type": "Iterable<Element>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  // The pulse writes its own mark on the body; that write is not a movement, and\n  // treating it as one would re-arm the watcher from its own output every frame.\n  if (record.attributeName === RECALL_MARK) return false\n  for (const node of [...record.addedNodes, ...record.removedNodes]) {\n    if (node instanceof Element && (node.matches(ROW_SELECTOR) || node.querySelector(ROW_SELECTOR) !== null)) {\n      return true\n    }\n  }\n  const target = record.target instanceof Element ? record.target : record.target.parentElement\n  /* v8 ignore next -- the observer watches body's subtree, so a text target always has a parent element. */\n  if (target === null) return false\n  if (record.type === 'childList') {\n    // A plain sibling inserted or removed beside a marked row shifts that row without\n    // resizing it, so the box watcher never reports it. Only the container a row lives\n    // in can move it, which keeps streamed appends outside the surface out of here.\n    for (const row of rows) if (target.contains(row)) return true\n    return false\n  }\n  return target.closest(ROW_SELECTOR) !== null || target.querySelector(ROW_SELECTOR) !== null\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "defaultScheduleFrame",
+          "exported": false,
+          "modifiers": [],
+          "text": "function defaultScheduleFrame(frame: () => void): () => void {\n  const handle = requestAnimationFrame(frame)\n  return () => { cancelAnimationFrame(handle) }\n}",
+          "params": [
+            {
+              "name": "frame",
+              "type": "() => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => void",
+          "body": "{\n  const handle = requestAnimationFrame(frame)\n  return () => { cancelAnimationFrame(handle) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "defaultWatchBox",
+          "exported": false,
+          "modifiers": [],
+          "text": "function defaultWatchBox(row: Element, changed: () => void): () => void {\n  if (typeof ResizeObserver !== 'function') return () => {}\n  const observer = new ResizeObserver(changed)\n  observer.observe(row)\n  return () => { observer.disconnect() }\n}",
+          "params": [
+            {
+              "name": "row",
+              "type": "Element",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "changed",
+              "type": "() => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => void",
+          "body": "{\n  if (typeof ResizeObserver !== 'function') return () => {}\n  const observer = new ResizeObserver(changed)\n  observer.observe(row)\n  return () => { observer.disconnect() }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/window-drag/regions.ts",
+      "bytes": 4055,
+      "lines": 93,
+      "imports": [],
+      "exports": [
+        "RegionRect",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "containsPoint",
+        "isDraggableAt"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RegionRect",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RegionRect {\n  /** Left edge, viewport CSS pixels. */\n  readonly x: number\n  /** Top edge, viewport CSS pixels. */\n  readonly y: number\n  /** Box width in CSS pixels. */\n  readonly width: number\n  /** Box height in CSS pixels. */\n  readonly height: number\n  /** Whether this box declares `drag` (true) or `no-drag` (false). */\n  readonly draggable: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "x",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "y",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "width",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "height",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "draggable",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DRAG_MARK = 'data-window-drag'",
+          "variables": [
+            {
+              "name": "DRAG_MARK",
+              "type": null,
+              "initializer": "'data-window-drag'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const RECALL_MARK = 'data-window-drag-recall'",
+          "variables": [
+            {
+              "name": "RECALL_MARK",
+              "type": null,
+              "initializer": "'data-window-drag-recall'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const INTERACTIVE_SELECTOR = [\n  'button', 'a', 'input', 'select', 'textarea', 'summary', \"[contenteditable='true']\", '[tabindex]',\n  \"[role='dialog']\", \"[role='alertdialog']\", \"[role='menu']\", \"[role='listbox']\", \"[role='tooltip']\",\n  \"[role='button']\", \"[role='link']\", \"[role='tab']\", \"[role='menuitem']\", \"[role='menuitemcheckbox']\",\n  \"[role='menuitemradio']\", \"[role='option']\", \"[role='checkbox']\", \"[role='radio']\", \"[role='switch']\",\n  \"[role='slider']\", \"[role='combobox']\", \"[role='textbox']\",\n].join(', ')",
+          "variables": [
+            {
+              "name": "INTERACTIVE_SELECTOR",
+              "type": null,
+              "initializer": "[\n  'button', 'a', 'input', 'select', 'textarea', 'summary', \"[contenteditable='true']\", '[tabindex]',\n  \"[role='dialog']\", \"[role='alertdialog']\", \"[role='menu']\", \"[role='listbox']\", \"[role='tooltip']\",\n  \"[role='button']\", \"[role='link']\", \"[role='tab']\", \"[role='menuitem']\", \"[role='menuitemcheckbox']\",\n  \"[role='menuitemradio']\", \"[role='option']\", \"[role='checkbox']\", \"[role='radio']\", \"[role='switch']\",\n  \"[role='slider']\", \"[role='combobox']\", \"[role='textbox']\",\n].join(', ')"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "containsPoint",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function containsPoint(rect: RegionRect, x: number, y: number): boolean {\n  return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height\n}",
+          "params": [
+            {
+              "name": "rect",
+              "type": "RegionRect",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isDraggableAt",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isDraggableAt(regions: readonly RegionRect[], x: number, y: number): boolean {\n  let draggable = false\n  for (const region of regions) {\n    if (containsPoint(region, x, y)) draggable = region.draggable\n  }\n  return draggable\n}",
+          "params": [
+            {
+              "name": "regions",
+              "type": "readonly RegionRect[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  let draggable = false\n  for (const region of regions) {\n    if (containsPoint(region, x, y)) draggable = region.draggable\n  }\n  return draggable\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/tsdown.config.ts",
+      "bytes": 163,
+      "lines": 7,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientShell",
+                "local": "clientShell"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientShell(\n  import.meta.dirname,\n  ['lib/types/index.js', 'lib/types/apply-injections.js'],\n)"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

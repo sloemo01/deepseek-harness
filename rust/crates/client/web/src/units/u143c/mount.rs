@@ -9,24 +9,94 @@ use dsh_ui_prelude::{
 
 use super::{Audit, Copy, Progress, State, boot_view};
 
-impl EntryFailure {
-    fn detail(&self) -> String {
-        let status = match &self.state {
-            State::Pending(waiting) if !waiting.is_empty() => {
-                format!("pending: {}", waiting.join(", "))
-            }
-            State::Pending(_) => "pending".into(),
-            State::Loading => "loading".into(),
-            State::ImportFailed(Some(reason)) => format!("import failed: {reason}"),
-            State::ImportFailed(None) => "import failed".into(),
-            State::Failed(Some(reason)) => format!("failed: {reason}"),
-            State::Failed(None) => "failed".into(),
-            State::Disposed => "disposed".into(),
-            State::Unloading => "unloading".into(),
-            State::Active => "active".into(),
-        };
-        format!("{}: {status}", self.id)
+/// Cleanup returned by one renderer mount.
+pub type MountDisposer = Box<dyn FnOnce() + 'static>;
+
+/// Dependency-driven renderer mount state.
+///
+/// This is the native equivalent of `ctx.inject(['uiRenderer'], ...)` in the
+/// source: the dependency fiber can exist before the service arrives, every
+/// replacement disposes the previous mount before installing the next one, and
+/// service removal unmounts without installing anything.
+#[derive(Default)]
+pub struct RendererMount {
+    mounted: Option<MountDisposer>,
+}
+
+impl RendererMount {
+    pub fn new() -> Self {
+        Self::default()
     }
+
+    /// Install one renderer effect, unmounting the previous renderer first.
+    pub fn install(&mut self, mount: impl FnOnce() -> MountDisposer) {
+        self.unmount();
+        self.mounted = Some(mount());
+    }
+
+    /// Remove the active renderer effect, if one is mounted.
+    pub fn unmount(&mut self) {
+        if let Some(dispose) = self.mounted.take() {
+            dispose();
+        }
+    }
+
+    pub fn is_mounted(&self) -> bool {
+        self.mounted.is_some()
+    }
+}
+
+impl Drop for RendererMount {
+    fn drop(&mut self) {
+        self.unmount();
+    }
+}
+
+impl EntryFailure {
+    /// Exact line this entry contributes to a fatal activation report.
+    pub fn fatal_line(&self) -> String {
+        format!(
+            "{}{}: {}",
+            self.id,
+            if self.required { " (required)" } else { "" },
+            self.state.reason()
+        )
+    }
+
+    /// Exact line this entry contributes to an optional-entry warning.
+    pub fn warning_line(&self) -> String {
+        format!("{}: {}", self.id, self.state.reason())
+    }
+}
+
+fn entry_noun(count: usize) -> &'static str {
+    if count == 1 { "entry" } else { "entries" }
+}
+
+fn fatal_report(failures: &[EntryFailure]) -> String {
+    let required = failures.iter().filter(|failure| failure.required).count();
+    let lines = failures
+        .iter()
+        .map(EntryFailure::fatal_line)
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!(
+        "web boot: {required} required {} did not activate\n{lines}",
+        entry_noun(required)
+    )
+}
+
+fn warning_report(failures: &[EntryFailure]) -> String {
+    let count = failures.len();
+    let lines = failures
+        .iter()
+        .map(EntryFailure::warning_line)
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!(
+        "web boot: warning: {count} {} did not activate\n{lines}",
+        entry_noun(count)
+    )
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,6 +114,24 @@ pub enum BootOutcome {
     Stale,
     Mounted(Vec<EntryFailure>),
     Failed(Vec<EntryFailure>),
+}
+
+impl BootOutcome {
+    /// The exact warning a successful mount with inactive optional entries must log.
+    pub fn warning_message(&self) -> Option<String> {
+        match self {
+            Self::Mounted(failures) if !failures.is_empty() => Some(warning_report(failures)),
+            _ => None,
+        }
+    }
+
+    /// The exact fatal report a failed mount leaves on the boot page.
+    pub fn failure_message(&self) -> Option<String> {
+        match self {
+            Self::Failed(failures) => Some(fatal_report(failures)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -98,13 +186,7 @@ impl Boot {
             })
             .collect();
         if fatal {
-            self.progress.fail(
-                failures
-                    .iter()
-                    .map(EntryFailure::detail)
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-            );
+            self.progress.fail(fatal_report(&failures));
             BootOutcome::Failed(failures)
         } else {
             BootOutcome::Mounted(failures)
@@ -221,36 +303,10 @@ impl Render for ShellMount {
 }
 
 impl Copy {
-    pub fn for_locale(locale: Locale) -> Self {
-        let (loading, failed) = match locale {
-            Locale::En => ("Loading plugins…", "Failed to load plugins"),
-            Locale::Zh => ("正在加载插件…", "插件加载失败"),
-            Locale::Ja => (
-                "プラグインを読み込み中…",
-                "プラグインの読み込みに失敗しました",
-            ),
-            Locale::Es => (
-                "Cargando complementos…",
-                "No se pudieron cargar los complementos",
-            ),
-            Locale::Fr => (
-                "Chargement des extensions…",
-                "Impossible de charger les extensions",
-            ),
-            Locale::De => (
-                "Plugins werden geladen…",
-                "Plugins konnten nicht geladen werden",
-            ),
-            Locale::Ru => ("Загрузка плагинов…", "Не удалось загрузить плагины"),
-            Locale::Pt => (
-                "Carregando plugins…",
-                "Não foi possível carregar os plugins",
-            ),
-        };
-        Self {
-            loading: loading.into(),
-            failed: failed.into(),
-        }
+    pub fn for_locale(_locale: Locale) -> Self {
+        // Boot copy is fixed in the source because this page exists before the
+        // locale feature can activate.
+        Self::default()
     }
 }
 
@@ -258,6 +314,37 @@ impl Copy {
 mod tests {
     use super::*;
     use crate::units::u143c::REQUIRED;
+
+    #[test]
+    fn renderer_replacement_unmounts_the_previous_effect_before_mounting_the_next() {
+        use std::sync::{Arc, Mutex};
+
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let mut mount = RendererMount::new();
+        for id in ["first", "second"] {
+            let events = events.clone();
+            mount.install(move || {
+                events.lock().unwrap().push(format!("mount-{id}"));
+                let events = events.clone();
+                Box::new(move || events.lock().unwrap().push(format!("unmount-{id}")))
+            });
+        }
+        assert_eq!(
+            events.lock().unwrap().as_slice(),
+            ["mount-first", "unmount-first", "mount-second"]
+        );
+        mount.unmount();
+        assert_eq!(
+            events.lock().unwrap().as_slice(),
+            [
+                "mount-first",
+                "unmount-first",
+                "mount-second",
+                "unmount-second"
+            ]
+        );
+        assert!(!mount.is_mounted());
+    }
 
     #[test]
     fn replacement_rejects_old_loader_events_and_surfaces_optional_warning_at_quiescence() {
@@ -268,9 +355,16 @@ mod tests {
         assert_eq!(boot.finish(first), BootOutcome::Stale);
         assert!(boot.update(next, REQUIRED[0].into(), State::Active));
         assert!(boot.update(next, "optional".into(), State::ImportFailed(None)));
-        assert!(boot.progress.failure.is_none());
+        assert!(boot.progress.failure().is_none());
+        let outcome = boot.finish(next);
+        assert_eq!(
+            outcome.warning_message().as_deref(),
+            Some(
+                "web boot: warning: 1 entry did not activate\noptional: import failed (see console for the import error)"
+            )
+        );
         assert!(
-            matches!(boot.finish(next), BootOutcome::Mounted(failures) if failures.len() == 1 && !failures[0].required)
+            matches!(outcome, BootOutcome::Mounted(failures) if failures.len() == 1 && !failures[0].required)
         );
         assert!(!boot.update(next, "optional".into(), State::Active));
     }
@@ -279,9 +373,15 @@ mod tests {
     fn a_pending_required_entry_leaves_the_boot_failure_surface_mounted() {
         let mut boot = Boot::default();
         let attempt = boot.begin([REQUIRED[0].into()]);
+        assert!(boot.update(attempt, REQUIRED[0].into(), State::Pending(vec![])));
         assert!(
             matches!(boot.finish(attempt), BootOutcome::Failed(failures) if failures[0].required)
         );
-        assert!(boot.progress.failure.is_some());
+        assert_eq!(
+            boot.progress.failure(),
+            Some(
+                "web boot: 1 required entry did not activate\n@deepseek-ai/dsh-client-modules (required): pending (waiting for services: unknown)"
+            )
+        );
     }
 }

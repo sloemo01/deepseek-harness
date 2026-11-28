@@ -1,0 +1,103 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/web/src/apply-injections.ts",
+      "lines": 53,
+      "bytes": 1785
+    },
+    {
+      "path": "packages/client/web/src/boot-client.ts",
+      "lines": 152,
+      "bytes": 7018
+    },
+    {
+      "path": "packages/client/web/src/boot-page.ts",
+      "lines": 104,
+      "bytes": 3482
+    },
+    {
+      "path": "packages/client/web/src/boot.ts",
+      "lines": 136,
+      "bytes": 5965
+    },
+    {
+      "path": "packages/client/web/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/client/web/src/index.ts",
+      "lines": 13,
+      "bytes": 582
+    },
+    {
+      "path": "packages/client/web/src/loader-status.ts",
+      "lines": 36,
+      "bytes": 1424
+    },
+    {
+      "path": "packages/client/web/src/mount.ts",
+      "lines": 25,
+      "bytes": 1065
+    },
+    {
+      "path": "packages/client/web/src/platform.ts",
+      "lines": 30,
+      "bytes": 1207
+    },
+    {
+      "path": "packages/client/web/src/seed.ts",
+      "lines": 51,
+      "bytes": 2827
+    },
+    {
+      "path": "packages/client/web/src/window-drag/recall.ts",
+      "lines": 225,
+      "bytes": 9933
+    },
+    {
+      "path": "packages/client/web/src/window-drag/regions.ts",
+      "lines": 93,
+      "bytes": 4055
+    },
+    {
+      "path": "packages/client/web/tsdown.config.ts",
+      "lines": 7,
+      "bytes": 163
+    }
+  ],
+  "interfaces": [
+    "ClientBootOptions",
+    "WindowDragRecallOptions",
+    "RegionRect"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "EntryStateLabel",
+    "BootSeams",
+    "LoaderEntryState",
+    "PlatformModule"
+  ],
+  "functions": [
+    "assertNever",
+    "applyIndexInjections",
+    "bootClient",
+    "assertEntriesActive",
+    "entryNoun",
+    "activationFailure",
+    "div",
+    "mountClient",
+    "compiledModule",
+    "platform",
+    "getStaticModules",
+    "installWindowDragRecall",
+    "readBox",
+    "touchesRows",
+    "defaultScheduleFrame",
+    "defaultWatchBox",
+    "containsPoint",
+    "isDraggableAt"
+  ],
+  "jsxRoots": 0
+}
