@@ -1,0 +1,37 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.row}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.row}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.row",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "t('general.currentVersion', { version })",
+            "jsx": []
+          }
+        ]
+      }
+    }
+  ]
+}

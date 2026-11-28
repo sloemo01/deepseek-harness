@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "X01-shell-stopship-regression",
+  "file_count": 4,
+  "files": [
+    "packages/api/session-controller/src/client/sessions/service.ts",
+    "packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx",
+    "packages/client/ui-settings-general/src/client/locales.ts",
+    "packages/client/ui-workspace/src/client/navigation.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
