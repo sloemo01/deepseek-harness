@@ -4459,6 +4459,8 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-sandbox-sandbox",
+ "dsh-sandbox-sandbox-windows-acl",
+ "rand 0.9.5",
 ]
 
 [[package]]
