@@ -3134,7 +3134,13 @@ dependencies = [
 name = "dsh-experimental-webworker-runtime"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "dsh-prelude",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]
