@@ -1,6 +1,55 @@
 use dsh_ui_prelude::Locale;
 
-pub(super) fn message(locale: Locale, key: &str) -> &'static str {
+/// Locale keys shared by every action-card dictionary.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ActionCardKey {
+    ExpandBrief,
+    CollapseBrief,
+    Dismiss,
+    Dismissed,
+    Unavailable,
+    Transport,
+    SettingsTitle,
+    SettingsDescription,
+    SettingsDetails,
+    SettingsDetailsLabel,
+    SettingsError,
+}
+
+impl ActionCardKey {
+    pub const ALL: [Self; 11] = [
+        Self::ExpandBrief,
+        Self::CollapseBrief,
+        Self::Dismiss,
+        Self::Dismissed,
+        Self::Unavailable,
+        Self::Transport,
+        Self::SettingsTitle,
+        Self::SettingsDescription,
+        Self::SettingsDetails,
+        Self::SettingsDetailsLabel,
+        Self::SettingsError,
+    ];
+
+    pub fn wire(self) -> &'static str {
+        match self {
+            Self::ExpandBrief => "expandBrief",
+            Self::CollapseBrief => "collapseBrief",
+            Self::Dismiss => "dismiss",
+            Self::Dismissed => "dismissed",
+            Self::Unavailable => "unavailable",
+            Self::Transport => "transport",
+            Self::SettingsTitle => "settings.title",
+            Self::SettingsDescription => "settings.description",
+            Self::SettingsDetails => "settings.details",
+            Self::SettingsDetailsLabel => "settings.detailsLabel",
+            Self::SettingsError => "settings.error",
+        }
+    }
+}
+
+/// Exact dictionary lookup used by the native locale-registry adapter.
+pub fn lookup(locale: Locale, key: &str) -> Option<&'static str> {
     let row = match key {
         "expandBrief" => [
             "Show more",
@@ -112,7 +161,44 @@ pub(super) fn message(locale: Locale, key: &str) -> &'static str {
             "Не удалось сохранить. Пожалуйста, попробуйте еще раз.",
             "Não foi possível salvar. Por favor, tente novamente.",
         ],
-        _ => return "",
+        _ => return None,
     };
-    row[locale as usize]
+    Some(row[locale as usize])
+}
+
+pub(super) fn message(locale: Locale, key: &str) -> &'static str {
+    lookup(locale, key).unwrap_or("")
+}
+
+/// Iterate one complete locale dictionary in declaration order for a locale-registry adapter.
+pub fn entries(locale: Locale) -> impl Iterator<Item = (&'static str, &'static str)> {
+    ActionCardKey::ALL
+        .into_iter()
+        .filter_map(move |key| lookup(locale, key.wire()).map(|copy| (key.wire(), copy)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_key_has_copy_in_every_locale() {
+        for key in ActionCardKey::ALL {
+            for locale in Locale::ALL {
+                assert!(
+                    lookup(locale, key.wire()).is_some_and(|copy| !copy.is_empty()),
+                    "missing {} for {}",
+                    key.wire(),
+                    locale.code()
+                );
+            }
+        }
+        assert_eq!(entries(Locale::En).count(), ActionCardKey::ALL.len());
+        assert_eq!(lookup(Locale::En, "dismiss"), Some("Not now"));
+        assert_eq!(
+            lookup(Locale::Zh, "settings.error"),
+            Some("保存失败，请重试")
+        );
+        assert_eq!(lookup(Locale::En, "unknown"), None);
+    }
 }

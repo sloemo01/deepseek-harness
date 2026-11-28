@@ -1,0 +1,78 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-action-cards/src/client/Card.tsx",
+      "lines": 158,
+      "bytes": 7804
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/SettingsRow.tsx",
+      "lines": 57,
+      "bytes": 2449
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/index.ts",
+      "lines": 4,
+      "bytes": 197
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/locales.ts",
+      "lines": 107,
+      "bytes": 9607
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/mount.ts",
+      "lines": 64,
+      "bytes": 3314
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/registry.ts",
+      "lines": 109,
+      "bytes": 4772
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/css-modules.d.ts",
+      "lines": 5,
+      "bytes": 109
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/index.ts",
+      "lines": 5,
+      "bytes": 182
+    },
+    {
+      "path": "packages/client/ui-action-cards/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 135
+    }
+  ],
+  "interfaces": [
+    "TailInjected",
+    "CardSettings",
+    "SettingsRowInjected",
+    "FoldedTextProps",
+    "ActionCardBodyProps",
+    "ActionCardDescriptor",
+    "RegisteredBody"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "TailProps",
+    "ActionCardKey",
+    "ActionCardFrameProps"
+  ],
+  "functions": [
+    "FoldedText",
+    "proposalOf",
+    "decisionOf",
+    "HiddenCardBlock",
+    "ActionCardTail",
+    "ActionCard",
+    "FallbackBody",
+    "SettingsRow",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 7
+}

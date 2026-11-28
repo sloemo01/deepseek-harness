@@ -1,0 +1,1828 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:08:43.981Z",
+  "fileCount": 9,
+  "files": [
+    {
+      "path": "packages/client/ui-action-cards/src/client/Card.tsx",
+      "bytes": 7804,
+      "lines": 158,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useCallback",
+                "local": "useCallback"
+              },
+              {
+                "imported": "useId",
+                "local": "useId"
+              },
+              {
+                "imported": "useMemo",
+                "local": "useMemo"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              },
+              {
+                "imported": "Translate",
+                "local": "Translate"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-action-cards/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ActionCardDecision",
+                "local": "ActionCardDecision"
+              },
+              {
+                "imported": "ActionCardFence",
+                "local": "ActionCardFence"
+              },
+              {
+                "imported": "ActionCardFields",
+                "local": "ActionCardFields"
+              },
+              {
+                "imported": "ActionCardId",
+                "local": "ActionCardId"
+              },
+              {
+                "imported": "ActionCardProposal",
+                "local": "ActionCardProposal"
+              },
+              {
+                "imported": "ActionCardResult",
+                "local": "ActionCardResult"
+              },
+              {
+                "imported": "ActionCardView",
+                "local": "ActionCardView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-chat/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ActionCardKey",
+                "local": "ActionCardKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./registry.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FoldedTextProps",
+                "local": "FoldedTextProps"
+              },
+              {
+                "imported": "RegisteredBody",
+                "local": "RegisteredBody"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./Card.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "TailInjected",
+        "FoldedText",
+        "FirstStatement",
+        "HiddenCardBlock",
+        "ActionCardTail",
+        "ActionCard"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TailInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TailInjected {\n  /**\n   * Send one user action for a card of the displayed Session.\n   * @param cardId - the card's id.\n   * @param verb - `dismiss` or one of the kind's verbs.\n   * @param payload - kind-defined fields.\n   * @returns the Host result, or undefined when the reply was lost.\n   */\n  act: (cardId: ActionCardId, verb: string, payload?: ActionCardFields) => Promise<ActionCardResult | undefined>\n  /**\n   * Bind a body's own locale namespace.\n   * @param locale - namespace the body declared.\n   * @returns its translator.\n   */\n  bind: (locale: string) => Translate\n  hooks: { bodies: HostObservable<ReadonlyMap<string, RegisteredBody>> }\n  sessionId: SessionId\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "act",
+              "modifiers": [],
+              "type": "(cardId: ActionCardId, verb: string, payload?: ActionCardFields) => Promise<ActionCardResult | undefined>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bind",
+              "modifiers": [],
+              "type": "(locale: string) => Translate",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{ bodies: HostObservable<ReadonlyMap<string, RegisteredBody>> }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TailProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type TailProps = Pick<PropsRuntime<'conversation.chat.turnTail'>, 'turn' | 'useProjection'>\n  & PropsLocale<'actionCards'> & InjectFace<TailInjected>",
+          "aliasType": "Pick<PropsRuntime<'conversation.chat.turnTail'>, 'turn' | 'useProjection'>\n  & PropsLocale<'actionCards'> & InjectFace<TailInjected>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const WIDE_GRAPHEME = /^[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}　-〿＀-｠￠-￦]/u",
+          "variables": [
+            {
+              "name": "WIDE_GRAPHEME",
+              "type": null,
+              "initializer": "/^[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}　-〿＀-｠￠-￦]/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FOLD_WIDTH = 260",
+          "variables": [
+            {
+              "name": "FOLD_WIDTH",
+              "type": null,
+              "initializer": "260"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "FoldedText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function FoldedText({ text, expandLabel, collapseLabel }: FoldedTextProps) {\n  const id = useId()\n  const [expanded, setExpanded] = useState(false)\n  const preview = useMemo(() => {\n    const compact = text.replace(/\\s+/g, ' ').trim()\n    const characters = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(compact), part => part.segment)\n    let width = 0\n    for (const [index, character] of characters.entries()) {\n      width += WIDE_GRAPHEME.test(character) ? 2 : 1\n      if (width > FOLD_WIDTH) return characters.slice(0, index).join('').trimEnd() + '…'\n    }\n    return undefined\n  }, [text])\n  return <>\n    <p id={id} className={css.text}>{expanded || preview === undefined ? text : preview}</p>\n    {preview !== undefined && <Button variant=\"ghost\" size=\"sm\" className={css.toggle} aria-expanded={expanded} aria-controls={id}\n      onClick={() => { setExpanded(value => !value) }}>{expanded ? collapseLabel : expandLabel}</Button>}\n  </>\n}",
+          "params": [
+            {
+              "name": "{ text, expandLabel, collapseLabel }",
+              "type": "FoldedTextProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const id = useId()\n  const [expanded, setExpanded] = useState(false)\n  const preview = useMemo(() => {\n    const compact = text.replace(/\\s+/g, ' ').trim()\n    const characters = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(compact), part => part.segment)\n    let width = 0\n    for (const [index, character] of characters.entries()) {\n      width += WIDE_GRAPHEME.test(character) ? 2 : 1\n      if (width > FOLD_WIDTH) return characters.slice(0, index).join('').trimEnd() + '…'\n    }\n    return undefined\n  }, [text])\n  return <>\n    <p id={id} className={css.text}>{expanded || preview === undefined ? text : preview}</p>\n    {preview !== undefined && <Button variant=\"ghost\" size=\"sm\" className={css.toggle} aria-expanded={expanded} aria-controls={id}\n      onClick={() => { setExpanded(value => !value) }}>{expanded ? collapseLabel : expandLabel}</Button>}\n  </>\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "proposalOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function proposalOf(view: ActionCardView | undefined, turn: number): ActionCardProposal | undefined {\n  let found: ActionCardProposal | undefined\n  for (const proposal of Object.values(view?.proposals ?? {})) {\n    if (proposal.turn === turn && (found === undefined || proposal.cardId < found.cardId)) found = proposal\n  }\n  return found\n}",
+          "params": [
+            {
+              "name": "view",
+              "type": "ActionCardView | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "turn",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ActionCardProposal | undefined",
+          "body": "{\n  let found: ActionCardProposal | undefined\n  for (const proposal of Object.values(view?.proposals ?? {})) {\n    if (proposal.turn === turn && (found === undefined || proposal.cardId < found.cardId)) found = proposal\n  }\n  return found\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decisionOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function decisionOf(view: ActionCardView | undefined, cardId: string): ActionCardDecision | undefined {\n  return view !== undefined && Object.hasOwn(view.decisions, cardId) ? view.decisions[cardId] : undefined\n}",
+          "params": [
+            {
+              "name": "view",
+              "type": "ActionCardView | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cardId",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ActionCardDecision | undefined",
+          "body": "{\n  return view !== undefined && Object.hasOwn(view.decisions, cardId) ? view.decisions[cardId] : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ACTION_CARD_FENCE: ActionCardFence = 'action-card'",
+          "variables": [
+            {
+              "name": "ACTION_CARD_FENCE",
+              "type": "ActionCardFence",
+              "initializer": "'action-card'"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "HiddenCardBlock",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function HiddenCardBlock(): null {\n  return null\n}",
+          "params": [],
+          "returnType": "null",
+          "body": "{\n  return null\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ActionCardTail",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ActionCardTail({ turn, useProjection, ...props }: TailProps) {\n  const view = useProjection('actionCards')\n  const proposal = proposalOf(view, turn.turn)\n  return proposal === undefined || turn.end === undefined || turn.data.get('turn-tail')?.closing == null\n    ? null : <ActionCard {...props} proposal={proposal} decision={decisionOf(view, proposal.cardId)} />\n}",
+          "params": [
+            {
+              "name": "{ turn, useProjection, ...props }",
+              "type": "TailProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const view = useProjection('actionCards')\n  const proposal = proposalOf(view, turn.turn)\n  return proposal === undefined || turn.end === undefined || turn.data.get('turn-tail')?.closing == null\n    ? null : <ActionCard {...props} proposal={proposal} decision={decisionOf(view, proposal.cardId)} />\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ActionCard",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ActionCard({ proposal, decision, sessionId, act, bind, useBodies, t }: {\n  proposal: ActionCardProposal\n  decision: ActionCardDecision | undefined\n} & InjectFace<TailInjected> & PropsLocale<'actionCards'>) {\n  const body = useBodies(bodies => bodies.get(proposal.action))\n  const send = useCallback((verb: string, payload?: ActionCardFields) => act(proposal.cardId, verb, payload), [act, proposal.cardId])\n  const summary = <>\n    <strong className={css.title}>{proposal.title}</strong>\n    <FoldedText text={proposal.brief} expandLabel={t('expandBrief')} collapseLabel={t('collapseBrief')} />\n  </>\n  const fallback = <FallbackBody summary={summary} decision={decision} act={send} t={t} />\n  // The frame re-renders on a locale change and hands the body a new summary, so the body re-renders with it.\n  const content = body === undefined\n    ? fallback\n    : body.render({ proposal, decision, sessionId, summary, fallback, Folded: FoldedText, act: send }, bind(body.locale))\n  return <section className={css.card} aria-label={proposal.title} data-action-card={proposal.cardId} data-action={proposal.action}>\n    {content}\n  </section>\n}",
+          "params": [
+            {
+              "name": "{ proposal, decision, sessionId, act, bind, useBodies, t }",
+              "type": "{\n  proposal: ActionCardProposal\n  decision: ActionCardDecision | undefined\n} & InjectFace<TailInjected> & PropsLocale<'actionCards'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const body = useBodies(bodies => bodies.get(proposal.action))\n  const send = useCallback((verb: string, payload?: ActionCardFields) => act(proposal.cardId, verb, payload), [act, proposal.cardId])\n  const summary = <>\n    <strong className={css.title}>{proposal.title}</strong>\n    <FoldedText text={proposal.brief} expandLabel={t('expandBrief')} collapseLabel={t('collapseBrief')} />\n  </>\n  const fallback = <FallbackBody summary={summary} decision={decision} act={send} t={t} />\n  // The frame re-renders on a locale change and hands the body a new summary, so the body re-renders with it.\n  const content = body === undefined\n    ? fallback\n    : body.render({ proposal, decision, sessionId, summary, fallback, Folded: FoldedText, act: send }, bind(body.locale))\n  return <section className={css.card} aria-label={proposal.title} data-action-card={proposal.cardId} data-action={proposal.action}>\n    {content}\n  </section>\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "FallbackBody",
+          "exported": false,
+          "modifiers": [],
+          "text": "function FallbackBody({ summary, decision, act, t }: {\n  summary: ReactNode\n  decision: ActionCardDecision | undefined\n  act: (verb: string) => Promise<ActionCardResult | undefined>\n} & PropsLocale<'actionCards'>) {\n  const [pending, setPending] = useState(false)\n  const [error, setError] = useState<ActionCardKey>()\n  const dismiss = async () => {\n    setPending(true)\n    setError(undefined)\n    try {\n      const result = await act('dismiss')\n      if (result === undefined) setError('transport')\n      else if (result.status === 'refused' || result.status === 'unconfirmed') setError('unavailable')\n    } catch {\n      // A lost reply does not prove failure; replay supplies the durable decision.\n      setError('transport')\n    } finally { setPending(false) }\n  }\n  return <div className={css.body}>\n    {summary}\n    {decision?.phase === 'dismissed' && <p role=\"status\" className={css.status}>{t('dismissed')}</p>}\n    {error !== undefined && <p role=\"alert\" className={css.status}>{t(error)}</p>}\n    {decision === undefined && <footer className={css.footer}>\n      <Button variant=\"ghost\" size=\"sm\" disabled={pending} onClick={() => { void dismiss() }}>{t('dismiss')}</Button>\n    </footer>}\n  </div>\n}",
+          "params": [
+            {
+              "name": "{ summary, decision, act, t }",
+              "type": "{\n  summary: ReactNode\n  decision: ActionCardDecision | undefined\n  act: (verb: string) => Promise<ActionCardResult | undefined>\n} & PropsLocale<'actionCards'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const [pending, setPending] = useState(false)\n  const [error, setError] = useState<ActionCardKey>()\n  const dismiss = async () => {\n    setPending(true)\n    setError(undefined)\n    try {\n      const result = await act('dismiss')\n      if (result === undefined) setError('transport')\n      else if (result.status === 'refused' || result.status === 'unconfirmed') setError('unavailable')\n    } catch {\n      // A lost reply does not prove failure; replay supplies the durable decision.\n      setError('transport')\n    } finally { setPending(false) }\n  }\n  return <div className={css.body}>\n    {summary}\n    {decision?.phase === 'dismissed' && <p role=\"status\" className={css.status}>{t('dismissed')}</p>}\n    {error !== undefined && <p role=\"alert\" className={css.status}>{t(error)}</p>}\n    {decision === undefined && <footer className={css.footer}>\n      <Button variant=\"ghost\" size=\"sm\" disabled={pending} onClick={() => { void dismiss() }}>{t('dismiss')}</Button>\n    </footer>}\n  </div>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "p",
+              "props": {
+                "id": "{id}",
+                "className": "{css.text}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "expanded || preview === undefined ? text : preview"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "preview !== undefined && <Button variant=\"ghost\" size=\"sm\" className={css.toggle} aria-expanded={expanded} aria-controls={id}\n      onClick={() => { setExpanded(value => !value) }}>{expanded ? collapseLabel : expandLabel}</Button>"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "ActionCard",
+          "props": {
+            "...props": "spread",
+            "proposal": "{proposal}",
+            "decision": "{decisionOf(view, proposal.cardId)}"
+          },
+          "children": []
+        },
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "strong",
+              "props": {
+                "className": "{css.title}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "proposal.title"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "FoldedText",
+              "props": {
+                "text": "{proposal.brief}",
+                "expandLabel": "{t('expandBrief')}",
+                "collapseLabel": "{t('collapseBrief')}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "FallbackBody",
+          "props": {
+            "summary": "{summary}",
+            "decision": "{decision}",
+            "act": "{send}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "section",
+          "props": {
+            "className": "{css.card}",
+            "aria-label": "{proposal.title}",
+            "data-action-card": "{proposal.cardId}",
+            "data-action": "{proposal.action}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "content"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.body}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "summary"
+            },
+            {
+              "type": "expression",
+              "text": "decision?.phase === 'dismissed' && <p role=\"status\" className={css.status}>{t('dismissed')}</p>"
+            },
+            {
+              "type": "expression",
+              "text": "error !== undefined && <p role=\"alert\" className={css.status}>{t(error)}</p>"
+            },
+            {
+              "type": "expression",
+              "text": "decision === undefined && <footer className={css.footer}>\n      <Button variant=\"ghost\" size=\"sm\" disabled={pending} onClick={() => { void dismiss() }}>{t('dismiss')}</Button>\n    </footer>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/SettingsRow.tsx",
+      "bytes": 2449,
+      "lines": 57,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconInfoOutlineRegular",
+                "local": "IconInfoOutlineRegular"
+              },
+              {
+                "imported": "Switch",
+                "local": "Switch"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConfigFormSnapshot",
+                "local": "ConfigFormSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./SettingsRow.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "CardSettings",
+        "SettingsRowInjected",
+        "SettingsRow"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CardSettings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface CardSettings {\n  enabled: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "enabled",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SettingsRowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SettingsRowInjected {\n  hooks: { cardSettings: HostObservable<ConfigFormSnapshot<CardSettings>> }\n  /**\n   * Write the switch.\n   * @param enabled - requested value.\n   * @returns whether the Host accepted it; transport failures reject.\n   */\n  setEnabled(enabled: boolean): Promise<boolean>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{ cardSettings: HostObservable<ConfigFormSnapshot<CardSettings>> }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "setEnabled",
+              "modifiers": [],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SettingsRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function SettingsRow({ useCardSettings, setEnabled, t }:\n  PropsRuntime<'settings.general.item'> & PropsLocale<'actionCards'> & InjectFace<SettingsRowInjected>) {\n  const settings = useCardSettings(value => value)\n  const [busy, setBusy] = useState(false)\n  const [failed, setFailed] = useState(false)\n  return <div className={css.row}>\n    <div>\n      <div className={css.title}>{t('settings.title')}</div>\n      <div className={css.description}>\n        <span>{t('settings.description')}</span>\n        <Tooltip label={t('settings.details')} side=\"bottom\" delayMs={300} maxWidth={300} portal openOnClick>\n          <Button variant=\"ghost\" size=\"sm\" className={css.infoButton} aria-label={t('settings.detailsLabel')}>\n            <IconInfoOutlineRegular size={11} aria-hidden=\"true\" />\n          </Button>\n        </Tooltip>\n      </div>\n      {failed && <div role=\"alert\">{t('settings.error')}</div>}\n    </div>\n    <Switch checked={settings.value?.enabled === true} label={t('settings.title')}\n      disabled={busy || settings.status !== 'ready' || !settings.writable}\n      onChange={(enabled) => {\n        setFailed(false)\n        setBusy(true)\n        void setEnabled(enabled).then((accepted) => { setFailed(!accepted) }, () => { setFailed(true) })\n          .finally(() => { setBusy(false) })\n      }} />\n  </div>\n}",
+          "params": [
+            {
+              "name": "{ useCardSettings, setEnabled, t }",
+              "type": "PropsRuntime<'settings.general.item'> & PropsLocale<'actionCards'> & InjectFace<SettingsRowInjected>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const settings = useCardSettings(value => value)\n  const [busy, setBusy] = useState(false)\n  const [failed, setFailed] = useState(false)\n  return <div className={css.row}>\n    <div>\n      <div className={css.title}>{t('settings.title')}</div>\n      <div className={css.description}>\n        <span>{t('settings.description')}</span>\n        <Tooltip label={t('settings.details')} side=\"bottom\" delayMs={300} maxWidth={300} portal openOnClick>\n          <Button variant=\"ghost\" size=\"sm\" className={css.infoButton} aria-label={t('settings.detailsLabel')}>\n            <IconInfoOutlineRegular size={11} aria-hidden=\"true\" />\n          </Button>\n        </Tooltip>\n      </div>\n      {failed && <div role=\"alert\">{t('settings.error')}</div>}\n    </div>\n    <Switch checked={settings.value?.enabled === true} label={t('settings.title')}\n      disabled={busy || settings.status !== 'ready' || !settings.writable}\n      onChange={(enabled) => {\n        setFailed(false)\n        setBusy(true)\n        void setEnabled(enabled).then((accepted) => { setFailed(!accepted) }, () => { setFailed(true) })\n          .finally(() => { setBusy(false) })\n      }} />\n  </div>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.row}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {},
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.title}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('settings.title')"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.description}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {},
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('settings.description')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Tooltip",
+                      "props": {
+                        "label": "{t('settings.details')}",
+                        "side": "\"bottom\"",
+                        "delayMs": "{300}",
+                        "maxWidth": "{300}",
+                        "portal": "true",
+                        "openOnClick": "true"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "Button",
+                          "props": {
+                            "variant": "\"ghost\"",
+                            "size": "\"sm\"",
+                            "className": "{css.infoButton}",
+                            "aria-label": "{t('settings.detailsLabel')}"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconInfoOutlineRegular",
+                              "props": {
+                                "size": "{11}",
+                                "aria-hidden": "\"true\""
+                              },
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "failed && <div role=\"alert\">{t('settings.error')}</div>"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Switch",
+              "props": {
+                "checked": "{settings.value?.enabled === true}",
+                "label": "{t('settings.title')}",
+                "disabled": "{busy || settings.status !== 'ready' || !settings.writable}",
+                "onChange": "{(enabled) => {\n        setFailed(false)\n        setBusy(true)\n        void setEnabled(enabled).then((accepted) => { setFailed(!accepted) }, () => { setFailed(true) })\n          .finally(() => { setBusy(false) })\n      }}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/index.ts",
+      "bytes": 197,
+      "lines": 4,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { apply, inject } from './mount.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ActionCardBodyProps, ActionCardDescriptor, ActionCardRegistry, FoldedTextProps } from './registry.ts'"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/locales.ts",
+      "bytes": 9607,
+      "lines": 107,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "ActionCardKey",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en = {\n  expandBrief: 'Show more', collapseBrief: 'Show less',\n  dismiss: 'Not now', dismissed: 'Dismissed',\n  unavailable: 'This action is unavailable. Check the plugin in Plugins.',\n  transport: 'Could not confirm the result. Reconnect and check the card before retrying.',\n  'settings.title': 'Personalized recommendations',\n  'settings.description': 'Shows recommendation cards below the answer for what you want from DSH',\n  'settings.details': 'When you want a page or small tool you can keep, it proposes a new personalized page, built in the background after you click Create; when you ask how to do something in this app or say a capability is missing, it recommends the built-in plugin that provides it, turned on when you click Enable.',\n  'settings.detailsLabel': 'About personalized recommendations',\n  'settings.error': 'Could not save. Please try again.',\n}",
+          "variables": [
+            {
+              "name": "en",
+              "type": null,
+              "initializer": "{\n  expandBrief: 'Show more', collapseBrief: 'Show less',\n  dismiss: 'Not now', dismissed: 'Dismissed',\n  unavailable: 'This action is unavailable. Check the plugin in Plugins.',\n  transport: 'Could not confirm the result. Reconnect and check the card before retrying.',\n  'settings.title': 'Personalized recommendations',\n  'settings.description': 'Shows recommendation cards below the answer for what you want from DSH',\n  'settings.details': 'When you want a page or small tool you can keep, it proposes a new personalized page, built in the background after you click Create; when you ask how to do something in this app or say a capability is missing, it recommends the built-in plugin that provides it, turned on when you click Enable.',\n  'settings.detailsLabel': 'About personalized recommendations',\n  'settings.error': 'Could not save. Please try again.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ActionCardKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ActionCardKey = keyof typeof en",
+          "aliasType": "keyof typeof en"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh: Record<ActionCardKey, string> = {\n  expandBrief: '展开', collapseBrief: '收起',\n  dismiss: '暂不需要', dismissed: '已忽略',\n  unavailable: '暂时无法执行，请到插件页面查看',\n  transport: '暂时无法确认结果，请重新连接并查看卡片状态后再重试',\n  'settings.title': '个性化推荐',\n  'settings.description': '针对你对 DSH 的个性化需求，在回答下方展示推荐卡片',\n  'settings.details': '想要能长期使用的页面或小工具时，提议新增个性化页面，点击创建后在后台生成；问到本应用怎么做某件事或缺少某项能力时，推荐对应的内置插件，点击启用后开启。',\n  'settings.detailsLabel': '个性化推荐说明',\n  'settings.error': '保存失败，请重试',\n}",
+          "variables": [
+            {
+              "name": "zh",
+              "type": "Record<ActionCardKey, string>",
+              "initializer": "{\n  expandBrief: '展开', collapseBrief: '收起',\n  dismiss: '暂不需要', dismissed: '已忽略',\n  unavailable: '暂时无法执行，请到插件页面查看',\n  transport: '暂时无法确认结果，请重新连接并查看卡片状态后再重试',\n  'settings.title': '个性化推荐',\n  'settings.description': '针对你对 DSH 的个性化需求，在回答下方展示推荐卡片',\n  'settings.details': '想要能长期使用的页面或小工具时，提议新增个性化页面，点击创建后在后台生成；问到本应用怎么做某件事或缺少某项能力时，推荐对应的内置插件，点击启用后开启。',\n  'settings.detailsLabel': '个性化推荐说明',\n  'settings.error': '保存失败，请重试',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja: Record<ActionCardKey, string> = {\n  expandBrief: 'すべて表示', collapseBrief: '折りたたむ',\n  dismiss: '今はしない', dismissed: '却下済み',\n  unavailable: 'この操作は利用できません。プラグイン画面でプラグインを確認してください。',\n  transport: '結果を確認できませんでした。再接続してカードを確認してから再試行してください。',\n  'settings.title': 'パーソナライズされたおすすめ',\n  'settings.description': 'DSH に対するあなた個人のニーズに合わせて、回答の下におすすめカードを表示します',\n  'settings.details': '長く使えるページや小さなツールが欲しいときは新しいパーソナルページを提案し、「作成」をクリックするとバックグラウンドで生成します。このアプリで何かをする方法を尋ねたときや機能が足りないと言ったときは、それを提供する内蔵プラグインを推薦し、「有効にする」をクリックすると有効になります。',\n  'settings.detailsLabel': 'パーソナライズされたおすすめについて',\n  'settings.error': '保存できませんでした。再試行してください。',\n}",
+          "variables": [
+            {
+              "name": "ja",
+              "type": "Record<ActionCardKey, string>",
+              "initializer": "{\n  expandBrief: 'すべて表示', collapseBrief: '折りたたむ',\n  dismiss: '今はしない', dismissed: '却下済み',\n  unavailable: 'この操作は利用できません。プラグイン画面でプラグインを確認してください。',\n  transport: '結果を確認できませんでした。再接続してカードを確認してから再試行してください。',\n  'settings.title': 'パーソナライズされたおすすめ',\n  'settings.description': 'DSH に対するあなた個人のニーズに合わせて、回答の下におすすめカードを表示します',\n  'settings.details': '長く使えるページや小さなツールが欲しいときは新しいパーソナルページを提案し、「作成」をクリックするとバックグラウンドで生成します。このアプリで何かをする方法を尋ねたときや機能が足りないと言ったときは、それを提供する内蔵プラグインを推薦し、「有効にする」をクリックすると有効になります。',\n  'settings.detailsLabel': 'パーソナライズされたおすすめについて',\n  'settings.error': '保存できませんでした。再試行してください。',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es: Record<ActionCardKey, string> = {\n  expandBrief: 'Mostrar más', collapseBrief: 'Mostrar menos',\n  dismiss: 'Ahora no', dismissed: 'Descartado',\n  unavailable: 'Esta acción no está disponible. Revisa el complemento en Complementos.',\n  transport: 'No se pudo confirmar el resultado. Vuelve a conectarte y revisa la tarjeta antes de reintentar.',\n  'settings.title': 'Recomendaciones personalizadas',\n  'settings.description': 'Muestra tarjetas de recomendación debajo de la respuesta para tus necesidades personalizadas en DSH',\n  'settings.details': 'Cuando quieres una página o una pequeña herramienta para conservar, propone una nueva página personalizada, que se genera en segundo plano al hacer clic en Crear; cuando preguntas cómo hacer algo en esta aplicación o dices que falta una función, recomienda el complemento integrado que la ofrece, que se activa al hacer clic en Habilitar.',\n  'settings.detailsLabel': 'Acerca de las recomendaciones personalizadas',\n  'settings.error': 'No se pudo guardar. Por favor inténtalo de nuevo.',\n}",
+          "variables": [
+            {
+              "name": "es",
+              "type": "Record<ActionCardKey, string>",
+              "initializer": "{\n  expandBrief: 'Mostrar más', collapseBrief: 'Mostrar menos',\n  dismiss: 'Ahora no', dismissed: 'Descartado',\n  unavailable: 'Esta acción no está disponible. Revisa el complemento en Complementos.',\n  transport: 'No se pudo confirmar el resultado. Vuelve a conectarte y revisa la tarjeta antes de reintentar.',\n  'settings.title': 'Recomendaciones personalizadas',\n  'settings.description': 'Muestra tarjetas de recomendación debajo de la respuesta para tus necesidades personalizadas en DSH',\n  'settings.details': 'Cuando quieres una página o una pequeña herramienta para conservar, propone una nueva página personalizada, que se genera en segundo plano al hacer clic en Crear; cuando preguntas cómo hacer algo en esta aplicación o dices que falta una función, recomienda el complemento integrado que la ofrece, que se activa al hacer clic en Habilitar.',\n  'settings.detailsLabel': 'Acerca de las recomendaciones personalizadas',\n  'settings.error': 'No se pudo guardar. Por favor inténtalo de nuevo.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr: Record<ActionCardKey, string> = {\n  expandBrief: 'Afficher plus', collapseBrief: 'Afficher moins',\n  dismiss: 'Pas maintenant', dismissed: 'Ignoré',\n  unavailable: \"Cette action n'est pas disponible. Vérifiez le plugin dans Plugins.\",\n  transport: 'Impossible de confirmer le résultat. Reconnectez-vous et vérifiez la carte avant de réessayer.',\n  'settings.title': 'Recommandations personnalisées',\n  'settings.description': 'Affiche des cartes de recommandation sous la réponse pour vos besoins personnalisés dans DSH',\n  'settings.details': 'Lorsque vous voulez une page ou un petit outil à conserver, propose une nouvelle page personnalisée, générée en arrière-plan après un clic sur Créer ; lorsque vous demandez comment faire quelque chose dans cette application ou signalez qu’une fonctionnalité manque, recommande le plugin intégré qui la fournit, activé lorsque vous cliquez sur Activer.',\n  'settings.detailsLabel': 'À propos des recommandations personnalisées',\n  'settings.error': \"Impossible d'enregistrer. Veuillez réessayer.\",\n}",
+          "variables": [
+            {
+              "name": "fr",
+              "type": "Record<ActionCardKey, string>",
+              "initializer": "{\n  expandBrief: 'Afficher plus', collapseBrief: 'Afficher moins',\n  dismiss: 'Pas maintenant', dismissed: 'Ignoré',\n  unavailable: \"Cette action n'est pas disponible. Vérifiez le plugin dans Plugins.\",\n  transport: 'Impossible de confirmer le résultat. Reconnectez-vous et vérifiez la carte avant de réessayer.',\n  'settings.title': 'Recommandations personnalisées',\n  'settings.description': 'Affiche des cartes de recommandation sous la réponse pour vos besoins personnalisés dans DSH',\n  'settings.details': 'Lorsque vous voulez une page ou un petit outil à conserver, propose une nouvelle page personnalisée, générée en arrière-plan après un clic sur Créer ; lorsque vous demandez comment faire quelque chose dans cette application ou signalez qu’une fonctionnalité manque, recommande le plugin intégré qui la fournit, activé lorsque vous cliquez sur Activer.',\n  'settings.detailsLabel': 'À propos des recommandations personnalisées',\n  'settings.error': \"Impossible d'enregistrer. Veuillez réessayer.\",\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de: Record<ActionCardKey, string> = {\n  expandBrief: 'Mehr anzeigen', collapseBrief: 'Weniger anzeigen',\n  dismiss: 'Nicht jetzt', dismissed: 'Verworfen',\n  unavailable: 'Diese Aktion ist nicht verfügbar. Prüfen Sie das Plugin unter Plugins.',\n  transport: 'Das Ergebnis konnte nicht bestätigt werden. Verbinden Sie sich erneut und prüfen Sie die Karte, bevor Sie es erneut versuchen.',\n  'settings.title': 'Personalisierte Empfehlungen',\n  'settings.description': 'Zeigt für Ihre individuellen Anforderungen an DSH Empfehlungskarten unter der Antwort an',\n  'settings.details': 'Wenn Sie eine Seite oder ein kleines Tool zur dauerhaften Nutzung möchten, wird eine neue personalisierte Seite vorgeschlagen, die nach einem Klick auf Erstellen im Hintergrund erstellt wird; wenn Sie fragen, wie etwas in dieser App geht, oder sagen, dass eine Funktion fehlt, wird das integrierte Plugin empfohlen, das sie bereitstellt, und nach einem Klick auf Aktivieren eingeschaltet.',\n  'settings.detailsLabel': 'Über personalisierte Empfehlungen',\n  'settings.error': 'Konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',\n}",
+          "variables": [
+            {
+              "name": "de",
+              "type": "Record<ActionCardKey, string>",
+              "initializer": "{\n  expandBrief: 'Mehr anzeigen', collapseBrief: 'Weniger anzeigen',\n  dismiss: 'Nicht jetzt', dismissed: 'Verworfen',\n  unavailable: 'Diese Aktion ist nicht verfügbar. Prüfen Sie das Plugin unter Plugins.',\n  transport: 'Das Ergebnis konnte nicht bestätigt werden. Verbinden Sie sich erneut und prüfen Sie die Karte, bevor Sie es erneut versuchen.',\n  'settings.title': 'Personalisierte Empfehlungen',\n  'settings.description': 'Zeigt für Ihre individuellen Anforderungen an DSH Empfehlungskarten unter der Antwort an',\n  'settings.details': 'Wenn Sie eine Seite oder ein kleines Tool zur dauerhaften Nutzung möchten, wird eine neue personalisierte Seite vorgeschlagen, die nach einem Klick auf Erstellen im Hintergrund erstellt wird; wenn Sie fragen, wie etwas in dieser App geht, oder sagen, dass eine Funktion fehlt, wird das integrierte Plugin empfohlen, das sie bereitstellt, und nach einem Klick auf Aktivieren eingeschaltet.',\n  'settings.detailsLabel': 'Über personalisierte Empfehlungen',\n  'settings.error': 'Konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru: Record<ActionCardKey, string> = {\n  expandBrief: 'Показать больше', collapseBrief: 'Показать меньше',\n  dismiss: 'Не сейчас', dismissed: 'Отклонено',\n  unavailable: 'Это действие недоступно. Проверьте плагин в разделе «Плагины».',\n  transport: 'Не удалось подтвердить результат. Переподключитесь и проверьте карточку перед повторной попыткой.',\n  'settings.title': 'Персональные рекомендации',\n  'settings.description': 'Показывает карточки рекомендаций под ответом с учетом ваших индивидуальных потребностей в DSH',\n  'settings.details': 'Когда вам нужна страница или небольшой инструмент для постоянного использования, предлагает новую персональную страницу, которая создается в фоне после нажатия «Создать»; когда вы спрашиваете, как что-то сделать в этом приложении, или говорите, что не хватает какой-то возможности, рекомендует встроенный плагин, который ее предоставляет, и включает его после нажатия «Включить».',\n  'settings.detailsLabel': 'О персональных рекомендациях',\n  'settings.error': 'Не удалось сохранить. Пожалуйста, попробуйте еще раз.',\n}",
+          "variables": [
+            {
+              "name": "ru",
+              "type": "Record<ActionCardKey, string>",
+              "initializer": "{\n  expandBrief: 'Показать больше', collapseBrief: 'Показать меньше',\n  dismiss: 'Не сейчас', dismissed: 'Отклонено',\n  unavailable: 'Это действие недоступно. Проверьте плагин в разделе «Плагины».',\n  transport: 'Не удалось подтвердить результат. Переподключитесь и проверьте карточку перед повторной попыткой.',\n  'settings.title': 'Персональные рекомендации',\n  'settings.description': 'Показывает карточки рекомендаций под ответом с учетом ваших индивидуальных потребностей в DSH',\n  'settings.details': 'Когда вам нужна страница или небольшой инструмент для постоянного использования, предлагает новую персональную страницу, которая создается в фоне после нажатия «Создать»; когда вы спрашиваете, как что-то сделать в этом приложении, или говорите, что не хватает какой-то возможности, рекомендует встроенный плагин, который ее предоставляет, и включает его после нажатия «Включить».',\n  'settings.detailsLabel': 'О персональных рекомендациях',\n  'settings.error': 'Не удалось сохранить. Пожалуйста, попробуйте еще раз.',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt: Record<ActionCardKey, string> = {\n  expandBrief: 'Mostrar mais', collapseBrief: 'Mostrar menos',\n  dismiss: 'Agora não', dismissed: 'Dispensado',\n  unavailable: 'Esta ação não está disponível. Verifique o plug-in em Plug-ins.',\n  transport: 'Não foi possível confirmar o resultado. Reconecte-se e verifique o cartão antes de tentar novamente.',\n  'settings.title': 'Recomendações personalizadas',\n  'settings.description': 'Mostra cartões de recomendação abaixo da resposta para suas necessidades personalizadas no DSH',\n  'settings.details': 'Quando você quer uma página ou uma pequena ferramenta para manter, propõe uma nova página personalizada, gerada em segundo plano depois que você clica em Criar; quando você pergunta como fazer algo neste aplicativo ou diz que falta um recurso, recomenda o plug-in integrado que o oferece, ativado quando você clica em Ativar.',\n  'settings.detailsLabel': 'Sobre as recomendações personalizadas',\n  'settings.error': 'Não foi possível salvar. Por favor, tente novamente.',\n}",
+          "variables": [
+            {
+              "name": "pt",
+              "type": "Record<ActionCardKey, string>",
+              "initializer": "{\n  expandBrief: 'Mostrar mais', collapseBrief: 'Mostrar menos',\n  dismiss: 'Agora não', dismissed: 'Dispensado',\n  unavailable: 'Esta ação não está disponível. Verifique o plug-in em Plug-ins.',\n  transport: 'Não foi possível confirmar o resultado. Reconecte-se e verifique o cartão antes de tentar novamente.',\n  'settings.title': 'Recomendações personalizadas',\n  'settings.description': 'Mostra cartões de recomendação abaixo da resposta para suas necessidades personalizadas no DSH',\n  'settings.details': 'Quando você quer uma página ou uma pequena ferramenta para manter, propõe uma nova página personalizada, gerada em segundo plano depois que você clica em Criar; quando você pergunta como fazer algo neste aplicativo ou diz que falta um recurso, recomenda o plug-in integrado que o oferece, ativado quando você clica em Ativar.',\n  'settings.detailsLabel': 'Sobre as recomendações personalizadas',\n  'settings.error': 'Não foi possível salvar. Por favor, tente novamente.',\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/mount.ts",
+      "bytes": 3314,
+      "lines": 64,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-chat/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-action-cards/remote",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./Card.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ACTION_CARD_FENCE",
+                "local": "ACTION_CARD_FENCE"
+              },
+              {
+                "imported": "ActionCardTail",
+                "local": "ActionCardTail"
+              },
+              {
+                "imported": "HiddenCardBlock",
+                "local": "HiddenCardBlock"
+              },
+              {
+                "imported": "TailInjected",
+                "local": "TailInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRow",
+                "local": "SettingsRow"
+              },
+              {
+                "imported": "CardSettings",
+                "local": "CardSettings"
+              },
+              {
+                "imported": "SettingsRowInjected",
+                "local": "SettingsRowInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./registry.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ActionCardRegistry",
+                "local": "ActionCardRegistry"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "ActionCardKey",
+                "local": "ActionCardKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap { actionCards: ActionCardKey }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap { actionCards: ActionCardKey }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Card bodies by action kind; kinds register theirs inside their own `ctx.effect`. */\n    actionCards: ActionCardRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Card bodies by action kind; kinds register theirs inside their own `ctx.effect`. */\n    actionCards: ActionCardRegistry\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SETTINGS_NAMESPACE = 'action-cards'",
+          "variables": [
+            {
+              "name": "SETTINGS_NAMESPACE",
+              "type": null,
+              "initializer": "'action-cards'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['slots', 'locale', 'remote', 'remote.actionCards', 'configForms']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'remote', 'remote.actionCards', 'configForms']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context): void {\n  // Built at the plugin's top level: kinds register into it from their own apply.\n  const registry = new ActionCardRegistry(ctx)\n  ctx.reflect.provide('actionCards', registry)\n  ctx.effect(() => ctx.locale.register('actionCards', { en, zh, ja, es, fr, de, ru, pt }), 'action-cards: locale')\n  ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({\n    name: 'conversation.chat.turnTail', id: '@deepseek-ai/dsh-client-ui-action-cards', locale: 'actionCards',\n    inject: (sessionId: SessionId): TailInjected => ({\n      sessionId,\n      hooks: { bodies: registry.source },\n      bind: locale => ctx.locale.bind(locale),\n      act: async (cardId, verb, payload) => {\n        const result = await ctx.remote.actionCards.act(sessionId, cardId, verb, payload)\n        return result.ok ? result.value : undefined\n      },\n    }),\n  }, ActionCardTail))\n  ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register(\n    { name: 'conversation.chat.markdown.fence', key: ACTION_CARD_FENCE, id: '@deepseek-ai/dsh-client-ui-action-cards/block' }, HiddenCardBlock,\n  ))\n  const form = ctx.configForms.get<CardSettings>(SETTINGS_NAMESPACE)\n  ctx.effect(() => ctx.configForms.whileServed([SETTINGS_NAMESPACE], () => ctx.slots.inject('settings.general.item', () =>\n    ctx.slots.register({\n      name: 'settings.general.item', id: 'action-cards', order: 40, locale: 'actionCards',\n      inject: (): SettingsRowInjected => ({ hooks: { cardSettings: form }, setEnabled: enabled => form.set('enabled', enabled) }),\n    }, SettingsRow))), 'action-cards: settings row')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  // Built at the plugin's top level: kinds register into it from their own apply.\n  const registry = new ActionCardRegistry(ctx)\n  ctx.reflect.provide('actionCards', registry)\n  ctx.effect(() => ctx.locale.register('actionCards', { en, zh, ja, es, fr, de, ru, pt }), 'action-cards: locale')\n  ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({\n    name: 'conversation.chat.turnTail', id: '@deepseek-ai/dsh-client-ui-action-cards', locale: 'actionCards',\n    inject: (sessionId: SessionId): TailInjected => ({\n      sessionId,\n      hooks: { bodies: registry.source },\n      bind: locale => ctx.locale.bind(locale),\n      act: async (cardId, verb, payload) => {\n        const result = await ctx.remote.actionCards.act(sessionId, cardId, verb, payload)\n        return result.ok ? result.value : undefined\n      },\n    }),\n  }, ActionCardTail))\n  ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register(\n    { name: 'conversation.chat.markdown.fence', key: ACTION_CARD_FENCE, id: '@deepseek-ai/dsh-client-ui-action-cards/block' }, HiddenCardBlock,\n  ))\n  const form = ctx.configForms.get<CardSettings>(SETTINGS_NAMESPACE)\n  ctx.effect(() => ctx.configForms.whileServed([SETTINGS_NAMESPACE], () => ctx.slots.inject('settings.general.item', () =>\n    ctx.slots.register({\n      name: 'settings.general.item', id: 'action-cards', order: 40, locale: 'actionCards',\n      inject: (): SettingsRowInjected => ({ hooks: { cardSettings: form }, setEnabled: enabled => form.set('enabled', enabled) }),\n    }, SettingsRow))), 'action-cards: settings row')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/registry.ts",
+      "bytes": 4772,
+      "lines": 109,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createElement",
+                "local": "createElement"
+              },
+              {
+                "imported": "ComponentType",
+                "local": "ComponentType"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "LocaleNamespaceMap",
+                "local": "LocaleNamespaceMap"
+              },
+              {
+                "imported": "Translate",
+                "local": "Translate"
+              },
+              {
+                "imported": "TranslateNS",
+                "local": "TranslateNS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-action-cards/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ActionCardDecision",
+                "local": "ActionCardDecision"
+              },
+              {
+                "imported": "ActionCardFields",
+                "local": "ActionCardFields"
+              },
+              {
+                "imported": "ActionCardProposal",
+                "local": "ActionCardProposal"
+              },
+              {
+                "imported": "ActionCardResult",
+                "local": "ActionCardResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FoldedTextProps",
+        "ActionCardBodyProps",
+        "ActionCardDescriptor",
+        "ActionCardFrameProps",
+        "RegisteredBody",
+        "ActionCardRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "FoldedTextProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface FoldedTextProps {\n  readonly text: string\n  readonly expandLabel: string\n  readonly collapseLabel: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expandLabel",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "collapseLabel",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ActionCardBodyProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ActionCardBodyProps<N extends Extract<keyof LocaleNamespaceMap, string>> {\n  /** The card as admitted; the body validates `details` with its own schema. */\n  readonly proposal: ActionCardProposal\n  /** Latest recorded card decision; undefined while the card is unstarted. */\n  readonly decision: ActionCardDecision | undefined\n  readonly sessionId: SessionId\n  /** Title and folded brief rendered by the frame; the body places them in its layout. */\n  readonly summary: ReactNode\n  /** The frame's title, folded brief and Not now, which the body renders instead of its layout when its schema rejects `details`. */\n  readonly fallback: ReactNode\n  /** The frame's width-weighted text fold. */\n  readonly Folded: ComponentType<FoldedTextProps>\n  /**\n   * Send one user action for this card.\n   * @param verb - `dismiss` or one of the kind's Host verbs.\n   * @param payload - fields the kind's Host handler validates.\n   * @returns the Host result, or undefined when the reply was lost.\n   */\n  readonly act: (verb: string, payload?: ActionCardFields) => Promise<ActionCardResult | undefined>\n  /** Translate the body's own locale namespace. */\n  readonly t: TranslateNS<N>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "proposal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ActionCardProposal",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "decision",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ActionCardDecision | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "summary",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReactNode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fallback",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReactNode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "Folded",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ComponentType<FoldedTextProps>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "act",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(verb: string, payload?: ActionCardFields) => Promise<ActionCardResult | undefined>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "TranslateNS<N>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ActionCardDescriptor",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ActionCardDescriptor<N extends Extract<keyof LocaleNamespaceMap, string>> {\n  /** Value of the card's `action`. */\n  readonly action: string\n  /** Locale namespace the body's copy belongs to. */\n  readonly locale: N\n  /** Kind-owned header, controls, status and footer. */\n  readonly Body: ComponentType<ActionCardBodyProps<N>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "action",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "locale",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "N",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "Body",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ComponentType<ActionCardBodyProps<N>>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ActionCardFrameProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ActionCardFrameProps = Omit<ActionCardBodyProps<never>, 't'>",
+          "aliasType": "Omit<ActionCardBodyProps<never>, 't'>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RegisteredBody",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RegisteredBody {\n  readonly locale: string\n  /**\n   * Render the body.\n   * @param props - frame-supplied props.\n   * @param t - translator bound to {@link locale}.\n   * @returns the body element.\n   */\n  readonly render: (props: ActionCardFrameProps, t: Translate) => ReactNode\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "locale",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "render",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(props: ActionCardFrameProps, t: Translate) => ReactNode",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ActionCardRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ActionCardRegistry {\n  private bodies: ReadonlyMap<string, RegisteredBody> = new Map()\n  private readonly listeners = new Set<() => void>()\n  /** Current bodies by action; the snapshot changes on every registration change. */\n  readonly source: HostObservable<ReadonlyMap<string, RegisteredBody>> = {\n    getSnapshot: () => this.bodies,\n    subscribe: (listener) => {\n      this.listeners.add(listener)\n      return () => { this.listeners.delete(listener) }\n    },\n  }\n\n  /** @param ctx - Context whose effects own registered bodies. */\n  constructor(private readonly ctx: Context) {}\n\n  /**\n   * Register one kind's body. The caller holds the returned disposer inside its own `ctx.effect`, so the body\n   * lives exactly as long as the plugin that contributed it.\n   * @param descriptor - the kind's action, locale namespace and body.\n   * @returns idempotent disposer.\n   * @throws when another body already serves the action.\n   */\n  register<N extends Extract<keyof LocaleNamespaceMap, string>>(descriptor: ActionCardDescriptor<N>): () => void {\n    const { action, locale, Body } = descriptor\n    const body: RegisteredBody = { locale, render: (props, t) => createElement(Body, { ...props, t }) }\n    const dispose = this.ctx.effect(() => {\n      if (this.bodies.has(action)) throw new Error(`action-cards: a body for \"${action}\" is already registered`)\n      this.publish(new Map([...this.bodies, [action, body]]))\n      return () => {\n        const next = new Map(this.bodies)\n        next.delete(action)\n        this.publish(next)\n      }\n    }, `action-cards: body ${action}`)\n    return () => { void dispose() }\n  }\n\n  private publish(bodies: ReadonlyMap<string, RegisteredBody>): void {\n    this.bodies = bodies\n    for (const listener of [...this.listeners]) listener()\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "bodies",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ReadonlyMap<string, RegisteredBody>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "listeners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<() => void>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "source",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "HostObservable<ReadonlyMap<string, RegisteredBody>>",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{\n    getSnapshot: () => this.bodies,\n    subscribe: (listener) => {\n      this.listeners.add(listener)\n      return () => { this.listeners.delete(listener) }\n    },\n  }"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "descriptor",
+                  "type": "ActionCardDescriptor<N>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const { action, locale, Body } = descriptor\n    const body: RegisteredBody = { locale, render: (props, t) => createElement(Body, { ...props, t }) }\n    const dispose = this.ctx.effect(() => {\n      if (this.bodies.has(action)) throw new Error(`action-cards: a body for \"${action}\" is already registered`)\n      this.publish(new Map([...this.bodies, [action, body]]))\n      return () => {\n        const next = new Map(this.bodies)\n        next.delete(action)\n        this.publish(next)\n      }\n    }, `action-cards: body ${action}`)\n    return () => { void dispose() }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "publish",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "bodies",
+                  "type": "ReadonlyMap<string, RegisteredBody>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.bodies = bodies\n    for (const listener of [...this.listeners]) listener()\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/css-modules.d.ts",
+      "bytes": 109,
+      "lines": 5,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.module.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.module.css' {\n  const classes: Readonly<Record<string, string>>\n  export default classes\n}",
+          "moduleBody": "{\n  const classes: Readonly<Record<string, string>>\n  export default classes\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/index.ts",
+      "bytes": 182,
+      "lines": 5,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-action-cards/tsdown.config.ts",
+      "bytes": 135,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../../client/tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
