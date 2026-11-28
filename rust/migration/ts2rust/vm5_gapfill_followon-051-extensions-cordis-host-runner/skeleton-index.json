@@ -1,0 +1,123 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/extensions/cordis-host-runner/src/index.ts",
+      "lines": 1295,
+      "bytes": 53798
+    },
+    {
+      "path": "packages/extensions/cordis-host-runner/src/inspect-registry.ts",
+      "lines": 367,
+      "bytes": 15605
+    },
+    {
+      "path": "packages/extensions/cordis-host-runner/src/lifecycle.ts",
+      "lines": 58,
+      "bytes": 2620
+    },
+    {
+      "path": "packages/extensions/cordis-host-runner/src/registry.ts",
+      "lines": 278,
+      "bytes": 8967
+    },
+    {
+      "path": "packages/extensions/cordis-host-runner/src/sandbox.ts",
+      "lines": 238,
+      "bytes": 11838
+    },
+    {
+      "path": "packages/extensions/cordis-host-runner/src/types.ts",
+      "lines": 404,
+      "bytes": 14187
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "DynamicCordisSnapshotRow",
+    "ActivationPlan",
+    "HostCordisInspectQueryContext",
+    "HostCordisInspectProviderRegistration",
+    "PendingClientQuery",
+    "DynamicCordisRun",
+    "DynamicCordisDefinition",
+    "DynamicCordisPlugin",
+    "DynamicCordisPendingRequest",
+    "DynamicCordisDefineRequest",
+    "DynamicCordisDefineReceipt",
+    "DynamicCordisReference",
+    "DynamicCordisPluginInspection",
+    "DynamicCordisPackageInspection",
+    "CordisInspectMethodManifest",
+    "CordisInspectProviderManifest",
+    "CordisInspectProviderView",
+    "CordisInspectQueryRequest",
+    "CordisInspectQueryResolved",
+    "CordisInspectResolveAck",
+    "CordisErrorDetails",
+    "CordisHalfState",
+    "CordisRunDiagnostic",
+    "DynamicCordisRunAttempt",
+    "DynamicCordisPackage",
+    "DynamicCordisRunRequest",
+    "DynamicCordisRequestResolved",
+    "DynamicCordisRetracted",
+    "DynamicCordisInventoryPackage",
+    "DynamicCordisInventoryRow",
+    "DynamicCordisRenderFailure",
+    "DynamicCordisClientSource",
+    "DynamicCordisResolveAck"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ResolvedConfig",
+    "InspectErrorCode",
+    "DynamicCordisHandler",
+    "CordisDynamicPluginId",
+    "CordisDynamicPackageId",
+    "CordisDynamicPluginRunId",
+    "ApprovalRequestId",
+    "CordisInspectRequestId",
+    "CordisInspectPlatform",
+    "CordisInspectQueryResolution",
+    "CordisDynamicRunMode",
+    "RequestRunOutcome",
+    "CordisRunStatus",
+    "DynamicCordisUndefineReceipt",
+    "DynamicCordisRunResponse",
+    "DynamicCordisStopResponse",
+    "DynamicCordisHostHalfResult",
+    "DynamicCordisRunResolution",
+    "DynamicCordisInvokeResult"
+  ],
+  "functions": [
+    "brandCordisDynamicPluginId",
+    "brandCordisDynamicPackageId",
+    "brandCordisDynamicPluginRunId",
+    "brandApprovalRequestId",
+    "missingFor",
+    "missingPluginMessage",
+    "errorDetails",
+    "formatErrorDetails",
+    "cloneAttempt",
+    "isCancellation",
+    "view",
+    "validateManifest",
+    "findMethod",
+    "validateInput",
+    "validateOutput",
+    "startHostHalf",
+    "missingServices",
+    "taggedConsole",
+    "patchDualRealmInstanceof",
+    "nodeApiTraps",
+    "createSandbox",
+    "isSyntaxError",
+    "syntaxErrorContext",
+    "parseErrorMessage",
+    "precheckCode",
+    "prettyParseContext",
+    "evaluateHostCode"
+  ],
+  "jsxRoots": 0
+}
