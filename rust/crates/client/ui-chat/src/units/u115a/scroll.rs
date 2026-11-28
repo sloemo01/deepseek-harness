@@ -428,11 +428,11 @@ impl ChatNavigationState {
 
     /// A load-through promise settles; stale callers cannot revive a cancelled jump.
     pub fn settle_jump(&mut self, turn: u32) {
-        if self.jump.is_some_and(|jump| jump.turn == turn) {
-            if let Some(mut jump) = self.jump {
-                jump.phase = TurnJumpPhase::Settled;
-                self.jump = Some(jump);
-            }
+        if self.jump.is_some_and(|jump| jump.turn == turn)
+            && let Some(mut jump) = self.jump
+        {
+            jump.phase = TurnJumpPhase::Settled;
+            self.jump = Some(jump);
         }
     }
 

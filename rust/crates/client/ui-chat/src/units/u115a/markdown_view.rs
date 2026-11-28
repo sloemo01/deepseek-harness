@@ -1,13 +1,20 @@
 //! Native Markdown row rendering built on the streaming-safe parser in `ui-prelude`.
 
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::ops::Range;
+use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, FontStyle, FontWeight, HighlightStyle, StrikethroughStyle, StyledText,
-    UnderlineStyle, div, px,
+    AnyElement, App, FontStyle, FontWeight, HighlightStyle, InteractiveText, StrikethroughStyle,
+    StyledText, UnderlineStyle, Window, div, px,
 };
 use dsh_ui_prelude::markdown::{MarkdownKind, MarkdownNode, Tag, parse};
 use dsh_ui_prelude::{ActiveTheme, IntoElement, ParentElement, Styled};
+
+/// Callback invoked with the Markdown link destination. Shell integration chooses
+/// sidebar versus browser according to Chat settings.
+pub type MarkdownLinkHandler = Rc<dyn Fn(String, &mut Window, &mut App)>;
 
 /// One inline link span, in byte offsets of the flattened visible paragraph text.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -119,8 +126,32 @@ pub fn inline_markdown(
     out
 }
 
-fn styled_inline(inline: InlineMarkdown) -> StyledText {
-    StyledText::new(inline.text).with_highlights(inline.highlights)
+fn markdown_text_id(text: &str) -> dsh_ui_prelude::gpui::ElementId {
+    let mut hash = DefaultHasher::new();
+    text.hash(&mut hash);
+    dsh_ui_prelude::gpui::ElementId::Name(format!("markdown-text-{:x}", hash.finish()).into())
+}
+
+fn styled_inline(inline: InlineMarkdown, handler: Option<&MarkdownLinkHandler>) -> AnyElement {
+    let id = markdown_text_id(&inline.text);
+    let text = StyledText::new(inline.text).with_highlights(inline.highlights);
+    if inline.links.is_empty() {
+        return text.into_any_element();
+    }
+    let ranges: Vec<Range<usize>> = inline.links.iter().map(|link| link.range.clone()).collect();
+    let destinations: Vec<String> = inline
+        .links
+        .iter()
+        .map(|link| link.destination.clone())
+        .collect();
+    let handler = handler.cloned();
+    InteractiveText::new(id, text)
+        .on_click(ranges, move |index, window, cx| {
+            if let (Some(handler), Some(destination)) = (&handler, destinations.get(index)) {
+                handler(destination.clone(), window, cx);
+            }
+        })
+        .into_any_element()
 }
 
 fn block_container(tag: &Tag<'_>, children: AnyElement, cx: &App) -> AnyElement {
@@ -150,9 +181,49 @@ fn block_container(tag: &Tag<'_>, children: AnyElement, cx: &App) -> AnyElement 
     }
 }
 
+fn markdown_list_item(
+    node: &MarkdownNode,
+    marker: String,
+    handler: Option<&MarkdownLinkHandler>,
+    cx: &App,
+) -> AnyElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            div()
+                .flex_none()
+                .w(px(20.0))
+                .text_size(px(14.0))
+                .line_height(px(24.0))
+                .text_color(cx.theme().palette.alias_label_tertiary)
+                .child(marker),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .gap(px(4.0))
+                .children(
+                    node.children
+                        .iter()
+                        .map(|child| markdown_block(child, handler, cx)),
+                ),
+        )
+        .into_any_element()
+}
+
 /// Render one top-level Markdown block. Tables remain semantic rows/cells; wide
 /// tables are clipped by their row container rather than forcing transcript horizontal scroll.
-pub fn markdown_block(node: &MarkdownNode, cx: &App) -> AnyElement {
+pub fn markdown_block(
+    node: &MarkdownNode,
+    handler: Option<&MarkdownLinkHandler>,
+    cx: &App,
+) -> AnyElement {
     let p = cx.theme().palette;
     match &node.kind {
         MarkdownKind::CodeBlock { info, text } => div()
@@ -189,7 +260,7 @@ pub fn markdown_block(node: &MarkdownNode, cx: &App) -> AnyElement {
                 Tag::Paragraph => div()
                     .text_size(px(14.0))
                     .line_height(px(24.0))
-                    .child(styled_inline(inline))
+                    .child(styled_inline(inline, handler))
                     .into_any_element(),
                 Tag::Heading { level, .. } => {
                     let (size, line) = match level {
@@ -204,15 +275,40 @@ pub fn markdown_block(node: &MarkdownNode, cx: &App) -> AnyElement {
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_size(px(size))
                         .line_height(px(line))
-                        .child(styled_inline(inline))
+                        .child(styled_inline(inline, handler))
                         .into_any_element()
                 }
-                Tag::BlockQuote(_) | Tag::List(_) | Tag::Item => {
+                Tag::List(first) => {
+                    let ordered = first.is_some();
+                    let start = first.unwrap_or(1);
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.0))
+                        .children(node.children.iter().enumerate().map(|(index, child)| {
+                            if matches!(child.kind, MarkdownKind::Container(Tag::Item)) {
+                                let marker = if ordered {
+                                    format!("{}.", start + index as u64)
+                                } else {
+                                    "•".to_owned()
+                                };
+                                markdown_list_item(child, marker, handler, cx)
+                            } else {
+                                markdown_block(child, handler, cx)
+                            }
+                        }))
+                        .into_any_element()
+                }
+                Tag::BlockQuote(_) | Tag::Item => {
                     let content = div()
                         .flex()
                         .flex_col()
                         .gap(px(4.0))
-                        .children(node.children.iter().map(|child| markdown_block(child, cx)))
+                        .children(
+                            node.children
+                                .iter()
+                                .map(|child| markdown_block(child, handler, cx)),
+                        )
                         .into_any_element();
                     block_container(tag, content, cx)
                 }
@@ -222,14 +318,22 @@ pub fn markdown_block(node: &MarkdownNode, cx: &App) -> AnyElement {
                     .rounded(px(8.0))
                     .border(px(0.5))
                     .border_color(p.alias_border_l2)
-                    .children(node.children.iter().map(|child| markdown_block(child, cx)))
+                    .children(
+                        node.children
+                            .iter()
+                            .map(|child| markdown_block(child, handler, cx)),
+                    )
                     .into_any_element(),
                 Tag::TableHead | Tag::TableRow => div()
                     .flex()
                     .flex_row()
                     .border_b(px(0.5))
                     .border_color(p.alias_border_l2)
-                    .children(node.children.iter().map(|child| markdown_block(child, cx)))
+                    .children(
+                        node.children
+                            .iter()
+                            .map(|child| markdown_block(child, handler, cx)),
+                    )
                     .into_any_element(),
                 Tag::TableCell => div()
                     .flex_1()
@@ -238,12 +342,12 @@ pub fn markdown_block(node: &MarkdownNode, cx: &App) -> AnyElement {
                     .py(px(6.0))
                     .text_size(px(13.0))
                     .line_height(px(20.0))
-                    .child(styled_inline(inline))
+                    .child(styled_inline(inline, handler))
                     .into_any_element(),
                 _ => div()
                     .text_size(px(14.0))
                     .line_height(px(24.0))
-                    .child(styled_inline(inline))
+                    .child(styled_inline(inline, handler))
                     .into_any_element(),
             }
         }
@@ -269,14 +373,27 @@ pub fn markdown_block(node: &MarkdownNode, cx: &App) -> AnyElement {
 }
 
 /// Render a complete assistant Markdown document in source order.
-pub fn markdown_document(source: &str, cx: &App) -> AnyElement {
+pub fn markdown_document(
+    source: &str,
+    handler: Option<&MarkdownLinkHandler>,
+    cx: &App,
+) -> AnyElement {
     div()
         .flex()
         .flex_col()
         .gap(px(8.0))
         .min_w_0()
-        .children(parse(source).iter().map(|node| markdown_block(node, cx)))
+        .children(
+            parse(source)
+                .iter()
+                .map(|node| markdown_block(node, handler, cx)),
+        )
         .into_any_element()
+}
+
+/// Render without link activation; useful for static previews and tests.
+pub fn static_markdown_document(source: &str, cx: &App) -> AnyElement {
+    markdown_document(source, None, cx)
 }
 
 #[cfg(test)]

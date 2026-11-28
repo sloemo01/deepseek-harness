@@ -130,10 +130,10 @@ fn collect_strings(
         .into_iter()
         .flatten()
     {
-        if let Some(value) = entry.as_object().and_then(|r| read_string(r, field)) {
-            if !seen.iter().any(|existing| existing == value) {
-                seen.push(value.to_owned());
-            }
+        if let Some(value) = entry.as_object().and_then(|r| read_string(r, field))
+            && !seen.iter().any(|existing| existing == value)
+        {
+            seen.push(value.to_owned());
         }
     }
     seen
@@ -228,10 +228,10 @@ fn following_recall(node: &ChatNode) -> Option<(u64, Vec<String>)> {
 pub fn decorate_direct_messages(nodes: &[ChatNode]) -> Vec<ChatNode> {
     let mut labels_by_message = HashMap::<u64, Vec<String>>::new();
     for node in nodes {
-        if let Some((message_seq, labels)) = following_recall(node) {
-            if !labels.is_empty() {
-                labels_by_message.insert(message_seq, labels);
-            }
+        if let Some((message_seq, labels)) = following_recall(node)
+            && !labels.is_empty()
+        {
+            labels_by_message.insert(message_seq, labels);
         }
     }
 
@@ -289,10 +289,10 @@ pub fn decorate_direct_messages(nodes: &[ChatNode]) -> Vec<ChatNode> {
         let mut messages = Vec::<String>::new();
         while end < entries.len() && entries[end].kind != SlashKind::Boundary {
             if entries[end].kind == SlashKind::Skill {
-                if let Some(name) = &entries[end].name {
-                    if !names.contains(name) {
-                        names.push(name.clone());
-                    }
+                if let Some(name) = &entries[end].name
+                    && !names.contains(name)
+                {
+                    names.push(name.clone());
                 }
             } else {
                 messages.push(entries[end].key.clone());
@@ -309,10 +309,10 @@ pub fn decorate_direct_messages(nodes: &[ChatNode]) -> Vec<ChatNode> {
         .iter()
         .map(|node| {
             let mut next = node.clone();
-            if let Some(seq) = message_reference_seq(node) {
-                if let Some(labels) = labels_by_message.get(&seq) {
-                    next = with_reference_labels(&next, labels);
-                }
+            if let Some(seq) = message_reference_seq(node)
+                && let Some(labels) = labels_by_message.get(&seq)
+            {
+                next = with_reference_labels(&next, labels);
             }
             if let Some(names) = skill_names_by_message.get(&node.key) {
                 next = with_skill_names(&next, names);
@@ -391,16 +391,15 @@ fn presentation_position(
     let Some(presentation) = presentations.get(&turn) else {
         return original;
     };
-    if let Some(opening_input_anchor) = presentation.opening_input_anchor {
-        if node.anchor_seq < opening_input_anchor
-            && !is_at_or_outside(node.group_tree, ChatGroupTree::Turn)
-        {
-            return PresentationPosition {
-                anchor: opening_input_anchor,
-                rank: 2,
-                original_anchor: node.anchor_seq,
-            };
-        }
+    if let Some(opening_input_anchor) = presentation.opening_input_anchor
+        && node.anchor_seq < opening_input_anchor
+        && !is_at_or_outside(node.group_tree, ChatGroupTree::Turn)
+    {
+        return PresentationPosition {
+            anchor: opening_input_anchor,
+            rank: 2,
+            original_anchor: node.anchor_seq,
+        };
     }
     if presentation.control_key.as_deref() == Some(node.key.as_str()) {
         return if let Some(opening) = presentation.opening_input_anchor {
@@ -711,7 +710,7 @@ pub fn process_activity(nodes: &[&ChatNode]) -> ProcessActivitySummary {
     if !nodes.is_empty() && nodes.iter().all(|node| node.kind() == "context") {
         counts.push((ProcessActivity::Context, nodes.len() as u32));
     }
-    counts.sort_by(|left, right| right.1.cmp(&left.1));
+    counts.sort_by_key(|left| std::cmp::Reverse(left.1));
     ProcessActivitySummary {
         counts: counts
             .into_iter()
@@ -879,11 +878,11 @@ pub fn flow_entries(
     let mut entries = Vec::new();
     for key in order {
         let turn = locations.get_position(key).and_then(|p| p.turn);
-        if let Some(turn) = turn {
-            if let Some(roots) = groups_by_turn.get(&turn).and_then(|turn| turn.get(key)) {
-                entries.extend(roots.iter().cloned());
-                continue;
-            }
+        if let Some(turn) = turn
+            && let Some(roots) = groups_by_turn.get(&turn).and_then(|turn| turn.get(key))
+        {
+            entries.extend(roots.iter().cloned());
+            continue;
         }
         entries.push(RenderEntry::Node {
             key: key.clone(),
@@ -896,7 +895,7 @@ pub fn flow_entries(
 /// Incremental keyed Chat projection. `upsert` preserves node identity for
 /// unchanged keys and recomputes only derived indexes; rows can therefore keep
 /// stable GPUI identities during streaming frames.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct ChatProjection {
     pub nodes: BTreeMap<String, ChatNode>,
     pub order: Vec<String>,
@@ -907,22 +906,6 @@ pub struct ChatProjection {
     pub timeline: ConversationTimelineSnapshot,
     pub process: BTreeMap<u32, ChatTurnProcessPresentation>,
     latest_exchange_start: Option<u32>,
-}
-
-impl Default for ChatProjection {
-    fn default() -> Self {
-        Self {
-            nodes: BTreeMap::new(),
-            order: Vec::new(),
-            entries: Vec::new(),
-            groups: BTreeMap::new(),
-            locations: ChatLocationNodeIndex::default(),
-            navigation: Vec::new(),
-            timeline: ConversationTimelineSnapshot::default(),
-            process: BTreeMap::new(),
-            latest_exchange_start: None,
-        }
-    }
 }
 
 impl ChatProjection {
@@ -964,10 +947,10 @@ impl ChatProjection {
     fn latest_exchange_start(&self) -> Option<u32> {
         let mut latest_opening = None;
         for node in self.nodes.values() {
-            if is_at_or_outside(node.group_tree, ChatGroupTree::Exchange) {
-                if let Some(turn) = turn_of(node) {
-                    latest_opening = Some(latest_opening.map_or(turn, |old: u32| old.max(turn)));
-                }
+            if is_at_or_outside(node.group_tree, ChatGroupTree::Exchange)
+                && let Some(turn) = turn_of(node)
+            {
+                latest_opening = Some(latest_opening.map_or(turn, |old: u32| old.max(turn)));
             }
         }
         latest_opening.or_else(|| self.timeline.turn_order.first().copied())

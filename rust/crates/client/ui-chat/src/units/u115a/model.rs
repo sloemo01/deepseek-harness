@@ -534,6 +534,9 @@ pub struct ToolError {
 }
 
 /// One preparing, dispatched, or settled call, recursively owning child calls.
+/// The result variant is intentionally unboxed: it is the transcript-shaped
+/// lifecycle value, and enum size is not externally visible or recursion-unbounded.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum ToolCallBlock {
     Preparing(PreparingToolCall),
@@ -1015,22 +1018,12 @@ pub struct ProcessActivityCount {
 /// Category ranking and current live task detail.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(Default)]
 pub struct ProcessActivitySummary {
     pub counts: Vec<ProcessActivityCount>,
     pub running: Option<ProcessActivity>,
     pub running_detail: String,
     pub preparing: bool,
-}
-
-impl Default for ProcessActivitySummary {
-    fn default() -> Self {
-        Self {
-            counts: Vec::new(),
-            running: None,
-            running_detail: String::new(),
-            preparing: false,
-        }
-    }
 }
 
 /// Presentation facts for one group between independent replies or input.
@@ -1050,10 +1043,7 @@ pub struct StepReading {
 }
 
 fn usage_output_tokens(usage: Option<&Value>) -> Option<u64> {
-    usage?
-        .get("outputTokens")
-        .and_then(Value::as_u64)
-        .filter(|v| *v <= u64::MAX)
+    usage?.get("outputTokens").and_then(Value::as_u64)
 }
 
 /// Read one assistant node's TTFT, decode wall time, and output tokens.

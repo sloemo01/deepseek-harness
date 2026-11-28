@@ -56,7 +56,7 @@ fn rounded_percent_units(cache_read_tokens: u64, denominator: u64, decimal_place
     let mut lower = 0;
     let mut upper = scale;
     while lower < upper {
-        let candidate = (lower + upper + 1) / 2;
+        let candidate = (lower + upper).div_ceil(2);
         let factor = candidate * 2 - 1;
         let threshold = factor * denominator_quotient
             + (factor * denominator_remainder).div_ceil(doubled_scale);

@@ -63,17 +63,13 @@ impl FoldedReplies {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(Default)]
 pub enum TranscriptViewMode {
     Compact,
     Standard,
+    #[default]
     Detailed,
     Verbose,
-}
-
-impl Default for TranscriptViewMode {
-    fn default() -> Self {
-        Self::Detailed
-    }
 }
 
 impl TranscriptViewMode {
@@ -179,36 +175,36 @@ impl ChatSettings {
     /// Parse a Host/JSON section with the same loose acceptance as the web
     /// settings schema: known legacy values survive, unknown enum values are absent.
     pub fn from_value(value: &Value) -> Self {
-        let mut result = Self::default();
-        result.transcript_view = value
-            .get(TRANSCRIPT_VIEW_FIELD)
-            .and_then(Value::as_str)
-            .filter(|v| {
-                matches!(
-                    *v,
-                    "compact" | "standard" | "detailed" | "verbose" | "normal" | "expanded"
-                )
-            })
-            .map(str::to_owned);
-        result.collapse_timing = value
-            .get(COLLAPSE_TIMING_FIELD)
-            .and_then(Value::as_str)
-            .and_then(CollapseTiming::parse);
-        result.folded_replies = value
-            .get(FOLDED_REPLIES_FIELD)
-            .and_then(Value::as_str)
-            .and_then(FoldedReplies::parse);
-        result.performance_usage = value
-            .get(PERFORMANCE_USAGE_FIELD)
-            .and_then(Value::as_str)
-            .and_then(PerformanceUsageMode::parse)
-            .unwrap_or_default();
-        result.link_opening = value
-            .get(LINK_OPENING_FIELD)
-            .and_then(Value::as_str)
-            .and_then(LinkOpening::parse)
-            .unwrap_or_default();
-        result
+        Self {
+            transcript_view: value
+                .get(TRANSCRIPT_VIEW_FIELD)
+                .and_then(Value::as_str)
+                .filter(|v| {
+                    matches!(
+                        *v,
+                        "compact" | "standard" | "detailed" | "verbose" | "normal" | "expanded"
+                    )
+                })
+                .map(str::to_owned),
+            collapse_timing: value
+                .get(COLLAPSE_TIMING_FIELD)
+                .and_then(Value::as_str)
+                .and_then(CollapseTiming::parse),
+            folded_replies: value
+                .get(FOLDED_REPLIES_FIELD)
+                .and_then(Value::as_str)
+                .and_then(FoldedReplies::parse),
+            performance_usage: value
+                .get(PERFORMANCE_USAGE_FIELD)
+                .and_then(Value::as_str)
+                .and_then(PerformanceUsageMode::parse)
+                .unwrap_or_default(),
+            link_opening: value
+                .get(LINK_OPENING_FIELD)
+                .and_then(Value::as_str)
+                .and_then(LinkOpening::parse)
+                .unwrap_or_default(),
+        }
     }
 
     pub fn transcript_mode(&self, default: TranscriptViewMode) -> TranscriptViewMode {

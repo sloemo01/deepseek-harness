@@ -17,7 +17,7 @@ use crate::units::u115a::format::{
     format_tokens, format_tokens_per_second, reasoning_text,
 };
 use crate::units::u115a::locale::{plural_key, t, t_with};
-use crate::units::u115a::markdown_view::markdown_document;
+use crate::units::u115a::markdown_view::{MarkdownLinkHandler, markdown_document};
 use crate::units::u115a::model::{
     AssistantBlock, AssistantStatus, ChatNode, ChatNodeData, CommandOutcomeKind, ContentBlock,
     ProcessActivity, ToolCallBlock, TurnTokenUsage,
@@ -25,7 +25,9 @@ use crate::units::u115a::model::{
 use crate::units::u115a::projection::{
     ChatProjection, GroupSnapshot, RenderEntry, TurnNavigationItem,
 };
-use crate::units::u115a::settings::{PerformanceUsageMode, TranscriptViewMode};
+use crate::units::u115a::settings::{
+    CollapseTiming, FoldedReplies, LinkOpening, PerformanceUsageMode, TranscriptViewMode,
+};
 use crate::units::u115a::store::ChatStoreState;
 
 /// User gestures emitted by native Chat chrome. Integration adapters map them to
@@ -49,6 +51,9 @@ pub enum ChatGesture {
     CloseFileOpenError,
     SetTranscriptMode(TranscriptViewMode),
     SetPerformanceUsage(PerformanceUsageMode),
+    SetLinkOpening(LinkOpening),
+    SetCollapseTiming(CollapseTiming),
+    SetFoldedReplies(FoldedReplies),
     ToggleTurnUsage(u32),
 }
 
@@ -97,6 +102,13 @@ pub fn apply_chat_gesture_to_store(
         }
         _ => false,
     }
+}
+
+fn markdown_link_handler(dispatch: &ChatDispatch) -> MarkdownLinkHandler {
+    let dispatch = dispatch.clone();
+    Rc::new(move |destination, window, cx| {
+        dispatch(ChatGesture::OpenExternal(destination), window, cx)
+    })
 }
 
 /// Runtime chrome state not represented by durable conversation nodes.
@@ -387,6 +399,7 @@ fn reasoning_row(
         .take(120)
         .collect::<String>();
     let locale = Locale::detect();
+    let links = markdown_link_handler(dispatch);
     let body = div()
         .flex()
         .flex_col()
@@ -426,7 +439,7 @@ fn reasoning_row(
                     .text_size(px(13.0))
                     .line_height(px(20.0))
                     .text_color(p.alias_label_secondary)
-                    .child(markdown_document(prepared, cx)),
+                    .child(markdown_document(prepared, Some(&links), cx)),
             )
         });
     click(
@@ -449,6 +462,7 @@ fn assistant_row(
     let ChatNodeData::AssistantStep(data) = &node.data else {
         unreachable!()
     };
+    let links = markdown_link_handler(dispatch);
     let mut column = div().flex().flex_col().gap(px(8.0)).min_w_0();
     for block in &data.blocks {
         let is_reasoning = matches!(block, AssistantBlock::Reasoning { .. });
@@ -476,7 +490,7 @@ fn assistant_row(
                             .text_color(row_text_color(cx))
                             .text_size(px(14.0))
                             .line_height(px(24.0))
-                            .child(markdown_document(text, cx)),
+                            .child(markdown_document(text, Some(&links), cx)),
                     );
                 }
             }
@@ -1574,6 +1588,77 @@ pub fn render_performance_usage_row(
                     format!("settings.performance.{}", choice.as_str()),
                     choice == mode,
                     ChatGesture::SetPerformanceUsage(choice),
+                )
+            })
+            .collect(),
+        dispatch,
+        cx,
+    )
+}
+
+/// Native settings row for where chat links open.
+pub fn render_link_opening_row(mode: LinkOpening, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    settings_choice_row(
+        "settings.links.title",
+        "settings.links.description",
+        LinkOpening::ALL
+            .into_iter()
+            .map(|choice| {
+                let key = match choice {
+                    LinkOpening::Sidebar => "settings.links.sidebar".to_owned(),
+                    LinkOpening::NewTab => "settings.links.newTab".to_owned(),
+                };
+                (key, choice == mode, ChatGesture::SetLinkOpening(choice))
+            })
+            .collect(),
+        dispatch,
+        cx,
+    )
+}
+
+/// Native settings row controlling when completed work folds.
+pub fn render_collapse_timing_row(
+    mode: CollapseTiming,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    settings_choice_row(
+        "settings.collapse.title",
+        "settings.collapse.description",
+        CollapseTiming::ALL
+            .into_iter()
+            .map(|choice| {
+                (
+                    match choice {
+                        CollapseTiming::Completion => "settings.collapse.completion".to_owned(),
+                        CollapseTiming::NextInput => "settings.collapse.nextInput".to_owned(),
+                    },
+                    choice == mode,
+                    ChatGesture::SetCollapseTiming(choice),
+                )
+            })
+            .collect(),
+        dispatch,
+        cx,
+    )
+}
+
+/// Native settings row controlling how many replies survive folded work.
+pub fn render_folded_replies_row(
+    mode: FoldedReplies,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    settings_choice_row(
+        "settings.foldedReplies.title",
+        "settings.foldedReplies.description",
+        FoldedReplies::ALL
+            .into_iter()
+            .map(|choice| {
+                (
+                    format!("settings.foldedReplies.{}", choice.as_str()),
+                    choice == mode,
+                    ChatGesture::SetFoldedReplies(choice),
                 )
             })
             .collect(),
