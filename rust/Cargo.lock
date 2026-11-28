@@ -3121,6 +3121,8 @@ name = "dsh-experimental-webhook"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
