@@ -10,7 +10,9 @@ use std::fmt;
 use std::future::Future;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::pin::Pin;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use dsh_prelude::futures::FutureExt;
@@ -119,6 +121,21 @@ pub struct VfsStats {
 }
 
 impl VfsStats {
+    /// Synthetic stats for a missing path, used by stat watchers as the
+    /// pre-create/post-delete comparison point.
+    pub fn missing() -> Self {
+        Self {
+            size: 0,
+            ino: 0,
+            mtime_ms: 0.0,
+            ctime_ms: 0.0,
+            atime_ms: 0.0,
+            birthtime_ms: 0.0,
+            mode: 0,
+            directory: false,
+        }
+    }
+
     pub fn is_file(&self) -> bool {
         !self.directory
     }
@@ -391,6 +408,39 @@ struct MemoryVfsInner {
     next_listener: Mutex<u64>,
 }
 
+fn mutation_dispatcher() -> &'static Sender<Box<dyn FnOnce() + Send>> {
+    static DISPATCHER: OnceLock<Sender<Box<dyn FnOnce() + Send>>> = OnceLock::new();
+    DISPATCHER.get_or_init(|| {
+        let (sender, receiver) = channel::<Box<dyn FnOnce() + Send>>();
+        thread::spawn(move || {
+            while let Ok(task) = receiver.recv() {
+                task();
+            }
+        });
+        sender
+    })
+}
+
+fn dispatch_mutation_listener(listener: VfsMutationListener, mutation: VfsMutation) {
+    let _ = mutation_dispatcher().send(Box::new(move || {
+        if catch_unwind(AssertUnwindSafe(|| listener(mutation))).is_err() {
+            eprintln!("webworker vfs: mutation observer failed");
+        }
+    }));
+}
+
+fn publish_inner(inner: &Arc<MemoryVfsInner>, mutation: VfsMutation) {
+    let sink = lock(&inner.sink).clone();
+    if let Some(sink) = sink {
+        let mutation_for_sink = mutation.clone();
+        let _ = catch_unwind(AssertUnwindSafe(|| sink.record(mutation_for_sink)));
+    }
+    let listeners: Vec<VfsMutationListener> = lock(&inner.listeners).values().cloned().collect();
+    for listener in listeners {
+        dispatch_mutation_listener(listener, mutation.clone());
+    }
+}
+
 fn key(path: &str) -> String {
     let absolute = normalize(&resolve(&[path]));
     if absolute.len() > 1 && absolute.ends_with(SEP) {
@@ -401,7 +451,7 @@ fn key(path: &str) -> String {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct OpenMode {
+pub struct OpenMode {
     readable: bool,
     writable: bool,
     append: bool,
@@ -513,19 +563,7 @@ impl MemoryVfs {
     }
 
     fn publish(&self, mutation: VfsMutation) {
-        let sink = lock(&self.inner.sink).clone();
-        if let Some(sink) = sink {
-            let mutation_for_sink = mutation.clone();
-            let _ = catch_unwind(AssertUnwindSafe(|| sink.record(mutation_for_sink)));
-        }
-        let listeners: Vec<VfsMutationListener> =
-            lock(&self.inner.listeners).values().cloned().collect();
-        for listener in listeners {
-            let mutation_for_listener = mutation.clone();
-            if catch_unwind(AssertUnwindSafe(|| listener(mutation_for_listener))).is_err() {
-                eprintln!("webworker vfs: mutation observer failed");
-            }
-        }
+        publish_inner(&self.inner, mutation);
     }
 
     fn publish_file(&self, node: &Arc<Mutex<FileNode>>, appended_from: Option<u64>) {
@@ -1033,20 +1071,13 @@ impl MemoryVfs {
         if mode != DEFAULT_DIRECTORY_MODE {
             state.directory_modes.insert(target.into(), mode);
         }
-        // Publish through the same observer path without borrowing the whole vfs.
-        let sink = lock(&inner.sink).clone();
-        let mutation = VfsMutation::Mkdir {
-            path: target.into(),
-            mode,
-        };
-        if let Some(sink) = sink {
-            let _ = catch_unwind(AssertUnwindSafe(|| sink.record(mutation.clone())));
-        }
-        for listener in lock(&inner.listeners).values().cloned().collect::<Vec<_>>() {
-            if catch_unwind(AssertUnwindSafe(|| listener(mutation.clone()))).is_err() {
-                eprintln!("webworker vfs: mutation observer failed");
-            }
-        }
+        publish_inner(
+            inner,
+            VfsMutation::Mkdir {
+                path: target.into(),
+                mode,
+            },
+        );
     }
 
     pub fn write_file_sync(
@@ -1810,14 +1841,14 @@ impl VfsFileHandle {
     }
 
     pub async fn sync(&self) -> Result<(), String> {
-        if matches!(self.kind, VfsFileHandleKind::File(_)) {
+        if matches!(&self.kind, VfsFileHandleKind::File(_)) {
             self.current_file("fsync").map_err(|error| error.message)?;
         }
         self.vfs.flush().await
     }
 
     pub async fn datasync(&self) -> Result<(), String> {
-        if matches!(self.kind, VfsFileHandleKind::File(_)) {
+        if matches!(&self.kind, VfsFileHandleKind::File(_)) {
             self.current_file("fdatasync")
                 .map_err(|error| error.message)?;
         }
@@ -2099,6 +2130,12 @@ mod tests {
             text(&vfs, "/dsh/session-latest.jsonl"),
             "committed\nappended\n"
         );
+        for _ in 0..100 {
+            if lock(&seen).len() >= 2 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         let paths: Vec<String> = lock(&seen)
             .iter()
             .map(|mutation| match mutation {

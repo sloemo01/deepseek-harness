@@ -1021,10 +1021,11 @@ struct BufferedSettled {
 impl BufferedSettled {
     async fn wait(self) -> BufferedOutcome {
         loop {
+            let notified = self.notify.notified();
             if let Some(outcome) = lock(&self.state).outcome.clone() {
                 return outcome;
             }
-            self.notify.notified().await;
+            notified.await;
         }
     }
 }
