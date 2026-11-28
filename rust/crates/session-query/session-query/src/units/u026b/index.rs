@@ -44,6 +44,19 @@ pub fn apply_session_list_metadata(
     }
 }
 
+/// Fold blankness and latest human-authored prompt time over one exact log
+/// snapshot. The empty log starts blank and without prompt activity.
+pub fn fold_session_list_metadata(events: &[SessionEvent]) -> SessionListMetadata {
+    let mut state = SessionListMetadata {
+        blank: true,
+        last_prompt_at: None,
+    };
+    for event in events {
+        state = apply_session_list_metadata(state, event);
+    }
+    state
+}
+
 /// Fold the latest log-backed title, last-wins.
 pub fn fold_session_title(events: &[SessionEvent]) -> Option<SessionTitleSnapshot> {
     events

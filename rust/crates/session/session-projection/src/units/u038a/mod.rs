@@ -8,9 +8,9 @@
 //!
 //! Rust port notes (evidence-backed deviations from the TypeScript runtime):
 //! - The TypeScript service is a cordis `Service` driven by `session/event`
-//!   subscriptions and fiber-scoped effects. No cordis runtime exists in the
-//!   Rust tree, so the registry exposes `drive` and `notify_session_created`
-//!   explicitly; the host wiring layer is responsible for calling them.
+//!   subscriptions and fiber-scoped effects. The canonical Rust registry keeps
+//!   those inputs explicit as `drive` and `notify_session_created`; integration
+//!   wiring is responsible for forwarding cordis/session events into them.
 //! - `Object.is` reference equality is approximated by deep `serde_json::Value`
 //!   equality. Deep equality suppresses strictly more change notifications
 //!   than reference equality, never fewer, so no consumer can observe a
@@ -27,7 +27,9 @@
 //! - Registration is synchronous: the TypeScript async handoff exists only to
 //!   observe fiber disposal mid-registration, which has no Rust analogue.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+pub mod core_session;
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::sync::{Arc, Mutex, Weak};
 
@@ -1181,6 +1183,293 @@ fn cell_for<'a>(
         advance_cell(def.as_ref(), cell, session, through)?;
     }
     Ok(registration.cells.get(&key).expect("cell present"))
+}
+
+/// Closure-shaped projection definition retained as the compatibility
+/// registration surface used by the integration adapters.
+///
+/// The canonical registry above is trait-based; this facade adapts each
+/// closure definition onto that implementation rather than maintaining a
+/// parallel fold engine. Keeping this seam explicit preserves the vm4
+/// hardening evidence while the central registry remains the single drive.
+pub struct ProjectionDefinition {
+    /// The projection key this unit owns.
+    pub key: String,
+    /// State for the empty log and its immutable Session metadata.
+    pub init: Box<dyn Fn(&Value, u64) -> Value + Send + Sync>,
+    /// Pure transition: previous state + one committed event → next state.
+    pub apply: Box<dyn Fn(&Value, &ProjectionEvent) -> Value + Send + Sync>,
+    /// Client view; absent for host-only units.
+    pub wire: Option<ProjectionWire>,
+    /// Non-negative persisted-cache invalidation version.
+    pub state_version: u64,
+}
+
+/// Client view of one closure-shaped unit.
+pub struct ProjectionWire {
+    /// State → wire payload. Equality on the raw result suppresses
+    /// publication across internal-only state changes.
+    pub view: Box<dyn Fn(&Value) -> Value + Send + Sync>,
+    /// Whether a Session summary carries this unit.
+    pub summary: bool,
+}
+
+struct ClosureProjection {
+    definition: ProjectionDefinition,
+    version: u32,
+}
+
+impl SessionProjection for ClosureProjection {
+    fn id(&self) -> &str {
+        &self.definition.key
+    }
+
+    fn version(&self) -> u32 {
+        self.version
+    }
+
+    fn initial_state(&self) -> Value {
+        (self.definition.init)(&Value::Null, 0)
+    }
+
+    fn init(&self, header: &Value, inherited_event_count: SessionLogOffset) -> Value {
+        (self.definition.init)(header, inherited_event_count)
+    }
+
+    fn apply(&self, state: &Value, event: &ProjectionEvent) -> Value {
+        (self.definition.apply)(state, event)
+    }
+
+    fn has_wire_view(&self) -> bool {
+        self.definition.wire.is_some()
+    }
+
+    fn wire_view(&self, state: &Value) -> Option<Value> {
+        self.definition.wire.as_ref().map(|wire| (wire.view)(state))
+    }
+
+    fn wire_summary(&self) -> bool {
+        self.definition
+            .wire
+            .as_ref()
+            .is_none_or(|wire| wire.summary)
+    }
+}
+
+/// Narrow session facade used by integration adapters.
+///
+/// Implementations key sessions by an opaque runtime token. The compatibility
+/// registry converts that token to the canonical registry's string session
+/// key at the facade boundary.
+pub trait ProjectionSession: Send + Sync {
+    fn token(&self) -> u64;
+    fn header(&self) -> Value;
+    fn inherited_event_count(&self) -> u64;
+    /// Current log length.
+    fn seq(&self) -> u64;
+    /// Committed events in `[from, seq)` order.
+    fn events_since(&self, from: u64) -> Vec<ProjectionEvent>;
+}
+
+struct ProjectionSessionView<'a> {
+    session: &'a dyn ProjectionSession,
+    key: String,
+}
+
+impl<'a> ProjectionSessionView<'a> {
+    fn new(session: &'a dyn ProjectionSession) -> Self {
+        Self {
+            session,
+            key: session.token().to_string(),
+        }
+    }
+}
+
+impl SessionView for ProjectionSessionView<'_> {
+    fn session_key(&self) -> &str {
+        &self.key
+    }
+
+    fn header(&self) -> Value {
+        self.session.header()
+    }
+
+    fn inherited_event_count(&self) -> SessionLogOffset {
+        self.session.inherited_event_count()
+    }
+
+    fn seq(&self) -> SessionLogOffset {
+        self.session.seq()
+    }
+
+    fn event_at(&self, seq: u64) -> Option<ProjectionEvent> {
+        self.session
+            .events_since(seq)
+            .into_iter()
+            .find(|event| event.seq == seq)
+    }
+
+    fn snapshot_events(
+        &self,
+        start: SessionLogOffset,
+        end: SessionLogOffset,
+    ) -> Vec<ProjectionEvent> {
+        self.session
+            .events_since(start)
+            .into_iter()
+            .take(end.saturating_sub(start) as usize)
+            .collect()
+    }
+}
+
+/// Registration token returned by the compatibility registry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectionRegistration {
+    pub key: String,
+}
+
+/// Compatibility registry facade over the canonical [`ProjectionRegistry`].
+///
+/// Registration lifetime is effect-compatible: every closure registration is
+/// represented by a retained canonical handle, and `release` drops exactly one
+/// reference. Reads, checkpoints, eager drives, and change publication all use
+/// the central implementation.
+pub struct SessionProjectionRegistry {
+    inner: ProjectionRegistry,
+    handles: Mutex<HashMap<String, Vec<ProjectionHandle>>>,
+}
+
+impl SessionProjectionRegistry {
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self {
+            inner: ProjectionRegistry::new(),
+            handles: Mutex::new(HashMap::new()),
+        })
+    }
+
+    fn view<'a>(session: &'a dyn ProjectionSession) -> ProjectionSessionView<'a> {
+        ProjectionSessionView::new(session)
+    }
+
+    /// Register one closure-shaped unit through the canonical registry.
+    pub fn register(
+        &self,
+        definition: ProjectionDefinition,
+    ) -> Result<ProjectionRegistration, String> {
+        let key = definition.key.clone();
+        let version = u32::try_from(definition.state_version).map_err(|_| {
+            format!(
+                "session projection {key:?} stateVersion must fit the Rust u32 registration domain, got {}",
+                definition.state_version
+            )
+        })?;
+        let handle = self
+            .inner
+            .register(Arc::new(ClosureProjection {
+                definition,
+                version,
+            }))
+            .map_err(|error| error.to_string())?;
+        self.handles
+            .lock()
+            .expect("poisoned")
+            .entry(key.clone())
+            .or_default()
+            .push(handle);
+        Ok(ProjectionRegistration { key })
+    }
+
+    /// Release one reference; the final release removes live participation.
+    pub fn release(&self, key: &str) {
+        let handle = self
+            .handles
+            .lock()
+            .expect("poisoned")
+            .get_mut(key)
+            .and_then(Vec::pop);
+        drop(handle);
+    }
+
+    /// Seed a fresh session's cells at creation.
+    pub fn session_created(&self, session: &dyn ProjectionSession) {
+        self.inner.notify_session_created(&Self::view(session));
+    }
+
+    /// Drive one committed event through every registered unit.
+    pub fn drive(&self, session: &dyn ProjectionSession, event: &ProjectionEvent) {
+        self.inner
+            .drive(&Self::view(session), event)
+            .expect("closure projection views are total");
+    }
+
+    /// Subscribe to per-key change notifications.
+    pub fn on_change(&self, listener: Box<dyn Fn(u64, &str, &Value, i64) + Send + Sync>) {
+        self.inner.on_changed(move |session_key, key, value, seq| {
+            let token = session_key
+                .parse::<u64>()
+                .expect("compatibility projection sessions use integer tokens");
+            listener(token, key, value, seq as i64);
+        });
+    }
+
+    /// Subscribe to event-level change notifications.
+    pub fn on_event_change(
+        &self,
+        listener: Box<dyn Fn(u64, &[(String, Value)], i64) + Send + Sync>,
+    ) {
+        self.inner
+            .on_event_changed(move |session_key, changes, seq| {
+                let token = session_key
+                    .parse::<u64>()
+                    .expect("compatibility projection sessions use integer tokens");
+                listener(token, changes, seq as i64);
+            });
+    }
+
+    /// One consistent read cut over the registered client-visible units.
+    pub fn snapshot(
+        &self,
+        session: &dyn ProjectionSession,
+        keys: Option<&HashSet<String>>,
+    ) -> ProjectionSnapshot {
+        let keys = keys.map(|keys| keys.iter().cloned().collect::<BTreeSet<_>>());
+        self.inner
+            .snapshot(&Self::view(session), keys.as_ref())
+            .expect("closure projection views are total")
+    }
+
+    /// Read one unit's state for a session, catching up the cell first.
+    pub fn state_of(&self, key: &str, session: &dyn ProjectionSession) -> Option<Value> {
+        self.inner
+            .state_of(&Self::view(session), key)
+            .expect("closure projection states are total")
+    }
+
+    /// View one persisted checkpoint row through the currently registered
+    /// unit when its state version matches.
+    pub fn view_checkpoint_row(&self, key: &str, row: &ProjectionCheckpointRow) -> Option<Value> {
+        let mut checkpoint = ProjectionCheckpoint::new();
+        checkpoint.insert(key.to_owned(), row.clone());
+        let mut selected = BTreeSet::new();
+        selected.insert(key.to_owned());
+        self.inner
+            .view_checkpoint(&checkpoint, Some(&selected))
+            .ok()?
+            .remove(key)
+    }
+
+    /// Persisted-cache rows of one session across every unit that has a cell,
+    /// including released predecessors.
+    pub fn checkpoint(&self, session: &dyn ProjectionSession) -> ProjectionCheckpoint {
+        self.inner
+            .checkpoint(&Self::view(session))
+            .expect("closure projection states are total")
+    }
+
+    /// Keys a session summary carries.
+    pub fn summary_keys(&self) -> HashSet<String> {
+        self.inner.summary_keys().into_iter().collect()
+    }
 }
 
 #[cfg(test)]

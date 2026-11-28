@@ -1,0 +1,159 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/web",
+      "testFileCount": 8,
+      "testFiles": [
+        {
+          "path": "packages/client/web/tests/base-styles.client.spec.ts",
+          "lines": 89,
+          "bytes": 3893,
+          "sha256": "44180245f83ddf4d0660c9b26006e86a261eb96ef41d83d12141fbeed1b486d4",
+          "testNames": [
+            ",",
+            "auto-spaces prose while preserving literal content",
+            "declares the darwin drag surface through the mark chrome rows set",
+            "keeps the one-frame recall mark out of the drag surface while it is set",
+            "leaves theme styles to the dynamic ui-theme client entry",
+            "limits interactive subtraction to controls inside marked chrome rows",
+            "resets inherited regions on elements while preserving pseudo-element regions",
+            "web shell base.css"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/web/tests/boot-client.client.spec.ts",
+          "lines": 264,
+          "bytes": 12687,
+          "sha256": "f27ef70311fce4cf4b267dc2edeca2b0dc48e6e7df131c0d7d93923e28c0fa07",
+          "testNames": [
+            "activates every seeded row without touching the bundle transport",
+            "assertEntriesActive",
+            "bootClient",
+            "ignores required names absent from the boot graph",
+            "names the recorded import error of a fiberless entry when the module system is supplied",
+            "passes without a warning when every entry is active",
+            "rejects a required row waiting on a service the roster never provides",
+            "rejects a required row whose module exports no plugin and names it",
+            "rejects inactive required entries and lists every inactive entry without a separate warning",
+            "rejects startup when the Session status row cannot be imported",
+            "rejects startup when the Session status row fails to apply",
+            "reports and logs an import failure for a required row that is neither seeded nor a graph row",
+            "resolves past an optional row that cannot be imported and warns once",
+            "resolves past an optional row whose module exports no plugin and warns once",
+            "uses the singular form for one required entry",
+            "warns about import failures, missing services, and activation errors of optional entries"
+          ],
+          "expectCount": 23
+        },
+        {
+          "path": "packages/client/web/tests/boot-page.client.spec.ts",
+          "lines": 62,
+          "bytes": 2339,
+          "sha256": "d9586e6ac010f5fdae7ba0b8669e698e6e99fcd3c13a169eb74d55c750bf72c0",
+          "testNames": [
+            "BootPage",
+            "detaches on disposal",
+            "draws the loading skeleton before any plugin state arrives",
+            "keeps loading while entries are active or loading",
+            "lists failed entries",
+            "shows the complete sweep report"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/web/tests/boot.client.spec.ts",
+          "lines": 344,
+          "bytes": 12821,
+          "sha256": "f646b4d5bfad086b0e82c6d1816ea748cdd28e2f76715554825d27e82cb94045",
+          "testNames": [
+            "allows a modules-dependent row to be created before the modules row",
+            "bootstrap failure rendering",
+            "draws the shared boot page before Host injections and resumes without replacing the document",
+            "leaves the loading page visible when a carrier owns fatal presentation",
+            "plugin activation",
+            "prefetches a parser-loaded immediate row through the injected bundle transport",
+            "renders a create failure owned by the facade",
+            "renders a malformed boot manifest",
+            "renders a missing bootstrap facade",
+            "renders a module-system construction failure"
+          ],
+          "expectCount": 30
+        },
+        {
+          "path": "packages/client/web/tests/mount.client.spec.ts",
+          "lines": 48,
+          "bytes": 1827,
+          "sha256": "d9b432bf778f3207b5e66c06262393d993ec7eec024052a66f58fa36215c86bc",
+          "testNames": [
+            "mountClient",
+            "mounts into the container and unmounts when the tree is disposed",
+            "remounts when uiRenderer is replaced"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "packages/client/web/tests/source-static-modules.client.ts",
+          "lines": 42,
+          "bytes": 1939,
+          "sha256": "1be7d85a39c401297aaaf073da2917861889366563058d76f3c013149ef113d6",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/web/tests/window-drag-recall.client.spec.ts",
+          "lines": 447,
+          "bytes": 14915,
+          "sha256": "6a90e99ab7064a264673660c554bd949cb3d0b80748d02a039d8f16641cede47",
+          "testNames": [
+            "cancels a pending frame, clears the mark, and stops watching",
+            "collects the surface once when it is installed",
+            "disposal",
+            "drives the pulse from the animation frame queue and observes boxes",
+            "ignores a change that cannot move the surface: a change in a container without a marked row",
+            "installs nothing outside the darwin platform",
+            "keeps at most one frame pending across several reported changes",
+            "keeps measuring after a report whose box has not moved yet",
+            "keeps pulsing while a box moves and stops when the geometry settles",
+            "leaves a marked row out of the watch set while it stays put",
+            "never measures from a frame a seam could not cancel",
+            "pulses for a row that was removed, and drops its box watcher",
+            "re-arms on a plain sibling inserted in a container that holds a marked row",
+            "re-arms only for a transition on a marked row, or on an element holding one",
+            "the shell defaults",
+            "watches no boxes where the document has no ResizeObserver",
+            "what re-arms the watcher",
+            "window drag watcher installation"
+          ],
+          "expectCount": 56
+        },
+        {
+          "path": "packages/client/web/tests/window-drag-regions.client.spec.ts",
+          "lines": 61,
+          "bytes": 2602,
+          "sha256": "7b413e1c5c75b6bbb5cec6c86652863bdebd40f9b2e0d217ef485f42c1a81f22",
+          "testNames": [
+            ", ",
+            "decides by document order, not by box size or direction",
+            "drags inside a lone band and stops at its edges",
+            "keeps a point outside every box undraggable",
+            "lets a later drag box re-add what an earlier no-drag box removed",
+            "lets a later no-drag box subtract an earlier drag box",
+            "publishes the interactive selector base.css declares",
+            "treats edges as half-open so adjacent boxes never both claim a point",
+            "window drag-region composition"
+          ],
+          "expectCount": 15
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 1,
+    "packagesWithTests": 1,
+    "testFiles": 8,
+    "testNames": 70
+  }
+}

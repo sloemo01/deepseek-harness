@@ -1,0 +1,40 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-settings-account/src/client/AccountMenu.tsx",
+      "lines": 90,
+      "bytes": 5478,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-account/src/client/AccountSection.tsx",
+      "lines": 219,
+      "bytes": 11925,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-account/src/client/index.ts",
+      "lines": 340,
+      "bytes": 18097,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "AccountSnapshot",
+    "AccountSectionInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "AccountMenuProps",
+    "AccountSectionProps"
+  ],
+  "classes": [],
+  "functions": [
+    "AccountMenu",
+    "AccountSection",
+    "apply"
+  ],
+  "jsxRoots": 4,
+  "typeConversionNotes": 17
+}

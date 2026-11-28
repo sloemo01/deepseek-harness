@@ -1,0 +1,110 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ preferences: HostObservable<CotTranslationPreferences> translationLocale: HostObservable<LocaleSnapshot> translationLimit: HostObservable<number> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "TranslationBodyInjected.hooks"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'conversation.chat.reasoning.body'> & PropsRenderFactories & PropsLocale<typeof NS> & InjectFace<TranslationBodyInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "TranslationBodyProps"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "TranslationFormInjected['hooks'] & { availableProviders: HostObservable<readonly TranslationProvider[]> }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "TranslationSettingsInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TranslationSettingsInjected.refreshProviders"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'plugins.bundle.config'> & PropsLocale<typeof NS> & InjectFace<TranslationSettingsInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "TranslationSettingsProps"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "TranslationSettingsProps['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "providerLabel"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "apply"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "keyof typeof en",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "CotTranslationKey"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(key: CotTranslationKey) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "formLabels"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "mountTranslation"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ translationForm: SnapshotStore<TranslationFormState> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "TranslationFormInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(request: TranslationRequest, signal: AbortSignal) => Promise<string>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "TranslateText"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'provider' | 'targetLanguage'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "ReasoningTranslation.new"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(state: TranslationState) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReasoningTranslation.new"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "CotTranslationPreferences['provider']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "Config.provider"
+    }
+  ]
+}

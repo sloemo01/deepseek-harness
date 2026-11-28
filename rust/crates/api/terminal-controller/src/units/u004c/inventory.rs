@@ -202,10 +202,9 @@ impl TerminalInventory {
         if state.kind == LoadKind::Disposed {
             return;
         }
-        let id = info.id.clone();
-        state.items.insert(id.clone(), info.clone());
+        state.items.insert(info.id.clone(), info.clone());
         if let Some(loading) = state.loading.as_mut() {
-            loading.updates.insert(id, Some(info));
+            loading.updates.insert(info.id.clone(), Some(info));
         }
     }
 

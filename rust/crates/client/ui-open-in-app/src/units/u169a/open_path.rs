@@ -10,12 +10,10 @@ use std::{
     rc::Rc,
 };
 
+use dsh_client_store::cell::SnapshotStore;
 use dsh_prelude::futures::future::{AbortHandle, Abortable, LocalBoxFuture};
 
-use super::{
-    outcome::{OpenInAppOutcome, OpenInAppPathFailure},
-    store::SnapshotStore,
-};
+use super::outcome::{OpenInAppOutcome, OpenInAppPathFailure};
 
 /// `SessionWorkspacePathApplication`: one registered handler of a Host path class.
 #[derive(Clone, Debug, Eq, PartialEq)]

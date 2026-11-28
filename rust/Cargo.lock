@@ -2069,19 +2069,29 @@ dependencies = [
 name = "dsh-app-web"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
  "async-trait",
  "axum",
  "bytes",
  "dsh-api-gateway",
+ "dsh-api-session-controller",
+ "dsh-api-workspace-controller",
  "dsh-bundle-web-app",
  "dsh-client-connection",
+ "dsh-client-web",
+ "dsh-core",
  "dsh-host",
  "dsh-host-authentication-token",
  "dsh-host-frontend-static",
  "dsh-host-webserver",
  "dsh-prelude",
+ "dsh-session-session-persistence",
+ "dsh-session-session-persistence-jsonl",
  "dsh-ui-prelude",
+ "dsh-workspace-workspace",
  "futures",
+ "image",
+ "resvg",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -2092,6 +2102,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "url",
+ "usvg",
  "uuid",
 ]
 
@@ -2526,12 +2537,18 @@ dependencies = [
 name = "dsh-client-ui-chat"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-client-store",
  "dsh-client-ui-conversation",
  "dsh-client-ui-core",
+ "dsh-client-ui-message-feedback",
+ "dsh-client-ui-primitives",
+ "dsh-llm-token-meter",
  "dsh-prelude",
+ "dsh-session-session-stats",
  "dsh-ui-prelude",
  "dsh-util-values",
+ "dsh-util-workspace-path",
  "serde",
  "serde_json",
  "unicode-segmentation",
@@ -2572,6 +2589,7 @@ dependencies = [
  "dsh-client-ui-core",
  "dsh-client-ui-primitives",
  "dsh-cordis",
+ "dsh-llm-token-meter",
  "dsh-prelude",
  "dsh-ui-prelude",
  "dsh-util-values",
@@ -2609,6 +2627,7 @@ name = "dsh-client-ui-deliverables"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
  "gpui",
 ]
 
@@ -2741,6 +2760,7 @@ dependencies = [
 name = "dsh-client-ui-open-in-app"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-store",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -2856,6 +2876,7 @@ dependencies = [
 name = "dsh-client-ui-session"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
  "thiserror 2.0.21",
@@ -2873,6 +2894,7 @@ dependencies = [
 name = "dsh-client-ui-session-status"
 version = "0.0.0"
 dependencies = [
+ "dsh-core-session",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -2919,6 +2941,7 @@ dependencies = [
 name = "dsh-client-ui-settings-models"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-settings",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -3021,6 +3044,7 @@ dependencies = [
 name = "dsh-client-ui-sidebar-terminal"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-terminal-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -3031,6 +3055,7 @@ dependencies = [
 name = "dsh-client-ui-skill"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -3048,6 +3073,7 @@ dependencies = [
 name = "dsh-client-ui-subagent"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -3113,6 +3139,7 @@ dependencies = [
 name = "dsh-client-ui-workspace"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
@@ -3125,8 +3152,14 @@ dependencies = [
  "async-trait",
  "console_error_panic_hook",
  "dsh-client-connection",
+ "dsh-client-modules",
+ "dsh-client-ui-approval",
+ "dsh-client-ui-chat",
  "dsh-client-ui-core",
  "dsh-client-ui-leptos",
+ "dsh-client-ui-plan",
+ "dsh-client-ui-slots",
+ "dsh-client-ui-user-questions",
  "dsh-prelude",
  "dsh-ui-prelude",
  "futures",
@@ -3134,9 +3167,11 @@ dependencies = [
  "gloo-timers 0.4.1",
  "js-sys",
  "leptos",
+ "percent-encoding",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "url",
  "uuid",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -3684,9 +3719,14 @@ dependencies = [
 name = "dsh-experimental-client-ui-cot-translation"
 version = "0.0.0"
 dependencies = [
+ "dsh-experimental-translator",
  "dsh-prelude",
+ "dsh-ui-prelude",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -3710,7 +3750,13 @@ dependencies = [
 name = "dsh-experimental-client-ui-stats"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
+ "dsh-client-store",
+ "dsh-llm-token-meter",
  "dsh-prelude",
+ "dsh-session-session-projection",
+ "dsh-session-session-stats",
+ "dsh-ui-prelude",
  "gpui",
  "indexmap",
  "serde",
@@ -3721,6 +3767,7 @@ name = "dsh-experimental-client-ui-voice-input"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
  "serde",
 ]
 
@@ -3806,10 +3853,13 @@ version = "0.0.0"
 dependencies = [
  "chrono",
  "dsh-prelude",
+ "dsh-ui-prelude",
  "flate2",
+ "reqwest",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tokio",
 ]
 
 [[package]]
@@ -3912,13 +3962,17 @@ dependencies = [
 name = "dsh-experimental-liveshare"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-trait",
  "base64 0.22.1",
  "chrono",
  "dsh-api-remote-access",
+ "dsh-api-session-controller",
+ "dsh-cordis",
  "dsh-core",
  "dsh-core-agent",
  "dsh-core-session",
+ "dsh-core-tools",
  "dsh-experimental-liveshare-protocol",
  "dsh-prelude",
  "dsh-ui-prelude",
@@ -4412,21 +4466,30 @@ dependencies = [
  "chrono",
  "cocoa 0.26.0",
  "dsh-api-session-controller",
+ "dsh-api-terminal-controller",
+ "dsh-api-workspace-controller",
  "dsh-api-workspace-files",
  "dsh-client-central-workflows",
+ "dsh-client-shortcuts",
+ "dsh-client-store",
+ "dsh-client-ui-account-notifications",
  "dsh-client-ui-agent-preset",
  "dsh-client-ui-chat",
  "dsh-client-ui-conversation",
+ "dsh-client-ui-directory-picker-native",
+ "dsh-client-ui-entry-customization",
  "dsh-client-ui-file-drag",
  "dsh-client-ui-open-in-app",
  "dsh-client-ui-permission-presets",
  "dsh-client-ui-plugin-manager",
  "dsh-client-ui-reference",
  "dsh-client-ui-schedule",
+ "dsh-client-ui-settings",
  "dsh-client-ui-settings-account",
  "dsh-client-ui-settings-general",
  "dsh-client-ui-settings-models",
  "dsh-client-ui-settings-session-log",
+ "dsh-client-ui-shortcuts",
  "dsh-client-ui-sidebar",
  "dsh-client-ui-sidebar-documentpreview",
  "dsh-client-ui-sidebar-files",
@@ -4435,10 +4498,12 @@ dependencies = [
  "dsh-client-ui-theme",
  "dsh-client-ui-workflow-run",
  "dsh-client-ui-workspace",
+ "dsh-client-web",
  "dsh-fs-fs",
  "dsh-fs-fs-local",
  "dsh-host",
  "dsh-host-open-in-app",
+ "dsh-prelude",
  "dsh-ui-prelude",
  "dsh-workspace-workspace",
  "futures",
@@ -4854,9 +4919,13 @@ name = "dsh-llm-llm-pi-ai"
 version = "0.0.0"
 dependencies = [
  "async-stream",
+ "async-trait",
  "base64 0.22.1",
+ "dsh-cordis",
+ "dsh-credentials-credentials",
  "dsh-llm-llm",
  "dsh-prelude",
+ "dsh-util-launch-environment",
  "futures",
  "indexmap",
  "regex",
@@ -5233,6 +5302,7 @@ name = "dsh-session-query-session-query"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-core-session",
  "dsh-prelude",
  "dsh-session-session-projection",
  "futures",
@@ -5240,6 +5310,7 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -5260,7 +5331,11 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-core",
+ "dsh-core-session",
  "dsh-prelude",
+ "dsh-session-query-session-query",
+ "dsh-session-session-projection",
+ "dsh-session-session-projection-cache",
  "serde",
  "serde_json",
  "tokio",
@@ -5411,9 +5486,18 @@ dependencies = [
 name = "dsh-session-session-projection"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "dsh-cordis",
+ "dsh-core",
+ "dsh-core-session",
+ "dsh-experimental-timeline",
  "dsh-prelude",
+ "dsh-session-session-stats",
+ "dsh-session-session-turn-outline",
+ "dsh-todo-tool-todo",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]

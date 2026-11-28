@@ -1,0 +1,26 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof SANDBOX_ESCALATION_ERROR_CODES[number]",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SandboxEscalationErrorCode"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof SANDBOX_PREPARATION_ERROR_CODES[number]",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SandboxPreparationErrorCode"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'en' | 'zh' | 'ja' | 'es' | 'fr' | 'de' | 'ru' | 'pt'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "escalationDisplayReason"
+    }
+  ]
+}

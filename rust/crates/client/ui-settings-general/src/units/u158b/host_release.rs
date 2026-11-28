@@ -1,160 +1,202 @@
-//! Host release-change prompt behavior (`HostReleasePrompt.tsx`).
+//! Host release-change extraction and transition identity for the native shell.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_ui_prelude::Locale;
+use dsh_prelude::serde_json::Value;
+use std::sync::Mutex;
 
-use crate::units::u158c::copy;
-
-/// Host release identity; two releases are the same when both fields are equal.
-///
-/// Narrow facade for `dsh-client-modules`' `WebBootRelease`, owned by the
-/// module-system lane. `version` is mandatory when a release object exists;
-/// `commit` is absent when the build recorded none.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+/// Release identity published by the Host boot manifest.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WebBootRelease {
     pub version: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<String>,
 }
 
-/// The connected Host serves another release than the page booted from.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+/// One Host release transition relevant to this native client.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClientReleaseChange {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<WebBootRelease>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub previous: Option<WebBootRelease>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host: Option<WebBootRelease>,
 }
 
-/// Name both ends of one release transition: their versions when those differ,
-/// otherwise their commits.
+fn same_release(left: Option<&WebBootRelease>, right: Option<&WebBootRelease>) -> bool {
+    match (left, right) {
+        (Some(left), Some(right)) => left.version == right.version && left.commit == right.commit,
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+/// Build metadata compiled into the native client. Absence is meaningful and
+/// suppresses both the version row and page-release comparison, matching the
+/// Web partial-build contract.
+pub fn client_build_version() -> Option<&'static str> {
+    option_env!("DSH_CLIENT_VERSION").filter(|version| !version.is_empty())
+}
+
+pub fn client_build_commit() -> Option<&'static str> {
+    option_env!("DSH_CLIENT_COMMIT").filter(|commit| !commit.is_empty())
+}
+
+pub fn client_boot_release() -> Option<WebBootRelease> {
+    client_build_version().map(|version| WebBootRelease {
+        version: version.to_owned(),
+        commit: client_build_commit().map(str::to_owned),
+    })
+}
+
+/// Extract the Host-published boot release from structured index injections.
+pub fn host_release_from_injections(injections: &[Value]) -> Option<WebBootRelease> {
+    let boot = injections.iter().find_map(|injection| {
+        (injection.get("kind").and_then(Value::as_str) == Some("global")
+            && injection.get("name").and_then(Value::as_str) == Some("__DSH_BOOT__"))
+        .then(|| injection.get("value"))?
+    })?;
+    let release = boot.get("release")?;
+    let version = release.get("version").and_then(Value::as_str)?;
+    let commit = release.get("commit").and_then(Value::as_str);
+    Some(WebBootRelease {
+        version: version.to_owned(),
+        commit: commit.map(str::to_owned),
+    })
+}
+
+/// Native shell adapter for the client module release gate semantics.
+pub struct HostReleaseTracker {
+    page: Option<WebBootRelease>,
+    host: Mutex<Option<WebBootRelease>>,
+    dismissed: Mutex<Option<Option<WebBootRelease>>>,
+    snapshot: Mutex<Option<ClientReleaseChange>>,
+}
+
+impl HostReleaseTracker {
+    pub fn new() -> Self {
+        let page = client_boot_release();
+        Self {
+            host: Mutex::new(page.clone()),
+            page,
+            dismissed: Mutex::new(None),
+            snapshot: Mutex::new(None),
+        }
+    }
+
+    pub fn observe(&self, release: Option<WebBootRelease>) {
+        let previous = {
+            let mut host = self.host.lock().expect("host release tracker poisoned");
+            std::mem::replace(&mut *host, release.clone())
+        };
+        let matches = same_release(
+            self.host
+                .lock()
+                .expect("host release tracker poisoned")
+                .as_ref(),
+            self.page.as_ref(),
+        );
+        let quiet = matches
+            || self
+                .dismissed
+                .lock()
+                .expect("host release tracker poisoned")
+                .as_ref()
+                == Some(&release);
+        let next = if quiet {
+            None
+        } else if self.change().as_ref().map(|change| &change.host) == Some(&release) {
+            return;
+        } else {
+            Some(ClientReleaseChange {
+                page: self.page.clone(),
+                previous,
+                host: release,
+            })
+        };
+        *self.snapshot.lock().expect("host release tracker poisoned") = next;
+    }
+
+    pub fn change(&self) -> Option<ClientReleaseChange> {
+        self.snapshot
+            .lock()
+            .expect("host release tracker poisoned")
+            .clone()
+    }
+
+    pub fn dismiss(&self) {
+        if self.change().is_none() {
+            return;
+        }
+        *self
+            .dismissed
+            .lock()
+            .expect("host release tracker poisoned") = Some(
+            self.host
+                .lock()
+                .expect("host release tracker poisoned")
+                .clone(),
+        );
+        *self.snapshot.lock().expect("host release tracker poisoned") = None;
+    }
+}
+
+/// Name both ends of one release transition: versions when those differ,
+/// otherwise commits. Missing fields use localized unknown copy at render time.
 pub fn transition_text(
     from: Option<&WebBootRelease>,
     to: Option<&WebBootRelease>,
     unknown: &str,
 ) -> (String, String) {
-    let use_version =
-        from.map(|release| release.version.as_str()) != to.map(|release| release.version.as_str());
+    let use_version = from.map(|release| &release.version) != to.map(|release| &release.version);
     if use_version {
         (
             from.map(|release| release.version.clone())
-                .unwrap_or_else(|| unknown.into()),
+                .unwrap_or_else(|| unknown.to_owned()),
             to.map(|release| release.version.clone())
-                .unwrap_or_else(|| unknown.into()),
+                .unwrap_or_else(|| unknown.to_owned()),
         )
     } else {
         (
             from.and_then(|release| release.commit.clone())
-                .unwrap_or_else(|| unknown.into()),
+                .unwrap_or_else(|| unknown.to_owned()),
             to.and_then(|release| release.commit.clone())
-                .unwrap_or_else(|| unknown.into()),
+                .unwrap_or_else(|| unknown.to_owned()),
         )
     }
-}
-
-/// One labelled transition row. Completed transitions fade their start;
-/// pending transitions fade their end.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ReleaseTransition {
-    pub label: String,
-    pub from: String,
-    pub to: String,
-    pub done: bool,
-}
-
-/// Full copy model of the modal while a release change is announced.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct HostReleasePromptModel {
-    pub title: String,
-    pub description: String,
-    pub close_label: String,
-    pub later: String,
-    pub reload: String,
-    pub service: ReleaseTransition,
-    pub page: ReleaseTransition,
-}
-
-/// Exact release-change projection; absence of a change renders nothing.
-pub fn host_release_prompt_model(
-    change: Option<&ClientReleaseChange>,
-    locale: Locale,
-) -> Option<HostReleasePromptModel> {
-    let change = change?;
-    let unknown = copy(locale, "hostRelease.unknown");
-    let (service_from, service_to) =
-        transition_text(change.previous.as_ref(), change.host.as_ref(), &unknown);
-    let (page_from, page_to) =
-        transition_text(change.page.as_ref(), change.host.as_ref(), &unknown);
-    Some(HostReleasePromptModel {
-        title: copy(locale, "hostRelease.title"),
-        description: copy(locale, "hostRelease.description"),
-        close_label: copy(locale, "hostRelease.later"),
-        later: copy(locale, "hostRelease.later"),
-        reload: copy(locale, "hostRelease.reload"),
-        service: ReleaseTransition {
-            label: copy(locale, "hostRelease.service"),
-            from: service_from,
-            to: service_to,
-            done: true,
-        },
-        page: ReleaseTransition {
-            label: copy(locale, "hostRelease.page"),
-            from: page_from,
-            to: page_to,
-            done: false,
-        },
-    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_prelude::serde_json::json;
 
-    fn release(version: &str, commit: Option<&str>) -> WebBootRelease {
-        WebBootRelease {
-            version: version.into(),
-            commit: commit.map(str::to_owned),
-        }
+    #[test]
+    fn injections_yield_exact_boot_release_fields() {
+        let injections = vec![
+            json!({"kind":"global","name":"__DSH_BOOT__","value":{"release":{"version":"1.2.3","commit":"abc"}}}),
+        ];
+        let release = host_release_from_injections(&injections).expect("boot release");
+        assert_eq!(release.version, "1.2.3");
+        assert_eq!(release.commit.as_deref(), Some("abc"));
     }
 
     #[test]
-    fn transition_uses_version_only_when_versions_differ() {
-        let a = release("1", Some("aaa"));
-        let b = release("2", Some("bbb"));
+    fn transition_prefers_commit_only_when_versions_match() {
+        let from = WebBootRelease {
+            version: "1".into(),
+            commit: Some("a".into()),
+        };
+        let to = WebBootRelease {
+            version: "1".into(),
+            commit: Some("b".into()),
+        };
         assert_eq!(
-            transition_text(Some(&a), Some(&b), "?"),
+            transition_text(Some(&from), Some(&to), "?"),
+            ("a".into(), "b".into())
+        );
+        let to = WebBootRelease {
+            version: "2".into(),
+            commit: Some("b".into()),
+        };
+        assert_eq!(
+            transition_text(Some(&from), Some(&to), "?"),
             ("1".into(), "2".into())
         );
-        let b_same = release("1", Some("bbb"));
-        assert_eq!(
-            transition_text(Some(&a), Some(&b_same), "?"),
-            ("aaa".into(), "bbb".into())
-        );
-        assert_eq!(
-            transition_text(None, Some(&b), "?"),
-            ("?".into(), "2".into())
-        );
-        assert_eq!(transition_text(None, None, "?"), ("?".into(), "?".into()));
-    }
-
-    #[test]
-    fn prompt_has_completed_service_and_pending_page_rows() {
-        let change = ClientReleaseChange {
-            page: Some(release("1.0", Some("page"))),
-            previous: Some(release("1.1", Some("old"))),
-            host: Some(release("1.2", Some("new"))),
-        };
-        let model = host_release_prompt_model(Some(&change), Locale::En).unwrap();
-        assert_eq!(model.service.from, "1.1");
-        assert_eq!(model.service.to, "1.2");
-        assert!(model.service.done);
-        assert_eq!(model.page.from, "1.0");
-        assert_eq!(model.page.to, "1.2");
-        assert!(!model.page.done);
-        assert!(host_release_prompt_model(None, Locale::En).is_none());
     }
 }

@@ -1,0 +1,68 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'rounded' | 'tile' | 'maskable'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "AppIconVariant.kind"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "AppIconVariant['kind']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "documentForVariant"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ variant: AppIconVariant; png: Buffer }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "renderAppIcons"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ failed(message: string): Promise<void> ready(): Promise<{ injections: Parameters<typeof applyIndexInjections>[0]; streamBaseUrl: string }> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "DesktopBootGlobal.dshDesktopBoot"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReasoningStressAdapter.finishStream"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReasoningStressAdapter.resolveStarted"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReasoningStressAdapter.resolveCompleted"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReasoningStressAdapter.releaseBatch"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReasoningStressAdapter.resolveBatch"
+    }
+  ]
+}

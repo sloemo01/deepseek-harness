@@ -1,0 +1,2097 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 5,
+  "files": [
+    {
+      "path": "packages/sandbox/sandbox/src/diagnostics.ts",
+      "bytes": 4608,
+      "lines": 101,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "accessSync",
+                "local": "accessSync"
+              },
+              {
+                "imported": "constants",
+                "local": "constants"
+              },
+              {
+                "imported": "statSync",
+                "local": "statSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RunnerFailureRule",
+                "local": "RunnerFailureRule"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "isRunnerSpawnFailure",
+        "classifyRunnerFailure",
+        "matchesSignature"
+      ],
+      "exportDetails": [
+        {
+          "name": "isRunnerSpawnFailure",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "classifyRunnerFailure",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "matchesSignature",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const EXECUTABLE_SPAWN_CODES = new Set(['EACCES', 'ENOENT'])",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "EXECUTABLE_SPAWN_CODES",
+              "type": null,
+              "initializer": "new Set(['EACCES', 'ENOENT'])",
+              "initializerKind": "NewExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isUsableWorkdir",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isUsableWorkdir(path: string): boolean {\n  try {\n    if (!statSync(path).isDirectory()) return false\n    accessSync(path, constants.X_OK)\n    return true\n  } catch {\n    return false\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  try {\n    if (!statSync(path).isDirectory()) return false\n    accessSync(path, constants.X_OK)\n    return true\n  } catch {\n    return false\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isRunnerSpawnFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function isRunnerSpawnFailure(\n  error: unknown,\n  runnerProgram: string | undefined,\n  workdir: string,\n): boolean {\n  if (runnerProgram === undefined || !isUsableWorkdir(workdir)) return false\n  if (typeof error !== 'object' || error === null) return false\n  const { code, path, syscall } = error as { code?: unknown; path?: unknown; syscall?: unknown }\n  if (typeof code !== 'string' || !EXECUTABLE_SPAWN_CODES.has(code)) return false\n  if (typeof syscall !== 'string') return false\n  const exactSyscall = `spawn ${runnerProgram}`\n  if (path === undefined) return syscall === exactSyscall\n  if (typeof path !== 'string' || path.length === 0 || path !== runnerProgram) return false\n  return syscall === 'spawn' || syscall === exactSyscall\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "runnerProgram",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workdir",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (runnerProgram === undefined || !isUsableWorkdir(workdir)) return false\n  if (typeof error !== 'object' || error === null) return false\n  const { code, path, syscall } = error as { code?: unknown; path?: unknown; syscall?: unknown }\n  if (typeof code !== 'string' || !EXECUTABLE_SPAWN_CODES.has(code)) return false\n  if (typeof syscall !== 'string') return false\n  const exactSyscall = `spawn ${runnerProgram}`\n  if (path === undefined) return syscall === exactSyscall\n  if (typeof path !== 'string' || path.length === 0 || path !== runnerProgram) return false\n  return syscall === 'spawn' || syscall === exactSyscall\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RunnerFailureMatch",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface RunnerFailureMatch {\n  /** The original stderr line that matched a fatal signature. */\n  detail: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "classifyRunnerFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function classifyRunnerFailure(\n  exitCode: number | null,\n  stderr: string,\n  rules: readonly RunnerFailureRule[],\n): RunnerFailureMatch | undefined {\n  if (exitCode === null || exitCode === 0) return undefined\n  const lines = stderr.split(/\\r?\\n/)\n  for (const rule of rules) {\n    if (rule.allowedExitCodes !== undefined && !rule.allowedExitCodes.includes(exitCode)) continue\n    const informationalLines = new Set((rule.informationalLines ?? []).map(line => line.toLowerCase()))\n    // An empty or whitespace-only substring is not meaningful runner evidence.\n    // Ignore it while keeping any valid signatures beside it active.\n    const fatalSignatures = rule.fatalSignatures\n      .filter(signature => signature.trim().length > 0)\n      .map(signature => signature.toLowerCase())\n    for (const line of lines) {\n      const lowered = line.toLowerCase()\n      if (informationalLines.has(lowered)) continue\n      if (fatalSignatures.some(signature => lowered.includes(signature))) return { detail: line }\n    }\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "exitCode",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "stderr",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rules",
+              "type": "readonly RunnerFailureRule[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "RunnerFailureMatch | undefined",
+          "body": "{\n  if (exitCode === null || exitCode === 0) return undefined\n  const lines = stderr.split(/\\r?\\n/)\n  for (const rule of rules) {\n    if (rule.allowedExitCodes !== undefined && !rule.allowedExitCodes.includes(exitCode)) continue\n    const informationalLines = new Set((rule.informationalLines ?? []).map(line => line.toLowerCase()))\n    // An empty or whitespace-only substring is not meaningful runner evidence.\n    // Ignore it while keeping any valid signatures beside it active.\n    const fatalSignatures = rule.fatalSignatures\n      .filter(signature => signature.trim().length > 0)\n      .map(signature => signature.toLowerCase())\n    for (const line of lines) {\n      const lowered = line.toLowerCase()\n      if (informationalLines.has(lowered)) continue\n      if (fatalSignatures.some(signature => lowered.includes(signature))) return { detail: line }\n    }\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "matchesSignature",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function matchesSignature(exitCode: number | null, stderr: string, signatures: readonly string[]): boolean {\n  if (exitCode === null || exitCode === 0) return false\n  const lowered = stderr.toLowerCase()\n  return signatures.some(signature => lowered.includes(signature.toLowerCase()))\n}",
+          "params": [
+            {
+              "name": "exitCode",
+              "type": "number | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "stderr",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signatures",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (exitCode === null || exitCode === 0) return false\n  const lowered = stderr.toLowerCase()\n  return signatures.some(signature => lowered.includes(signature.toLowerCase()))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/sandbox/sandbox/src/escalation.ts",
+      "bytes": 12928,
+      "lines": 264,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-error",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "escalationDisplayReason",
+                "local": "escalationDisplayReason"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxMode",
+                "local": "SandboxMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "SANDBOX_ESCALATION_ERROR_CODES",
+        "SandboxEscalationErrorCode",
+        "SandboxEscalationError",
+        "WIDER_MODES",
+        "ESCALATION_TARGETS",
+        "validateEscalationArgs",
+        "sandboxDenialMarker",
+        "escalationHintMarker",
+        "sandboxPermissionsDescription",
+        "EscalationOutcome",
+        "EscalationApprover",
+        "EscalationApproval",
+        "EscalationRequest",
+        "approveEscalation"
+      ],
+      "exportDetails": [
+        {
+          "name": "SANDBOX_ESCALATION_ERROR_CODES",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxEscalationErrorCode",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxEscalationError",
+          "kind": "ClassDeclaration",
+          "default": false
+        },
+        {
+          "name": "WIDER_MODES",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "ESCALATION_TARGETS",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "validateEscalationArgs",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "sandboxDenialMarker",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "escalationHintMarker",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "sandboxPermissionsDescription",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "EscalationOutcome",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "EscalationApprover",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "EscalationApproval",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "EscalationRequest",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "approveEscalation",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const SANDBOX_ESCALATION_ERROR_CODES = [\n  'SANDBOX_ESCALATION_INVALID_ARGUMENT',\n  'SANDBOX_ESCALATION_UNAVAILABLE',\n  'SANDBOX_ESCALATION_REJECTED',\n  'SANDBOX_ESCALATION_CANCELLED',\n] as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SANDBOX_ESCALATION_ERROR_CODES",
+              "type": null,
+              "initializer": "[\n  'SANDBOX_ESCALATION_INVALID_ARGUMENT',\n  'SANDBOX_ESCALATION_UNAVAILABLE',\n  'SANDBOX_ESCALATION_REJECTED',\n  'SANDBOX_ESCALATION_CANCELLED',\n] as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SandboxEscalationErrorCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type SandboxEscalationErrorCode = typeof SANDBOX_ESCALATION_ERROR_CODES[number]",
+          "aliasType": "typeof SANDBOX_ESCALATION_ERROR_CODES[number]"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SandboxEscalationError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class SandboxEscalationError extends HarnessError {\n  override readonly code: SandboxEscalationErrorCode\n\n  /**\n   * @param message - the model-facing explanation and the safe next step.\n   * @param code - the failure class consumers route on.\n   */\n  constructor(message: string, code: SandboxEscalationErrorCode) {\n    super(message, code)\n    this.name = 'SandboxEscalationError'\n    this.code = code\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "code",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "SandboxEscalationErrorCode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "SandboxEscalationErrorCode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, code)\n    this.name = 'SandboxEscalationError'\n    this.code = code\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const WIDER_MODES: Record<string, readonly SandboxMode[]> = {\n  'read-only': ['workspace-write', 'danger-full-access'],\n  'workspace-write': ['danger-full-access'],\n}",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "WIDER_MODES",
+              "type": "Record<string, readonly SandboxMode[]>",
+              "initializer": "{\n  'read-only': ['workspace-write', 'danger-full-access'],\n  'workspace-write': ['danger-full-access'],\n}",
+              "initializerKind": "ObjectLiteralExpression",
+              "callable": null,
+              "objectLiteral": [
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "'read-only'",
+                  "text": "'read-only': ['workspace-write', 'danger-full-access']",
+                  "initializer": "['workspace-write', 'danger-full-access']",
+                  "initializerKind": "ArrayLiteralExpression",
+                  "callable": null
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "'workspace-write'",
+                  "text": "'workspace-write': ['danger-full-access']",
+                  "initializer": "['danger-full-access']",
+                  "initializerKind": "ArrayLiteralExpression",
+                  "callable": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const ESCALATION_TARGETS: readonly SandboxMode[] = ['workspace-write', 'danger-full-access']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ESCALATION_TARGETS",
+              "type": "readonly SandboxMode[]",
+              "initializer": "['workspace-write', 'danger-full-access']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "validateEscalationArgs",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function validateEscalationArgs(sandboxPermissions: string | undefined, justification: string | undefined): void {\n  if (sandboxPermissions !== undefined && justification === undefined) {\n    throw new SandboxEscalationError('invalid escalation: sandbox_permissions requires a justification', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')\n  }\n  if (justification !== undefined && sandboxPermissions === undefined) {\n    throw new SandboxEscalationError('invalid escalation: justification is only valid together with sandbox_permissions', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')\n  }\n  if (justification !== undefined && justification.trim().length === 0) {\n    throw new SandboxEscalationError('invalid justification: expected a non-empty sentence', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')\n  }\n}",
+          "params": [
+            {
+              "name": "sandboxPermissions",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "justification",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (sandboxPermissions !== undefined && justification === undefined) {\n    throw new SandboxEscalationError('invalid escalation: sandbox_permissions requires a justification', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')\n  }\n  if (justification !== undefined && sandboxPermissions === undefined) {\n    throw new SandboxEscalationError('invalid escalation: justification is only valid together with sandbox_permissions', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')\n  }\n  if (justification !== undefined && justification.trim().length === 0) {\n    throw new SandboxEscalationError('invalid justification: expected a non-empty sentence', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sandboxDenialMarker",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function sandboxDenialMarker(mode: SandboxMode): string {\n  return `[sandbox: file access denied under ${mode} mode]`\n}",
+          "params": [
+            {
+              "name": "mode",
+              "type": "SandboxMode",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `[sandbox: file access denied under ${mode} mode]`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "escalationHintMarker",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function escalationHintMarker(subject: string): string {\n  return `[sandbox: escalation available — retry this exact ${subject} once with sandbox_permissions (the narrowest wider mode that suffices) + justification; the approval prompt asks the user]`\n}",
+          "params": [
+            {
+              "name": "subject",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `[sandbox: escalation available — retry this exact ${subject} once with sandbox_permissions (the narrowest wider mode that suffices) + justification; the approval prompt asks the user]`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sandboxPermissionsDescription",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function sandboxPermissionsDescription(subject: string): string {\n  return `The narrowest wider sandbox mode for a one-shot retry of the exact ${subject} the sandbox just denied; the retry asks the user for approval.`\n}",
+          "params": [
+            {
+              "name": "subject",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `The narrowest wider sandbox mode for a one-shot retry of the exact ${subject} the sandbox just denied; the retry asks the user for approval.`\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EscalationOutcome",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type EscalationOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'",
+          "aliasType": "'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "EscalationApprover",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "A",
+              "constraint": null,
+              "default": "object"
+            },
+            {
+              "name": "C",
+              "constraint": null,
+              "default": "string"
+            }
+          ],
+          "text": "export interface EscalationApprover<A = object, C = string> {\n  /**\n   * Ask the human to approve one action, resolving to a closed outcome.\n   * @param req - the audit request with optional localized displayReason and presentation lifetime signal.\n   * @returns the human's decision as a closed {@link EscalationOutcome}.\n   */\n  request(req: {\n    agent: A\n    toolName: string\n    callId: C\n    reason: string\n    displayReason?: { readonly en: string; readonly [locale: string]: string }\n    signal?: AbortSignal\n  }): Promise<EscalationOutcome>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "request",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<EscalationOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "req",
+                  "type": "{\n    agent: A\n    toolName: string\n    callId: C\n    reason: string\n    displayReason?: { readonly en: string; readonly [locale: string]: string }\n    signal?: AbortSignal\n  }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<EscalationOutcome>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "EscalationApproval",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "A",
+              "constraint": null,
+              "default": "object"
+            },
+            {
+              "name": "C",
+              "constraint": null,
+              "default": "string"
+            }
+          ],
+          "text": "export interface EscalationApproval<A = object, C = string> {\n  /** The approval requester (`ctx.approval`), or `undefined` when none is composed. */\n  approver: EscalationApprover<A, C> | undefined\n  /** The calling agent, or `undefined` for an agent-less execution (fails closed). */\n  agent: A | undefined\n  /** The tool-call id the approval prompt attaches to. */\n  callId: C\n  /** The tool name recorded on the approval request. */\n  toolName: string\n  /** The tool-execution abort signal the approval request rides, when present. */\n  signal?: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "approver",
+              "modifiers": [],
+              "decorators": [],
+              "type": "EscalationApprover<A, C> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "agent",
+              "modifiers": [],
+              "decorators": [],
+              "type": "A | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "callId",
+              "modifiers": [],
+              "decorators": [],
+              "type": "C",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolName",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "decorators": [],
+              "type": "AbortSignal",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "EscalationRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface EscalationRequest {\n  /** The requested target mode (schema-pinned to {@link ESCALATION_TARGETS} when advertised). */\n  requestedMode: string\n  /** The model's one-sentence reason, shown verbatim to the user inside the audit reason. */\n  justification: string\n  /** The call's effective mode (session override ?? composition default); repeating it needs no approval. */\n  effectiveMode: SandboxMode\n  /** The family's noun for the escalated action in user-facing texts (`command` for bash, `operation` for fs). */\n  subject: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "requestedMode",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "justification",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "effectiveMode",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SandboxMode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subject",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "approveEscalation",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "A",
+              "constraint": null,
+              "default": null
+            },
+            {
+              "name": "C",
+              "constraint": null,
+              "default": null
+            }
+          ],
+          "text": "export async function approveEscalation<A, C>(request: EscalationRequest, approval: EscalationApproval<A, C>): Promise<SandboxMode> {\n  const { requestedMode: mode, effectiveMode, justification, subject } = request\n  if (mode === effectiveMode) return effectiveMode\n  // Strict widening is an EXECUTION check against the call's effective mode —\n  // deliberately not a schema constraint (the enum is the closed target\n  // vocabulary; the effective mode is per-call truth).\n  if (!(WIDER_MODES[effectiveMode] ?? []).includes(mode as SandboxMode)) {\n    throw new SandboxEscalationError(\n      `sandbox escalation to \"${mode}\" is not strictly wider than this call's current \"${effectiveMode}\" mode`,\n      'SANDBOX_ESCALATION_INVALID_ARGUMENT',\n    )\n  }\n  if (approval.approver === undefined) {\n    throw new SandboxEscalationError(\n      `sandbox escalation to \"${mode}\" requires approval, but no approval service is composed`,\n      'SANDBOX_ESCALATION_UNAVAILABLE',\n    )\n  }\n  if (approval.agent === undefined) {\n    throw new SandboxEscalationError(\n      `sandbox escalation to \"${mode}\" requires approval, but the call has no agent to route it through`,\n      'SANDBOX_ESCALATION_UNAVAILABLE',\n    )\n  }\n  // Self-contained for the audit trail: approval/asked stores this reason,\n  // and the target mode is part of the grant's identity.\n  const outcome = await approval.approver.request({\n    agent: approval.agent,\n    toolName: approval.toolName,\n    callId: approval.callId,\n    reason: `escalate sandbox to ${mode}: ${justification}`,\n    displayReason: escalationDisplayReason(mode, justification),\n    ...approval.signal ? { signal: approval.signal } : {},\n  })\n  switch (outcome) {\n    // The schema enum already pinned `mode` to the closed target vocabulary;\n    // the check above proved it is strictly wider.\n    case 'allowed-once': return mode as SandboxMode\n    case 'rejected':\n      throw new SandboxEscalationError(\n        `the user rejected escalating this ${subject} to \"${mode}\"; it stays denied, so stop and explain instead of working around it`,\n        'SANDBOX_ESCALATION_REJECTED',\n      )\n    case 'cancelled':\n      // A cancelled call keeps its own cancellation so the registry records it as aborted.\n      approval.signal?.throwIfAborted()\n      throw new SandboxEscalationError(`approval for escalating to \"${mode}\" was cancelled`, 'SANDBOX_ESCALATION_CANCELLED')\n    case 'unavailable':\n      throw new SandboxEscalationError(\n        `sandbox escalation to \"${mode}\" requires approval, but no approval channel is available`,\n        'SANDBOX_ESCALATION_UNAVAILABLE',\n      )\n    default: return assertNever(outcome, 'EscalationOutcome')\n  }\n}",
+          "params": [
+            {
+              "name": "request",
+              "type": "EscalationRequest",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "approval",
+              "type": "EscalationApproval<A, C>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<SandboxMode>",
+          "body": "{\n  const { requestedMode: mode, effectiveMode, justification, subject } = request\n  if (mode === effectiveMode) return effectiveMode\n  // Strict widening is an EXECUTION check against the call's effective mode —\n  // deliberately not a schema constraint (the enum is the closed target\n  // vocabulary; the effective mode is per-call truth).\n  if (!(WIDER_MODES[effectiveMode] ?? []).includes(mode as SandboxMode)) {\n    throw new SandboxEscalationError(\n      `sandbox escalation to \"${mode}\" is not strictly wider than this call's current \"${effectiveMode}\" mode`,\n      'SANDBOX_ESCALATION_INVALID_ARGUMENT',\n    )\n  }\n  if (approval.approver === undefined) {\n    throw new SandboxEscalationError(\n      `sandbox escalation to \"${mode}\" requires approval, but no approval service is composed`,\n      'SANDBOX_ESCALATION_UNAVAILABLE',\n    )\n  }\n  if (approval.agent === undefined) {\n    throw new SandboxEscalationError(\n      `sandbox escalation to \"${mode}\" requires approval, but the call has no agent to route it through`,\n      'SANDBOX_ESCALATION_UNAVAILABLE',\n    )\n  }\n  // Self-contained for the audit trail: approval/asked stores this reason,\n  // and the target mode is part of the grant's identity.\n  const outcome = await approval.approver.request({\n    agent: approval.agent,\n    toolName: approval.toolName,\n    callId: approval.callId,\n    reason: `escalate sandbox to ${mode}: ${justification}`,\n    displayReason: escalationDisplayReason(mode, justification),\n    ...approval.signal ? { signal: approval.signal } : {},\n  })\n  switch (outcome) {\n    // The schema enum already pinned `mode` to the closed target vocabulary;\n    // the check above proved it is strictly wider.\n    case 'allowed-once': return mode as SandboxMode\n    case 'rejected':\n      throw new SandboxEscalationError(\n        `the user rejected escalating this ${subject} to \"${mode}\"; it stays denied, so stop and explain instead of working around it`,\n        'SANDBOX_ESCALATION_REJECTED',\n      )\n    case 'cancelled':\n      // A cancelled call keeps its own cancellation so the registry records it as aborted.\n      approval.signal?.throwIfAborted()\n      throw new SandboxEscalationError(`approval for escalating to \"${mode}\" was cancelled`, 'SANDBOX_ESCALATION_CANCELLED')\n    case 'unavailable':\n      throw new SandboxEscalationError(\n        `sandbox escalation to \"${mode}\" requires approval, but no approval channel is available`,\n        'SANDBOX_ESCALATION_UNAVAILABLE',\n      )\n    default: return assertNever(outcome, 'EscalationOutcome')\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/sandbox/sandbox/src/index.ts",
+      "bytes": 10085,
+      "lines": 231,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "SandboxMode",
+        "ConfinedSandboxMode",
+        "SandboxExecutionPolicy",
+        "SandboxEnforcement",
+        "SandboxPolicy",
+        "RunnerFailureRule",
+        "ConfinedArgv",
+        "SANDBOX_UNAVAILABLE",
+        "SandboxUnavailableError",
+        "SANDBOX_PREPARATION_ERROR_CODES",
+        "SandboxPreparationErrorCode",
+        "SandboxPreparationError",
+        "SandboxProvider"
+      ],
+      "exportDetails": [
+        {
+          "name": "SandboxMode",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "ConfinedSandboxMode",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxExecutionPolicy",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxEnforcement",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxPolicy",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "RunnerFailureRule",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "ConfinedArgv",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "SANDBOX_UNAVAILABLE",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxUnavailableError",
+          "kind": "ClassDeclaration",
+          "default": false
+        },
+        {
+          "name": "SANDBOX_PREPARATION_ERROR_CODES",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxPreparationErrorCode",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxPreparationError",
+          "kind": "ClassDeclaration",
+          "default": false
+        },
+        {
+          "name": "SandboxProvider",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export {\n  ESCALATION_TARGETS,\n  SANDBOX_ESCALATION_ERROR_CODES,\n  SandboxEscalationError,\n  WIDER_MODES,\n  approveEscalation,\n  escalationHintMarker,\n  sandboxDenialMarker,\n  sandboxPermissionsDescription,\n  validateEscalationArgs,\n} from './escalation.ts'",
+          "module": "./escalation.ts",
+          "typeOnly": false,
+          "exportClause": "{\n  ESCALATION_TARGETS,\n  SANDBOX_ESCALATION_ERROR_CODES,\n  SandboxEscalationError,\n  WIDER_MODES,\n  approveEscalation,\n  escalationHintMarker,\n  sandboxDenialMarker,\n  sandboxPermissionsDescription,\n  validateEscalationArgs,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  EscalationApproval,\n  EscalationApprover,\n  EscalationOutcome,\n  EscalationRequest,\n  SandboxEscalationErrorCode,\n} from './escalation.ts'",
+          "module": "./escalation.ts",
+          "typeOnly": true,
+          "exportClause": "{\n  EscalationApproval,\n  EscalationApprover,\n  EscalationOutcome,\n  EscalationRequest,\n  SandboxEscalationErrorCode,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { canonicalPath, workspaceWritableRoots, writableRoots, SandboxInvalidRootError } from './roots.ts'",
+          "module": "./roots.ts",
+          "typeOnly": false,
+          "exportClause": "{ canonicalPath, workspaceWritableRoots, writableRoots, SandboxInvalidRootError }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SandboxMode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type SandboxMode = 'read-only' | 'workspace-write' | 'danger-full-access'",
+          "aliasType": "'read-only' | 'workspace-write' | 'danger-full-access'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ConfinedSandboxMode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type ConfinedSandboxMode = Exclude<SandboxMode, 'danger-full-access'>",
+          "aliasType": "Exclude<SandboxMode, 'danger-full-access'>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SandboxExecutionPolicy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface SandboxExecutionPolicy {\n  /** The file-effect mode this execution runs under. */\n  mode: SandboxMode\n  /** Absolute root directory `workspace-write` may write under. */\n  workspaceRoot: string\n  /**\n   * Extra physical absolute directories `workspace-write` may also write under.\n   * Absence means none. The enforcing host rejects missing, non-directory, and\n   * symlinked entries on each call. Remote paths are checked on the remote host.\n   * Windows process confinement ignores these; harness filesystem operations honor them.\n   * These grant nothing under `read-only` or `danger-full-access`.\n   */\n  additionalWritableRoots?: readonly string[]\n  /**\n   * Opaque identity of the calling session (the branded `dsh-session`\n   * SessionId). Backends key per-session state off it (e.g. windows-acl gives\n   * each live session/workspace pair a random private temp directory and SID,\n   * while the workspace SID and standing grant remain per-workspace); absent\n   * for agentless calls, which fall back to per-call backend state.\n   */\n  sessionId?: SessionId\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SandboxMode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "workspaceRoot",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "additionalWritableRoots",
+              "modifiers": [],
+              "decorators": [],
+              "type": "readonly string[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SessionId",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SandboxEnforcement",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type SandboxEnforcement = 'full' | 'partial'",
+          "aliasType": "'full' | 'partial'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SandboxPolicy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface SandboxPolicy extends SandboxExecutionPolicy {\n  /** The file-effect mode this execution runs under. */\n  mode: ConfinedSandboxMode\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends SandboxExecutionPolicy"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ConfinedSandboxMode",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RunnerFailureRule",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface RunnerFailureRule {\n  /** Nonzero process exit codes on which this rule may match; omitted permits any nonzero exit. */\n  allowedExitCodes?: readonly number[]\n  /** Non-empty substrings identifying a fatal runner diagnostic on one stderr line. */\n  fatalSignatures: readonly string[]\n  /** Benign stderr lines excluded by exact full-line equality before fatal matching. */\n  informationalLines?: readonly string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "allowedExitCodes",
+              "modifiers": [],
+              "decorators": [],
+              "type": "readonly number[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fatalSignatures",
+              "modifiers": [],
+              "decorators": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "informationalLines",
+              "modifiers": [],
+              "decorators": [],
+              "type": "readonly string[]",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ConfinedArgv",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface ConfinedArgv {\n  /** The wrapped argv (runner, profile, separator, then the caller's argv). */\n  argv: string[]\n  /** How completely the selected backend enforces the policy's file effects. */\n  enforcement: SandboxEnforcement\n  /**\n   * The selected backend's denial DIALECT: the case-insensitive stderr\n   * substrings a file effect denied by THIS backend produces (EROFS text\n   * under bwrap's read-only binds, EACCES under Landlock, EPERM under\n   * Seatbelt). A consumer that infers denials from a failed run's stderr\n   * matches against exactly these rather than a cross-backend union — the\n   * union claims denials a given backend never produces.\n   */\n  denialSignatures: readonly string[]\n  /**\n   * Structured runner-failure evidence rules. Consumers require a matching\n   * fatal stderr line (after informational exclusions) and any rule-specific\n   * exit-code gate before checking denial signatures: runner failure means the\n   * command never ran, while denial means confinement worked and blocked it.\n   */\n  runnerFailureRules: readonly RunnerFailureRule[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "argv",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "enforcement",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SandboxEnforcement",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "denialSignatures",
+              "modifiers": [],
+              "decorators": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "runnerFailureRules",
+              "modifiers": [],
+              "decorators": [],
+              "type": "readonly RunnerFailureRule[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const SANDBOX_UNAVAILABLE = 'SANDBOX_UNAVAILABLE'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SANDBOX_UNAVAILABLE",
+              "type": null,
+              "initializer": "'SANDBOX_UNAVAILABLE'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SandboxUnavailableError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class SandboxUnavailableError extends HarnessError {\n  constructor(mode: ConfinedSandboxMode, detail?: string) {\n    super(\n      `sandbox mode \"${mode}\" is requested but no sandbox backend is usable on this host; `\n      + 'refusing to run the command unconfined. Install bubblewrap or run a Landlock-enforcing '\n      + 'kernel (Linux), ensure sandbox-exec is usable (macOS), or ensure the ACL '\n      + 'restricted-token runner can start (Windows) — otherwise switch the consumer to '\n      + 'danger-full-access.'\n      + (detail === undefined ? '' : ` Runner failure: ${detail}`),\n      SANDBOX_UNAVAILABLE,\n    )\n    this.name = 'SandboxUnavailableError'\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "mode",
+                  "type": "ConfinedSandboxMode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "detail",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(\n      `sandbox mode \"${mode}\" is requested but no sandbox backend is usable on this host; `\n      + 'refusing to run the command unconfined. Install bubblewrap or run a Landlock-enforcing '\n      + 'kernel (Linux), ensure sandbox-exec is usable (macOS), or ensure the ACL '\n      + 'restricted-token runner can start (Windows) — otherwise switch the consumer to '\n      + 'danger-full-access.'\n      + (detail === undefined ? '' : ` Runner failure: ${detail}`),\n      SANDBOX_UNAVAILABLE,\n    )\n    this.name = 'SandboxUnavailableError'\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const SANDBOX_PREPARATION_ERROR_CODES = ['SANDBOX_PREPARATION_FAILED', 'SANDBOX_INVALID_TEMP_ROOT'] as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SANDBOX_PREPARATION_ERROR_CODES",
+              "type": null,
+              "initializer": "['SANDBOX_PREPARATION_FAILED', 'SANDBOX_INVALID_TEMP_ROOT'] as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SandboxPreparationErrorCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type SandboxPreparationErrorCode = typeof SANDBOX_PREPARATION_ERROR_CODES[number]",
+          "aliasType": "typeof SANDBOX_PREPARATION_ERROR_CODES[number]"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SandboxPreparationError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class SandboxPreparationError extends HarnessError {\n  override readonly code: SandboxPreparationErrorCode\n\n  /**\n   * @param message - names the preparation step and the safe next step.\n   * @param code - the failure class consumers route on.\n   * @param options - the platform failure, or an `AggregateError` with the cleanup failures, as `cause`.\n   */\n  constructor(message: string, code: SandboxPreparationErrorCode, options?: ErrorOptions) {\n    super(message, code, options)\n    this.name = 'SandboxPreparationError'\n    this.code = code\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "code",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "SandboxPreparationErrorCode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "SandboxPreparationErrorCode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ErrorOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, code, options)\n    this.name = 'SandboxPreparationError'\n    this.code = code\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    sandbox: SandboxProvider\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    sandbox: SandboxProvider\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SandboxProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "FirstContextualKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export abstract class SandboxProvider extends Service {\n  /* v8 ignore next -- abstract service construction is covered through concrete provider packages. */\n  constructor(ctx: Context) {\n    super(ctx, 'sandbox')\n  }\n\n  /**\n   * Wrap `argv` so it executes confined under `policy` on this host; the\n   * caller spawns the returned argv in place of its own.\n   * @param argv - the exact argv the caller is about to spawn (program plus\n   *   arguments), NOT a shell string — a shell-shaped consumer passes\n   *   `['bash', '-c', command]`.\n   * @param policy - the file-effect policy this execution runs under,\n   *   carried per call (see {@link SandboxPolicy}).\n   * @param signal - cancellation while the provider resolves the policy and runner.\n   * @returns the argv to spawn instead, plus the enforcement completeness\n   *   the selected backend achieves for it.\n   */\n  abstract confine(argv: readonly string[], policy: SandboxPolicy, signal?: AbortSignal): Promise<ConfinedArgv>\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'sandbox')\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "confine",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<ConfinedArgv>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "argv",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "policy",
+                  "type": "SandboxPolicy",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ConfinedArgv>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export default SandboxProvider",
+          "expression": "SandboxProvider"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { classifyRunnerFailure, isRunnerSpawnFailure, matchesSignature } from './diagnostics.ts'",
+          "module": "./diagnostics.ts",
+          "typeOnly": false,
+          "exportClause": "{ classifyRunnerFailure, isRunnerSpawnFailure, matchesSignature }"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/sandbox/sandbox/src/locales.ts",
+      "bytes": 2652,
+      "lines": 61,
+      "parseDiagnostics": [],
+      "imports": [],
+      "exports": [
+        "en",
+        "zh",
+        "ja",
+        "es",
+        "fr",
+        "de",
+        "ru",
+        "pt",
+        "escalationDisplayReason"
+      ],
+      "exportDetails": [
+        {
+          "name": "en",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "zh",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "ja",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "es",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "fr",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "de",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "ru",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "pt",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "escalationDisplayReason",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const en = {\n  escalation: (mode: string, justification: string): string => `Allow this operation with ${mode} permissions: ${justification}`,\n}",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "en",
+              "type": null,
+              "initializer": "{\n  escalation: (mode: string, justification: string): string => `Allow this operation with ${mode} permissions: ${justification}`,\n}",
+              "initializerKind": "ObjectLiteralExpression",
+              "callable": null,
+              "objectLiteral": [
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "escalation",
+                  "text": "escalation: (mode: string, justification: string): string => `Allow this operation with ${mode} permissions: ${justification}`",
+                  "initializer": "(mode: string, justification: string): string => `Allow this operation with ${mode} permissions: ${justification}`",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "mode",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      },
+                      {
+                        "name": "justification",
+                        "type": "string",
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": "string",
+                    "body": "`Allow this operation with ${mode} permissions: ${justification}`",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const zh = {\n  escalation: (mode: string, justification: string): string => `允许本次操作使用 ${mode} 权限：${justification}`,\n} satisfies typeof en",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  escalation: (mode: string, justification: string): string => `允许本次操作使用 ${mode} 权限：${justification}`,\n} satisfies typeof en",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const ja = {\n  escalation: (mode: string, justification: string): string => `${mode} 権限でこの操作を許可します：${justification}`,\n} satisfies typeof en",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ja",
+              "type": null,
+              "initializer": "{\n  escalation: (mode: string, justification: string): string => `${mode} 権限でこの操作を許可します：${justification}`,\n} satisfies typeof en",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const es = {\n  escalation: (mode: string, justification: string): string => `Permitir esta operación con permisos ${mode}: ${justification}`,\n} satisfies typeof en",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "es",
+              "type": null,
+              "initializer": "{\n  escalation: (mode: string, justification: string): string => `Permitir esta operación con permisos ${mode}: ${justification}`,\n} satisfies typeof en",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const fr = {\n  escalation: (mode: string, justification: string): string => `Autoriser cette opération avec les permissions ${mode} : ${justification}`,\n} satisfies typeof en",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "fr",
+              "type": null,
+              "initializer": "{\n  escalation: (mode: string, justification: string): string => `Autoriser cette opération avec les permissions ${mode} : ${justification}`,\n} satisfies typeof en",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const de = {\n  escalation: (mode: string, justification: string): string => `Diesen Vorgang mit ${mode}-Berechtigungen zulassen: ${justification}`,\n} satisfies typeof en",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "de",
+              "type": null,
+              "initializer": "{\n  escalation: (mode: string, justification: string): string => `Diesen Vorgang mit ${mode}-Berechtigungen zulassen: ${justification}`,\n} satisfies typeof en",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const ru = {\n  escalation: (mode: string, justification: string): string => `Разрешить эту операцию с правами ${mode}: ${justification}`,\n} satisfies typeof en",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ru",
+              "type": null,
+              "initializer": "{\n  escalation: (mode: string, justification: string): string => `Разрешить эту операцию с правами ${mode}: ${justification}`,\n} satisfies typeof en",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const pt = {\n  escalation: (mode: string, justification: string): string => `Permitir esta operação com permissões ${mode}: ${justification}`,\n} satisfies typeof en",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "pt",
+              "type": null,
+              "initializer": "{\n  escalation: (mode: string, justification: string): string => `Permitir esta operação com permissões ${mode}: ${justification}`,\n} satisfies typeof en",
+              "initializerKind": "SatisfiesExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "escalationDisplayReason",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function escalationDisplayReason(mode: string, justification: string): Record<'en' | 'zh' | 'ja' | 'es' | 'fr' | 'de' | 'ru' | 'pt', string> {\n  return {\n    en: en.escalation(mode, justification),\n    zh: zh.escalation(mode, justification),\n    ja: ja.escalation(mode, justification),\n    es: es.escalation(mode, justification),\n    fr: fr.escalation(mode, justification),\n    de: de.escalation(mode, justification),\n    ru: ru.escalation(mode, justification),\n    pt: pt.escalation(mode, justification),\n  }\n}",
+          "params": [
+            {
+              "name": "mode",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "justification",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<'en' | 'zh' | 'ja' | 'es' | 'fr' | 'de' | 'ru' | 'pt', string>",
+          "body": "{\n  return {\n    en: en.escalation(mode, justification),\n    zh: zh.escalation(mode, justification),\n    ja: ja.escalation(mode, justification),\n    es: es.escalation(mode, justification),\n    fr: fr.escalation(mode, justification),\n    de: de.escalation(mode, justification),\n    ru: ru.escalation(mode, justification),\n    pt: pt.escalation(mode, justification),\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/sandbox/sandbox/src/roots.ts",
+      "bytes": 5305,
+      "lines": 107,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "realpathSync",
+                "local": "realpathSync"
+              },
+              {
+                "imported": "statSync",
+                "local": "statSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "tmpdir",
+                "local": "tmpdir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "relative",
+                "local": "relative"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxExecutionPolicy",
+                "local": "SandboxExecutionPolicy"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "SandboxInvalidRootError",
+        "canonicalPath",
+        "workspaceWritableRoots",
+        "writableRoots"
+      ],
+      "exportDetails": [
+        {
+          "name": "SandboxInvalidRootError",
+          "kind": "ClassDeclaration",
+          "default": false
+        },
+        {
+          "name": "canonicalPath",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "workspaceWritableRoots",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "writableRoots",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "SandboxInvalidRootError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class SandboxInvalidRootError extends HarnessError {\n  /**\n   * @param path - the rejected path, as the caller spelled it.\n   * @param detail - why the path cannot be enforced.\n   * @param subject - the role of the path in the policy, as the message names it.\n   */\n  constructor(path: string, detail: string, subject = 'additional writable directory') {\n    super(`Invalid ${subject} ${JSON.stringify(path)}: ${detail}`, 'SANDBOX_INVALID_ROOT')\n    this.name = 'SandboxInvalidRootError'\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "detail",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "subject",
+                  "type": null,
+                  "optional": false,
+                  "variadic": false,
+                  "default": "'additional writable directory'"
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(`Invalid ${subject} ${JSON.stringify(path)}: ${detail}`, 'SANDBOX_INVALID_ROOT')\n    this.name = 'SandboxInvalidRootError'\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "additionalRoot",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function additionalRoot(path: string): string {\n  let physical: string\n  let directory: boolean\n  try {\n    physical = realpathSync.native(path)\n    directory = statSync(physical).isDirectory()\n  } catch (error) {\n    throw new SandboxInvalidRootError(path, `cannot read the directory: ${String(error)}`)\n  }\n  if (!directory) throw new SandboxInvalidRootError(path, 'expected an existing directory')\n  if (relative(path, physical) !== '') {\n    throw new SandboxInvalidRootError(path, `use the physical directory path ${JSON.stringify(physical)}; symlinked grants are not supported`)\n  }\n  return physical\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let physical: string\n  let directory: boolean\n  try {\n    physical = realpathSync.native(path)\n    directory = statSync(physical).isDirectory()\n  } catch (error) {\n    throw new SandboxInvalidRootError(path, `cannot read the directory: ${String(error)}`)\n  }\n  if (!directory) throw new SandboxInvalidRootError(path, 'expected an existing directory')\n  if (relative(path, physical) !== '') {\n    throw new SandboxInvalidRootError(path, `use the physical directory path ${JSON.stringify(physical)}; symlinked grants are not supported`)\n  }\n  return physical\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "canonicalPath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function canonicalPath(path: string): string {\n  try {\n    // Node's JavaScript realpath implementation lexically collapses `..`\n    // before resolving a preceding symlink on some platforms. The native\n    // implementation follows the filesystem's component-by-component lookup,\n    // matching chdir/spawn and the enforcement layers this identity feeds.\n    return realpathSync.native(path)\n  } catch {\n    // realpathSync.native failed: the path (or a prefix) is missing or unreadable.\n    return path\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  try {\n    // Node's JavaScript realpath implementation lexically collapses `..`\n    // before resolving a preceding symlink on some platforms. The native\n    // implementation follows the filesystem's component-by-component lookup,\n    // matching chdir/spawn and the enforcement layers this identity feeds.\n    return realpathSync.native(path)\n  } catch {\n    // realpathSync.native failed: the path (or a prefix) is missing or unreadable.\n    return path\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "workspaceWritableRoots",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function workspaceWritableRoots(policy: SandboxExecutionPolicy): string[] {\n  if (policy.mode !== 'workspace-write') return []\n  const additional = (policy.additionalWritableRoots ?? []).map(additionalRoot)\n  return [...new Set([canonicalPath(policy.workspaceRoot), ...additional])]\n}",
+          "params": [
+            {
+              "name": "policy",
+              "type": "SandboxExecutionPolicy",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  if (policy.mode !== 'workspace-write') return []\n  const additional = (policy.additionalWritableRoots ?? []).map(additionalRoot)\n  return [...new Set([canonicalPath(policy.workspaceRoot), ...additional])]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "writableRoots",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function writableRoots(policy: SandboxExecutionPolicy): string[] {\n  if (policy.mode !== 'workspace-write') return []\n  return [...new Set([...workspaceWritableRoots(policy), canonicalPath('/tmp'), canonicalPath(tmpdir())])]\n}",
+          "params": [
+            {
+              "name": "policy",
+              "type": "SandboxExecutionPolicy",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  if (policy.mode !== 'workspace-write') return []\n  return [...new Set([...workspaceWritableRoots(policy), canonicalPath('/tmp'), canonicalPath(tmpdir())])]\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

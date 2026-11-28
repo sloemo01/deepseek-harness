@@ -18,8 +18,10 @@
 //!
 //! Cross-lane facades (each documented at its definition):
 //!
-//! - [`store::SnapshotStore`] stands in for `dsh-client-store`'s
-//!   `createSnapshotStore` until that lane lands.
+//! - `SnapshotStore` is `dsh-client-store`'s crate-owned single-threaded cell
+//!   (`dsh_client_store::cell`), standing in for the web client's
+//!   `createSnapshotStore` uSES contract; the stores here intern `Rc` payloads
+//!   and are never persisted, so the canonical engine's bounds do not apply.
 //! - [`controller::OpenInAppFetch`] binds the browser `fetch` carrier.
 //! - [`open_path::OpenInAppPathRemote`] binds `remote.session` path actions.
 //!
@@ -33,7 +35,6 @@ pub mod locales;
 pub mod open_path;
 pub mod open_toast;
 pub mod outcome;
-pub mod store;
 pub mod view;
 
 #[cfg(test)]

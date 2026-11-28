@@ -6,7 +6,13 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-api-session-controller = { path = "../../api/session-controller" }
 dsh-prelude = { path = "../../prelude" }
+dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-client-store = { path = "../../client/store" }
+dsh-llm-token-meter = { path = "../../llm/token-meter" }
+dsh-session-session-projection = { path = "../../session/session-projection" }
+dsh-session-session-stats = { path = "../../session/session-stats" }
 serde = { workspace = true, features = ["derive"] }
 indexmap = { version = "2", features = ["serde"] }
 gpui = { workspace = true }

@@ -1,7 +1,7 @@
 //! Direct-child and recursive descendant discovery from parent-owned catalogs.
 
-use async_trait::async_trait;
-use serde::{Deserialize, Serialize};
+use dsh_prelude::async_trait;
+use dsh_prelude::serde::{Deserialize, Serialize};
 
 use crate::units::u021c::names::{is_agent_name, join_agent_path};
 use crate::units::u021d::projection_types::SubagentCatalogEntry;
@@ -46,6 +46,7 @@ pub trait SubagentCatalogQuery: Send + Sync {
 
 /// One descendant row in stable pre-order. Optional union fields are omitted in JSON.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentDescendantListEntry {
     pub kind: String,
@@ -133,10 +134,10 @@ fn dependency_error(error: CatalogReadError) -> SubagentError {
     )
 }
 
-async fn read_children(
+async fn read_branch_children(
     query: &dyn SubagentCatalogQuery,
-    signal: Option<&CancellationToken>,
     id: &SessionId,
+    signal: Option<&CancellationToken>,
 ) -> Result<Vec<SubagentCatalogEntry>, CatalogReadError> {
     assert_listing_not_cancelled(signal).map_err(|error| CatalogReadError {
         code: Some(error.code),
@@ -175,7 +176,7 @@ pub async fn list_descendants(
     root_session_id: &SessionId,
     signal: Option<&CancellationToken>,
 ) -> SubagentResult<Vec<SubagentDescendantListEntry>> {
-    let root_children = read_children(query, signal, root_session_id)
+    let root_children = read_branch_children(query, root_session_id, signal)
         .await
         .map_err(|error| {
             if error.code.as_deref() == Some(SubagentErrorCode::Cancelled.as_str()) {
@@ -214,7 +215,7 @@ pub async fn list_descendants(
         let children_result = if entry.mode() == "external" {
             Ok(Vec::new())
         } else {
-            read_children(query, signal, entry.id()).await
+            read_branch_children(query, entry.id(), signal).await
         };
         let children = match children_result {
             Ok(children) => children,

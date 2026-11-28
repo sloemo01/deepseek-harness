@@ -52,9 +52,11 @@ pub enum Gesture {
     Close,
     SelectSection(String),
     OpenSection(String),
+    OpenOnboarding(String),
     OpenSettingsDocument,
     ToggleDeveloperTools(bool),
     SelectDesktopChannel(DesktopUpdateChannel),
+    ToggleDesktopChannelMenu,
     DismissChannelNotice(u64),
     OpenDesktopUpdate,
     Reconnect,
@@ -508,7 +510,7 @@ pub fn render_general_section(
     if let Some(ch_snap) = desktop_channel {
         let active_channel = ch_snap
             .pending
-            .or_else(|| ch_snap.state.as_ref().map(|s| s.channel))
+            .or_else(|| ch_snap.state.as_ref().and_then(|s| s.channel))
             .unwrap_or(DesktopUpdateChannel::Stable);
         let mut pills = div().flex().gap(px(6.0));
         for (idx, ch, label_key) in [
@@ -765,7 +767,8 @@ mod tests {
 
         let mut ch = DesktopChannelSnapshot::default();
         ch.receive(DesktopChannelState {
-            channel: DesktopUpdateChannel::Stable,
+            channel: Some(DesktopUpdateChannel::Stable),
+            packaged_channel: DesktopUpdateChannel::Stable,
             changing: false,
             error: None,
         });
@@ -774,7 +777,8 @@ mod tests {
         assert!(!ch.begin_select(DesktopUpdateChannel::Stable)); // pending
         ch.finish_select(
             Some(DesktopChannelState {
-                channel: DesktopUpdateChannel::Nightly,
+                channel: Some(DesktopUpdateChannel::Nightly),
+                packaged_channel: DesktopUpdateChannel::Stable,
                 changing: false,
                 error: None,
             }),

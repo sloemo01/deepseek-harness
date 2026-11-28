@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/apply.ts",
+      "lines": 373,
+      "bytes": 18678,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+      "lines": 82,
+      "bytes": 3958,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "TurnTailNodeViewProps"
+  ],
+  "classes": [],
+  "functions": [
+    "apply",
+    "lastContent"
+  ],
+  "jsxRoots": 2,
+  "typeConversionNotes": 1
+}

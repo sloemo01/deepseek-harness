@@ -1,0 +1,229 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => ModelSelectionProjectionState",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LoopProjections.modelSelection"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => InboxState",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LoopProjections.inbox"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { kind: 'idle'; lastTurn: number } | { kind: 'maintenance' abort: AbortController lastTurn: number wakeRequested: boolean } | { kind: 'running'; abort: AbortController; turn: number; step: number; wakeRequested: boolean }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "Phase"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ kind: 'completed' | 'max-tokens' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "StepEndReason"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { kind: 'reject' } | { kind: 'enter' messages: UserMessage[] startsRequestSeries?: true assembly: PromptAssembly selection: Readonly<ModelSelection> /** Admission shared by the step's declarations and dispatch; the turn disposes it after the step. */ toolSet: ResolvedToolSet }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "PreparedStep"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(signal: AbortSignal) => Promise<T>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReactLoopAgent.runMaintenance"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ turn: number; step: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ReactLoopAgent.preStep"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ kind: 'enter' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ReactLoopAgent.step"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ config: LlmCallConfig; preparedCall?: PreparedLlmCall }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ReactLoopAgent.prepareRequest"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "GenerateOptions['tools'] & object",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ReactLoopAgent.buildRequest"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ turn: number; step: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ReactLoopAgent.buildRequest"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => number",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AssistantStreamAttempt.new"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(frame: AssistantStreamFrame) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AssistantStreamAttempt.new"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'assistant/message' | 'assistant/attempt'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "AssistantStreamAttempt.settle"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => SessionSeq",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AssistantStreamAttempt.settle"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionEventMap['assistant/attempt']['stream']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "AssistantStreamAttempt.stream"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => InboxState",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ReactLoopInbox.new"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ target: InboxTarget; index: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ReactLoopInbox.locate"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Context['fiber']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "FactoryOwnership.new"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FactoryOwnership.track"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FactoryOwnership.track"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "PromiseLike<T> | T",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "raceAbort"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "() => PromiseLike<T> | T",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "raceAbortCall"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(value: T) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "raceAbortCall"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Config['agents']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "applyLauncherIdentities"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "AgentOptions & { /** Stable config label used in logs and as the fresh combined-id prefix. */ id: string /** Optional stable identity; remounts resume its materialized history, while first use creates it fresh. */ sessionId?: SessionId /** Optional workspace for a fresh session. */ cwd?: string /** Persisted session to resume instead of creating a fresh session. */ resumeSessionId?: SessionId }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "Config.agents"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Config['agents']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "validateConfiguredAgents"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ agents?: Config['agents']; maxParallelToolCalls?: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "AgentLoop.Config"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ ctx: Context }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "AgentLoop.runtime"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'restore' | 'resume'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "AgentLoop.reportConfiguredStartupFailure"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "CreateAgentOptions['parentSource']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "AgentLoop.createStoredSession"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ seq: SessionSeq; sections: readonly ContextSnapshotSection[] | undefined }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "RuntimeContextProjection.retained"
+    }
+  ]
+}

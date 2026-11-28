@@ -8,7 +8,11 @@ publish = false
 [dependencies]
 async-trait = { workspace = true }
 dsh-core = { path = "../../core" }
+dsh-core-session = { path = "../../core/session" }
 dsh-prelude = { path = "../../prelude" }
+dsh-session-session-projection = { path = "../../session/session-projection" }
+dsh-session-session-projection-cache = { path = "../../session/session-projection-cache" }
+dsh-session-query-session-query = { path = "../session-query" }
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
 tokio-util = { version = "0.7", features = ["rt"] }

@@ -1,0 +1,100 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "apps/web/katex-fonts.ts",
+      "lines": 34,
+      "bytes": 1461,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "apps/web/product-isolation.ts",
+      "lines": 106,
+      "bytes": 3904,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "apps/web/scripts/render-app-icons.ts",
+      "lines": 209,
+      "bytes": 9168,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "apps/web/src/main.ts",
+      "lines": 41,
+      "bytes": 1816,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "apps/web/src/node-module-stub.ts",
+      "lines": 13,
+      "bytes": 408,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "apps/web/src/preview.ts",
+      "lines": 15,
+      "bytes": 721,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "apps/web/src/vite-env.d.ts",
+      "lines": 2,
+      "bytes": 38,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "apps/web/stress-tests/reasoning-chunks.stress.ts",
+      "lines": 236,
+      "bytes": 9133,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "apps/web/vite.config.ts",
+      "lines": 268,
+      "bytes": 12143,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "AppIconVariant",
+    "DesktopBootGlobal",
+    "ReasoningChunkStormState",
+    "StressProbe",
+    "StressWindow"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "LoadHookContext"
+  ],
+  "classes": [
+    "ReasoningStressAdapter"
+  ],
+  "functions": [
+    "katexWoff2Fonts",
+    "browserDependencyAnalysis",
+    "requireNonWritingAnalysis",
+    "productWebBundleIsolation",
+    "croppedRoot",
+    "aboutCenter",
+    "reparent",
+    "tileDocument",
+    "roundedDocument",
+    "maskableDocument",
+    "renderPng",
+    "documentForVariant",
+    "renderAppIcons",
+    "main",
+    "reportFailure",
+    "createRequire",
+    "src",
+    "escapeHtmlText",
+    "clientDocumentTitle",
+    "brandFontLicense",
+    "rejectStandaloneServe",
+    "emitPreviewPage",
+    "npmPackageOf"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 9
+}

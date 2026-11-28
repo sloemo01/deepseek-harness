@@ -8,5 +8,6 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-api-terminal-controller = { path = "../../api/terminal-controller" }
 serde = { workspace = true }
 serde_json = { workspace = true }

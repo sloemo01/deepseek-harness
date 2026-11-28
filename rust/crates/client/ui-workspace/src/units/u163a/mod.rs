@@ -5,6 +5,7 @@
 //! GPUI browser/picker presentation. Integration crates can consume the data
 //! behavior without constructing a view.
 
+pub mod controller;
 pub mod locales;
 pub mod model;
 pub mod navigation;
@@ -17,6 +18,7 @@ pub mod text_search;
 pub mod tree;
 pub mod view;
 
+pub use controller::*;
 pub use locales::{WorkspaceCopy, workspace_copy};
 pub use model::*;
 pub use navigation::*;

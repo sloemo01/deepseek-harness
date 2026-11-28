@@ -4,6 +4,8 @@
 
 The strongest evidence points to **work and retained data that grow with session history, the session catalog, or the lifetime of a connection**. Replacing V8 removes its heap ceiling; it does not bound that growth. Make memory ceilings, byte-level flow control, supervised child lifetimes, and interrupted-session recovery release criteria for the native Rust/GPUI rewrite.
 
+Nehal explicitly set a stricter product goal on 2026-11-28: the final native app should be **insanely memory-efficient**, with the base/light-use application targeted below **150 MiB RSS** and no uncontrolled memory spillover or hidden growth. The larger workload thresholds below are regression ceilings for extreme synthetic inputs, not acceptable steady-state targets. Memory validation must include base-app RSS, quiescent growth, per-feature byte budgets, bounded caches/virtualization, backpressure, process-tree cleanup, and explicit evidence that transcript/terminal/workspace/media/diagnostic state does not grow without a configured bound.
+
 This note supplies operational acceptance tests for the [integration plan](rust-gpui-integration-plan.md), not a claim that its Rust scaffold has these defects. Preserve the history, cursor, and shutdown semantics in the [protocol and persistence audit](protocol-persistence-audit.md) and the [backend behavior audit](backend-behavior-audit.md).
 
 ## Table of contents

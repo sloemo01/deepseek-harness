@@ -1,0 +1,998 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/remote-connection",
+      "testFileCount": 17,
+      "testFiles": [
+        {
+          "path": "packages/client/remote-connection/tests/anonymous-element.client.spec.ts",
+          "lines": 145,
+          "bytes": 6579,
+          "sha256": "2aadc7b24c075ae4624b370acb7121f5a544383d30a3a2ff8f1e33ba97aacaad",
+          "testNames": [
+            "aborts an unfinished creation on removal and reconnects without accepting its late ticket",
+            "defines and mounts independently of authenticated Client modules, with instance-owned styles",
+            "navigates to the clean application URL after collecting approval and stops polling",
+            "retains the private ticket across BFCache suspension and resumes its status read",
+            "waits for a browsing context before mounting an adopted element"
+          ],
+          "expectCount": 35
+        },
+        {
+          "path": "packages/client/remote-connection/tests/anonymous-script.client.spec.ts",
+          "lines": 67,
+          "bytes": 3635,
+          "sha256": "a527333a648e9316db482fec088d7478aec1e0815a80af95817fcd5e73213282",
+          "testNames": [
+            "escapes public data that could otherwise close an embedded script",
+            "mounts, requests, and cancels pairing from the source-launched classic script"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "packages/client/remote-connection/tests/anonymous.host.spec.ts",
+          "lines": 642,
+          "bytes": 29534,
+          "sha256": "10307ae6977d3e162d5216a932684877c3b46ecf971e212c792ad3ae56687d43",
+          "testNames": [
+            "can replace while the old status request is in flight without accepting its late result",
+            "cancels a Host request that outlives the local countdown because creation arrived later",
+            "caps retry delays and restarts the budget after a successful pending response",
+            "checks a delivered Cookie when a completed response body crosses the local deadline",
+            "checks authorization after Host-reported expiry rather than creating a request immediately",
+            "collects a completed old request instead of creating another when cancellation races delivery",
+            "does not create a replacement when cancellation remains unknown after retries",
+            "does not duplicate a pending action when queued clicks arrive after controls become disabled",
+            "ignores a disposed authorization check and does not restart it on pageshow",
+            "keeps credentials out of the DOM, polls the mounted application, and signs in automatically",
+            "recovers a creation identity before cancelling it and starting a different request",
+            "recovers and cancels an unknown creation after its local deadline before enabling another applicant",
+            "resumes an interrupted creation with its original identity after BFCache suspension",
+            "resumes without issuing requests when no applicant exists and ignores duplicate pageshow",
+            "retries a hung authorization check automatically and preserves the ticket when the retry budget is exhausted",
+            "retries a lost creation response with the same credentials without duplicating the Host request",
+            "waits for an attached browsing context before mounting"
+          ],
+          "expectCount": 169
+        },
+        {
+          "path": "packages/client/remote-connection/tests/apply.client.spec.ts",
+          "lines": 770,
+          "bytes": 47911,
+          "sha256": "85f0593e9bf6137c4f74f30404c46d443b77b498938ef66b418e3ab5c3196bca",
+          "testNames": [
+            "aborts a pending pairing read and decision when the shared plugin unloads",
+            "activates early replacement registrations with the owner and delegates creation and cancellation",
+            "appends ordered options without replacing the cards and keeps other entries and login state when one unloads",
+            "connection/reset",
+            "keeps a late clipboard outcome in the shell without warning a reopened settings panel",
+            "keeps copy feedback in the shell after the settings panel closes and localizes failures",
+            "keeps one navigation entry and replaces QR, link login, and pairing approvals together",
+            "keeps plugin disposal pending until a clipboard write settles",
+            "keeps the Remote mounted without registering settings or polling in Desktop",
+            "keeps the clipboard unchanged when a registered copy action runs before the deployment is read",
+            "preserves QR navigation while refusing pairing controls and reads without owner access",
+            "registers localized content and removes the section and generated namespace when unloaded",
+            "remote connection settings registration",
+            "requests a new link when the advertised address changes between eligible addresses",
+            "shares an existing invitation with replacement content and restores its remaining lifetime on unload",
+            "shares owner approval with appended options across panel replacement",
+            "shows and copies a loopback login link, then drops it when the Host stops permitting it",
+            "submits approval through the shared namespace and keeps its notice outside Settings"
+          ],
+          "expectCount": 195
+        },
+        {
+          "path": "packages/client/remote-connection/tests/controller.client.spec.ts",
+          "lines": 303,
+          "bytes": 15124,
+          "sha256": "5b7d3ff46bdcc4afafc2eba4f2df1a741deb8b3c7bfcee33edeee10f5469d0b3",
+          "testNames": [
+            "Remote connection invitation state",
+            "awaits disposal without publishing late credentials or starting further calls",
+            "cancels its exact code and ignores an older in-flight status reply",
+            "does not publish a cancellation response after disposal",
+            "does not publish a rejected request after disposal",
+            "expires the code even while a status request is stalled, and ignores its late answer",
+            "hides the previous code as soon as replacement starts, and never restores it after an unknown outcome",
+            "keeps the countdown during replacement and resets it when the new code arrives",
+            "loads the clean address and only creates a code when the deployment is available",
+            "only issues one code per pending gesture, then forgets the secret after redemption",
+            "polls a live code and drops it if another owner replaces it",
+            "rechecks the login address after reconnecting during an outstanding QR creation",
+            "reports thrown creation failures and uses a monotonic clock for the code lifetime",
+            "runs the section actions against the same invitation owner"
+          ],
+          "expectCount": 57
+        },
+        {
+          "path": "packages/client/remote-connection/tests/login-link.client.spec.ts",
+          "lines": 303,
+          "bytes": 13946,
+          "sha256": "e36b5f555e0f6466c62f4fe2f5ee70e63ee818540aab12a53e63b8b3ceaf950f",
+          "testNames": [
+            "copies the clean address directly before any credential has loaded",
+            "does not attribute a plain-address copy to a credential that loads afterward",
+            "keeps failed link reads retryable and shares an outstanding read",
+            "prefetches the tokenized link and writes it during the copy gesture without a second request",
+            "prevents overlapping clipboard writes and ignores completion after disposal",
+            "refreshes the cached token after an outstanding clipboard write completes",
+            "reports clipboard refusal and rejection without claiming that a link was copied",
+            "resets copy success for a changed URL and preserves it for the same URL",
+            "resets the copy warning without losing the credential or clipboard outcomes",
+            "shares a copy reentered while its busy state is published",
+            "uses the current clean address instead of a cached credential once deployment disallows it",
+            "withdraws the old link before a pending clipboard write finishes on another deployment"
+          ],
+          "expectCount": 64
+        },
+        {
+          "path": "packages/client/remote-connection/tests/login-page.client.spec.ts",
+          "lines": 441,
+          "bytes": 23797,
+          "sha256": "48570beaed1bc8134b7565688898408fe1fea222c042a5bdcdad89e9ed5a6765",
+          "testNames": [
+            "aborts each in-flight Token request when the page leaves, including after a previous failure",
+            "aborts the owned exchange when the browser leaves the page",
+            "automatically exchanges a fragment at the ordinary root without a QR query parameter",
+            "clears a Token from the address and clears submission feedback on edit",
+            "clears the credential before POST and keeps the mount prefix when opening the authenticated app",
+            "does not navigate when a completed QR request settles after the page leaves",
+            "does not navigate when a completed Token request settles after the page leaves",
+            "escapes embedded localized text before serializing the anonymous script",
+            "exchanges QR credentials while retaining the ordinary page when Token sign-in is unavailable",
+            "hides the Token form when its provider is unavailable",
+            "keeps QR errors visible while Token sign-in remains available and handles its own failure",
+            "renders the Token form and pairing as separate sign-in actions in the same document",
+            "reports a failed Token request without automatically replaying it",
+            "reports a lost response as an unknown outcome and keeps the app recovery link"
+          ],
+          "expectCount": 143
+        },
+        {
+          "path": "packages/client/remote-connection/tests/login.host.spec.ts",
+          "lines": 429,
+          "bytes": 21783,
+          "sha256": "4e8d101a67d6faed11cc43e2355d57aecb1934160b24ec07202ac6da94e0844c",
+          "testNames": [
+            ";",
+            "allows exactly one of two overlapping exchanges",
+            "allows login through a trusted DNS hostname that starts with 127",
+            "bounds declared and streamed credential bodies without consuming a ticket",
+            "close",
+            "delegates requests outside an unambiguous root QR POST without consuming an invitation",
+            "does not expose a session when the Remote credential signer refuses issuance",
+            "finish",
+            "issues a prefix-preserving one-use invitation and a Remote-owned browser cookie",
+            "keeps a slashless advertised application directory when creating the QR root URL",
+            "marks QR cookies Secure behind an HTTPS proxy while preserving the upstream cookie audience",
+            "never consumes a ticket on malformed or cross-origin exchanges",
+            "refuses anonymous exchanges while the advertised deployment is unreachable",
+            "refuses exchange when no source-admission provider answers",
+            "rejects QR URLs above the byte-mode capacity without replacing an outstanding invitation",
+            "rejects expired, cancelled and replaced invitations and preserves the replacement on stale cancellation",
+            "removes the root resource and exchange listener and invalidates pending requests when the plugin unloads",
+            "reports a missing Token provider for an admitted loopback address",
+            "requires an owner even when a caller bypasses the generated Remote gateway",
+            "requires source admission before returning a loopback Token link",
+            "returns the process-token login URL without consuming or replacing the QR invitation",
+            "signs in over HTTP with a non-Secure Remote cookie and rejects replay"
+          ],
+          "expectCount": 118
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-approval.client.spec.ts",
+          "lines": 110,
+          "bytes": 5401,
+          "sha256": "8b5e9e63724699ab196b98c0cda7f00833353408a75b1c4373f9af944dd845f2",
+          "testNames": [
+            "does not announce a decision after access ends during list publication",
+            "submits one decision at a time and ignores a result after access is revoked"
+          ],
+          "expectCount": 18
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-requests.host.spec.ts",
+          "lines": 197,
+          "bytes": 10005,
+          "sha256": "df27f209a7e2512dc41b2bf9216c9b68f2ae68b7916a000c026769e24079f9f3",
+          "testNames": [
+            "bounds global creation, per-ticket polling, and retention of terminal requests",
+            "does not revive a cancelled creation when its older HTTP request arrives after a replacement from the same IP",
+            "expires an approval exactly at its deadline and reclaims capacity",
+            "forgets tickets and retained Cookies on unload",
+            "keeps approval retryable when Cookie signing is refused or fails",
+            "replays creation before rate and capacity checks without extending expiry or replacing the source IP",
+            "requires the private ticket and owner approval, then retries the same Cookie",
+            "retains each applicant connection IP independently of the shared application origin",
+            "withdraws an uncollected approval and preserves denial on cancellation"
+          ],
+          "expectCount": 78
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-resource.client.spec.ts",
+          "lines": 291,
+          "bytes": 14573,
+          "sha256": "43517b713f8e6aa2c511ed723d549fe05486545501c08594de7240735e33d799",
+          "testNames": [
+            "acknowledges confirmation on a failed list and aborts the fresh read when closed",
+            "acknowledges immediately while the initial list is unresolved and replaces the old read",
+            "keeps a failed list idle until a manual retry opens a fresh resource",
+            "polls with the server interval and releases the timer on abort",
+            "publishes confirmed removals from a live list and waits for a successful read after failure",
+            "releases a waiting confirmation and abandons an unresolved fresh read when the last subscriber leaves"
+          ],
+          "expectCount": 51
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-section.client.spec.tsx",
+          "lines": 168,
+          "bytes": 9713,
+          "sha256": "b2b52a29c2c1ec837d99f9fa6b3e57e317557a9dbe8fe77c14fde041c16eaad0",
+          "testNames": [
+            "hides stalled requests during a read failure and shows the latest requests after retry",
+            "keeps a failed operation row visible and serializes decisions",
+            "removes the permission warning when the last pending request leaves the list",
+            "shows only pairing instructions once an empty list loads",
+            "shows the code and source IP, then announces the decision after Settings closes during submission"
+          ],
+          "expectCount": 48
+        },
+        {
+          "path": "packages/client/remote-connection/tests/pairing-service.host.spec.ts",
+          "lines": 736,
+          "bytes": 39519,
+          "sha256": "53fd17d425394c8a17d70ed13ad79e4e43d75722c5191f21f6b808c2bf3745a4",
+          "testNames": [
+            ";",
+            "=",
+            "bounds requests and expires cancelled tickets without granting a session",
+            "captures the connection IP before awaiting the request body",
+            "checks request trust and method before anonymous allocation",
+            "contains an applicant disconnect while its body is incomplete",
+            "embeds pairing directly in the anonymous Remote page and removes its contributions on unload",
+            "enforces owner approval even when called outside Gateway dispatch",
+            "error",
+            "expires approval at the exact deadline while a collection body is still incomplete",
+            "joins an unfinished request body on unload without allocating a ticket",
+            "keeps an approval retryable when Remote refuses or fails to sign",
+            "keeps an issued Cookie valid after cancellation, a later denial, and the ticket deadline",
+            "keeps anonymous polls pending until approval and validates their authority",
+            "keeps paired Remote credentials independent from Token through provider unload and reload",
+            "records the HTTP peer instead of the destination Host or forwarded addresses",
+            "refuses a body that fails while being read",
+            "refuses a retained HTTP callback after its plugin has unloaded",
+            "refuses malformed, oversized, and extra credential fields without changing requests",
+            "rejects a lifetime too short to allow its first poll",
+            "rejects a retry delay cap below the applicant polling interval",
+            "serves its public browser asset without a cookie and removes the route on unload",
+            "shares Remote authentication with QR behind an advertised HTTPS proxy while retaining the listener authority",
+            "withdraws approval while the applicant collection body is still incomplete"
+          ],
+          "expectCount": 178
+        },
+        {
+          "path": "packages/client/remote-connection/tests/remote-auth.host.spec.ts",
+          "lines": 277,
+          "bytes": 14647,
+          "sha256": "bcfcad5340e097d77bf90a49af9dbee47ef672049599b235a8be44ec52b71ca4",
+          "testNames": [
+            ".",
+            ";",
+            "Remote browser credentials",
+            "binds both cookie name and signed audience to the listener scheme and normalized Host",
+            "refuses missing, malformed, and non-authority Host fields",
+            "rejects ambiguous Cookie entries while ignoring unrelated cookies",
+            "rejects tampering, malformed encodings, and unsupported cookie versions",
+            "reports unavailable storage and preserves structured provider failures",
+            "retains the absolute expiry after verification and process restart",
+            "reuses the durable Remote key across instances without storing a runtime Peer",
+            "uses the atomically committed key when two initializations overlap",
+            "validates signed JSON fields and time bounds before accepting credentials"
+          ],
+          "expectCount": 46
+        },
+        {
+          "path": "packages/client/remote-connection/tests/remote-fixture.ts",
+          "lines": 54,
+          "bytes": 2674,
+          "sha256": "48aa3b10f9b6f42cfe5fecbf5bbc0c2413b551b6b8db14cb80acf1727a3370c2",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/remote-connection/tests/root-page.host.spec.ts",
+          "lines": 443,
+          "bytes": 22214,
+          "sha256": "4cbad1dd89348ab5b3511386a0d59c723bf659ba32294592c8bd1621ecc15d6e",
+          "testNames": [
+            ";",
+            "=",
+            "does not publish routes or a Peer after disposal interrupts credential initialization",
+            "does not write a second response when an applicant disconnects during its credential body",
+            "keeps Token entries and source refusals within their WebServer isolation",
+            "keeps Token sign-in and pairing available after a QR invitation is rejected",
+            "keeps copied Token links and Remote credentials independent across provider unloads",
+            "keeps source refusals outside the root page and invitation exchange",
+            "offers an anonymous root page without Token and renders the admitted Remote Peer after QR login",
+            "reports provider faults as unavailable without rendering a login page or private data",
+            "serves QR mode from the root even to a browser already authenticated through Token",
+            "trusts an explicitly admitted in-process Peer without authenticating it again",
+            "waits for its admitted root read before completing Remote disposal"
+          ],
+          "expectCount": 137
+        },
+        {
+          "path": "packages/client/remote-connection/tests/section.client.spec.tsx",
+          "lines": 330,
+          "bytes": 19733,
+          "sha256": "a55f4dde2533a08eb9459b96649088d3a3b822736d9de5b53c9f88f74c83a1c8",
+          "testNames": [
+            "Remote connection section",
+            "\\n",
+            "keeps an uncertain code hidden and offers status recovery and cancellation",
+            "keeps the link card and its focus while the QR is generated or refreshed",
+            "renders a scannable SVG and countdown without printing or linking the secret URL",
+            "retains the countdown and warning while only the QR is replaced",
+            "separates QR and link login and shows no credential warnings before either action"
+          ],
+          "expectCount": 127
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/ui-settings-general",
+      "testFileCount": 11,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-settings-general/tests/apply.client.spec.ts",
+          "lines": 409,
+          "bytes": 20582,
+          "sha256": "c55163d18088150614943e61444ee637f7bac840eb5f8127e4ac87db4bf58b68",
+          "testNames": [
+            "asks about another Host release in the shell overlay and stops asking once dismissed",
+            "declares the services it uses",
+            "fills the five seats of the shell it declares, with the locale-following General label",
+            "keeps Host preferences off-loopback and withholds only the native document action",
+            "re-registers after a Loader rebuild of the declaring chain (stale disposers must not block)",
+            "reads availability from the shared mirror and follows its reconnect refresh",
+            "registers the zh/en settings dictionaries and frees the seats when its row unloads",
+            "removes every seat and the item declaration when its row unloads",
+            "removes the Desktop channel row and shell subscription when its plugin unloads",
+            "reports a Coding Tools toggle only when a known value changes to the requested one",
+            "the nav label thunk follows the active locale without re-registration",
+            "ui-settings-general apply",
+            "updates remote locale consumers after Host commits and reconnects"
+          ],
+          "expectCount": 86
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/components.client.spec.tsx",
+          "lines": 436,
+          "bytes": 22734,
+          "sha256": "3a1b9ac09dfd0e897d2ef3ee56fd1c577db2cbfa4b4b976bf7c09e540252b674",
+          "testNames": [
+            "Desktop collapsed update badge",
+            "GeneralSection",
+            "HeaderContent and CloseLabel render their translated text",
+            "Host release change confirmation",
+            "SettingsDocumentAction",
+            "TriggerContent drops the label in the rail state",
+            "TriggerContent renders the icon with the label in the wide column",
+            "appears only for a file-backed provider and requests its Host-owned document",
+            "chrome content",
+            "current version",
+            "dismisses a successful channel toast after its display lifetime",
+            "does not describe a saved selection that failed to apply as unsaved",
+            "keeps the action available and reports a native-open failure",
+            "keeps the failure toast after Settings unmounts and rolls back the remounted selector",
+            "keeps the settings-file notification for ten seconds with a details action",
+            "labels uncertain settings saves without claiming they were not written",
+            "omits the row when a partial build has no version metadata",
+            "renders the item slot as the section body",
+            "reports a failed developer-tool write and allows retry",
+            "shows channel load errors and waits for an explicit selection to settle",
+            "shows commits for a transition within one version and labels what the Host did not publish",
+            "shows the service and page transitions and either reloads or keeps the page",
+            "shows update and retry status and yields to connection feedback",
+            "stays absent without a document and follows a mirror refresh to available",
+            "stays hidden while no release change is announced",
+            "toggles developer tools using the accepted setting and disables duplicate writes",
+            "uses the concise Chinese configuration error for the settings notification"
+          ],
+          "expectCount": 77
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/config.host.spec.ts",
+          "lines": 19,
+          "bytes": 967,
+          "sha256": "91de246fa5367e05b1202bd4cf5870656c765227b9542808a950639bc177c621",
+          "testNames": [
+            "keeps its own instance off the generated Settings pages",
+            "validates and updates onboarding preferences without remounting"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/desktop-channel.client.spec.ts",
+          "lines": 171,
+          "bytes": 6696,
+          "sha256": "4b4930322f08b61d770043e9da6f2f7c33bdd10309a8f2941d724d4eb870d441",
+          "testNames": [
+            "allows same-channel recovery and suppresses feedback for a shell no-op",
+            "announces startup file errors once and keeps their state after the toast closes",
+            "does not let a late initial read overwrite an accepted selection",
+            "does not submit or toast for the current healthy selection",
+            "ignores events, successful replies and new requests after disposal",
+            "ignores rejected reads after an event and all rejected responses after disposal",
+            "keeps pushed multi-window state ahead of stale replies while settling its own operation",
+            "reports generic save failure after transport rejection without flagging global state",
+            "reports initial IPC failure and accepts a later explicit choice response",
+            "rolls back a rejected save and retains a toast across shell broadcasts"
+          ],
+          "expectCount": 24
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/desktop-update.client.spec.tsx",
+          "lines": 243,
+          "bytes": 10797,
+          "sha256": "0f8d46bbf3a2ca3995513516897e59dc362ebebaf22b9b909aef8485864895b6",
+          "testNames": [
+            "accepts initial status, coalesces actions, and ignores late events and action rejection after disposal",
+            "keeps a configuration error actionable while download progress continues",
+            "keeps an event newer than an initial-status failure",
+            "keeps bridge failures actionable and ignores status completion after unmount",
+            "keeps the newest event, hides for connection priority, and invokes only the shell action",
+            "localizes fullscreen timeout guidance and preserves the retry action",
+            "opens download status while the original download action remains pending and coalesces status clicks",
+            "renders nothing outside the Desktop carrier",
+            "renders the same semantic update in the active Web locale",
+            "shows fallback progress and error details when the shell omits optional fields"
+          ],
+          "expectCount": 29
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/section-icon.client.spec.tsx",
+          "lines": 84,
+          "bytes": 3913,
+          "sha256": "6f07325d40f0b2fbaaf881b13d5a464665b7b0d8f4e5c4e74ad3db5f6796528e",
+          "testNames": [
+            "renders a contributed section icon and restores the default after its plugin unloads"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/section-view.client.spec.tsx",
+          "lines": 20,
+          "bytes": 993,
+          "sha256": "f52374b6550c6e5512ece446e6a1b6e03665e5eebae7cc52a2eafd983da13d2b",
+          "testNames": [
+            "SettingsSectionView",
+            "renders the requested entry with the caller\\"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/settings-document-store.client.spec.ts",
+          "lines": 101,
+          "bytes": 4371,
+          "sha256": "7fab1795e9531a2e02356aa85b8b4742289ff2a4ffc1bb9e0f42f865076f7cc0",
+          "testNames": [
+            "SettingsDocumentStore",
+            "collapses concurrent open gestures and recovers after a failure",
+            "loads provider metadata and asks the settings domain to open its document",
+            "marks absent or failed metadata unavailable without opening anything",
+            "recovers availability via a mirror refresh after a failed first read"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/settings-root-styles.client.spec.ts",
+          "lines": 12,
+          "bytes": 541,
+          "sha256": "aaa8efa09f29dfe004608fa343d2f7ab87f6736836a774ebf6ae8476b98d4bdb",
+          "testNames": [
+            "keeps the indicator carrier full-width without inspecting account state"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/settings-root.client.spec.tsx",
+          "lines": 586,
+          "bytes": 27548,
+          "sha256": "43948804edf231df5f1201040ff0e14eac073e047b32d19546bd27d70b1ce76c",
+          "testNames": [
+            "SettingsPanel chrome seats",
+            "SettingsPanel close paths",
+            "SettingsPanel navigation",
+            "SettingsRoot trigger",
+            "closes via a mask click and restores trigger focus",
+            "closes via document-level Escape, restores trigger focus, and unhooks the listener",
+            "closes via the header button and restores trigger focus",
+            "drops the ledger subscription on unmount",
+            "explicitly reopens one onboarding editor during an existing session",
+            "falls back to the first row when the active entry unregisters",
+            "gives every section a nav glyph, distinct for the ids the shell knows",
+            "hides the notice row in the collapsed rail and keeps the same node",
+            "keeps onboarding active before a main Session is retained",
+            "keeps the attempt label steady through the hold and confirms for the full window",
+            "keeps the reconnect indicator out of the collapsed rail",
+            "lands focus on the active section when the dialog opens",
+            "mounts onboarding steps in order and transfers ownership only on completion",
+            "names the close button through the visually-hidden close seat text",
+            "names the dialog via aria-labelledby pointing at the header seat node",
+            "opens Account from the contributed sidebar launcher",
+            "opens above an existing body modal and gives the visible settings panel keyboard ownership",
+            "opens the section requested by the contributed sidebar launcher",
+            "paints no takeover chrome of its own around the mounted step",
+            "passes current Settings key labels to the launcher and removes them when unbound",
+            "projects rows, marks the first active, and renders only that section",
+            "renders an empty content column and focuses the title when the ledger is empty",
+            "renders header actions before the shell-owned close control",
+            "renders the notice row before the launcher row and opens the requested section",
+            "shows installation instead of expected backend reconnection and restores connection feedback after failure",
+            "shows outage, retry progress, and a two-second recovery confirmation",
+            "shows the effective settings binding on focus and exposes it to assistive technology",
+            "skips the hold when the attempt already stayed visible long enough",
+            "switches the rendered section on nav click",
+            "takes the panel down when an onboarding step appears beneath it"
+          ],
+          "expectCount": 105
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/shell.client.spec.ts",
+          "lines": 186,
+          "bytes": 10073,
+          "sha256": "5f08acee126b5079ec122af3b6b72c5562bbf7103eeddde202dda875f2e13715",
+          "testNames": [
+            "declares its services",
+            "occupies sidebar.settings, declared by ui-sidebar, and declares every child slot",
+            "projects onboarding entries into stable coordinator order",
+            "projects the roster Connection control without copying its state; reconnect opens a new $events generation",
+            "projects the section ledger: product sections in order, defaults for bare rows, stable snapshots",
+            "re-registers after the declarer reloads: the cascade removes the shell, the rebuilt declaration takes it back",
+            "shares one carrier subscription between both update locations and releases it on unload",
+            "shows Account first only while signed in and removes it on sign-out",
+            "ui-settings-general shell",
+            "unregisters the shell and collapses every child slot when its row unloads"
+          ],
+          "expectCount": 35
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/ui-theme",
+      "testFileCount": 25,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-theme/tests/app-region-styles.client.spec.ts",
+          "lines": 288,
+          "bytes": 11939,
+          "sha256": "f0420096ed2e06692b03b56c193875f4c1a5baeee670db12eb810f0d0f617101",
+          "testNames": [
+            "declares every pinned chrome row at the height the manifest pins",
+            "declares the window drag surface in exactly two places",
+            "finds the drag mark on exactly the chrome rows the manifest names",
+            "marks its own window drag in every chrome row\u2019s markup",
+            "rejects a drag declaration and passes no-drag",
+            "window drag-region ownership"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/appearance-row.client.spec.tsx",
+          "lines": 88,
+          "bytes": 3817,
+          "sha256": "ed02315717ff4b274812728827c1bb0b2b0c5930c3d17d88527c3b56cad18cb7",
+          "testNames": [
+            "AppearanceRow",
+            "click drives setTheme; selection follows the store mirror, not the click echo",
+            "renders the title and three cubes with the preference cube selected"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "packages/client/ui-theme/tests/apply.client.spec.ts",
+          "lines": 478,
+          "bytes": 22751,
+          "sha256": "6a312081850cc09447ec28fb3aad31784d5907718872ca3ea739ea817228b278",
+          "testNames": [
+            "activates before a slow settings refresh and converges when it settles",
+            "adopts all durable font sizes together after a refused batch settles",
+            "connection/reset",
+            "consumes font shortcuts at either size limit without persisting another write",
+            "continues stepping other font roles when one has reached its own limit",
+            "declares the slot and locale services",
+            "ignores an invalid preference crossing the settings wire",
+            "leaves browser zoom and locally owned input unchanged",
+            "loads Host settings at boot, refreshes its namespace, and persists for a trusted remote page",
+            "presents both desktop font actions with their accepted physical combinations",
+            "projects font snapshots into the shared font store and routes group writes by role",
+            "projects font-size snapshots into its row store and routes face writes back",
+            "projects service snapshots into the row store and routes face writes back",
+            "provides the service, registers localized copy, and registers the Appearance and font rows (declaration before or after apply)",
+            "recovers after an HMR collapse of the declaring entry (stale disposer must not block)",
+            "settings/document-updated",
+            "steps all font sizes in one settings mutation and one snapshot",
+            "teardown removes the rows and the dictionaries; teardown without a declaration is quiet",
+            "ui-theme apply"
+          ],
+          "expectCount": 79
+        },
+        {
+          "path": "packages/client/ui-theme/tests/boot-theme.client.spec.ts",
+          "lines": 102,
+          "bytes": 5113,
+          "sha256": "7f7fd5d02dc0cb1840e6a337eace95b7e3627cb4da2b5b69f5d3091d19da8f15",
+          "testNames": [
+            "colors the body with head CSS before applying body state",
+            "defaults to system and falls back to light when matchMedia is unavailable",
+            "lets durable light override a dark OS and clears stale dark state",
+            "theme bootstrap row",
+            "uses a media query for the system canvas palette",
+            "writes normalized durable font lists and leaves empty lists unset",
+            "writes the durable font sizes and their defaults"
+          ],
+          "expectCount": 22
+        },
+        {
+          "path": "packages/client/ui-theme/tests/brand-font.client.spec.ts",
+          "lines": 31,
+          "bytes": 1615,
+          "sha256": "b2d90c74e7169c79c74922eecfc8b1c5e2d1a4a275e35980b0e6760ff80111a1",
+          "testNames": [
+            "offline brand font",
+            "ships a local WOFF2 with its redistribution license"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-theme/tests/client-styles.client.spec.ts",
+          "lines": 144,
+          "bytes": 5947,
+          "sha256": "123babeceae692d7a7d884eaf558d79870aa8fd077a8d58e3706cc8868e7562f",
+          "testNames": [
+            "DPR-aware hairline width",
+            "acquires no styles or DPR presentation for a detached document",
+            "acquires nothing without a browser document",
+            "calculates the stroke when resolution notifications are unavailable",
+            "leaves stylesheet installation to module resources and restores DPR on plugin disposal",
+            "restores the prior declaration and releases its listener before reinstalling",
+            "ui-theme client styles",
+            "updates one document value through successive DPR changes and detaches old queries"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+          "lines": 114,
+          "bytes": 5320,
+          "sha256": "e380d66abb496a716795138ab01c11a920897b0d5ef655680ebb8ba35c349bd2",
+          "testNames": [
+            "keeps feature stylesheets on alias tokens",
+            "keeps static palette steps out of feature scripts",
+            "names an existing file for every exemption",
+            "rejects static palette steps and literal colors outside box shadows, masks and alpha-0 literals"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-theme/tests/config.host.spec.ts",
+          "lines": 82,
+          "bytes": 4496,
+          "sha256": "b5e7602c384b6601f483da1a7d4205fc4a6f40225f81bfe66dd5fef7071d3837",
+          "testNames": [
+            "answers each collection with the current durable preference until disposal",
+            "keeps its own instance off the generated Settings pages",
+            "registers, validates, and disposes the durable theme namespace with its fiber",
+            "ui-theme host",
+            "uses the system preference without a settings provider",
+            "webserver/index-inject"
+          ],
+          "expectCount": 23
+        },
+        {
+          "path": "packages/client/ui-theme/tests/corner-shape-styles.client.spec.ts",
+          "lines": 92,
+          "bytes": 4490,
+          "sha256": "9324b2775575f9b79d670c30f9fc31013221f605eff5c0b122a1c855a30c04c4",
+          "testNames": [
+            "corner-shape.css smoothing",
+            "declares the token and its application only inside the support guard",
+            "defines the superellipse token on :root and applies it universally",
+            "full-round radii keep circular corners",
+            "pairs corner-shape: round with every full-round border-radius under packages/",
+            "rejects a full-round radius without the pairing"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/elevation-styles.client.spec.ts",
+          "lines": 295,
+          "bytes": 15337,
+          "sha256": "1c848b3836c8a4d34619438efbdf8bf6cc92a9ab8f0cc25b0115faa0b3263783",
+          "testNames": [
+            "covers every package menu-fill consumer",
+            "declares the derived values per element, so a stroke rebind takes effect",
+            "defaults the stroke color on body alone, so a surface rebind inherits",
+            "defines the translucent menu material for both palettes",
+            "draws every filled divider line at 0.5px under packages/",
+            "draws every solid neutral-token border at 0.5px under packages/",
+            "elevated surfaces carry no neutral border",
+            "elevation tokens",
+            "keeps backdrop filtering on background layers when descendants use fixed positioning",
+            "keeps literal neutral inset strokes at or below 0.5px under packages/",
+            "neutral solid borders are hairlines",
+            "never pairs an lv/elevation shadow with a neutral border token under packages/",
+            "rejects a backed menu fill without the shared backdrop filter",
+            "rejects a menu fill without the shared backdrop filter",
+            "rejects a rule that pairs the shadow with a neutral border",
+            "rejects a wide neutral border and a wide filled divider",
+            "rejects thick neutral inset strokes while allowing hairlines and state colors",
+            "translucent menu surfaces pair fill and filter"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "packages/client/ui-theme/tests/focus-ring-styles.client.spec.ts",
+          "lines": 71,
+          "bytes": 4035,
+          "sha256": "e3fb5ddadf45cfe69e38f8539c7a559b16ee1383d20cde0988c910505fe7a27c",
+          "testNames": [
+            "defines standard geometry and a fallback that names colour and width but never style",
+            "focus styles",
+            "pairs pointer suppression with the modality publisher and leaves editable controls alone",
+            "rejects a non-blue ring and a keyboard ring that bypasses pointer suppression",
+            "uses the shared ring color throughout a non-empty client stylesheet corpus"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-theme/tests/focus-styles.client.spec.ts",
+          "lines": 71,
+          "bytes": 2930,
+          "sha256": "c5c352085ed4b34efe0ddba4258e6765d1f8a14836b8a889891c190cdb958b76",
+          "testNames": [
+            "does not suppress later keyboard focus when an automatic target cannot receive focus",
+            "keeps typing, modifier shortcuts and input-method navigation free of automatic outlines",
+            "omits automatic outlines through class updates while keeping borders and shadows",
+            "restores navigation outlines after repeated automatic focus without consuming input"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-family-row.client.spec.tsx",
+          "lines": 120,
+          "bytes": 5803,
+          "sha256": "a9839d8b98c1535245e3dbe73949d19f670efe44ce3b71e378c416e38f5ad466",
+          "testNames": [
+            "FontFamilyRow",
+            "commits on Enter and follows later store changes",
+            "commits the normalized list on blur and shows it in the field",
+            "ignores Enter while an input method is composing",
+            "normalizeFontFamily",
+            "quotes family names, keeps generic keywords, and drops empty names",
+            "removes characters that could escape the string or the boot script, and is idempotent",
+            "shows the role copy and the persisted list, with a default placeholder"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-settings-group.client.spec.tsx",
+          "lines": 99,
+          "bytes": 4708,
+          "sha256": "5c0f2c18e7426b4851431330a641af6f16ecb2fbe5ffb87b547a6c71ec0aed7b",
+          "testNames": [
+            "FontSettingsGroup",
+            "routes each row write to its role",
+            "starts collapsed and toggles the font rows from the font-size row"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-size-row.client.spec.tsx",
+          "lines": 122,
+          "bytes": 5766,
+          "sha256": "063c312c7c20e6d35718b85ff61848cdb89de98aef188f47d8ce9a5f8e4a89e5",
+          "testNames": [
+            "FontSizeRow",
+            "arrow clicks step by 1; display follows the store mirror, not the click echo",
+            "disables the outward arrow at each bound",
+            "reads its own role and bounds from the shared store",
+            "renders the title and the current size with both arrows enabled mid-range"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "packages/client/ui-theme/tests/hover-styles.client.spec.ts",
+          "lines": 48,
+          "bytes": 2320,
+          "sha256": "89eefbc0f1bc782c33288e863851c12e3fb7ae2b6cfab69ce790d3a2c8daf5ea",
+          "testNames": [
+            "limits every client hover selector to hover-capable primary input",
+            "rejects unguarded hover and queries that also match devices without hover"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/client/ui-theme/tests/icon-sprite.client.spec.ts",
+          "lines": 108,
+          "bytes": 6559,
+          "sha256": "fd127847c26b094bcd10d637f445cc30b70f2437645f58f6426f926ca0f2f9a2",
+          "testNames": [
+            "accepts element ids in the symbol namespace",
+            "icon sprite",
+            "keeps every default root presentation attribute on its symbol",
+            "rejects replacements a sprite cannot render",
+            "renders one hidden symbol per default icon and removes the sprite on dispose",
+            "treats missing icons as no replacement and keeps a frozen copy of the registered ones"
+          ],
+          "expectCount": 30
+        },
+        {
+          "path": "packages/client/ui-theme/tests/illustration-colors.client.spec.ts",
+          "lines": 141,
+          "bytes": 5954,
+          "sha256": "e9b6157b14dc2adcd2ae06b7fdb37238d84bac96fbce66db93e53f7ada4b3c3e",
+          "testNames": [
+            "keeps dark surfaces brighter than backing and background, with distinct details and backing-colored insets and shadows",
+            "preserves the original light artwork colors, including surface-colored insets and shadows",
+            "rejects light static-color drift even when alias names stay unchanged",
+            "resolves the dark artwork colors through the actual static palette"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "packages/client/ui-theme/tests/menu-surfaces.client.spec.ts",
+          "lines": 115,
+          "bytes": 5913,
+          "sha256": "bd458cfcc8898a71abfe12f5cb39058abafd7681cefcf803007708a671c9056b",
+          "testNames": [
+            "keeps menu consumer classes from replacing the material",
+            "keeps menu fill and blur tokens owned by the theme on every platform",
+            "rejects custom menu and listbox containers without MenuSurface",
+            "rejects local material overrides, including state rules",
+            "requires shared material outside the schedule-owned menu and clock picker",
+            "shared menu material"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/radius-styles.client.spec.ts",
+          "lines": 53,
+          "bytes": 3241,
+          "sha256": "64ce3fffc3807ab75b8aa07d74065b86a6090e39651fd9fd8205606b3d4b9c48",
+          "testNames": [
+            "component radius scale",
+            "keeps client component radii on the shared scale with exact package-owned exceptions",
+            "rejects local radii and misspelled tokens while accepting drawing details and full-round shapes"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-theme/tests/scrollbar-styles.client.spec.ts",
+          "lines": 533,
+          "bytes": 26407,
+          "sha256": "6083cf6321ef48e9230d3e7c1ee4fa9bd22d2585d6df88f795831053827ccc4e",
+          "testNames": [
+            ";",
+            "at least one surface rebinds the indirection",
+            "declares scrollbar-color only where the body-scoped tokens are visible",
+            "defines each geometry variable on body as a static length",
+            "defines the indirection where the alias tokens are visible",
+            "defines the same scrollbar token set in the light and the dark block",
+            "design-platform.css scrollbar tokens",
+            "each rebinding rule binds the indirection names scrollbar.css renders",
+            "each rebinding rule sets the thumb and the hover variable together",
+            "elevated surface rebinds",
+            "every defined scrollbar token is referenced by some package stylesheet",
+            "every reader of the width variable outside ui-theme references a defined variable",
+            "every referenced scrollbar token is defined in design-platform.css",
+            "every sheet that scrolls on an elevated surface rebinds",
+            "gates the standard properties behind the absence of the WebKit pseudo-element",
+            "leaves the WebKit pseudo-element rules outside the gate",
+            "re-declares the scrollbar properties per element rather than inheriting them",
+            "rebinds the pair to one target: the l2 elevation pair, or transparent",
+            "registers the thumb pair as inherited colours so a rebinding can transition",
+            "renders the hover token only through the pseudo-element path",
+            "renders the l1 pair through the rebindable indirection",
+            "resolves every scrollbar token to a static scale value, not to another alias",
+            "resolves opaque elevated surfaces from the palette ladder and includes translucent elevated surfaces",
+            "routes WebKit scrollbar geometry through those variables",
+            "routes the standard property and the WebKit thumb through the same indirection",
+            "scrollbar token consumers",
+            "scrollbar.css base-surface binding",
+            "scrollbar.css geometry variables",
+            "scrollbar.css rendering paths",
+            "scrollbar.css selectors"
+          ],
+          "expectCount": 46
+        },
+        {
+          "path": "packages/client/ui-theme/tests/settings-store.client.spec.ts",
+          "lines": 48,
+          "bytes": 2145,
+          "sha256": "93d8da2a704f8a3e3df9dd1c6eb8f0e59da04a1dd5f29921f7a385505a3fd1dc",
+          "testNames": [
+            "createAppearanceRowStore",
+            "createFontRowStore",
+            "init shape: default size with revision at -1",
+            "init shape: system preference with revision at -1",
+            "revision guard drops stale and duplicate writes",
+            "sync mirrors the preference and advances the revision",
+            "sync mirrors the size; the revision guard drops stale and duplicate writes"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/stylesheet-scan.client.spec.ts",
+          "lines": 33,
+          "bytes": 1435,
+          "sha256": "d47618374e4d18d79f8a9c827ed78a1adea3e00cc35050c89c5695ca7ce58b21",
+          "testNames": [
+            "skips dot directories holding transient roots"
+          ],
+          "expectCount": 1
+        },
+        {
+          "path": "packages/client/ui-theme/tests/stylesheet-scan.ts",
+          "lines": 108,
+          "bytes": 4380,
+          "sha256": "8f95c16c011accbb908265fae739a1c813e088b1d538bb283252ffe28f6f7a6f",
+          "testNames": [
+            ",",
+            ";"
+          ],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/ui-theme/tests/theme.client.spec.ts",
+          "lines": 395,
+          "bytes": 17840,
+          "sha256": "71f14af932c303205f6b0b66c65e6b2d6c209d1f3bc2d55960ccb2e26805dded",
+          "testNames": [
+            "OS flips do not republish while a concrete preference is set",
+            "ThemeRuntime",
+            "adopts a published Host font size without writing it back",
+            "adopts a published Host section without writing it back",
+            "adopts a section already standing at construction",
+            "adopts published Host font lists, normalizing hand-edited values, without writing them back",
+            "context dispose releases the media listener",
+            "context dispose releases the scope subscription",
+            "defaults to the system preference resolved against prefers-color-scheme",
+            "disposing an inactive theme keeps the active preference",
+            "exports sorted built-in, registered, and override-only token descriptions as copies",
+            "holds its own changes while writes are pending, then converges on the durable section",
+            "prefers-color-scheme resolution (stubbed matchMedia)",
+            "registered themes join the snapshot; disposing the active one resets to default",
+            "rejects every malformed token override value with a teaching error",
+            "rejects out-of-range and fractional font sizes",
+            "replacing one source leaves its stale disposer harmless",
+            "revision increases monotonically across every publish",
+            "seeds code and terminal sizes from the boot-script body variables, ignoring junk",
+            "seeds initial font lists from the boot-script body variables, normalizing them",
+            "seeds the initial font size from the boot-script body variable, ignoring junk",
+            "setFontFamily normalizes, writes one role through the scope, and republishes; same list is a no-op",
+            "setTheme switches, writes through the scope, republishes, and keeps DOM untouched",
+            "sets code and terminal sizes independently within their own ranges",
+            "stacks reversible token overrides in call order and selects the active palette value",
+            "system resolves against the media query and follows OS flips",
+            "throws on unknown setTheme ids, duplicate registration, and the system id",
+            "uses the default when the boot preference is invalid"
+          ],
+          "expectCount": 94
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 3,
+    "packagesWithTests": 3,
+    "testFiles": 53,
+    "testNames": 490
+  }
+}

@@ -135,6 +135,14 @@ impl AccountUi {
         }
     }
 
+    pub fn signed_in(&self) -> bool {
+        self.snapshot.signed_in()
+    }
+
+    pub fn profile(&self) -> Option<&Profile> {
+        self.snapshot.profile()
+    }
+
     pub fn set_shell(
         &mut self,
         locale: Locale,
@@ -143,6 +151,13 @@ impl AccountUi {
         reduced_motion: bool,
         cx: &mut Context<Self>,
     ) {
+        if self.locale == locale
+            && self.wide == wide
+            && self.settings_shortcut == shortcut
+            && self.reduced_motion == reduced_motion
+        {
+            return;
+        }
         self.locale = locale;
         self.wide = wide;
         self.settings_shortcut = shortcut;
@@ -151,10 +166,12 @@ impl AccountUi {
     }
 
     pub fn set_settings_open(&mut self, open: bool, cx: &mut Context<Self>) {
-        if open && !self.settings_open {
-            cx.emit(Command::RefreshAccount);
+        if self.settings_open == open {
+            return;
         }
-        if !open {
+        if open {
+            cx.emit(Command::RefreshAccount);
+        } else {
             self.release_owner(Owner::Settings, cx);
         }
         self.settings_open = open;
@@ -196,6 +213,67 @@ impl AccountUi {
         }
         self.snapshot = snapshot;
         self.update_quota_timer(cx);
+        cx.notify();
+    }
+
+    /// Apply one Host account frame while preserving UI-owned login dialog state.
+    /// A new stream generation resets detail reads and the avatar exactly like the
+    /// browser account service; ordinary progress frames retain them.
+    pub fn apply_remote_identity(
+        &mut self,
+        identity: Option<Identity>,
+        stream_failed: bool,
+        reset_details: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if reset_details {
+            self.snapshot.profile = None;
+            self.snapshot.balance = None;
+            self.snapshot.avatar = None;
+        }
+        self.snapshot.identity = identity;
+        self.snapshot.stream_failed = stream_failed;
+        self.update_quota_timer(cx);
+        cx.notify();
+    }
+
+    /// Mark the reconnecting account stream failed without discarding the last safe identity.
+    pub fn mark_stream_failed(&mut self, cx: &mut Context<Self>) {
+        self.snapshot.stream_failed = true;
+        cx.notify();
+    }
+
+    /// Publish the profile half of a detail refresh and point the avatar at its
+    /// safe image resource when the URL changes.
+    pub fn apply_profile(&mut self, result: Query<Profile>, cx: &mut Context<Self>) {
+        let avatar_url = match &result {
+            Query::Ready(profile) => profile.avatar_url.clone(),
+            Query::Failed => None,
+        };
+        if self
+            .snapshot
+            .profile()
+            .and_then(|profile| profile.avatar_url.as_ref())
+            != avatar_url.as_ref()
+        {
+            self.snapshot.avatar = avatar_url.map(|url| Avatar {
+                generation: self.next_id(),
+                image: url.as_ref().into(),
+            });
+        }
+        self.snapshot.profile = Some(result);
+        cx.notify();
+    }
+
+    /// Publish the wallet half of a detail refresh independently of profile.
+    pub fn apply_balance(&mut self, result: Query<Balance>, cx: &mut Context<Self>) {
+        self.snapshot.balance = Some(result);
+        cx.notify();
+    }
+
+    /// Mark the user-visible login control failed when the start operation cannot even initiate.
+    pub fn fail_sign_in(&mut self, cx: &mut Context<Self>) {
+        self.failed = true;
         cx.notify();
     }
 

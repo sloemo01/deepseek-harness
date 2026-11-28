@@ -1,9 +1,28 @@
-//! Browser composition root for the Rust/WASM web client.
+//! Idiomatic browser-shell presentation seam used by the migration units.
 //!
-//! `boot` owns the generated wasm-bindgen entry and document boot contract;
-//! `transport` owns browser carriers for the canonical Typert Remote protocol;
-//! `app` owns the product conversation workspace composition.
+//! The module keeps localization, semantic accessibility, theme class tokens,
+//! and stylesheet security platform-neutral. Toolkit-specific adapters consume
+//! these projections rather than embedding copy, inline style, or hardcoded
+//! color values in renderers.
 
+pub mod accessibility;
 pub mod app;
 pub mod boot;
-pub mod transport;
+pub mod composition;
+pub mod locale;
+pub mod memory;
+pub mod styling;
+pub mod theme;
+
+pub use accessibility::{AccessibilityAdapter, AccessibilityNode, LiveRegion, SemanticRole};
+pub use app::*;
+pub use boot::*;
+pub use locale::{BrowserCopyKey, BrowserLocalizer};
+pub use memory::{BrowserShellMemoryProfile, MemoryBudgetViolation, validate_memory_budget};
+pub use styling::{
+    BASE_STYLESHEET, BRAND_FONT_STYLESHEET, InlineStyleViolation, REQUIRED_STYLESHEETS,
+    StylesheetAsset, validate_no_inline_styles, validate_stylesheet_inputs,
+};
+pub use theme::{BrowserThemeClasses, ThemeClass};
+
+pub use composition::*;

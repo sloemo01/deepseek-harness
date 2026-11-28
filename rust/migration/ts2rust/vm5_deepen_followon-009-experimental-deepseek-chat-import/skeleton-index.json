@@ -1,0 +1,79 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/ImportSessions.tsx",
+      "lines": 274,
+      "bytes": 12388,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/index.ts",
+      "lines": 26,
+      "bytes": 987,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/locales.ts",
+      "lines": 288,
+      "bytes": 19441,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/mount.ts",
+      "lines": 65,
+      "bytes": 3479,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/client/upload.ts",
+      "lines": 315,
+      "bytes": 13028,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "DeepseekChatImportInjected",
+    "PageTransportGlobal",
+    "AnswerCollector"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "DeepseekChatImportOutcome",
+    "ImportSessionsActionProps",
+    "Translate",
+    "DialogState",
+    "DeepseekChatImportKey",
+    "UploadProgress",
+    "UploadAnswer",
+    "PageTransportFetch",
+    "AnswerStep",
+    "JsonObject"
+  ],
+  "classes": [],
+  "functions": [
+    "ImportSessionsAction",
+    "ImportDialog",
+    "plural",
+    "runningText",
+    "ProgressBar",
+    "failureText",
+    "apply",
+    "registerUi",
+    "mountImport",
+    "createAnswerReader",
+    "createAnswerCollector",
+    "uploadArchive",
+    "sendWithCarrier",
+    "sendWithXhr",
+    "isObject",
+    "isReason",
+    "isSkip",
+    "isResult",
+    "responseOf",
+    "lineOf",
+    "parseLine"
+  ],
+  "jsxRoots": 4,
+  "typeConversionNotes": 28
+}

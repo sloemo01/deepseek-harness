@@ -1,0 +1,148 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/MicrophonePicker.tsx",
+      "lines": 141,
+      "bytes": 7566,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx",
+      "lines": 166,
+      "bytes": 11380,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/VoiceInput.tsx",
+      "lines": 183,
+      "bytes": 10681,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/VoiceSetupDialog.tsx",
+      "lines": 32,
+      "bytes": 1605,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/VoiceSetupPrompt.tsx",
+      "lines": 28,
+      "bytes": 1611,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/Waveform.tsx",
+      "lines": 34,
+      "bytes": 1663,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/audio.ts",
+      "lines": 189,
+      "bytes": 8434,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/failure-text.ts",
+      "lines": 16,
+      "bytes": 651,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/index.ts",
+      "lines": 16,
+      "bytes": 569,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/locales.ts",
+      "lines": 835,
+      "bytes": 68678,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/microphone-device.ts",
+      "lines": 21,
+      "bytes": 997,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/mount.ts",
+      "lines": 78,
+      "bytes": 4306,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/client/readiness.ts",
+      "lines": 41,
+      "bytes": 1976,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/css-modules.d.ts",
+      "lines": 6,
+      "bytes": 154,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/src/index.ts",
+      "lines": 4,
+      "bytes": 161,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/experimental/client-ui-voice-input/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 135,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "DeviceChoice",
+    "VoiceInputActions",
+    "VoiceInputInjected",
+    "ActiveRecording",
+    "MicrophoneDevice",
+    "SpeechReadiness"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PreparationCardProps",
+    "VoiceInputProps",
+    "Phase",
+    "VoiceSetupDialogProps",
+    "VoiceSetupPromptProps",
+    "VoiceKey"
+  ],
+  "classes": [
+    "RecordingError",
+    "Recording"
+  ],
+  "functions": [
+    "InputLevel",
+    "MicrophonePicker",
+    "preparationTone",
+    "byteText",
+    "DownloadProgress",
+    "PreparationFailure",
+    "PreparationCard",
+    "VoicePreparation",
+    "disposeRecording",
+    "VoiceInput",
+    "VoiceSetupDialog",
+    "VoiceSetupPrompt",
+    "Waveform",
+    "encodeWave",
+    "audioBase64",
+    "failureText",
+    "apply",
+    "createMicrophoneDeviceStore",
+    "registerUi",
+    "mountVoiceInput",
+    "observeReadiness",
+    "apply"
+  ],
+  "jsxRoots": 12,
+  "typeConversionNotes": 43
+}

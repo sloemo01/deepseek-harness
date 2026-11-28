@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "D17-turn-tail-accounting-integration",
+  "file_count": 4,
+  "files": [
+    "packages/client/ui-chat/src/client/chat/TurnUsagePanel.tsx",
+    "packages/client/ui-chat/src/client/conversation-nodes/turn-tail.ts",
+    "packages/llm/llm/src/assistant-stream.ts",
+    "packages/llm/token-meter/src/turn-usage.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

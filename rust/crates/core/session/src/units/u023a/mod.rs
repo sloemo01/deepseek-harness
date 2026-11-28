@@ -392,7 +392,6 @@ pub fn build_fork_seed(
 type SessionObserver = Arc<dyn Fn(&EventEnvelope) + Send + Sync>;
 
 struct SessionInner {
-    object_id: u64,
     header: SessionHeader,
     events: Vec<EventEnvelope>,
     cached_messages: Option<Vec<Value>>,
@@ -407,11 +406,12 @@ struct SessionInner {
     next_observer_id: u64,
 }
 
-static NEXT_SESSION_OBJECT_ID: AtomicU64 = AtomicU64::new(1);
+static NEXT_LIVE_SESSION_TOKEN: AtomicU64 = AtomicU64::new(1);
 
 /// Live in-memory append-only Session log with synchronous validation and observer publication.
 #[derive(Clone)]
 pub struct LiveSession {
+    token: u64,
     inner: Arc<RwLock<SessionInner>>,
 }
 
@@ -439,8 +439,8 @@ impl LiveSession {
         }
         let tool_history_seq = seed_events.len();
         Ok(Self {
+            token: NEXT_LIVE_SESSION_TOKEN.fetch_add(1, Ordering::Relaxed),
             inner: Arc::new(RwLock::new(SessionInner {
-                object_id: NEXT_SESSION_OBJECT_ID.fetch_add(1, Ordering::Relaxed),
                 header,
                 events: seed_events,
                 cached_messages: None,
@@ -457,6 +457,13 @@ impl LiveSession {
         })
     }
 
+    /// Process-unique identity of this exact live Session generation.
+    /// Unlike a Session id, it is never reused when an object is disposed and
+    /// another generation later appears under the same durable id.
+    pub fn token(&self) -> u64 {
+        self.token
+    }
+
     /// Process-unique identity of this exact live Session object.
     ///
     /// Clones of one `LiveSession` share the value because they share the log;
@@ -464,7 +471,7 @@ impl LiveSession {
     /// same durable Session id. This is the native analogue of JavaScript
     /// object identity at seams the oracle keys with `WeakMap<Session, _>`.
     pub fn object_id(&self) -> u64 {
-        self.inner.read().expect("session lock poisoned").object_id
+        self.token
     }
 
     pub fn id(&self) -> SessionId {
@@ -723,6 +730,17 @@ impl SessionStore {
             .read()
             .expect("session store lock poisoned")
             .keys()
+            .cloned()
+            .collect()
+    }
+
+    /// Atomically snapshot the live object registry. Consumers that need a
+    /// live-preferred corpus must not race separate `list_ids` and `get` locks.
+    pub fn list(&self) -> Vec<LiveSession> {
+        self.sessions
+            .read()
+            .expect("session store lock poisoned")
+            .values()
             .cloned()
             .collect()
     }

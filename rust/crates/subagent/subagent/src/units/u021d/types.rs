@@ -8,11 +8,13 @@ use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use async_trait::async_trait;
-use futures::future::BoxFuture;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use tokio::sync::Notify;
+use dsh_prelude::async_trait;
+use dsh_prelude::futures;
+use dsh_prelude::futures::future::BoxFuture;
+use dsh_prelude::serde::{Deserialize, Serialize};
+use dsh_prelude::serde_json::{self, Value};
+use dsh_prelude::tokio::{self, sync::Notify};
+use dsh_prelude::uuid;
 
 pub type SessionId = String;
 pub type MessageId = String;
@@ -24,6 +26,7 @@ pub type AgentOptions = Value;
 
 /// Machine-routable subagent failure code (`SubagentErrorCode` in the oracle).
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum SubagentErrorCode {
     UnsupportedCapability,
@@ -112,6 +115,7 @@ impl SubagentErrorCode {
 
 /// Typed failure shared by service and provider operations.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct SubagentError {
     pub message: String,
     pub code: String,
@@ -286,6 +290,7 @@ impl Drop for AbortRegistration {
 
 /// Current concurrency capacity of one subagent tree; observing it reserves no slots.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentCapacity {
     pub running: usize,
@@ -437,6 +442,7 @@ impl fmt::Display for AgentRef {
 
 /// Delivery recipient selected when an activation is created.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "lowercase")]
 pub enum SubagentResultDelivery {
     Parent,
@@ -494,6 +500,7 @@ impl SubagentActivation {
 
 /// Model-facing names of one live tree member and its direct creator.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct SubagentMemberNames {
     #[serde(rename = "self")]
     pub self_name: String,
@@ -515,6 +522,7 @@ pub struct SubagentSendMessageOptions {
 
 /// Observe-only identifying detail for a published subagent run.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentRunInfo {
     pub run_id: SubagentRunId,
@@ -526,6 +534,7 @@ pub struct SubagentRunInfo {
 
 /// Why a subagent run ended. The representation remains open for backend extensions.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(transparent)]
 pub struct SubagentStopReason(pub String);
 
@@ -564,6 +573,7 @@ impl fmt::Display for SubagentStopReason {
 
 /// The terminal outcome of a subagent run.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentRunResult {
     pub output: Vec<ContentBlock>,
@@ -579,6 +589,7 @@ pub type SubagentResultData = SubagentRunResult;
 
 /// Observe-only outcome detail for a settled subagent run.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentRunEndInfo {
     #[serde(flatten)]
@@ -590,6 +601,7 @@ pub struct SubagentRunEndInfo {
 
 /// Start-time options supported by a registered backend.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 #[serde(rename_all = "camelCase")]
 pub struct SubagentCapabilities {
     pub agent_options: bool,
@@ -644,6 +656,7 @@ pub struct ContinuableCreateSpec {
 /// One Session event. `data` retains the complete typed payload losslessly;
 /// unknown top-level event fields remain in `extra` for forward compatibility.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct SessionEvent {
     pub seq: SessionSeq,
     pub time: i64,
@@ -680,6 +693,7 @@ pub trait SubagentRun: Send + Sync {
 
 /// Provider/model route statically owned by a provider.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(crate = "dsh_prelude::serde")]
 pub struct SubagentAgentRouteDefaults {
     pub provider: String,
     pub model: String,

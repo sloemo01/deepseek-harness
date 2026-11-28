@@ -915,7 +915,7 @@ pub(crate) fn check(
         .child(text)
 }
 
-pub(crate) struct SelectInput {
+pub struct SelectInput {
     focus: FocusHandle,
     options: Vec<(String, String)>,
     value: String,
@@ -925,7 +925,7 @@ pub(crate) struct SelectInput {
 }
 
 #[derive(Clone)]
-pub(crate) struct Selected(pub String);
+pub struct Selected(pub String);
 
 impl EventEmitter<Selected> for SelectInput {}
 

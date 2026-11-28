@@ -1,0 +1,243 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => ReadonlyMap<string, ResolvedPiAiProviderProfile>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PiAiAdapterOptions.profiles"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(provider: string, profile: ResolvedPiAiProviderProfile) => Promise<string | undefined>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PiAiAdapterOptions.resolveApiKey"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(request: PiAiRequestHeaderContext, headers: Headers) => Headers",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PiAiAdapterOptions.prepareHeaders"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => AttachmentStore",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PiAiAdapterOptions.resolveAttachments"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(attachments: AttachmentStore, ref: ImageAttachmentRef) => ImageAttachmentAccess",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PiAiAdapterOptions.resolveImageAccess"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(detail: { provider: string; model: string; reason: string }) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PiAiAdapterOptions.onReplayDegrade"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(detail: { provider: string; model: string; count: number }) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PiAiAdapterOptions.onThinkingOmitted"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "ReasoningEffortIdType | ModelThinkingLevel | undefined",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "describableReasoningLevel"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "ReasoningEffortIdType | ModelThinkingLevel | undefined",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "resolveReasoningLevel"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "Pick<LlmResolvedModelInfo, 'reasoning'> | Record<string, never>",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "reasoningInfo"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PiAiAdapterOptions['prepareHeaders']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "requestHeaders"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Model<Api>['input'][number]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiModality"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Model<Api>['input']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "declaredInput"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "OpenAICompletionsCompat['thinkingFormat']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiThinkingFormat"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "OpenAICompletionsCompat['maxTokensField']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiMaxTokensField"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "OpenAICompletionsCompat['thinkingTokenBudgetField']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiThinkingTokenBudgetField"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "OpenAICompletionsCompat['cacheControlFormat']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiCacheControlFormat"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Extract<ChatTemplateKwargValue, { $var: string }>['$var']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiChatTemplateVar"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ [K in KnownApi]: NonNullable<Model<K>['compat']> extends never ? never : K }[KnownApi]",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ApiWithCompat"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ [K in keyof G]: G[K] extends 'offer' ? K : never }[keyof G]",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "OfferedIn"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| OfferedIn<typeof COMPLETIONS_COMPAT_GATE> | OfferedIn<typeof RESPONSES_COMPAT_GATE> | OfferedIn<typeof ANTHROPIC_COMPAT_GATE> | OfferedIn<typeof BEDROCK_COMPAT_GATE> // oxlint-disable-next-line typescript/no-redundant-type-constituents -- Include gates whose current offering is empty. | OfferedIn<typeof MISTRAL_COMPAT_GATE>",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "OfferedCompatField"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "OpenAICompletionsCompat['maxTokensField']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiCompatProfile.maxTokensField"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "OpenAICompletionsCompat['chatTemplateKwargs']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiCompatProfile.chatTemplateKwargs"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "OpenAICompletionsCompat['chatTemplateArgs']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiCompatProfile.chatTemplateArgs"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "OpenAICompletionsCompat['cacheControlFormat']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PiAiCompatProfile.cacheControlFormat"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "keyof PiAiCompatProfile",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "EveryProfileFieldIsOffered"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "keyof PiAiCompatProfile",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "EveryOfferedFieldIsDocumented"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "OpenAICompletionsCompat & OpenAIResponsesCompat & AnthropicMessagesCompat & BedrockCompat & MistralConversationsCompat",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "UpstreamCompat"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "AssertTrue< PiAiCompatProfile extends Partial<Pick<UpstreamCompat, OfferedCompatField>> ? Partial<Pick<UpstreamCompat, OfferedCompatField>> extends PiAiCompatProfile ? true : false : false >",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "EveryProfileFieldMatchesUpstream"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "false | PiAiReasoningEfforts",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "PiAiModelProfile.reasoningEfforts"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Model<Api>['input']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RouteCatalogRequest.defaultInput"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "OpenAICompletionsCompat | OpenAIResponsesCompat | AnthropicMessagesCompat | BedrockCompat | MistralConversationsCompat",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "ModelCompat"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "{ compat: ModelCompat } | Record<string, never>",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "resolveModelCompat"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'strict' | 'deferred'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "resolveRouteModels"
+    }
+  ]
+}

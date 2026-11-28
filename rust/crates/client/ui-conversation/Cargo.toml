@@ -10,6 +10,7 @@ dsh-prelude = { path = "../../prelude" }
 dsh-client-ui-core = { path = "../ui-core" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-cordis = { path = "../../cordis" }
+dsh-llm-token-meter = { path = "../../llm/token-meter" }
 dsh-util-values = { path = "../../util/values" }
 async-trait = { workspace = true }
 serde = { workspace = true }

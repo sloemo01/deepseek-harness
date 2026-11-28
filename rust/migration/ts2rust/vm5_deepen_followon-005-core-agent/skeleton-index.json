@@ -1,0 +1,122 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/core/agent/src/archive-admission.ts",
+      "lines": 39,
+      "bytes": 1750,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent/src/consumed-work.ts",
+      "lines": 110,
+      "bytes": 4495,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent/src/dispatch.ts",
+      "lines": 177,
+      "bytes": 8613,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent/src/index.ts",
+      "lines": 691,
+      "bytes": 31523,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent/src/model-selection.ts",
+      "lines": 176,
+      "bytes": 7497,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent/src/projection.ts",
+      "lines": 60,
+      "bytes": 1872,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent/src/runtime-types.ts",
+      "lines": 433,
+      "bytes": 21353,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent/src/types.ts",
+      "lines": 124,
+      "bytes": 4576,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/core/agent/tsdown.config.ts",
+      "lines": 16,
+      "bytes": 319,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "ConsumedWork",
+    "AgentEventDispatch",
+    "AgentSetupCommit",
+    "CreateAgentOptions",
+    "ResumeAgentOptions",
+    "AgentHandle",
+    "AgentFactory",
+    "AgentEntry",
+    "InitiatorRun",
+    "FactorySlot",
+    "ModelSelectionProjectionState",
+    "AgentOptions",
+    "CancelOptions",
+    "Model",
+    "Inbox",
+    "Agent",
+    "InboxState",
+    "InboxWireState",
+    "TurnBoundaryProjection",
+    "ModelSelection",
+    "ModelSelectionProjection"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Params",
+    "Return",
+    "AgentSubjectEvent",
+    "PayloadOf",
+    "Tail",
+    "PayloadRest",
+    "AgentSetup",
+    "AgentStatus",
+    "PreStepDecision",
+    "RequestErrorAction",
+    "SessionStartSource",
+    "AssistantStreamFrame",
+    "InboxTarget"
+  ],
+  "classes": [
+    "AgentRegistry",
+    "AgentModel"
+  ],
+  "functions": [
+    "installTurnArchiveAdmission",
+    "accountsForClaim",
+    "foldConsumedWork",
+    "agentCarrier",
+    "agentEvents",
+    "emitAgentEvent",
+    "assembleContextFor",
+    "toSelection",
+    "sameRoute",
+    "sameModelSelection",
+    "selectionOfHeader",
+    "modelSelectionProjectionDefinition_init",
+    "modelSelectionProjectionDefinition_apply",
+    "routeLabel",
+    "modelSwitchNotice",
+    "installModelSelection"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 24
+}

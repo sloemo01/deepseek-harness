@@ -1,0 +1,138 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error?: Error) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FileSystem.watch"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FileSystem.watch"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ cwd?: string; signal?: AbortSignal }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "FileSystem.resolve"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ cwd?: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "FileSystem.lstat"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ offset: number; length: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "FileSystem.readByteRange"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "FileSystem.editText"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "FileSystem.patchText"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "FileSystem.deleteFile"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ hunks?: readonly PatchHunk[] expectedSource?: { version: FsVersion } expectedDestination?: FsWriteIntent }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "FileSystem.moveFile"
+    },
+    {
+      "kind": "branded-type-erasure",
+      "typescript": "Branded<'FsTargetKey'>",
+      "rust": "String",
+      "reason": "branded identity needs a Rust newtype; skeleton uses String rather than inventing a corrupt identifier",
+      "context": "FsTargetKey"
+    },
+    {
+      "kind": "branded-type-erasure",
+      "typescript": "Branded<'FsVersion'>",
+      "rust": "String",
+      "reason": "branded identity needs a Rust newtype; skeleton uses String rather than inventing a corrupt identifier",
+      "context": "FsVersion"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'present'; readonly version: FsVersion } | { readonly kind: 'absent' }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "FsObservation"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'file' | 'directory' | 'other'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "FsInfo.type"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'file' | 'directory' | 'symlink' | 'other'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "FsPathInfo.type"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'file' | 'directory' | 'other'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "FsDirEntry.type"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { kind: 'createIfAbsent' } | { kind: 'replaceIfVersion'; version: FsVersion }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "FsWriteIntent"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'create' | 'update'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "FsWriteOutcome.operation"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { sourceBefore: string | null; destination: FsWriteOutcome; sourceDeleted: true } | { sourceBefore: string | null; destination: FsWriteOutcome; sourceDeleted: false; sourceFailure: FsMoveSourceFailure }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "FsMoveOutcome"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof FS_ERROR_CODES[number]",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "FsErrorCode"
+    }
+  ]
+}

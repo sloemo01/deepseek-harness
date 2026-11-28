@@ -1,0 +1,655 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/ui-entry-customization",
+      "testFileCount": 3,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-entry-customization/tests/host-entry.client.spec.ts",
+          "lines": 18,
+          "bytes": 508,
+          "sha256": "fe75b9600943f528af9489bc80c83978813babf6e452b35993a9ee6fcd89eb5e",
+          "testNames": [
+            "loads and releases the Host companion through Cordis"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "packages/client/ui-entry-customization/tests/menu.client.spec.tsx",
+          "lines": 263,
+          "bytes": 14072,
+          "sha256": "f3e9530cd418b8ed70d34e69267514fab8ffbd49aa1de31b70093631c69c2599",
+          "testNames": [
+            "More menu registrations",
+            "More menu rows",
+            "keeps both footer actions working without the analytics service",
+            "lists only unpinned sidebar entries and pins without navigating",
+            "registers one row set per region and removes all of them when the plugin unloads",
+            "returns focus to More after keyboard pinning without opening the entry",
+            "shows plugin discovery only while the Plugins page navigation is present"
+          ],
+          "expectCount": 51
+        },
+        {
+          "path": "packages/client/ui-entry-customization/tests/reader-boot.client.spec.ts",
+          "lines": 13,
+          "bytes": 729,
+          "sha256": "cdbdc9264109ba202e8e1f4d8ad1c55d0f6ddc06bc51021306660483ffb934e7",
+          "testNames": [],
+          "expectCount": 2
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/ui-settings-account",
+      "testFileCount": 24,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-settings-account/tests/access-revocation.client.spec.ts",
+          "lines": 322,
+          "bytes": 14480,
+          "sha256": "5b83200ca332eabc12217341ca69a7e52f38600fe0cb5e555202f3dc407b3776",
+          "testNames": [
+            "closes the sign-in dialog, its failure, and the pending authorization tab on revocation",
+            "drops reads a revoked grant started, and the next grant shows no account section before its first frame",
+            "ignores a frame the stream delivered just before the revocation",
+            "withdraws every account surface and the account stream on revocation, and restores them on the next grant"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/account-avatar.client.spec.ts",
+          "lines": 115,
+          "bytes": 4410,
+          "sha256": "ead573641f316d4b86960ca522ddaed20594c8b6643d1ceb3b930f8b830df364",
+          "testNames": [
+            "discards replaced and disposed image callbacks, including the same URL after sign-out",
+            "does not start a load when publication releases its owner",
+            "resets an account picture without publishing an intermediate account snapshot",
+            "shares rendered-image failures and ignores reports from a superseded picture attempt",
+            "shares successful and pending loads, and retries each failed load only on request"
+          ],
+          "expectCount": 24
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/account-menu-styles.client.spec.ts",
+          "lines": 19,
+          "bytes": 940,
+          "sha256": "0bccf1c06b2ff999739b1b55cd496569c1e5ff9581869cbb35ccc7bef3ba90e0",
+          "testNames": [
+            "includes padding and borders in the 44px account and 32px More rows",
+            "insets only the account root without resizing the settings carrier"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/account-refresh.client.spec.ts",
+          "lines": 25,
+          "bytes": 1042,
+          "sha256": "e384ed217f51a691a66cb4aeda3b7311e91b31d72bdf4f96dfbb3136519b91db",
+          "testNames": [
+            "refreshes directly when no earlier query is active and preserves the new failure",
+            "requests fresh account details even when the pre-return query failed",
+            "starts a new query after the pre-return balance query settles"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/account.client.spec.tsx",
+          "lines": 762,
+          "bytes": 46771,
+          "sha256": "481b6e885ba500392c8beae109075dcdcd79473fa7991adeb6d62c4493cdc192",
+          "testNames": [
+            "dismisses a collapsed menu and hands its login dialog to the API-key onboarding step",
+            "ignores a retried document completing after returning to Account",
+            "keeps a return action available when the native document fails to load",
+            "keeps the confirmation dialog open after a failed sign-out",
+            "keeps the notification slot inactive while signed out",
+            "opens more account information at the configured Platform origin without invoking the embedded bridge",
+            "opens the authorization link with the active application palette and follows later switches",
+            "opens the embedded Platform page from a failed balance row on Desktop",
+            "opens usage inside Desktop and returns to the same Account settings",
+            "reads once per Settings entry, whatever section the entry opens",
+            "reads the account again when the user returns from the top-up view, and not from usage",
+            "reports a failed start in the login dialog, not as a sidebar alert",
+            "reports a rejected settings login and disables login while initial state is unavailable",
+            "reports resize failure, ignores late native failures, and tolerates a removed IPC receiver",
+            "shows the profile while the balance is still loading",
+            "shows the same shared picture outcome in settings and the sidebar",
+            "shows unavailable details and keeps external Platform links usable in a browser",
+            "starts sign-in and disables cancellation during persistence"
+          ],
+          "expectCount": 163
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/apply.client.spec.ts",
+          "lines": 681,
+          "bytes": 38013,
+          "sha256": "1b8a59710b36781ac7fa464805ef60ba48207331fe2aaf102b9ba9838bdeb98f",
+          "testNames": [
+            "applies API-key defaults through the desktop slot and shared configuration owners",
+            "claims account balance notices from the frame-wide quota chain and declines generic quota",
+            "coalesces refreshes, publishes independent failures, and rejects stale responses after sign-out or unload",
+            "exposes desktop progress actions and disposes its subscriptions (native platform: ${native})",
+            "forwards live account notices and removes their subscriptions",
+            "ignores a delayed iterator rejection after the account plugin has unloaded",
+            "ignores a terminal stream error when plugin disposal already owns teardown",
+            "keeps successful account refreshes silent and reports only failed reads",
+            "navigates the preopened browser tab to the themed authorization page",
+            "opens the questionnaire with screen resolution when the native read fails",
+            "prefills the native device description from the Desktop bridge on every click",
+            "publishes a terminal state-stream failure without mistaking it for plugin disposal",
+            "publishes one avatar load and retries it through the shared Settings refresh action",
+            "re-reads profile and balance but no bonus for the onboarding recharge return, and nothing on supersede or release",
+            "re-reads the account when the shared host returns from top-up, and not from usage or an absent page",
+            "reads the account task impact and reports a refused query",
+            "registers account sign-in in a plain browser without the Desktop-only surfaces, including after reload",
+            "reports the account sampled by the click when a native read outlasts a sign-out",
+            "samples the build version, language, and UTC offset for every account call",
+            "shares account actions across seats, publishes dialog ownership, and opens contextual support",
+            "uses the Desktop stream origin and exposes the native platform bridge",
+            "uses the browser or Desktop login carrier (Desktop: ${desktop}) and exposes operation errors",
+            "waits for an in-flight pre-return read before the post-top-up read"
+          ],
+          "expectCount": 152
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/browser-login.client.spec.ts",
+          "lines": 100,
+          "bytes": 4749,
+          "sha256": "cc02e68d25cb016e66ed8dc86240b304f01410bd4eed74fcfd97ab7c4d3fa60d",
+          "testNames": [
+            "closes a blank tab when the Host finishes before it navigates",
+            "closes the blank tab on request failure without later navigating it",
+            "closes the pending tab when the authenticated start request rejects",
+            "leaves success completion to the Platform page",
+            "navigates once when waiting-browser arrives after the initial RPC response",
+            "opens the destination mapped from the authorization URL",
+            "retains the manual link route when popup opening is blocked",
+            "uses a waiting frame received before the initial response"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/client-metadata.client.spec.ts",
+          "lines": 29,
+          "bytes": 1398,
+          "sha256": "475f1f3b60aee7ba54f302cfdeecb0d8fa92d6631606e57c47dc6aa9ce6eac22",
+          "testNames": [
+            "reports the local UTC offset as whole seconds east and keeps the raw UI language",
+            "samples the offset when it is called instead of caching the first reading"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/config.client.spec.ts",
+          "lines": 39,
+          "bytes": 1721,
+          "sha256": "e89072df202804db570e272f2e3887714d0087106503755580160e8de5e314e4",
+          "testNames": [
+            "hides the generated account form and releases its policy on disposal",
+            "injects configured contact options and removes the listener on disposal",
+            "webserver/index-inject"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/contact-url.client.spec.ts",
+          "lines": 92,
+          "bytes": 4915,
+          "sha256": "999b42c595e932997424d773dc1aa9ce83ce56175fc036c8b1cf4e3e611e25ae",
+          "testNames": [
+            "drops unsupported prefill and hide parameters while preserving form options",
+            "opens a configured form and omits unavailable context",
+            "percent-encodes context values that carry URL delimiters",
+            "prefills the available support context and hides every context field",
+            "rounds physical screen dimensions in the device description"
+          ],
+          "expectCount": 24
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/desktop-onboarding-entry.client.spec.tsx",
+          "lines": 191,
+          "bytes": 7438,
+          "sha256": "51b6337eb3ab28759d8a020d290004ec8f8d5abc60a09a3dcdc5a2214f97b866",
+          "testNames": [
+            "cancels pending completion teardown when the entry unmounts",
+            "does not release notices when onboarding is closed before completion",
+            "does not replay an exit when an already completed installation mounts",
+            "keeps a failed completion visible and the workspace hidden",
+            "removes the completed page immediately when motion is reduced",
+            "retains the last page while successful completion reveals the workspace",
+            "waits for completion confirmation after the settings stream first reports done",
+            "withholds notices through loading, completion confirmation, and the exit animation"
+          ],
+          "expectCount": 49
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/desktop-onboarding.client.spec.tsx",
+          "lines": 372,
+          "bytes": 20715,
+          "sha256": "6abee822360e9b3ec9614a2eba80a8edb3be95e9d44bf07f676979c93cb856dc",
+          "testNames": [
+            "allows both purposes and retains choices across back navigation",
+            "closes skip confirmation when saving fails so the page can show retry",
+            "continues directly from funded credit",
+            "covers the application without showing an unfinished step while durable settings load",
+            "does not render a finished flow",
+            "does not repeat page or popup exposure during save and refresh",
+            "does not report the loading surface as a page",
+            "does not restore focus to a disconnected confirmation trigger",
+            "finishes the office path without asking for process detail",
+            "keeps selection unchanged while a purpose write is pending",
+            "keeps the recharge request releasable so the flow can still leave credit",
+            "keeps welcome mandatory and enters credit only through Start",
+            "opens recharge directly from a credit warning",
+            "reports closing the skip-settings popup",
+            "reports visible pages once, funded Continue, and popup close",
+            "requires explicit skip confirmation and Escape only closes that dialog",
+            "retries a rejected settings write from the page alert",
+            "returns from purpose to credit without dropping the selected purpose",
+            "stays on credit after the viewer returns from the shared recharge page",
+            "supports both radio arrow directions, wraps around, and ignores other keys or pending writes",
+            "supports radio arrow keys and requires a process choice before finishing",
+            "traps Tab in confirmation, closes it, and keeps the selected page"
+          ],
+          "expectCount": 81
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/formatBalance.client.spec.ts",
+          "lines": 13,
+          "bytes": 629,
+          "sha256": "5abf747469f0ee8ec8b509856e69931cd84d06a9919cc2a331895515bc467823",
+          "testNames": [],
+          "expectCount": 1
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/initialization.client.spec.ts",
+          "lines": 98,
+          "bytes": 4883,
+          "sha256": "24bde6eaf75081d3c251ae3043c741ce64715728e3a0b5081765b4b99bb8aefa",
+          "testNames": [],
+          "expectCount": 6
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/onboarding-credentials.client.spec.ts",
+          "lines": 22,
+          "bytes": 971,
+          "sha256": "40ac02b8ac2a59e93db8421a8331d3356d516d3730a2047792bf86d67ae66667",
+          "testNames": [
+            "preserves a native login read failure instead of reporting absent credentials",
+            "rejects a missing native login bridge"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/onboarding-state.client.spec.ts",
+          "lines": 553,
+          "bytes": 31062,
+          "sha256": "63428dc004dd27bae9b58b6794f43e8db35d1e34707ac9f3f9b855f8abaf667d",
+          "testNames": [
+            "accepts saved progress when the Host omits nullable defaults",
+            "applies API-key defaults once and does not rerun onboarding after a later account login",
+            "counts bonus-only credit before entry",
+            "desktop onboarding lifecycle",
+            "discards an obsolete failed completion after a different choice succeeds",
+            "does not block the workspace when onboarding settings are read-only",
+            "does not change credit actions when the first balance result arrives after entry",
+            "does not finish a newly signed-in account from a stale key-presence response",
+            "does not finish when matching Chat preferences were refused",
+            "does not keep a loading overlay after the initial account stream fails",
+            "does not persist a choice after disposal during the draft publication",
+            "does not write delayed API-key detection after disposal",
+            "freezes credit actions at immediate entry while navigation persists",
+            "keeps an unauthenticated installation unfinished and never fabricates API-key completion",
+            "keeps funded credit visible and freezes its actions without persisting the decision",
+            "keeps ordinary actions when restoring credit before its balance arrives",
+            "keeps progress visible after rejected settings writes and permits an explicit retry",
+            "keeps the published snapshot stable when account details do not change onboarding",
+            "leaves preferences changed after completion untouched on the next launch",
+            "never records completion when Chat preference persistence fails",
+            "previews consecutive selections and navigation while writes are pending",
+            "records the preference defaults applied before onboarding completion",
+            "refuses navigation before progress loads and after completion",
+            "rejects an unchanged progress write when the Host refuses it",
+            "rejects unknown persisted steps and preference values at the Host schema",
+            "requires a process choice before completing a developer path",
+            "requires welcome continuation and resumes saved progress after a controller restart",
+            "restores saved progress after queued refusal and retries the latest choice",
+            "retains failed writes through repeated retries and refuses retries while saving, signed out, or disposed",
+            "retries failed invisible API-key completion after credential invalidation",
+            "retries the initial settings read after a transport failure",
+            "uses a balance received before saved credit progress loads without rewriting progress",
+            "waits for account resolution before deciding that existing credentials are API-key-only",
+            "waits for the latest selection before applying completion preferences"
+          ],
+          "expectCount": 137
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/onboarding-surface.client.spec.tsx",
+          "lines": 106,
+          "bytes": 4141,
+          "sha256": "9211b445d5da080cb73a1f8a4fcf14a12e4e6bf7f37c1a0744c4f91e3494186a",
+          "testNames": [
+            "OnboardingSurface",
+            "hides the root again if the owner cancels an exit",
+            "holds #root inert for exactly its own lifetime",
+            "portals the overlay chrome to document.body around its content",
+            "releasing one overlay twice cannot release a different active overlay",
+            "renders without an #root element (compositions that mount elsewhere)",
+            "restores interaction when onboarding and its recharge overlay unmount together",
+            "restores the root state owned by an earlier overlay",
+            "reveals the root during exit but keeps it inert until unmount"
+          ],
+          "expectCount": 27
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/onboarding.client.spec.tsx",
+          "lines": 57,
+          "bytes": 3060,
+          "sha256": "8d15263c175041abebdb905730e5e35624e36099089b5b410fd5c42692a8d8fe",
+          "testNames": [
+            "claims onboarding while loading, offers API key fallback, and completes after login"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/platform-overlay-caption.client.spec.ts",
+          "lines": 25,
+          "bytes": 1284,
+          "sha256": "5c5ab6f03eed5b99fc92a390a2bd18c3c8cb81e4582c86aea64aa3e4d5875fd1",
+          "testNames": [
+            ";",
+            "starts the return bar below the Desktop caption strip on Windows"
+          ],
+          "expectCount": 1
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/platform-pages.client.spec.ts",
+          "lines": 88,
+          "bytes": 3099,
+          "sha256": "f28bc181119d9886e87f36520cebe0ae8685599590e14fae5fc76e0664f5d759",
+          "testNames": [
+            "clears the live request on release without retiring its owner",
+            "drops the live request on teardown without retiring its owner",
+            "ignores a close with no live request",
+            "keeps publishing when one subscriber throws",
+            "publishes each request and clears it on close, retiring the owner once",
+            "retires the previous owner on a newer request and ignores its stale release"
+          ],
+          "expectCount": 23
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/quota-notice-hold.client.spec.tsx",
+          "lines": 385,
+          "bytes": 20140,
+          "sha256": "999e5794680d9a0201f16f7c774f8b03513472b05fdef6ebca85a7fb8885bf44",
+          "testNames": [
+            "defers the notice behind the onboarding recharge page and focuses it on return",
+            "defers the notice while a settings page is open, then reveals it after Back",
+            "hands focus to the revealed notice Modal when Back closes the settings page",
+            "keeps the open page across later account and generic quota failures",
+            "leaves an already-showing settings top-up page intact behind the deferred notice",
+            "releases the hold with its entry, so a later failure publishes again",
+            "replaces a deferred account notice with the newest failure behind a settings page",
+            "resumes fresh notices after signing out releases the hold",
+            "shared Platform page ownership"
+          ],
+          "expectCount": 54
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/quota-notice.client.spec.tsx",
+          "lines": 222,
+          "bytes": 10511,
+          "sha256": "547cb10c4398ea5810f0dd85ef977d2470342e3c1cafc7ccf620cee8eef0c0e3",
+          "testNames": [
+            "releases the hold when a higher-priority entry unmounts this one",
+            "releases the shared page and its hold when the account signs out mid-page",
+            "shows a timed Toast when the account stream fails before its first snapshot"
+          ],
+          "expectCount": 53
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/sign-in-dialog.client.spec.tsx",
+          "lines": 215,
+          "bytes": 12206,
+          "sha256": "b9a36b9d845210c0119f60ffbcdb816ba7c5b659ca671ffc48310119fabd486e",
+          "testNames": [
+            "copies the authorization link with the palette of the current render",
+            "dismisses an idle dialog and closes after the account becomes signed in",
+            "does not report workspace login views or login choices",
+            "does not reuse network advice for a subsequent start failure",
+            "does not start another attempt when cancellation fails",
+            "keeps an admitted credential commit open on Escape and close",
+            "keeps an outstanding start open until the request settles"
+          ],
+          "expectCount": 49
+        },
+        {
+          "path": "packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx",
+          "lines": 46,
+          "bytes": 2558,
+          "sha256": "1a007a1fb18685700a3c7811e9e808eae697183921c2da38754de09f4598ad1c",
+          "testNames": [
+            "keeps failures open for retry and blocks dismissal during sign-out"
+          ],
+          "expectCount": 11
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/ui-sidebar",
+      "testFileCount": 9,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-sidebar/tests/apply.client.spec.tsx",
+          "lines": 199,
+          "bytes": 9966,
+          "sha256": "18ac404a057f5ed5a44d653db1a54ff0209a54cb154b720d11d13063887b8119",
+          "testNames": [
+            "declares only the services it uses",
+            "forwards entry clicks to the optional product analytics service without tracking panel selection",
+            "keeps the host Loader entry inert",
+            "projects plugin-owned panel entries and removes them with their owner",
+            "registers the shell and declares its child seats",
+            "removes the entry and child declaration on teardown",
+            "ui-sidebar apply",
+            "waits for the sidebar declaration before registering"
+          ],
+          "expectCount": 52
+        },
+        {
+          "path": "packages/client/ui-sidebar/tests/panel-list.client.spec.tsx",
+          "lines": 579,
+          "bytes": 30135,
+          "sha256": "79cd847d4cece376f13a06cefaf3b53ebad241d9bf4bdca4a9f7a4186fb47a25",
+          "testNames": [
+            "adds late registrations, removes each plugin contribution, and leaves no empty panel-list DOM",
+            "disposes the sidebar while retaining independently owned main panel bodies",
+            "ignores an open request for a panel that is no longer registered",
+            "ignores stored unpinned panels and shows all registered launchers",
+            "keeps registration order when panel rows have equal order",
+            "refreshes locale labels without re-registering icons or changing plain labels",
+            "removes the content when its registering fiber is disposed",
+            "reports an official menu request whose panel unregistered without selecting it",
+            "reports every More button click, whether it opens or closes the menu",
+            "reports official panels opened from the More menu at the sidebar_more position",
+            "reports the Plugins and Automation rows and leaves other panel rows unreported",
+            "selects registered main content and keeps a repeated selection active",
+            "shows More and hides unpinned rows only while the actions list has registrations",
+            "shows a panel registration in its own row only, describing the row button, and follows the selection",
+            "shows every panel when the stored list is not a string array",
+            "sidebar entry click analytics",
+            "sidebar global panels",
+            "sidebar launcher pins",
+            "sidebar panel trailing content",
+            "tells the collapsed rail it is not wide",
+            "uses an omitted label and order as the panel id and order zero"
+          ],
+          "expectCount": 130
+        },
+        {
+          "path": "packages/client/ui-sidebar/tests/panel-pins.client.spec.ts",
+          "lines": 58,
+          "bytes": 2324,
+          "sha256": "3f6c30f18d96b0550497de28c11c03887bc3ccc552df8ee9dc734a8b740a9869",
+          "testNames": [
+            "ignores Plugins and repeated choices without republishing",
+            "ignores a legacy stored list instead of restoring it",
+            "keeps ids of panels that are not registered",
+            "keeps unpinned panel ids in memory without restoring them in a new instance",
+            "sidebar panel pins"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "packages/client/ui-sidebar/tests/pointer-scrollbars.client.spec.tsx",
+          "lines": 128,
+          "bytes": 6292,
+          "sha256": "cb27eb4db5699998e331b1fa54af3cfefdcb75548aae2b13f722ef433c7589ee",
+          "testNames": [
+            "SidebarRoot pointer-revealed scrollbars",
+            "draws them only while the pointer is inside",
+            "follows the column box while the pointer is over a descendant overlay"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-sidebar/tests/scroll-handoff.client.spec.ts",
+          "lines": 298,
+          "bytes": 11498,
+          "sha256": "6a128ebeba9449c4e89b55af2a62f078ec0047217384ae92290880ff3c0f630c",
+          "testNames": [
+            "converts line and page deltas to pixels",
+            "createScrollHandoff",
+            "drag scrolling",
+            "gives the viewport the rest of an uncancelable native gesture that reaches the section top",
+            "hands every caller the same scroller binding",
+            "ignores an area too small for an edge band",
+            "keeps a split gesture in JavaScript through its momentum, then returns new gestures to native scrolling",
+            "keeps native scrolling inside the section scroller once the navigation is gone",
+            "keeps native scrolling without a bound section scroller",
+            "keeps one frame loop across repeated dragover and cancels it on unbind",
+            "leaves events another listener already canceled",
+            "leaves other uncancelable events to native scrolling",
+            "leaves the section scroller untouched while the navigation absorbs the distance",
+            "moves its listener to a rebound viewport and removes it on unbind",
+            "moves the navigation away before the section scroller in one downward event",
+            "moves the navigation away, then the section scroller, while a drag rests at the bottom edge",
+            "returns the section scroller to its top before the navigation at the top edge",
+            "returns the section scroller to its top before the navigation reappears",
+            "scrolls the section scroller for wheel events that start outside it",
+            "slows toward the inner side of the edge band and stops outside it",
+            "stops once dragover stops arriving",
+            "stops when the drag leaves the viewport but not when it moves between its children",
+            "uses the viewport edges without a bound section scroller"
+          ],
+          "expectCount": 63
+        },
+        {
+          "path": "packages/client/ui-sidebar/tests/scrollbar-quiet-styles.client.spec.ts",
+          "lines": 58,
+          "bytes": 2634,
+          "sha256": "6ca7b1e4180a07d305ad83b0169d547d914842b529005ffe5319977f909d703d",
+          "testNames": [
+            ";",
+            "SidebarRoot.module.css quiet column",
+            "fades both halves of the pair out after a delay, and only on the way to quiet",
+            "keeps the delay and drops the fade under reduced motion",
+            "leaves the gutter reservation to the scrolling region",
+            "rebinds the ui-theme indirection pair to transparent"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx",
+          "lines": 765,
+          "bytes": 39192,
+          "sha256": "9a2c0e35954d1ea471c580e8713f83b93e5780c60c3864d49651af070182bcfe",
+          "testNames": [
+            "SidebarRoot shell",
+            "Windows caption New Session analytics",
+            "Windows caption tooltips",
+            "advertises the effective new-session binding",
+            "closes a drawer opened from a focused SVG element",
+            "drops the collapsed New Session bubble below the caption as well",
+            "hands the region its wide flag and clamps expandSidebar to the collapsed state",
+            "hands the section a stable scroller hook bound to this sidebar viewport",
+            "keeps focus in a foreground dialog when the drawer closes behind it",
+            "keeps the macOS sidebar toggle in its top strip",
+            "keeps the ordinary Web bubble beside its anchor",
+            "keeps the region mounted through collapse and expands on its request",
+            "moves focus from drawer search to the rail toggle before wide content unmounts",
+            "moves focus into the drawer from a focused SVG element",
+            "moves focus to the rail toggle when the drawer opener unmounts",
+            "offers no New Session control while the access snapshot excludes session/create",
+            "puts navigation and workspaces in one viewport without scrolling primary controls or the footer",
+            "renders generic brand fallbacks when no package fills the slots",
+            "renders statically collapsed on a cold start (no crossfade classes)",
+            "reports the collapsed caption New Session as a titlebar click",
+            "reports the collapsed rail New Session as a sidebar click outside the Windows caption",
+            "reports the expanded brand and New Session button as sidebar clicks",
+            "retains drawer content through close and restores focus without entering an editor",
+            "retains the local-build fallback without complete build metadata",
+            "routes New Session (capsule + wordmark) and the column toggle",
+            "shows only the badge bubble while the rail badge is hovered inside the toggle",
+            "uses the same effective sidebar binding for hover/focus hints and ARIA",
+            "wires the shell.leading controls to the shared sidebar actions"
+          ],
+          "expectCount": 124
+        },
+        {
+          "path": "packages/client/ui-sidebar/tests/sidebar-snapshot.client.spec.tsx",
+          "lines": 129,
+          "bytes": 6443,
+          "sha256": "8b4b728b53fceb21c36896ffb5c88ede1b2d328fc8bf9870ee5c58535e7dc05b",
+          "testNames": [
+            "a locale switch refreshes mounted copy without re-registration",
+            "renders Windows caption controls in expanded and collapsed states",
+            "renders the New-session content through the unoccupied session-action HOC layer",
+            "renders the collapsed rail after the crossfade settles, in place",
+            "renders the expanded column (wordmark, capsule, empty holes)",
+            "renders the expanded column in the default locale (zh, no setLocale)",
+            "sidebar shell snapshots"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/ui-sidebar/tests/sidebar-styles.client.spec.ts",
+          "lines": 231,
+          "bytes": 13316,
+          "sha256": "23ce9b033a317b21c862d9d06ed55149f43e2c4e484f0ff778817a4a1ea08984",
+          "testNames": [
+            ",",
+            ";",
+            "SidebarRoot.module.css",
+            "fades the New Session row through its slot anchor without reaching into either button",
+            "fits expanded navigation into 32px rows while retaining 36px rail controls",
+            "gives shell rail controls the same base anchor for their shared translation",
+            "hides the expanded viewport scrollbar and publishes its scroll state to the section",
+            "keeps full-size brand artwork with a compact mark-to-name gap",
+            "keeps the reviewed expanded spacing separate from rail and caption controls",
+            "lays panel trailing content out after the title like a Session row, reserving no room without content",
+            "matches exactly the two buttons the slot anchor holds",
+            "moves the upper controls while the settings seat only fades",
+            "owns a shared scrollport whose gaps scroll away",
+            "pins panel trailing content over the collapsed rail icon\\",
+            "rests panel trailing content in the unpin action\\",
+            "uses a compact expanded navigation gap without shrinking the collapsed rail spacing"
+          ],
+          "expectCount": 89
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 3,
+    "packagesWithTests": 3,
+    "testFiles": 36,
+    "testNames": 302
+  }
+}

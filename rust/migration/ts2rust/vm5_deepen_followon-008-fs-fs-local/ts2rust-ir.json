@@ -1,0 +1,3813 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/fs/fs-local/src/fsio.ts",
+      "bytes": 39400,
+      "lines": 872,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "randomUUID",
+                "local": "randomUUID"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createReadStream",
+                "local": "createReadStream"
+              },
+              {
+                "imported": "realpath",
+                "local": "realpathCallback"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "chmod",
+                "local": "chmod"
+              },
+              {
+                "imported": "link",
+                "local": "link"
+              },
+              {
+                "imported": "lstat",
+                "local": "lstat"
+              },
+              {
+                "imported": "mkdir",
+                "local": "mkdir"
+              },
+              {
+                "imported": "open",
+                "local": "open"
+              },
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              },
+              {
+                "imported": "readdir",
+                "local": "readdir"
+              },
+              {
+                "imported": "rename",
+                "local": "rename"
+              },
+              {
+                "imported": "rm",
+                "local": "rm"
+              },
+              {
+                "imported": "stat",
+                "local": "stat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BigIntStats",
+                "local": "BigIntStats"
+              },
+              {
+                "imported": "Dirent",
+                "local": "Dirent"
+              },
+              {
+                "imported": "Stats",
+                "local": "Stats"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "basename",
+                "local": "basename"
+              },
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              },
+              {
+                "imported": "sep",
+                "local": "sep"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TextDecoder",
+                "local": "TextDecoder"
+              },
+              {
+                "imported": "promisify",
+                "local": "promisify"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "homedir",
+                "local": "homedir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FsError",
+                "local": "FsError"
+              },
+              {
+                "imported": "FsTargetKey",
+                "local": "FsTargetKey"
+              },
+              {
+                "imported": "FsVersion",
+                "local": "FsVersion"
+              },
+              {
+                "imported": "fsErrorFromErrno",
+                "local": "fsErrorFromErrno"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./win32.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "copyFileDaclWin32",
+                "local": "copyFileDaclWin32"
+              },
+              {
+                "imported": "replaceFileWin32",
+                "local": "replaceFileWin32"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FsIoInternals",
+        "LocalTarget",
+        "PathInfo",
+        "PathLinkInfo",
+        "LocalDirEntry",
+        "expandHomePrefix",
+        "localDisplayPath",
+        "resolveLocalTarget",
+        "probe",
+        "probeNoFollow",
+        "listDirectory",
+        "readWholeText",
+        "readWholeBytes",
+        "readByteWindow",
+        "streamWholeText",
+        "writeFileAtomic",
+        "removeFile",
+        "LineEndings",
+        "readForEdit",
+        "readTextForDiff",
+        "applyLiteralEdit"
+      ],
+      "exportDetails": [
+        {
+          "name": "FsIoInternals",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "LocalTarget",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "PathInfo",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "PathLinkInfo",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "LocalDirEntry",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "expandHomePrefix",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "localDisplayPath",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "resolveLocalTarget",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "probe",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "probeNoFollow",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "listDirectory",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "readWholeText",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "readWholeBytes",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "readByteWindow",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "streamWholeText",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "writeFileAtomic",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "removeFile",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "LineEndings",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "readForEdit",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "readTextForDiff",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "applyLiteralEdit",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const BINARY_SAMPLE_BYTES = 8192",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "BINARY_SAMPLE_BYTES",
+              "type": null,
+              "initializer": "8192",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const realpath = promisify(realpathCallback.native)",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "realpath",
+              "type": null,
+              "initializer": "promisify(realpathCallback.native)",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const DIFF_BASIS_READ_CHUNK_BYTES = 64 * 1024",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "DIFF_BASIS_READ_CHUNK_BYTES",
+              "type": null,
+              "initializer": "64 * 1024",
+              "initializerKind": "BinaryExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isENOENT",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isENOENT(error: unknown): boolean {\n  return error instanceof Error && 'code' in error && error.code === 'ENOENT'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return error instanceof Error && 'code' in error && error.code === 'ENOENT'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isEEXIST",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isEEXIST(error: unknown): boolean {\n  return error instanceof Error && 'code' in error && error.code === 'EEXIST'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return error instanceof Error && 'code' in error && error.code === 'EEXIST'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isENOTDIR",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isENOTDIR(error: unknown): boolean {\n  return error instanceof Error && 'code' in error && error.code === 'ENOTDIR'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return error instanceof Error && 'code' in error && error.code === 'ENOTDIR'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isAbortError",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isAbortError(error: unknown): boolean {\n  return error instanceof Error && error.name === 'AbortError'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return error instanceof Error && error.name === 'AbortError'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "errorMessage",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function errorMessage(error: unknown): string {\n  return error instanceof Error ? error.message : String(error)\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return error instanceof Error ? error.message : String(error)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isPermissionError",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isPermissionError(error: unknown): boolean {\n  return error instanceof Error && 'code' in error && (error.code === 'EACCES' || error.code === 'EPERM')\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return error instanceof Error && 'code' in error && (error.code === 'EACCES' || error.code === 'EPERM')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "throwIfAborted",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function throwIfAborted(signal: AbortSignal | undefined, verb: string): void {\n  if (signal?.aborted) throw new FsError(`${verb} aborted`, 'FS_ABORTED')\n}",
+          "params": [
+            {
+              "name": "signal",
+              "type": "AbortSignal | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "verb",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (signal?.aborted) throw new FsError(`${verb} aborted`, 'FS_ABORTED')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readFileAbortable",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function readFileAbortable(absolutePath: string, displayPath: string, verb: 'read' | 'edit', signal?: AbortSignal): Promise<Buffer> {\n  try {\n    return await readFile(absolutePath, signal ? { signal } : {})\n  } catch (error: unknown) {\n    if (isAbortError(error)) throw new FsError(`${verb} aborted`, 'FS_ABORTED')\n    throw fsErrorFromErrno(verb, displayPath, error)\n  }\n}",
+          "params": [
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "verb",
+              "type": "'read' | 'edit'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Buffer>",
+          "body": "{\n  try {\n    return await readFile(absolutePath, signal ? { signal } : {})\n  } catch (error: unknown) {\n    if (isAbortError(error)) throw new FsError(`${verb} aborted`, 'FS_ABORTED')\n    throw fsErrorFromErrno(verb, displayPath, error)\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "versionOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function versionOf(info: BigIntStats): FsVersion {\n  return brandString<FsVersion>(`${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`)\n}",
+          "params": [
+            {
+              "name": "info",
+              "type": "BigIntStats",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "FsVersion",
+          "body": "{\n  return brandString<FsVersion>(`${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "FsIoInternals",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface FsIoInternals {\n  /** Override the host platform for native-publication unit coverage. */\n  platform?: NodeJS.Platform\n  /** Override the generated private staging-dir name (relative to the target dir). */\n  tempDirName?: (writePath: string) => string\n  /** Override the generated temp-file name (relative to the private staging dir). */\n  tempName?: (writePath: string) => string\n  /** Override the Win32 DACL copy boundary. */\n  copyFileDacl?: (source: string, destination: string) => Promise<void>\n  /** Override the Win32 security-preserving replacement boundary. */\n  replaceFile?: (replaced: string, replacement: string) => Promise<void>\n  /** Override the hard-link no-replace publication boundary. */\n  linkFile?: (existingPath: string, newPath: string) => Promise<void>\n  /** Override target inspection after guarded publication fails. */\n  inspectPublicationTarget?: (path: string) => Promise<BigIntStats>\n  /** Observe the final cancellable checkpoint before delete or move commits. */\n  inspectBeforeMutation?: (target: LocalTarget) => void | Promise<void>\n  /** Override non-recursive source removal for delete and move failures. */\n  removeFile?: (path: string) => Promise<void>\n  /** Override staging-directory removal for commit-point failure coverage. */\n  removeStagingDir?: (stagingDir: string) => Promise<void>\n  /** Test hook after the temp file is written/synced but before final chmod+publication. */\n  inspectTemp?: (paths: { stagingDir: string; tempPath: string }) => void | Promise<void>\n  /** Test hook after raw-read stat preflight and before bounded content I/O. */\n  inspectReadBytesAfterStat?: (target: LocalTarget) => void | Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "platform",
+              "modifiers": [],
+              "decorators": [],
+              "type": "NodeJS.Platform",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tempDirName",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(writePath: string) => string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tempName",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(writePath: string) => string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "copyFileDacl",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(source: string, destination: string) => Promise<void>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "replaceFile",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(replaced: string, replacement: string) => Promise<void>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "linkFile",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(existingPath: string, newPath: string) => Promise<void>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inspectPublicationTarget",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(path: string) => Promise<BigIntStats>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inspectBeforeMutation",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(target: LocalTarget) => void | Promise<void>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "removeFile",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(path: string) => Promise<void>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "removeStagingDir",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(stagingDir: string) => Promise<void>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inspectTemp",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(paths: { stagingDir: string; tempPath: string }) => void | Promise<void>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inspectReadBytesAfterStat",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(target: LocalTarget) => void | Promise<void>",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LocalTarget",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface LocalTarget {\n  /** Absolute path (symlinks not resolved) — used for display. */\n  displayPath: string\n  /** Realpath identity — used as the stable target key and the I/O path. */\n  targetKey: FsTargetKey\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "displayPath",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "targetKey",
+              "modifiers": [],
+              "decorators": [],
+              "type": "FsTargetKey",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PathInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface PathInfo {\n  version: FsVersion\n  mode: number\n  type: 'file' | 'directory' | 'other'\n  size: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "version",
+              "modifiers": [],
+              "decorators": [],
+              "type": "FsVersion",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [],
+              "decorators": [],
+              "type": "'file' | 'directory' | 'other'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "size",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PathLinkInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface PathLinkInfo {\n  version: FsVersion\n  mode: number\n  type: 'file' | 'directory' | 'symlink' | 'other'\n  size: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "version",
+              "modifiers": [],
+              "decorators": [],
+              "type": "FsVersion",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [],
+              "decorators": [],
+              "type": "'file' | 'directory' | 'symlink' | 'other'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "size",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LocalDirEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface LocalDirEntry {\n  name: string\n  type: 'file' | 'directory' | 'other'\n  target: LocalTarget\n  version?: FsVersion\n  size?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [],
+              "decorators": [],
+              "type": "'file' | 'directory' | 'other'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "target",
+              "modifiers": [],
+              "decorators": [],
+              "type": "LocalTarget",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "version",
+              "modifiers": [],
+              "decorators": [],
+              "type": "FsVersion",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "size",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "expandHomePrefix",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function expandHomePrefix(path: string): string {\n  /* v8 ignore next -- Native Windows tests cover the `~\\` prefix; POSIX keeps it literal. */\n  if (path === '~' || path.startsWith('~/') || (process.platform === 'win32' && path.startsWith('~\\\\'))) return `${homedir()}${path.slice(1)}`\n  return path\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  /* v8 ignore next -- Native Windows tests cover the `~\\` prefix; POSIX keeps it literal. */\n  if (path === '~' || path.startsWith('~/') || (process.platform === 'win32' && path.startsWith('~\\\\'))) return `${homedir()}${path.slice(1)}`\n  return path\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "localDisplayPath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function localDisplayPath(cwd: string, path: string): string {\n  const absoluteCwd = isAbsolute(cwd) ? cwd : `${process.cwd()}${sep}${cwd}`\n  const raw = isAbsolute(path) ? path : `${absoluteCwd}${sep}${path}`\n  const physicalSpelling = /(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)/u.test(raw) ? raw : resolve(cwd, path)\n  /* v8 ignore next -- Native Windows tests cover DOS drive-relative resolution; POSIX preserves physical traversal. */\n  return process.platform === 'win32' ? resolve(cwd, path) : physicalSpelling\n}",
+          "params": [
+            {
+              "name": "cwd",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const absoluteCwd = isAbsolute(cwd) ? cwd : `${process.cwd()}${sep}${cwd}`\n  const raw = isAbsolute(path) ? path : `${absoluteCwd}${sep}${path}`\n  const physicalSpelling = /(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)/u.test(raw) ? raw : resolve(cwd, path)\n  /* v8 ignore next -- Native Windows tests cover DOS drive-relative resolution; POSIX preserves physical traversal. */\n  return process.platform === 'win32' ? resolve(cwd, path) : physicalSpelling\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveLocalTarget",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function resolveLocalTarget(cwd: string, path: string): Promise<LocalTarget> {\n  if (path.trim().length === 0) throw new FsError('file_path must be a non-empty string', 'FS_NOT_FOUND')\n  const displayPath = localDisplayPath(cwd, path)\n  try {\n    // Prefer the file's own realpath (resolves a symlinked file to its target).\n    return { displayPath, targetKey: brandString<FsTargetKey>(await realpath(displayPath)) }\n  } catch (error: unknown) {\n    // A path component is a file, not a directory (e.g. \"afile/child.txt\" where\n    // \"afile\" is a regular file): the target can neither exist nor be created,\n    // so surface the structured taxonomy instead of a raw Node ENOTDIR.\n    /* v8 ignore next -- Windows reports this case as ENOENT and repairs it in the ancestor walk below. */\n    if (isENOTDIR(error)) throw new FsError(`cannot resolve \"${displayPath}\": a parent path segment is not a directory`, 'FS_NOT_FOUND')\n    if (!isENOENT(error)) throw fsErrorFromErrno('resolve', displayPath, error)\n  }\n  // File absent: realpath the nearest existing ancestor and re-append the\n  // missing suffix (the file basename plus any not-yet-created intermediate\n  // dirs), so the key is stable across creation of those dirs.\n  const missing = [basename(displayPath)]\n  let ancestor = dirname(displayPath)\n  while (true) {\n    try {\n      const realAncestor = await realpath(ancestor)\n      /* v8 ignore next -- POSIX rejects this traversal; Windows normalizes parent segments before filesystem lookup. */\n      if (missing.includes('..')) throw new FsError(`cannot resolve \"${displayPath}\": parent traversal crosses a missing directory`, 'FS_NOT_FOUND')\n      // On Windows, realpath of a regular file succeeds where POSIX returns\n      // ENOTDIR (the OS reports ENOENT for `regular-file/child`, not ENOTDIR).\n      // Stat the ancestor to restore the semantic distinction: a non-directory\n      // ancestor means the target passes through a file and can never be created.\n      /* v8 ignore start -- native Windows coverage exercises this repair; POSIX reports ENOTDIR before this point. */\n      if (process.platform === 'win32') {\n        const parentInfo = await stat(realAncestor)\n        if (!parentInfo.isDirectory()) {\n          throw new FsError(`cannot resolve \"${displayPath}\": a parent path segment is not a directory`, 'FS_NOT_FOUND')\n        }\n      }\n      /* v8 ignore stop */\n      return { displayPath, targetKey: brandString<FsTargetKey>(join(realAncestor, ...missing)) }\n    } catch (error: unknown) {\n      /* v8 ignore next -- native Windows coverage exercises the FsError raised by the repair above. */\n      if (error instanceof FsError) throw error\n      /* v8 ignore next -- needs an ancestor realpath fault after the full path reported ENOENT. */\n      if (!isENOENT(error)) throw fsErrorFromErrno('resolve', displayPath, error)\n      const parent = dirname(ancestor)\n      /* v8 ignore next -- the filesystem root always realpaths, so the walk terminates before parent === ancestor. */\n      if (parent === ancestor) return { displayPath, targetKey: brandString<FsTargetKey>(displayPath) }\n      missing.unshift(basename(ancestor))\n      ancestor = parent\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "cwd",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<LocalTarget>",
+          "body": "{\n  if (path.trim().length === 0) throw new FsError('file_path must be a non-empty string', 'FS_NOT_FOUND')\n  const displayPath = localDisplayPath(cwd, path)\n  try {\n    // Prefer the file's own realpath (resolves a symlinked file to its target).\n    return { displayPath, targetKey: brandString<FsTargetKey>(await realpath(displayPath)) }\n  } catch (error: unknown) {\n    // A path component is a file, not a directory (e.g. \"afile/child.txt\" where\n    // \"afile\" is a regular file): the target can neither exist nor be created,\n    // so surface the structured taxonomy instead of a raw Node ENOTDIR.\n    /* v8 ignore next -- Windows reports this case as ENOENT and repairs it in the ancestor walk below. */\n    if (isENOTDIR(error)) throw new FsError(`cannot resolve \"${displayPath}\": a parent path segment is not a directory`, 'FS_NOT_FOUND')\n    if (!isENOENT(error)) throw fsErrorFromErrno('resolve', displayPath, error)\n  }\n  // File absent: realpath the nearest existing ancestor and re-append the\n  // missing suffix (the file basename plus any not-yet-created intermediate\n  // dirs), so the key is stable across creation of those dirs.\n  const missing = [basename(displayPath)]\n  let ancestor = dirname(displayPath)\n  while (true) {\n    try {\n      const realAncestor = await realpath(ancestor)\n      /* v8 ignore next -- POSIX rejects this traversal; Windows normalizes parent segments before filesystem lookup. */\n      if (missing.includes('..')) throw new FsError(`cannot resolve \"${displayPath}\": parent traversal crosses a missing directory`, 'FS_NOT_FOUND')\n      // On Windows, realpath of a regular file succeeds where POSIX returns\n      // ENOTDIR (the OS reports ENOENT for `regular-file/child`, not ENOTDIR).\n      // Stat the ancestor to restore the semantic distinction: a non-directory\n      // ancestor means the target passes through a file and can never be created.\n      /* v8 ignore start -- native Windows coverage exercises this repair; POSIX reports ENOTDIR before this point. */\n      if (process.platform === 'win32') {\n        const parentInfo = await stat(realAncestor)\n        if (!parentInfo.isDirectory()) {\n          throw new FsError(`cannot resolve \"${displayPath}\": a parent path segment is not a directory`, 'FS_NOT_FOUND')\n        }\n      }\n      /* v8 ignore stop */\n      return { displayPath, targetKey: brandString<FsTargetKey>(join(realAncestor, ...missing)) }\n    } catch (error: unknown) {\n      /* v8 ignore next -- native Windows coverage exercises the FsError raised by the repair above. */\n      if (error instanceof FsError) throw error\n      /* v8 ignore next -- needs an ancestor realpath fault after the full path reported ENOENT. */\n      if (!isENOENT(error)) throw fsErrorFromErrno('resolve', displayPath, error)\n      const parent = dirname(ancestor)\n      /* v8 ignore next -- the filesystem root always realpaths, so the walk terminates before parent === ancestor. */\n      if (parent === ancestor) return { displayPath, targetKey: brandString<FsTargetKey>(displayPath) }\n      missing.unshift(basename(ancestor))\n      ancestor = parent\n    }\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pathType",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function pathType(info: Stats | BigIntStats): PathInfo['type'] {\n  if (info.isFile()) return 'file'\n  /* v8 ignore else -- Windows has no special-entry fixture for the non-directory branch. */\n  if (info.isDirectory()) return 'directory'\n  /* v8 ignore next -- the corresponding special-entry return is covered on POSIX. */\n  return 'other'\n}",
+          "params": [
+            {
+              "name": "info",
+              "type": "Stats | BigIntStats",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PathInfo['type']",
+          "body": "{\n  if (info.isFile()) return 'file'\n  /* v8 ignore else -- Windows has no special-entry fixture for the non-directory branch. */\n  if (info.isDirectory()) return 'directory'\n  /* v8 ignore next -- the corresponding special-entry return is covered on POSIX. */\n  return 'other'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pathLinkType",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function pathLinkType(info: Stats | BigIntStats): PathLinkInfo['type'] {\n  if (info.isSymbolicLink()) return 'symlink'\n  return pathType(info)\n}",
+          "params": [
+            {
+              "name": "info",
+              "type": "Stats | BigIntStats",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PathLinkInfo['type']",
+          "body": "{\n  if (info.isSymbolicLink()) return 'symlink'\n  return pathType(info)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "probeStats",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "T",
+              "constraint": "Stats | BigIntStats",
+              "default": null
+            }
+          ],
+          "text": "async function probeStats<T extends Stats | BigIntStats>(\n  absolutePath: string,\n  readStats: (path: string) => Promise<T>,\n): Promise<T | null> {\n  try {\n    return await readStats(absolutePath)\n  } catch (error: unknown) {\n    // ENOENT (no such file) and ENOTDIR (a parent segment is a file) both mean\n    // the target is absent; any other metadata failure is a real permission/IO\n    // fault.\n    if (!isENOENT(error) && !isENOTDIR(error)) throw fsErrorFromErrno('stat', absolutePath, error)\n    return null\n  }\n}",
+          "params": [
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "readStats",
+              "type": "(path: string) => Promise<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<T | null>",
+          "body": "{\n  try {\n    return await readStats(absolutePath)\n  } catch (error: unknown) {\n    // ENOENT (no such file) and ENOTDIR (a parent segment is a file) both mean\n    // the target is absent; any other metadata failure is a real permission/IO\n    // fault.\n    if (!isENOENT(error) && !isENOTDIR(error)) throw fsErrorFromErrno('stat', absolutePath, error)\n    return null\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "probe",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function probe(absolutePath: string): Promise<PathInfo | null> {\n  const info = await probeStats(absolutePath, path => stat(path, { bigint: true }))\n  if (!info) return null\n  return {\n    version: versionOf(info),\n    mode: Number(info.mode & 0o777n),\n    type: pathType(info),\n    size: Number(info.size),\n  }\n}",
+          "params": [
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<PathInfo | null>",
+          "body": "{\n  const info = await probeStats(absolutePath, path => stat(path, { bigint: true }))\n  if (!info) return null\n  return {\n    version: versionOf(info),\n    mode: Number(info.mode & 0o777n),\n    type: pathType(info),\n    size: Number(info.size),\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "probeNoFollow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function probeNoFollow(absolutePath: string): Promise<PathLinkInfo | null> {\n  const info = await probeStats(absolutePath, path => lstat(path, { bigint: true }))\n  if (!info) return null\n  return {\n    version: versionOf(info),\n    mode: Number(info.mode & 0o777n),\n    type: pathLinkType(info),\n    size: Number(info.size),\n  }\n}",
+          "params": [
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<PathLinkInfo | null>",
+          "body": "{\n  const info = await probeStats(absolutePath, path => lstat(path, { bigint: true }))\n  if (!info) return null\n  return {\n    version: versionOf(info),\n    mode: Number(info.mode & 0o777n),\n    type: pathLinkType(info),\n    size: Number(info.size),\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveListedChildTarget",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function resolveListedChildTarget(parent: LocalTarget, name: string): Promise<LocalTarget> {\n  const identity = await resolveLocalTarget(parent.targetKey, name)\n  return { displayPath: localDisplayPath(parent.displayPath, name), targetKey: identity.targetKey }\n}",
+          "params": [
+            {
+              "name": "parent",
+              "type": "LocalTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<LocalTarget>",
+          "body": "{\n  const identity = await resolveLocalTarget(parent.targetKey, name)\n  return { displayPath: localDisplayPath(parent.displayPath, name), targetKey: identity.targetKey }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "listDirectory",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function listDirectory(target: LocalTarget, signal?: AbortSignal): Promise<LocalDirEntry[]> {\n  throwIfAborted(signal, 'list')\n  let info: PathInfo | null\n  try {\n    info = await probe(target.targetKey)\n  } catch (error: unknown) {\n    throw fsErrorFromErrno('list', target.displayPath, error)\n  }\n  if (!info) throw new FsError(`cannot list \"${target.displayPath}\": not found`, 'FS_NOT_FOUND')\n  if (info.type !== 'directory') throw new FsError(`cannot list \"${target.displayPath}\": not a directory`, 'FS_NOT_DIRECTORY')\n\n  let entries: Dirent[]\n  try {\n    entries = await readdir(target.targetKey, { withFileTypes: true, encoding: 'utf8' })\n  } catch (error: unknown) {\n    /* v8 ignore next -- requires permission/kernel failure from readdir after a successful directory stat. */\n    throw fsErrorFromErrno('list', target.displayPath, error)\n  }\n  throwIfAborted(signal, 'list')\n\n  const result: LocalDirEntry[] = []\n  for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {\n    throwIfAborted(signal, 'list')\n    try {\n      const childTarget = await resolveListedChildTarget(target, entry.name)\n      const childInfo = await probe(childTarget.targetKey)\n      result.push({\n        name: entry.name,\n        type: childInfo?.type ?? 'other',\n        target: childTarget,\n        ...(childInfo ? { version: childInfo.version } : {}),\n        ...(childInfo?.type === 'file' ? { size: childInfo.size } : {}),\n      })\n    } catch (error: unknown) {\n      throw fsErrorFromErrno('list', localDisplayPath(target.displayPath, entry.name), error)\n    }\n    throwIfAborted(signal, 'list')\n  }\n  return result\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "LocalTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<LocalDirEntry[]>",
+          "body": "{\n  throwIfAborted(signal, 'list')\n  let info: PathInfo | null\n  try {\n    info = await probe(target.targetKey)\n  } catch (error: unknown) {\n    throw fsErrorFromErrno('list', target.displayPath, error)\n  }\n  if (!info) throw new FsError(`cannot list \"${target.displayPath}\": not found`, 'FS_NOT_FOUND')\n  if (info.type !== 'directory') throw new FsError(`cannot list \"${target.displayPath}\": not a directory`, 'FS_NOT_DIRECTORY')\n\n  let entries: Dirent[]\n  try {\n    entries = await readdir(target.targetKey, { withFileTypes: true, encoding: 'utf8' })\n  } catch (error: unknown) {\n    /* v8 ignore next -- requires permission/kernel failure from readdir after a successful directory stat. */\n    throw fsErrorFromErrno('list', target.displayPath, error)\n  }\n  throwIfAborted(signal, 'list')\n\n  const result: LocalDirEntry[] = []\n  for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {\n    throwIfAborted(signal, 'list')\n    try {\n      const childTarget = await resolveListedChildTarget(target, entry.name)\n      const childInfo = await probe(childTarget.targetKey)\n      result.push({\n        name: entry.name,\n        type: childInfo?.type ?? 'other',\n        target: childTarget,\n        ...(childInfo ? { version: childInfo.version } : {}),\n        ...(childInfo?.type === 'file' ? { size: childInfo.size } : {}),\n      })\n    } catch (error: unknown) {\n      throw fsErrorFromErrno('list', localDisplayPath(target.displayPath, entry.name), error)\n    }\n    throwIfAborted(signal, 'list')\n  }\n  return result\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "notTextError",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function notTextError(verb: 'read' | 'edit', displayPath: string): FsError {\n  return new FsError(`cannot ${verb} \"${displayPath}\": invalid UTF-8 text`, 'FS_NOT_TEXT')\n}",
+          "params": [
+            {
+              "name": "verb",
+              "type": "'read' | 'edit'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "FsError",
+          "body": "{\n  return new FsError(`cannot ${verb} \"${displayPath}\": invalid UTF-8 text`, 'FS_NOT_TEXT')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decodeUtf8",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function decodeUtf8(buffer: Uint8Array, verb: 'read' | 'edit', displayPath: string): string {\n  try {\n    return new TextDecoder('utf-8', { fatal: true }).decode(buffer)\n  } catch (error: unknown) {\n    /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes; any other throw is an unreachable runtime fault. */\n    if (!(error instanceof TypeError)) throw error\n    throw notTextError(verb, displayPath)\n  }\n}",
+          "params": [
+            {
+              "name": "buffer",
+              "type": "Uint8Array",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "verb",
+              "type": "'read' | 'edit'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  try {\n    return new TextDecoder('utf-8', { fatal: true }).decode(buffer)\n  } catch (error: unknown) {\n    /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes; any other throw is an unreachable runtime fault. */\n    if (!(error instanceof TypeError)) throw error\n    throw notTextError(verb, displayPath)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decodeUtf8Stream",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function decodeUtf8Stream(\n  decoder: TextDecoder,\n  chunk: Uint8Array | undefined,\n  verb: 'read' | 'edit',\n  displayPath: string,\n): string {\n  try {\n    return chunk ? decoder.decode(chunk, { stream: true }) : decoder.decode()\n  } catch (error: unknown) {\n    /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes; any other throw is an unreachable runtime fault. */\n    if (!(error instanceof TypeError)) throw error\n    throw notTextError(verb, displayPath)\n  }\n}",
+          "params": [
+            {
+              "name": "decoder",
+              "type": "TextDecoder",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "chunk",
+              "type": "Uint8Array | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "verb",
+              "type": "'read' | 'edit'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  try {\n    return chunk ? decoder.decode(chunk, { stream: true }) : decoder.decode()\n  } catch (error: unknown) {\n    /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes; any other throw is an unreachable runtime fault. */\n    if (!(error instanceof TypeError)) throw error\n    throw notTextError(verb, displayPath)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "statRegularFile",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function statRegularFile(target: LocalTarget, verb: 'read', signal?: AbortSignal): Promise<Stats> {\n  throwIfAborted(signal, verb)\n  let info: Stats\n  try {\n    info = await stat(target.targetKey)\n  } catch (error: unknown) {\n    throw fsErrorFromErrno(verb, target.displayPath, error)\n  }\n  if (!info.isFile()) throw new FsError(`cannot ${verb} \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n  return info\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "LocalTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "verb",
+              "type": "'read'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Stats>",
+          "body": "{\n  throwIfAborted(signal, verb)\n  let info: Stats\n  try {\n    info = await stat(target.targetKey)\n  } catch (error: unknown) {\n    throw fsErrorFromErrno(verb, target.displayPath, error)\n  }\n  if (!info.isFile()) throw new FsError(`cannot ${verb} \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n  return info\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readWholeText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function readWholeText(target: LocalTarget, signal?: AbortSignal): Promise<string> {\n  await statRegularFile(target, 'read', signal)\n  const raw = await readFileAbortable(target.targetKey, target.displayPath, 'read', signal)\n  throwIfAborted(signal, 'read')\n  if (raw.subarray(0, BINARY_SAMPLE_BYTES).includes(0)) {\n    throw new FsError(`cannot read \"${target.displayPath}\": binary file`, 'FS_NOT_TEXT')\n  }\n  return decodeUtf8(raw, 'read', target.displayPath)\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "LocalTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  await statRegularFile(target, 'read', signal)\n  const raw = await readFileAbortable(target.targetKey, target.displayPath, 'read', signal)\n  throwIfAborted(signal, 'read')\n  if (raw.subarray(0, BINARY_SAMPLE_BYTES).includes(0)) {\n    throw new FsError(`cannot read \"${target.displayPath}\": binary file`, 'FS_NOT_TEXT')\n  }\n  return decodeUtf8(raw, 'read', target.displayPath)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readWholeBytes",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function readWholeBytes(\n  target: LocalTarget,\n  signal: AbortSignal | undefined,\n  maxBytes: number,\n  internals: FsIoInternals = {},\n): Promise<Uint8Array> {\n  const info = await statRegularFile(target, 'read', signal)\n  if (info.size > maxBytes) {\n    throw new FsError(`cannot read \"${target.displayPath}\": ${info.size} bytes exceeds the ${maxBytes}-byte limit`, 'FS_TOO_LARGE')\n  }\n  await internals.inspectReadBytesAfterStat?.(target)\n  const stream = createReadStream(target.targetKey, {\n    end: maxBytes,\n    ...signal ? { signal } : {},\n  })\n  const chunks: Buffer[] = []\n  let bytes = 0\n  try {\n    for await (const chunk of stream as AsyncIterable<Buffer>) {\n      bytes += chunk.length\n      if (bytes > maxBytes) {\n        throw new FsError(`cannot read \"${target.displayPath}\": content exceeds the ${maxBytes}-byte limit`, 'FS_TOO_LARGE')\n      }\n      chunks.push(chunk)\n    }\n  } catch (error: unknown) {\n    /* v8 ignore next -- a mid-stream abort needs cancellation racing an active read; pre-abort is deterministic. */\n    if (isAbortError(error)) throw new FsError('read aborted', 'FS_ABORTED')\n    throw fsErrorFromErrno('read', target.displayPath, error)\n  }\n  return Buffer.concat(chunks, bytes)\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "LocalTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "FsIoInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<Uint8Array>",
+          "body": "{\n  const info = await statRegularFile(target, 'read', signal)\n  if (info.size > maxBytes) {\n    throw new FsError(`cannot read \"${target.displayPath}\": ${info.size} bytes exceeds the ${maxBytes}-byte limit`, 'FS_TOO_LARGE')\n  }\n  await internals.inspectReadBytesAfterStat?.(target)\n  const stream = createReadStream(target.targetKey, {\n    end: maxBytes,\n    ...signal ? { signal } : {},\n  })\n  const chunks: Buffer[] = []\n  let bytes = 0\n  try {\n    for await (const chunk of stream as AsyncIterable<Buffer>) {\n      bytes += chunk.length\n      if (bytes > maxBytes) {\n        throw new FsError(`cannot read \"${target.displayPath}\": content exceeds the ${maxBytes}-byte limit`, 'FS_TOO_LARGE')\n      }\n      chunks.push(chunk)\n    }\n  } catch (error: unknown) {\n    /* v8 ignore next -- a mid-stream abort needs cancellation racing an active read; pre-abort is deterministic. */\n    if (isAbortError(error)) throw new FsError('read aborted', 'FS_ABORTED')\n    throw fsErrorFromErrno('read', target.displayPath, error)\n  }\n  return Buffer.concat(chunks, bytes)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readByteWindow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function readByteWindow(\n  target: LocalTarget,\n  range: { offset: number; length: number },\n  signal?: AbortSignal,\n): Promise<Uint8Array> {\n  await statRegularFile(target, 'read', signal)\n  if (range.length === 0) return new Uint8Array(0)\n  const stream = createReadStream(target.targetKey, {\n    start: range.offset,\n    end: range.offset + range.length - 1,\n    ...signal ? { signal } : {},\n  })\n  const chunks: Buffer[] = []\n  let bytes = 0\n  try {\n    for await (const chunk of stream as AsyncIterable<Buffer>) {\n      chunks.push(chunk)\n      bytes += chunk.length\n    }\n  } catch (error: unknown) {\n    /* v8 ignore next -- a mid-stream abort needs cancellation racing an active read; pre-abort is deterministic. */\n    if (isAbortError(error)) throw new FsError('read aborted', 'FS_ABORTED')\n    /* v8 ignore next -- needs a permission fault after a successful stat; Windows chmod cannot deny reads, POSIX covers it. */\n    throw fsErrorFromErrno('read', target.displayPath, error)\n  }\n  return Buffer.concat(chunks, bytes)\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "LocalTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "range",
+              "type": "{ offset: number; length: number }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Uint8Array>",
+          "body": "{\n  await statRegularFile(target, 'read', signal)\n  if (range.length === 0) return new Uint8Array(0)\n  const stream = createReadStream(target.targetKey, {\n    start: range.offset,\n    end: range.offset + range.length - 1,\n    ...signal ? { signal } : {},\n  })\n  const chunks: Buffer[] = []\n  let bytes = 0\n  try {\n    for await (const chunk of stream as AsyncIterable<Buffer>) {\n      chunks.push(chunk)\n      bytes += chunk.length\n    }\n  } catch (error: unknown) {\n    /* v8 ignore next -- a mid-stream abort needs cancellation racing an active read; pre-abort is deterministic. */\n    if (isAbortError(error)) throw new FsError('read aborted', 'FS_ABORTED')\n    /* v8 ignore next -- needs a permission fault after a successful stat; Windows chmod cannot deny reads, POSIX covers it. */\n    throw fsErrorFromErrno('read', target.displayPath, error)\n  }\n  return Buffer.concat(chunks, bytes)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "streamWholeText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function* streamWholeText(target: LocalTarget, signal?: AbortSignal): AsyncIterable<string> {\n  await statRegularFile(target, 'read', signal)\n  const stream = createReadStream(target.targetKey, signal ? { signal } : {})\n  const decoder = new TextDecoder('utf-8', { fatal: true })\n  let sampledBytes = 0\n\n  function scanBinarySample(chunk: Buffer): void {\n    if (sampledBytes >= BINARY_SAMPLE_BYTES) return\n    const sample = chunk.subarray(0, Math.min(chunk.length, BINARY_SAMPLE_BYTES - sampledBytes))\n    if (sample.includes(0)) {\n      throw new FsError(`cannot read \"${target.displayPath}\": binary file`, 'FS_NOT_TEXT')\n    }\n    sampledBytes += sample.length\n  }\n\n  try {\n    for await (const chunk of stream as AsyncIterable<Buffer>) {\n      scanBinarySample(chunk)\n      yield decodeUtf8Stream(decoder, chunk, 'read', target.displayPath)\n    }\n    yield decodeUtf8Stream(decoder, undefined, 'read', target.displayPath)\n  } catch (error: unknown) {\n    /* v8 ignore next -- a mid-stream abort needs cancellation racing an active read; pre-abort is caught by throwIfAborted. */\n    if (isAbortError(error)) throw new FsError('read aborted', 'FS_ABORTED')\n    /* v8 ignore next -- needs a permission fault after a successful stat; Windows chmod cannot deny reads, POSIX covers it. */\n    throw fsErrorFromErrno('read', target.displayPath, error)\n  }\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "LocalTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "AsyncIterable<string>",
+          "body": "{\n  await statRegularFile(target, 'read', signal)\n  const stream = createReadStream(target.targetKey, signal ? { signal } : {})\n  const decoder = new TextDecoder('utf-8', { fatal: true })\n  let sampledBytes = 0\n\n  function scanBinarySample(chunk: Buffer): void {\n    if (sampledBytes >= BINARY_SAMPLE_BYTES) return\n    const sample = chunk.subarray(0, Math.min(chunk.length, BINARY_SAMPLE_BYTES - sampledBytes))\n    if (sample.includes(0)) {\n      throw new FsError(`cannot read \"${target.displayPath}\": binary file`, 'FS_NOT_TEXT')\n    }\n    sampledBytes += sample.length\n  }\n\n  try {\n    for await (const chunk of stream as AsyncIterable<Buffer>) {\n      scanBinarySample(chunk)\n      yield decodeUtf8Stream(decoder, chunk, 'read', target.displayPath)\n    }\n    yield decodeUtf8Stream(decoder, undefined, 'read', target.displayPath)\n  } catch (error: unknown) {\n    /* v8 ignore next -- a mid-stream abort needs cancellation racing an active read; pre-abort is caught by throwIfAborted. */\n    if (isAbortError(error)) throw new FsError('read aborted', 'FS_ABORTED')\n    /* v8 ignore next -- needs a permission fault after a successful stat; Windows chmod cannot deny reads, POSIX covers it. */\n    throw fsErrorFromErrno('read', target.displayPath, error)\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "removeStagingDirOrThrow",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function removeStagingDirOrThrow(\n  stagingDir: string,\n  originalError: unknown,\n  removeStagingDir: (path: string) => Promise<void>,\n): Promise<never> {\n  try {\n    await removeStagingDir(stagingDir)\n  } catch (cleanupError: unknown) {\n    /* v8 ignore next 1 -- cleanup failure here needs a second filesystem fault after the primary write failure. */\n    throw new FsError(`write failed (${errorMessage(originalError)}) and temp cleanup failed (${errorMessage(cleanupError)})`, 'FS_NOT_FOUND', { cause: originalError })\n  }\n  throw originalError\n}",
+          "params": [
+            {
+              "name": "stagingDir",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "originalError",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "removeStagingDir",
+              "type": "(path: string) => Promise<void>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<never>",
+          "body": "{\n  try {\n    await removeStagingDir(stagingDir)\n  } catch (cleanupError: unknown) {\n    /* v8 ignore next 1 -- cleanup failure here needs a second filesystem fault after the primary write failure. */\n    throw new FsError(`write failed (${errorMessage(originalError)}) and temp cleanup failed (${errorMessage(cleanupError)})`, 'FS_NOT_FOUND', { cause: originalError })\n  }\n  throw originalError\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "throwGuardedCreateFailure",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function throwGuardedCreateFailure(\n  error: unknown,\n  absolutePath: string,\n  displayPath: string,\n  inspectPublicationTarget: (path: string) => Promise<BigIntStats>,\n): Promise<never> {\n  let existing: BigIntStats | undefined\n  try {\n    existing = await inspectPublicationTarget(absolutePath)\n  } catch (metadataError: unknown) {\n    if (!isENOENT(metadataError) && !isENOTDIR(metadataError)) {\n      throw new FsError(`cannot write \"${displayPath}\": ${errorMessage(metadataError)}`, 'FS_IO_ERROR', { cause: metadataError })\n    }\n  }\n\n  // Link errno values vary by platform and filesystem. Inspect the target entry\n  // after failure so a collision is not confused with missing hard-link support.\n  if (existing !== undefined) {\n    if (!existing.isFile()) {\n      throw new FsError(`cannot write \"${displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE', { cause: error })\n    }\n    throw new FsError(\n      `cannot overwrite existing \"${displayPath}\" without reading it first`,\n      'FS_NOT_OBSERVED',\n      { cause: error },\n    )\n  }\n  if (isEEXIST(error)) {\n    throw new FsError(\n      `cannot overwrite existing \"${displayPath}\" without reading it first`,\n      'FS_NOT_OBSERVED',\n      { cause: error },\n    )\n  }\n  throw new FsError(`cannot write \"${displayPath}\": ${errorMessage(error)}`, 'FS_IO_ERROR', { cause: error })\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "inspectPublicationTarget",
+              "type": "(path: string) => Promise<BigIntStats>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<never>",
+          "body": "{\n  let existing: BigIntStats | undefined\n  try {\n    existing = await inspectPublicationTarget(absolutePath)\n  } catch (metadataError: unknown) {\n    if (!isENOENT(metadataError) && !isENOTDIR(metadataError)) {\n      throw new FsError(`cannot write \"${displayPath}\": ${errorMessage(metadataError)}`, 'FS_IO_ERROR', { cause: metadataError })\n    }\n  }\n\n  // Link errno values vary by platform and filesystem. Inspect the target entry\n  // after failure so a collision is not confused with missing hard-link support.\n  if (existing !== undefined) {\n    if (!existing.isFile()) {\n      throw new FsError(`cannot write \"${displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE', { cause: error })\n    }\n    throw new FsError(\n      `cannot overwrite existing \"${displayPath}\" without reading it first`,\n      'FS_NOT_OBSERVED',\n      { cause: error },\n    )\n  }\n  if (isEEXIST(error)) {\n    throw new FsError(\n      `cannot overwrite existing \"${displayPath}\" without reading it first`,\n      'FS_NOT_OBSERVED',\n      { cause: error },\n    )\n  }\n  throw new FsError(`cannot write \"${displayPath}\": ${errorMessage(error)}`, 'FS_IO_ERROR', { cause: error })\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "writeIoError",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function writeIoError(path: string, error: unknown): unknown {\n  if (error instanceof FsError) return error\n  if (isPermissionError(error)) return new FsError(`cannot write \"${path}\": permission denied`, 'FS_PERMISSION_DENIED', { cause: error })\n  if (error instanceof Error && 'code' in error && typeof error.code === 'string') {\n    return new FsError(`cannot write \"${path}\": ${error.message}`, 'FS_IO_ERROR', { cause: error })\n  }\n  return error\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "unknown",
+          "body": "{\n  if (error instanceof FsError) return error\n  if (isPermissionError(error)) return new FsError(`cannot write \"${path}\": permission denied`, 'FS_PERMISSION_DENIED', { cause: error })\n  if (error instanceof Error && 'code' in error && typeof error.code === 'string') {\n    return new FsError(`cannot write \"${path}\": ${error.message}`, 'FS_IO_ERROR', { cause: error })\n  }\n  return error\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "writeFileAtomic",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function writeFileAtomic(\n  absolutePath: string,\n  content: string,\n  mode: number | undefined,\n  signal: AbortSignal | undefined,\n  internals: FsIoInternals = {},\n  options: { displayPath?: string; createIfAbsent?: boolean; existingDestination?: boolean } = {},\n): Promise<void> {\n  const displayPath = options.displayPath ?? absolutePath\n  const existingDestination = options.existingDestination ?? mode !== undefined\n  throwIfAborted(signal, 'write')\n  const directory = dirname(absolutePath)\n  try { await mkdir(directory, { recursive: true }) } catch (error) { throw writeIoError(displayPath, error) }\n\n  throwIfAborted(signal, 'write')\n  const stagingDirName = internals.tempDirName?.(absolutePath) ?? `.${basename(absolutePath)}.${process.pid}.${randomUUID()}.tmpdir`\n  const stagingDir = join(directory, stagingDirName)\n  const tempName = internals.tempName?.(absolutePath) ?? `${basename(absolutePath)}.tmp`\n  const tempPath = join(stagingDir, tempName)\n  const platform = internals.platform ?? process.platform\n  const copyFileDacl = internals.copyFileDacl ?? copyFileDaclWin32\n  const replaceFile = internals.replaceFile ?? replaceFileWin32\n  const linkFile = internals.linkFile ?? link\n  const inspectPublicationTarget = internals.inspectPublicationTarget\n    ?? (path => lstat(path, { bigint: true }))\n  const removeStagingDir = internals.removeStagingDir\n    ?? (path => rm(path, { recursive: true, force: true }))\n  let handle: Awaited<ReturnType<typeof open>> | undefined\n  let stagingCreated = false\n  try {\n    await mkdir(stagingDir, { mode: 0o700 })\n    stagingCreated = true\n    await chmod(stagingDir, 0o700)\n\n    handle = await open(tempPath, 'wx', 0o600)\n    await handle.chmod(0o600)\n    if (platform === 'win32' && existingDestination) {\n      await copyFileDacl(absolutePath, tempPath)\n    }\n    await handle.writeFile(content, { encoding: 'utf8', ...signal ? { signal } : {} })\n    await handle.sync()\n    await internals.inspectTemp?.({ stagingDir, tempPath })\n    if (mode !== undefined) await handle.chmod(mode)\n    await handle.close()\n    handle = undefined\n\n    throwIfAborted(signal, 'write')\n    if (options.createIfAbsent) {\n      try {\n        await linkFile(tempPath, absolutePath)\n      } catch (error: unknown) {\n        await throwGuardedCreateFailure(error, absolutePath, displayPath, inspectPublicationTarget)\n      }\n    } else if (platform === 'win32' && existingDestination) {\n      try {\n        await replaceFile(absolutePath, tempPath)\n      } catch (error: unknown) {\n        // If the observed target disappears during staging, the protected DACL\n        // already copied to the temp remains authoritative for recreation.\n        if (!isENOENT(error)) throw error\n        await rename(tempPath, absolutePath)\n      }\n    } else {\n      await rename(tempPath, absolutePath)\n    }\n    try {\n      await removeStagingDir(stagingDir)\n    } catch (_committedStagingCleanupFailure) {\n      // The target is committed; owner-only staging residue cannot turn that write into a failure.\n    }\n  } catch (error: unknown) {\n    /* v8 ignore next -- abort-mid-write needs a writeFile/signal race; the non-abort (rename/open) side is tested. */\n    let failure: unknown = isAbortError(error) ? new FsError('write aborted', 'FS_ABORTED') : writeIoError(displayPath, error)\n    /* v8 ignore next 8 -- reached only if writeFile/sync throws with the handle open (IO fault); close-failure is a double fault. */\n    if (handle) {\n      try {\n        await handle.close()\n      } catch (closeError: unknown) {\n        failure = new FsError(`write failed (${errorMessage(failure)}) and temp close failed (${errorMessage(closeError)})`, 'FS_NOT_FOUND', { cause: failure })\n      }\n    }\n    if (!stagingCreated) throw failure\n    return removeStagingDirOrThrow(stagingDir, failure, removeStagingDir)\n  }\n}",
+          "params": [
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "mode",
+              "type": "number | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "FsIoInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            },
+            {
+              "name": "options",
+              "type": "{ displayPath?: string; createIfAbsent?: boolean; existingDestination?: boolean }",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const displayPath = options.displayPath ?? absolutePath\n  const existingDestination = options.existingDestination ?? mode !== undefined\n  throwIfAborted(signal, 'write')\n  const directory = dirname(absolutePath)\n  try { await mkdir(directory, { recursive: true }) } catch (error) { throw writeIoError(displayPath, error) }\n\n  throwIfAborted(signal, 'write')\n  const stagingDirName = internals.tempDirName?.(absolutePath) ?? `.${basename(absolutePath)}.${process.pid}.${randomUUID()}.tmpdir`\n  const stagingDir = join(directory, stagingDirName)\n  const tempName = internals.tempName?.(absolutePath) ?? `${basename(absolutePath)}.tmp`\n  const tempPath = join(stagingDir, tempName)\n  const platform = internals.platform ?? process.platform\n  const copyFileDacl = internals.copyFileDacl ?? copyFileDaclWin32\n  const replaceFile = internals.replaceFile ?? replaceFileWin32\n  const linkFile = internals.linkFile ?? link\n  const inspectPublicationTarget = internals.inspectPublicationTarget\n    ?? (path => lstat(path, { bigint: true }))\n  const removeStagingDir = internals.removeStagingDir\n    ?? (path => rm(path, { recursive: true, force: true }))\n  let handle: Awaited<ReturnType<typeof open>> | undefined\n  let stagingCreated = false\n  try {\n    await mkdir(stagingDir, { mode: 0o700 })\n    stagingCreated = true\n    await chmod(stagingDir, 0o700)\n\n    handle = await open(tempPath, 'wx', 0o600)\n    await handle.chmod(0o600)\n    if (platform === 'win32' && existingDestination) {\n      await copyFileDacl(absolutePath, tempPath)\n    }\n    await handle.writeFile(content, { encoding: 'utf8', ...signal ? { signal } : {} })\n    await handle.sync()\n    await internals.inspectTemp?.({ stagingDir, tempPath })\n    if (mode !== undefined) await handle.chmod(mode)\n    await handle.close()\n    handle = undefined\n\n    throwIfAborted(signal, 'write')\n    if (options.createIfAbsent) {\n      try {\n        await linkFile(tempPath, absolutePath)\n      } catch (error: unknown) {\n        await throwGuardedCreateFailure(error, absolutePath, displayPath, inspectPublicationTarget)\n      }\n    } else if (platform === 'win32' && existingDestination) {\n      try {\n        await replaceFile(absolutePath, tempPath)\n      } catch (error: unknown) {\n        // If the observed target disappears during staging, the protected DACL\n        // already copied to the temp remains authoritative for recreation.\n        if (!isENOENT(error)) throw error\n        await rename(tempPath, absolutePath)\n      }\n    } else {\n      await rename(tempPath, absolutePath)\n    }\n    try {\n      await removeStagingDir(stagingDir)\n    } catch (_committedStagingCleanupFailure) {\n      // The target is committed; owner-only staging residue cannot turn that write into a failure.\n    }\n  } catch (error: unknown) {\n    /* v8 ignore next -- abort-mid-write needs a writeFile/signal race; the non-abort (rename/open) side is tested. */\n    let failure: unknown = isAbortError(error) ? new FsError('write aborted', 'FS_ABORTED') : writeIoError(displayPath, error)\n    /* v8 ignore next 8 -- reached only if writeFile/sync throws with the handle open (IO fault); close-failure is a double fault. */\n    if (handle) {\n      try {\n        await handle.close()\n      } catch (closeError: unknown) {\n        failure = new FsError(`write failed (${errorMessage(failure)}) and temp close failed (${errorMessage(closeError)})`, 'FS_NOT_FOUND', { cause: failure })\n      }\n    }\n    if (!stagingCreated) throw failure\n    return removeStagingDirOrThrow(stagingDir, failure, removeStagingDir)\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "removeFile",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function removeFile(absolutePath: string, displayPath: string, internals: FsIoInternals = {}): Promise<void> {\n  try {\n    await (internals.removeFile ?? rm)(absolutePath)\n  } catch (error: unknown) {\n    throw new FsError(`cannot delete \"${displayPath}\": ${errorMessage(error)}`,\n      isPermissionError(error) ? 'FS_PERMISSION_DENIED' : 'FS_IO_ERROR', { cause: error })\n  }\n}",
+          "params": [
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "FsIoInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  try {\n    await (internals.removeFile ?? rm)(absolutePath)\n  } catch (error: unknown) {\n    throw new FsError(`cannot delete \"${displayPath}\": ${errorMessage(error)}`,\n      isPermissionError(error) ? 'FS_PERMISSION_DENIED' : 'FS_IO_ERROR', { cause: error })\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "LineEndings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type LineEndings = 'LF' | 'CRLF'",
+          "aliasType": "'LF' | 'CRLF'"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeLineEndings",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function normalizeLineEndings(content: string): string {\n  return content.replaceAll('\\r\\n', '\\n')\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return content.replaceAll('\\r\\n', '\\n')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "detectLineEndings",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function detectLineEndings(raw: string): LineEndings {\n  const sample = raw.slice(0, 4096)\n  const crlfCount = sample.split('\\r\\n').length - 1\n  const lfCount = sample.split('\\n').length - 1 - crlfCount\n  return crlfCount > lfCount ? 'CRLF' : 'LF'\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "LineEndings",
+          "body": "{\n  const sample = raw.slice(0, 4096)\n  const crlfCount = sample.split('\\r\\n').length - 1\n  const lfCount = sample.split('\\n').length - 1 - crlfCount\n  return crlfCount > lfCount ? 'CRLF' : 'LF'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "restoreLineEndings",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function restoreLineEndings(content: string, lineEndings: LineEndings): string {\n  return lineEndings === 'LF' ? content : normalizeLineEndings(content).split('\\n').join('\\r\\n')\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "lineEndings",
+              "type": "LineEndings",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return lineEndings === 'LF' ? content : normalizeLineEndings(content).split('\\n').join('\\r\\n')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "countOccurrences",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function countOccurrences(content: string, needle: string): number {\n  let count = 0\n  let index = 0\n  while (true) {\n    const found = content.indexOf(needle, index)\n    if (found === -1) return count\n    count += 1\n    index = found + needle.length\n  }\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "needle",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  let count = 0\n  let index = 0\n  while (true) {\n    const found = content.indexOf(needle, index)\n    if (found === -1) return count\n    count += 1\n    index = found + needle.length\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readForEdit",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function readForEdit(\n  absolutePath: string,\n  displayPath: string,\n  signal?: AbortSignal,\n): Promise<{ content: string; lineEndings: LineEndings }> {\n  throwIfAborted(signal, 'edit')\n  const buffer = await readFileAbortable(absolutePath, displayPath, 'edit', signal)\n  throwIfAborted(signal, 'edit')\n  if (buffer.includes(0)) throw new FsError(`cannot edit \"${displayPath}\": binary file`, 'FS_NOT_TEXT')\n  const raw = decodeUtf8(buffer, 'edit', displayPath)\n  return { content: normalizeLineEndings(raw), lineEndings: detectLineEndings(raw) }\n}",
+          "params": [
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<{ content: string; lineEndings: LineEndings }>",
+          "body": "{\n  throwIfAborted(signal, 'edit')\n  const buffer = await readFileAbortable(absolutePath, displayPath, 'edit', signal)\n  throwIfAborted(signal, 'edit')\n  if (buffer.includes(0)) throw new FsError(`cannot edit \"${displayPath}\": binary file`, 'FS_NOT_TEXT')\n  const raw = decodeUtf8(buffer, 'edit', displayPath)\n  return { content: normalizeLineEndings(raw), lineEndings: detectLineEndings(raw) }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readTextForDiff",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function readTextForDiff(\n  absolutePath: string,\n  maxBytes: number,\n  signal?: AbortSignal,\n): Promise<string | null> {\n  throwIfAborted(signal, 'read')\n  try {\n    const handle = await open(absolutePath, 'r')\n    let buffer: Buffer\n    let total = 0\n    let openedSize = 0\n    try {\n      throwIfAborted(signal, 'read')\n      const info = await handle.stat()\n      throwIfAborted(signal, 'read')\n      if (!info.isFile()) return null\n      if (info.size >= maxBytes) return null\n      openedSize = info.size\n      // One extra byte detects growth after stat without retaining per-read backing buffers.\n      buffer = Buffer.allocUnsafe(openedSize + 1)\n      while (total < buffer.length) {\n        throwIfAborted(signal, 'read')\n        const length = Math.min(buffer.length - total, DIFF_BASIS_READ_CHUNK_BYTES)\n        const { bytesRead } = await handle.read(buffer, total, length, null)\n        if (bytesRead === 0) break\n        total += bytesRead\n      }\n    } finally {\n      await handle.close()\n    }\n    throwIfAborted(signal, 'read')\n    if (total !== openedSize) return null\n    const basis = buffer.subarray(0, total)\n    if (basis.includes(0)) return null\n    try {\n      return normalizeLineEndings(new TextDecoder('utf-8', { fatal: true }).decode(basis))\n    } catch (error: unknown) {\n      /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes;\n       * any other throw is an unreachable runtime fault. */\n      if (!(error instanceof TypeError)) throw error\n      return null\n    }\n  } catch (error: unknown) {\n    // Cancellation is the caller's intent and still propagates.\n    if (error instanceof FsError) throw error\n    // A descriptor-phase errno — deleted or made unreadable after the caller's\n    // preflight, or a faulted read — costs only the optional basis: a committed\n    // write must not fail for a presentation-only pre-read.\n    if (error instanceof Error && 'code' in error) return null\n    throw error\n  }\n}",
+          "params": [
+            {
+              "name": "absolutePath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string | null>",
+          "body": "{\n  throwIfAborted(signal, 'read')\n  try {\n    const handle = await open(absolutePath, 'r')\n    let buffer: Buffer\n    let total = 0\n    let openedSize = 0\n    try {\n      throwIfAborted(signal, 'read')\n      const info = await handle.stat()\n      throwIfAborted(signal, 'read')\n      if (!info.isFile()) return null\n      if (info.size >= maxBytes) return null\n      openedSize = info.size\n      // One extra byte detects growth after stat without retaining per-read backing buffers.\n      buffer = Buffer.allocUnsafe(openedSize + 1)\n      while (total < buffer.length) {\n        throwIfAborted(signal, 'read')\n        const length = Math.min(buffer.length - total, DIFF_BASIS_READ_CHUNK_BYTES)\n        const { bytesRead } = await handle.read(buffer, total, length, null)\n        if (bytesRead === 0) break\n        total += bytesRead\n      }\n    } finally {\n      await handle.close()\n    }\n    throwIfAborted(signal, 'read')\n    if (total !== openedSize) return null\n    const basis = buffer.subarray(0, total)\n    if (basis.includes(0)) return null\n    try {\n      return normalizeLineEndings(new TextDecoder('utf-8', { fatal: true }).decode(basis))\n    } catch (error: unknown) {\n      /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes;\n       * any other throw is an unreachable runtime fault. */\n      if (!(error instanceof TypeError)) throw error\n      return null\n    }\n  } catch (error: unknown) {\n    // Cancellation is the caller's intent and still propagates.\n    if (error instanceof FsError) throw error\n    // A descriptor-phase errno — deleted or made unreadable after the caller's\n    // preflight, or a faulted read — costs only the optional basis: a committed\n    // write must not fail for a presentation-only pre-read.\n    if (error instanceof Error && 'code' in error) return null\n    throw error\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "applyLiteralEdit",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function applyLiteralEdit(\n  content: string,\n  oldString: string,\n  newString: string,\n  replaceAll: boolean,\n  displayPath: string,\n): { content: string; replacements: number } {\n  const oldNorm = normalizeLineEndings(oldString)\n  if (oldNorm.length === 0) {\n    throw new FsError('old_string must be a non-empty string', 'FS_EDIT_NOT_FOUND')\n  }\n  const newNorm = normalizeLineEndings(newString)\n  const replacements = countOccurrences(content, oldNorm)\n  if (replacements === 0) {\n    throw new FsError(`old_string was not found in \"${displayPath}\"`, 'FS_EDIT_NOT_FOUND')\n  }\n  if (!replaceAll && replacements > 1) {\n    throw new FsError(`old_string matched ${replacements} times in \"${displayPath}\"; provide a more specific old_string or set replace_all to true`, 'FS_AMBIGUOUS_EDIT')\n  }\n  return { content: content.split(oldNorm).join(newNorm), replacements }\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "oldString",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "newString",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "replaceAll",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ content: string; replacements: number }",
+          "body": "{\n  const oldNorm = normalizeLineEndings(oldString)\n  if (oldNorm.length === 0) {\n    throw new FsError('old_string must be a non-empty string', 'FS_EDIT_NOT_FOUND')\n  }\n  const newNorm = normalizeLineEndings(newString)\n  const replacements = countOccurrences(content, oldNorm)\n  if (replacements === 0) {\n    throw new FsError(`old_string was not found in \"${displayPath}\"`, 'FS_EDIT_NOT_FOUND')\n  }\n  if (!replaceAll && replacements > 1) {\n    throw new FsError(`old_string matched ${replacements} times in \"${displayPath}\"; provide a more specific old_string or set replace_all to true`, 'FS_AMBIGUOUS_EDIT')\n  }\n  return { content: content.split(oldNorm).join(newNorm), replacements }\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { normalizeLineEndings, restoreLineEndings }",
+          "module": null,
+          "typeOnly": false,
+          "exportClause": "{ normalizeLineEndings, restoreLineEndings }"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/fs/fs-local/src/index.ts",
+      "bytes": 18621,
+      "lines": 397,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-fs-patch",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "applyHunks",
+                "local": "applyHunks"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs-patch",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PatchHunk",
+                "local": "PatchHunk"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:buffer",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "constants",
+                "local": "bufferConstants"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:events",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "once",
+                "local": "once"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "chokidar",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "watch",
+                "local": "watch"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "relative",
+                "local": "relative"
+              },
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              },
+              {
+                "imported": "sep",
+                "local": "sep"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "pathToFileURL",
+                "local": "pathToFileURL"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileSystem",
+                "local": "FileSystem"
+              },
+              {
+                "imported": "FsError",
+                "local": "FsError"
+              },
+              {
+                "imported": "FsVersion",
+                "local": "FsVersion"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FsDeleteOutcome",
+                "local": "FsDeleteOutcome"
+              },
+              {
+                "imported": "FsMoveOutcome",
+                "local": "FsMoveOutcome"
+              },
+              {
+                "imported": "FsDirEntry",
+                "local": "FsDirEntry"
+              },
+              {
+                "imported": "FsEditOutcome",
+                "local": "FsEditOutcome"
+              },
+              {
+                "imported": "FsEditRequest",
+                "local": "FsEditRequest"
+              },
+              {
+                "imported": "FsInfo",
+                "local": "FsInfo"
+              },
+              {
+                "imported": "FsPathInfo",
+                "local": "FsPathInfo"
+              },
+              {
+                "imported": "FsTarget",
+                "local": "FsTarget"
+              },
+              {
+                "imported": "FsWriteIntent",
+                "local": "FsWriteIntent"
+              },
+              {
+                "imported": "FsWriteOutcome",
+                "local": "FsWriteOutcome"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./fsio.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "applyLiteralEdit",
+                "local": "applyLiteralEdit"
+              },
+              {
+                "imported": "expandHomePrefix",
+                "local": "expandHomePrefix"
+              },
+              {
+                "imported": "listDirectory",
+                "local": "listDirectory"
+              },
+              {
+                "imported": "localDisplayPath",
+                "local": "localDisplayPath"
+              },
+              {
+                "imported": "normalizeLineEndings",
+                "local": "normalizeLineEndings"
+              },
+              {
+                "imported": "probe",
+                "local": "probe"
+              },
+              {
+                "imported": "probeNoFollow",
+                "local": "probeNoFollow"
+              },
+              {
+                "imported": "readForEdit",
+                "local": "readForEdit"
+              },
+              {
+                "imported": "readByteWindow",
+                "local": "readByteWindow"
+              },
+              {
+                "imported": "readTextForDiff",
+                "local": "readTextForDiff"
+              },
+              {
+                "imported": "readWholeBytes",
+                "local": "readWholeBytes"
+              },
+              {
+                "imported": "readWholeText",
+                "local": "readWholeText"
+              },
+              {
+                "imported": "resolveLocalTarget",
+                "local": "resolveLocalTarget"
+              },
+              {
+                "imported": "restoreLineEndings",
+                "local": "restoreLineEndings"
+              },
+              {
+                "imported": "removeFile",
+                "local": "removeFile"
+              },
+              {
+                "imported": "streamWholeText",
+                "local": "streamWholeText"
+              },
+              {
+                "imported": "writeFileAtomic",
+                "local": "writeFileAtomic"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./fsio.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FsIoInternals",
+                "local": "FsIoInternals"
+              },
+              {
+                "imported": "PathInfo",
+                "local": "PathInfo"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "Config",
+        "LocalFileSystem"
+      ],
+      "exportDetails": [
+        {
+          "name": "Config",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "LocalFileSystem",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface Config {\n  /** Base directory for relative paths. Defaults to `process.cwd()`. */\n  cwd?: string\n  /**\n   * Exclusive UTF-8 byte limit on each overwrite-diff side, capped by the\n   * runtime's safe allocation/decode maximum. Defaults to 10 MiB.\n   */\n  diffBasisMaxBytes?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "diffBasisMaxBytes",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ResolvedConfig",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type ResolvedConfig = Required<Config>",
+          "aliasType": "Required<Config>"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const DEFAULT_DIFF_BASIS_MAX_BYTES = 10 * 1024 * 1024",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "DEFAULT_DIFF_BASIS_MAX_BYTES",
+              "type": null,
+              "initializer": "10 * 1024 * 1024",
+              "initializerKind": "BinaryExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const MAX_DIFF_BASIS_BYTES = Math.min(\n  bufferConstants.MAX_LENGTH,\n  bufferConstants.MAX_STRING_LENGTH,\n)",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "MAX_DIFF_BASIS_BYTES",
+              "type": null,
+              "initializer": "Math.min(\n  bufferConstants.MAX_LENGTH,\n  bufferConstants.MAX_STRING_LENGTH,\n)",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "LocalFileSystem",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class LocalFileSystem extends FileSystem {\n  override async watch(target: FsTarget, changed: (error?: Error) => void, signal: AbortSignal): Promise<() => Promise<void>> {\n    signal.throwIfAborted()\n    const path = resolve(this.processPath(target))\n    const directory = (await this.stat(target, signal))?.type === 'directory'\n    signal.throwIfAborted()\n    const root = directory ? path : dirname(path)\n    const watcher = watch(root, {\n      ignoreInitial: true, depth: 0,\n      ignored: entry => !directory && resolve(entry) !== root && resolve(entry) !== path,\n    })\n    watcher.on('all', (_event, entry) => {\n      if (directory || resolve(entry) === path) changed()\n    })\n    watcher.on('error', (error) => { changed(error instanceof Error ? error : new Error(String(error))) })\n    try {\n      await once(watcher, 'ready', { signal })\n      return () => watcher.close()\n    } catch (error) {\n      await watcher.close()\n      throw error\n    }\n  }\n\n  static Config: z<Config> = z.object({\n    cwd: z.string().default(process.cwd()),\n    diffBasisMaxBytes: z.number().default(DEFAULT_DIFF_BASIS_MAX_BYTES),\n  })\n\n  /** Validated config (schemastery applied the defaults before construction). */\n  readonly config: ResolvedConfig\n  /** Test hook forwarded to fsio for atomic-publication boundaries. */\n  internals: FsIoInternals = {}\n  /** Per-targetKey tail promise: serializes mutating ops so the read→guard→write\n   * window can't interleave, making concurrent writes/edits deterministically\n   * ordered (one wins, the rest see the new version and reject as stale). */\n  private locks = new Map<string, Promise<unknown>>()\n\n  constructor(ctx: Context, config: Config) {\n    super(ctx)\n    const resolved = config as ResolvedConfig\n    if (!Number.isSafeInteger(resolved.diffBasisMaxBytes)\n      || resolved.diffBasisMaxBytes <= 0\n      || resolved.diffBasisMaxBytes > MAX_DIFF_BASIS_BYTES) {\n      throw new Error(`fs-local: diffBasisMaxBytes must be a positive safe integer no greater than ${MAX_DIFF_BASIS_BYTES}`)\n    }\n    this.config = resolved\n  }\n\n  /** Run one mutation under the same lock ordering as multi-target operations. */\n  private withLock<T>(targetKey: string, op: () => Promise<T>): Promise<T> {\n    return this.withLocks([targetKey], op)\n  }\n\n  /** Acquire distinct keys in lexical order and release inner locks before outer locks. */\n  private withLocks<T>(keys: string[], op: () => Promise<T>): Promise<T> {\n    const ordered = [...new Set(keys)].sort()\n    const acquire = async (index: number): Promise<T> => {\n      const key = ordered[index]\n      if (key === undefined) return op()\n      const prior = this.locks.get(key) ?? Promise.resolve()\n      const run = prior.then(() => acquire(index + 1))\n      const tail = run.then(() => undefined, () => undefined)\n      this.locks.set(key, tail)\n      try {\n        return await run\n      } finally {\n        if (this.locks.get(key) === tail) this.locks.delete(key)\n      }\n    }\n    return acquire(0)\n  }\n\n  override async resolve(path: string, opts?: { cwd?: string; signal?: AbortSignal }): Promise<FsTarget> {\n    if (opts?.signal?.aborted) throw new FsError('resolve aborted', 'FS_ABORTED')\n    const local = await resolveLocalTarget(opts?.cwd ?? this.config.cwd, expandHomePrefix(path))\n    if (opts?.signal?.aborted) throw new FsError('resolve aborted', 'FS_ABORTED')\n    return { targetKey: local.targetKey, displayPath: local.displayPath }\n  }\n\n  override processPath(target: FsTarget): string {\n    return String(target.targetKey)\n  }\n\n  override processPathFromHostPath(hostPath: string): string | undefined {\n    return isAbsolute(hostPath) ? resolve(hostPath) : undefined\n  }\n\n  override fileUrl(target: FsTarget): string {\n    return pathToFileURL(this.processPath(target)).href\n  }\n\n  override contains(parent: FsTarget, child: FsTarget): boolean {\n    const path = relative(this.processPath(parent), this.processPath(child))\n    return path === '' || (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path))\n  }\n\n  override async stat(target: FsTarget, signal?: AbortSignal): Promise<FsInfo | undefined> {\n    if (signal?.aborted) throw new FsError('stat aborted', 'FS_ABORTED')\n    const info = await probe(target.targetKey)\n    if (signal?.aborted) throw new FsError('stat aborted', 'FS_ABORTED')\n    if (!info) return undefined\n    return { version: info.version, type: info.type, size: info.size }\n  }\n\n  override async lstat(path: string, opts?: { cwd?: string }, signal?: AbortSignal): Promise<FsPathInfo | undefined> {\n    if (signal?.aborted) throw new FsError('lstat aborted', 'FS_ABORTED')\n    if (path.trim().length === 0) throw new FsError('file_path must be a non-empty string', 'FS_NOT_FOUND')\n    const cwd = opts?.cwd ?? this.config.cwd\n    const info = await probeNoFollow(localDisplayPath(cwd, expandHomePrefix(path)))\n    if (signal?.aborted) throw new FsError('lstat aborted', 'FS_ABORTED')\n    if (!info) return undefined\n    return { version: info.version, type: info.type, size: info.size }\n  }\n\n  override async readText(target: FsTarget, signal?: AbortSignal): Promise<string> {\n    return readWholeText({ displayPath: target.displayPath, targetKey: target.targetKey }, signal)\n  }\n\n  override streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {\n    return Promise.resolve(streamWholeText({ displayPath: target.displayPath, targetKey: target.targetKey }, signal))\n  }\n\n  override async readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array> {\n    return readWholeBytes({ displayPath: target.displayPath, targetKey: target.targetKey }, signal, maxBytes, this.internals)\n  }\n\n  override async readByteRange(target: FsTarget, range: { offset: number; length: number }, signal?: AbortSignal): Promise<Uint8Array> {\n    return readByteWindow({ displayPath: target.displayPath, targetKey: target.targetKey }, range, signal)\n  }\n\n  override async listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]> {\n    const entries = await listDirectory({ displayPath: target.displayPath, targetKey: target.targetKey }, signal)\n    return entries.map(entry => ({\n      name: entry.name,\n      type: entry.type,\n      target: { targetKey: entry.target.targetKey, displayPath: entry.target.displayPath },\n      ...(entry.version !== undefined ? { version: entry.version } : {}),\n      ...(entry.size !== undefined ? { size: entry.size } : {}),\n    }))\n  }\n\n  override async writeText(\n    target: FsTarget,\n    content: string,\n    expected?: FsWriteIntent,\n    signal?: AbortSignal,\n  ): Promise<FsWriteOutcome> {\n    return this.withLock(target.targetKey, async () => {\n      const existing = await this.writeTarget(target, expected)\n\n      // Capture an optional contextual-diff basis before the write. The bounded\n      // reader checks the opened file itself, so an external replacement after\n      // `probe()` cannot turn this best-effort presentation read into an\n      // unbounded allocation. Either side at/above the configured limit yields\n      // `before: null`; consumers retain their whole-file fallback.\n      const diffable = existing !== null\n        && Buffer.byteLength(content, 'utf8') < this.config.diffBasisMaxBytes\n      const before = diffable\n        ? await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)\n        : null\n      await writeFileAtomic(target.targetKey, content, existing?.mode, signal, this.internals,\n        { displayPath: target.displayPath, createIfAbsent: expected?.kind === 'createIfAbsent' })\n      const after = await probe(target.targetKey)\n      return {\n        operation: existing ? 'update' : 'create',\n        version: this.versionAfterWrite(after, target),\n        before,\n        // LF-normalized to share the diff basis with `before` (also LF): a CRLF\n        // overwrite must not read as every line changed. Line-ending restoration\n        // is a storage detail the applied-hunk diff ignores.\n        after: normalizeLineEndings(content),\n      }\n    })\n  }\n\n  override async editText(\n    target: FsTarget,\n    edit: FsEditRequest,\n    expected?: { version: FsVersion },\n    signal?: AbortSignal,\n  ): Promise<FsEditOutcome> {\n    return this.withLock(target.targetKey, async () => {\n      const existing = await probe(target.targetKey)\n      // Stale guard before literal matching: an edit based on an old read reports\n      // FS_STALE_VERSION, not FS_EDIT_NOT_FOUND/FS_AMBIGUOUS_EDIT against newer content.\n      // Missing targets use the same stale code on guarded and unconditional edit paths.\n      if (!existing) throw new FsError(`cannot edit \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n      if (existing.type !== 'file') throw new FsError(`cannot edit \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n      // expected === undefined: unconditional edit of the current content — no\n      // version guard. Still inside the per-target lock, so the read→match→write\n      // window is serialized and atomic.\n      if (expected && existing.version !== expected.version) {\n        throw new FsError(`cannot edit \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n      }\n\n      const original = await readForEdit(target.targetKey, target.displayPath, signal)\n      const edited = applyLiteralEdit(original.content, edit.oldString, edit.newString, edit.replaceAll, target.displayPath)\n      const content = restoreLineEndings(edited.content, original.lineEndings)\n      await writeFileAtomic(target.targetKey, content, existing.mode, signal, this.internals, { displayPath: target.displayPath })\n\n      const after = await probe(target.targetKey)\n      return {\n        version: this.versionAfterWrite(after, target),\n        // The LF-normalized before/after text (the applied-hunk diff basis);\n        // line-ending restoration is a storage detail the diff ignores.\n        before: original.content,\n        after: edited.content,\n      }\n    })\n  }\n\n  override async patchText(\n    target: FsTarget, hunks: readonly PatchHunk[], expected?: { version: FsVersion }, signal?: AbortSignal,\n  ): Promise<FsEditOutcome> {\n    return this.withLock(target.targetKey, async () => {\n      const existing = await this.requireFile(target, expected, 'patch')\n      const original = await readForEdit(target.targetKey, target.displayPath, signal)\n      const after = this.patchContent(target, original.content, hunks)\n      await writeFileAtomic(target.targetKey, restoreLineEndings(after, original.lineEndings), existing.mode, signal, this.internals,\n        { displayPath: target.displayPath })\n      return { version: this.versionAfterWrite(await probe(target.targetKey), target), before: original.content, after }\n    })\n  }\n\n  override async deleteFile(target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal): Promise<FsDeleteOutcome> {\n    return this.withLock(target.targetKey, async () => {\n      await this.requireFile(target, expected, 'delete')\n      const before = await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)\n      await this.internals.inspectBeforeMutation?.(target)\n      if (signal?.aborted) throw new FsError('delete aborted', 'FS_ABORTED')\n      await removeFile(target.targetKey, target.displayPath, this.internals)\n      return { before }\n    })\n  }\n\n  override async moveFile(\n    source: FsTarget, destination: FsTarget, options: Parameters<FileSystem['moveFile']>[2], signal?: AbortSignal,\n  ): Promise<FsMoveOutcome> {\n    if (source.targetKey === destination.targetKey) {\n      throw new FsError(`cannot move \"${source.displayPath}\" to itself`, 'FS_SAME_TARGET')\n    }\n    return this.withLocks([source.targetKey, destination.targetKey], async () => {\n      const sourceInfo = await this.requireFile(source, options.expectedSource, 'move')\n      const existing = await this.writeTarget(destination, options.expectedDestination)\n      const original = await readForEdit(source.targetKey, source.displayPath, signal)\n      const after = options.hunks === undefined ? original.content : this.patchContent(source, original.content, options.hunks)\n      const content = restoreLineEndings(after, original.lineEndings)\n      const before = existing && Buffer.byteLength(content, 'utf8') < this.config.diffBasisMaxBytes\n        ? await readTextForDiff(destination.targetKey, this.config.diffBasisMaxBytes, signal) : null\n      await this.internals.inspectBeforeMutation?.(source)\n      if (signal?.aborted) throw new FsError('move aborted', 'FS_ABORTED')\n      // After this checkpoint, complete both effects and report them even if cancellation arrives.\n      await writeFileAtomic(destination.targetKey, content, sourceInfo.mode, undefined, this.internals, {\n        displayPath: destination.displayPath,\n        createIfAbsent: options.expectedDestination?.kind === 'createIfAbsent',\n        existingDestination: existing !== null,\n      })\n      const outcome: FsWriteOutcome = {\n        operation: existing ? 'update' : 'create',\n        version: this.versionAfterWrite(await probe(destination.targetKey), destination), before, after,\n      }\n      const sourceBefore = Buffer.byteLength(original.content, 'utf8') < this.config.diffBasisMaxBytes ? original.content : null\n      try {\n        await removeFile(source.targetKey, source.displayPath, this.internals)\n      } catch (error) {\n        // removeFile maps I/O failures; unexpected defects must still reject.\n        if (!(error instanceof FsError)) throw error\n        return { sourceBefore, destination: outcome, sourceDeleted: false, sourceFailure: { code: error.code, message: error.message } }\n      }\n      return { sourceBefore, destination: outcome, sourceDeleted: true }\n    })\n  }\n\n  private async writeTarget(target: FsTarget, expected?: FsWriteIntent): Promise<PathInfo | null> {\n    const existing = await probe(target.targetKey)\n    if (existing && existing.type !== 'file') {\n      throw new FsError(`cannot write \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n    }\n\n    if (expected?.kind === 'replaceIfVersion') {\n      // Stale guard: the file must still exist at the version the owner observed.\n      if (!existing) throw new FsError(`cannot write \"${target.displayPath}\": file no longer exists`, 'FS_STALE_VERSION')\n      if (existing.version !== expected.version) {\n        throw new FsError(`cannot write \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n      }\n    } else if (expected?.kind === 'createIfAbsent' && existing) {\n      // createIfAbsent onto an existing file: a blind overwrite — require a read first.\n      throw new FsError(`cannot overwrite existing \"${target.displayPath}\" without reading it first`, 'FS_NOT_OBSERVED')\n    }\n    // No expectation means an unconditional but still atomic write.\n\n    return existing\n  }\n\n  private async requireFile(target: FsTarget, expected: { version: FsVersion } | undefined, verb: string): Promise<PathInfo> {\n    const existing = await probe(target.targetKey)\n    if (!existing) throw new FsError(`cannot ${verb} \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n    if (existing.type !== 'file') throw new FsError(`cannot ${verb} \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n    if (expected && existing.version !== expected.version) {\n      throw new FsError(`cannot ${verb} \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n    }\n    return existing\n  }\n\n  private patchContent(target: FsTarget, before: string, hunks: readonly PatchHunk[]): string {\n    const result = applyHunks(before, hunks)\n    if (!result.ok) {\n      throw new FsError(`cannot patch \"${target.displayPath}\": hunk at patch line ${result.failure.hunkLineNumber} (${result.failure.stage}) does not match`, 'FS_PATCH_MISMATCH')\n    }\n    return result.after\n  }\n\n  /* v8 ignore next 5 -- the post-write probe finding the file absent requires a\n   * concurrent unlink between rename and stat; fall back to a sentinel version. */\n  private versionAfterWrite(after: { version: FsVersion } | null, target: FsTarget): FsVersion {\n    if (after) return after.version\n    return brandString<FsVersion>(`missing:${target.targetKey}`)\n  }\n}",
+          "heritage": [
+            "extends FileSystem"
+          ],
+          "members": [
+            {
+              "kind": "MethodDeclaration",
+              "name": "watch",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<() => Promise<void>>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "changed",
+                  "type": "(error?: Error) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<() => Promise<void>>",
+              "body": "{\n    signal.throwIfAborted()\n    const path = resolve(this.processPath(target))\n    const directory = (await this.stat(target, signal))?.type === 'directory'\n    signal.throwIfAborted()\n    const root = directory ? path : dirname(path)\n    const watcher = watch(root, {\n      ignoreInitial: true, depth: 0,\n      ignored: entry => !directory && resolve(entry) !== root && resolve(entry) !== path,\n    })\n    watcher.on('all', (_event, entry) => {\n      if (directory || resolve(entry) === path) changed()\n    })\n    watcher.on('error', (error) => { changed(error instanceof Error ? error : new Error(String(error))) })\n    try {\n      await once(watcher, 'ready', { signal })\n      return () => watcher.close()\n    } catch (error) {\n      await watcher.close()\n      throw error\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "decorators": [],
+              "type": "z<Config>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    cwd: z.string().default(process.cwd()),\n    diffBasisMaxBytes: z.number().default(DEFAULT_DIFF_BASIS_MAX_BYTES),\n  })",
+              "initializerKind": "CallExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "config",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "ResolvedConfig",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "internals",
+              "modifiers": [],
+              "decorators": [],
+              "type": "FsIoInternals",
+              "optional": false,
+              "readonly": false,
+              "initializer": "{}",
+              "initializerKind": "ObjectLiteralExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "locks",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<string, Promise<unknown>>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx)\n    const resolved = config as ResolvedConfig\n    if (!Number.isSafeInteger(resolved.diffBasisMaxBytes)\n      || resolved.diffBasisMaxBytes <= 0\n      || resolved.diffBasisMaxBytes > MAX_DIFF_BASIS_BYTES) {\n      throw new Error(`fs-local: diffBasisMaxBytes must be a positive safe integer no greater than ${MAX_DIFF_BASIS_BYTES}`)\n    }\n    this.config = resolved\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "withLock",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<T>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "targetKey",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "op",
+                  "type": "() => Promise<T>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<T>",
+              "body": "{\n    return this.withLocks([targetKey], op)\n  }",
+              "async": false,
+              "typeParameters": [
+                {
+                  "name": "T",
+                  "constraint": null,
+                  "default": null
+                }
+              ]
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "withLocks",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<T>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "keys",
+                  "type": "string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "op",
+                  "type": "() => Promise<T>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<T>",
+              "body": "{\n    const ordered = [...new Set(keys)].sort()\n    const acquire = async (index: number): Promise<T> => {\n      const key = ordered[index]\n      if (key === undefined) return op()\n      const prior = this.locks.get(key) ?? Promise.resolve()\n      const run = prior.then(() => acquire(index + 1))\n      const tail = run.then(() => undefined, () => undefined)\n      this.locks.set(key, tail)\n      try {\n        return await run\n      } finally {\n        if (this.locks.get(key) === tail) this.locks.delete(key)\n      }\n    }\n    return acquire(0)\n  }",
+              "async": false,
+              "typeParameters": [
+                {
+                  "name": "T",
+                  "constraint": null,
+                  "default": null
+                }
+              ]
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsTarget>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "opts",
+                  "type": "{ cwd?: string; signal?: AbortSignal }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsTarget>",
+              "body": "{\n    if (opts?.signal?.aborted) throw new FsError('resolve aborted', 'FS_ABORTED')\n    const local = await resolveLocalTarget(opts?.cwd ?? this.config.cwd, expandHomePrefix(path))\n    if (opts?.signal?.aborted) throw new FsError('resolve aborted', 'FS_ABORTED')\n    return { targetKey: local.targetKey, displayPath: local.displayPath }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "processPath",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    return String(target.targetKey)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "processPathFromHostPath",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "decorators": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "hostPath",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string | undefined",
+              "body": "{\n    return isAbsolute(hostPath) ? resolve(hostPath) : undefined\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fileUrl",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    return pathToFileURL(this.processPath(target)).href\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "contains",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "parent",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "child",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    const path = relative(this.processPath(parent), this.processPath(child))\n    return path === '' || (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path))\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stat",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsInfo | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsInfo | undefined>",
+              "body": "{\n    if (signal?.aborted) throw new FsError('stat aborted', 'FS_ABORTED')\n    const info = await probe(target.targetKey)\n    if (signal?.aborted) throw new FsError('stat aborted', 'FS_ABORTED')\n    if (!info) return undefined\n    return { version: info.version, type: info.type, size: info.size }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "lstat",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsPathInfo | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "opts",
+                  "type": "{ cwd?: string }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsPathInfo | undefined>",
+              "body": "{\n    if (signal?.aborted) throw new FsError('lstat aborted', 'FS_ABORTED')\n    if (path.trim().length === 0) throw new FsError('file_path must be a non-empty string', 'FS_NOT_FOUND')\n    const cwd = opts?.cwd ?? this.config.cwd\n    const info = await probeNoFollow(localDisplayPath(cwd, expandHomePrefix(path)))\n    if (signal?.aborted) throw new FsError('lstat aborted', 'FS_ABORTED')\n    if (!info) return undefined\n    return { version: info.version, type: info.type, size: info.size }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readText",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<string>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<string>",
+              "body": "{\n    return readWholeText({ displayPath: target.displayPath, targetKey: target.targetKey }, signal)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "streamText",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<AsyncIterable<string>>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<AsyncIterable<string>>",
+              "body": "{\n    return Promise.resolve(streamWholeText({ displayPath: target.displayPath, targetKey: target.targetKey }, signal))\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readBytes",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<Uint8Array>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "maxBytes",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Uint8Array>",
+              "body": "{\n    return readWholeBytes({ displayPath: target.displayPath, targetKey: target.targetKey }, signal, maxBytes, this.internals)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readByteRange",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<Uint8Array>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "range",
+                  "type": "{ offset: number; length: number }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Uint8Array>",
+              "body": "{\n    return readByteWindow({ displayPath: target.displayPath, targetKey: target.targetKey }, range, signal)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "listDir",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsDirEntry[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsDirEntry[]>",
+              "body": "{\n    const entries = await listDirectory({ displayPath: target.displayPath, targetKey: target.targetKey }, signal)\n    return entries.map(entry => ({\n      name: entry.name,\n      type: entry.type,\n      target: { targetKey: entry.target.targetKey, displayPath: entry.target.displayPath },\n      ...(entry.version !== undefined ? { version: entry.version } : {}),\n      ...(entry.size !== undefined ? { size: entry.size } : {}),\n    }))\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "writeText",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsWriteOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "content",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "FsWriteIntent",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsWriteOutcome>",
+              "body": "{\n    return this.withLock(target.targetKey, async () => {\n      const existing = await this.writeTarget(target, expected)\n\n      // Capture an optional contextual-diff basis before the write. The bounded\n      // reader checks the opened file itself, so an external replacement after\n      // `probe()` cannot turn this best-effort presentation read into an\n      // unbounded allocation. Either side at/above the configured limit yields\n      // `before: null`; consumers retain their whole-file fallback.\n      const diffable = existing !== null\n        && Buffer.byteLength(content, 'utf8') < this.config.diffBasisMaxBytes\n      const before = diffable\n        ? await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)\n        : null\n      await writeFileAtomic(target.targetKey, content, existing?.mode, signal, this.internals,\n        { displayPath: target.displayPath, createIfAbsent: expected?.kind === 'createIfAbsent' })\n      const after = await probe(target.targetKey)\n      return {\n        operation: existing ? 'update' : 'create',\n        version: this.versionAfterWrite(after, target),\n        before,\n        // LF-normalized to share the diff basis with `before` (also LF): a CRLF\n        // overwrite must not read as every line changed. Line-ending restoration\n        // is a storage detail the applied-hunk diff ignores.\n        after: normalizeLineEndings(content),\n      }\n    })\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "editText",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsEditOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "edit",
+                  "type": "FsEditRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "{ version: FsVersion }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsEditOutcome>",
+              "body": "{\n    return this.withLock(target.targetKey, async () => {\n      const existing = await probe(target.targetKey)\n      // Stale guard before literal matching: an edit based on an old read reports\n      // FS_STALE_VERSION, not FS_EDIT_NOT_FOUND/FS_AMBIGUOUS_EDIT against newer content.\n      // Missing targets use the same stale code on guarded and unconditional edit paths.\n      if (!existing) throw new FsError(`cannot edit \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n      if (existing.type !== 'file') throw new FsError(`cannot edit \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n      // expected === undefined: unconditional edit of the current content — no\n      // version guard. Still inside the per-target lock, so the read→match→write\n      // window is serialized and atomic.\n      if (expected && existing.version !== expected.version) {\n        throw new FsError(`cannot edit \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n      }\n\n      const original = await readForEdit(target.targetKey, target.displayPath, signal)\n      const edited = applyLiteralEdit(original.content, edit.oldString, edit.newString, edit.replaceAll, target.displayPath)\n      const content = restoreLineEndings(edited.content, original.lineEndings)\n      await writeFileAtomic(target.targetKey, content, existing.mode, signal, this.internals, { displayPath: target.displayPath })\n\n      const after = await probe(target.targetKey)\n      return {\n        version: this.versionAfterWrite(after, target),\n        // The LF-normalized before/after text (the applied-hunk diff basis);\n        // line-ending restoration is a storage detail the diff ignores.\n        before: original.content,\n        after: edited.content,\n      }\n    })\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "patchText",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsEditOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "hunks",
+                  "type": "readonly PatchHunk[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "{ version: FsVersion }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsEditOutcome>",
+              "body": "{\n    return this.withLock(target.targetKey, async () => {\n      const existing = await this.requireFile(target, expected, 'patch')\n      const original = await readForEdit(target.targetKey, target.displayPath, signal)\n      const after = this.patchContent(target, original.content, hunks)\n      await writeFileAtomic(target.targetKey, restoreLineEndings(after, original.lineEndings), existing.mode, signal, this.internals,\n        { displayPath: target.displayPath })\n      return { version: this.versionAfterWrite(await probe(target.targetKey), target), before: original.content, after }\n    })\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "deleteFile",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsDeleteOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "{ version: FsVersion }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsDeleteOutcome>",
+              "body": "{\n    return this.withLock(target.targetKey, async () => {\n      await this.requireFile(target, expected, 'delete')\n      const before = await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)\n      await this.internals.inspectBeforeMutation?.(target)\n      if (signal?.aborted) throw new FsError('delete aborted', 'FS_ABORTED')\n      await removeFile(target.targetKey, target.displayPath, this.internals)\n      return { before }\n    })\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "moveFile",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<FsMoveOutcome>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "source",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "destination",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Parameters<FileSystem['moveFile']>[2]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FsMoveOutcome>",
+              "body": "{\n    if (source.targetKey === destination.targetKey) {\n      throw new FsError(`cannot move \"${source.displayPath}\" to itself`, 'FS_SAME_TARGET')\n    }\n    return this.withLocks([source.targetKey, destination.targetKey], async () => {\n      const sourceInfo = await this.requireFile(source, options.expectedSource, 'move')\n      const existing = await this.writeTarget(destination, options.expectedDestination)\n      const original = await readForEdit(source.targetKey, source.displayPath, signal)\n      const after = options.hunks === undefined ? original.content : this.patchContent(source, original.content, options.hunks)\n      const content = restoreLineEndings(after, original.lineEndings)\n      const before = existing && Buffer.byteLength(content, 'utf8') < this.config.diffBasisMaxBytes\n        ? await readTextForDiff(destination.targetKey, this.config.diffBasisMaxBytes, signal) : null\n      await this.internals.inspectBeforeMutation?.(source)\n      if (signal?.aborted) throw new FsError('move aborted', 'FS_ABORTED')\n      // After this checkpoint, complete both effects and report them even if cancellation arrives.\n      await writeFileAtomic(destination.targetKey, content, sourceInfo.mode, undefined, this.internals, {\n        displayPath: destination.displayPath,\n        createIfAbsent: options.expectedDestination?.kind === 'createIfAbsent',\n        existingDestination: existing !== null,\n      })\n      const outcome: FsWriteOutcome = {\n        operation: existing ? 'update' : 'create',\n        version: this.versionAfterWrite(await probe(destination.targetKey), destination), before, after,\n      }\n      const sourceBefore = Buffer.byteLength(original.content, 'utf8') < this.config.diffBasisMaxBytes ? original.content : null\n      try {\n        await removeFile(source.targetKey, source.displayPath, this.internals)\n      } catch (error) {\n        // removeFile maps I/O failures; unexpected defects must still reject.\n        if (!(error instanceof FsError)) throw error\n        return { sourceBefore, destination: outcome, sourceDeleted: false, sourceFailure: { code: error.code, message: error.message } }\n      }\n      return { sourceBefore, destination: outcome, sourceDeleted: true }\n    })\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "writeTarget",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<PathInfo | null>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "FsWriteIntent",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<PathInfo | null>",
+              "body": "{\n    const existing = await probe(target.targetKey)\n    if (existing && existing.type !== 'file') {\n      throw new FsError(`cannot write \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n    }\n\n    if (expected?.kind === 'replaceIfVersion') {\n      // Stale guard: the file must still exist at the version the owner observed.\n      if (!existing) throw new FsError(`cannot write \"${target.displayPath}\": file no longer exists`, 'FS_STALE_VERSION')\n      if (existing.version !== expected.version) {\n        throw new FsError(`cannot write \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n      }\n    } else if (expected?.kind === 'createIfAbsent' && existing) {\n      // createIfAbsent onto an existing file: a blind overwrite — require a read first.\n      throw new FsError(`cannot overwrite existing \"${target.displayPath}\" without reading it first`, 'FS_NOT_OBSERVED')\n    }\n    // No expectation means an unconditional but still atomic write.\n\n    return existing\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "requireFile",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<PathInfo>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "{ version: FsVersion } | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "verb",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<PathInfo>",
+              "body": "{\n    const existing = await probe(target.targetKey)\n    if (!existing) throw new FsError(`cannot ${verb} \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n    if (existing.type !== 'file') throw new FsError(`cannot ${verb} \"${target.displayPath}\": not a regular file`, 'FS_NOT_REGULAR_FILE')\n    if (expected && existing.version !== expected.version) {\n      throw new FsError(`cannot ${verb} \"${target.displayPath}\": file changed since it was read`, 'FS_STALE_VERSION')\n    }\n    return existing\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "patchContent",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "before",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "hunks",
+                  "type": "readonly PatchHunk[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    const result = applyHunks(before, hunks)\n    if (!result.ok) {\n      throw new FsError(`cannot patch \"${target.displayPath}\": hunk at patch line ${result.failure.hunkLineNumber} (${result.failure.stage}) does not match`, 'FS_PATCH_MISMATCH')\n    }\n    return result.after\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "versionAfterWrite",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "FsVersion",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "after",
+                  "type": "{ version: FsVersion } | null",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "target",
+                  "type": "FsTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "FsVersion",
+              "body": "{\n    if (after) return after.version\n    return brandString<FsVersion>(`missing:${target.targetKey}`)\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export default LocalFileSystem",
+          "expression": "LocalFileSystem"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/fs/fs-local/src/win32.ts",
+      "bytes": 4797,
+      "lines": 135,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "toNamespacedPath",
+                "local": "toNamespacedPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "readFileDaclWin32",
+        "copyFileDaclWin32",
+        "replaceFileWin32"
+      ],
+      "exportDetails": [
+        {
+          "name": "readFileDaclWin32",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "copyFileDaclWin32",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "replaceFileWin32",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GetFileSecurityW",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type GetFileSecurityW = (\n  path: string,\n  requestedInformation: number,\n  descriptor: Buffer | null,\n  length: number,\n  needed: [number],\n) => number",
+          "aliasType": "(\n  path: string,\n  requestedInformation: number,\n  descriptor: Buffer | null,\n  length: number,\n  needed: [number],\n) => number"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SetFileSecurityW",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type SetFileSecurityW = (path: string, securityInformation: number, descriptor: Buffer) => number",
+          "aliasType": "(path: string, securityInformation: number, descriptor: Buffer) => number"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ReplaceFileW",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type ReplaceFileW = (\n  replaced: string,\n  replacement: string,\n  backup: null,\n  flags: number,\n  exclude: null,\n  reserved: null,\n) => number",
+          "aliasType": "(\n  replaced: string,\n  replacement: string,\n  backup: null,\n  flags: number,\n  exclude: null,\n  reserved: null,\n) => number"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GetLastError",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type GetLastError = () => number",
+          "aliasType": "() => number"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Win32Bindings",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface Win32Bindings {\n  getFileSecurityW: GetFileSecurityW\n  setFileSecurityW: SetFileSecurityW\n  replaceFileW: ReplaceFileW\n  getLastError: GetLastError\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "getFileSecurityW",
+              "modifiers": [],
+              "decorators": [],
+              "type": "GetFileSecurityW",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "setFileSecurityW",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SetFileSecurityW",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "replaceFileW",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ReplaceFileW",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "getLastError",
+              "modifiers": [],
+              "decorators": [],
+              "type": "GetLastError",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Win32ErrnoException",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface Win32ErrnoException extends NodeJS.ErrnoException {\n  win32Code: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends NodeJS.ErrnoException"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "win32Code",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const DACL_SECURITY_INFORMATION = 0x00000004",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "DACL_SECURITY_INFORMATION",
+              "type": null,
+              "initializer": "0x00000004",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const PROTECTED_DACL_SECURITY_INFORMATION = 0x80000000",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "PROTECTED_DACL_SECURITY_INFORMATION",
+              "type": null,
+              "initializer": "0x80000000",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const ERROR_FILE_NOT_FOUND = 2",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ERROR_FILE_NOT_FOUND",
+              "type": null,
+              "initializer": "2",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const ERROR_PATH_NOT_FOUND = 3",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ERROR_PATH_NOT_FOUND",
+              "type": null,
+              "initializer": "3",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const ERROR_ACCESS_DENIED = 5",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ERROR_ACCESS_DENIED",
+              "type": null,
+              "initializer": "5",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "let bindings: Win32Bindings | undefined",
+          "declarationType": "let",
+          "variables": [
+            {
+              "name": "bindings",
+              "type": "Win32Bindings | undefined",
+              "initializer": null,
+              "initializerKind": null,
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "win32",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function win32(): Promise<Win32Bindings> {\n  if (bindings !== undefined) return bindings\n  const koffi = (await import('koffi')).default\n  const advapi32 = koffi.load('advapi32.dll')\n  const kernel32 = koffi.load('kernel32.dll')\n  bindings = {\n    getFileSecurityW: advapi32.func('int __stdcall GetFileSecurityW(const char16_t *path, uint32_t requested, void *descriptor, uint32_t length, _Out_ uint32_t *needed)') as GetFileSecurityW,\n    setFileSecurityW: advapi32.func('int __stdcall SetFileSecurityW(const char16_t *path, uint32_t information, const void *descriptor)') as SetFileSecurityW,\n    replaceFileW: kernel32.func('int __stdcall ReplaceFileW(const char16_t *replaced, const char16_t *replacement, const char16_t *backup, uint32_t flags, void *exclude, void *reserved)') as ReplaceFileW,\n    getLastError: kernel32.func('uint32_t __stdcall GetLastError()') as GetLastError,\n  }\n  return bindings\n}",
+          "params": [],
+          "returnType": "Promise<Win32Bindings>",
+          "body": "{\n  if (bindings !== undefined) return bindings\n  const koffi = (await import('koffi')).default\n  const advapi32 = koffi.load('advapi32.dll')\n  const kernel32 = koffi.load('kernel32.dll')\n  bindings = {\n    getFileSecurityW: advapi32.func('int __stdcall GetFileSecurityW(const char16_t *path, uint32_t requested, void *descriptor, uint32_t length, _Out_ uint32_t *needed)') as GetFileSecurityW,\n    setFileSecurityW: advapi32.func('int __stdcall SetFileSecurityW(const char16_t *path, uint32_t information, const void *descriptor)') as SetFileSecurityW,\n    replaceFileW: kernel32.func('int __stdcall ReplaceFileW(const char16_t *replaced, const char16_t *replacement, const char16_t *backup, uint32_t flags, void *exclude, void *reserved)') as ReplaceFileW,\n    getLastError: kernel32.func('uint32_t __stdcall GetLastError()') as GetLastError,\n  }\n  return bindings\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "errnoCode",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function errnoCode(win32Code: number): string {\n  switch (win32Code) {\n    case ERROR_FILE_NOT_FOUND:\n    case ERROR_PATH_NOT_FOUND:\n      return 'ENOENT'\n    case ERROR_ACCESS_DENIED:\n      return 'EACCES'\n    default:\n      return 'EIO'\n  }\n}",
+          "params": [
+            {
+              "name": "win32Code",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  switch (win32Code) {\n    case ERROR_FILE_NOT_FOUND:\n    case ERROR_PATH_NOT_FOUND:\n      return 'ENOENT'\n    case ERROR_ACCESS_DENIED:\n      return 'EACCES'\n    default:\n      return 'EIO'\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "win32Error",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function win32Error(syscall: string, win32Code: number, path: string): Win32ErrnoException {\n  const code = errnoCode(win32Code)\n  const error = new Error(`${syscall} ${code} (Win32 ${win32Code}): ${path}`) as Win32ErrnoException\n  error.code = code\n  error.errno = win32Code\n  error.syscall = syscall\n  error.path = path\n  error.win32Code = win32Code\n  return error\n}",
+          "params": [
+            {
+              "name": "syscall",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "win32Code",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Win32ErrnoException",
+          "body": "{\n  const code = errnoCode(win32Code)\n  const error = new Error(`${syscall} ${code} (Win32 ${win32Code}): ${path}`) as Win32ErrnoException\n  error.code = code\n  error.errno = win32Code\n  error.syscall = syscall\n  error.path = path\n  error.win32Code = win32Code\n  return error\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readFileDaclWin32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function readFileDaclWin32(path: string): Promise<Buffer> {\n  const api = await win32()\n  const nativePath = toNamespacedPath(path)\n  const needed: [number] = [0]\n  api.getFileSecurityW(nativePath, DACL_SECURITY_INFORMATION, null, 0, needed)\n  if (needed[0] === 0) throw win32Error('GetFileSecurityW', api.getLastError(), path)\n\n  const descriptor = Buffer.alloc(needed[0])\n  if (api.getFileSecurityW(nativePath, DACL_SECURITY_INFORMATION, descriptor, descriptor.length, needed) === 0) {\n    throw win32Error('GetFileSecurityW', api.getLastError(), path)\n  }\n  return descriptor.subarray(0, needed[0])\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Buffer>",
+          "body": "{\n  const api = await win32()\n  const nativePath = toNamespacedPath(path)\n  const needed: [number] = [0]\n  api.getFileSecurityW(nativePath, DACL_SECURITY_INFORMATION, null, 0, needed)\n  if (needed[0] === 0) throw win32Error('GetFileSecurityW', api.getLastError(), path)\n\n  const descriptor = Buffer.alloc(needed[0])\n  if (api.getFileSecurityW(nativePath, DACL_SECURITY_INFORMATION, descriptor, descriptor.length, needed) === 0) {\n    throw win32Error('GetFileSecurityW', api.getLastError(), path)\n  }\n  return descriptor.subarray(0, needed[0])\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "copyFileDaclWin32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function copyFileDaclWin32(source: string, destination: string): Promise<void> {\n  const descriptor = await readFileDaclWin32(source)\n  const api = await win32()\n  const information = (DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION) >>> 0\n  if (api.setFileSecurityW(toNamespacedPath(destination), information, descriptor) === 0) {\n    throw win32Error('SetFileSecurityW', api.getLastError(), destination)\n  }\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "destination",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const descriptor = await readFileDaclWin32(source)\n  const api = await win32()\n  const information = (DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION) >>> 0\n  if (api.setFileSecurityW(toNamespacedPath(destination), information, descriptor) === 0) {\n    throw win32Error('SetFileSecurityW', api.getLastError(), destination)\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "replaceFileWin32",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function replaceFileWin32(replaced: string, replacement: string): Promise<void> {\n  const api = await win32()\n  if (api.replaceFileW(\n    toNamespacedPath(replaced),\n    toNamespacedPath(replacement),\n    null,\n    0,\n    null,\n    null,\n  ) === 0) {\n    throw win32Error('ReplaceFileW', api.getLastError(), replaced)\n  }\n}",
+          "params": [
+            {
+              "name": "replaced",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "replacement",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const api = await win32()\n  if (api.replaceFileW(\n    toNamespacedPath(replaced),\n    toNamespacedPath(replacement),\n    null,\n    0,\n    null,\n    null,\n  ) === 0) {\n    throw win32Error('ReplaceFileW', api.getLastError(), replaced)\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 //! Native skill source, sent references and replay-stable tool rows.
 pub mod catalog;
+pub mod controller;
 pub mod locales;
 pub mod reference;
 pub mod row;

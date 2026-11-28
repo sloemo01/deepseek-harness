@@ -1,0 +1,3422 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/api/terminal-controller/src/client/model.ts",
+      "bytes": 19133,
+      "lines": 418,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "./shell-preference.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "preferredShell",
+                "local": "preferredShell"
+              },
+              {
+                "imported": "rememberShell",
+                "local": "rememberShell"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./inventory.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TerminalInventory",
+                "local": "TerminalInventory"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              },
+              {
+                "imported": "SnapshotStore",
+                "local": "SnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-deque",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Deque",
+                "local": "Deque"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-gateway/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isRemoteStreamCarrierFailure",
+                "local": "isRemoteStreamCarrierFailure"
+              },
+              {
+                "imported": "ClientRemote",
+                "local": "ClientRemote"
+              },
+              {
+                "imported": "RemoteStream",
+                "local": "RemoteStream"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteError",
+                "local": "RemoteError"
+              },
+              {
+                "imported": "remoteErrorOf",
+                "local": "remoteErrorOf"
+              },
+              {
+                "imported": "RemoteResult",
+                "local": "RemoteResult"
+              },
+              {
+                "imported": "RemoteStreamHandle",
+                "local": "RemoteStreamHandle"
+              },
+              {
+                "imported": "RemoteUplinkWindow",
+                "local": "RemoteUplinkWindow"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-terminal-controller/remote",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TerminalInput",
+                "local": "TerminalInput"
+              },
+              {
+                "imported": "TerminalEnvironment",
+                "local": "TerminalEnvironment"
+              },
+              {
+                "imported": "TerminalFrame",
+                "local": "TerminalFrame"
+              },
+              {
+                "imported": "WebTerminalId",
+                "local": "WebTerminalId"
+              },
+              {
+                "imported": "WebTerminalInfo",
+                "local": "WebTerminalInfo"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TerminalRemote",
+        "TerminalViewIssue",
+        "TerminalRenderFrame",
+        "TerminalViewState",
+        "TerminalView"
+      ],
+      "exportDetails": [
+        {
+          "name": "TerminalRemote",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalViewIssue",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalRenderFrame",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalViewState",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalView",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalRemote",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type TerminalRemote = ClientRemote['terminal']",
+          "aliasType": "ClientRemote['terminal']"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalViewIssue",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type TerminalViewIssue = 'missingTerminal' | 'inputFull' | 'attachmentEnded' | 'invalidOutput' | 'terminalLimit'",
+          "aliasType": "'missingTerminal' | 'inputFull' | 'attachmentEnded' | 'invalidOutput' | 'terminalLimit'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-typert-protocol'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-typert-protocol' {\n  interface RemoteErrorDetailsMap {\n    /** Client terminal failure preserved through the Remote stream supervisor. */\n    'terminal/view': { readonly issue: TerminalViewIssue }\n  }\n}",
+          "moduleBody": "{\n  interface RemoteErrorDetailsMap {\n    /** Client terminal failure preserved through the Remote stream supervisor. */\n    'terminal/view': { readonly issue: TerminalViewIssue }\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TerminalViewError",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "class TerminalViewError extends RemoteError<'terminal/view'> {\n  constructor(issue: TerminalViewIssue, message: string = issue) { super('terminal/view', message, { issue }) }\n}",
+          "heritage": [
+            "extends RemoteError<'terminal/view'>"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "issue",
+                  "type": "TerminalViewIssue",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "issue"
+                }
+              ],
+              "returnType": null,
+              "body": "{ super('terminal/view', message, { issue }) }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalRenderFrame",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalRenderFrame {\n  readonly revision: number\n  readonly frame: Extract<TerminalFrame, { type: 'snapshot' | 'output' }>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "revision",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "frame",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "Extract<TerminalFrame, { type: 'snapshot' | 'output' }>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalViewState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalViewState {\n  readonly phase: 'idle' | 'loading' | 'creating' | 'connecting' | 'connected' | 'disconnected' | 'closing' | 'closed' | 'failed'\n  readonly environment?: TerminalEnvironment | undefined\n  readonly title?: string | undefined\n  readonly info?: WebTerminalInfo | undefined\n  readonly writable: boolean\n  readonly render?: TerminalRenderFrame | undefined\n  readonly error?: string | undefined\n  readonly issue?: TerminalViewIssue | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "phase",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "'idle' | 'loading' | 'creating' | 'connecting' | 'connected' | 'disconnected' | 'closing' | 'closed' | 'failed'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "environment",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "TerminalEnvironment | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "info",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "WebTerminalInfo | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "writable",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "render",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "TerminalRenderFrame | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "issue",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "TerminalViewIssue | undefined",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "InputCost",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface InputCost {\n  readonly inputBytes: number\n  readonly frameBytes: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "inputBytes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "frameBytes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalInputAttachment",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface TerminalInputAttachment {\n  readonly handle: RemoteStreamHandle<TerminalFrame, TerminalInput>\n  readonly signal: AbortSignal\n  sequence: number\n  acknowledged: number\n  readonly pending: Map<number, InputCost>\n  readonly queued: Deque<InputCost & { readonly command: TerminalInput }>\n  window: RemoteUplinkWindow | undefined\n  bytes: number\n  bufferedBytes: number\n  inFlightBytes: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "handle",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "RemoteStreamHandle<TerminalFrame, TerminalInput>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "AbortSignal",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sequence",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "acknowledged",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pending",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "Map<number, InputCost>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "queued",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "Deque<InputCost & { readonly command: TerminalInput }>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "window",
+              "modifiers": [],
+              "decorators": [],
+              "type": "RemoteUplinkWindow | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bytes",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bufferedBytes",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inFlightBytes",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TerminalView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class TerminalView {\n  /** Observable controls, process metadata and the next screen update awaiting acknowledgement. */\n  readonly state: SnapshotStore<TerminalViewState> = createSnapshotStore<TerminalViewState>({ phase: 'idle', writable: false })\n  private readonly lifetime = new AbortController()\n  private stream: RemoteStream<TerminalFrame> | undefined\n  private mounted = false\n  private attachment: TerminalInputAttachment | undefined\n  private pendingRender: { revision: number; resolve: () => void } | undefined\n  private revision = 0\n  private creation: Promise<void> | undefined\n  private loading: Promise<void> | undefined\n  private closing: Promise<void> | undefined\n  private readonly detaching = new Set<Promise<void>>()\n\n  /**\n   * @param sessionId - Session owning the terminal.\n   * @param remote - typed terminal Remote operations.\n   * @param gateway - reconnecting stream factory.\n   * @param inventory - Session-owned terminal list shared by all views.\n   * @param id - Host terminal identity, reused when recovering an item from its Session list.\n   * @param createWhenMissing - allow allocation only for a new tab, never a listed terminal.\n   * @param shellPath - explicit shell chosen at the guide; omission uses the remembered available shell.\n   * @param retain - window hold acknowledgement required before output attachment.\n   */\n  constructor(\n    private readonly sessionId: SessionId,\n    private readonly remote: TerminalRemote,\n    private readonly gateway: Pick<ClientRemote, '$stream'>,\n    private readonly inventory: TerminalInventory,\n    readonly id: WebTerminalId,\n    private createWhenMissing = true,\n    private readonly shellPath?: string,\n    private readonly retain?: (signal: AbortSignal) => Promise<void>,\n  ) {}\n\n  /**\n   * Attach the DOM lifetime, starting the chosen shell or reconnecting the saved process.\n   * @returns a detach callback that leaves the terminal process alive.\n   */\n  mount(): () => void {\n    this.mounted = true\n    const state = this.state.getSnapshot()\n    if (state.phase === 'idle') void this.refresh()\n    else if (state.info !== undefined && state.phase !== 'failed' && state.phase !== 'closed') this.connect()\n    return () => {\n      this.mounted = false\n      this.detach()\n    }\n  }\n\n  /**\n   * Start or explicitly retry this tab, sharing Session discovery with other views.\n   * New identities allocate directly; confirmed or restored terminals cannot be replaced.\n   * @returns after environment lookup and creation or recovery settle.\n   */\n  refresh(): Promise<void> {\n    if (this.creation !== undefined) return this.creation\n    if (this.loading !== undefined) return this.loading\n    if (this.closing !== undefined || this.lifetime.signal.aborted) return Promise.resolve()\n    const retry = this.state.getSnapshot().phase !== 'idle'\n    this.patch({ phase: 'loading', error: undefined, issue: undefined })\n    this.loading = (async () => {\n      const [environment, available] = await Promise.all([\n        this.remote.environment(this.sessionId, this.lifetime.signal),\n        this.createWhenMissing ? undefined : this.inventory.read(retry),\n      ])\n      if (this.stopped()) return\n      this.patch({ environment: valueOf(environment) })\n      const info = available?.get(this.id)\n      if (info !== undefined) this.adopt(info)\n      else if (this.createWhenMissing) {\n        let path = this.shellPath\n        if (path === undefined) {\n          const shells = valueOf(await this.remote.shells(this.sessionId, this.lifetime.signal))\n          const previous = preferredShell()\n          path = shells.find(shell => shell.path === previous)?.path ?? shells[0]?.path\n        }\n        if (this.stopped()) return\n        if (path !== undefined) rememberShell(path)\n        await this.create(valueOf(environment), path)\n      }\n      else throw new TerminalViewError('missingTerminal')\n    })().catch((error: unknown) => { this.fail(error) }).finally(() => { this.loading = undefined })\n    return this.loading\n  }\n\n  private stopped(): boolean { return this.lifetime.signal.aborted || this.closing !== undefined }\n\n  private async create(environment: TerminalEnvironment, shellPath?: string): Promise<void> {\n    this.patch({ phase: 'creating', error: undefined, issue: undefined })\n    this.creation = (async () => {\n      const info = valueOf(await this.remote.create(this.sessionId, {\n        id: this.id, ...shellPath === undefined ? {} : { shellPath },\n        cols: Math.min(80, environment.maxCols), rows: Math.min(24, environment.maxRows),\n      }, this.lifetime.signal))\n      if (!this.lifetime.signal.aborted) {\n        this.inventory.update(info)\n        this.adopt(info)\n      }\n    })().catch((error: unknown) => { this.fail(error) }).finally(() => { this.creation = undefined })\n    await this.creation\n  }\n\n  private adopt(info: WebTerminalInfo): void {\n    this.createWhenMissing = false\n    this.patch({ info, title: info.title })\n    if (this.retain === undefined) { if (this.mounted && this.closing === undefined) this.connect(); return }\n    void this.retain(this.lifetime.signal).then(() => {\n      if (this.mounted && this.closing === undefined) this.connect()\n    }).catch((error: unknown) => { if (!this.stopped()) this.fail(error) })\n  }\n\n  /** Reattach with a fresh screen and regain input control. */\n  connect(): void {\n    const info = this.state.getSnapshot().info\n    if (info === undefined || !this.mounted || this.closing !== undefined || this.lifetime.signal.aborted) return\n    this.detach()\n    const stream = this.gateway.$stream<TerminalFrame>({\n      name: 'Browser terminal output',\n      open: async function* (this: TerminalView, signal: AbortSignal) {\n        await this.retain?.(signal)\n        signal.throwIfAborted()\n        const handle = this.remote.attach(this.sessionId, info.id, signal)\n        const attachment: TerminalInputAttachment = {\n          handle, signal, sequence: 0, acknowledged: 0,\n          pending: new Map(), queued: new Deque(), window: undefined,\n          bytes: 0, bufferedBytes: 0, inFlightBytes: 0,\n        }\n        this.attachment = attachment\n        try {\n          for await (const frame of handle) {\n            if (frame.type === 'snapshot') attachment.window = frame.inputWindow\n            yield frame\n          }\n        }\n        finally { if (this.attachment === attachment) this.attachment = undefined }\n      }.bind(this),\n      ended: () => new TerminalViewError('attachmentEnded'),\n      carrierFailed: () => { if (this.stream === stream) this.patch({ phase: 'disconnected', writable: false }) },\n    })\n    this.stream = stream\n    this.patch({ phase: 'connecting', writable: false, error: undefined, issue: undefined, render: undefined })\n    void this.consume(stream)\n  }\n\n  /**\n   * Release the next stream item after xterm has parsed this frame.\n   * @param revision - locally delivered render revision.\n   */\n  acknowledge(revision: number): void {\n    if (this.pendingRender?.revision !== revision) return\n    this.pendingRender.resolve()\n    this.pendingRender = undefined\n  }\n\n  /**\n   * Queue input within the raw UTF-8 and encoded-frame budgets, waiting for carrier capacity.\n   * @param data - input from the terminal emulator; never replayed after disconnection.\n   * @param typed - whether the person produced the input, as opposed to a terminal-protocol reply.\n   */\n  write(data: string, typed: boolean = false): void {\n    const state = this.state.getSnapshot()\n    const attachment = this.attachment\n    if (!state.writable || state.info === undefined || attachment === undefined || attachment.signal.aborted) return\n    if (data.length === 0) return\n    const bytes = new TextEncoder().encode(data).byteLength\n    if (attachment.bytes + bytes > (state.environment?.maxInputBytes ?? 0)) { this.failInput(new TerminalViewError('inputFull')); return }\n    this.send(attachment, { type: 'write', sequence: attachment.sequence + 1, data, ...typed ? { typed: true } : {} }, bytes)\n  }\n\n  /**\n   * Resize only from the currently writable view, ordered with keyboard input.\n   * @param cols - measured column count.\n   * @param rows - measured row count.\n   */\n  resize(cols: number, rows: number): void {\n    const state = this.state.getSnapshot()\n    const attachment = this.attachment\n    if (!state.writable || state.info === undefined || attachment === undefined || attachment.signal.aborted) return\n    if (state.info.cols === cols && state.info.rows === rows) return\n    cols = Math.min(cols, state.environment?.maxCols ?? cols)\n    rows = Math.min(rows, state.environment?.maxRows ?? rows)\n    this.send(attachment, { type: 'resize', sequence: attachment.sequence + 1, cols, rows }, 0)\n  }\n\n  private send(attachment: TerminalInputAttachment, command: TerminalInput, bytes: number): void {\n    const frameBytes = new TextEncoder().encode(JSON.stringify(command)).byteLength + (attachment.window?.frameOverheadBytes ?? 0)\n    if (attachment.bufferedBytes + frameBytes > (this.state.getSnapshot().environment?.maxBufferedBytes ?? 0)\n      || (attachment.window !== undefined && frameBytes > attachment.window.maxBytes)) {\n      this.failInput(new TerminalViewError('inputFull'))\n      return\n    }\n    attachment.queued.pushBack({ command, inputBytes: bytes, frameBytes })\n    attachment.sequence = command.sequence\n    attachment.bytes += bytes\n    attachment.bufferedBytes += frameBytes\n    this.flushInput(attachment)\n  }\n\n  private flushInput(attachment: TerminalInputAttachment): void {\n    while (this.attachment === attachment && !attachment.signal.aborted && this.state.getSnapshot().writable) {\n      const next = attachment.queued.popFront()\n      if (next === undefined) return\n      if (attachment.window !== undefined && attachment.inFlightBytes + next.frameBytes > attachment.window.maxBytes) {\n        attachment.queued.pushFront(next)\n        return\n      }\n      try { attachment.handle.send(next.command) }\n      catch (error) { this.failInput(error); return }\n      attachment.pending.set(next.command.sequence, { inputBytes: next.inputBytes, frameBytes: next.frameBytes })\n      attachment.inFlightBytes += next.frameBytes\n    }\n  }\n\n  private failInput(error: unknown): void {\n    this.fail(error)\n    this.detach()\n  }\n\n  /**\n   * Update the Host terminal's display name.\n   * @param title - user-entered terminal title.\n   * @returns after the rename settles and its result is reflected in view state.\n   */\n  async rename(title: string): Promise<void> {\n    if (title.trim() === this.state.getSnapshot().title || this.lifetime.signal.aborted) return\n    try {\n      valueOf(await this.remote.rename(this.sessionId, this.id, title))\n      if (this.stopped()) return\n      const current = this.state.getSnapshot().info\n      if (current !== undefined) this.inventory.update({ ...current, title: title.trim() })\n      this.patch({ ...(current === undefined ? {} : { info: { ...current, title: title.trim() } }), title: title.trim() })\n    } catch (error) { this.fail(error) }\n  }\n\n  /**\n   * Explicitly terminate this view's process independently of its DOM lifetime.\n   * @returns after Host process cleanup succeeds; failures remain retryable by the owner.\n   */\n  close(): Promise<void> {\n    if (this.closing !== undefined) return this.closing\n    this.patch({ phase: 'closing', writable: false, error: undefined, issue: undefined })\n    this.detach()\n    this.closing = (async () => {\n      // Even a refused or lost creation response may leave an allocation to close.\n      await this.creation\n      valueOf(await this.remote.close(this.sessionId, this.id))\n      this.inventory.remove(this.id)\n      this.detach()\n      this.patch({ phase: 'closed', writable: false })\n    })().catch((error: unknown) => { this.closing = undefined; this.fail(error); throw error })\n    return this.closing\n  }\n\n  /**\n   * Stop Client work on plugin unload without closing Host terminals.\n   * @returns after active and previously detached stream iterators have closed.\n   */\n  async dispose(): Promise<void> {\n    this.mounted = false\n    this.lifetime.abort()\n    this.detach()\n    await Promise.all(this.detaching)\n  }\n\n  private detach(): void {\n    const previous = this.stream\n    this.stream = undefined\n    this.attachment = undefined\n    this.pendingRender?.resolve()\n    this.pendingRender = undefined\n    if (previous !== undefined) {\n      const cleanup = previous.dispose().finally(() => { this.detaching.delete(cleanup) })\n      this.detaching.add(cleanup)\n    }\n  }\n\n  private async consume(stream: RemoteStream<TerminalFrame>): Promise<void> {\n    let generation = 0\n    let sequence = 0\n    try {\n      for await (const item of stream) {\n        if (this.stream !== stream) return\n        const frame = item.value\n        if (generation !== item.generation) {\n          if (frame.type !== 'snapshot') throw new TerminalViewError('invalidOutput', 'Terminal output generation is missing its screen snapshot')\n          generation = item.generation\n          sequence = frame.sequence\n          item.accept()\n        } else if (frame.type === 'output') {\n          if (frame.sequence !== sequence + 1) throw new TerminalViewError('invalidOutput', 'Terminal output sequence has a gap')\n          sequence = frame.sequence\n        } else if (frame.type === 'snapshot') throw new TerminalViewError('invalidOutput', 'Unexpected terminal screen snapshot')\n        if (frame.type === 'ack') {\n          const attachment = this.attachment\n          /* v8 ignore next -- the physical opener retains its handle until this consumer advances. */\n          if (attachment === undefined) throw new TerminalViewError('invalidOutput', 'Terminal acknowledgement has no attachment')\n          const pending = attachment.pending.get(frame.sequence)\n          if (frame.sequence !== attachment.acknowledged + 1 || pending === undefined) throw new TerminalViewError('invalidOutput', 'Terminal input acknowledgement is out of order')\n          attachment.acknowledged = frame.sequence\n          attachment.bytes -= pending.inputBytes\n          attachment.bufferedBytes -= pending.frameBytes\n          attachment.inFlightBytes -= pending.frameBytes\n          attachment.pending.delete(frame.sequence)\n          if (frame.refusal !== undefined) this.patch({ writable: false })\n          this.flushInput(attachment)\n          continue\n        }\n        if (frame.type !== 'output') {\n          this.inventory.update(frame.info)\n          this.patch({ info: frame.info, title: frame.info.title, phase: 'connected', writable: frame.info.state === 'running' && frame.writable })\n        }\n        if (frame.type !== 'state') {\n          const revision = ++this.revision\n          await new Promise<void>((resolve) => {\n            this.pendingRender = { revision, resolve }\n            const aborted = (): void => { this.acknowledge(revision) }\n            item.signal.addEventListener('abort', aborted, { once: true })\n            this.pendingRender.resolve = () => { item.signal.removeEventListener('abort', aborted); resolve() }\n            this.patch({ render: { revision, frame } })\n            if (item.signal.aborted) aborted()\n          })\n        }\n      }\n    } catch (error) {\n      if (this.stream === stream) {\n        if (this.state.getSnapshot().info?.state === 'exited') this.patch({ phase: 'closed', writable: false })\n        else this.fail(error)\n      }\n    }\n  }\n\n  private patch(patch: Partial<TerminalViewState>): void {\n    if (this.lifetime.signal.aborted) return\n    this.state.set({ ...this.state.getSnapshot(), ...patch })\n  }\n\n  private fail(error: unknown): void {\n    const failure = remoteErrorOf(error)\n    const issue = failure?.code === 'terminal/view' ? failure.details.issue : failure?.code === 'terminal/limit-reached' ? 'terminalLimit' : failure?.code === 'terminal/unavailable' ? 'missingTerminal' : undefined\n    if (!this.stopped() && issue === 'missingTerminal') this.inventory.remove(this.id)\n    this.patch({ phase: isRemoteStreamCarrierFailure(error) ? 'disconnected' : 'failed', writable: false, issue, error: error instanceof Error ? error.message : String(error) })\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "state",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "SnapshotStore<TerminalViewState>",
+              "optional": false,
+              "readonly": true,
+              "initializer": "createSnapshotStore<TerminalViewState>({ phase: 'idle', writable: false })",
+              "initializerKind": "CallExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "lifetime",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stream",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "RemoteStream<TerminalFrame> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "mounted",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false",
+              "initializerKind": "FalseKeyword",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "attachment",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "TerminalInputAttachment | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "pendingRender",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "{ revision: number; resolve: () => void } | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "revision",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "creation",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "loading",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "closing",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "detaching",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<Promise<void>>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "remote",
+                  "type": "TerminalRemote",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "gateway",
+                  "type": "Pick<ClientRemote, '$stream'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "inventory",
+                  "type": "TerminalInventory",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "WebTerminalId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "createWhenMissing",
+                  "type": null,
+                  "optional": false,
+                  "variadic": false,
+                  "default": "true"
+                },
+                {
+                  "name": "shellPath",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "retain",
+                  "type": "(signal: AbortSignal) => Promise<void>",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "mount",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "() => void",
+              "body": "{\n    this.mounted = true\n    const state = this.state.getSnapshot()\n    if (state.phase === 'idle') void this.refresh()\n    else if (state.info !== undefined && state.phase !== 'failed' && state.phase !== 'closed') this.connect()\n    return () => {\n      this.mounted = false\n      this.detach()\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "refresh",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.creation !== undefined) return this.creation\n    if (this.loading !== undefined) return this.loading\n    if (this.closing !== undefined || this.lifetime.signal.aborted) return Promise.resolve()\n    const retry = this.state.getSnapshot().phase !== 'idle'\n    this.patch({ phase: 'loading', error: undefined, issue: undefined })\n    this.loading = (async () => {\n      const [environment, available] = await Promise.all([\n        this.remote.environment(this.sessionId, this.lifetime.signal),\n        this.createWhenMissing ? undefined : this.inventory.read(retry),\n      ])\n      if (this.stopped()) return\n      this.patch({ environment: valueOf(environment) })\n      const info = available?.get(this.id)\n      if (info !== undefined) this.adopt(info)\n      else if (this.createWhenMissing) {\n        let path = this.shellPath\n        if (path === undefined) {\n          const shells = valueOf(await this.remote.shells(this.sessionId, this.lifetime.signal))\n          const previous = preferredShell()\n          path = shells.find(shell => shell.path === previous)?.path ?? shells[0]?.path\n        }\n        if (this.stopped()) return\n        if (path !== undefined) rememberShell(path)\n        await this.create(valueOf(environment), path)\n      }\n      else throw new TerminalViewError('missingTerminal')\n    })().catch((error: unknown) => { this.fail(error) }).finally(() => { this.loading = undefined })\n    return this.loading\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stopped",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{ return this.lifetime.signal.aborted || this.closing !== undefined }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "create",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "environment",
+                  "type": "TerminalEnvironment",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "shellPath",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.patch({ phase: 'creating', error: undefined, issue: undefined })\n    this.creation = (async () => {\n      const info = valueOf(await this.remote.create(this.sessionId, {\n        id: this.id, ...shellPath === undefined ? {} : { shellPath },\n        cols: Math.min(80, environment.maxCols), rows: Math.min(24, environment.maxRows),\n      }, this.lifetime.signal))\n      if (!this.lifetime.signal.aborted) {\n        this.inventory.update(info)\n        this.adopt(info)\n      }\n    })().catch((error: unknown) => { this.fail(error) }).finally(() => { this.creation = undefined })\n    await this.creation\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "adopt",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "info",
+                  "type": "WebTerminalInfo",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.createWhenMissing = false\n    this.patch({ info, title: info.title })\n    if (this.retain === undefined) { if (this.mounted && this.closing === undefined) this.connect(); return }\n    void this.retain(this.lifetime.signal).then(() => {\n      if (this.mounted && this.closing === undefined) this.connect()\n    }).catch((error: unknown) => { if (!this.stopped()) this.fail(error) })\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "connect",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const info = this.state.getSnapshot().info\n    if (info === undefined || !this.mounted || this.closing !== undefined || this.lifetime.signal.aborted) return\n    this.detach()\n    const stream = this.gateway.$stream<TerminalFrame>({\n      name: 'Browser terminal output',\n      open: async function* (this: TerminalView, signal: AbortSignal) {\n        await this.retain?.(signal)\n        signal.throwIfAborted()\n        const handle = this.remote.attach(this.sessionId, info.id, signal)\n        const attachment: TerminalInputAttachment = {\n          handle, signal, sequence: 0, acknowledged: 0,\n          pending: new Map(), queued: new Deque(), window: undefined,\n          bytes: 0, bufferedBytes: 0, inFlightBytes: 0,\n        }\n        this.attachment = attachment\n        try {\n          for await (const frame of handle) {\n            if (frame.type === 'snapshot') attachment.window = frame.inputWindow\n            yield frame\n          }\n        }\n        finally { if (this.attachment === attachment) this.attachment = undefined }\n      }.bind(this),\n      ended: () => new TerminalViewError('attachmentEnded'),\n      carrierFailed: () => { if (this.stream === stream) this.patch({ phase: 'disconnected', writable: false }) },\n    })\n    this.stream = stream\n    this.patch({ phase: 'connecting', writable: false, error: undefined, issue: undefined, render: undefined })\n    void this.consume(stream)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "acknowledge",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "revision",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.pendingRender?.revision !== revision) return\n    this.pendingRender.resolve()\n    this.pendingRender = undefined\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "write",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "data",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "typed",
+                  "type": "boolean",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "false"
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const state = this.state.getSnapshot()\n    const attachment = this.attachment\n    if (!state.writable || state.info === undefined || attachment === undefined || attachment.signal.aborted) return\n    if (data.length === 0) return\n    const bytes = new TextEncoder().encode(data).byteLength\n    if (attachment.bytes + bytes > (state.environment?.maxInputBytes ?? 0)) { this.failInput(new TerminalViewError('inputFull')); return }\n    this.send(attachment, { type: 'write', sequence: attachment.sequence + 1, data, ...typed ? { typed: true } : {} }, bytes)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resize",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "cols",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "rows",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const state = this.state.getSnapshot()\n    const attachment = this.attachment\n    if (!state.writable || state.info === undefined || attachment === undefined || attachment.signal.aborted) return\n    if (state.info.cols === cols && state.info.rows === rows) return\n    cols = Math.min(cols, state.environment?.maxCols ?? cols)\n    rows = Math.min(rows, state.environment?.maxRows ?? rows)\n    this.send(attachment, { type: 'resize', sequence: attachment.sequence + 1, cols, rows }, 0)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "send",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "attachment",
+                  "type": "TerminalInputAttachment",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "command",
+                  "type": "TerminalInput",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "bytes",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const frameBytes = new TextEncoder().encode(JSON.stringify(command)).byteLength + (attachment.window?.frameOverheadBytes ?? 0)\n    if (attachment.bufferedBytes + frameBytes > (this.state.getSnapshot().environment?.maxBufferedBytes ?? 0)\n      || (attachment.window !== undefined && frameBytes > attachment.window.maxBytes)) {\n      this.failInput(new TerminalViewError('inputFull'))\n      return\n    }\n    attachment.queued.pushBack({ command, inputBytes: bytes, frameBytes })\n    attachment.sequence = command.sequence\n    attachment.bytes += bytes\n    attachment.bufferedBytes += frameBytes\n    this.flushInput(attachment)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "flushInput",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "attachment",
+                  "type": "TerminalInputAttachment",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    while (this.attachment === attachment && !attachment.signal.aborted && this.state.getSnapshot().writable) {\n      const next = attachment.queued.popFront()\n      if (next === undefined) return\n      if (attachment.window !== undefined && attachment.inFlightBytes + next.frameBytes > attachment.window.maxBytes) {\n        attachment.queued.pushFront(next)\n        return\n      }\n      try { attachment.handle.send(next.command) }\n      catch (error) { this.failInput(error); return }\n      attachment.pending.set(next.command.sequence, { inputBytes: next.inputBytes, frameBytes: next.frameBytes })\n      attachment.inFlightBytes += next.frameBytes\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "failInput",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "error",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.fail(error)\n    this.detach()\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "rename",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "title",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (title.trim() === this.state.getSnapshot().title || this.lifetime.signal.aborted) return\n    try {\n      valueOf(await this.remote.rename(this.sessionId, this.id, title))\n      if (this.stopped()) return\n      const current = this.state.getSnapshot().info\n      if (current !== undefined) this.inventory.update({ ...current, title: title.trim() })\n      this.patch({ ...(current === undefined ? {} : { info: { ...current, title: title.trim() } }), title: title.trim() })\n    } catch (error) { this.fail(error) }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "close",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.closing !== undefined) return this.closing\n    this.patch({ phase: 'closing', writable: false, error: undefined, issue: undefined })\n    this.detach()\n    this.closing = (async () => {\n      // Even a refused or lost creation response may leave an allocation to close.\n      await this.creation\n      valueOf(await this.remote.close(this.sessionId, this.id))\n      this.inventory.remove(this.id)\n      this.detach()\n      this.patch({ phase: 'closed', writable: false })\n    })().catch((error: unknown) => { this.closing = undefined; this.fail(error); throw error })\n    return this.closing\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.mounted = false\n    this.lifetime.abort()\n    this.detach()\n    await Promise.all(this.detaching)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "detach",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const previous = this.stream\n    this.stream = undefined\n    this.attachment = undefined\n    this.pendingRender?.resolve()\n    this.pendingRender = undefined\n    if (previous !== undefined) {\n      const cleanup = previous.dispose().finally(() => { this.detaching.delete(cleanup) })\n      this.detaching.add(cleanup)\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "consume",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "stream",
+                  "type": "RemoteStream<TerminalFrame>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    let generation = 0\n    let sequence = 0\n    try {\n      for await (const item of stream) {\n        if (this.stream !== stream) return\n        const frame = item.value\n        if (generation !== item.generation) {\n          if (frame.type !== 'snapshot') throw new TerminalViewError('invalidOutput', 'Terminal output generation is missing its screen snapshot')\n          generation = item.generation\n          sequence = frame.sequence\n          item.accept()\n        } else if (frame.type === 'output') {\n          if (frame.sequence !== sequence + 1) throw new TerminalViewError('invalidOutput', 'Terminal output sequence has a gap')\n          sequence = frame.sequence\n        } else if (frame.type === 'snapshot') throw new TerminalViewError('invalidOutput', 'Unexpected terminal screen snapshot')\n        if (frame.type === 'ack') {\n          const attachment = this.attachment\n          /* v8 ignore next -- the physical opener retains its handle until this consumer advances. */\n          if (attachment === undefined) throw new TerminalViewError('invalidOutput', 'Terminal acknowledgement has no attachment')\n          const pending = attachment.pending.get(frame.sequence)\n          if (frame.sequence !== attachment.acknowledged + 1 || pending === undefined) throw new TerminalViewError('invalidOutput', 'Terminal input acknowledgement is out of order')\n          attachment.acknowledged = frame.sequence\n          attachment.bytes -= pending.inputBytes\n          attachment.bufferedBytes -= pending.frameBytes\n          attachment.inFlightBytes -= pending.frameBytes\n          attachment.pending.delete(frame.sequence)\n          if (frame.refusal !== undefined) this.patch({ writable: false })\n          this.flushInput(attachment)\n          continue\n        }\n        if (frame.type !== 'output') {\n          this.inventory.update(frame.info)\n          this.patch({ info: frame.info, title: frame.info.title, phase: 'connected', writable: frame.info.state === 'running' && frame.writable })\n        }\n        if (frame.type !== 'state') {\n          const revision = ++this.revision\n          await new Promise<void>((resolve) => {\n            this.pendingRender = { revision, resolve }\n            const aborted = (): void => { this.acknowledge(revision) }\n            item.signal.addEventListener('abort', aborted, { once: true })\n            this.pendingRender.resolve = () => { item.signal.removeEventListener('abort', aborted); resolve() }\n            this.patch({ render: { revision, frame } })\n            if (item.signal.aborted) aborted()\n          })\n        }\n      }\n    } catch (error) {\n      if (this.stream === stream) {\n        if (this.state.getSnapshot().info?.state === 'exited') this.patch({ phase: 'closed', writable: false })\n        else this.fail(error)\n      }\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "patch",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "patch",
+                  "type": "Partial<TerminalViewState>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.lifetime.signal.aborted) return\n    this.state.set({ ...this.state.getSnapshot(), ...patch })\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fail",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "error",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const failure = remoteErrorOf(error)\n    const issue = failure?.code === 'terminal/view' ? failure.details.issue : failure?.code === 'terminal/limit-reached' ? 'terminalLimit' : failure?.code === 'terminal/unavailable' ? 'missingTerminal' : undefined\n    if (!this.stopped() && issue === 'missingTerminal') this.inventory.remove(this.id)\n    this.patch({ phase: isRemoteStreamCarrierFailure(error) ? 'disconnected' : 'failed', writable: false, issue, error: error instanceof Error ? error.message : String(error) })\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "valueOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "T",
+              "constraint": null,
+              "default": null
+            }
+          ],
+          "text": "function valueOf<T>(result: RemoteResult<T>): T {\n  if (!result.ok) throw result.error\n  return result.value\n}",
+          "params": [
+            {
+              "name": "result",
+              "type": "RemoteResult<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "T",
+          "body": "{\n  if (!result.ok) throw result.error\n  return result.value\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/terminal-controller/src/types.ts",
+      "bytes": 5884,
+      "lines": 133,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteUplinkWindow",
+                "local": "RemoteUplinkWindow"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WebTerminalId",
+        "TerminalRetentionFrame",
+        "TerminalShell",
+        "TerminalEnvironment",
+        "TerminalParty",
+        "TerminalSandboxMode",
+        "WebTerminalInfo",
+        "TerminalScreenRequest",
+        "TerminalScreenPage",
+        "TerminalScreenMark",
+        "TerminalCreateRequest",
+        "TerminalInput",
+        "TerminalFrame"
+      ],
+      "exportDetails": [
+        {
+          "name": "WebTerminalId",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalRetentionFrame",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalShell",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalEnvironment",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalParty",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalSandboxMode",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "WebTerminalInfo",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalScreenRequest",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalScreenPage",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalScreenMark",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalCreateRequest",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalInput",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalFrame",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-typert-protocol'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-typert-protocol' {\n  interface RemoteErrorDetailsMap {\n    /** The terminal identity is missing or has begun process cleanup. */\n    'terminal/unavailable': Record<string, never>\n    /** Input or resize was refused without invalidating the output attachment. */\n    'terminal/control-unavailable': { readonly reason: 'read-only' | 'not-running' }\n    /** Retained screens and pending allocations consume the Session's terminal quota. */\n    'terminal/limit-reached': { readonly limit: number }\n  }\n}",
+          "moduleBody": "{\n  interface RemoteErrorDetailsMap {\n    /** The terminal identity is missing or has begun process cleanup. */\n    'terminal/unavailable': Record<string, never>\n    /** Input or resize was refused without invalidating the output attachment. */\n    'terminal/control-unavailable': { readonly reason: 'read-only' | 'not-running' }\n    /** Retained screens and pending allocations consume the Session's terminal quota. */\n    'terminal/limit-reached': { readonly limit: number }\n  }\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WebTerminalId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type WebTerminalId = Branded<'WebTerminalId'>",
+          "aliasType": "Branded<'WebTerminalId'>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalRetentionFrame",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalRetentionFrame {\n  readonly type: 'retained'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "'retained'",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalShell",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalShell {\n  readonly path: string\n  readonly args: readonly string[]\n  readonly name: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "args",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalEnvironment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalEnvironment {\n  /** Logged current directory, read without filesystem validation. */\n  readonly cwd: string\n  readonly maxInputBytes: number\n  /** Maximum complete encoded Client input bytes retained until acknowledgement. */\n  readonly maxBufferedBytes: number\n  readonly maxCols: number\n  readonly maxRows: number\n  readonly scrollback: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxInputBytes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxBufferedBytes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxCols",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxRows",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "scrollback",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalParty",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type TerminalParty = 'user' | 'agent'",
+          "aliasType": "'user' | 'agent'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalSandboxMode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type TerminalSandboxMode = 'read-only' | 'workspace-write' | 'danger-full-access'",
+          "aliasType": "'read-only' | 'workspace-write' | 'danger-full-access'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebTerminalInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WebTerminalInfo {\n  readonly id: WebTerminalId\n  readonly title: string\n  readonly shell: TerminalShell\n  /** Initial working directory; shell directory changes do not update this field. */\n  readonly cwd: string\n  readonly cols: number\n  readonly rows: number\n  readonly state: 'running' | 'exited' | 'failed'\n  readonly exitCode: number | null\n  readonly error?: string\n  /** Party that created the terminal. */\n  readonly origin: TerminalParty\n  /** Input owner; an agent terminal passes to the user on the user's first typed input and never returns. */\n  readonly control: TerminalParty\n  /** Sandbox mode an agent terminal started under; user terminals run with system-user permissions and omit it. */\n  readonly sandboxMode?: TerminalSandboxMode\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "WebTerminalId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shell",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "TerminalShell",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cols",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "rows",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "'running' | 'exited' | 'failed'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "exitCode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number | null",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "origin",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "TerminalParty",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "control",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "TerminalParty",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sandboxMode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "TerminalSandboxMode",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalScreenRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalScreenRequest {\n  /** Lines to skip back from the newest line. */\n  readonly offset: number\n  /** Maximum lines to return. */\n  readonly count: number\n  /** Maximum UTF-8 bytes of the returned text; the newest bytes are kept. */\n  readonly maxBytes: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "offset",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "count",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxBytes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalScreenPage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalScreenPage {\n  readonly text: string\n  /** Logical lines currently retained, including scrollback. */\n  readonly totalLines: number\n  /** Inclusive newest-relative offset of the page. */\n  readonly lineBegin: number\n  /** Exclusive newest-relative offset after the returned lines. */\n  readonly lineEnd: number\n  /** Whether the byte bound dropped lines or cut a line inside the requested range. */\n  readonly truncated: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "totalLines",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lineBegin",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lineEnd",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalScreenMark",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalScreenMark {\n  /**\n   * Render logical lines from the marked row through the last content row of the screen as applied so far.\n   * @returns the lines; `truncated` means scrollback trimming discarded the marked row and rendering starts at the oldest row.\n   * @throws AgentTerminalError `unavailable` after the screen is released.\n   */\n  lines(): { readonly lines: readonly string[]; readonly truncated: boolean }\n  /** Release the emulator marker. */\n  dispose(): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "lines",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{ readonly lines: readonly string[]; readonly truncated: boolean }",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "{ readonly lines: readonly string[]; readonly truncated: boolean }",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dispose",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TerminalCreateRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TerminalCreateRequest {\n  /** A path returned by shell discovery; absent selects the execution default. */\n  readonly shellPath?: string\n  readonly id: WebTerminalId\n  readonly cols: number\n  readonly rows: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "shellPath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "WebTerminalId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cols",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "rows",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalInput",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type TerminalInput =\n  | { readonly type: 'write'; readonly sequence: number; readonly data: string; readonly typed?: boolean }\n  | { readonly type: 'resize'; readonly sequence: number; readonly cols: number; readonly rows: number }",
+          "aliasType": "| { readonly type: 'write'; readonly sequence: number; readonly data: string; readonly typed?: boolean }\n  | { readonly type: 'resize'; readonly sequence: number; readonly cols: number; readonly rows: number }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalFrame",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type TerminalFrame =\n  | { readonly type: 'snapshot'; readonly sequence: number; readonly screen: string; readonly info: WebTerminalInfo; readonly writable: boolean; readonly inputWindow?: RemoteUplinkWindow }\n  | { readonly type: 'output'; readonly sequence: number; readonly data: string }\n  | { readonly type: 'state'; readonly info: WebTerminalInfo; readonly writable: boolean }\n  | { readonly type: 'ack'; readonly sequence: number; readonly refusal?: 'read-only' | 'not-running' }",
+          "aliasType": "| { readonly type: 'snapshot'; readonly sequence: number; readonly screen: string; readonly info: WebTerminalInfo; readonly writable: boolean; readonly inputWindow?: RemoteUplinkWindow }\n  | { readonly type: 'output'; readonly sequence: number; readonly data: string }\n  | { readonly type: 'state'; readonly info: WebTerminalInfo; readonly writable: boolean }\n  | { readonly type: 'ack'; readonly sequence: number; readonly refusal?: 'read-only' | 'not-running' }"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-sidebar-terminal/src/client/terminal-theme.ts",
+      "bytes": 4697,
+      "lines": 105,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@xterm/xterm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IDisposable",
+                "local": "IDisposable"
+              },
+              {
+                "imported": "ITheme",
+                "local": "ITheme"
+              },
+              {
+                "imported": "Terminal",
+                "local": "Terminal"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TerminalTheme"
+      ],
+      "exportDetails": [
+        {
+          "name": "TerminalTheme",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const ansiKeys = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white', 'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite'] as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ansiKeys",
+              "type": null,
+              "initializer": "['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white', 'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite'] as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const specialKeys = ['foreground', 'background', 'cursor'] as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "specialKeys",
+              "type": null,
+              "initializer": "['foreground', 'background', 'cursor'] as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TerminalTheme",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class TerminalTheme implements IDisposable {\n  private defaults: ITheme = {}\n  private readonly indexed = new Map<number, string>()\n  private readonly special = new Map<(typeof specialKeys)[number], string>()\n  private readonly subscriptions: IDisposable[]\n\n  /**\n   * Observe complete OSC commands without consuming xterm's queries or color handling.\n   * @param terminal - opened emulator owned by the mounted screen.\n   */\n  constructor(private readonly terminal: Terminal) {\n    const observe = (code: number, change: (data: string) => void): IDisposable =>\n      terminal.parser.registerOscHandler(code, (data) => { change(data); return false })\n    this.subscriptions = [\n      observe(4, (data) => {\n        const parts = data.split(';')\n        for (let i = 0; i + 1 < parts.length; i += 2) {\n          const index = colorIndex(parts[i]!)\n          const color = oscColor(parts[i + 1]!)\n          if (index !== undefined && color !== undefined) this.indexed.set(index, color)\n        }\n      }),\n      observe(104, (data) => {\n        if (data === '') this.indexed.clear()\n        else for (const part of data.split(';')) {\n          const index = colorIndex(part)\n          if (index !== undefined) this.indexed.delete(index)\n        }\n        this.apply()\n      }),\n      ...specialKeys.flatMap((key, offset) => [\n        observe(10 + offset, (data) => {\n          for (const [i, part] of data.split(';').entries()) {\n            const target = specialKeys[offset + i]\n            const color = oscColor(part)\n            if (target !== undefined && color !== undefined) this.special.set(target, color)\n          }\n        }),\n        observe(110 + offset, () => { this.special.delete(key); this.apply() }),\n      ]),\n    ]\n  }\n\n  /**\n   * Apply changed DSH colors without replacing application-defined palette entries.\n   * @param background - resolved opaque DSH background.\n   * @param foreground - resolved DSH text color.\n   */\n  update(background: string, foreground: string): void {\n    if (this.defaults.background === background && this.defaults.foreground === foreground) return\n    this.defaults = {\n      background, foreground, cursor: foreground, cursorAccent: background,\n      selectionBackground: foreground, selectionForeground: background, selectionInactiveBackground: foreground,\n    }\n    this.apply()\n  }\n\n  /** Preferred cursor color after the initial DSH update, including OSC 12 overrides. */\n  get cursor(): string { return this.special.get('cursor') ?? this.defaults.cursor! }\n\n  /** Remove parser observers before the emulator is disposed. */\n  dispose(): void { for (const subscription of this.subscriptions) subscription.dispose() }\n\n  private apply(): void {\n    const theme: ITheme = { ...this.defaults, ...Object.fromEntries(this.special) }\n    for (const [index, color] of this.indexed) {\n      if (index < ansiKeys.length) theme[ansiKeys[index]!] = color\n      else (theme.extendedAnsi ??= [])[index - ansiKeys.length] = color\n    }\n    this.terminal.options.theme = theme\n  }\n}",
+          "heritage": [
+            "implements IDisposable"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "defaults",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "ITheme",
+              "optional": false,
+              "readonly": false,
+              "initializer": "{}",
+              "initializerKind": "ObjectLiteralExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "indexed",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<number, string>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "special",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<(typeof specialKeys)[number], string>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "subscriptions",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "IDisposable[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "terminal",
+                  "type": "Terminal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    const observe = (code: number, change: (data: string) => void): IDisposable =>\n      terminal.parser.registerOscHandler(code, (data) => { change(data); return false })\n    this.subscriptions = [\n      observe(4, (data) => {\n        const parts = data.split(';')\n        for (let i = 0; i + 1 < parts.length; i += 2) {\n          const index = colorIndex(parts[i]!)\n          const color = oscColor(parts[i + 1]!)\n          if (index !== undefined && color !== undefined) this.indexed.set(index, color)\n        }\n      }),\n      observe(104, (data) => {\n        if (data === '') this.indexed.clear()\n        else for (const part of data.split(';')) {\n          const index = colorIndex(part)\n          if (index !== undefined) this.indexed.delete(index)\n        }\n        this.apply()\n      }),\n      ...specialKeys.flatMap((key, offset) => [\n        observe(10 + offset, (data) => {\n          for (const [i, part] of data.split(';').entries()) {\n            const target = specialKeys[offset + i]\n            const color = oscColor(part)\n            if (target !== undefined && color !== undefined) this.special.set(target, color)\n          }\n        }),\n        observe(110 + offset, () => { this.special.delete(key); this.apply() }),\n      ]),\n    ]\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "update",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "background",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "foreground",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.defaults.background === background && this.defaults.foreground === foreground) return\n    this.defaults = {\n      background, foreground, cursor: foreground, cursorAccent: background,\n      selectionBackground: foreground, selectionForeground: background, selectionInactiveBackground: foreground,\n    }\n    this.apply()\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "cursor",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{ return this.special.get('cursor') ?? this.defaults.cursor! }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{ for (const subscription of this.subscriptions) subscription.dispose() }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "apply",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const theme: ITheme = { ...this.defaults, ...Object.fromEntries(this.special) }\n    for (const [index, color] of this.indexed) {\n      if (index < ansiKeys.length) theme[ansiKeys[index]!] = color\n      else (theme.extendedAnsi ??= [])[index - ansiKeys.length] = color\n    }\n    this.terminal.options.theme = theme\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "colorIndex",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function colorIndex(value: string): number | undefined {\n  return /^\\d+$/u.test(value) && Number(value) < 256 ? Number(value) : undefined\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  return /^\\d+$/u.test(value) && Number(value) < 256 ? Number(value) : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "oscColor",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function oscColor(value: string): string | undefined {\n  const rgb = /^rgb:([\\da-f]{1,4})\\/([\\da-f]{1,4})\\/([\\da-f]{1,4})$/iu.exec(value)\n  let channels: string[]\n  if (rgb !== null) {\n    channels = rgb.slice(1)\n    if (!channels.every(channel => channel.length === channels[0]!.length)) return\n  } else {\n    if (!/^#(?:[\\da-f]{3}){1,4}$/iu.test(value)) return\n    const width = (value.length - 1) / 3\n    channels = [value.slice(1, width + 1), value.slice(width + 1, 2 * width + 1), value.slice(2 * width + 1)]\n  }\n  return `#${channels.map((channel) => {\n    const n = rgb === null\n      ? Number.parseInt(channel.padEnd(2, '0').slice(0, 2), 16)\n      : Math.round(Number.parseInt(channel, 16) * 255 / (16 ** channel.length - 1))\n    return n.toString(16).padStart(2, '0')\n  }).join('')}`\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const rgb = /^rgb:([\\da-f]{1,4})\\/([\\da-f]{1,4})\\/([\\da-f]{1,4})$/iu.exec(value)\n  let channels: string[]\n  if (rgb !== null) {\n    channels = rgb.slice(1)\n    if (!channels.every(channel => channel.length === channels[0]!.length)) return\n  } else {\n    if (!/^#(?:[\\da-f]{3}){1,4}$/iu.test(value)) return\n    const width = (value.length - 1) / 3\n    channels = [value.slice(1, width + 1), value.slice(width + 1, 2 * width + 1), value.slice(2 * width + 1)]\n  }\n  return `#${channels.map((channel) => {\n    const n = rgb === null\n      ? Number.parseInt(channel.padEnd(2, '0').slice(0, 2), 16)\n      : Math.round(Number.parseInt(channel, 16) * 255 / (16 ** channel.length - 1))\n    return n.toString(16).padStart(2, '0')\n  }).join('')}`\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-sidebar-terminal/src/client/terminal.tsx",
+      "bytes": 10187,
+      "lines": 201,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useLayoutEffect",
+                "local": "useLayoutEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@xterm/xterm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Terminal",
+                "local": "Terminal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@xterm/addon-fit",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FitAddon",
+                "local": "FitAddon"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconPlusOutlineRegular",
+                "local": "IconPlusOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-terminal-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TerminalViewState",
+                "local": "TerminalViewState"
+              },
+              {
+                "imported": "TerminalView",
+                "local": "TerminalView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-theme/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ThemeSnapshot",
+                "local": "ThemeSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./face.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TerminalBodyInjected",
+                "local": "TerminalBodyInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@xterm/xterm/css/xterm.css",
+          "clause": {
+            "sideEffectOnly": true
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./terminal.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./terminal-theme.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TerminalTheme",
+                "local": "TerminalTheme"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./terminal-cursor.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "observeTerminalCursor",
+                "local": "observeTerminalCursor"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "TerminalBodyProps",
+        "TerminalBody"
+      ],
+      "exportDetails": [
+        {
+          "name": "TerminalBodyProps",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "TerminalBody",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TerminalBodyProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type TerminalBodyProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'sidebarTerminal'> & InjectFace<TerminalBodyInjected>",
+          "aliasType": "PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'sidebarTerminal'> & InjectFace<TerminalBodyInjected>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "TerminalBody",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t }: TerminalBodyProps): ReactNode {\n  const { tab } = useTabInfo()\n  const theme = useTheme(value => value)\n  const model = view(tab.id)\n  const state = useTerminal(tab.id)\n  useEffect(() => model.mount(), [model])\n  if (state === undefined) return null\n  const newTerminal = <Button variant=\"primary\" size={state.issue === 'missingTerminal' ? 'md' : 'sm'}\n    icon={<span className={css.actionIcon} aria-hidden=\"true\"><IconPlusOutlineRegular /></span>}\n    onClick={() => { tab.actions.openTab('terminal', { replaceTab: true }) }}>\n    {t('new')}\n  </Button>\n  if (state.issue === 'missingTerminal') return <section className={css.root} data-sidebar-terminal>\n    <div className={css.empty}>\n      <svg width=\"36\" height=\"36\" viewBox=\"0 0 28 28\" fill=\"none\" aria-hidden=\"true\">\n        <rect x=\"3\" y=\"5\" width=\"22\" height=\"19\" rx=\"3\" fill=\"#17191d\" />\n        <path d=\"m8 10 4 4-4 4M15 18h5\" stroke=\"#fff\" strokeWidth=\"1.7\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n      </svg>\n      <p className={css.emptyMessage} role=\"alert\">{t('missingTerminal')}</p>\n      {newTerminal}\n    </div>\n  </section>\n  const error = state.phase === 'disconnected' ? undefined : state.issue === undefined ? state.error ?? state.info?.error : t(state.issue)\n  let status: string | undefined\n  if (state.phase === 'idle' || state.phase === 'loading') status = t('loading')\n  else if (state.phase === 'creating' || state.phase === 'connecting' || state.phase === 'disconnected') status = t(state.phase)\n  else if (state.info?.state === 'exited') status = t('exited', { code: String(state.info.exitCode ?? '—') })\n  else if (state.info?.state === 'failed') status = t('unavailable')\n  else if (state.phase === 'closed') status = t('closed')\n  const ended = state.info?.state === 'exited' || state.phase === 'closed'\n  const retry = !ended && (state.phase === 'failed' || state.phase === 'disconnected')\n  const readOnly = state.phase === 'connected' && state.info?.state === 'running' && !state.writable\n  return (\n    <section className={css.root} data-sidebar-terminal>\n      {(status !== undefined || retry || readOnly) && <div className={css.status} role=\"status\">\n        {status}\n        {readOnly && <>{t('readonly')} <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('control')}</Button></>}\n        {retry && (state.info === undefined\n          ? <Button variant=\"outline\" size=\"sm\" onClick={() => { void model.refresh() }}>{t(state.phase === 'disconnected' ? 'reconnect' : 'retry')}</Button>\n          : <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('reconnect')}</Button>)}\n        {ended && newTerminal}\n      </div>}\n      {state.info !== undefined && <TerminalScreen state={state} model={model} visible={tab.visible} label={t('title')} theme={theme} />}\n      {error !== undefined && <p className={css.error} role=\"alert\">{t('failed', { message: error })}</p>}\n    </section>\n  )\n}",
+          "params": [
+            {
+              "name": "{ useTabInfo, useTerminal, useTheme, view, t }",
+              "type": "TerminalBodyProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const { tab } = useTabInfo()\n  const theme = useTheme(value => value)\n  const model = view(tab.id)\n  const state = useTerminal(tab.id)\n  useEffect(() => model.mount(), [model])\n  if (state === undefined) return null\n  const newTerminal = <Button variant=\"primary\" size={state.issue === 'missingTerminal' ? 'md' : 'sm'}\n    icon={<span className={css.actionIcon} aria-hidden=\"true\"><IconPlusOutlineRegular /></span>}\n    onClick={() => { tab.actions.openTab('terminal', { replaceTab: true }) }}>\n    {t('new')}\n  </Button>\n  if (state.issue === 'missingTerminal') return <section className={css.root} data-sidebar-terminal>\n    <div className={css.empty}>\n      <svg width=\"36\" height=\"36\" viewBox=\"0 0 28 28\" fill=\"none\" aria-hidden=\"true\">\n        <rect x=\"3\" y=\"5\" width=\"22\" height=\"19\" rx=\"3\" fill=\"#17191d\" />\n        <path d=\"m8 10 4 4-4 4M15 18h5\" stroke=\"#fff\" strokeWidth=\"1.7\" strokeLinecap=\"round\" strokeLinejoin=\"round\" />\n      </svg>\n      <p className={css.emptyMessage} role=\"alert\">{t('missingTerminal')}</p>\n      {newTerminal}\n    </div>\n  </section>\n  const error = state.phase === 'disconnected' ? undefined : state.issue === undefined ? state.error ?? state.info?.error : t(state.issue)\n  let status: string | undefined\n  if (state.phase === 'idle' || state.phase === 'loading') status = t('loading')\n  else if (state.phase === 'creating' || state.phase === 'connecting' || state.phase === 'disconnected') status = t(state.phase)\n  else if (state.info?.state === 'exited') status = t('exited', { code: String(state.info.exitCode ?? '—') })\n  else if (state.info?.state === 'failed') status = t('unavailable')\n  else if (state.phase === 'closed') status = t('closed')\n  const ended = state.info?.state === 'exited' || state.phase === 'closed'\n  const retry = !ended && (state.phase === 'failed' || state.phase === 'disconnected')\n  const readOnly = state.phase === 'connected' && state.info?.state === 'running' && !state.writable\n  return (\n    <section className={css.root} data-sidebar-terminal>\n      {(status !== undefined || retry || readOnly) && <div className={css.status} role=\"status\">\n        {status}\n        {readOnly && <>{t('readonly')} <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('control')}</Button></>}\n        {retry && (state.info === undefined\n          ? <Button variant=\"outline\" size=\"sm\" onClick={() => { void model.refresh() }}>{t(state.phase === 'disconnected' ? 'reconnect' : 'retry')}</Button>\n          : <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('reconnect')}</Button>)}\n        {ended && newTerminal}\n      </div>}\n      {state.info !== undefined && <TerminalScreen state={state} model={model} visible={tab.visible} label={t('title')} theme={theme} />}\n      {error !== undefined && <p className={css.error} role=\"alert\">{t('failed', { message: error })}</p>}\n    </section>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const TYPED_INPUT_WINDOW_MS = 250",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TYPED_INPUT_WINDOW_MS",
+              "type": null,
+              "initializer": "250",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const INPUT_GESTURES = ['keydown', 'beforeinput', 'paste', 'compositionend', 'drop', 'mousedown', 'touchstart'] as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "INPUT_GESTURES",
+              "type": null,
+              "initializer": "['keydown', 'beforeinput', 'paste', 'compositionend', 'drop', 'mousedown', 'touchstart'] as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const FOCUS_REPORTS = new Set(['\\x1b[I', '\\x1b[O'])",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "FOCUS_REPORTS",
+              "type": null,
+              "initializer": "new Set(['\\x1b[I', '\\x1b[O'])",
+              "initializerKind": "NewExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "TerminalScreen",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function TerminalScreen({ state, model, visible, label, theme }: {\n  state: TerminalViewState\n  model: TerminalView\n  visible: boolean\n  label: string\n  theme: ThemeSnapshot\n}): ReactNode {\n  const element = useRef<HTMLDivElement>(null)\n  const terminal = useRef<Terminal>()\n  const fit = useRef<FitAddon>()\n  const colors = useRef<TerminalTheme>()\n  const lastRevision = useRef(0)\n  const fontFamily = terminalFontFamily(theme.fontFamilies.terminal)\n  const fontSize = theme.fontSizes.terminal\n  const current = useRef({ state, visible, fontFamily, fontSize })\n  current.current = { state, visible, fontFamily, fontSize }\n\n  useLayoutEffect(() => {\n    const node = element.current!\n    const xterm = new Terminal({\n      minimumContrastRatio: 4.5, cursorBlink: true, fontSize: current.current.fontSize, fontFamily: current.current.fontFamily,\n      scrollback: current.current.state.environment?.scrollback ?? 0,\n    })\n    const addon = new FitAddon()\n    xterm.loadAddon(addon)\n    xterm.open(node)\n    const palette = new TerminalTheme(xterm)\n    colors.current = palette\n    const cursor = observeTerminalCursor(xterm, node, () => palette.cursor)\n    xterm.textarea?.setAttribute('aria-label', label)\n    terminal.current = xterm\n    fit.current = addon\n    lastRevision.current = 0\n    let gestureAt = Number.NEGATIVE_INFINITY\n    const gesture = (): void => { gestureAt = performance.now() }\n    for (const type of INPUT_GESTURES) node.addEventListener(type, gesture, { capture: true, passive: true })\n    const input = xterm.onData((data) => {\n      model.write(data, performance.now() - gestureAt < TYPED_INPUT_WINDOW_MS && !FOCUS_REPORTS.has(data))\n    })\n    const measure = (): void => {\n      if (!current.current.visible || !current.current.state.writable || node.clientWidth === 0 || node.clientHeight === 0) return\n      fitScreen(xterm, addon, current.current.state, model)\n    }\n    const observer = new ResizeObserver(measure)\n    observer.observe(node)\n    return () => {\n      observer.disconnect()\n      for (const type of INPUT_GESTURES) node.removeEventListener(type, gesture, { capture: true })\n      input.dispose()\n      cursor.dispose()\n      palette.dispose()\n      xterm.dispose()\n      terminal.current = undefined\n      fit.current = undefined\n    }\n  }, [model])\n\n  useLayoutEffect(() => {\n    const style = getComputedStyle(element.current!)\n    colors.current!.update(style.backgroundColor, style.color)\n  }, [theme, model])\n\n  useLayoutEffect(() => {\n    const xterm = terminal.current!\n    if (xterm.options.fontFamily === fontFamily && xterm.options.fontSize === fontSize) return\n    // xterm remeasures cells on option change; refit so the Host grid follows the new cell size.\n    xterm.options.fontFamily = fontFamily\n    xterm.options.fontSize = fontSize\n    const { state: live, visible: shown } = current.current\n    if (shown && live.writable && element.current!.clientWidth && element.current!.clientHeight) {\n      fitScreen(xterm, fit.current!, live, model)\n    }\n  }, [fontFamily, fontSize, model])\n\n  useLayoutEffect(() => {\n    const xterm = terminal.current!\n    const render = state.render\n    if (render === undefined || render.revision <= lastRevision.current) return\n    lastRevision.current = render.revision\n    if (render.frame.type === 'snapshot') {\n      xterm.reset()\n      xterm.resize(render.frame.info.cols, render.frame.info.rows)\n    }\n    xterm.write(render.frame.type === 'snapshot' ? render.frame.screen : render.frame.data, () => { model.acknowledge(render.revision) })\n  }, [state.render, model])\n\n  useLayoutEffect(() => {\n    const xterm = terminal.current!\n    xterm.options.disableStdin = !state.writable\n    if (visible && state.writable && element.current?.clientWidth && element.current.clientHeight) {\n      fitScreen(xterm, fit.current!, state, model)\n    } else if (state.info !== undefined && !state.writable) xterm.resize(state.info.cols, state.info.rows)\n  }, [visible, state.writable, state.info?.cols, state.info?.rows, model])\n  useEffect(() => {\n    terminal.current!.textarea?.setAttribute('aria-label', label)\n  }, [label])\n  useEffect(() => { if (visible && state.writable) terminal.current!.focus() }, [visible, state.writable])\n  return <div className={css.screen} ref={element} />\n}",
+          "params": [
+            {
+              "name": "{ state, model, visible, label, theme }",
+              "type": "{\n  state: TerminalViewState\n  model: TerminalView\n  visible: boolean\n  label: string\n  theme: ThemeSnapshot\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const element = useRef<HTMLDivElement>(null)\n  const terminal = useRef<Terminal>()\n  const fit = useRef<FitAddon>()\n  const colors = useRef<TerminalTheme>()\n  const lastRevision = useRef(0)\n  const fontFamily = terminalFontFamily(theme.fontFamilies.terminal)\n  const fontSize = theme.fontSizes.terminal\n  const current = useRef({ state, visible, fontFamily, fontSize })\n  current.current = { state, visible, fontFamily, fontSize }\n\n  useLayoutEffect(() => {\n    const node = element.current!\n    const xterm = new Terminal({\n      minimumContrastRatio: 4.5, cursorBlink: true, fontSize: current.current.fontSize, fontFamily: current.current.fontFamily,\n      scrollback: current.current.state.environment?.scrollback ?? 0,\n    })\n    const addon = new FitAddon()\n    xterm.loadAddon(addon)\n    xterm.open(node)\n    const palette = new TerminalTheme(xterm)\n    colors.current = palette\n    const cursor = observeTerminalCursor(xterm, node, () => palette.cursor)\n    xterm.textarea?.setAttribute('aria-label', label)\n    terminal.current = xterm\n    fit.current = addon\n    lastRevision.current = 0\n    let gestureAt = Number.NEGATIVE_INFINITY\n    const gesture = (): void => { gestureAt = performance.now() }\n    for (const type of INPUT_GESTURES) node.addEventListener(type, gesture, { capture: true, passive: true })\n    const input = xterm.onData((data) => {\n      model.write(data, performance.now() - gestureAt < TYPED_INPUT_WINDOW_MS && !FOCUS_REPORTS.has(data))\n    })\n    const measure = (): void => {\n      if (!current.current.visible || !current.current.state.writable || node.clientWidth === 0 || node.clientHeight === 0) return\n      fitScreen(xterm, addon, current.current.state, model)\n    }\n    const observer = new ResizeObserver(measure)\n    observer.observe(node)\n    return () => {\n      observer.disconnect()\n      for (const type of INPUT_GESTURES) node.removeEventListener(type, gesture, { capture: true })\n      input.dispose()\n      cursor.dispose()\n      palette.dispose()\n      xterm.dispose()\n      terminal.current = undefined\n      fit.current = undefined\n    }\n  }, [model])\n\n  useLayoutEffect(() => {\n    const style = getComputedStyle(element.current!)\n    colors.current!.update(style.backgroundColor, style.color)\n  }, [theme, model])\n\n  useLayoutEffect(() => {\n    const xterm = terminal.current!\n    if (xterm.options.fontFamily === fontFamily && xterm.options.fontSize === fontSize) return\n    // xterm remeasures cells on option change; refit so the Host grid follows the new cell size.\n    xterm.options.fontFamily = fontFamily\n    xterm.options.fontSize = fontSize\n    const { state: live, visible: shown } = current.current\n    if (shown && live.writable && element.current!.clientWidth && element.current!.clientHeight) {\n      fitScreen(xterm, fit.current!, live, model)\n    }\n  }, [fontFamily, fontSize, model])\n\n  useLayoutEffect(() => {\n    const xterm = terminal.current!\n    const render = state.render\n    if (render === undefined || render.revision <= lastRevision.current) return\n    lastRevision.current = render.revision\n    if (render.frame.type === 'snapshot') {\n      xterm.reset()\n      xterm.resize(render.frame.info.cols, render.frame.info.rows)\n    }\n    xterm.write(render.frame.type === 'snapshot' ? render.frame.screen : render.frame.data, () => { model.acknowledge(render.revision) })\n  }, [state.render, model])\n\n  useLayoutEffect(() => {\n    const xterm = terminal.current!\n    xterm.options.disableStdin = !state.writable\n    if (visible && state.writable && element.current?.clientWidth && element.current.clientHeight) {\n      fitScreen(xterm, fit.current!, state, model)\n    } else if (state.info !== undefined && !state.writable) xterm.resize(state.info.cols, state.info.rows)\n  }, [visible, state.writable, state.info?.cols, state.info?.rows, model])\n  useEffect(() => {\n    terminal.current!.textarea?.setAttribute('aria-label', label)\n  }, [label])\n  useEffect(() => { if (visible && state.writable) terminal.current!.focus() }, [visible, state.writable])\n  return <div className={css.screen} ref={element} />\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const TERMINAL_FONT_STACK = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "TERMINAL_FONT_STACK",
+              "type": null,
+              "initializer": "'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "terminalFontFamily",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function terminalFontFamily(list: string): string {\n  return list === '' ? TERMINAL_FONT_STACK : `${list}, ${TERMINAL_FONT_STACK}`\n}",
+          "params": [
+            {
+              "name": "list",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return list === '' ? TERMINAL_FONT_STACK : `${list}, ${TERMINAL_FONT_STACK}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fitScreen",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function fitScreen(xterm: Terminal, fit: FitAddon, state: TerminalViewState, model: TerminalView): void {\n  const dimensions = fit.proposeDimensions()\n  const environment = state.environment\n  if (dimensions === undefined || environment === undefined) return\n  const cols = Math.min(dimensions.cols, environment.maxCols)\n  const rows = Math.min(dimensions.rows, environment.maxRows)\n  if (cols < 2 || rows < 1) return\n  xterm.resize(cols, rows)\n  model.resize(cols, rows)\n}",
+          "params": [
+            {
+              "name": "xterm",
+              "type": "Terminal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fit",
+              "type": "FitAddon",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "state",
+              "type": "TerminalViewState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "model",
+              "type": "TerminalView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const dimensions = fit.proposeDimensions()\n  const environment = state.environment\n  if (dimensions === undefined || environment === undefined) return\n  const cols = Math.min(dimensions.cols, environment.maxCols)\n  const rows = Math.min(dimensions.rows, environment.maxRows)\n  if (cols < 2 || rows < 1) return\n  xterm.resize(cols, rows)\n  model.resize(cols, rows)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "variant": "\"primary\"",
+            "size": "{state.issue === 'missingTerminal' ? 'md' : 'sm'}",
+            "icon": "{<span className={css.actionIcon} aria-hidden=\"true\"><IconPlusOutlineRegular /></span>}",
+            "onClick": "{() => { tab.actions.openTab('terminal', { replaceTab: true }) }}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "variant",
+              "text": "\"primary\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "size",
+              "text": "{state.issue === 'missingTerminal' ? 'md' : 'sm'}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ConditionalExpression",
+                "text": "state.issue === 'missingTerminal' ? 'md' : 'sm'",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "icon",
+              "text": "{<span className={css.actionIcon} aria-hidden=\"true\"><IconPlusOutlineRegular /></span>}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "JsxElement",
+                "text": "<span className={css.actionIcon} aria-hidden=\"true\"><IconPlusOutlineRegular /></span>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.actionIcon}",
+                      "aria-hidden": "\"true\""
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.actionIcon}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.actionIcon",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-hidden",
+                        "text": "\"true\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "IconPlusOutlineRegular",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "onClick",
+              "text": "{() => { tab.actions.openTab('terminal', { replaceTab: true }) }}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ArrowFunction",
+                "text": "() => { tab.actions.openTab('terminal', { replaceTab: true }) }",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": "CallExpression",
+              "text": "t('new')",
+              "jsx": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "section",
+          "props": {
+            "className": "{css.root}",
+            "data-sidebar-terminal": "true"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.root}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.root",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-sidebar-terminal",
+              "text": "true",
+              "valueKind": "true",
+              "expression": null
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.empty}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.empty}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.empty",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "svg",
+                  "props": {
+                    "width": "\"36\"",
+                    "height": "\"36\"",
+                    "viewBox": "\"0 0 28 28\"",
+                    "fill": "\"none\"",
+                    "aria-hidden": "\"true\""
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "width",
+                      "text": "\"36\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "height",
+                      "text": "\"36\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "viewBox",
+                      "text": "\"0 0 28 28\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "fill",
+                      "text": "\"none\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-hidden",
+                      "text": "\"true\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "rect",
+                      "props": {
+                        "x": "\"3\"",
+                        "y": "\"5\"",
+                        "width": "\"22\"",
+                        "height": "\"19\"",
+                        "rx": "\"3\"",
+                        "fill": "\"#17191d\""
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "x",
+                          "text": "\"3\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "y",
+                          "text": "\"5\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "width",
+                          "text": "\"22\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "height",
+                          "text": "\"19\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "rx",
+                          "text": "\"3\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "fill",
+                          "text": "\"#17191d\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        }
+                      ],
+                      "children": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "path",
+                      "props": {
+                        "d": "\"m8 10 4 4-4 4M15 18h5\"",
+                        "stroke": "\"#fff\"",
+                        "strokeWidth": "\"1.7\"",
+                        "strokeLinecap": "\"round\"",
+                        "strokeLinejoin": "\"round\""
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "d",
+                          "text": "\"m8 10 4 4-4 4M15 18h5\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "stroke",
+                          "text": "\"#fff\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "strokeWidth",
+                          "text": "\"1.7\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "strokeLinecap",
+                          "text": "\"round\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "strokeLinejoin",
+                          "text": "\"round\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        }
+                      ],
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "p",
+                  "props": {
+                    "className": "{css.emptyMessage}",
+                    "role": "\"alert\""
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.emptyMessage}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.emptyMessage",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "role",
+                      "text": "\"alert\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('missingTerminal')",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "Identifier",
+                  "text": "newTerminal",
+                  "jsx": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "section",
+          "props": {
+            "className": "{css.root}",
+            "data-sidebar-terminal": "true"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.root}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.root",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-sidebar-terminal",
+              "text": "true",
+              "valueKind": "true",
+              "expression": null
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "(status !== undefined || retry || readOnly) && <div className={css.status} role=\"status\">\n        {status}\n        {readOnly && <>{t('readonly')} <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('control')}</Button></>}\n        {retry && (state.info === undefined\n          ? <Button variant=\"outline\" size=\"sm\" onClick={() => { void model.refresh() }}>{t(state.phase === 'disconnected' ? 'reconnect' : 'retry')}</Button>\n          : <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('reconnect')}</Button>)}\n        {ended && newTerminal}\n      </div>",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.status}",
+                    "role": "\"status\""
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.status}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.status",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "role",
+                      "text": "\"status\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "Identifier",
+                      "text": "status",
+                      "jsx": []
+                    },
+                    {
+                      "type": "expression",
+                      "kind": "BinaryExpression",
+                      "text": "readOnly && <>{t('readonly')} <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('control')}</Button></>",
+                      "jsx": [
+                        {
+                          "type": "fragment",
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('readonly')",
+                              "jsx": []
+                            },
+                            {
+                              "type": "element",
+                              "tag": "Button",
+                              "props": {
+                                "variant": "\"outline\"",
+                                "size": "\"sm\"",
+                                "onClick": "{() => { model.connect() }}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "variant",
+                                  "text": "\"outline\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "size",
+                                  "text": "\"sm\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "onClick",
+                                  "text": "{() => { model.connect() }}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "ArrowFunction",
+                                    "text": "() => { model.connect() }",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "CallExpression",
+                                  "text": "t('control')",
+                                  "jsx": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "kind": "BinaryExpression",
+                      "text": "retry && (state.info === undefined\n          ? <Button variant=\"outline\" size=\"sm\" onClick={() => { void model.refresh() }}>{t(state.phase === 'disconnected' ? 'reconnect' : 'retry')}</Button>\n          : <Button variant=\"outline\" size=\"sm\" onClick={() => { model.connect() }}>{t('reconnect')}</Button>)",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "Button",
+                          "props": {
+                            "variant": "\"outline\"",
+                            "size": "\"sm\"",
+                            "onClick": "{() => { void model.refresh() }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "variant",
+                              "text": "\"outline\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "\"sm\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{() => { void model.refresh() }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "() => { void model.refresh() }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t(state.phase === 'disconnected' ? 'reconnect' : 'retry')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "Button",
+                          "props": {
+                            "variant": "\"outline\"",
+                            "size": "\"sm\"",
+                            "onClick": "{() => { model.connect() }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "variant",
+                              "text": "\"outline\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "\"sm\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{() => { model.connect() }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "() => { model.connect() }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('reconnect')",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "kind": "BinaryExpression",
+                      "text": "ended && newTerminal",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "state.info !== undefined && <TerminalScreen state={state} model={model} visible={tab.visible} label={t('title')} theme={theme} />",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "TerminalScreen",
+                  "props": {
+                    "state": "{state}",
+                    "model": "{model}",
+                    "visible": "{tab.visible}",
+                    "label": "{t('title')}",
+                    "theme": "{theme}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "state",
+                      "text": "{state}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "state",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "model",
+                      "text": "{model}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "model",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "visible",
+                      "text": "{tab.visible}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "tab.visible",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "label",
+                      "text": "{t('title')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('title')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "theme",
+                      "text": "{theme}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "theme",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "error !== undefined && <p className={css.error} role=\"alert\">{t('failed', { message: error })}</p>",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "p",
+                  "props": {
+                    "className": "{css.error}",
+                    "role": "\"alert\""
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.error}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.error",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "role",
+                      "text": "\"alert\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('failed', { message: error })",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.screen}",
+            "ref": "{element}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.screen}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.screen",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "ref",
+              "text": "{element}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "element",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

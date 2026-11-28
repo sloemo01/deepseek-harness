@@ -4,7 +4,7 @@
 //! object identity, `agent.ctx`, and arbitrary thrown values directly from
 //! Cordis. Those primitives belong to the core/agent migration lanes rather
 //! than to this crate. This module therefore defines only the exact surface the
-//! forwarding adapter needs; the integration lane must back it with the real
+//! forwarding adapter needs. `cordis_host_events` backs it with the real
 //! native event plane rather than duplicating forwarding behavior elsewhere.
 
 use dsh_api_gateway::units::u001::protocol::RemoteEventRejection;
