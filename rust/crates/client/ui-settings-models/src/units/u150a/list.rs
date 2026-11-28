@@ -156,6 +156,30 @@ impl Picker {
     }
 }
 
+/// Compact ghost button used by the candidate toolbar (`size="sm"` in the oracle).
+fn small_ghost_button(
+    text: String,
+    focus: &FocusHandle,
+    disabled: bool,
+    cx: &App,
+    action: impl Fn(&mut Window, &mut App) + 'static,
+) -> gpui::Stateful<Div> {
+    let p = cx.theme().palette;
+    let node = control(text.clone(), focus, disabled, cx, action)
+        .h(px(28.))
+        .px(px(10.))
+        .rounded(px(radius::SM))
+        .text_size(px(12.))
+        .line_height(px(18.))
+        .text_color(p.alias_label_primary)
+        .child(text);
+    if disabled {
+        node
+    } else {
+        node.hover(move |style| style.bg(p.alias_interactive_bg_hover))
+    }
+}
+
 fn model_id(model: &ModelDraft) -> &str {
     model
         .fields
@@ -481,7 +505,7 @@ impl ModelListEditor {
             .gap(px(8.))
             .mb(px(6.))
             .child(div().flex_1().min_w(px(0.)).child(self.query.clone()))
-            .child(button(
+            .child(small_ghost_button(
                 copy.text(if all_visible_picked {
                     "fetchDeselectAll"
                 } else {
@@ -489,7 +513,6 @@ impl ModelListEditor {
                 }),
                 &self.focuses[0],
                 visible.is_empty(),
-                false,
                 cx,
                 move |_, cx| {
                     let _ = weak.update(cx, |view, cx| {
@@ -623,16 +646,15 @@ fn dialog_layer(
 ) -> impl IntoElement {
     let viewport = window.viewport_size();
     let p = cx.theme().palette;
-    let compact = viewport.width <= px(560.);
     let close = Rc::new(close);
     let backdrop = close.clone();
     let panel = div()
         .id("models-fetch-dialog-panel")
-        .w(px(width).min((viewport.width - px(32.)).max(px(0.))))
-        .max_h((viewport.height - px(32.)).max(px(0.)))
-        .overflow_y_scroll()
+        .w(px(width).min((viewport.width - px(48.)).max(px(0.))))
+        .max_h((viewport.height - px(48.)).max(px(0.)))
+        .overflow_hidden()
         .rounded(px(radius::PANEL))
-        .p(px(if compact { 24. } else { 28. }))
+        .pb(px(24.))
         .bg(p.alias_bg_layer_2)
         .shadow(cx.theme().elevation_prominent(p.alias_border_l3))
         .text_color(p.alias_label_primary)
@@ -737,15 +759,18 @@ impl Render for ModelListEditor {
                 .flex()
                 .flex_col()
                 .gap(px(8.))
+                .px(px(24.))
+                .pt(px(22.))
                 .child(
                     div()
                         .flex()
                         .justify_between()
                         .items_center()
+                        .pb(px(4.))
                         .child(
                             div()
-                                .text_size(px(20.))
-                                .line_height(px(28.))
+                                .text_size(px(16.))
+                                .line_height(px(24.))
                                 .font_weight(gpui::FontWeight::MEDIUM)
                                 .child(copy.text("fetchTitle")),
                         )
@@ -753,7 +778,7 @@ impl Render for ModelListEditor {
                 )
                 .child(self.picker_body(picker, &rows, cx));
             let weak = cx.weak_entity();
-            root = root.child(dialog_layer(body, 520., window, cx, move |window, cx| {
+            root = root.child(dialog_layer(body, 380., window, cx, move |window, cx| {
                 let _ = weak.update(cx, |view, cx| view.close_picker(window, cx));
             }));
         }
