@@ -156,17 +156,27 @@ impl CordisClientRuntime {
     pub fn panel_actions(
         self: &Arc<Self>,
         approve: Arc<
-            dyn Fn(ApprovalRequestId, bool) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+            dyn Fn(
+                    ApprovalRequestId,
+                    bool,
+                )
+                    -> dsh_prelude::futures::future::BoxFuture<'static, Result<(), String>>
                 + Send
                 + Sync,
         >,
         decline: Arc<
-            dyn Fn(ApprovalRequestId) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+            dyn Fn(
+                    ApprovalRequestId,
+                )
+                    -> dsh_prelude::futures::future::BoxFuture<'static, Result<(), String>>
                 + Send
                 + Sync,
         >,
         run: Arc<
-            dyn Fn(CordisUserRunRequest) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+            dyn Fn(
+                    CordisUserRunRequest,
+                )
+                    -> dsh_prelude::futures::future::BoxFuture<'static, Result<(), String>>
                 + Send
                 + Sync,
         >,
@@ -214,17 +224,24 @@ impl CordisClientRuntime {
 struct RuntimePanelActions {
     runtime: Arc<CordisClientRuntime>,
     approve: Arc<
-        dyn Fn(ApprovalRequestId, bool) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+        dyn Fn(
+                ApprovalRequestId,
+                bool,
+            ) -> dsh_prelude::futures::future::BoxFuture<'static, Result<(), String>>
             + Send
             + Sync,
     >,
     decline: Arc<
-        dyn Fn(ApprovalRequestId) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+        dyn Fn(
+                ApprovalRequestId,
+            ) -> dsh_prelude::futures::future::BoxFuture<'static, Result<(), String>>
             + Send
             + Sync,
     >,
     run: Arc<
-        dyn Fn(CordisUserRunRequest) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+        dyn Fn(
+                CordisUserRunRequest,
+            ) -> dsh_prelude::futures::future::BoxFuture<'static, Result<(), String>>
             + Send
             + Sync,
     >,
@@ -232,15 +249,19 @@ struct RuntimePanelActions {
 
 #[dsh_prelude::async_trait]
 impl CordisPanelActions for RuntimePanelActions {
-    async fn approve(&self, request_id: ApprovalRequestId, approve_future_versions: bool) {
+    async fn approve(
+        &self,
+        request_id: ApprovalRequestId,
+        approve_future_versions: bool,
+    ) -> Result<(), String> {
         (self.approve)(request_id, approve_future_versions).await
     }
 
-    async fn decline(&self, request_id: ApprovalRequestId) {
+    async fn decline(&self, request_id: ApprovalRequestId) -> Result<(), String> {
         (self.decline)(request_id).await
     }
 
-    async fn run(&self, request: CordisUserRunRequest) {
+    async fn run(&self, request: CordisUserRunRequest) -> Result<(), String> {
         (self.run)(request).await
     }
 

@@ -104,9 +104,13 @@ pub struct CordisRunCardFace {
 /// Frame-wide panel lifecycle verbs.
 #[async_trait]
 pub trait CordisPanelActions: Send + Sync {
-    async fn approve(&self, request_id: ApprovalRequestId, approve_future_versions: bool);
-    async fn decline(&self, request_id: ApprovalRequestId);
-    async fn run(&self, request: CordisUserRunRequest);
+    async fn approve(
+        &self,
+        request_id: ApprovalRequestId,
+        approve_future_versions: bool,
+    ) -> Result<(), String>;
+    async fn decline(&self, request_id: ApprovalRequestId) -> Result<(), String>;
+    async fn run(&self, request: CordisUserRunRequest) -> Result<(), String>;
     async fn stop(
         &self,
         session_id: SessionId,

@@ -105,24 +105,27 @@ impl CordisPanelActionDriver {
                     request_id,
                     approve_future_versions,
                     ..
-                } => {
-                    actions.approve(request_id, approve_future_versions).await;
-                    if let Some(close) = close_panel {
-                        close();
+                } => match actions.approve(request_id, approve_future_versions).await {
+                    Ok(()) => {
+                        if let Some(close) = close_panel {
+                            close();
+                        }
+                        None
                     }
-                    None
-                }
+                    Err(message) => Some(message),
+                },
                 PanelIntent::Decline { request_id, .. } => {
-                    actions.decline(request_id).await;
-                    if let Some(close) = close_panel {
-                        close();
+                    match actions.decline(request_id).await {
+                        Ok(()) => {
+                            if let Some(close) = close_panel {
+                                close();
+                            }
+                            None
+                        }
+                        Err(message) => Some(message),
                     }
-                    None
                 }
-                PanelIntent::Run { request, .. } => {
-                    actions.run(request).await;
-                    None
-                }
+                PanelIntent::Run { request, .. } => actions.run(request).await.err(),
                 PanelIntent::Stop {
                     session_id,
                     plugin_id,
@@ -213,9 +216,15 @@ mod tests {
 
     #[async_trait]
     impl CordisPanelActions for FakeActions {
-        async fn approve(&self, _: ApprovalRequestId, _: bool) {}
-        async fn decline(&self, _: ApprovalRequestId) {}
-        async fn run(&self, _: CordisUserRunRequest) {}
+        async fn approve(&self, _: ApprovalRequestId, _: bool) -> Result<(), String> {
+            Ok(())
+        }
+        async fn decline(&self, _: ApprovalRequestId) -> Result<(), String> {
+            Ok(())
+        }
+        async fn run(&self, _: CordisUserRunRequest) -> Result<(), String> {
+            Ok(())
+        }
         async fn stop(&self, _: SessionId, _: CordisDynamicPluginId) -> CordisActionResult {
             self.stop_result.lock().expect("result").clone()
         }
