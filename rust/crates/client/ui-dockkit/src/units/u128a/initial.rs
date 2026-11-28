@@ -75,7 +75,10 @@ pub fn create_initial_state(
         LayoutNode::Pane(PaneNode {
             id: pane_id.clone(),
             host: PaneHost::Dock,
-            tabs: initial.as_ref().map(|tab| vec![tab.id.clone()]).unwrap_or_default(),
+            tabs: initial
+                .as_ref()
+                .map(|tab| vec![tab.id.clone()])
+                .unwrap_or_default(),
             active_tab_id: initial.as_ref().map(|tab| tab.id.clone()),
             rect: None,
         }),

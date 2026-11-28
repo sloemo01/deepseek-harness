@@ -31,7 +31,7 @@ pub use constraints::{
 };
 pub use controller::{DockController, DockControllerOptions, DockSnapshot};
 pub use geometry::{
-    DRAG_THRESHOLD, FLOAT_RESISTANCE, DropTarget, FloatBounds, HalvesFit, PaneMeasure, Rect,
+    DRAG_THRESHOLD, DropTarget, FLOAT_RESISTANCE, FloatBounds, HalvesFit, PaneMeasure, Rect,
     SPLIT_MINIMUMS, Size, SplitMinimums, bounded_resize, contains_point, divider_sizes,
     float_rect_at, halves_fit, insertion_index, legal_float_rect, moved_rect, passed_threshold,
     resisted_rect, resized_rect, unresisted_rect, zone_in_rect,

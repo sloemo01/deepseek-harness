@@ -79,7 +79,10 @@ pub fn find_content_tab(
     content_id: &str,
     kind: Option<&str>,
 ) -> LayoutResult<Option<TabId>> {
-    for pane_id in dock_pane_ids(state).into_iter().chain(state.floats.iter().cloned()) {
+    for pane_id in dock_pane_ids(state)
+        .into_iter()
+        .chain(state.floats.iter().cloned())
+    {
         if let Some(found) = find_pane_content_tab(state, &pane_id, content_id, kind)? {
             return Ok(Some(found));
         }
@@ -326,7 +329,12 @@ pub fn plan_drop_tab(
         if source.id == *target_pane_id {
             return Ok(Vec::new());
         }
-        return Ok(vec![tab_into(&source, tab_id, target_pane_id, target.tabs.len())]);
+        return Ok(vec![tab_into(
+            &source,
+            tab_id,
+            target_pane_id,
+            target.tabs.len(),
+        )]);
     };
 
     let vacates = source.id == *target_pane_id && source.tabs.len() == 1;
@@ -438,7 +446,9 @@ pub fn plan_settle(
         current = apply_op(&current, &merge)?.state;
     }
     if let Some(factory) = make_tab {
-        if let Some(super::types::LayoutNode::Pane(root)) = get_node(&current, &current.root_id.clone()).ok() {
+        if let Some(super::types::LayoutNode::Pane(root)) =
+            get_node(&current, &current.root_id.clone()).ok()
+        {
             if root.tabs.is_empty() {
                 ops.push(LayoutOp::OpenTab {
                     pane_id: root.id.clone(),

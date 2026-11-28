@@ -43,7 +43,8 @@ pub fn step_spring(axis: &SpringAxis, target: f64, dt_seconds: f64) -> SpringAxi
     let mut position = axis.position;
     let mut velocity = axis.velocity;
     for _ in 0..steps {
-        velocity += (-OMEGA * OMEGA * (position - target) - 2.0 * DAMPING_RATIO * OMEGA * velocity) * h;
+        velocity +=
+            (-OMEGA * OMEGA * (position - target) - 2.0 * DAMPING_RATIO * OMEGA * velocity) * h;
         position += velocity * h;
     }
     SpringAxis { position, velocity }

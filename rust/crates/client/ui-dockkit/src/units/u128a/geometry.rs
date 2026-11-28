@@ -137,11 +137,17 @@ pub fn halves_fit(measure: &PaneMeasure, minimums: Option<SplitMinimums>) -> Hal
     let pane = measure.pane;
     let strip = measure.strip;
     if !(pane.width > 0.0) || !(pane.height > 0.0) || !(strip.width > 0.0) {
-        return HalvesFit { row: true, column: true };
+        return HalvesFit {
+            row: true,
+            column: true,
+        };
     }
     let borders = (pane.width - strip.width).max(0.0);
-    let fixed = (strip.width - measure.chips_width - measure.fill_width - measure.split_control_width.unwrap_or(0.0))
-        .max(0.0);
+    let fixed = (strip.width
+        - measure.chips_width
+        - measure.fill_width
+        - measure.split_control_width.unwrap_or(0.0))
+    .max(0.0);
     let half_width = (pane.width - minimums.divider) / 2.0 - borders;
     let half_height = (pane.height - minimums.divider) / 2.0 - borders;
     HalvesFit {

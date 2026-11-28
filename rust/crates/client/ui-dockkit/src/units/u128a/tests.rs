@@ -79,7 +79,9 @@ fn focus_run_collapses_into_one_undo_step() {
     let mut controller = controller();
     let initial_tab = controller.snapshot().state.active_pane_id.clone();
     let snapshot_binding_pane = controller.snapshot();
-    let pane = get_pane_node(&snapshot_binding_pane.state, &initial_tab).unwrap().clone();
+    let pane = get_pane_node(&snapshot_binding_pane.state, &initial_tab)
+        .unwrap()
+        .clone();
     let first = pane.tabs[0].clone();
     let input = OpenContentInput {
         content_id: "x".to_string(),
@@ -122,7 +124,9 @@ fn close_tab_focuses_the_previous_neighbour() {
         );
     }
     let snapshot_binding_pane = controller.snapshot();
-    let pane = get_pane_node(&snapshot_binding_pane.state, &pane_id).unwrap().clone();
+    let pane = get_pane_node(&snapshot_binding_pane.state, &pane_id)
+        .unwrap()
+        .clone();
     assert_eq!(pane.active_tab_id.as_ref(), Some(&ids[1]));
     controller.close_tab(&ids[1]).unwrap();
     let snapshot_binding_pane = controller.snapshot();
@@ -135,7 +139,10 @@ fn float_and_unfloat_round_trip() {
     let mut controller = controller();
     let pane_id = controller.snapshot().state.active_pane_id.clone();
     let snapshot_binding_tab_id = controller.snapshot();
-    let tab_id = get_pane_node(&snapshot_binding_tab_id.state, &pane_id).unwrap().tabs[0].clone();
+    let tab_id = get_pane_node(&snapshot_binding_tab_id.state, &pane_id)
+        .unwrap()
+        .tabs[0]
+        .clone();
     let float_pane = controller.float_tab(&tab_id, None).unwrap();
     let snapshot = controller.snapshot();
     assert_eq!(snapshot.state.floats, vec![float_pane.clone()]);
@@ -153,7 +160,10 @@ fn float_cascade_steps_each_panel_down_and_right() {
         let mut controller = controller();
         let pane_id = controller.snapshot().state.active_pane_id.clone();
         let snapshot_binding_first_tab = controller.snapshot();
-    let first_tab = get_pane_node(&snapshot_binding_first_tab.state, &pane_id).unwrap().tabs[0].clone();
+        let first_tab = get_pane_node(&snapshot_binding_first_tab.state, &pane_id)
+            .unwrap()
+            .tabs[0]
+            .clone();
         // Seat a second tab so the docked pane keeps one when the first floats.
         let extra = controller
             .open_content(&OpenContentInput {
@@ -185,8 +195,14 @@ fn zone_resolution_matches_the_ts_edge_rule() {
     assert_eq!(zone_at(0.5, 0.5, None), DockZone::Center);
     // The closest edge wins inside the band.
     assert_eq!(zone_at(0.1, 0.15, None), DockZone::Left);
-    assert_eq!(zone_split(DockZone::Left), Some((SplitAxis::Row, SplitDirection::Before)));
-    assert_eq!(zone_split(DockZone::Bottom), Some((SplitAxis::Column, SplitDirection::After)));
+    assert_eq!(
+        zone_split(DockZone::Left),
+        Some((SplitAxis::Row, SplitDirection::Before))
+    );
+    assert_eq!(
+        zone_split(DockZone::Bottom),
+        Some((SplitAxis::Column, SplitDirection::After))
+    );
     assert_eq!(zone_split(DockZone::Center), None);
 }
 
@@ -195,7 +211,11 @@ fn clamp_sizes_holds_the_floor_exactly() {
     let clamped = clamp_sizes(&[0.02, 0.5, 0.48], None);
     let total: f64 = clamped.iter().sum();
     assert!((total - 1.0).abs() < 1e-9);
-    assert!(clamped.iter().all(|share| *share >= MIN_PANE_FRACTION - 1e-12));
+    assert!(
+        clamped
+            .iter()
+            .all(|share| *share >= MIN_PANE_FRACTION - 1e-12)
+    );
     assert!((clamped[0] - MIN_PANE_FRACTION).abs() < 1e-9);
 }
 

@@ -68,7 +68,11 @@ pub fn can_step_forward(history: &History) -> bool {
 
 /// The operations a sequence has recorded, redo branch included.
 pub fn recorded_ops(history: &History) -> Vec<LayoutOp> {
-    history.entries.iter().flat_map(|entry| entry.ops.clone()).collect()
+    history
+        .entries
+        .iter()
+        .flat_map(|entry| entry.ops.clone())
+        .collect()
 }
 
 /// Apply one intent's operations and record them as one entry, dropping any
@@ -77,7 +81,11 @@ pub fn recorded_ops(history: &History) -> Vec<LayoutOp> {
 /// # Errors
 /// When an operation is invalid against the state it reaches; nothing is
 /// recorded.
-pub fn record(history: &History, state: &LayoutState, ops: &[LayoutOp]) -> LayoutResult<HistoryStep> {
+pub fn record(
+    history: &History,
+    state: &LayoutState,
+    ops: &[LayoutOp],
+) -> LayoutResult<HistoryStep> {
     if ops.is_empty() {
         return Ok(HistoryStep {
             history: history.clone(),
@@ -122,7 +130,10 @@ pub fn step_back(history: &History, state: &LayoutState) -> LayoutResult<Option<
         }
     }
     let mut next = state.clone();
-    for entry in history.entries[history.cursor - count..history.cursor].iter().rev() {
+    for entry in history.entries[history.cursor - count..history.cursor]
+        .iter()
+        .rev()
+    {
         for op in &entry.inverse {
             next = apply_op(&next, op)?.state;
         }

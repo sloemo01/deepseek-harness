@@ -57,7 +57,11 @@ pub fn zone_at(x: f64, y: f64, edge: Option<f64>) -> DockZone {
         zone = DockZone::Bottom;
         distance = 1.0 - y;
     }
-    if distance < edge { zone } else { DockZone::Center }
+    if distance < edge {
+        zone
+    } else {
+        DockZone::Center
+    }
 }
 
 /// How a dock region splits the pane it targets, or `None` for `Center`, which
@@ -80,7 +84,10 @@ pub fn clamp_sizes(sizes: &[f64], minimum: Option<f64>) -> Vec<f64> {
         return Vec::new();
     }
     let floor = minimum.min(1.0 / sizes.len() as f64);
-    let positive: Vec<f64> = sizes.iter().map(|size| if *size > 0.0 { *size } else { 0.0 }).collect();
+    let positive: Vec<f64> = sizes
+        .iter()
+        .map(|size| if *size > 0.0 { *size } else { 0.0 })
+        .collect();
     let total: f64 = positive.iter().sum();
     let mut shares: Vec<f64> = if total > 0.0 {
         positive.iter().map(|size| size / total).collect()

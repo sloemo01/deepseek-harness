@@ -22,9 +22,7 @@ use super::planner::{
 };
 use super::sequence::Sequencer;
 use super::tree::LayoutResult;
-use super::types::{
-    DockMode, DockZone, FloatRect, LayoutOp, LayoutState, PaneId, SplitId, TabId,
-};
+use super::types::{DockMode, DockZone, FloatRect, LayoutOp, LayoutState, PaneId, SplitId, TabId};
 
 /// Everything the rendering layer reads, in one immutable value.
 #[derive(Clone)]
@@ -256,14 +254,24 @@ impl<'a> DockController<'a> {
     /// Put a tab at an explicit slot: a reorder inside its own pane, otherwise
     /// a move (or a return, when it currently floats). Returns false when the
     /// placement changes nothing.
-    pub fn place_tab(&mut self, tab_id: &TabId, to_pane_id: &PaneId, index: usize) -> LayoutResult<bool> {
+    pub fn place_tab(
+        &mut self,
+        tab_id: &TabId,
+        to_pane_id: &PaneId,
+        index: usize,
+    ) -> LayoutResult<bool> {
         let ops = plan_place_tab(self.state(), tab_id, to_pane_id, index)?;
         self.run(&ops)
     }
 
     /// Resolve a tab drop inside the docked area. Returns false when the drop
     /// changes nothing or the grid is full.
-    pub fn drop_tab(&mut self, tab_id: &TabId, target_pane_id: &PaneId, zone: DockZone) -> LayoutResult<bool> {
+    pub fn drop_tab(
+        &mut self,
+        tab_id: &TabId,
+        target_pane_id: &PaneId,
+        zone: DockZone,
+    ) -> LayoutResult<bool> {
         let ops = {
             let state = self.state().clone();
             // The controller passes no backfill factory: a pane's only tab
@@ -285,7 +293,11 @@ impl<'a> DockController<'a> {
     }
 
     /// Send a floating panel's tab back into the docked tree.
-    pub fn unfloat_pane(&mut self, pane_id: &PaneId, to_pane_id: Option<&PaneId>) -> LayoutResult<()> {
+    pub fn unfloat_pane(
+        &mut self,
+        pane_id: &PaneId,
+        to_pane_id: Option<&PaneId>,
+    ) -> LayoutResult<()> {
         let ops = plan_unfloat_pane(self.state(), pane_id, to_pane_id)?;
         self.run(&ops)?;
         Ok(())

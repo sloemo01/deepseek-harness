@@ -228,7 +228,10 @@ fn apply_merge(state: &LayoutState, pane_id: &PaneId) -> LayoutResult<ApplyResul
             state,
             &[
                 (pane_id.clone().into(), None),
-                (parent.id.clone().into(), Some(LayoutNode::Split(updated_parent))),
+                (
+                    parent.id.clone().into(),
+                    Some(LayoutNode::Split(updated_parent)),
+                ),
             ],
         );
         return Ok(ApplyResult {
@@ -255,7 +258,10 @@ fn apply_merge(state: &LayoutState, pane_id: &PaneId) -> LayoutResult<ApplyResul
         .ok_or_else(|| layout_err!("layout: merge found a split without a sibling"))?;
     let collapsed = with_nodes(
         &replace_in_parent(state, &parent.id.clone().into(), sibling_id)?,
-        &[(pane_id.clone().into(), None), (parent.id.clone().into(), None)],
+        &[
+            (pane_id.clone().into(), None),
+            (parent.id.clone().into(), None),
+        ],
     );
     let wrap_children = parent.children.clone();
     Ok(ApplyResult {
@@ -309,7 +315,12 @@ fn apply_open_tab(
             active_pane_id: pane.id.clone(),
             ..seated
         },
-        inverse: vec![LayoutOp::CloseTab { tab_id: tab.id.clone() }, focus],
+        inverse: vec![
+            LayoutOp::CloseTab {
+                tab_id: tab.id.clone(),
+            },
+            focus,
+        ],
     })
 }
 
@@ -336,7 +347,12 @@ fn apply_insert_tab(
     );
     Ok(ApplyResult {
         state: next,
-        inverse: vec![LayoutOp::CloseTab { tab_id: tab.id.clone() }, focus],
+        inverse: vec![
+            LayoutOp::CloseTab {
+                tab_id: tab.id.clone(),
+            },
+            focus,
+        ],
     })
 }
 
@@ -459,7 +475,10 @@ fn apply_insert_pane(
                     ),
                 ],
             );
-            Ok(ApplyResult { state: next, inverse })
+            Ok(ApplyResult {
+                state: next,
+                inverse,
+            })
         }
         PaneAttachment::Wrap { target_id, split } => {
             if !split.children.contains(&pane.id.clone().into()) {
@@ -473,10 +492,16 @@ fn apply_insert_pane(
                 &with_tab_records,
                 &[
                     (pane.id.clone().into(), Some(LayoutNode::Pane(pane.clone()))),
-                    (split.id.clone().into(), Some(LayoutNode::Split(split.clone()))),
+                    (
+                        split.id.clone().into(),
+                        Some(LayoutNode::Split(split.clone())),
+                    ),
                 ],
             );
-            Ok(ApplyResult { state: next, inverse })
+            Ok(ApplyResult {
+                state: next,
+                inverse,
+            })
         }
         PaneAttachment::Float { index } => {
             if pane.host != PaneHost::Float {
@@ -494,7 +519,10 @@ fn apply_insert_pane(
                 &with_tab_records,
                 &[(pane.id.clone().into(), Some(LayoutNode::Pane(pane.clone())))],
             );
-            Ok(ApplyResult { state: next, inverse })
+            Ok(ApplyResult {
+                state: next,
+                inverse,
+            })
         }
     }
 }
@@ -516,7 +544,9 @@ fn apply_move_tab(
         return Err(layout_err!("layout: moveTab target must be docked"));
     }
     if to.id == from.id {
-        return Err(layout_err!("layout: moveTab across one pane; use reorderTab"));
+        return Err(layout_err!(
+            "layout: moveTab across one pane; use reorderTab"
+        ));
     }
     let from_index = from.tabs.iter().position(|id| id == tab_id).unwrap_or(0);
     let focus = focus_snapshot(state, &[from.id.clone(), to.id.clone()])?;
@@ -526,7 +556,11 @@ fn apply_move_tab(
         from.active_tab_id.clone()
     };
     let from_updated = pane_with_tabs(&from, remove_at(&from.tabs, from_index), active_tab_id);
-    let to_updated = pane_with_tabs(&to, insert_at(&to.tabs, index, tab_id.clone()), Some(tab_id.clone()));
+    let to_updated = pane_with_tabs(
+        &to,
+        insert_at(&to.tabs, index, tab_id.clone()),
+        Some(tab_id.clone()),
+    );
     let moved = with_nodes(
         state,
         &[
@@ -550,11 +584,18 @@ fn apply_move_tab(
     })
 }
 
-fn apply_reorder_tab(state: &LayoutState, tab_id: &TabId, index: usize) -> LayoutResult<ApplyResult> {
+fn apply_reorder_tab(
+    state: &LayoutState,
+    tab_id: &TabId,
+    index: usize,
+) -> LayoutResult<ApplyResult> {
     let pane = find_tab_pane(state, tab_id)?.clone();
     let from = pane.tabs.iter().position(|id| id == tab_id).unwrap_or(0);
     let tabs = insert_at(&remove_at(&pane.tabs, from), index, tab_id.clone());
-    let updated = PaneNode { tabs, ..pane.clone() };
+    let updated = PaneNode {
+        tabs,
+        ..pane.clone()
+    };
     let next = with_nodes(
         state,
         &[(pane.id.clone().into(), Some(LayoutNode::Pane(updated)))],
@@ -673,7 +714,10 @@ fn apply_float(
         state,
         &[
             (from.id.clone().into(), Some(LayoutNode::Pane(from_updated))),
-            (new_pane_id.clone().into(), Some(LayoutNode::Pane(float_pane))),
+            (
+                new_pane_id.clone().into(),
+                Some(LayoutNode::Pane(float_pane)),
+            ),
         ],
     );
     let mut floats = floated.floats.clone();
@@ -714,7 +758,11 @@ fn apply_unfloat(
         floats: remove_at(&state.floats, zindex),
         ..state.clone()
     };
-    let to_updated = pane_with_tabs(&to, insert_at(&to.tabs, index, tab_id.clone()), Some(tab_id.clone()));
+    let to_updated = pane_with_tabs(
+        &to,
+        insert_at(&to.tabs, index, tab_id.clone()),
+        Some(tab_id.clone()),
+    );
     let docked = with_nodes(
         &without_float,
         &[
@@ -807,10 +855,7 @@ fn apply_restore_focus(
     floats: &[PaneId],
     pane_active_tabs: &IndexMap<PaneId, Option<TabId>>,
 ) -> LayoutResult<ApplyResult> {
-    let inverse = focus_snapshot(
-        state,
-        &pane_active_tabs.keys().cloned().collect::<Vec<_>>(),
-    )?;
+    let inverse = focus_snapshot(state, &pane_active_tabs.keys().cloned().collect::<Vec<_>>())?;
     for pane_id in floats {
         let pane = get_pane_node(state, pane_id)?;
         if pane.host != PaneHost::Float {
@@ -856,8 +901,16 @@ pub fn apply_op(state: &LayoutState, op: &LayoutOp) -> LayoutResult<ApplyResult>
             new_split_id,
         } => apply_split(state, pane_id, *axis, *direction, new_pane_id, new_split_id),
         LayoutOp::Merge { pane_id } => apply_merge(state, pane_id),
-        LayoutOp::OpenTab { pane_id, tab, index } => apply_open_tab(state, pane_id, tab, *index),
-        LayoutOp::InsertTab { pane_id, tab, index } => apply_insert_tab(state, pane_id, tab, *index),
+        LayoutOp::OpenTab {
+            pane_id,
+            tab,
+            index,
+        } => apply_open_tab(state, pane_id, tab, *index),
+        LayoutOp::InsertTab {
+            pane_id,
+            tab,
+            index,
+        } => apply_insert_tab(state, pane_id, tab, *index),
         LayoutOp::CloseTab { tab_id } => apply_close_tab(state, tab_id),
         LayoutOp::InsertPane { pane, tabs, attach } => apply_insert_pane(state, pane, tabs, attach),
         LayoutOp::MoveTab {
