@@ -2560,6 +2560,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "chrono",
+ "pulldown-cmark",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -2674,6 +2675,18 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+]
+
+[[package]]
+name = "dsh-client-ui-leptos"
+version = "0.0.0"
+dependencies = [
+ "dsh-client-ui-core",
+ "js-sys",
+ "leptos",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
