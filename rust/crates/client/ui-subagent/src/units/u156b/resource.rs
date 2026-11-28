@@ -170,6 +170,42 @@ where
 /// Static provider identity consumed by the client resources registry.
 pub const SUBAGENT_CHAT_PROTOCOL: &str = "subagentchat";
 
+/// Resource provider facade registered under `protocol: 'subagentchat'`.
+///
+/// The generic resources registry is another migration lane. This object owns
+/// the complete address parsing/retention/abort lifecycle; integration only
+/// adapts the yielded lease into that registry's stream sink.
+pub struct SubagentChatResourceProvider<S> {
+    sessions: S,
+}
+
+impl<S> SubagentChatResourceProvider<S> {
+    pub fn new(sessions: S) -> Self {
+        Self { sessions }
+    }
+
+    pub const fn protocol(&self) -> &'static str {
+        SUBAGENT_CHAT_PROTOCOL
+    }
+
+    pub fn sessions(&self) -> &S {
+        &self.sessions
+    }
+}
+
+impl<S> SubagentChatResourceProvider<S>
+where
+    S: SidebarChatSessions,
+{
+    pub async fn open(
+        &self,
+        resource_address: &str,
+        signal: &AbortSignal,
+    ) -> Result<Option<SubagentChatResourceLease>, String> {
+        open_subagent_chat_resource(resource_address, &self.sessions, signal).await
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
