@@ -1,4 +1,46 @@
 {
+  "chat": {
+    "deepDivingFor": {
+      "en": "Deep diving for {duration} ···",
+      "zh": "深度求索中，用时 {duration} ···",
+      "ja": "{duration} の間深く分析中 ···",
+      "es": "Razonando a fondo durante {duration} ···",
+      "fr": "Réflexion approfondie depuis {duration} ···",
+      "de": "Gründliches Nachdenken seit {duration} ···",
+      "ru": "Глубокое размышление в течение {duration} ···",
+      "pt": "Raciocínio profundo há {duration} ···"
+    },
+    "duration.secondUnit": {
+      "en": "s",
+      "zh": "秒",
+      "ja": "秒",
+      "es": "s",
+      "fr": "s",
+      "de": "s",
+      "ru": "с",
+      "pt": "s"
+    },
+    "duration.minuteUnit": {
+      "en": "m ",
+      "zh": "分",
+      "ja": "分 ",
+      "es": "m ",
+      "fr": "m ",
+      "de": "m ",
+      "ru": "м ",
+      "pt": "m "
+    },
+    "duration.hourUnit": {
+      "en": "h ",
+      "zh": "小时",
+      "ja": "時間 ",
+      "es": "h ",
+      "fr": "h ",
+      "de": "h ",
+      "ru": "ч ",
+      "pt": "h "
+    }
+  },
   "common": {
     "workspace.defaultName": {
       "en": "Default workspace",

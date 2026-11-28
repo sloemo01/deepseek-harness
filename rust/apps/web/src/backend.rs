@@ -28,13 +28,15 @@ use dsh_api_session_controller::units::u002::composer::TurnCompositionServices;
 use dsh_api_session_controller::units::u002::live::{LiveAgentHost, StaticDefaultModel};
 use dsh_api_session_controller::units::u002::wire::ModelSelection as AgentModelSelection;
 use dsh_api_session_controller::units::u003::wire::{
-    SessionAddress, SessionControlBaseline, SessionControlFrame, SessionCreateRequest,
-    SessionCreateValue, SessionFollowFrame, SessionFollowRequest, SessionListValue,
+    AssistantStreamOutcome, LlmAttemptId, SessionAddress, SessionAssistantStreamFrame,
+    SessionControlBaseline, SessionControlFrame, SessionCreateRequest, SessionCreateValue,
+    SessionFollowFrame, SessionFollowRequest, SessionId as WireSessionId, SessionListValue,
     SessionProjectionBaseline, SessionProjectionChangeValue, SessionProjectionHints,
     SessionProjectionHintsKind, SessionProjectionsRequest, SessionProjectionsValue,
     SessionPromptRequest, SessionRenameRequest, SessionRenameValue, SessionSummary,
     SessionWireEvent, SessionWireHeader,
 };
+use dsh_api_session_controller::units::u010b::assistant_streams::SessionAssistantStreamsListener;
 use dsh_api_workspace_controller::units::u005a::{
     WorkspaceArchiveSessionRequest, WorkspaceArchiveValue, WorkspaceBaseline,
     WorkspaceCreateRequest, WorkspaceCreateValue, WorkspaceFollowFrame, WorkspacePinSessionRequest,
@@ -44,6 +46,7 @@ use dsh_api_workspace_controller::units::u005a::{
 use dsh_core::events::EventEnvelope;
 use dsh_core::ids::{SessionId as CoreSessionId, SessionSeq};
 use dsh_core::session_header::{SessionHeader as CoreSessionHeader, find_inherited_event_count};
+use dsh_core_agent_loop::{AssistantEventType, AssistantFrame, AssistantSettlement, AttemptId};
 use dsh_core_tools::units::u022a::ToolRegistry;
 use dsh_session_session_persistence::{
     SessionAccess, SessionHandle, SessionPersistence, SessionPersistenceCreateOptions,
@@ -118,6 +121,74 @@ fn wire_header(header: &CoreSessionHeader) -> SessionWireHeader {
             .map(|_| dsh_api_session_controller::units::u003::wire::SessionOrigin::Subagent),
         delegation_depth: header.delegation_depth.map(|depth| depth as u32),
         agent_preset: header.agent_preset.clone(),
+    }
+}
+
+#[derive(Clone)]
+enum BackendSessionStreamEvent {
+    Durable(SessionWireEvent),
+    Assistant(u64, SessionAssistantStreamFrame),
+}
+
+fn wire_attempt_id(attempt_id: &AttemptId) -> LlmAttemptId {
+    // AttemptId is transparent over its canonical string identity but keeps the
+    // inner field private to the loop crate.
+    let value = serde_json::to_value(attempt_id).unwrap_or(Value::Null);
+    LlmAttemptId::from(value.as_str().unwrap_or_default())
+}
+
+fn wire_assistant_frame(frame: AssistantFrame) -> SessionAssistantStreamFrame {
+    match frame {
+        AssistantFrame::Start {
+            attempt_id,
+            revision,
+            position,
+        } => SessionAssistantStreamFrame::Start {
+            attempt_id: wire_attempt_id(&attempt_id),
+            revision,
+            started_after_seq: -1,
+            turn: position.turn as u32,
+            step: position.step as u32,
+        },
+        AssistantFrame::Chunk {
+            attempt_id,
+            revision,
+            index,
+            time,
+            chunk,
+        } => SessionAssistantStreamFrame::Chunk {
+            attempt_id: wire_attempt_id(&attempt_id),
+            revision,
+            index: index as u64,
+            time,
+            chunk: serde_json::to_value(chunk).unwrap_or(Value::Null),
+        },
+        AssistantFrame::End {
+            attempt_id,
+            revision,
+            index,
+            outcome,
+        } => SessionAssistantStreamFrame::End {
+            attempt_id: wire_attempt_id(&attempt_id),
+            revision,
+            index: index as u64,
+            outcome: match outcome {
+                AssistantSettlement::Committed { event_type, seq } => {
+                    AssistantStreamOutcome::Committed {
+                        event_type: match event_type {
+                            AssistantEventType::Message => {
+                                dsh_api_session_controller::units::u003::wire::AssistantCommitEventType::Message
+                            }
+                            AssistantEventType::Attempt => {
+                                dsh_api_session_controller::units::u003::wire::AssistantCommitEventType::Attempt
+                            }
+                        },
+                        seq: seq.get() as i64,
+                    }
+                }
+                AssistantSettlement::Abandoned => AssistantStreamOutcome::Abandoned,
+            },
+        },
     }
 }
 
@@ -460,12 +531,16 @@ pub struct BrowserBackend {
     catalog: Arc<MemorySessionCatalog>,
     handles: Mutex<HashMap<String, Arc<dyn SessionHandle>>>,
     workspace_events: broadcast::Sender<WorkspaceFollowFrame>,
-    session_events: broadcast::Sender<(String, SessionWireEvent)>,
+    session_events: broadcast::Sender<(String, BackendSessionStreamEvent)>,
     control_events: broadcast::Sender<SessionControlFrame>,
     projections: Arc<SessionProjectionRuntime>,
     projection_tokens: SyncMutex<HashMap<String, u64>>,
     projection_session_ids: Arc<SyncMutex<HashMap<u64, String>>>,
     next_projection_token: AtomicU64,
+    live_stream_session_objects: SyncMutex<HashMap<String, u64>>,
+    assistant_streams: Arc<SessionAssistantStreamsListener>,
+    assistant_stream_order: Arc<SyncMutex<()>>,
+    assistant_stream_publications: Arc<AtomicU64>,
     agent_host: LiveAgentHost,
     default_model: AgentModelSelection,
     home: String,
@@ -570,6 +645,10 @@ impl BrowserBackend {
             projection_tokens: SyncMutex::new(HashMap::new()),
             projection_session_ids,
             next_projection_token: AtomicU64::new(1),
+            live_stream_session_objects: SyncMutex::new(HashMap::new()),
+            assistant_streams: Arc::new(SessionAssistantStreamsListener::new()),
+            assistant_stream_order: Arc::new(SyncMutex::new(())),
+            assistant_stream_publications: Arc::new(AtomicU64::new(0)),
             agent_host,
             default_model,
             home,
@@ -593,6 +672,74 @@ impl BrowserBackend {
             .expect("poisoned")
             .insert(token, session_id.to_owned());
         token
+    }
+
+    /// Forward committed events from the exact live Session object into the
+    /// browser follow fanout. Persistence-backed agent writes do not pass
+    /// through `append_events`, so without this edge the stream only learned
+    /// about rare host-side mutations and missed every running turn.
+    fn install_live_session_event_forwarding(&self, session_id: &str) {
+        let id = CoreSessionId::from(session_id);
+        let Some(agent) = self.agent_host.live_registry().get(&id) else {
+            return;
+        };
+        let session = agent.session();
+        let object_id = session.object_id();
+        {
+            let mut objects = self.live_stream_session_objects.lock().expect("poisoned");
+            if objects.get(session_id) == Some(&object_id) {
+                return;
+            }
+            objects.insert(session_id.to_owned(), object_id);
+        }
+        let sender = self.session_events.clone();
+        let session_id_owned = session_id.to_owned();
+        session.observe(Arc::new(move |event| {
+            let _ = sender.send((
+                session_id_owned.clone(),
+                BackendSessionStreamEvent::Durable(wire_event(event)),
+            ));
+        }));
+        if let Some(composer) = self.agent_host.facade_for(agent.clone()).turn_composer() {
+            let sender = self.session_events.clone();
+            let streams = self.assistant_streams.clone();
+            let session_id_owned = session_id.to_owned();
+            let agent_for_seq = agent.clone();
+            let order = self.assistant_stream_order.clone();
+            let publications = self.assistant_stream_publications.clone();
+            composer.frames().observe(move |frame| {
+                let mut wire = wire_assistant_frame(frame);
+                let session_seq = agent_for_seq
+                    .events()
+                    .last()
+                    .map_or(0, |event| event.seq.get() + 1)
+                    as i64;
+                let durable_cursor = if session_seq == 0 {
+                    -1
+                } else {
+                    session_seq - 1
+                };
+                if let SessionAssistantStreamFrame::Start {
+                    started_after_seq, ..
+                } = &mut wire
+                {
+                    *started_after_seq = durable_cursor;
+                }
+                let publication = {
+                    let _guard = order.lock().expect("poisoned");
+                    streams.accept_agent_frame(
+                        &WireSessionId::from(session_id_owned.as_str()),
+                        &wire,
+                        session_seq,
+                    );
+                    publications.fetch_add(1, Ordering::SeqCst) + 1
+                };
+                let _ = sender.send((
+                    session_id_owned.clone(),
+                    BackendSessionStreamEvent::Assistant(publication, wire),
+                ));
+            });
+        }
     }
 
     /// One cold projection facade over a session's already-read events.
@@ -768,9 +915,10 @@ impl BrowserBackend {
             }
         }
         for item in &events {
-            let _ = self
-                .session_events
-                .send((session_id.to_owned(), wire_event(item)));
+            let _ = self.session_events.send((
+                session_id.to_owned(),
+                BackendSessionStreamEvent::Durable(wire_event(item)),
+            ));
         }
         Ok(())
     }
@@ -1209,6 +1357,7 @@ impl BrowserBackend {
                 .await
                 .map_err(|error| failure("session/agent-unavailable", error.to_string()))?;
         }
+        self.install_live_session_event_forwarding(request.session_id.as_str());
         let agent = CommandAgentResolver::live_agent(&self.agent_host, request.session_id.as_str())
             .ok_or_else(|| {
                 failure(
@@ -1253,8 +1402,15 @@ impl BrowserBackend {
 
     async fn session_cancel(&self, session_id: String) -> Result<Value, RemoteFailure> {
         self.read_session(&session_id).await?;
-        // No agent runtime is composed yet. Cancellation is therefore a real
-        // no-op over an idle durable session rather than a fabricated stop.
+        let Some(agent) = CommandAgentResolver::live_agent(&self.agent_host, &session_id) else {
+            return Err(failure(
+                "session/not-found",
+                format!("session \"{session_id}\" not found (not attached)"),
+            ));
+        };
+        agent.cancel_user_keep_inbox().map_err(|reason| {
+            failure("session/agent-busy", format!("prompt rejected: {reason}"))
+        })?;
         encode(json!({"accepted": true}))
     }
 
@@ -1271,7 +1427,35 @@ impl BrowserBackend {
                 ));
             }
         };
-        let (header, events) = self.read_session(session_id.as_str()).await?;
+        // Subscribe before snapshot assembly, then suppress replayed seqs in
+        // the stream. This closes the read/subscribe race without depending on
+        // the client to tolerate duplicate durable events.
+        let mut receiver = self.session_events.subscribe();
+        let core_id = CoreSessionId::from(session_id.as_str());
+        if request.activate == Some(true) && self.agent_host.live_registry().get(&core_id).is_none()
+        {
+            AgentHostFacade::resume_agent(
+                &self.agent_host,
+                AgentCompositionRequest {
+                    session_id: session_id.as_str().to_owned(),
+                    cwd: None,
+                    seed_events: None,
+                    parent_source: None,
+                    inherited_event_count: None,
+                    agent_preset: None,
+                    model: self.default_model.clone(),
+                    is_seeded: false,
+                },
+            )
+            .await
+            .map_err(|error| failure("session/agent-unavailable", error.to_string()))?;
+        }
+        self.install_live_session_event_forwarding(session_id.as_str());
+        let (header, events) = if let Some(agent) = self.agent_host.live_registry().get(&core_id) {
+            (agent.header(), agent.events())
+        } else {
+            self.read_session(session_id.as_str()).await?
+        };
         let cursor = events
             .last()
             .map(|event| event.seq.get() as i64)
@@ -1287,22 +1471,46 @@ impl BrowserBackend {
                 },
             )
             .collect::<Vec<_>>();
+        let (assistant_stream, assistant_baseline_publication) =
+            if request.assistant_stream == Some(true) {
+                let _guard = self.assistant_stream_order.lock().expect("poisoned");
+                (
+                    Some(
+                        self.assistant_streams
+                            .snapshot_for(&WireSessionId::from(session_id.as_str())),
+                    ),
+                    self.assistant_stream_publications.load(Ordering::SeqCst),
+                )
+            } else {
+                (None, 0)
+            };
         let snapshot = SessionFollowFrame::Snapshot {
             header: wire_header(&header),
             cursor,
             records,
             has_more: false,
             projections,
-            assistant_stream: None,
+            assistant_stream,
         };
         let session_key = session_id.as_str().to_owned();
-        let mut receiver = self.session_events.subscribe();
+        let mut stream_cursor = cursor;
+        let mut assistant_cursor = assistant_baseline_publication;
+        let include_assistant = request.assistant_stream == Some(true);
         Ok(stream! {
             yield Ok(Some(serde_json::to_value(snapshot).unwrap_or(Value::Null)));
             loop {
                 match receiver.recv().await {
-                    Ok((id, event)) if id == session_key => {
-                        yield Ok(Some(serde_json::to_value(SessionFollowFrame::Event { event }).unwrap_or(Value::Null)));
+                    Ok((id, BackendSessionStreamEvent::Durable(event))) if id == session_key => {
+                        if event.seq > stream_cursor {
+                            stream_cursor = event.seq;
+                            yield Ok(Some(serde_json::to_value(SessionFollowFrame::Event { event }).unwrap_or(Value::Null)));
+                        }
+                    }
+                    Ok((id, BackendSessionStreamEvent::Assistant(publication, frame))) if id == session_key => {
+                        if include_assistant && publication > assistant_cursor {
+                            assistant_cursor = publication;
+                            yield Ok(Some(serde_json::to_value(SessionFollowFrame::AssistantStream { frame }).unwrap_or(Value::Null)));
+                        }
                     }
                     Ok(_) => {}
                     Err(broadcast::error::RecvError::Lagged(_)) => {
@@ -1611,6 +1819,364 @@ mod tests {
             assert!(values.contains_key(key), "missing baseline key {key}");
         }
         assert_eq!(projections["asOfSeq"], json!(-1));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn assistant_stream_wire_uses_oracle_field_names() {
+        let outcome = serde_json::to_value(AssistantStreamOutcome::Committed {
+            event_type:
+                dsh_api_session_controller::units::u003::wire::AssistantCommitEventType::Message,
+            seq: 7,
+        })
+        .expect("serialize outcome");
+        assert_eq!(outcome["kind"], json!("committed"));
+        assert_eq!(outcome["eventType"], json!("assistant/message"));
+        assert!(outcome.get("type").is_none());
+        assert!(outcome.get("event_type").is_none());
+    }
+
+    #[tokio::test]
+    async fn follow_stream_publishes_live_agent_events_without_polling() {
+        let (backend, session_id, root) = backend_with_session().await;
+        let composition = AgentCompositionRequest {
+            session_id: session_id.clone(),
+            cwd: None,
+            seed_events: None,
+            parent_source: None,
+            inherited_event_count: None,
+            agent_preset: None,
+            model: backend.default_model.clone(),
+            is_seeded: false,
+        };
+        AgentHostFacade::resume_agent(&backend.agent_host, composition)
+            .await
+            .expect("resume agent");
+        let mut stream = backend
+            .session_follow_stream(SessionFollowRequest {
+                address: SessionAddress::Session {
+                    session_id: session_id.as_str().into(),
+                },
+                max_messages: None,
+                turn_window: None,
+                activate: None,
+                assistant_stream: None,
+            })
+            .await
+            .expect("follow stream");
+        let first = stream
+            .next()
+            .await
+            .expect("snapshot frame")
+            .expect("frame ok");
+        assert_eq!(first.expect("snapshot value")["type"], json!("snapshot"));
+        let agent = AgentHostFacade::live_agent(&backend.agent_host, &session_id)
+            .expect("live agent facade");
+        agent
+            .append_event("turn/start", json!({ "turn": 1 }))
+            .await
+            .expect("append live turn start");
+        let live = tokio::time::timeout(std::time::Duration::from_secs(1), stream.next())
+            .await
+            .expect("live event arrives before any polling interval")
+            .expect("event frame")
+            .expect("frame ok")
+            .expect("event value");
+        assert_eq!(live["type"], json!("event"));
+        assert_eq!(live["event"]["type"], json!("turn/start"));
+        assert_eq!(live["event"]["data"]["turn"], json!(1));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn follow_stream_publishes_live_assistant_frames_before_settlement() {
+        let (backend, session_id, root) = backend_with_session().await;
+        let composition = AgentCompositionRequest {
+            session_id: session_id.clone(),
+            cwd: None,
+            seed_events: None,
+            parent_source: None,
+            inherited_event_count: None,
+            agent_preset: None,
+            model: backend.default_model.clone(),
+            is_seeded: false,
+        };
+        AgentHostFacade::resume_agent(&backend.agent_host, composition)
+            .await
+            .expect("resume agent");
+        let mut stream = backend
+            .session_follow_stream(SessionFollowRequest {
+                address: SessionAddress::Session {
+                    session_id: session_id.as_str().into(),
+                },
+                max_messages: None,
+                turn_window: None,
+                activate: None,
+                assistant_stream: Some(true),
+            })
+            .await
+            .expect("follow stream");
+        let first = stream
+            .next()
+            .await
+            .expect("snapshot frame")
+            .expect("frame ok")
+            .expect("snapshot value");
+        assert_eq!(first["type"], json!("snapshot"));
+        assert_eq!(first["assistantStream"]["revision"], json!(0));
+        let core_id = CoreSessionId::from(session_id.as_str());
+        let agent = backend
+            .agent_host
+            .live_registry()
+            .get(&core_id)
+            .expect("live agent");
+        let composer = backend
+            .agent_host
+            .facade_for(agent.clone())
+            .turn_composer()
+            .expect("turn composer");
+        let turn_session =
+            dsh_api_session_controller::units::u002::composer::LiveAgentTurnSession::new(
+                agent,
+                composer.frames(),
+            );
+        use dsh_core_agent_loop::TurnSession as _;
+        let start: AssistantFrame = serde_json::from_value(json!({
+            "type": "start",
+            "attemptId": "attempt-live",
+            "revision": 1,
+            "turn": 1,
+            "step": 1
+        }))
+        .expect("start frame");
+        turn_session.publish_assistant_frame(start);
+        let live_start = tokio::time::timeout(std::time::Duration::from_secs(1), stream.next())
+            .await
+            .expect("assistant start arrives live")
+            .expect("start frame")
+            .expect("frame ok")
+            .expect("start value");
+        assert_eq!(live_start["type"], json!("assistant-stream"));
+        assert_eq!(live_start["frame"]["type"], json!("start"));
+        assert_eq!(live_start["frame"]["startedAfterSeq"], json!(-1));
+        let chunk: AssistantFrame = serde_json::from_value(json!({
+            "type": "chunk",
+            "attemptId": "attempt-live",
+            "revision": 2,
+            "index": 0,
+            "time": 123,
+            "chunk": {"type":"text-delta","index":0,"text":"partial"}
+        }))
+        .expect("chunk frame");
+        turn_session.publish_assistant_frame(chunk);
+        let live_chunk = tokio::time::timeout(std::time::Duration::from_secs(1), stream.next())
+            .await
+            .expect("assistant chunk arrives live")
+            .expect("chunk frame")
+            .expect("frame ok")
+            .expect("chunk value");
+        assert_eq!(live_chunk["type"], json!("assistant-stream"));
+        assert_eq!(live_chunk["frame"]["type"], json!("chunk"));
+        assert_eq!(live_chunk["frame"]["chunk"]["text"], json!("partial"));
+        let mut reopened = backend
+            .session_follow_stream(SessionFollowRequest {
+                address: SessionAddress::Session {
+                    session_id: session_id.as_str().into(),
+                },
+                max_messages: None,
+                turn_window: None,
+                activate: None,
+                assistant_stream: Some(true),
+            })
+            .await
+            .expect("reopened follow stream");
+        let reopened_snapshot = reopened
+            .next()
+            .await
+            .expect("reopened snapshot frame")
+            .expect("frame ok")
+            .expect("reopened snapshot value");
+        assert_eq!(reopened_snapshot["assistantStream"]["revision"], json!(2));
+        assert_eq!(
+            reopened_snapshot["assistantStream"]["activeAttempt"]["stream"][0]["texts"][0],
+            json!("partial")
+        );
+        let reset_start: AssistantFrame = serde_json::from_value(json!({
+            "type": "start",
+            "attemptId": "attempt-after-reattach",
+            "revision": 1,
+            "turn": 2,
+            "step": 1
+        }))
+        .expect("reset start frame");
+        turn_session.publish_assistant_frame(reset_start);
+        let live_reset = tokio::time::timeout(std::time::Duration::from_secs(1), stream.next())
+            .await
+            .expect("lifecycle-reset assistant start is not suppressed by revision")
+            .expect("reset start frame")
+            .expect("frame ok")
+            .expect("reset start value");
+        assert_eq!(live_reset["type"], json!("assistant-stream"));
+        assert_eq!(live_reset["frame"]["type"], json!("start"));
+        assert_eq!(live_reset["frame"]["revision"], json!(1));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn follow_stream_delivers_interrupted_turn_events_immediately() {
+        let (backend, session_id, root) = backend_with_session().await;
+        let composition = AgentCompositionRequest {
+            session_id: session_id.clone(),
+            cwd: None,
+            seed_events: None,
+            parent_source: None,
+            inherited_event_count: None,
+            agent_preset: None,
+            model: backend.default_model.clone(),
+            is_seeded: false,
+        };
+        AgentHostFacade::resume_agent(&backend.agent_host, composition)
+            .await
+            .expect("resume agent");
+        let mut stream = backend
+            .session_follow_stream(SessionFollowRequest {
+                address: SessionAddress::Session {
+                    session_id: session_id.as_str().into(),
+                },
+                max_messages: None,
+                turn_window: None,
+                activate: None,
+                assistant_stream: Some(true),
+            })
+            .await
+            .expect("follow stream");
+        let snapshot = stream
+            .next()
+            .await
+            .expect("snapshot frame")
+            .expect("frame ok")
+            .expect("snapshot value");
+        assert_eq!(snapshot["type"], json!("snapshot"));
+        let core_id = CoreSessionId::from(session_id.as_str());
+        let core_agent = backend
+            .agent_host
+            .live_registry()
+            .get(&core_id)
+            .expect("live core agent");
+        core_agent
+            .append_surface_event(
+                "user/message",
+                json!({
+                    "id": "user-cancel",
+                    "role": "user",
+                    "content": [{"type":"text","text":"cancel me"}],
+                    "source": {"kind":"user"}
+                }),
+                json!("append"),
+                None,
+            )
+            .expect("append user message");
+        core_agent
+            .append_surface_event(
+                "assistant/message",
+                json!({
+                    "turn": 1,
+                    "step": 1,
+                    "message": {
+                        "id": "assistant-interrupted",
+                        "role": "assistant",
+                        "content": [{"type":"text","text":"partial"}],
+                        "source": {"kind":"model","provider":"fixture","model":"fixture"}
+                    },
+                    "stream": [],
+                    "interrupted": true
+                }),
+                json!("append"),
+                None,
+            )
+            .expect("append interrupted assistant message");
+        let agent = AgentHostFacade::live_agent(&backend.agent_host, &session_id)
+            .expect("live agent facade");
+        agent
+            .append_event(
+                "turn/end",
+                json!({"turn":1,"reason":{"kind":"aborted","reason":{"kind":"user"}}}),
+            )
+            .await
+            .expect("append user-aborted turn end");
+        let mut kinds = Vec::new();
+        for _ in 0..3 {
+            let frame = tokio::time::timeout(std::time::Duration::from_secs(1), stream.next())
+                .await
+                .expect("interrupted turn event arrives live")
+                .expect("event frame")
+                .expect("frame ok")
+                .expect("event value");
+            assert_eq!(frame["type"], json!("event"));
+            kinds.push(
+                frame["event"]["type"]
+                    .as_str()
+                    .expect("event kind")
+                    .to_owned(),
+            );
+        }
+        assert_eq!(kinds, vec!["user/message", "assistant/message", "turn/end"]);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn follow_stream_sees_events_when_prompt_activates_a_cold_session() {
+        let (backend, session_id, root) = backend_with_session().await;
+        let mut stream = backend
+            .session_follow_stream(SessionFollowRequest {
+                address: SessionAddress::Session {
+                    session_id: session_id.as_str().into(),
+                },
+                max_messages: None,
+                turn_window: None,
+                activate: None,
+                assistant_stream: None,
+            })
+            .await
+            .expect("follow stream");
+        let first = stream
+            .next()
+            .await
+            .expect("snapshot frame")
+            .expect("frame ok");
+        assert_eq!(first.expect("snapshot value")["type"], json!("snapshot"));
+        backend
+            .session_prompt(SessionPromptRequest {
+                request_id: "request-cold-follow".into(),
+                session_id: session_id.as_str().into(),
+                mode: dsh_api_session_controller::units::u003::wire::PromptMode::Queue,
+                content: vec![
+                    dsh_api_session_controller::units::u003::wire::PromptContentPart::Text {
+                        text: "hello".to_owned(),
+                    },
+                ],
+                client_time_zone: None,
+            })
+            .await
+            .expect("prompt accepted");
+        let live = tokio::time::timeout(std::time::Duration::from_secs(1), async {
+            loop {
+                let frame = stream
+                    .next()
+                    .await
+                    .expect("event frame")
+                    .expect("frame ok")
+                    .expect("event value");
+                if frame["type"] == json!("event")
+                    && frame["event"]["type"] == json!("user/message")
+                {
+                    break frame;
+                }
+            }
+        })
+        .await
+        .expect("prompt event arrives before any polling interval");
+        assert_eq!(live["event"]["type"], json!("user/message"));
         let _ = std::fs::remove_dir_all(root);
     }
 

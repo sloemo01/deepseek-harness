@@ -295,7 +295,8 @@ impl SessionAssistantStreamsListener {
         Ok(listener)
     }
 
-    fn snapshot_for(&self, session_id: &SessionId) -> SessionAssistantStreamBaseline {
+    /// Read the current reconnect baseline for one Session.
+    pub fn snapshot_for(&self, session_id: &SessionId) -> SessionAssistantStreamBaseline {
         let mut inner = self.lock();
         inner
             .streams

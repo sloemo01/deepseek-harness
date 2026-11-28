@@ -8,6 +8,13 @@
 pub mod boot_adapter;
 #[cfg(target_arch = "wasm32")]
 pub mod browser_app;
+#[cfg(target_arch = "wasm32")]
+pub mod webclient {
+    pub mod transport {
+        pub mod websocket;
+        pub mod wire;
+    }
+}
 #[cfg(not(target_arch = "wasm32"))]
 pub mod chat_composition;
 #[cfg(not(target_arch = "wasm32"))]
