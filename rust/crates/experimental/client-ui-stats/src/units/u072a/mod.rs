@@ -1,3 +1,22 @@
-//! Migration unit `u072a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Statistics conversation target: event folding, aggregation, definitions,
+//! compaction rows, non-step event rows, and the native view adapter surface.
+
+pub mod aggregate;
+pub mod compaction;
+pub mod contract;
+pub mod definition;
+pub mod event;
+pub mod fold;
+pub mod text;
+pub mod usage;
+
+pub use aggregate::{ContextMode, StatsTotals, aggregate_totals, aggregate_turn, build_turns, turn_context};
+pub use compaction::{compaction_event_id, compaction_metrics, fold_compaction, new_compaction_state};
+pub use contract::*;
+pub use definition::{
+    END_KIND, EVENT_KIND, PROMPT_KIND, STEP_KIND, TARGET, STAT_DEFINITIONS,
+    StatsDefinitionRegistry, register_stats_definitions,
+};
+pub use event::{event_metrics, location_turn_step};
+pub use fold::{CALL_LIMIT, fallback_state, fold_event, is_code_mode, new_state, prompt_of, step_metrics, tool_span_union, trigger_sender_of};
+pub use usage::{cache_hit_rate, cache_read_tokens, cache_write_tokens, context_tokens, is_number, output_tokens};
