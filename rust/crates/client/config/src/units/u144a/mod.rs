@@ -31,3 +31,34 @@ pub trait SyncedConfigService {
     /// Return the current plugin activation snapshot, or no snapshot while inactive.
     fn resolve(&self, package: &str) -> Option<Rc<ConfigSnapshot>>;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_distinguishes_unsent_fields_from_explicit_null() {
+        let snapshot = ConfigSnapshot {
+            activation: ActivationId::new(1),
+            values: BTreeMap::from([("nullable".into(), Value::Null)]),
+        };
+        assert_eq!(snapshot.get("nullable"), Some(&Value::Null));
+        assert_eq!(snapshot.get("unsent"), None);
+    }
+
+    #[test]
+    fn retained_snapshot_keeps_its_activation_across_replacement() {
+        let mut current = Rc::new(ConfigSnapshot {
+            activation: ActivationId::new(1),
+            values: BTreeMap::from([("enabled".into(), Value::Bool(false))]),
+        });
+        let retained = current.clone();
+        let next = Rc::make_mut(&mut current);
+        next.activation = ActivationId::new(2);
+        next.values.insert("enabled".into(), Value::Bool(true));
+
+        assert_ne!(retained.activation, current.activation);
+        assert_eq!(retained.get("enabled"), Some(&Value::Bool(false)));
+        assert_eq!(current.get("enabled"), Some(&Value::Bool(true)));
+    }
+}

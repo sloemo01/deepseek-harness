@@ -7,6 +7,9 @@ use dsh_ui_prelude::gpui::{
     rgb, rgba,
 };
 
+mod mount;
+pub use mount::{Attempt, BootOutcome, EntryFailure, ShellMount};
+
 const REQUIRED: &[&str] = &[
     "@deepseek-ai/dsh-client-modules",
     "@deepseek-ai/dsh-api-session-controller",
@@ -133,13 +136,6 @@ pub fn boot_view(
             rgba(0x0000001a),
         )
     };
-    let failed: Vec<_> = progress
-        .entries
-        .iter()
-        .filter_map(|(id, state)| {
-            matches!(state, State::Failed(_) | State::ImportFailed(_)).then_some(id.as_str())
-        })
-        .collect();
     let card = div()
         .flex()
         .flex_col()
@@ -154,7 +150,34 @@ pub fn boot_view(
                 .text_color(label)
                 .child("HARNESS"),
         );
-    let card = if failed.is_empty() && progress.failure.is_none() {
+    let card = if let Some(failure) = &progress.failure {
+        card.child(
+            div()
+                .id("boot-failure-report")
+                .max_h((window.viewport_size().height - px(96.)).max(px(0.)))
+                .overflow_y_scroll()
+                .max_w(px(480.))
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .text_size(px(14.))
+                        .line_height(px(22.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(label)
+                        .child(copy.failed.clone()),
+                )
+                .children(failure.lines().map(|item| {
+                    div()
+                        .font_family(code_family.clone())
+                        .text_size(px(12.))
+                        .line_height(px(18.))
+                        .text_color(secondary)
+                        .child(SharedString::from(item.to_owned()))
+                })),
+        )
+    } else {
         if !reduced_motion {
             window.request_animation_frame();
         }
@@ -175,34 +198,6 @@ pub fn boot_view(
                 .line_height(px(18.))
                 .text_color(tertiary)
                 .child(copy.loading.clone()),
-        )
-    } else {
-        let items = failed
-            .into_iter()
-            .chain(progress.failure.as_deref())
-            .map(|item| {
-                div()
-                    .font_family(code_family.clone())
-                    .text_size(px(12.))
-                    .line_height(px(18.))
-                    .text_color(secondary)
-                    .child(SharedString::from(item.to_owned()))
-            });
-        card.child(
-            div()
-                .max_w(px(480.))
-                .flex()
-                .flex_col()
-                .gap(px(8.))
-                .child(
-                    div()
-                        .text_size(px(14.))
-                        .line_height(px(22.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(label)
-                        .child(copy.failed.clone()),
-                )
-                .children(items),
         )
     };
     div()
