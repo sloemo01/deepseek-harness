@@ -11,9 +11,9 @@ use dsh_ui_prelude::Locale;
 
 use crate::units::{
     u153b::{
-        presentation::registry_text,
+        presentation::{registry_text, restart_text},
         protocol::{
-            Application, ChangeResult, FailureKind, PluginVersion, RegistryAttempt,
+            Application, ChangeResult, FailureKind, PluginVersion, RegistryAttempt, RestartReason,
             UpdateResultStep, UpdateStep as WireStep, VersionList,
         },
         state::{UpdateSource as ManagerSource, UpdateState, VersionCheck},
@@ -82,18 +82,17 @@ impl versions::CopyContext for VersionCopy {
     }
 
     fn restart_notice(&self, reason: Option<&str>) -> String {
-        let reason_key = match reason {
-            Some("no-hmr") => Some("restartReasonNoHmr"),
-            Some("package-moved") => Some("restartReasonPackageMoved"),
-            Some("host-module") => Some("restartReasonHostModule"),
-            Some("unmanaged-plugin") => Some("restartReasonUnmanagedPlugin"),
-            Some("module-comparison") => Some("restartReasonModuleComparison"),
+        let typed = reason.and_then(|reason| match reason {
+            "no-hmr" => Some(RestartReason::NoHmr),
+            "package-moved" => Some(RestartReason::PackageMoved),
+            "host-module" => Some(RestartReason::HostModule),
+            "unmanaged-plugin" => Some(RestartReason::UnmanagedPlugin),
+            "module-comparison" => Some(RestartReason::ModuleComparison),
             _ => None,
-        };
-        let name = reason_key.map_or("", |key| &*tr(self.locale, key, &[]).leak());
-        tr(self.locale, "restartNotice", &[("reason", name)])
-            .trim_end()
-            .to_owned()
+        });
+        restart_text("restartNotice", typed, &|key, args| {
+            tr(self.locale, key, args)
+        })
     }
 }
 
