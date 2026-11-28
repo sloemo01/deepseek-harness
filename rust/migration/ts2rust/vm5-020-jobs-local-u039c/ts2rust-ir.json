@@ -1,0 +1,2348 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:30.470Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/jobs/jobs-local/src/events.ts",
+      "bytes": 4223,
+      "lines": 103,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-scope",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AnonymousEntries",
+                "local": "AnonymousEntries"
+              },
+              {
+                "imported": "ScopedLayers",
+                "local": "ScopedLayers"
+              },
+              {
+                "imported": "scopeOf",
+                "local": "scopeOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-scope",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ScopeLayer",
+                "local": "ScopeLayer"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-jobs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobEvent",
+                "local": "JobEvent"
+              },
+              {
+                "imported": "JobEventFilter",
+                "local": "JobEventFilter"
+              },
+              {
+                "imported": "JobEventListener",
+                "local": "JobEventListener"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "JobLayer",
+        "JobEventHub"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Subscription",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Subscription {\n  filter: JobEventFilter\n  listener: JobEventListener\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "filter",
+              "modifiers": [],
+              "type": "JobEventFilter",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "listener",
+              "modifiers": [],
+              "type": "JobEventListener",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "JobLayer",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class JobLayer implements ScopeLayer {\n  /** Tokens of the job controllers attached from this scope. */\n  readonly controllers = new AnonymousEntries<symbol>()\n  /** The `{ owners: 'scope' }` subscriptions registered from this scope. */\n  readonly scoped = new AnonymousEntries<Subscription>()\n\n  isEmpty(): boolean {\n    return this.controllers.isEmpty() && this.scoped.isEmpty()\n  }\n}",
+          "heritage": [
+            "implements ScopeLayer"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "controllers",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AnonymousEntries<symbol>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "scoped",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AnonymousEntries<Subscription>()"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "isEmpty",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    return this.controllers.isEmpty() && this.scoped.isEmpty()\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "JobEventHub",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class JobEventHub {\n  private readonly unscoped = new Set<Subscription>()\n\n  /**\n   * @param layers - the scope-layer table shared with the controller handshake.\n   * @param warn - sink for a listener's contained failure.\n   */\n  constructor(\n    private readonly layers: ScopedLayers<JobLayer>,\n    private readonly warn: (message: string) => void,\n  ) {}\n\n  /**\n   * Register one listener as an effect of `ctx`.\n   * @param ctx - the subscribing context; owns the effect and, for `'scope'`, names the scope.\n   * @param filter - which owners' events to deliver.\n   * @param listener - receives each matching event.\n   * @returns disposer that unregisters the listener.\n   */\n  subscribe(ctx: Context, filter: JobEventFilter, listener: JobEventListener): () => void {\n    const subscription: Subscription = { filter, listener }\n    if ('owners' in filter && filter.owners === 'scope') {\n      return this.layers.effect(ctx, layer => layer.scoped.append(subscription), { label: 'jobs.events.subscribe()' })\n    }\n    const dispose = ctx.effect(() => {\n      this.unscoped.add(subscription)\n      return () => { this.unscoped.delete(subscription) }\n    }, 'jobs.events.subscribe()')\n    // oxlint-disable-next-line typescript/no-misused-promises -- exact synchronous disposer preserves Cordis effect identity\n    return dispose\n  }\n\n  /**\n   * Deliver one event to every matching subscription, containing each\n   * listener so an observer cannot break the commit already made.\n   * @param event - the event to deliver.\n   * @param owner - the job's exact owner, or undefined for unowned work.\n   */\n  emit(event: JobEvent, owner: Agent | undefined): void {\n    const ownerId = owner?.id\n    for (const subscription of this.unscoped) {\n      const { filter } = subscription\n      if ('owner' in filter && ownerId !== undefined && ownerId !== filter.owner) continue\n      this.deliver(subscription, event)\n    }\n    for (const subscription of this.layers.global.scoped.values()) this.deliver(subscription, event)\n    const scope = owner === undefined ? undefined : scopeOf(owner.ctx)\n    for (const layer of this.layers.chainLayers(scope)) {\n      for (const subscription of layer.scoped.values()) this.deliver(subscription, event)\n    }\n  }\n\n  private deliver(subscription: Subscription, event: JobEvent): void {\n    try {\n      subscription.listener(event)\n    } catch (error: unknown) {\n      this.warn(`jobs: event listener threw on ${event.type}: ${String(error)}`)\n    }\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "unscoped",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<Subscription>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "layers",
+                  "type": "ScopedLayers<JobLayer>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "warn",
+                  "type": "(message: string) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "subscribe",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "filter",
+                  "type": "JobEventFilter",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "listener",
+                  "type": "JobEventListener",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const subscription: Subscription = { filter, listener }\n    if ('owners' in filter && filter.owners === 'scope') {\n      return this.layers.effect(ctx, layer => layer.scoped.append(subscription), { label: 'jobs.events.subscribe()' })\n    }\n    const dispose = ctx.effect(() => {\n      this.unscoped.add(subscription)\n      return () => { this.unscoped.delete(subscription) }\n    }, 'jobs.events.subscribe()')\n    // oxlint-disable-next-line typescript/no-misused-promises -- exact synchronous disposer preserves Cordis effect identity\n    return dispose\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "emit",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "event",
+                  "type": "JobEvent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "owner",
+                  "type": "Agent | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const ownerId = owner?.id\n    for (const subscription of this.unscoped) {\n      const { filter } = subscription\n      if ('owner' in filter && ownerId !== undefined && ownerId !== filter.owner) continue\n      this.deliver(subscription, event)\n    }\n    for (const subscription of this.layers.global.scoped.values()) this.deliver(subscription, event)\n    const scope = owner === undefined ? undefined : scopeOf(owner.ctx)\n    for (const layer of this.layers.chainLayers(scope)) {\n      for (const subscription of layer.scoped.values()) this.deliver(subscription, event)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "deliver",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "subscription",
+                  "type": "Subscription",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "event",
+                  "type": "JobEvent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    try {\n      subscription.listener(event)\n    } catch (error: unknown) {\n      this.warn(`jobs: event listener threw on ${event.type}: ${String(error)}`)\n    }\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/jobs-local/src/index.ts",
+      "bytes": 31240,
+      "lines": 735,
+      "imports": [
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "randomUUID",
+                "local": "randomUUID"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-scope",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ScopedLayers",
+                "local": "ScopedLayers"
+              },
+              {
+                "imported": "scopeOf",
+                "local": "scopeOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-timeout",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "deadline",
+                "local": "deadline"
+              },
+              {
+                "imported": "timeoutOf",
+                "local": "timeoutOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-jobs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobError",
+                "local": "JobError"
+              },
+              {
+                "imported": "JobRegistry",
+                "local": "JobRegistry"
+              },
+              {
+                "imported": "JobId",
+                "local": "JobId"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-jobs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobAppendOptions",
+                "local": "JobAppendOptions"
+              },
+              {
+                "imported": "JobEvent",
+                "local": "JobEvent"
+              },
+              {
+                "imported": "JobEvents",
+                "local": "JobEvents"
+              },
+              {
+                "imported": "JobHandle",
+                "local": "JobHandle"
+              },
+              {
+                "imported": "JobKind",
+                "local": "JobKind"
+              },
+              {
+                "imported": "JobOutcome",
+                "local": "JobOutcome"
+              },
+              {
+                "imported": "JobOutputRead",
+                "local": "JobOutputRead"
+              },
+              {
+                "imported": "JobOutputSource",
+                "local": "JobOutputSource"
+              },
+              {
+                "imported": "JobRead",
+                "local": "JobRead"
+              },
+              {
+                "imported": "JobRegisteredData",
+                "local": "JobRegisteredData"
+              },
+              {
+                "imported": "JobSettleCause",
+                "local": "JobSettleCause"
+              },
+              {
+                "imported": "JobSettledData",
+                "local": "JobSettledData"
+              },
+              {
+                "imported": "JobSpec",
+                "local": "JobSpec"
+              },
+              {
+                "imported": "JobStatus",
+                "local": "JobStatus"
+              },
+              {
+                "imported": "JobToolCall",
+                "local": "JobToolCall"
+              },
+              {
+                "imported": "JobView",
+                "local": "JobView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./events.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobEventHub",
+                "local": "JobEventHub"
+              },
+              {
+                "imported": "JobLayer",
+                "local": "JobLayer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./pump.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "startPump",
+                "local": "startPump"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./pump.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PumpHandle",
+                "local": "PumpHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ring.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "OutputRing",
+                "local": "OutputRing"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "Config",
+        "LocalJobRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const TASK_WAIT_TIMEOUT = 'TASK_WAIT_TIMEOUT'",
+          "variables": [
+            {
+              "name": "TASK_WAIT_TIMEOUT",
+              "type": null,
+              "initializer": "'TASK_WAIT_TIMEOUT'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_MAX_CONCURRENT_JOBS_PER_OWNER = 10",
+          "variables": [
+            {
+              "name": "DEFAULT_MAX_CONCURRENT_JOBS_PER_OWNER",
+              "type": null,
+              "initializer": "10"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_RETAIN_BYTES = 256 * 1024",
+          "variables": [
+            {
+              "name": "DEFAULT_RETAIN_BYTES",
+              "type": null,
+              "initializer": "256 * 1024"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_SETTLED_RETAIN_BYTES = 16 * 1024",
+          "variables": [
+            {
+              "name": "DEFAULT_SETTLED_RETAIN_BYTES",
+              "type": null,
+              "initializer": "16 * 1024"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_PUMP_POLL_MS = 150",
+          "variables": [
+            {
+              "name": "DEFAULT_PUMP_POLL_MS",
+              "type": null,
+              "initializer": "150"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /**\n   * Maximum `running` plus `stopping` jobs per exact owner or in the shared unowned bucket;\n   * omission defaults to 10.\n   */\n  maxConcurrentJobsPerOwner?: number\n  /** Live ring retention per job in UTF-8 bytes; omission defaults to 262144. */\n  retainBytes?: number\n  /**\n   * Ring retention kept after a job settles, in UTF-8 bytes; omission defaults to 16384.\n   * Settlement keeps every byte the model cursor has not consumed on top of\n   * this cap; the first terminal model read then trims to it.\n   */\n  settledRetainBytes?: number\n  /** Poll interval for a job's pull sources, in milliseconds; omission defaults to 150. */\n  pumpPollMs?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "maxConcurrentJobsPerOwner",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "retainBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "settledRetainBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pumpPollMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProducerState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ProducerState {\n  /** Live progress line until settlement clears it. */\n  progress: string | undefined\n  /** The committed registry record; undefined exactly during the starter call. */\n  job: TrackedJob | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "progress",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "job",
+              "modifiers": [],
+              "type": "TrackedJob | undefined",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TrackedJob",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface TrackedJob {\n  id: JobId\n  toolCall: JobToolCall | undefined\n  kind: JobKind\n  label: string\n  outputLimitBytes: number | undefined\n  /** Exact lifecycle owner; session-id authorization is derived from it. */\n  owner: Agent | undefined\n  cancel: (reason?: string) => void\n  status: JobStatus\n  ring: OutputRing\n  /** The model's consuming cursor; {@link JobRegistry.readAt} never moves it. */\n  modelCursor: number\n  /** Whether the first post-settlement read already handed out `result`. */\n  resultDelivered: boolean\n  /** Producer-shared progress line and commit binding. */\n  state: ProducerState\n  /** Terminal reason; a recorded kill reason is merged in at settlement. */\n  detail: string | undefined\n  /** Exit code the producer reported at settlement. */\n  exitCode: number | undefined\n  result: string | undefined\n  startedAt: number\n  finishedAt: number | undefined\n  /** Reason recorded by {@link JobRegistry.kill}, merged into a `killed` settlement's detail. */\n  killReason: string | undefined\n  /** Set once a kill or teardown cancel ran; settlement reports it as the cause. */\n  settleCause: JobSettleCause | undefined\n  /** Resolves once the terminal record is committed and announced. */\n  settled: Promise<void>\n  /** Resolver for {@link settled}, called by the first effective settlement. */\n  markSettled: () => void\n  /** Removable resolvers for live waits; timeout/abort unregister before the job settles. */\n  waitResolvers: Set<() => void>\n  /** The registry-owned pump over the spec's pull sources, when it named any. */\n  pump: PumpHandle | undefined\n  /**\n   * The spill file each pull source reported on its latest read, by source\n   * index; an entry is undefined while that source keeps none. Source\n   * metadata rather than per-chunk metadata, so it survives ring eviction and\n   * follows a source that withdraws its file.\n   */\n  spillPaths: (string | undefined)[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [],
+              "type": "JobId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolCall",
+              "modifiers": [],
+              "type": "JobToolCall | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [],
+              "type": "JobKind",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputLimitBytes",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "owner",
+              "modifiers": [],
+              "type": "Agent | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cancel",
+              "modifiers": [],
+              "type": "(reason?: string) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [],
+              "type": "JobStatus",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ring",
+              "modifiers": [],
+              "type": "OutputRing",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "modelCursor",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "resultDelivered",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [],
+              "type": "ProducerState",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "exitCode",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "result",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startedAt",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "finishedAt",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "killReason",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "settleCause",
+              "modifiers": [],
+              "type": "JobSettleCause | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "settled",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "markSettled",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "waitResolvers",
+              "modifiers": [],
+              "type": "Set<() => void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pump",
+              "modifiers": [],
+              "type": "PumpHandle | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "spillPaths",
+              "modifiers": [],
+              "type": "(string | undefined)[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "waitAborted",
+          "exported": false,
+          "modifiers": [],
+          "text": "function waitAborted(): Error {\n  const error = new Error('wait aborted')\n  error.name = 'AbortError'\n  return error\n}",
+          "params": [],
+          "returnType": "Error",
+          "body": "{\n  const error = new Error('wait aborted')\n  error.name = 'AbortError'\n  return error\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isTerminal",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isTerminal(status: JobStatus): boolean {\n  return status === 'completed' || status === 'killed' || status === 'failed'\n}",
+          "params": [
+            {
+              "name": "status",
+              "type": "JobStatus",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return status === 'completed' || status === 'killed' || status === 'failed'\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "LocalJobRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class LocalJobRegistry extends JobRegistry {\n  static Config: z<Config> = z.object({\n    maxConcurrentJobsPerOwner: z.number()\n      .step(1)\n      .min(1)\n      .max(Number.MAX_SAFE_INTEGER)\n      .default(DEFAULT_MAX_CONCURRENT_JOBS_PER_OWNER),\n    retainBytes: z.number()\n      .step(1)\n      .min(1)\n      .max(Number.MAX_SAFE_INTEGER)\n      .default(DEFAULT_RETAIN_BYTES),\n    settledRetainBytes: z.number()\n      .step(1)\n      .min(1)\n      .max(Number.MAX_SAFE_INTEGER)\n      .default(DEFAULT_SETTLED_RETAIN_BYTES),\n    pumpPollMs: z.number()\n      .step(1)\n      .min(1)\n      .max(Number.MAX_SAFE_INTEGER)\n      .default(DEFAULT_PUMP_POLL_MS),\n  })\n\n  /** Schemastery-defaulted active-job limit. */\n  private readonly maxConcurrentJobsPerOwner: number\n  /** Schemastery-defaulted live ring retention cap. */\n  private readonly retainBytes: number\n  /** Schemastery-defaulted settled ring retention cap. */\n  private readonly settledRetainBytes: number\n  /** Schemastery-defaulted pull-source poll interval. */\n  private readonly pumpPollMs: number\n  private store = new Map<JobId, TrackedJob>()\n  /**\n   * Controllers and scoped subscriptions layered by the scope that registered\n   * them, in the tools-registry shape: a contribution files into its\n   * registering context's scope, and a read unions the global layer with the\n   * owner's scope chain.\n   *\n   * The registry is one process-wide instance serving every composition, so a\n   * flat table would answer a per-owner question process-wide: one preset's\n   * job controls would hold `start()` open for an agent whose own composition\n   * loads none, and one settlement would reach every preset's notice listener.\n   * Layers make both reads owner-relative. Nothing derives a cache from a\n   * layer, so change notification is a no-op.\n   */\n  private readonly layers = new ScopedLayers<JobLayer>(() => new JobLayer(), () => {})\n  private readonly hub: JobEventHub\n  /** Owner agents with attached scope cleanup, mapped to the exact disposer. */\n  private ownerCleanups = new Map<Agent, () => Promise<void> | void>()\n  /** Service context used by detached settlement continuations and teardown. */\n  private readonly selfCtx: Context\n\n  constructor(ctx: Context, config: Config) {\n    super(ctx)\n    // Schemastery validates and fills the defaults before constructing the service.\n    const resolved = config as Required<Config>\n    this.maxConcurrentJobsPerOwner = resolved.maxConcurrentJobsPerOwner\n    this.retainBytes = resolved.retainBytes\n    this.settledRetainBytes = resolved.settledRetainBytes\n    this.pumpPollMs = resolved.pumpPollMs\n    this.selfCtx = ctx\n    this.hub = new JobEventHub(this.layers, (message) => { ctx.logger.warn(message) })\n    ctx.effect(() => () => this.disposeAll(), 'jobs teardown')\n  }\n\n  /**\n   * The event stream bound to the accessing context: a subscription is an\n   * effect of that context, and `{ owners: 'scope' }` names its scope.\n   */\n  get events(): JobEvents {\n    const registrar = this.ctx\n    return {\n      subscribe: (filter, listener) => this.hub.subscribe(registrar, filter, listener),\n    }\n  }\n\n  start(spec: JobSpec): JobId {\n    const owner = this.resolveOwner(spec.owner)\n    if (!this.servesOwner(owner)) {\n      throw new JobError(\n        'background jobs unavailable: no job controller serves this agent (load @deepseek-ai/dsh-tool-jobs in its composition)',\n        'JOB_CONTROLLER_UNAVAILABLE',\n      )\n    }\n    if (spec.kind.length === 0) throw new Error('invalid job kind: expected a non-empty string')\n    if (spec.label.length === 0) throw new Error('invalid job label: expected a non-empty string')\n    if (spec.outputLimitBytes !== undefined\n      && (!Number.isSafeInteger(spec.outputLimitBytes) || spec.outputLimitBytes <= 0)) {\n      throw new Error(`invalid outputLimitBytes: expected a positive safe integer, got ${JSON.stringify(spec.outputLimitBytes)}`)\n    }\n    if (owner !== undefined) this.ensureOwnerCleanup(owner)\n\n    const active = this.activeJobCount(owner)\n    if (active >= this.maxConcurrentJobsPerOwner) {\n      throw new JobError(\n        `background job limit reached for this owner (limit: ${this.maxConcurrentJobsPerOwner}); use job_kill to stop an unneeded job, wait for it to finish, then retry`,\n        'JOB_LIMIT_REACHED',\n      )\n    }\n\n    // The producer uses the same short UUID identity as controls and durable lifecycle records.\n    // Retry a collision while this registry still holds an earlier id.\n    let id: JobId\n    do {\n      id = brandString<JobId>(`${spec.kind}-${randomUUID().replaceAll('-', '').slice(0, 16)}`)\n    } while (this.store.has(id))\n    const toolCall = spec.toolCall === undefined ? undefined : { ...spec.toolCall }\n    const ring = new OutputRing()\n    const state: ProducerState = { progress: undefined, job: undefined }\n    const handle: JobHandle = {\n      id,\n      append: (text, options) => { this.appendRing(state, ring, text, options, 'producer') },\n      updateProgress: (line) => { this.updateProgress(state, line) },\n    }\n    const hooks = spec.run(handle)\n\n    let markSettled!: () => void\n    const settled = new Promise<void>((resolve) => { markSettled = resolve })\n    const job: TrackedJob = {\n      id,\n      toolCall,\n      kind: spec.kind,\n      label: spec.label,\n      outputLimitBytes: spec.outputLimitBytes,\n      owner,\n      cancel: hooks.cancel.bind(hooks),\n      status: 'running',\n      ring,\n      modelCursor: 0,\n      resultDelivered: false,\n      state,\n      detail: undefined,\n      exitCode: undefined,\n      result: undefined,\n      startedAt: Date.now(),\n      finishedAt: undefined,\n      killReason: undefined,\n      settleCause: undefined,\n      settled,\n      markSettled,\n      waitResolvers: new Set(),\n      pump: undefined,\n      spillPaths: [],\n    }\n    // Binding the shared producer state is the commit: writes staged inside\n    // the starter are already in the ring and `state`, and every later handle\n    // call reaches the registered record for its terminal checks and signals.\n    state.job = job\n    this.store.set(id, job)\n    this.recordSessionEvent(job)\n    // Registration is complete and cannot fail from here, so the visible set\n    // has genuinely changed. The announcement precedes the pump because the\n    // pump drains its sources once synchronously, and that drain may append\n    // and announce output: a job's first event is always `registered`.\n    this.emit({ type: 'registered', job: this.view(job) }, owner)\n\n    // The producer's settlement or a registry-forced one ends the pump; the\n    // pump's final drain then lands before this registry trims the ring.\n    const producerDone = hooks.done.then(\n      outcome => ({ outcome, producerReported: true }),\n      (error: unknown): { outcome: JobOutcome; producerReported: boolean } => {\n        // Contain a producer contract violation (`done` rejected) so cleanup and waiters cannot hang.\n        this.selfCtx.logger.warn(`jobs: job ${job.id} producer done promise rejected (producer contract violation): ${String(error)}`)\n        return { outcome: { status: 'failed', detail: String(error) }, producerReported: false }\n      },\n    )\n    if (spec.output !== undefined && spec.output.length > 0) {\n      job.pump = startPump(\n        spec.output.map(source => this.guardSource(job, source)),\n        {\n          append: (text, options) => { this.appendRing(state, ring, text, options, 'pump') },\n          spill: (index, path) => { job.spillPaths[index] = path },\n        },\n        this.pumpPollMs,\n        Promise.race([producerDone, settled]),\n      )\n    }\n    void producerDone.then(async ({ outcome, producerReported }) => {\n      if (job.pump !== undefined) await job.pump.done\n      this.settle(job, outcome, job.settleCause ?? 'producer', producerReported)\n    })\n    return id\n  }\n\n  list(caller?: SessionId): JobView[] {\n    return [...this.store.values()]\n      .filter(job => job.owner === undefined || job.owner.id === caller)\n      .map(job => this.view(job))\n  }\n\n  get(id: JobId, caller?: SessionId): JobView {\n    return this.view(this.expect(id, caller))\n  }\n\n  read(id: JobId, caller?: SessionId): JobRead {\n    return this.readJob(this.expect(id, caller))\n  }\n\n  readAt(id: JobId, from: number, caller?: SessionId): JobOutputRead {\n    const job = this.expect(id, caller)\n    if (!Number.isSafeInteger(from) || from < 0) {\n      throw new Error(`invalid output read offset: expected a non-negative safe integer, got ${JSON.stringify(from)}`)\n    }\n    return job.ring.readFrom(from)\n  }\n\n  kill(id: JobId, caller?: SessionId, reason?: string): 'requested' | 'already-finished' {\n    return this.killJob(this.expect(id, caller), reason)\n  }\n\n  async wait(id: JobId, timeoutMs: number, caller?: SessionId, signal?: AbortSignal): Promise<JobView> {\n    return this.waitJob(this.expect(id, caller), timeoutMs, signal)\n  }\n\n  remove(id: JobId, caller?: SessionId): void {\n    const job = this.expect(id, caller)\n    if (!isTerminal(job.status)) throw new Error(`job ${id} is still ${job.status}; kill it and wait for settlement before removing it`)\n    this.drop([job])\n  }\n\n  attachController(name: string): () => void {\n    // One token per call keeps duplicate labels independently disposable.\n    const token = Symbol(name)\n    return this.layers.effect(\n      this.ctx,\n      layer => layer.controllers.append(token),\n      { label: 'jobs.attachController()' },\n    )\n  }\n\n  /**\n   * Resolve a spec's owner session to its live Agent. An owned registration\n   * needs the agent registry, and the session must currently have a live\n   * instance: that instance's disposal is what cancels and drops the job.\n   */\n  private resolveOwner(session: SessionId | undefined): Agent | undefined {\n    if (session === undefined) return undefined\n    const agents = this.selfCtx.get('agents')\n    if (agents === undefined) {\n      throw new JobError('background job ownership requires the agent registry (load @deepseek-ai/dsh-agent)', 'JOB_OWNER_REGISTRY_UNAVAILABLE')\n    }\n    const owner = agents.get(session)\n    if (owner === undefined) {\n      throw new JobError(`session \"${session}\" has no live agent (background job owner must be live)`, 'JOB_OWNER_NOT_LIVE')\n    }\n    return owner\n  }\n\n  /**\n   * Whether an attached job controller can collect and stop work owned by\n   * `owner`. The global layer holds every controller attached from an unscoped\n   * context — a host composition's own controls — and therefore serves every\n   * owner; a scoped controller serves exactly the agents composed under it.\n   * @param owner - the job's owner, or undefined for unowned work.\n   * @returns whether some reachable controller serves the owner.\n   */\n  private servesOwner(owner?: Agent): boolean {\n    if (!this.layers.global.controllers.isEmpty()) return true\n    return this.layers.chainLayers(owner === undefined ? undefined : scopeOf(owner.ctx))\n      .some(layer => !layer.controllers.isEmpty())\n  }\n\n  /** Count authoritative active records for one exact owner or the shared unowned bucket. */\n  private activeJobCount(owner: Agent | undefined): number {\n    let count = 0\n    for (const job of this.store.values()) {\n      if (job.owner === owner && (job.status === 'running' || job.status === 'stopping')) count += 1\n    }\n    return count\n  }\n\n  /** Look up a job and enforce caller access. */\n  private expect(id: JobId, caller?: SessionId): TrackedJob {\n    const job = this.store.get(id)\n    if (job === undefined) throw new JobError(`unknown job ${id}`, 'JOB_NOT_FOUND')\n    this.assertAccess(job, caller)\n    return job\n  }\n\n  /**\n   * The isolation fence: a job with an owner is reachable only by callers\n   * whose session id matches (`!== undefined` semantics — an unowned job is\n   * open, and a caller-less view can never match an owned one).\n   */\n  private assertAccess(job: TrackedJob, caller: SessionId | undefined): void {\n    if (job.owner !== undefined && job.owner.id !== caller) {\n      throw new JobError(`job ${job.id} belongs to another session`, 'JOB_FOREIGN_SESSION')\n    }\n  }\n\n  /** Project a fresh read-only view from the mutable record. */\n  private view(job: TrackedJob): JobView {\n    const owner = job.owner?.id\n    const spillPaths = [...new Set(job.spillPaths.filter((path): path is string => path !== undefined))]\n    return {\n      id: job.id,\n      kind: job.kind,\n      label: job.label,\n      ...owner !== undefined ? { owner } : {},\n      ...job.outputLimitBytes !== undefined ? { outputLimitBytes: job.outputLimitBytes } : {},\n      status: job.status,\n      ...job.state.progress !== undefined ? { progress: job.state.progress } : {},\n      ...job.detail !== undefined ? { detail: job.detail } : {},\n      ...job.exitCode !== undefined ? { exitCode: job.exitCode } : {},\n      startedAt: job.startedAt,\n      ...job.finishedAt !== undefined ? { finishedAt: job.finishedAt } : {},\n      output: {\n        total: job.ring.total,\n        earliest: job.ring.earliest,\n        ...spillPaths.length > 0 ? { spillPaths } : {},\n      },\n    }\n  }\n\n  private emit(event: JobEvent, owner: Agent | undefined): void {\n    this.hub.emit(event, owner)\n  }\n\n  /** Publish committed facts before live subscribers or completion waiters react. */\n  private recordSessionEvent(\n    job: TrackedJob,\n    settlement?: Pick<JobSettledData, 'finishedAt' | 'status' | 'cause' | 'producerReported' | 'detail'>,\n  ): void {\n    const owner = job.owner\n    if (owner === undefined) return\n    const session = owner.session\n    const data: JobRegisteredData = {\n      jobId: job.id, owner: owner.id,\n      kind: job.kind, label: job.label, startedAt: job.startedAt,\n      ...job.toolCall !== undefined ? { toolCall: job.toolCall } : {},\n    }\n    try {\n      if (settlement === undefined) session.append('job/registered', data)\n      else session.append('job/settled', { ...data, ...settlement })\n    } catch (error: unknown) {\n      // Recording cannot orphan already-started work or prevent waiter release.\n      this.selfCtx.logger.warn(`jobs: failed to record lifecycle for ${job.id}: ${String(error)}`)\n    }\n  }\n\n  /**\n   * Consume the ring from the model cursor; the result rides the first read\n   * after settlement. A terminal read is the point the settled stream drops\n   * to the settled cap: settlement kept every unconsumed byte for it.\n   */\n  private readJob(job: TrackedJob): JobRead {\n    const read = job.ring.readFrom(job.modelCursor)\n    job.modelCursor = job.ring.total\n    const result = isTerminal(job.status) && !job.resultDelivered ? job.result : undefined\n    if (result !== undefined) job.resultDelivered = true\n    if (isTerminal(job.status)) job.ring.trim(this.settledRetainBytes)\n    return {\n      chunks: read.chunks,\n      lossy: read.lossy,\n      ...result !== undefined ? { result } : {},\n      job: this.view(job),\n    }\n  }\n\n  private killJob(job: TrackedJob, reason?: string): 'requested' | 'already-finished' {\n    if (isTerminal(job.status)) return 'already-finished'\n    // Cancel first so a throw leaves lifecycle state unchanged.\n    job.cancel(reason)\n    job.status = 'stopping'\n    // Last writer wins on purpose: the detail reports the latest kill intent.\n    if (reason !== undefined) job.killReason = reason\n    job.settleCause = 'kill'\n    this.emit({ type: 'stopping', job: this.view(job) }, job.owner)\n    return 'requested'\n  }\n\n  private async waitJob(job: TrackedJob, timeoutMs: number, signal?: AbortSignal): Promise<JobView> {\n    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {\n      throw new Error(`invalid wait timeout: expected a positive number of milliseconds, got ${JSON.stringify(timeoutMs)}`)\n    }\n    if (!isTerminal(job.status)) {\n      if (signal?.aborted) throw waitAborted()\n      // The scoped deadline distinguishes a successful wait timeout from\n      // caller cancellation and clears its timer on every exit.\n      using d = deadline(signal, timeoutMs, TASK_WAIT_TIMEOUT)\n      await new Promise<void>((resolve, reject) => {\n        const onSettled = (): void => {\n          job.waitResolvers.delete(onSettled)\n          d.signal.removeEventListener('abort', onAbort)\n          resolve()\n        }\n        const onAbort = (): void => {\n          job.waitResolvers.delete(onSettled)\n          // A settled job cannot reach here: settlement releases every waiter\n          // before it announces, and each released waiter detaches this\n          // listener in the same synchronous span, so nothing that reacts to a\n          // settlement can abort a wait the settlement already owed.\n          if (timeoutOf(d.signal, TASK_WAIT_TIMEOUT) !== undefined) {\n            resolve()\n          } else {\n            reject(waitAborted())\n          }\n        }\n        job.waitResolvers.add(onSettled)\n        d.signal.addEventListener('abort', onAbort, { once: true })\n      })\n    }\n    return this.view(job)\n  }\n\n  /**\n   * Append one chunk to the ring. A producer chunk against a settled job is\n   * logged and dropped; the registry's own pump drains silently after\n   * settlement (a forced settlement may precede the producer's). A chunk\n   * staged inside the starter call is retained and signals no observer — the\n   * registration commit publishes it.\n   */\n  private appendRing(\n    state: ProducerState,\n    ring: OutputRing,\n    text: string,\n    options: JobAppendOptions | undefined,\n    writer: 'producer' | 'pump',\n  ): void {\n    const job = state.job\n    if (job !== undefined && isTerminal(job.status)) {\n      if (writer === 'producer') this.selfCtx.logger.warn(`jobs: append to settled job ${job.id} dropped`)\n      return\n    }\n    if (!ring.append(text, options, this.retainBytes)) return\n    if (job !== undefined) this.emitOutput(job)\n  }\n\n  /**\n   * Contain a failing pull source: the first throw is logged, and the source\n   * reads as exhausted from then on, so the job runs to its own settlement\n   * with whatever the ring holds instead of freezing on a pump failure.\n   */\n  private guardSource(job: TrackedJob, source: JobOutputSource): JobOutputSource {\n    let failed = false\n    return {\n      ...source.channel !== undefined ? { channel: source.channel } : {},\n      read: (fromByte) => {\n        if (failed) return { text: '', nextOffset: fromByte, lossy: false }\n        try {\n          return source.read(fromByte)\n        } catch (error: unknown) {\n          failed = true\n          this.selfCtx.logger.warn(`jobs: output source for ${job.id} failed; its stream stops here: ${String(error)}`)\n          return { text: '', nextOffset: fromByte, lossy: false }\n        }\n      },\n    }\n  }\n\n  /** Announce that one job's ring advanced (append or settlement). */\n  private emitOutput(job: TrackedJob): void {\n    const owner = job.owner?.id\n    this.emit({ type: 'output', id: job.id, ...owner !== undefined ? { owner } : {}, total: job.ring.total }, job.owner)\n  }\n\n  /**\n   * Replace the live progress line through a producer face; a write against a\n   * settled job is logged and dropped. A write staged inside the starter call\n   * seeds the registered projection and signals no observer.\n   */\n  private updateProgress(state: ProducerState, line: string): void {\n    const job = state.job\n    if (job !== undefined && isTerminal(job.status)) {\n      this.selfCtx.logger.warn(`jobs: progress update on settled job ${job.id} dropped`)\n      return\n    }\n    state.progress = line\n    if (job !== undefined) this.emit({ type: 'progress', job: this.view(job) }, job.owner)\n  }\n\n  /**\n   * Record the first terminal outcome, release waiters, then announce the\n   * settlement. First-wins preserves a teardown force-failure against late\n   * producer settlement. The settled event follows every released waiter and\n   * reports whether it released one: a timed-out or aborted wait has already\n   * left the set, so only a wait still owed the projection counts.\n   */\n  private settle(job: TrackedJob, outcome: JobOutcome, cause: JobSettleCause, producerReported: boolean): void {\n    if (isTerminal(job.status)) return\n    job.status = outcome.status\n    // A killed settlement carries the recorded kill reason in its detail:\n    // producer facts first (`signal: SIGTERM; cancelled by the user`). A job\n    // that outran its kill request (settled `completed`/`failed`) keeps the\n    // producer detail alone — the reason describes a kill that never landed.\n    if (outcome.status === 'killed' && job.killReason !== undefined) {\n      job.detail = outcome.detail !== undefined\n        ? `${outcome.detail}; ${job.killReason}`\n        : job.killReason\n    } else if (outcome.detail !== undefined) {\n      job.detail = outcome.detail\n    }\n    job.state.progress = undefined\n    job.exitCode = outcome.exitCode\n    job.result = outcome.result\n    job.finishedAt = Date.now()\n    this.recordSessionEvent(job, {\n      finishedAt: job.finishedAt, status: outcome.status, cause, producerReported,\n      ...job.detail !== undefined ? { detail: job.detail } : {},\n    })\n    // Settlement ends the stream: trim to the settled cap before any observer\n    // reads the terminal projection, but never below the bytes the model\n    // cursor has not consumed. A job that finishes before its first model\n    // read keeps everything the live cap retained until that read.\n    job.ring.trim(Math.max(this.settledRetainBytes, job.ring.total - job.modelCursor))\n    const waitResolvers = [...job.waitResolvers]\n    job.waitResolvers.clear()\n    for (const resolveWait of waitResolvers) resolveWait()\n    job.markSettled()\n    this.emit({ type: 'settled', job: this.view(job), cause, awaited: waitResolvers.length > 0 }, job.owner)\n    // The ring's stream ends with settlement; the signal follows the committed\n    // settlement so an observer that wakes on it reads the terminal state.\n    this.emitOutput(job)\n  }\n\n  /**\n   * Attach one awaited cleanup through the exact owner's scope. This survives\n   * producer reloads and joins agent quiescence; the retained disposer lets\n   * service teardown detach the cross-fiber effect.\n   */\n  private ensureOwnerCleanup(owner: Agent): void {\n    if (this.ownerCleanups.has(owner)) return\n    // Record only after attach succeeds; a disposing scope rejects new effects.\n    const detach = owner.ctx.effect(() => async () => {\n      this.ownerCleanups.delete(owner)\n      await this.disposeOwned(owner)\n    }, 'jobs.ownerCleanup()')\n    this.ownerCleanups.set(owner, detach)\n  }\n\n  /** Cancel, await terminal records, and drop every job owned by one exact agent lifecycle. */\n  private async disposeOwned(owner: Agent): Promise<void> {\n    const owned = [...this.store.values()].filter(job => job.owner === owner)\n    this.cancelForTeardown(owned, 'owner disposed')\n    await Promise.all(owned.map(job => job.settled))\n    this.drop(owned)\n  }\n\n  /** Drop settled records and announce each removal, the one visible-set change no per-job record carries. */\n  private drop(jobs: readonly TrackedJob[]): void {\n    for (const job of jobs) {\n      this.store.delete(job.id)\n      this.emit({ type: 'removed', job: this.view(job) }, job.owner)\n    }\n  }\n\n  /**\n   * Cancel live jobs, await settlement, drop every record, and detach owner\n   * effects. Throwing cancels are force-failed to avoid teardown deadlock.\n   */\n  private async disposeAll(): Promise<void> {\n    const all = [...this.store.values()]\n    this.cancelForTeardown(all, 'jobs service disposed')\n    await Promise.all(all.map(job => job.settled))\n    // A subscriber mounted outside this service — the job controller's rows\n    // stream registers from its own context — is still reachable here.\n    // Without the removals it keeps the rows it last received after a\n    // registry reload.\n    this.drop(all)\n    // Detach cross-fiber owner effects after the shared store is quiescent.\n    const ownerCleanups = [...this.ownerCleanups.values()]\n    this.ownerCleanups.clear()\n    await Promise.all(ownerCleanups.map(cleanup => Promise.resolve(cleanup())))\n  }\n\n  /**\n   * Cancel jobs during teardown with per-job containment. A throwing cancel\n   * force-fails the record and reports a possible orphan; a cancel that returns\n   * without settling remains indistinguishable from a slow stop and may stall.\n   */\n  private cancelForTeardown(jobs: TrackedJob[], reason: string): void {\n    for (const job of jobs) {\n      if (isTerminal(job.status)) continue\n      // Whatever settles this job from here on, its owner or the service is\n      // being destroyed: the settlement announces `teardown` so a completion\n      // reporter does not address a reader that no longer exists.\n      job.settleCause = 'teardown'\n      try {\n        job.cancel(reason)\n        job.status = 'stopping'\n        // Teardown reaches settlement only after the producer releases, which a\n        // slow stop can defer; announcing the transition here is what keeps an\n        // observer from showing `running` for that whole window.\n        this.emit({ type: 'stopping', job: this.view(job) }, job.owner)\n      } catch (error: unknown) {\n        const detail = `cancel threw during teardown; work may be orphaned: ${String(error)}`\n        this.selfCtx.logger.warn(`jobs: cancel of ${job.id} threw during teardown; job record forced failed and work may be orphaned: ${String(error)}`)\n        this.settle(job, { status: 'failed', detail }, 'teardown', false)\n      }\n    }\n  }\n}",
+          "heritage": [
+            "extends JobRegistry"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "z<Config>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    maxConcurrentJobsPerOwner: z.number()\n      .step(1)\n      .min(1)\n      .max(Number.MAX_SAFE_INTEGER)\n      .default(DEFAULT_MAX_CONCURRENT_JOBS_PER_OWNER),\n    retainBytes: z.number()\n      .step(1)\n      .min(1)\n      .max(Number.MAX_SAFE_INTEGER)\n      .default(DEFAULT_RETAIN_BYTES),\n    settledRetainBytes: z.number()\n      .step(1)\n      .min(1)\n      .max(Number.MAX_SAFE_INTEGER)\n      .default(DEFAULT_SETTLED_RETAIN_BYTES),\n    pumpPollMs: z.number()\n      .step(1)\n      .min(1)\n      .max(Number.MAX_SAFE_INTEGER)\n      .default(DEFAULT_PUMP_POLL_MS),\n  })"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "maxConcurrentJobsPerOwner",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "retainBytes",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "settledRetainBytes",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "pumpPollMs",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "store",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<JobId, TrackedJob>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "layers",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new ScopedLayers<JobLayer>(() => new JobLayer(), () => {})"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "hub",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "JobEventHub",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "ownerCleanups",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<Agent, () => Promise<void> | void>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "selfCtx",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Context",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx)\n    // Schemastery validates and fills the defaults before constructing the service.\n    const resolved = config as Required<Config>\n    this.maxConcurrentJobsPerOwner = resolved.maxConcurrentJobsPerOwner\n    this.retainBytes = resolved.retainBytes\n    this.settledRetainBytes = resolved.settledRetainBytes\n    this.pumpPollMs = resolved.pumpPollMs\n    this.selfCtx = ctx\n    this.hub = new JobEventHub(this.layers, (message) => { ctx.logger.warn(message) })\n    ctx.effect(() => () => this.disposeAll(), 'jobs teardown')\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "events",
+              "modifiers": [],
+              "type": "JobEvents",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "JobEvents",
+              "body": "{\n    const registrar = this.ctx\n    return {\n      subscribe: (filter, listener) => this.hub.subscribe(registrar, filter, listener),\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "start",
+              "modifiers": [],
+              "type": "JobId",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "JobSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobId",
+              "body": "{\n    const owner = this.resolveOwner(spec.owner)\n    if (!this.servesOwner(owner)) {\n      throw new JobError(\n        'background jobs unavailable: no job controller serves this agent (load @deepseek-ai/dsh-tool-jobs in its composition)',\n        'JOB_CONTROLLER_UNAVAILABLE',\n      )\n    }\n    if (spec.kind.length === 0) throw new Error('invalid job kind: expected a non-empty string')\n    if (spec.label.length === 0) throw new Error('invalid job label: expected a non-empty string')\n    if (spec.outputLimitBytes !== undefined\n      && (!Number.isSafeInteger(spec.outputLimitBytes) || spec.outputLimitBytes <= 0)) {\n      throw new Error(`invalid outputLimitBytes: expected a positive safe integer, got ${JSON.stringify(spec.outputLimitBytes)}`)\n    }\n    if (owner !== undefined) this.ensureOwnerCleanup(owner)\n\n    const active = this.activeJobCount(owner)\n    if (active >= this.maxConcurrentJobsPerOwner) {\n      throw new JobError(\n        `background job limit reached for this owner (limit: ${this.maxConcurrentJobsPerOwner}); use job_kill to stop an unneeded job, wait for it to finish, then retry`,\n        'JOB_LIMIT_REACHED',\n      )\n    }\n\n    // The producer uses the same short UUID identity as controls and durable lifecycle records.\n    // Retry a collision while this registry still holds an earlier id.\n    let id: JobId\n    do {\n      id = brandString<JobId>(`${spec.kind}-${randomUUID().replaceAll('-', '').slice(0, 16)}`)\n    } while (this.store.has(id))\n    const toolCall = spec.toolCall === undefined ? undefined : { ...spec.toolCall }\n    const ring = new OutputRing()\n    const state: ProducerState = { progress: undefined, job: undefined }\n    const handle: JobHandle = {\n      id,\n      append: (text, options) => { this.appendRing(state, ring, text, options, 'producer') },\n      updateProgress: (line) => { this.updateProgress(state, line) },\n    }\n    const hooks = spec.run(handle)\n\n    let markSettled!: () => void\n    const settled = new Promise<void>((resolve) => { markSettled = resolve })\n    const job: TrackedJob = {\n      id,\n      toolCall,\n      kind: spec.kind,\n      label: spec.label,\n      outputLimitBytes: spec.outputLimitBytes,\n      owner,\n      cancel: hooks.cancel.bind(hooks),\n      status: 'running',\n      ring,\n      modelCursor: 0,\n      resultDelivered: false,\n      state,\n      detail: undefined,\n      exitCode: undefined,\n      result: undefined,\n      startedAt: Date.now(),\n      finishedAt: undefined,\n      killReason: undefined,\n      settleCause: undefined,\n      settled,\n      markSettled,\n      waitResolvers: new Set(),\n      pump: undefined,\n      spillPaths: [],\n    }\n    // Binding the shared producer state is the commit: writes staged inside\n    // the starter are already in the ring and `state`, and every later handle\n    // call reaches the registered record for its terminal checks and signals.\n    state.job = job\n    this.store.set(id, job)\n    this.recordSessionEvent(job)\n    // Registration is complete and cannot fail from here, so the visible set\n    // has genuinely changed. The announcement precedes the pump because the\n    // pump drains its sources once synchronously, and that drain may append\n    // and announce output: a job's first event is always `registered`.\n    this.emit({ type: 'registered', job: this.view(job) }, owner)\n\n    // The producer's settlement or a registry-forced one ends the pump; the\n    // pump's final drain then lands before this registry trims the ring.\n    const producerDone = hooks.done.then(\n      outcome => ({ outcome, producerReported: true }),\n      (error: unknown): { outcome: JobOutcome; producerReported: boolean } => {\n        // Contain a producer contract violation (`done` rejected) so cleanup and waiters cannot hang.\n        this.selfCtx.logger.warn(`jobs: job ${job.id} producer done promise rejected (producer contract violation): ${String(error)}`)\n        return { outcome: { status: 'failed', detail: String(error) }, producerReported: false }\n      },\n    )\n    if (spec.output !== undefined && spec.output.length > 0) {\n      job.pump = startPump(\n        spec.output.map(source => this.guardSource(job, source)),\n        {\n          append: (text, options) => { this.appendRing(state, ring, text, options, 'pump') },\n          spill: (index, path) => { job.spillPaths[index] = path },\n        },\n        this.pumpPollMs,\n        Promise.race([producerDone, settled]),\n      )\n    }\n    void producerDone.then(async ({ outcome, producerReported }) => {\n      if (job.pump !== undefined) await job.pump.done\n      this.settle(job, outcome, job.settleCause ?? 'producer', producerReported)\n    })\n    return id\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [],
+              "type": "JobView[]",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobView[]",
+              "body": "{\n    return [...this.store.values()]\n      .filter(job => job.owner === undefined || job.owner.id === caller)\n      .map(job => this.view(job))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "get",
+              "modifiers": [],
+              "type": "JobView",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobView",
+              "body": "{\n    return this.view(this.expect(id, caller))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "read",
+              "modifiers": [],
+              "type": "JobRead",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobRead",
+              "body": "{\n    return this.readJob(this.expect(id, caller))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readAt",
+              "modifiers": [],
+              "type": "JobOutputRead",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "from",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobOutputRead",
+              "body": "{\n    const job = this.expect(id, caller)\n    if (!Number.isSafeInteger(from) || from < 0) {\n      throw new Error(`invalid output read offset: expected a non-negative safe integer, got ${JSON.stringify(from)}`)\n    }\n    return job.ring.readFrom(from)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "kill",
+              "modifiers": [],
+              "type": "'requested' | 'already-finished'",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "'requested' | 'already-finished'",
+              "body": "{\n    return this.killJob(this.expect(id, caller), reason)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "wait",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<JobView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "timeoutMs",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<JobView>",
+              "body": "{\n    return this.waitJob(this.expect(id, caller), timeoutMs, signal)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "remove",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const job = this.expect(id, caller)\n    if (!isTerminal(job.status)) throw new Error(`job ${id} is still ${job.status}; kill it and wait for settlement before removing it`)\n    this.drop([job])\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "attachController",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    // One token per call keeps duplicate labels independently disposable.\n    const token = Symbol(name)\n    return this.layers.effect(\n      this.ctx,\n      layer => layer.controllers.append(token),\n      { label: 'jobs.attachController()' },\n    )\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolveOwner",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Agent | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "SessionId | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Agent | undefined",
+              "body": "{\n    if (session === undefined) return undefined\n    const agents = this.selfCtx.get('agents')\n    if (agents === undefined) {\n      throw new JobError('background job ownership requires the agent registry (load @deepseek-ai/dsh-agent)', 'JOB_OWNER_REGISTRY_UNAVAILABLE')\n    }\n    const owner = agents.get(session)\n    if (owner === undefined) {\n      throw new JobError(`session \"${session}\" has no live agent (background job owner must be live)`, 'JOB_OWNER_NOT_LIVE')\n    }\n    return owner\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "servesOwner",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    if (!this.layers.global.controllers.isEmpty()) return true\n    return this.layers.chainLayers(owner === undefined ? undefined : scopeOf(owner.ctx))\n      .some(layer => !layer.controllers.isEmpty())\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "activeJobCount",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "number",
+              "body": "{\n    let count = 0\n    for (const job of this.store.values()) {\n      if (job.owner === owner && (job.status === 'running' || job.status === 'stopping')) count += 1\n    }\n    return count\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "expect",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "TrackedJob",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "TrackedJob",
+              "body": "{\n    const job = this.store.get(id)\n    if (job === undefined) throw new JobError(`unknown job ${id}`, 'JOB_NOT_FOUND')\n    this.assertAccess(job, caller)\n    return job\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "assertAccess",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (job.owner !== undefined && job.owner.id !== caller) {\n      throw new JobError(`job ${job.id} belongs to another session`, 'JOB_FOREIGN_SESSION')\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "view",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "JobView",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobView",
+              "body": "{\n    const owner = job.owner?.id\n    const spillPaths = [...new Set(job.spillPaths.filter((path): path is string => path !== undefined))]\n    return {\n      id: job.id,\n      kind: job.kind,\n      label: job.label,\n      ...owner !== undefined ? { owner } : {},\n      ...job.outputLimitBytes !== undefined ? { outputLimitBytes: job.outputLimitBytes } : {},\n      status: job.status,\n      ...job.state.progress !== undefined ? { progress: job.state.progress } : {},\n      ...job.detail !== undefined ? { detail: job.detail } : {},\n      ...job.exitCode !== undefined ? { exitCode: job.exitCode } : {},\n      startedAt: job.startedAt,\n      ...job.finishedAt !== undefined ? { finishedAt: job.finishedAt } : {},\n      output: {\n        total: job.ring.total,\n        earliest: job.ring.earliest,\n        ...spillPaths.length > 0 ? { spillPaths } : {},\n      },\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "emit",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "event",
+                  "type": "JobEvent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "owner",
+                  "type": "Agent | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.hub.emit(event, owner)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "recordSessionEvent",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "settlement",
+                  "type": "Pick<JobSettledData, 'finishedAt' | 'status' | 'cause' | 'producerReported' | 'detail'>",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const owner = job.owner\n    if (owner === undefined) return\n    const session = owner.session\n    const data: JobRegisteredData = {\n      jobId: job.id, owner: owner.id,\n      kind: job.kind, label: job.label, startedAt: job.startedAt,\n      ...job.toolCall !== undefined ? { toolCall: job.toolCall } : {},\n    }\n    try {\n      if (settlement === undefined) session.append('job/registered', data)\n      else session.append('job/settled', { ...data, ...settlement })\n    } catch (error: unknown) {\n      // Recording cannot orphan already-started work or prevent waiter release.\n      this.selfCtx.logger.warn(`jobs: failed to record lifecycle for ${job.id}: ${String(error)}`)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readJob",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "JobRead",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobRead",
+              "body": "{\n    const read = job.ring.readFrom(job.modelCursor)\n    job.modelCursor = job.ring.total\n    const result = isTerminal(job.status) && !job.resultDelivered ? job.result : undefined\n    if (result !== undefined) job.resultDelivered = true\n    if (isTerminal(job.status)) job.ring.trim(this.settledRetainBytes)\n    return {\n      chunks: read.chunks,\n      lossy: read.lossy,\n      ...result !== undefined ? { result } : {},\n      job: this.view(job),\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "killJob",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "'requested' | 'already-finished'",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "'requested' | 'already-finished'",
+              "body": "{\n    if (isTerminal(job.status)) return 'already-finished'\n    // Cancel first so a throw leaves lifecycle state unchanged.\n    job.cancel(reason)\n    job.status = 'stopping'\n    // Last writer wins on purpose: the detail reports the latest kill intent.\n    if (reason !== undefined) job.killReason = reason\n    job.settleCause = 'kill'\n    this.emit({ type: 'stopping', job: this.view(job) }, job.owner)\n    return 'requested'\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "waitJob",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<JobView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "timeoutMs",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<JobView>",
+              "body": "{\n    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {\n      throw new Error(`invalid wait timeout: expected a positive number of milliseconds, got ${JSON.stringify(timeoutMs)}`)\n    }\n    if (!isTerminal(job.status)) {\n      if (signal?.aborted) throw waitAborted()\n      // The scoped deadline distinguishes a successful wait timeout from\n      // caller cancellation and clears its timer on every exit.\n      using d = deadline(signal, timeoutMs, TASK_WAIT_TIMEOUT)\n      await new Promise<void>((resolve, reject) => {\n        const onSettled = (): void => {\n          job.waitResolvers.delete(onSettled)\n          d.signal.removeEventListener('abort', onAbort)\n          resolve()\n        }\n        const onAbort = (): void => {\n          job.waitResolvers.delete(onSettled)\n          // A settled job cannot reach here: settlement releases every waiter\n          // before it announces, and each released waiter detaches this\n          // listener in the same synchronous span, so nothing that reacts to a\n          // settlement can abort a wait the settlement already owed.\n          if (timeoutOf(d.signal, TASK_WAIT_TIMEOUT) !== undefined) {\n            resolve()\n          } else {\n            reject(waitAborted())\n          }\n        }\n        job.waitResolvers.add(onSettled)\n        d.signal.addEventListener('abort', onAbort, { once: true })\n      })\n    }\n    return this.view(job)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "appendRing",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "ProducerState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "ring",
+                  "type": "OutputRing",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "JobAppendOptions | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "writer",
+                  "type": "'producer' | 'pump'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const job = state.job\n    if (job !== undefined && isTerminal(job.status)) {\n      if (writer === 'producer') this.selfCtx.logger.warn(`jobs: append to settled job ${job.id} dropped`)\n      return\n    }\n    if (!ring.append(text, options, this.retainBytes)) return\n    if (job !== undefined) this.emitOutput(job)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "guardSource",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "JobOutputSource",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "source",
+                  "type": "JobOutputSource",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobOutputSource",
+              "body": "{\n    let failed = false\n    return {\n      ...source.channel !== undefined ? { channel: source.channel } : {},\n      read: (fromByte) => {\n        if (failed) return { text: '', nextOffset: fromByte, lossy: false }\n        try {\n          return source.read(fromByte)\n        } catch (error: unknown) {\n          failed = true\n          this.selfCtx.logger.warn(`jobs: output source for ${job.id} failed; its stream stops here: ${String(error)}`)\n          return { text: '', nextOffset: fromByte, lossy: false }\n        }\n      },\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "emitOutput",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const owner = job.owner?.id\n    this.emit({ type: 'output', id: job.id, ...owner !== undefined ? { owner } : {}, total: job.ring.total }, job.owner)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "updateProgress",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "ProducerState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "line",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const job = state.job\n    if (job !== undefined && isTerminal(job.status)) {\n      this.selfCtx.logger.warn(`jobs: progress update on settled job ${job.id} dropped`)\n      return\n    }\n    state.progress = line\n    if (job !== undefined) this.emit({ type: 'progress', job: this.view(job) }, job.owner)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "settle",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "job",
+                  "type": "TrackedJob",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "outcome",
+                  "type": "JobOutcome",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cause",
+                  "type": "JobSettleCause",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "producerReported",
+                  "type": "boolean",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (isTerminal(job.status)) return\n    job.status = outcome.status\n    // A killed settlement carries the recorded kill reason in its detail:\n    // producer facts first (`signal: SIGTERM; cancelled by the user`). A job\n    // that outran its kill request (settled `completed`/`failed`) keeps the\n    // producer detail alone — the reason describes a kill that never landed.\n    if (outcome.status === 'killed' && job.killReason !== undefined) {\n      job.detail = outcome.detail !== undefined\n        ? `${outcome.detail}; ${job.killReason}`\n        : job.killReason\n    } else if (outcome.detail !== undefined) {\n      job.detail = outcome.detail\n    }\n    job.state.progress = undefined\n    job.exitCode = outcome.exitCode\n    job.result = outcome.result\n    job.finishedAt = Date.now()\n    this.recordSessionEvent(job, {\n      finishedAt: job.finishedAt, status: outcome.status, cause, producerReported,\n      ...job.detail !== undefined ? { detail: job.detail } : {},\n    })\n    // Settlement ends the stream: trim to the settled cap before any observer\n    // reads the terminal projection, but never below the bytes the model\n    // cursor has not consumed. A job that finishes before its first model\n    // read keeps everything the live cap retained until that read.\n    job.ring.trim(Math.max(this.settledRetainBytes, job.ring.total - job.modelCursor))\n    const waitResolvers = [...job.waitResolvers]\n    job.waitResolvers.clear()\n    for (const resolveWait of waitResolvers) resolveWait()\n    job.markSettled()\n    this.emit({ type: 'settled', job: this.view(job), cause, awaited: waitResolvers.length > 0 }, job.owner)\n    // The ring's stream ends with settlement; the signal follows the committed\n    // settlement so an observer that wakes on it reads the terminal state.\n    this.emitOutput(job)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "ensureOwnerCleanup",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.ownerCleanups.has(owner)) return\n    // Record only after attach succeeds; a disposing scope rejects new effects.\n    const detach = owner.ctx.effect(() => async () => {\n      this.ownerCleanups.delete(owner)\n      await this.disposeOwned(owner)\n    }, 'jobs.ownerCleanup()')\n    this.ownerCleanups.set(owner, detach)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "disposeOwned",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const owned = [...this.store.values()].filter(job => job.owner === owner)\n    this.cancelForTeardown(owned, 'owner disposed')\n    await Promise.all(owned.map(job => job.settled))\n    this.drop(owned)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "drop",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "jobs",
+                  "type": "readonly TrackedJob[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    for (const job of jobs) {\n      this.store.delete(job.id)\n      this.emit({ type: 'removed', job: this.view(job) }, job.owner)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "disposeAll",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const all = [...this.store.values()]\n    this.cancelForTeardown(all, 'jobs service disposed')\n    await Promise.all(all.map(job => job.settled))\n    // A subscriber mounted outside this service — the job controller's rows\n    // stream registers from its own context — is still reachable here.\n    // Without the removals it keeps the rows it last received after a\n    // registry reload.\n    this.drop(all)\n    // Detach cross-fiber owner effects after the shared store is quiescent.\n    const ownerCleanups = [...this.ownerCleanups.values()]\n    this.ownerCleanups.clear()\n    await Promise.all(ownerCleanups.map(cleanup => Promise.resolve(cleanup())))\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cancelForTeardown",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "jobs",
+                  "type": "TrackedJob[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    for (const job of jobs) {\n      if (isTerminal(job.status)) continue\n      // Whatever settles this job from here on, its owner or the service is\n      // being destroyed: the settlement announces `teardown` so a completion\n      // reporter does not address a reader that no longer exists.\n      job.settleCause = 'teardown'\n      try {\n        job.cancel(reason)\n        job.status = 'stopping'\n        // Teardown reaches settlement only after the producer releases, which a\n        // slow stop can defer; announcing the transition here is what keeps an\n        // observer from showing `running` for that whole window.\n        this.emit({ type: 'stopping', job: this.view(job) }, job.owner)\n      } catch (error: unknown) {\n        const detail = `cancel threw during teardown; work may be orphaned: ${String(error)}`\n        this.selfCtx.logger.warn(`jobs: cancel of ${job.id} threw during teardown; job record forced failed and work may be orphaned: ${String(error)}`)\n        this.settle(job, { status: 'failed', detail }, 'teardown', false)\n      }\n    }\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default LocalJobRegistry"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/jobs-local/src/pump.ts",
+      "bytes": 4252,
+      "lines": 107,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-jobs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobAppendOptions",
+                "local": "JobAppendOptions"
+              },
+              {
+                "imported": "JobOutputSource",
+                "local": "JobOutputSource"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PumpHandle",
+        "PumpSink",
+        "startPump"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PumpHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PumpHandle {\n  done: Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "done",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PumpSink",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PumpSink {\n  /**\n   * Append copied text to the ring.\n   * @param text - the chunk text, exactly as read.\n   * @param options - stream label and gap marker.\n   */\n  append(text: string, options?: JobAppendOptions): void\n  /**\n   * Record the spill file source `index` advertised on its latest read; called\n   * on every read, with `undefined` when the source keeps none or withdrew it.\n   * @param index - the source's position in the pump's source array.\n   * @param path - the host path the source reported, if any.\n   */\n  spill(index: number, path: string | undefined): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "append",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "spill",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "startPump",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function startPump(\n  sources: readonly JobOutputSource[],\n  sink: PumpSink,\n  pollMs: number,\n  until: PromiseLike<unknown>,\n): PumpHandle {\n  if (!Number.isFinite(pollMs) || pollMs <= 0) {\n    throw new Error(`invalid pump pollMs: expected a positive finite number of milliseconds, got ${JSON.stringify(pollMs)}`)\n  }\n  const states = sources.map(source => ({ source, cursor: 0 }))\n  const drain = (): void => {\n    for (const [index, state] of states.entries()) {\n      const { source } = state\n      const read = source.read(state.cursor)\n      state.cursor = read.nextOffset\n      sink.spill(index, read.spillPath)\n      if (read.text.length === 0) continue\n      if (source.channel === undefined && !read.lossy) {\n        sink.append(read.text)\n      } else {\n        sink.append(read.text, {\n          ...source.channel !== undefined ? { channel: source.channel } : {},\n          ...read.lossy ? { gapBefore: true as const } : {},\n        })\n      }\n    }\n  }\n  const done = (async (): Promise<void> => {\n    let settled = false\n    let timer: ReturnType<typeof setTimeout> | undefined\n    let wake: (() => void) | undefined\n    const finish = (): void => {\n      settled = true\n      // Clear the pending poll so a finished pump holds no timer for up to one\n      // interval, and release the current wait so the final drain runs at once.\n      // `finish` always runs from a microtask, after the loop parked on its\n      // first timer, so the timer is never absent here.\n      clearTimeout(timer)\n      wake?.()\n    }\n    void until.then(finish, finish)\n    while (!settled) {\n      drain()\n      await new Promise<void>((resolve) => {\n        wake = resolve\n        timer = setTimeout(resolve, pollMs)\n      })\n      wake = undefined\n      timer = undefined\n    }\n    drain()\n  })()\n  return { done }\n}",
+          "params": [
+            {
+              "name": "sources",
+              "type": "readonly JobOutputSource[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sink",
+              "type": "PumpSink",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "pollMs",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "until",
+              "type": "PromiseLike<unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PumpHandle",
+          "body": "{\n  if (!Number.isFinite(pollMs) || pollMs <= 0) {\n    throw new Error(`invalid pump pollMs: expected a positive finite number of milliseconds, got ${JSON.stringify(pollMs)}`)\n  }\n  const states = sources.map(source => ({ source, cursor: 0 }))\n  const drain = (): void => {\n    for (const [index, state] of states.entries()) {\n      const { source } = state\n      const read = source.read(state.cursor)\n      state.cursor = read.nextOffset\n      sink.spill(index, read.spillPath)\n      if (read.text.length === 0) continue\n      if (source.channel === undefined && !read.lossy) {\n        sink.append(read.text)\n      } else {\n        sink.append(read.text, {\n          ...source.channel !== undefined ? { channel: source.channel } : {},\n          ...read.lossy ? { gapBefore: true as const } : {},\n        })\n      }\n    }\n  }\n  const done = (async (): Promise<void> => {\n    let settled = false\n    let timer: ReturnType<typeof setTimeout> | undefined\n    let wake: (() => void) | undefined\n    const finish = (): void => {\n      settled = true\n      // Clear the pending poll so a finished pump holds no timer for up to one\n      // interval, and release the current wait so the final drain runs at once.\n      // `finish` always runs from a microtask, after the loop parked on its\n      // first timer, so the timer is never absent here.\n      clearTimeout(timer)\n      wake?.()\n    }\n    void until.then(finish, finish)\n    while (!settled) {\n      drain()\n      await new Promise<void>((resolve) => {\n        wake = resolve\n        timer = setTimeout(resolve, pollMs)\n      })\n      wake = undefined\n      timer = undefined\n    }\n    drain()\n  })()\n  return { done }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/jobs-local/src/ring.ts",
+      "bytes": 4234,
+      "lines": 114,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-jobs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobAppendOptions",
+                "local": "JobAppendOptions"
+              },
+              {
+                "imported": "JobChannel",
+                "local": "JobChannel"
+              },
+              {
+                "imported": "JobOutputRead",
+                "local": "JobOutputRead"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "OutputRing"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RingChunk",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface RingChunk {\n  at: number\n  text: string\n  bytes: number\n  channel?: JobChannel\n  gapBefore?: true\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "at",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "channel",
+              "modifiers": [],
+              "type": "JobChannel",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "gapBefore",
+              "modifiers": [],
+              "type": "true",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "utf8Tail",
+          "exported": false,
+          "modifiers": [],
+          "text": "function utf8Tail(text: string, maxBytes: number): { text: string; bytes: number } {\n  const raw = Buffer.from(text, 'utf8')\n  let start = raw.length - maxBytes\n  // The loop bound proves the index is in range; the assertion only\n  // discharges noUncheckedIndexedAccess.\n  while (start < raw.length && ((raw[start] as number) & 0xC0) === 0x80) start += 1\n  const tail = raw.subarray(start)\n  return { text: tail.toString('utf8'), bytes: tail.length }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ text: string; bytes: number }",
+          "body": "{\n  const raw = Buffer.from(text, 'utf8')\n  let start = raw.length - maxBytes\n  // The loop bound proves the index is in range; the assertion only\n  // discharges noUncheckedIndexedAccess.\n  while (start < raw.length && ((raw[start] as number) & 0xC0) === 0x80) start += 1\n  const tail = raw.subarray(start)\n  return { text: tail.toString('utf8'), bytes: tail.length }\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "OutputRing",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class OutputRing {\n  /** Retained chunks in offset order. */\n  private readonly chunks: RingChunk[] = []\n  /** Sum of the retained chunks' byte lengths. */\n  retainedBytes = 0\n  /** Total UTF-8 bytes ever appended — the offset the next chunk starts at. */\n  total = 0\n  /** Offset of the oldest retained byte (equals {@link total} when nothing is retained). */\n  earliest = 0\n\n  /**\n   * Append one chunk and trim the head to `cap`.\n   * @param text - the chunk text, exactly as produced.\n   * @param options - stream label and gap marker.\n   * @param cap - retention cap in UTF-8 bytes after this append.\n   * @returns false when the chunk was empty and nothing changed.\n   */\n  append(text: string, options: JobAppendOptions | undefined, cap: number): boolean {\n    if (text.length === 0) return false\n    const bytes = Buffer.byteLength(text, 'utf8')\n    this.chunks.push({\n      at: this.total,\n      text,\n      bytes,\n      ...options?.channel !== undefined ? { channel: options.channel } : {},\n      ...options?.gapBefore !== undefined ? { gapBefore: options.gapBefore } : {},\n    })\n    this.total += bytes\n    this.retainedBytes += bytes\n    this.trim(cap)\n    return true\n  }\n\n  /**\n   * Drop retained head chunks until the ring fits `cap`; a single oversized\n   * chunk keeps only its UTF-8-safe tail with a `gapBefore` marker.\n   * @param cap - retention cap in UTF-8 bytes.\n   */\n  trim(cap: number): void {\n    while (this.retainedBytes > cap && this.chunks.length > 1) {\n      const dropped = this.chunks.shift()\n      /* v8 ignore next -- the length guard proves shift() returns a chunk; the check only satisfies noUncheckedIndexedAccess. */\n      if (dropped === undefined) break\n      this.retainedBytes -= dropped.bytes\n    }\n    const single = this.chunks.length === 1 ? this.chunks[0] : undefined\n    if (single !== undefined && single.bytes > cap) {\n      const tail = utf8Tail(single.text, cap)\n      single.at += single.bytes - tail.bytes\n      single.text = tail.text\n      single.bytes = tail.bytes\n      single.gapBefore = true\n      this.retainedBytes = tail.bytes\n    }\n    this.earliest = this.chunks[0]?.at ?? this.total\n  }\n\n  /**\n   * Retained chunks overlapping `[from, total)` as fresh wire chunks.\n   * @param from - absolute byte offset to read from.\n   * @returns the chunks, the resume offset, and whether bytes before them were evicted.\n   */\n  readFrom(from: number): JobOutputRead {\n    const chunks = []\n    for (const chunk of this.chunks) {\n      if (chunk.at + chunk.bytes <= from) continue\n      chunks.push({\n        at: chunk.at,\n        text: chunk.text,\n        ...chunk.channel !== undefined ? { channel: chunk.channel } : {},\n        ...chunk.gapBefore !== undefined ? { gapBefore: chunk.gapBefore } : {},\n      })\n    }\n    return { chunks, next: this.total, lossy: from < this.earliest }\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "chunks",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "RingChunk[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "retainedBytes",
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "total",
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "earliest",
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "append",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "JobAppendOptions | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cap",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    if (text.length === 0) return false\n    const bytes = Buffer.byteLength(text, 'utf8')\n    this.chunks.push({\n      at: this.total,\n      text,\n      bytes,\n      ...options?.channel !== undefined ? { channel: options.channel } : {},\n      ...options?.gapBefore !== undefined ? { gapBefore: options.gapBefore } : {},\n    })\n    this.total += bytes\n    this.retainedBytes += bytes\n    this.trim(cap)\n    return true\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "trim",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "cap",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    while (this.retainedBytes > cap && this.chunks.length > 1) {\n      const dropped = this.chunks.shift()\n      /* v8 ignore next -- the length guard proves shift() returns a chunk; the check only satisfies noUncheckedIndexedAccess. */\n      if (dropped === undefined) break\n      this.retainedBytes -= dropped.bytes\n    }\n    const single = this.chunks.length === 1 ? this.chunks[0] : undefined\n    if (single !== undefined && single.bytes > cap) {\n      const tail = utf8Tail(single.text, cap)\n      single.at += single.bytes - tail.bytes\n      single.text = tail.text\n      single.bytes = tail.bytes\n      single.gapBefore = true\n      this.retainedBytes = tail.bytes\n    }\n    this.earliest = this.chunks[0]?.at ?? this.total\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readFrom",
+              "modifiers": [],
+              "type": "JobOutputRead",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "from",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobOutputRead",
+              "body": "{\n    const chunks = []\n    for (const chunk of this.chunks) {\n      if (chunk.at + chunk.bytes <= from) continue\n      chunks.push({\n        at: chunk.at,\n        text: chunk.text,\n        ...chunk.channel !== undefined ? { channel: chunk.channel } : {},\n        ...chunk.gapBefore !== undefined ? { gapBefore: chunk.gapBefore } : {},\n      })\n    }\n    return { chunks, next: this.total, lossy: from < this.earliest }\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
