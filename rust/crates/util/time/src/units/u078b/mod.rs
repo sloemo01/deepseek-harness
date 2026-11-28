@@ -34,6 +34,8 @@ pub fn canonical_client_time_zone(value: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    mod oracle_matrix_tests;
+
     #[test]
     fn duration_decomposes_whole_parts() {
         let duration = Duration::from_milliseconds(90_061.5)
@@ -417,6 +419,182 @@ mod tests {
             };
             assert_eq!(reason, expected_reason, "{input}");
             assert_eq!(actual, detail, "{input}");
+        }
+    }
+
+    #[test]
+    fn rrule_matches_oracle_recurrence_matrix() {
+        let cases = [
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY",
+                "2026-09-16T00:00:00.000Z",
+                "2026-09-16T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR",
+                "2026-09-18T01:00:00.000Z",
+                "2026-09-21T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T013000Z\nRRULE:FREQ=WEEKLY",
+                "2027-03-01T00:00:00.000Z",
+                "2027-03-03T01:30:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=WEEKLY;BYDAY=MO,FR",
+                "2026-09-18T01:00:00.000Z",
+                "2026-09-21T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=MONTHLY;BYDAY=-1FR",
+                "2026-09-16T00:00:00.000Z",
+                "2026-09-25T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=MONTHLY;BYMONTHDAY=1,15;BYDAY=MO",
+                "2026-09-16T00:00:00.000Z",
+                "2027-02-01T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYDAY=2SU",
+                "2026-09-16T00:00:00.000Z",
+                "2027-01-10T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYDAY=53MO",
+                "2026-09-16T00:00:00.000Z",
+                "2029-12-31T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYYEARDAY=-1",
+                "2026-09-16T00:00:00.000Z",
+                "2026-12-31T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYWEEKNO=1",
+                "2026-09-16T00:00:00.000Z",
+                "2027-01-04T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYWEEKNO=1;BYDAY=MO",
+                "2029-12-01T00:00:00.000Z",
+                "2029-12-31T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260107T020000Z\nRRULE:FREQ=WEEKLY;BYHOUR=2,3;BYDAY=WE,SA;BYSETPOS=2,-3;COUNT=4",
+                "2026-01-07T00:00:00.000Z",
+                "2026-01-07T03:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=DAILY;BYMONTH=2",
+                "2026-09-16T00:00:00.000Z",
+                "2027-02-01T01:00:00.000Z",
+            ),
+            (
+                "DTSTART;TZID=Asia/Singapore:20260916T090000\nRRULE:FREQ=HOURLY;INTERVAL=5",
+                "2026-09-17T00:00:00.000Z",
+                "2026-09-17T02:00:00.000Z",
+            ),
+            (
+                "DTSTART;TZID=America/New_York:20261101T000000\nRRULE:FREQ=MINUTELY;INTERVAL=15",
+                "2026-11-01T06:15:00.000Z",
+                "2026-11-01T07:00:00.000Z",
+            ),
+        ];
+        for (text, after, expected) in cases {
+            assert_eq!(
+                rrule(text).next(epoch(after)).unwrap().as_deref(),
+                Some(expected),
+                "{text} after {after}"
+            );
+        }
+    }
+
+    #[test]
+    fn rrule_matches_oracle_advanced_recurrence_matrix() {
+        let cases = [
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=MONTHLY;BYDAY=2TU",
+                "2026-09-16T00:00:00.000Z",
+                "2026-10-13T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=MONTHLY;BYDAY=-2TU",
+                "2026-09-16T00:00:00.000Z",
+                "2026-09-22T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=MONTHLY;BYMONTHDAY=-1",
+                "2026-09-16T00:00:00.000Z",
+                "2026-09-30T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=MONTHLY;INTERVAL=3",
+                "2026-09-16T00:00:00.000Z",
+                "2026-09-16T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
+                "2026-09-16T00:00:00.000Z",
+                "2028-02-29T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYMONTH=1,7",
+                "2026-09-16T00:00:00.000Z",
+                "2027-01-16T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYYEARDAY=-2",
+                "2026-09-16T00:00:00.000Z",
+                "2026-12-30T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYWEEKNO=-1;BYDAY=MO",
+                "2026-09-16T00:00:00.000Z",
+                "2026-12-28T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYWEEKNO=1;WKST=SU",
+                "2026-09-16T00:00:00.000Z",
+                "2027-01-03T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
+                "2026-09-16T00:00:00.000Z",
+                "2027-03-14T01:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T010000Z\nRRULE:FREQ=YEARLY;BYDAY=-1MO",
+                "2026-09-16T00:00:00.000Z",
+                "2026-12-28T01:00:00.000Z",
+            ),
+            (
+                "DTSTART;TZID=America/New_York:19970805T090000\nRRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,SU;WKST=SU",
+                "1997-08-05T12:00:00.000Z",
+                "1997-08-05T13:00:00.000Z",
+            ),
+            (
+                "DTSTART:20260101T000000Z\nRRULE:FREQ=DAILY;BYHOUR=18,9;BYMINUTE=30,10;BYSECOND=0",
+                "2026-01-01T09:05:00.000Z",
+                "2026-01-01T09:10:00.000Z",
+            ),
+            (
+                "DTSTART:20260916T090000Z\nRRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1",
+                "2026-09-16T00:00:00.000Z",
+                "2026-09-30T09:00:00.000Z",
+            ),
+            (
+                "DTSTART;TZID=Asia/Singapore:20260916T090000\nRRULE:FREQ=DAILY;UNTIL=20260917T010000Z",
+                "2026-09-16T01:00:00.000Z",
+                "2026-09-17T01:00:00.000Z",
+            ),
+        ];
+        for (text, after, expected) in cases {
+            assert_eq!(
+                rrule(text).next(epoch(after)).unwrap().as_deref(),
+                Some(expected),
+                "{text} after {after}"
+            );
         }
     }
 

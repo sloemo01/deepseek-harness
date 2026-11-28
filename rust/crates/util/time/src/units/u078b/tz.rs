@@ -494,10 +494,3 @@ pub fn resolve_local(time: DateTime, zone: &str) -> Option<i64> {
     let tzif = load_zone(&zone)?;
     tzif.resolve_local(time.wall_epoch_ms())
 }
-
-/// Offset milliseconds in effect at one actual instant.
-pub fn offset_at(epoch_ms: i64, zone: &str) -> Option<i64> {
-    let zone = canonical_zone(zone)?;
-    let tzif = load_zone(&zone)?;
-    Some(i64::from(tzif.offset_at(epoch_ms.div_euclid(1_000))) * 1_000)
-}

@@ -9,8 +9,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use crate::units::u078b::calendar::{Date, DateTime, format_utc_instant};
 use crate::units::u078b::instant::{
-    LocalCalendarTime, MAX_FOUR_DIGIT_YEAR_MS, TimeZoneResult, canonicalize_time_zone,
-    is_four_digit_year_instant,
+    MAX_FOUR_DIGIT_YEAR_MS, TimeZoneResult, canonicalize_time_zone, is_four_digit_year_instant,
 };
 use crate::units::u078b::recurrence::{
     RecurrenceInputError, RecurrenceOccurrence, RecurrenceRejection, RecurrenceResult,
@@ -888,9 +887,24 @@ fn period_candidates(prepared: &PreparedRRule, period_index: i64) -> Vec<i64> {
                             .iter()
                             .any(|selector| i32::from(day.iso_weekday()) - 1 == selector.weekday)
                     });
+                } else if values.bymonth.is_some() {
+                    // With explicit BYMONTH, the recurrence library expands an
+                    // ordinal weekday inside each selected month rather than once
+                    // across the whole year.
+                    let mut ordinal_dates = Vec::new();
+                    for month in values.bymonth.as_ref().expect("checked above") {
+                        let month_days: Vec<Date> = all_days
+                            .iter()
+                            .copied()
+                            .filter(|day| i32::from(day.month) == *month)
+                            .collect();
+                        ordinal_dates.extend(select_byday_in_dates(month_days, byday, 31));
+                    }
+                    ordinal_dates.sort_unstable();
+                    ordinal_dates.dedup();
+                    all_days = ordinal_dates;
                 } else {
-                    // Ordinal selectors in YEARLY rules select within the year;
-                    // unordinal selectors in the same list remain filters.
+                    // Without BYMONTH, ordinal selectors select within the year.
                     let ordinal_dates = select_byday_in_dates(all_days.clone(), byday, 366);
                     all_days = ordinal_dates;
                 }
@@ -1148,18 +1162,4 @@ impl RRule {
             next_scheduled_at,
         })
     }
-}
-
-/// Helper used by validation tests in downstream integration code.
-pub fn local_calendar_from_wall(wall: i64) -> Option<LocalCalendarTime> {
-    let time = DateTime::from_wall_epoch_ms(wall)?;
-    Some(LocalCalendarTime {
-        year: time.date.year,
-        month: time.date.month,
-        day: time.date.day,
-        hour: time.hour,
-        minute: time.minute,
-        second: time.second,
-        millisecond: time.millisecond,
-    })
 }

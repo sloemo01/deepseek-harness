@@ -324,16 +324,16 @@ fn parse_cron_expression(expression: &str) -> Result<CronFields, RecurrenceInput
     })
 }
 
-fn zoned_wall(epoch: i64, time_zone: &str) -> Option<DateTime> {
-    let offset = tz::offset_at(epoch, time_zone)?;
+fn zoned_wall(epoch: i64, zone_data: &tz::ZoneData) -> Option<DateTime> {
+    let offset = zone_data.offset_at(epoch);
     DateTime::from_wall_epoch_ms(epoch.checked_add(offset)?)
 }
 
-fn local_date(epoch: i64, time_zone: &str) -> Option<Date> {
-    Some(zoned_wall(epoch, time_zone)?.date)
+fn local_date(epoch: i64, zone_data: &tz::ZoneData) -> Option<Date> {
+    Some(zoned_wall(epoch, zone_data)?.date)
 }
 
-fn local_instant(date: Date, minute_of_day: i32, time_zone: &str) -> Option<i64> {
+fn local_instant(date: Date, minute_of_day: i32, zone_data: &tz::ZoneData) -> Option<i64> {
     let time = DateTime {
         date,
         hour: (minute_of_day / 60) as u8,
@@ -341,7 +341,7 @@ fn local_instant(date: Date, minute_of_day: i32, time_zone: &str) -> Option<i64>
         second: 0,
         millisecond: 0,
     };
-    tz::resolve_local(time, time_zone)
+    zone_data.resolve_local(time)
 }
 
 fn cron_date_matches(parsed: &CronFields, date: Date) -> bool {
@@ -376,11 +376,13 @@ fn cron_times(parsed: &CronFields, reverse: bool) -> Vec<i32> {
 }
 
 fn next_cron_target(parsed: &CronFields, time_zone: &str, floor: i64) -> Option<String> {
-    let local_floor = zoned_wall(floor, time_zone)?;
+    let zone_data = tz::zone_data(time_zone)?;
+    let local_floor = zoned_wall(floor, &zone_data)?;
     let first_date = local_floor.date;
     let mut date = first_date;
     let floor_minute = i32::from(local_floor.hour) * 60 + i32::from(local_floor.minute);
-    let ceiling = local_date(MAX_FOUR_DIGIT_YEAR_MS, "UTC")?.add_days(1);
+    let utc_data = tz::zone_data("UTC")?;
+    let ceiling = local_date(MAX_FOUR_DIGIT_YEAR_MS, &utc_data)?.add_days(1);
     let horizon = date.add_months(CRON_SEARCH_HORIZON_YEARS * 12);
     let last_date = horizon.min(ceiling);
     let times = cron_times(parsed, false);
@@ -394,7 +396,7 @@ fn next_cron_target(parsed: &CronFields, time_zone: &str, floor: i64) -> Option<
                 if date == first_date && *minute < floor_minute {
                     continue;
                 }
-                let Some(target) = local_instant(date, *minute, time_zone) else {
+                let Some(target) = local_instant(date, *minute, &zone_data) else {
                     continue;
                 };
                 if target > MAX_FOUR_DIGIT_YEAR_MS {
@@ -416,10 +418,16 @@ fn latest_cron_occurrence(
     decision: i64,
     saved_target: i64,
 ) -> i64 {
-    let Some(mut date) = local_date(decision, "UTC").map(|date| date.add_days(1)) else {
+    let Some(zone_data) = tz::zone_data(time_zone) else {
         return saved_target;
     };
-    let Some(floor_date) = local_date(MIN_FOUR_DIGIT_YEAR_MS, time_zone) else {
+    let Some(utc_data) = tz::zone_data("UTC") else {
+        return saved_target;
+    };
+    let Some(mut date) = local_date(decision, &utc_data).map(|date| date.add_days(1)) else {
+        return saved_target;
+    };
+    let Some(floor_date) = local_date(MIN_FOUR_DIGIT_YEAR_MS, &zone_data) else {
         return saved_target;
     };
     let horizon = date.add_months(-CRON_SEARCH_HORIZON_YEARS * 12);
@@ -434,7 +442,7 @@ fn latest_cron_occurrence(
         if cron_date_matches(parsed, date) {
             let mut earliest = None;
             for minute in &times {
-                earliest = local_instant(date, *minute, time_zone);
+                earliest = local_instant(date, *minute, &zone_data);
                 if earliest.is_some() {
                     break;
                 }
@@ -444,7 +452,7 @@ fn latest_cron_occurrence(
                 continue;
             }
             for minute in &reverse_times {
-                let Some(candidate) = local_instant(date, *minute, time_zone) else {
+                let Some(candidate) = local_instant(date, *minute, &zone_data) else {
                     continue;
                 };
                 if candidate > decision || candidate < MIN_FOUR_DIGIT_YEAR_MS {

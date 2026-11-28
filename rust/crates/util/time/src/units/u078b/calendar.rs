@@ -143,11 +143,3 @@ pub fn format_utc_instant(epoch: i64) -> Option<String> {
         time.millisecond
     ))
 }
-
-pub fn format_basic_wall(epoch: i64) -> Option<String> {
-    let time = DateTime::from_wall_epoch_ms(epoch)?;
-    Some(format!(
-        "{:04}{:02}{:02}T{:02}{:02}{:02}",
-        time.date.year, time.date.month, time.date.day, time.hour, time.minute, time.second
-    ))
-}
