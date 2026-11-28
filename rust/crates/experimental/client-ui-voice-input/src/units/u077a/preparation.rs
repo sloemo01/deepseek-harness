@@ -366,6 +366,71 @@ pub const fn step_tone(status: SpeechPreparationStepStatus) -> PreparationTone {
     }
 }
 
+/// Per-provider preparation card interaction owner. Provider cards are keyed
+/// by Host provider id, so expansion, manual source choice, pending command and
+/// inline failure each survive readiness refreshes exactly like React state on
+/// keyed components.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct VoicePreparationController {
+    interactions: std::collections::BTreeMap<String, PreparationInteraction>,
+}
+
+impl VoicePreparationController {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn interactions(&self) -> &std::collections::BTreeMap<String, PreparationInteraction> {
+        &self.interactions
+    }
+    pub fn interaction(&self, provider_id: &str) -> PreparationInteraction {
+        self.interactions
+            .get(provider_id)
+            .cloned()
+            .unwrap_or_default()
+    }
+    fn interaction_mut(&mut self, provider_id: &str) -> &mut PreparationInteraction {
+        self.interactions.entry(provider_id.to_owned()).or_default()
+    }
+
+    /// Disclosure row toggle. The chevron exists only when Host steps exist,
+    /// but this reducer is deliberately independent of presentation filtering.
+    pub fn toggle_expanded(&mut self, provider_id: &str) -> bool {
+        let interaction = self.interaction_mut(provider_id);
+        interaction.expanded = !interaction.expanded;
+        interaction.expanded
+    }
+
+    /// Persist a manual source choice locally. The Host catalog remains the
+    /// authority and may later withdraw the choice; resolution happens in
+    /// `selected_download_source` at command/presentation time.
+    pub fn choose_source(&mut self, provider_id: &str, source: impl Into<String>) {
+        self.interaction_mut(provider_id).chosen_source = source.into();
+    }
+
+    /// Begin prepare and return the exact command, including the fixed/manual
+    /// download source when one is selected.
+    pub fn begin_prepare(&mut self, provider_id: &str, sources: &[String]) -> PreparationCommand {
+        let interaction = self.interaction_mut(provider_id);
+        interaction.begin();
+        interaction.prepare_command(sources)
+    }
+
+    /// Begin cancel. Cancellation has no additional options.
+    pub fn begin_cancel(&mut self, provider_id: &str) -> PreparationCommand {
+        self.interaction_mut(provider_id).begin();
+        PreparationCommand::Cancel
+    }
+
+    /// Command completion clears only the pending bit; the next command clears
+    /// any prior inline error, matching the oracle's `run` helper.
+    pub fn command_succeeded(&mut self, provider_id: &str) {
+        self.interaction_mut(provider_id).succeed();
+    }
+    pub fn command_failed(&mut self, provider_id: &str, message: impl Into<String>) {
+        self.interaction_mut(provider_id).fail(message);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -451,6 +516,38 @@ mod tests {
         assert_eq!(decimal_gb(2_500_000_000), "2.5");
         assert_eq!(decimal_gb(1_000_000), "0.001");
         assert_eq!(decimal_gb(1), "1e-9");
+    }
+
+    #[test]
+    fn controller_keyed_interactions_survive_readiness_refreshes() {
+        let mut controller = VoicePreparationController::new();
+        assert!(controller.toggle_expanded("local"));
+        controller.choose_source("local", "https://hf-mirror.com");
+        let sources = vec![
+            "https://huggingface.co".to_string(),
+            "https://hf-mirror.com".to_string(),
+        ];
+        assert_eq!(
+            controller.begin_prepare("local", &sources),
+            PreparationCommand::Prepare {
+                download_source: Some("https://hf-mirror.com".into())
+            }
+        );
+        assert!(controller.interaction("local").submitting);
+        controller.command_failed("local", "offline");
+        assert_eq!(
+            controller.interaction("local").error.as_deref(),
+            Some("offline")
+        );
+        controller.begin_cancel("local");
+        assert_eq!(controller.interaction("local").error, None);
+        controller.command_succeeded("local");
+        assert!(!controller.interaction("local").submitting);
+        assert!(controller.interaction("local").expanded);
+        assert_eq!(
+            controller.interaction("other"),
+            PreparationInteraction::default()
+        );
     }
 
     #[test]

@@ -9,6 +9,7 @@
 pub mod audio;
 pub mod capture_session;
 pub mod controller;
+pub mod gpui;
 pub mod lifecycle;
 pub mod locale;
 pub mod microphone;
@@ -35,6 +36,11 @@ pub use controller::{
     VoicePreferencesController, VoiceTriggerAction, VoiceUiPhase, setup_needs_installation,
     setup_prompt_should_dismiss, speech_usable,
 };
+pub use gpui::{
+    NativeSelectEvents, PreparationCardEvents, TextTip, VoiceInputEvents, VoicePreferencesEvents,
+    render_microphone_picker, render_native_select, render_preparation_card, render_setup_dialog,
+    render_voice_input, render_voice_preferences, render_waveform_bars,
+};
 pub use lifecycle::{
     INJECT, PluginNavigationPresence, VOICE_BUNDLE_KEY, VOICE_SLOT_REGISTRATIONS,
     VoiceInputLifecycle, VoiceSlotComponent, VoiceSlotRegistration, apply, unwrap_remote_result,
@@ -52,10 +58,11 @@ pub use mount::{
 };
 pub use picker::{MicrophonePickerController, MicrophonePickerEffect, MicrophonePickerState};
 pub use preparation::{
-    PreparationCommand, PreparationInteraction, PreparationTone, byte_text, can_cancel_preparation,
-    can_prepare, decimal_gb, download_source_label, elapsed_text, language_name,
-    preparation_failure_lines, preparation_metric, preparation_summary, preparation_tone,
-    selected_download_source, setup_estimate_lines, step_tone,
+    PreparationCommand, PreparationInteraction, PreparationTone, VoicePreparationController,
+    byte_text, can_cancel_preparation, can_prepare, decimal_gb, download_source_label,
+    elapsed_text, language_name, preparation_failure_lines, preparation_metric,
+    preparation_summary, preparation_tone, selected_download_source, setup_estimate_lines,
+    step_tone,
 };
 pub use readiness::{SpeechReadinessMirror, SpeechReadinessStreamItem, drive_readiness_stream};
 pub use remote::{SpeechRemoteTransport, VoiceRemoteActions};
