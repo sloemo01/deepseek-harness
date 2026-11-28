@@ -21,7 +21,11 @@ pub struct LinuxLaunchRequest {
 
 impl LinuxLaunchRequest {
     pub fn validate(&self) -> Result<(), String> {
-        if self.control.as_deref().is_some_and(|control| control != "pipe") {
+        if self
+            .control
+            .as_deref()
+            .is_some_and(|control| control != "pipe")
+        {
             return Err("subprocess runner received an invalid Linux launch request".into());
         }
         if self
@@ -76,7 +80,9 @@ pub enum WindowsRunnerResult {
         #[serde(rename = "exitCode")]
         exit_code: u32,
     },
-    Error { error: SerializedRunnerError },
+    Error {
+        error: SerializedRunnerError,
+    },
 }
 
 /// Private paths owned by one Linux ordinary or PTY spawn.
@@ -127,7 +133,9 @@ pub fn create_linux_launch_files(request: &LinuxLaunchRequest) -> io::Result<Lin
 }
 
 /// Derive the only permitted startup-error path from an absolute request locator.
-pub fn linux_launch_files_from_locator(request_path: impl AsRef<Path>) -> Result<LinuxLaunchFiles, String> {
+pub fn linux_launch_files_from_locator(
+    request_path: impl AsRef<Path>,
+) -> Result<LinuxLaunchFiles, String> {
     let request_path = request_path.as_ref();
     if !request_path.is_absolute()
         || request_path.file_name().and_then(|name| name.to_str()) != Some("launch-request.json")
@@ -144,7 +152,9 @@ pub fn linux_launch_files_from_locator(request_path: impl AsRef<Path>) -> Result
 
 /// Strictly read and remove a one-shot Linux launch request. Removal happens
 /// before validation, matching the consume-once oracle contract.
-pub fn consume_linux_launch_request(request_path: impl AsRef<Path>) -> Result<LinuxLaunchRequest, String> {
+pub fn consume_linux_launch_request(
+    request_path: impl AsRef<Path>,
+) -> Result<LinuxLaunchRequest, String> {
     let request_path = request_path.as_ref();
     let text = fs::read_to_string(request_path).map_err(|error| error.to_string())?;
     fs::remove_file(request_path).map_err(|error| error.to_string())?;
@@ -163,7 +173,9 @@ pub fn write_linux_startup_error(
 }
 
 /// Read the Linux pre-exec error, if the bootstrap published one.
-pub fn read_linux_startup_error(path: impl AsRef<Path>) -> Result<Option<LinuxStartupError>, String> {
+pub fn read_linux_startup_error(
+    path: impl AsRef<Path>,
+) -> Result<Option<LinuxStartupError>, String> {
     let path = path.as_ref();
     if !path.exists() {
         return Ok(None);
@@ -175,7 +187,9 @@ pub fn read_linux_startup_error(path: impl AsRef<Path>) -> Result<Option<LinuxSt
 }
 
 /// Strictly parse the single Windows start message.
-pub fn parse_windows_start_request(value: serde_json::Value) -> Result<WindowsStartRequest, String> {
+pub fn parse_windows_start_request(
+    value: serde_json::Value,
+) -> Result<WindowsStartRequest, String> {
     let request: WindowsStartRequest = serde_json::from_value(value)
         .map_err(|_| "subprocess runner received an invalid Windows start request".to_owned())?;
     if let WindowsStartRequest::Start { control, .. } = &request
@@ -189,12 +203,15 @@ pub fn parse_windows_start_request(value: serde_json::Value) -> Result<WindowsSt
 /// True only for the exact, payload-free Windows terminate control.
 pub fn is_windows_terminate_request(value: &serde_json::Value) -> bool {
     value.as_object().is_some_and(|object| {
-        object.len() == 1 && object.get("type").and_then(|type_| type_.as_str()) == Some("terminate")
+        object.len() == 1
+            && object.get("type").and_then(|type_| type_.as_str()) == Some("terminate")
     })
 }
 
 /// Strictly parse one of the two Windows direct-result branches.
-pub fn parse_windows_runner_result(value: serde_json::Value) -> Result<WindowsRunnerResult, String> {
+pub fn parse_windows_runner_result(
+    value: serde_json::Value,
+) -> Result<WindowsRunnerResult, String> {
     let type_name = value
         .get("type")
         .and_then(|type_| type_.as_str())
@@ -257,7 +274,9 @@ mod tests {
     #[test]
     fn terminate_requires_exact_payload_free_shape() {
         assert!(is_windows_terminate_request(&json!({"type":"terminate"})));
-        assert!(!is_windows_terminate_request(&json!({"type":"terminate","x":1})));
+        assert!(!is_windows_terminate_request(
+            &json!({"type":"terminate","x":1})
+        ));
     }
 
     #[test]

@@ -123,8 +123,14 @@ mod tests {
         let mode = resolve_mode(&ResolvedConfig::default());
         assert_eq!(mode.format, PtcProgramFormat::ScopedRepl);
         assert!(mode.retains_state);
-        assert!(mode.execution_instructions.contains("copies of these variables"));
-        assert!(mode.execution_instructions.contains("process.env starts empty"));
+        assert!(
+            mode.execution_instructions
+                .contains("copies of these variables")
+        );
+        assert!(
+            mode.execution_instructions
+                .contains("process.env starts empty")
+        );
     }
 
     #[test]
@@ -137,7 +143,10 @@ mod tests {
         assert_eq!(mode.format, PtcProgramFormat::FunctionBody);
         assert!(!mode.retains_state);
         assert!(mode.wraps_function_body);
-        assert!(mode.execution_instructions.contains("Each call runs in a fresh Node process"));
+        assert!(
+            mode.execution_instructions
+                .contains("Each call runs in a fresh Node process")
+        );
     }
 
     #[test]
@@ -150,6 +159,9 @@ mod tests {
         });
         assert_eq!(mode.format, PtcProgramFormat::Script);
         assert!(mode.execution_instructions.contains("remain in memory"));
-        assert!(mode.execution_instructions.contains("permanently uninitialized"));
+        assert!(
+            mode.execution_instructions
+                .contains("permanently uninitialized")
+        );
     }
 }

@@ -17,9 +17,7 @@ pub fn sensitive_env_name(key: &str) -> bool {
 /// Scrub one ambient environment: credential-shaped names and every `DSH_*`
 /// name are removed case-insensitively. `PATH`, `HOME`, locale, and proxy
 /// variables survive.
-pub fn scrub_env(
-    parent: impl IntoIterator<Item = (String, String)>,
-) -> BTreeMap<String, String> {
+pub fn scrub_env(parent: impl IntoIterator<Item = (String, String)>) -> BTreeMap<String, String> {
     parent
         .into_iter()
         .filter(|(key, _)| {

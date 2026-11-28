@@ -55,13 +55,13 @@ pub fn json_value_bytes_up_to(value: &Value, max_bytes: usize) -> Option<usize> 
     let mut tasks = vec![Task::Value(value)];
     while let Some(task) = tasks.pop() {
         macro_rules! add {
-        ($cost:expr) => {{
-            bytes = bytes.checked_add($cost)?;
-            if bytes > max_bytes {
-                return None;
-            }
-        }};
-    }
+            ($cost:expr) => {{
+                bytes = bytes.checked_add($cost)?;
+                if bytes > max_bytes {
+                    return None;
+                }
+            }};
+        }
         match task {
             Task::Value(current) => match current {
                 Value::Null => add!(4),

@@ -54,7 +54,12 @@ pub fn build_grant_entries(sid_ptr: NativePtr, world_sid_ptr: NativePtr) -> Vec<
 
 /// Entry merged by `revokeWrite`; permission bits are zero by contract.
 pub fn build_revoke_entry(sid_ptr: NativePtr) -> [u8; abi::EXPLICIT_ACCESS_W_SIZE] {
-    build_explicit_access(sid_ptr, abi::REVOKE_ACCESS, 0, abi::SUB_CONTAINERS_AND_OBJECTS_INHERIT)
+    build_explicit_access(
+        sid_ptr,
+        abi::REVOKE_ACCESS,
+        0,
+        abi::SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+    )
 }
 
 /// One lock file per protected path:
@@ -71,11 +76,15 @@ pub fn lock_file_path(temp_path: impl AsRef<Path>, path: &str) -> PathBuf {
 }
 
 fn u16_at(bytes: &[u8], offset: usize) -> Option<u16> {
-    Some(u16::from_le_bytes(bytes.get(offset..offset + 2)?.try_into().ok()?))
+    Some(u16::from_le_bytes(
+        bytes.get(offset..offset + 2)?.try_into().ok()?,
+    ))
 }
 
 fn u32_at(bytes: &[u8], offset: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(bytes.get(offset..offset + 4)?.try_into().ok()?))
+    Some(u32::from_le_bytes(
+        bytes.get(offset..offset + 4)?.try_into().ok()?,
+    ))
 }
 
 fn sid_length_at(bytes: &[u8], offset: usize) -> Option<usize> {
@@ -96,13 +105,7 @@ pub fn same_sid_at(acl: &[u8], offset: usize, sid: &[u8]) -> bool {
 
 /// Inspect one ACL laid out as header + ACEs. Malformed or implausible headers
 /// return `false`, exactly the oracle's conservative fallback to merge-apply.
-pub fn has_exact_entry(
-    acl: &[u8],
-    ace_type: u8,
-    inheritance: u8,
-    mask: u32,
-    sid: &[u8],
-) -> bool {
+pub fn has_exact_entry(acl: &[u8], ace_type: u8, inheritance: u8, mask: u32, sid: &[u8]) -> bool {
     let Some(acl_size) = u16_at(acl, 2).map(usize::from) else {
         return false;
     };
@@ -206,8 +209,7 @@ pub fn low_label_acl_bytes(low_label_sid: &[u8]) -> Vec<u8> {
     acl[ace] = abi::SYSTEM_MANDATORY_LABEL_ACE_TYPE;
     acl[ace + 1] = abi::SUB_CONTAINERS_AND_OBJECTS_INHERIT as u8;
     acl[ace + 2..ace + 4].copy_from_slice(&(ace_size as u16).to_le_bytes());
-    acl[ace + 4..ace + 8]
-        .copy_from_slice(&abi::SYSTEM_MANDATORY_LABEL_NO_WRITE_UP.to_le_bytes());
+    acl[ace + 4..ace + 8].copy_from_slice(&abi::SYSTEM_MANDATORY_LABEL_NO_WRITE_UP.to_le_bytes());
     acl[ace + 8..ace + 8 + low_label_sid.len()].copy_from_slice(low_label_sid);
     acl
 }

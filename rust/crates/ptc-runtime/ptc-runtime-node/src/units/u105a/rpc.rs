@@ -77,9 +77,8 @@ impl RpcFrameDecoder {
                     self.max_message_bytes
                 )));
             }
-            let line = String::from_utf8(std::mem::take(&mut self.pending)).map_err(|_| {
-                RpcFailure::protocol("RPC message is not valid UTF-8")
-            })?;
+            let line = String::from_utf8(std::mem::take(&mut self.pending))
+                .map_err(|_| RpcFailure::protocol("RPC message is not valid UTF-8"))?;
             self.frames.push_back(line);
             start = index + 1;
         }
@@ -130,8 +129,8 @@ pub fn serialize_rpc_message(message: &Value) -> Result<String, RpcFailure> {
             });
         object.insert("e".into(), serde_json::json!({ "message": diagnostic }));
     }
-    let mut line = serde_json::to_string(&message)
-        .map_err(|error| RpcFailure::protocol(error.to_string()))?;
+    let mut line =
+        serde_json::to_string(&message).map_err(|error| RpcFailure::protocol(error.to_string()))?;
     line.push('\n');
     Ok(line)
 }
@@ -159,7 +158,8 @@ mod tests {
 
     #[test]
     fn error_field_is_reduced_to_message() {
-        let line = serialize_rpc_message(&json!({"m":"run","e":{"message":"boom","secret":1}})).unwrap();
+        let line =
+            serialize_rpc_message(&json!({"m":"run","e":{"message":"boom","secret":1}})).unwrap();
         assert_eq!(line, "{\"m\":\"run\",\"e\":{\"message\":\"boom\"}}\n");
     }
 }

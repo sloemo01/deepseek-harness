@@ -26,14 +26,23 @@ pub struct McpCloseResult {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "kebab-case")]
 pub enum McpConnectionStatus {
-    Closed { result: McpCloseResult },
-    WaitingCredentials { last_error: String },
+    Closed {
+        result: McpCloseResult,
+    },
+    WaitingCredentials {
+        last_error: String,
+    },
     WaitingAuthorization {
         reason: McpAuthorizationReason,
         last_error: String,
     },
-    Connecting { attempt: u32 },
-    Connected { tool_count: usize, connected_at: u64 },
+    Connecting {
+        attempt: u32,
+    },
+    Connected {
+        tool_count: usize,
+        connected_at: u64,
+    },
     Reconnecting {
         attempt: u32,
         max_attempts: u32,

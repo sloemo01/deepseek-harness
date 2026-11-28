@@ -74,7 +74,12 @@ pub fn parse_args(raw: &[String]) -> Result<ParsedArgs, String> {
     let mode = match mode.as_deref() {
         Some("read-only") => AclMode::ReadOnly,
         Some("workspace-write") => AclMode::WorkspaceWrite,
-        other => return Err(fail(format!("unknown mode: {}", other.unwrap_or("<missing>")))),
+        other => {
+            return Err(fail(format!(
+                "unknown mode: {}",
+                other.unwrap_or("<missing>")
+            )));
+        }
     };
     let argv = raw.get(index..).unwrap_or(&[]);
     let Some(command) = argv.first() else {
@@ -108,10 +113,15 @@ pub fn require_directory(label: &str, path: &Path) -> Result<(), String> {
 /// one half without the other is malformed because ownership/revocation would
 /// become ambiguous.
 pub fn seam_managed_sids(parsed: &ParsedArgs) -> Result<Option<(&str, &str)>, String> {
-    match (parsed.write_sid.as_deref(), parsed.temp_write_sid.as_deref()) {
+    match (
+        parsed.write_sid.as_deref(),
+        parsed.temp_write_sid.as_deref(),
+    ) {
         (Some(write), Some(temp)) => Ok(Some((write, temp))),
         (None, None) => Ok(None),
-        _ => Err(fail("--write-sid and --temp-write-sid must be supplied together")),
+        _ => Err(fail(
+            "--write-sid and --temp-write-sid must be supplied together",
+        )),
     }
 }
 
@@ -150,9 +160,20 @@ mod tests {
     #[test]
     fn parses_stable_contract() {
         let parsed = parse_args(&vecstr(&[
-            "--workspace", "w", "--temp", "t", "--mode", "workspace-write",
-            "--write-sid", "S-1-4-1-2", "--temp-write-sid", "S-1-4-3-4-1",
-            "--", "cmd", "/c", "echo",
+            "--workspace",
+            "w",
+            "--temp",
+            "t",
+            "--mode",
+            "workspace-write",
+            "--write-sid",
+            "S-1-4-1-2",
+            "--temp-write-sid",
+            "S-1-4-3-4-1",
+            "--",
+            "cmd",
+            "/c",
+            "echo",
         ]))
         .unwrap();
         assert_eq!(parsed.mode, AclMode::WorkspaceWrite);
@@ -165,7 +186,16 @@ mod tests {
         let missing = parse_args(&vecstr(&["--workspace", "w"]));
         assert!(missing.unwrap_err().starts_with(RUNNER_SIGNATURE));
         let pair = parse_args(&vecstr(&[
-            "--workspace", "w", "--temp", "t", "--mode", "read-only", "--write-sid", "S", "--", "x",
+            "--workspace",
+            "w",
+            "--temp",
+            "t",
+            "--mode",
+            "read-only",
+            "--write-sid",
+            "S",
+            "--",
+            "x",
         ]))
         .unwrap();
         assert!(seam_managed_sids(&pair).is_err());
@@ -174,6 +204,8 @@ mod tests {
     #[test]
     fn read_only_excludes_capabilities() {
         assert!(!restricting_list_includes_capabilities(AclMode::ReadOnly));
-        assert!(restricting_list_includes_capabilities(AclMode::WorkspaceWrite));
+        assert!(restricting_list_includes_capabilities(
+            AclMode::WorkspaceWrite
+        ));
     }
 }

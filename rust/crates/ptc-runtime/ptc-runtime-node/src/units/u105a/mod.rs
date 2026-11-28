@@ -8,6 +8,7 @@
 
 pub mod birpc;
 pub mod config;
+pub mod control_channel;
 pub mod execution_mode;
 pub mod json_wire;
 pub mod output_json;
@@ -17,14 +18,16 @@ pub mod rpc;
 pub mod types;
 
 pub use birpc::{
-    BirpcMessage, decode_birpc_message, encode_call, encode_event, encode_rejection,
-    encode_result, is_event_method,
+    BirpcMessage, decode_birpc_message, encode_call, encode_event, encode_rejection, encode_result,
+    is_event_method,
 };
 pub use json_wire::{
     PtcImageWire, PtcJsonToken, PtcJsonWire, decode_ptc_json_wire, encode_ptc_json_wire,
     is_lossless_json,
 };
-pub use output_json::{json_string_bytes_up_to, json_value_bytes_up_to, truncate_json_string_bytes};
+pub use output_json::{
+    json_string_bytes_up_to, json_value_bytes_up_to, truncate_json_string_bytes,
+};
 pub use output_ledger::OutputLedger;
 pub use protocol::{
     BindingErrorClassDecl, BindingResult, PROGRAM_PROTOCOL_VERSION, ProgramBootData,
@@ -42,6 +45,7 @@ pub use types::{
 pub use config::{
     ExecutionModeKind, LaunchConfig, ResolvedConfig, resolve_repl_scoped, validate_config,
 };
+pub use control_channel::{BirpcControl, BirpcHandler, ControlFailure};
 pub use execution_mode::{
     ExecutionMode, OUTPUT_INSTRUCTIONS, RETAINED_STATE_INSTRUCTIONS, resolve_mode,
 };

@@ -2,7 +2,9 @@
 
 use serde_json::Value;
 
-use super::output_json::{json_string_bytes_up_to, json_value_bytes_up_to, truncate_json_string_bytes};
+use super::output_json::{
+    json_string_bytes_up_to, json_value_bytes_up_to, truncate_json_string_bytes,
+};
 use super::types::{PtcOutput, PtcRunFailure, PtcRunFailureKind, PtcRunResult};
 
 fn entry_bytes(entry: &PtcOutput, available: usize) -> Option<usize> {

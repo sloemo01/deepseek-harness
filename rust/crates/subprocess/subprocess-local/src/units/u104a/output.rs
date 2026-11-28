@@ -160,7 +160,9 @@ impl OutputCollector {
         let bytes = if lossy {
             tail
         } else {
-            let skip = from_byte.saturating_sub(window_start).min(self.bytes as u64) as usize;
+            let skip = from_byte
+                .saturating_sub(window_start)
+                .min(self.bytes as u64) as usize;
             tail[skip..].to_vec()
         };
         CollectorRead {
@@ -219,7 +221,8 @@ mod tests {
 
     #[test]
     fn spill_starts_on_first_overflow_and_contains_prior_chunks() {
-        let directory = std::env::temp_dir().join(format!("dsh-spill-test-{}", uuid::Uuid::new_v4()));
+        let directory =
+            std::env::temp_dir().join(format!("dsh-spill-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&directory).unwrap();
         let failures = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let failure_target = failures.clone();

@@ -35,7 +35,10 @@ pub fn parse_proc_stat(text: &str) -> Option<ProcStat> {
         return None;
     }
     let pid = text[..open].trim().parse::<u32>().ok()?;
-    let rest = text.get(close + 2..)?.split_whitespace().collect::<Vec<_>>();
+    let rest = text
+        .get(close + 2..)?
+        .split_whitespace()
+        .collect::<Vec<_>>();
     let state_text = *rest.first()?;
     if state_text.chars().count() != 1 {
         return None;
@@ -83,7 +86,10 @@ impl ProcessRow {
 /// Walk a process table from one root in children-first order. Cycles are
 /// visited once, so malformed inherited parentage cannot recurse forever.
 pub fn process_tree(entries: &[ProcessRow], root_pid: u32) -> Vec<ProcessIdentity> {
-    let by_pid = entries.iter().map(|entry| (entry.pid, entry)).collect::<BTreeMap<_, _>>();
+    let by_pid = entries
+        .iter()
+        .map(|entry| (entry.pid, entry))
+        .collect::<BTreeMap<_, _>>();
     let Some(root) = by_pid.get(&root_pid).copied() else {
         return Vec::new();
     };
@@ -147,9 +153,9 @@ impl ProcessSnapshot {
 
     /// Whether the exact identity was non-quiescent in this observation.
     pub fn alive(&self, identity: &ProcessIdentity) -> bool {
-        self.by_pid.get(&identity.pid).is_some_and(|row| {
-            row.started == identity.started && !quiescent(row.state)
-        })
+        self.by_pid
+            .get(&identity.pid)
+            .is_some_and(|row| row.started == identity.started && !quiescent(row.state))
     }
 }
 
@@ -239,12 +245,33 @@ mod tests {
     #[test]
     fn process_tree_is_children_first_and_cycle_safe() {
         let rows = vec![
-            ProcessRow { pid: 1, parent_pid: 0, started: "a".into(), session: Some(1), state: Some('S') },
-            ProcessRow { pid: 2, parent_pid: 1, started: "b".into(), session: Some(1), state: Some('S') },
-            ProcessRow { pid: 3, parent_pid: 2, started: "c".into(), session: Some(1), state: Some('S') },
+            ProcessRow {
+                pid: 1,
+                parent_pid: 0,
+                started: "a".into(),
+                session: Some(1),
+                state: Some('S'),
+            },
+            ProcessRow {
+                pid: 2,
+                parent_pid: 1,
+                started: "b".into(),
+                session: Some(1),
+                state: Some('S'),
+            },
+            ProcessRow {
+                pid: 3,
+                parent_pid: 2,
+                started: "c".into(),
+                session: Some(1),
+                state: Some('S'),
+            },
         ];
         assert_eq!(
-            process_tree(&rows, 1).into_iter().map(|row| row.pid).collect::<Vec<_>>(),
+            process_tree(&rows, 1)
+                .into_iter()
+                .map(|row| row.pid)
+                .collect::<Vec<_>>(),
             vec![3, 2, 1]
         );
     }

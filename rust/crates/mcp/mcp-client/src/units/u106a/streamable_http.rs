@@ -30,7 +30,9 @@ impl std::fmt::Display for StreamableHttpFailure {
             }
             Self::MissingResponse => write!(f, "MCP response had no result or error"),
             Self::Protocol(message) => write!(f, "{message}"),
-            Self::Timeout { timeout_ms } => write!(f, "MCP request timed out after {timeout_ms} ms"),
+            Self::Timeout { timeout_ms } => {
+                write!(f, "MCP request timed out after {timeout_ms} ms")
+            }
         }
     }
 }
@@ -148,8 +150,9 @@ impl StreamableHttpTransport {
                 body: String::from_utf8_lossy(&body).into_owned(),
             });
         }
-        let body_text = String::from_utf8(body.to_vec())
-            .map_err(|_| StreamableHttpFailure::Protocol("MCP HTTP response was not UTF-8".into()))?;
+        let body_text = String::from_utf8(body.to_vec()).map_err(|_| {
+            StreamableHttpFailure::Protocol("MCP HTTP response was not UTF-8".into())
+        })?;
         let rpc_response = if content_type.starts_with("application/json") {
             serde_json::from_str::<Value>(&body_text).map_err(|error| {
                 StreamableHttpFailure::Protocol(format!("invalid MCP JSON response: {error}"))
@@ -264,15 +267,9 @@ impl StreamableHttpMcpConnection {
         Ok(result)
     }
 
-    pub async fn list_tools(
-        &self,
-        cursor: Option<&str>,
-    ) -> Result<Value, StreamableHttpFailure> {
+    pub async fn list_tools(&self, cursor: Option<&str>) -> Result<Value, StreamableHttpFailure> {
         self.transport
-            .request(
-                "tools/list",
-                cursor.map(|cursor| json!({"cursor": cursor})),
-            )
+            .request("tools/list", cursor.map(|cursor| json!({"cursor": cursor})))
             .await
     }
 

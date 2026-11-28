@@ -3583,6 +3583,11 @@ name = "dsh-mcp-mcp-client"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
 ]
 
 [[package]]
@@ -3657,6 +3662,9 @@ name = "dsh-ptc-runtime-ptc-runtime-node"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -3699,6 +3707,7 @@ name = "dsh-sandbox-sandbox-windows-acl"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -4224,7 +4233,10 @@ dependencies = [
  "dsh-prelude",
  "dsh-subprocess-subprocess",
  "rustix 1.1.6",
+ "serde",
+ "serde_json",
  "tokio",
+ "uuid",
 ]
 
 [[package]]

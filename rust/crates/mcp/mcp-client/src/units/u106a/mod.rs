@@ -9,6 +9,7 @@
 
 pub mod config;
 pub mod diagnostic;
+pub mod reconnect;
 pub mod status;
 pub mod stdio_rpc;
 pub mod streamable_http;
@@ -20,18 +21,17 @@ pub use config::{
     Config, DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH, DEFAULT_CLOSE_TIMEOUT_MS,
     DEFAULT_MAX_INSTRUCTION_BYTES, DEFAULT_OAUTH_AUTHORIZATION_TIMEOUT_MS,
     DEFAULT_OAUTH_REQUEST_TIMEOUT_MS, DEFAULT_TOOL_CALL_TIMEOUT_MS, MAX_TIMER_DELAY_MS,
-    McpOAuthConfig, McpToolLoading, RECONNECT_DEFAULTS, ReconnectConfig,
-    ResolvedReconnectPolicy, StdioConfig, StreamableHttpConfig, has_oauth_with_authorization_header,
+    McpOAuthConfig, McpToolLoading, RECONNECT_DEFAULTS, ReconnectConfig, ResolvedReconnectPolicy,
+    StdioConfig, StreamableHttpConfig, has_oauth_with_authorization_header,
     resolve_reconnect_policy, valid_server_name,
 };
 pub use diagnostic::{
     McpLocalError, McpLocalErrorCode, McpToolError, McpToolErrorCode, REDACTED, describe_error,
     mcp_request_error, redact_secrets,
 };
+pub use reconnect::{ReconnectDecision, decide_reconnect, retry_action};
 pub use status::McpStatusCell;
-pub use stdio_rpc::{
-    JsonRpcErrorResponse, JsonRpcFailure, StdioJsonRpc, StdioMcpConnection,
-};
+pub use stdio_rpc::{JsonRpcErrorResponse, JsonRpcFailure, StdioJsonRpc, StdioMcpConnection};
 pub use streamable_http::{
     StreamableHttpFailure, StreamableHttpMcpConnection, StreamableHttpTransport, response_from_sse,
 };

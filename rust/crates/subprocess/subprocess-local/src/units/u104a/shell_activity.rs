@@ -232,10 +232,18 @@ pub fn prepare_shell_activity(
     let guards = directory.join("guards");
     let result = if shell == "bash" {
         let rc = directory.join("bashrc");
-        write_private_new(&rc, &bash_integration_script(state.to_str().unwrap_or(""), guards.to_str().unwrap_or("")))?;
+        write_private_new(
+            &rc,
+            &bash_integration_script(state.to_str().unwrap_or(""), guards.to_str().unwrap_or("")),
+        )?;
         ShellActivity::new(
             directory,
-            vec![spec.argv[0].clone(), "--rcfile".into(), rc.to_string_lossy().into_owned(), "-i".into()],
+            vec![
+                spec.argv[0].clone(),
+                "--rcfile".into(),
+                rc.to_string_lossy().into_owned(),
+                "-i".into(),
+            ],
             env.clone(),
         )
     } else {
@@ -265,14 +273,18 @@ mod tests {
             parse_activity_record("12:3:idle\n"),
             Some((12, 3, TerminalActivityState::Idle))
         );
-        assert_eq!(parse_activity_record("12:3:busy"), Some((12, 3, TerminalActivityState::Busy)));
+        assert_eq!(
+            parse_activity_record("12:3:busy"),
+            Some((12, 3, TerminalActivityState::Busy))
+        );
         assert_eq!(parse_activity_record("12:3:unknown"), None);
         assert_eq!(parse_activity_record("12:3:idle:x"), None);
     }
 
     #[test]
     fn inspection_fences_pid_and_invalidated_records() {
-        let directory = std::env::temp_dir().join(format!("dsh-shell-test-{}", uuid::Uuid::new_v4()));
+        let directory =
+            std::env::temp_dir().join(format!("dsh-shell-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&directory).unwrap();
         let mut activity = ShellActivity::new(directory.clone(), vec![], BTreeMap::new());
         let mut file = fs::File::create(directory.join("state")).unwrap();

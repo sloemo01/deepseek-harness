@@ -131,14 +131,16 @@ mod tests {
     #[test]
     fn events_omit_ids_and_rejections_reduce_errors() {
         assert_eq!(
-            decode_birpc_message(&serde_json::to_string(&encode_event("revoke", &[])).unwrap()).unwrap(),
+            decode_birpc_message(&serde_json::to_string(&encode_event("revoke", &[])).unwrap())
+                .unwrap(),
             BirpcMessage::Event {
                 method: "revoke".into(),
                 args: vec![],
             }
         );
         assert_eq!(
-            decode_birpc_message(&serde_json::to_string(&encode_rejection(3, "canceled")).unwrap()).unwrap(),
+            decode_birpc_message(&serde_json::to_string(&encode_rejection(3, "canceled")).unwrap())
+                .unwrap(),
             BirpcMessage::Rejection {
                 id: 3,
                 message: "canceled".into(),

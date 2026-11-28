@@ -86,9 +86,7 @@ pub async fn resolve_template_string<F>(
     credential: F,
 ) -> Result<String, McpLocalError>
 where
-    F: for<'a> Fn(
-        &'a str,
-    ) -> Pin<Box<dyn Future<Output = Option<String>> + Send + 'a>>,
+    F: for<'a> Fn(&'a str) -> Pin<Box<dyn Future<Output = Option<String>> + Send + 'a>>,
 {
     let mut out = String::new();
     let mut cursor = 0usize;

@@ -58,7 +58,9 @@ pub fn resolve_reconnect_policy(
     config: Option<&ReconnectConfig>,
     path: &str,
 ) -> Result<ResolvedReconnectPolicy, String> {
-    let enabled = config.and_then(|config| config.enabled).unwrap_or(RECONNECT_DEFAULTS.enabled);
+    let enabled = config
+        .and_then(|config| config.enabled)
+        .unwrap_or(RECONNECT_DEFAULTS.enabled);
     let initial_delay_ms = config
         .and_then(|config| config.initial_delay_ms)
         .unwrap_or(RECONNECT_DEFAULTS.initial_delay_ms);
@@ -123,8 +125,7 @@ impl McpOAuthConfig {
         if client_id.as_deref().is_some_and(str::is_empty) {
             return Err("oauth.clientId must contain non-whitespace text".into());
         }
-        let request_timeout_ms =
-            request_timeout_ms.unwrap_or(DEFAULT_OAUTH_REQUEST_TIMEOUT_MS);
+        let request_timeout_ms = request_timeout_ms.unwrap_or(DEFAULT_OAUTH_REQUEST_TIMEOUT_MS);
         let authorization_timeout_ms =
             authorization_timeout_ms.unwrap_or(DEFAULT_OAUTH_AUTHORIZATION_TIMEOUT_MS);
         if request_timeout_ms == 0 || request_timeout_ms > MAX_TIMER_DELAY_MS {
@@ -322,9 +323,7 @@ mod tests {
         let mut headers = BTreeMap::new();
         headers.insert("AuThOrIzAtIoN".to_owned(), "x".to_owned());
         let config = Config::StreamableHttp(StreamableHttpConfig {
-            oauth: Some(
-                McpOAuthConfig::resolve("mcp-client/a", None, None, None, None).unwrap(),
-            ),
+            oauth: Some(McpOAuthConfig::resolve("mcp-client/a", None, None, None, None).unwrap()),
             server_name: "a".into(),
             url: "https://example.test/mcp".into(),
             headers,

@@ -28,7 +28,9 @@ pub enum LaunchConfig {
         #[serde(default)]
         bootstrap_path: Option<String>,
     },
-    Embedded { executable: String },
+    Embedded {
+        executable: String,
+    },
 }
 
 /// Deployment-varying runtime bounds and launch choices after loader defaults.

@@ -68,7 +68,9 @@ pub fn revoke_all(
     paths: &GrantPaths,
     mut revoke: impl FnMut(&str) -> Result<(), String>,
 ) -> Result<(), String> {
-    let mut report = CleanupReport { failures: Vec::new() };
+    let mut report = CleanupReport {
+        failures: Vec::new(),
+    };
     for path in paths.revocable_paths() {
         if let Err(error) = revoke(path) {
             report.failures.push(error);

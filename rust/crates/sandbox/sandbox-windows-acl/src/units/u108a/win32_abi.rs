@@ -12,7 +12,8 @@ pub const DELETE: u32 = 0x00010000;
 pub const FILE_DELETE_CHILD: u32 = 0x0040;
 /// Capability-SID access mask granting write, delete, and child deletion while
 /// excluding WRITE_DAC/WRITE_OWNER escape rights.
-pub const GRANT_MASK: u32 = (FILE_GENERIC_WRITE | DELETE | FILE_DELETE_CHILD) & !STANDARD_RIGHTS_WRITE;
+pub const GRANT_MASK: u32 =
+    (FILE_GENERIC_WRITE | DELETE | FILE_DELETE_CHILD) & !STANDARD_RIGHTS_WRITE;
 pub const FILE_ALL_ACCESS: u32 = 0x1F01FF;
 pub const DISABLE_MAX_PRIVILEGE: u32 = 0x1;
 pub const LUA_TOKEN: u32 = 0x4;

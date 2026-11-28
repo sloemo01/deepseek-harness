@@ -43,7 +43,9 @@ impl std::fmt::Display for JsonRpcFailure {
             Self::Server(error) => write!(f, "MCP server error {}: {}", error.code, error.message),
             Self::MissingResponse => write!(f, "MCP response had no result or error"),
             Self::Closed => write!(f, "MCP stdio transport closed"),
-            Self::Timeout { timeout_ms } => write!(f, "MCP request timed out after {timeout_ms} ms"),
+            Self::Timeout { timeout_ms } => {
+                write!(f, "MCP request timed out after {timeout_ms} ms")
+            }
         }
     }
 }
@@ -287,10 +289,7 @@ impl StdioMcpConnection {
     /// forwarded unchanged.
     pub async fn list_tools(&self, cursor: Option<&str>) -> Result<Value, JsonRpcFailure> {
         self.rpc
-            .request(
-                "tools/list",
-                cursor.map(|cursor| json!({"cursor": cursor})),
-            )
+            .request("tools/list", cursor.map(|cursor| json!({"cursor": cursor})))
             .await
     }
 

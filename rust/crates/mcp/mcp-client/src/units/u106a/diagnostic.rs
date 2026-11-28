@@ -105,7 +105,10 @@ pub const REDACTED: &str = "[redacted]";
 /// Replace every occurrence of known secret values, longest first so a secret
 /// that contains another is replaced whole.
 pub fn redact_secrets<'a>(text: &str, secrets: impl IntoIterator<Item = &'a str>) -> String {
-    let mut secrets = secrets.into_iter().filter(|secret| !secret.is_empty()).collect::<Vec<_>>();
+    let mut secrets = secrets
+        .into_iter()
+        .filter(|secret| !secret.is_empty())
+        .collect::<Vec<_>>();
     secrets.sort_by_key(|secret| std::cmp::Reverse(secret.len()));
     let mut out = text.to_owned();
     for secret in secrets {
@@ -137,7 +140,10 @@ pub fn mcp_request_error(
 ) -> McpToolError {
     let message = format!("MCP {operation} failed: {detail}");
     let message = redact.map_or(message.clone(), |redact| redact(&message));
-    McpToolError::new(message, classified.unwrap_or(McpToolErrorCode::McpRequestFailed))
+    McpToolError::new(
+        message,
+        classified.unwrap_or(McpToolErrorCode::McpRequestFailed),
+    )
 }
 
 #[cfg(test)]

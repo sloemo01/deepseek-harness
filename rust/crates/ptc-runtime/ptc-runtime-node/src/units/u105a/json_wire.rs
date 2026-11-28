@@ -127,7 +127,11 @@ pub fn encode_ptc_json_wire(
                     keys: keys.clone(),
                 });
                 for key in keys.iter().rev() {
-                    pending.push(object.get(key).ok_or("cannot encode a missing object key")?);
+                    pending.push(
+                        object
+                            .get(key)
+                            .ok_or("cannot encode a missing object key")?,
+                    );
                 }
             }
             scalar => wire.push(PtcJsonToken::Scalar(scalar.clone())),
@@ -181,9 +185,7 @@ impl Frame {
     }
 }
 
-fn marker(
-    token: &PtcJsonToken,
-) -> Option<Result<(usize, Option<Frame>), PtcImageWire>> {
+fn marker(token: &PtcJsonToken) -> Option<Result<(usize, Option<Frame>), PtcImageWire>> {
     match token {
         PtcJsonToken::Array { kind, length } if kind == "array" => {
             let frame = (*length > 0).then(|| Frame::Array {
@@ -306,7 +308,10 @@ pub fn decode_ptc_json_wire(
         }
     }
 
-    (frames.is_empty()).then(|| root).flatten().filter(is_lossless_json)
+    (frames.is_empty())
+        .then(|| root)
+        .flatten()
+        .filter(is_lossless_json)
 }
 
 #[cfg(test)]

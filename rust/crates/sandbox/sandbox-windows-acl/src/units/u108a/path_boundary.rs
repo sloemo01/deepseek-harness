@@ -1,12 +1,15 @@
 //! Canonical directory-boundary checks for workspace and temp capabilities.
 
 use std::io;
-use std::path::{Component, Path, PathBuf};
+#[cfg(test)]
+use std::path::Component;
+use std::path::{Path, PathBuf};
 
 fn canonical(path: impl AsRef<Path>) -> io::Result<PathBuf> {
     std::fs::canonicalize(path)
 }
 
+#[cfg(test)]
 fn normalize_components(path: &Path) -> Vec<String> {
     path.components()
         .filter_map(|component| match component {
@@ -97,13 +100,22 @@ mod tests {
     #[test]
     fn lexical_boundary_rejects_parent_and_sibling() {
         assert!(canonicalized_contains(Path::new("/a/b"), Path::new("/a/b")));
-        assert!(canonicalized_contains(Path::new("/a/b"), Path::new("/a/b/c")));
-        assert!(!canonicalized_contains(Path::new("/a/b"), Path::new("/a/bc")));
+        assert!(canonicalized_contains(
+            Path::new("/a/b"),
+            Path::new("/a/b/c")
+        ));
+        assert!(!canonicalized_contains(
+            Path::new("/a/b"),
+            Path::new("/a/bc")
+        ));
         assert!(!canonicalized_contains(Path::new("/a/b"), Path::new("/a")));
     }
 
     #[test]
     fn normalization_does_not_treat_dotdot_as_child() {
-        assert_eq!(normalize_components(Path::new("/a/../b")), vec!["a", "..", "b"]);
+        assert_eq!(
+            normalize_components(Path::new("/a/../b")),
+            vec!["a", "..", "b"]
+        );
     }
 }
