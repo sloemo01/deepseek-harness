@@ -858,8 +858,7 @@ impl Agent {
         target: InboxTarget,
         message: UserMessage,
     ) -> Result<(), AgentError> {
-        let len = self.inbox_state().lane(target).len();
-        self.splice_inbox(target, len, 0, vec![message])?;
+        self.splice_inbox_numeric(target, f64::INFINITY, 0.0, vec![message])?;
         Ok(())
     }
 

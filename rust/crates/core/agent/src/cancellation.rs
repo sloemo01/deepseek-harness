@@ -64,8 +64,10 @@ impl Cancellation {
     /// from both receivers, so a cancellation committed before the link is
     /// visible synchronously and no forwarding task or race window exists.
     pub fn linked_with(&self, external: Cancellation) -> Self {
-        debug_assert!(self.secondary.is_none());
-        debug_assert!(external.secondary.is_none());
+        assert!(
+            self.secondary.is_none() && external.secondary.is_none(),
+            "cancellation links accept exactly two unlinked owners"
+        );
         Self {
             primary: self.primary.clone(),
             secondary: Some(external.primary),
