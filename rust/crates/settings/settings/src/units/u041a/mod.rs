@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex, RwLock, Weak};
 use dsh_boot_config_editor::units::u099a::{Config, Configuration, Editor, Entry};
 use dsh_cordis::events::{EVENT_PLANE_SERVICE_KEY, Event, EventError, EventPlane};
 use dsh_cordis::js_bridge::parse_entry_yaml;
-use dsh_cordis::{Context as CordisContext, ContextError, Plugin};
+use dsh_cordis::{Cancellation, Context as CordisContext, ContextError, Plugin};
 use dsh_prelude::async_trait;
 use dsh_vendor_schemastery::units::u102b::{Schema, SchemaValue};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -1133,6 +1133,7 @@ pub struct SettingsForms {
     logger: Arc<dyn SettingsLogger>,
     revisions: Mutex<HashMap<String, RevisionState>>,
     presentations: Mutex<HashMap<PresentationOwner, PresentationRegistration>>,
+    cancellation: Mutex<Option<Cancellation>>,
     closed: AtomicBool,
     scheduled: AtomicBool,
 }
@@ -1153,9 +1154,20 @@ impl SettingsForms {
             logger,
             revisions: Mutex::new(HashMap::new()),
             presentations: Mutex::new(HashMap::new()),
+            cancellation: Mutex::new(None),
             closed: AtomicBool::new(false),
             scheduled: AtomicBool::new(false),
         })
+    }
+
+    fn inactive(&self) -> bool {
+        self.closed.load(Ordering::SeqCst)
+            || self
+                .cancellation
+                .lock()
+                .expect("settings cancellation poisoned")
+                .as_ref()
+                .is_some_and(Cancellation::is_cancelled)
     }
 
     /// Register the service lifetime and config-reload invalidation on a
@@ -1174,12 +1186,20 @@ impl SettingsForms {
             })?;
         }
 
+        // Cancellation starts before teardown effects are awaited. Keep the
+        // handle itself so queued microtask-equivalents observe the oracle's
+        // inactive-fiber state synchronously, independent of effect ordering.
+        let cancellation = ctx.cancellation();
+        *self
+            .cancellation
+            .lock()
+            .expect("settings cancellation poisoned") = Some(cancellation.clone());
+
         let runtime = self.runtime.clone();
         let service = Arc::clone(self);
-        let cancellation = ctx.cancellation();
         dsh_prelude::tokio::spawn(async move {
             runtime.await_loader().await;
-            if cancellation.is_cancelled() || service.closed.load(Ordering::SeqCst) {
+            if service.inactive() {
                 return;
             }
             if let Err(error) = service.import_legacy_document().await {
@@ -1231,14 +1251,14 @@ impl SettingsForms {
     /// Coalesce a form refresh onto the async task queue. Disposal and an
     /// inactive owner suppress the queued publication, matching `queueMicrotask`.
     pub fn invalidate(self: &Arc<Self>) {
-        if self.closed.load(Ordering::SeqCst) || self.scheduled.swap(true, Ordering::SeqCst) {
+        if self.inactive() || self.scheduled.swap(true, Ordering::SeqCst) {
             return;
         }
         let service = Arc::clone(self);
         dsh_prelude::tokio::spawn(async move {
             dsh_prelude::tokio::task::yield_now().await;
             service.scheduled.store(false, Ordering::SeqCst);
-            if service.closed.load(Ordering::SeqCst) {
+            if service.inactive() {
                 return;
             }
             if let Err(error) = service.describe(SettingsDescribeOptions::default()) {
@@ -1727,6 +1747,7 @@ impl Plugin for SettingsFormsPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_cordis::events::EventPlaneProvider;
     use serde_json::json;
     use std::sync::Mutex as StdMutex;
 
@@ -2132,6 +2153,142 @@ mod tests {
                 .auto_generate
         );
         assert!(next.dispose());
+    }
+
+    struct DocumentObserver {
+        plane: Arc<EventPlane>,
+        seen: Arc<StdMutex<Vec<SettingsDocumentUpdated>>>,
+    }
+
+    #[async_trait]
+    impl Plugin for DocumentObserver {
+        fn name(&self) -> &'static str {
+            "settings-document-observer"
+        }
+
+        async fn apply(&self, ctx: &CordisContext) -> dsh_prelude::anyhow::Result<()> {
+            let seen = self.seen.clone();
+            self.plane
+                .event::<SettingsDocumentUpdated>(SETTINGS_DOCUMENT_UPDATED_EVENT)
+                .on(ctx, false, move |event: &SettingsDocumentUpdated| {
+                    seen.lock().unwrap().push(event.clone());
+                    Ok(())
+                })?;
+            Ok(())
+        }
+    }
+
+    async fn wait_until(mut ready: impl FnMut() -> bool) {
+        for _ in 0..50 {
+            if ready() {
+                return;
+            }
+            dsh_prelude::tokio::task::yield_now().await;
+        }
+        panic!("condition was not reached")
+    }
+
+    #[tokio::test]
+    async fn plugin_mounts_service_and_reload_invalidation_stops_at_shutdown() {
+        let (_direct, editor, catalog, logger, _entry) = service_fixture();
+        let plane = Arc::new(EventPlane::new());
+        let mut runtime = dsh_cordis::Runtime::new();
+        runtime
+            .mount(&EventPlaneProvider::new(plane.clone()))
+            .await
+            .unwrap();
+        let plugin = SettingsFormsPlugin::with_logger(
+            editor.clone(),
+            catalog.clone(),
+            SettingsProfileContext {
+                name: "test".into(),
+                home: PathBuf::from("/unused-plugin-test"),
+            },
+            logger.clone(),
+        );
+        runtime.mount(&plugin).await.unwrap();
+        let service = runtime
+            .get::<SettingsForms>(SETTINGS_SERVICE_KEY)
+            .expect("settings service is published");
+        assert!(service.writable());
+        assert_eq!(service.document_path(), editor.document_path());
+
+        let seen = Arc::new(StdMutex::new(Vec::new()));
+        let observer = DocumentObserver {
+            plane: plane.clone(),
+            seen: seen.clone(),
+        };
+        runtime.mount(&observer).await.unwrap();
+        plane
+            .event::<()>(APP_BOOT_CONFIG_RELOAD_EVENT)
+            .emit(&())
+            .unwrap();
+        wait_until(|| !seen.lock().unwrap().is_empty()).await;
+        assert_eq!(seen.lock().unwrap()[0].ns, "first");
+
+        runtime.shutdown().await;
+        let count = seen.lock().unwrap().len();
+        plane
+            .event::<()>(APP_BOOT_CONFIG_RELOAD_EVENT)
+            .emit(&())
+            .unwrap();
+        for _ in 0..5 {
+            dsh_prelude::tokio::task::yield_now().await;
+        }
+        assert_eq!(seen.lock().unwrap().len(), count);
+    }
+
+    struct GatedCatalog {
+        inner: Arc<MemoryCatalog>,
+        release: Arc<dsh_prelude::tokio::sync::Notify>,
+    }
+
+    #[async_trait]
+    impl SettingsRuntimeCatalog for GatedCatalog {
+        fn entry(&self, entry: &Entry) -> Option<SettingsRuntimeEntry> {
+            self.inner.entry(entry)
+        }
+
+        async fn await_loader(&self) {
+            self.release.notified().await;
+        }
+    }
+
+    #[tokio::test]
+    async fn lifecycle_import_waits_for_loader_settlement() {
+        let directory = tempfile::tempdir().unwrap();
+        let legacy = directory.path().join("settings.yaml");
+        std::fs::write(&legacy, "first:\n  model: settled\n").unwrap();
+        let (_direct, editor, catalog, logger, _entry) = service_fixture();
+        let release = Arc::new(dsh_prelude::tokio::sync::Notify::new());
+        let gated = Arc::new(GatedCatalog {
+            inner: catalog,
+            release: release.clone(),
+        });
+        let plugin = SettingsFormsPlugin::with_logger(
+            editor.clone(),
+            gated,
+            SettingsProfileContext {
+                name: "test".into(),
+                home: directory.path().to_path_buf(),
+            },
+            logger.clone(),
+        );
+        let mut runtime = dsh_cordis::Runtime::new();
+        runtime.mount(&plugin).await.unwrap();
+        for _ in 0..5 {
+            dsh_prelude::tokio::task::yield_now().await;
+        }
+        assert!(legacy.exists());
+
+        release.notify_one();
+        wait_until(|| !legacy.exists()).await;
+        wait_until(|| editor.current.lock().unwrap()["first"]["model"] == json!("settled")).await;
+        assert_eq!(
+            editor.current.lock().unwrap()["first"]["model"],
+            json!("settled")
+        );
+        runtime.shutdown().await;
     }
 
     #[tokio::test]
