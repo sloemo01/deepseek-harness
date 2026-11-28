@@ -1,0 +1,394 @@
+use std::rc::Rc;
+
+use dsh_ui_prelude::{
+    ActiveTheme, Locale,
+    components::truncated,
+    gpui::{
+        AnyElement, App, Context, EventEmitter, FocusHandle, IntoElement, KeyDownEvent, Pixels,
+        Point, Render, Window, anchored, deferred, div, prelude::*, px,
+    },
+    icon,
+};
+
+use super::{Action, Execution, Icon, Occurrence, Read, Settled};
+
+type Content<T> = Rc<dyn Fn(&T, &App) -> Option<AnyElement>>;
+type Glyph = Rc<dyn Fn(&Icon, &App) -> Option<AnyElement>>;
+type Shortcut = Rc<dyn Fn(&str) -> Option<String>>;
+
+pub struct Renderers<T> {
+    pub content: Content<T>,
+    pub icon: Glyph,
+    pub shortcut: Shortcut,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Path {
+    provider: String,
+    ids: Vec<String>,
+}
+
+fn copy(locale: Locale) -> (&'static str, &'static str) {
+    match locale {
+        Locale::Zh => ("返回", "操作失败，请重试"),
+        Locale::En => ("Back", "Could not complete the action. Try again."),
+        Locale::Ja => ("戻る", "操作に失敗しました。再試行してください。"),
+        Locale::Es => (
+            "Atrás",
+            "No se pudo completar la acción. Inténtelo de nuevo.",
+        ),
+        Locale::Fr => ("Retour", "Impossible de terminer l’action. Réessayez."),
+        Locale::De => (
+            "Zurück",
+            "Die Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.",
+        ),
+        Locale::Ru => ("Назад", "Не удалось выполнить действие. Повторите попытку."),
+        Locale::Pt => (
+            "Voltar",
+            "Não foi possível concluir a ação. Tente novamente.",
+        ),
+    }
+}
+
+pub struct Menu<T, A> {
+    occurrence: Option<Occurrence<T, A>>,
+    anchor: Point<Pixels>,
+    focus: FocusHandle,
+    return_focus: Option<FocusHandle>,
+    submenu: Option<Path>,
+    highlight: Option<Path>,
+    locale: Locale,
+    renderers: Renderers<T>,
+}
+
+impl<T: 'static, A: 'static> EventEmitter<Execution<A>> for Menu<T, A> {}
+
+impl<T: 'static, A: 'static> Menu<T, A> {
+    pub fn new(locale: Locale, renderers: Renderers<T>, cx: &mut Context<Self>) -> Self {
+        Self {
+            occurrence: None,
+            anchor: Point::default(),
+            focus: cx.focus_handle(),
+            return_focus: None,
+            submenu: None,
+            highlight: None,
+            locale,
+            renderers,
+        }
+    }
+
+    pub fn show(
+        &mut self,
+        occurrence: Occurrence<T, A>,
+        anchor: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.occurrence.is_none() {
+            self.return_focus = window.focused(cx);
+        }
+        self.occurrence = Some(occurrence);
+        self.anchor = anchor;
+        self.submenu = None;
+        self.highlight = None;
+        window.focus(&self.focus);
+        cx.notify();
+    }
+
+    pub fn prepare(
+        &mut self,
+        provider: &str,
+        asynchronous: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<Read> {
+        let read = self.occurrence.as_mut()?.prepare(provider, asynchronous)?;
+        cx.notify();
+        Some(read)
+    }
+
+    pub fn settle(
+        &mut self,
+        read: Read,
+        actions: Option<Vec<Action<A>>>,
+        cx: &mut Context<Self>,
+    ) -> Settled {
+        let Some(occurrence) = &mut self.occurrence else {
+            return Settled::Stale;
+        };
+        let result = occurrence.settle(read, actions);
+        if result != Settled::Stale {
+            cx.notify();
+        }
+        result
+    }
+
+    pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.occurrence = None;
+        self.submenu = None;
+        self.highlight = None;
+        if let Some(focus) = self.return_focus.take() {
+            window.focus(&focus);
+        }
+        cx.notify();
+    }
+
+    fn rows(&self) -> Vec<(Path, &Action<A>)> {
+        let Some(occurrence) = &self.occurrence else {
+            return Vec::new();
+        };
+        if let Some(path) = &self.submenu
+            && let Some(children) = self
+                .action(path)
+                .filter(|action| !action.view.disabled)
+                .and_then(|action| action.children.as_deref())
+        {
+            return children
+                .iter()
+                .map(|action| {
+                    let mut path = path.clone();
+                    path.ids.push(action.view.id.clone());
+                    (path, action)
+                })
+                .collect();
+        }
+        let mut rows: Vec<_> = occurrence
+            .actions()
+            .flat_map(|(provider, actions)| {
+                actions.iter().map(move |action| {
+                    (
+                        Path {
+                            provider: provider.to_owned(),
+                            ids: vec![action.view.id.clone()],
+                        },
+                        action,
+                    )
+                })
+            })
+            .collect();
+        rows.sort_by_key(|(_, action)| action.view.after_content);
+        rows
+    }
+
+    fn action(&self, path: &Path) -> Option<&Action<A>> {
+        let (_, mut actions) = self
+            .occurrence
+            .as_ref()?
+            .actions()
+            .find(|(provider, _)| *provider == path.provider)?;
+        let (leaf, parents) = path.ids.split_last()?;
+        for id in parents {
+            actions = actions
+                .iter()
+                .find(|action| action.view.id == *id && !action.view.disabled)?
+                .children
+                .as_deref()?;
+        }
+        actions.iter().find(|action| action.view.id == *leaf)
+    }
+
+    fn invoke(
+        &mut self,
+        path: Path,
+        submenu_only: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(action) = self.action(&path).filter(|action| !action.view.disabled) else {
+            return;
+        };
+        if action.children.is_some() {
+            self.submenu = Some(path);
+            self.highlight = self
+                .rows()
+                .into_iter()
+                .find(|(_, action)| !action.view.disabled)
+                .map(|(path, _)| path);
+            cx.notify();
+        } else if !submenu_only {
+            let ids: Vec<_> = path.ids.iter().map(String::as_str).collect();
+            if let Some(mut execution) = self
+                .occurrence
+                .as_mut()
+                .and_then(|occurrence| occurrence.select(&path.provider, &ids))
+            {
+                self.close(window, cx);
+                if execution.failure_label.is_none() {
+                    execution.failure_label = Some(copy(self.locale).1.into());
+                }
+                cx.emit(execution);
+            }
+        }
+    }
+
+    fn back(&mut self, cx: &mut Context<Self>) {
+        let Some(path) = self.submenu.take() else {
+            return;
+        };
+        let mut parent = path.clone();
+        parent.ids.pop();
+        self.submenu = (!parent.ids.is_empty()).then_some(parent);
+        self.highlight = Some(path);
+        cx.notify();
+    }
+
+    fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event.keystroke.key.as_str() {
+            "escape" | "tab" => self.close(window, cx),
+            "left" if self.submenu.is_some() => self.back(cx),
+            "up" | "down" | "home" | "end" => {
+                let rows: Vec<_> = self
+                    .rows()
+                    .into_iter()
+                    .filter(|(_, action)| !action.view.disabled)
+                    .map(|(path, _)| path)
+                    .collect();
+                if rows.is_empty() {
+                    return;
+                }
+                let current = rows
+                    .iter()
+                    .position(|path| Some(path) == self.highlight.as_ref());
+                let len = rows.len();
+                let next = match event.keystroke.key.as_str() {
+                    "home" => 0,
+                    "end" => len - 1,
+                    "up" => current.map_or(len - 1, |index| (index + len - 1) % len),
+                    _ => current.map_or(0, |index| (index + 1) % len),
+                };
+                self.highlight = Some(rows[next].clone());
+                cx.notify();
+            }
+            "enter" | "space" | "right" if !event.is_held => {
+                if let Some(path) = self.highlight.clone() {
+                    self.invoke(path, event.keystroke.key == "right", window, cx);
+                }
+            }
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+}
+
+impl<T: 'static, A: 'static> Render for Menu<T, A> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let Some(occurrence) = &self.occurrence else {
+            return div();
+        };
+        let theme = cx.theme();
+        let p = theme.palette;
+        let shadow = theme.elevation_panel(p.alias_border_l1);
+        let rows = self.rows();
+        let nested = self
+            .submenu
+            .as_ref()
+            .and_then(|path| self.action(path))
+            .is_some_and(|action| !action.view.disabled && action.children.is_some());
+        let content = (!nested)
+            .then(|| (self.renderers.content)(occurrence.target(), cx))
+            .flatten();
+        let footer = if nested {
+            rows.len()
+        } else {
+            rows.iter()
+                .position(|(_, action)| action.view.after_content)
+                .unwrap_or(rows.len())
+        };
+        let render_row = |(index, (path, action)): (usize, &(Path, &Action<A>))| {
+            let view = &action.view;
+            let click = path.clone();
+            let row = div()
+                .id(("context-action", index))
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .h(px(34.))
+                .px(px(8.))
+                .rounded(px(8.))
+                .text_size(px(13.))
+                .line_height(px(20.))
+                .text_color(if view.danger {
+                    p.alias_state_error_primary
+                } else {
+                    p.alias_label_primary
+                })
+                .children(
+                    view.icon
+                        .as_ref()
+                        .and_then(|icon| (self.renderers.icon)(icon, cx)),
+                )
+                .child(truncated(view.label.clone()).flex_1())
+                .children(
+                    view.command_id
+                        .as_deref()
+                        .and_then(|id| (self.renderers.shortcut)(id))
+                        .map(|shortcut| {
+                            div()
+                                .text_size(px(11.))
+                                .text_color(p.alias_label_caption)
+                                .child(shortcut)
+                        }),
+                )
+                .when(action.children.is_some(), |row| {
+                    row.child(icon("chevron-right-outline").size(14.))
+                });
+            let row = if view.disabled {
+                row.opacity(0.4)
+            } else {
+                row.cursor_pointer()
+                    .when(Some(path) == self.highlight.as_ref(), |row| {
+                        row.bg(p.alias_interactive_bg_hover)
+                    })
+                    .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                    .active(move |style| style.bg(p.alias_interactive_bg_active))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.invoke(click.clone(), false, window, cx)
+                    }))
+            };
+            div()
+                .when(view.separator_before, |row| {
+                    row.child(div().mx(px(6.)).my(px(3.)).h(px(1.)).bg(p.alias_border_l3))
+                })
+                .child(row)
+        };
+        let panel = div()
+            .id("context-menu")
+            .track_focus(&self.focus)
+            .min_w(px(144.).min(window.viewport_size().width - px(24.)))
+            .max_w(px(360.).min(window.viewport_size().width - px(24.)))
+            .max_h(window.viewport_size().height - px(24.))
+            .overflow_y_scroll()
+            .p(px(4.))
+            .rounded(px(12.))
+            .bg(p.specific_menu)
+            .shadow(shadow)
+            .on_key_down(cx.listener(Self::key))
+            .on_mouse_down_out(cx.listener(|this, _, window, cx| this.close(window, cx)))
+            .when(nested, |panel| {
+                panel.child(
+                    div()
+                        .id("context-menu-back")
+                        .flex()
+                        .gap(px(8.))
+                        .items_center()
+                        .h(px(34.))
+                        .px(px(8.))
+                        .rounded(px(8.))
+                        .cursor_pointer()
+                        .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                        .active(move |style| style.bg(p.alias_interactive_bg_active))
+                        .child(icon("chevron-left-outline").size(14.))
+                        .child(copy(self.locale).0)
+                        .on_click(cx.listener(|this, _, _, cx| this.back(cx))),
+                )
+            })
+            .children(rows.iter().enumerate().take(footer).map(&render_row))
+            .children(content)
+            .children(rows.iter().enumerate().skip(footer).map(render_row));
+        div().child(deferred(
+            anchored()
+                .position(self.anchor)
+                .snap_to_window_with_margin(px(12.))
+                .child(panel),
+        ))
+    }
+}

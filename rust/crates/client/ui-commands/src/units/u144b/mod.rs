@@ -1,3 +1,7 @@
-//! Migration unit `u144b`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Session-local command directory and popup selection lifecycle.
+
+mod directory;
+mod popup;
+
+pub use directory::*;
+pub use popup::*;
