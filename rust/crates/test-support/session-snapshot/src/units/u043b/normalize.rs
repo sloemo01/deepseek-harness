@@ -138,7 +138,7 @@ impl JsonLineParser<'_> {
             Some(b't') => self.parse_literal("true", Value::Bool(true)),
             Some(b'f') => self.parse_literal("false", Value::Bool(false)),
             Some(b'n') => self.parse_literal("null", Value::Null),
-            Some(b'-' | b'0'..=b'9') => self.parse_number().map(Value::Number),
+            Some(b'-' | b'0'..=b'9') => self.parse_number(),
             _ => Err(format!("unexpected token at offset {}", self.position)),
         }
     }
@@ -228,7 +228,7 @@ impl JsonLineParser<'_> {
         }
     }
 
-    fn parse_number(&mut self) -> NormalizeResult<serde_json::Number> {
+    fn parse_number(&mut self) -> NormalizeResult<Value> {
         let start = self.position;
         let bytes = self.text.as_bytes();
         if bytes.get(self.position) == Some(&b'-') {
@@ -271,10 +271,10 @@ impl JsonLineParser<'_> {
             .parse::<f64>()
             .map_err(|error| format!("invalid number at offset {start}: {error}"))?;
         if !float.is_finite() {
-            return serde_json::Number::from_f64(0.0)
-                .ok_or_else(|| format!("invalid number at offset {start}"));
+            return Ok(Value::Null);
         }
         serde_json::Number::from_f64(float)
+            .map(Value::Number)
             .ok_or_else(|| format!("invalid number at offset {start}"))
     }
 }
@@ -643,6 +643,14 @@ fn is_js_whitespace_at(bytes: &[u8], position: usize) -> bool {
 
 fn is_js_whitespace_character(character: char) -> bool {
     character.is_whitespace() || character == '\u{feff}'
+}
+
+fn js_trim(value: &str) -> &str {
+    value.trim_matches(is_js_whitespace_character)
+}
+
+fn js_trim_empty(value: &str) -> bool {
+    js_trim(value).is_empty()
 }
 
 fn spill_capture_end(bytes: &[u8], start: usize) -> Option<usize> {
@@ -1434,7 +1442,7 @@ pub fn tokenize_session_fixture_cwd(
     workspace_cwd: Option<&str>,
 ) -> NormalizeResult<String> {
     let lines = raw_log.split('\n').collect::<Vec<_>>();
-    let first_line = lines.iter().find(|line| !line.trim().is_empty());
+    let first_line = lines.iter().find(|line| !js_trim_empty(line));
     let header = match first_line {
         Some(line) => Some(parse_json_line(line)?),
         None => None,
@@ -1452,7 +1460,7 @@ pub fn tokenize_session_fixture_cwd(
     let ctx = NormalizeContext::new(Vec::new(), cwd);
     let mut output = Vec::with_capacity(lines.len());
     for line in lines {
-        if line.trim().is_empty() {
+        if js_trim_empty(line) {
             output.push(line.to_string());
             continue;
         }
@@ -1473,10 +1481,7 @@ pub fn normalize_stdout(
     let identity_mode = options.identity_mode();
     let mut id_seq = HashMap::<String, u64>::new();
     let mut frames = Vec::new();
-    for line in raw_stdout
-        .split('\n')
-        .filter(|line| !line.trim().is_empty())
-    {
+    for line in raw_stdout.split('\n').filter(|line| !js_trim_empty(line)) {
         let mut frame = parse_json_line(line)?;
         if let Some(object) = frame.as_object_mut()
             && object.contains_key("id")
@@ -1677,7 +1682,7 @@ pub fn normalize_session_log(
     let cwd_path_mode = options.cwd_path_mode();
     let identity_mode = options.identity_mode();
     let mut parsed = Vec::new();
-    for line in raw_log.split('\n').filter(|line| !line.trim().is_empty()) {
+    for line in raw_log.split('\n').filter(|line| !js_trim_empty(line)) {
         parsed.push((parse_json_line(line)?, line.to_string()));
     }
 
@@ -1827,7 +1832,7 @@ pub fn normalize_session_log(
 fn project_session_snapshot(raw_log: &str) -> NormalizeResult<String> {
     let mut lines = raw_log
         .split('\n')
-        .filter(|line| !line.trim().is_empty())
+        .filter(|line| !js_trim_empty(line))
         .collect::<Vec<_>>();
     let Some(header) = (!lines.is_empty()).then(|| lines.remove(0)) else {
         return Err("session snapshot must start with a session header".to_string());
@@ -1890,7 +1895,7 @@ pub fn normalize_session_format_metadata(
 ) -> NormalizeResult<String> {
     let mut output = Vec::new();
     for line in raw_log.split('\n') {
-        if line.trim().is_empty() {
+        if js_trim_empty(line) {
             output.push(line.to_string());
             continue;
         }
@@ -1907,7 +1912,7 @@ pub fn normalize_session_format_metadata(
 fn has_session_format_version(raw_log: &str) -> NormalizeResult<bool> {
     let first_line = split_crlf_lines(raw_log)
         .into_iter()
-        .find(|line| !line.trim().is_empty())
+        .find(|line| !js_trim_empty(line))
         .ok_or_else(|| "session snapshot must start with a session header".to_string())?;
     let header = parse_json_line(first_line)?;
     if header
@@ -1935,7 +1940,7 @@ impl SessionFixtureMigrationHook for MissingMigrationHook {
     fn prepare_for_comparison(&self, text: &str) -> NormalizeResult<String> {
         let version = split_crlf_lines(text)
             .into_iter()
-            .find(|line| !line.trim().is_empty())
+            .find(|line| !js_trim_empty(line))
             .and_then(|line| parse_json_line(line).ok())
             .and_then(|header| {
                 header.get("version").and_then(|version| {
@@ -2045,7 +2050,7 @@ pub fn scrub_session_snapshot(raw_log: &str) -> NormalizeResult<String> {
     let mut record_index = 0_usize;
     let mut output = Vec::new();
     for line in scrubbed.split('\n') {
-        if line.trim().is_empty() {
+        if js_trim_empty(line) {
             output.push(line.to_string());
             continue;
         }
@@ -2090,7 +2095,7 @@ fn scrub_system_prompt(data: &mut Map<String, Value>) -> bool {
         let Some(Value::String(text)) = object.get_mut("text") else {
             continue;
         };
-        let trimmed = text.trim();
+        let trimmed = js_trim(text);
         if trimmed.is_empty() {
             continue;
         }
@@ -2111,7 +2116,7 @@ fn scrub_model_request_content(
     let lines = raw_log.split('\n').collect::<Vec<_>>();
     let mut records = Vec::with_capacity(lines.len());
     for line in &lines {
-        records.push(if line.trim().is_empty() {
+        records.push(if js_trim_empty(line) {
             None
         } else {
             Some(parse_json_line(line)?)
@@ -2453,7 +2458,7 @@ fn replace_identity_value(
 fn parse_identity_log(log: &str) -> NormalizeResult<(Vec<(Value, String)>, bool)> {
     let mut records = Vec::new();
     for line in split_crlf_lines(log) {
-        if !line.trim().is_empty() {
+        if !js_trim_empty(line) {
             records.push((parse_json_line(line)?, line.to_string()));
         }
     }

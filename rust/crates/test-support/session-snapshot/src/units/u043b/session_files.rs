@@ -209,10 +209,18 @@ fn split_crlf_lines(text: &str) -> Vec<&str> {
     lines
 }
 
+fn is_js_whitespace_character(character: char) -> bool {
+    character.is_whitespace() || character == '\u{feff}'
+}
+
+fn js_trim_empty(value: &str) -> bool {
+    value.trim_matches(is_js_whitespace_character).is_empty()
+}
+
 fn first_nonempty_line(content: &str) -> Option<&str> {
     split_crlf_lines(content)
         .into_iter()
-        .find(|candidate| !candidate.trim().is_empty())
+        .find(|candidate| !js_trim_empty(candidate))
 }
 
 /// Read the declared physical generation from one Session JSONL header.
