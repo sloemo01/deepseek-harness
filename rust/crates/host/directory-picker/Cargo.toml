@@ -6,4 +6,10 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+anyhow.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+tokio.workspace = true
+tokio-util = { version = "0.7", features = ["rt"] }

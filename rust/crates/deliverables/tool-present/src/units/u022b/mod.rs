@@ -1,52 +1,38 @@
-//! `present` tool contract for declaring turn deliverables (files, artifacts, links).
+//! Migration unit `u022b`: the `present` deliverables tool, ported from
+//! `packages/deliverables/tool-present/src/index.ts` and `types.ts`.
 //!
-//! Ported from `packages/deliverables/tool-present/src/index.ts`.
+//! The tool declares existing files as final user deliverables. Its model-
+//! facing contract (name, description, compiled parameter/output schemas,
+//! renderer text) lives in [`schema`]; the execution body and the durable
+//! `deliverables/presented` commit live in [`tool`]; the injected-service
+//! surfaces are narrow cross-lane facades in [`facades`] documented there.
+//!
+//! Integration wiring notes:
+//! - register [`tool::PresentTool::execute`] as the body of a tool defined
+//!   with [`schema::TOOL_NAME`], [`schema::TOOL_DESCRIPTION`],
+//!   [`schema::parameter_json_schema`], [`schema::output_json_schema`], and
+//!   [`schema::render_output`];
+//! - call [`tool::PresentTool::on_tool_result`] from the `tools/result`
+//!   listener with the result's error flag;
+//! - implement the [`facades`] traits as thin adapters over `ctx.fs`,
+//!   `ctx.workingDirectory`, `ctx.agents`, and the Session once those lanes
+//!   land.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
+pub mod errors;
+pub mod facades;
+pub mod schema;
+pub mod tool;
+pub mod types;
 
-pub const TOOL_PRESENT_NAME: &str = "present";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
-pub enum DeliverableKind {
-    File,
-    Link,
-    Artifact,
-    Summary,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct DeliverableItem {
-    pub kind: DeliverableKind,
-    pub title: String,
-    pub target: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-}
-
-pub fn validate_deliverable(item: &DeliverableItem) -> Result<(), String> {
-    if item.title.trim().is_empty() {
-        return Err("deliverable title must be nonempty".into());
-    }
-    if item.target.trim().is_empty() {
-        return Err("deliverable target must be nonempty".into());
-    }
-    Ok(())
-}
+pub use errors::{HarnessError, PresentFailure};
+pub use schema::{
+    INJECT, PLUGIN_NAME, TOOL_DESCRIPTION, TOOL_NAME, output_json_schema, parameter_json_schema,
+    render_output,
+};
+pub use tool::{Config, PresentTool};
+pub use types::{
+    DELIVERABLES_PRESENTED_EVENT, DeliverablesPresented, PresentArgs, PresentOutput, PresentedFile,
+};
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn validates_deliverable_fields() {
-        let d = DeliverableItem {
-            kind: DeliverableKind::File,
-            title: "Report".into(),
-            target: "out/report.md".into(),
-            description: None,
-        };
-        assert!(validate_deliverable(&d).is_ok());
-    }
-}
+mod tests;
