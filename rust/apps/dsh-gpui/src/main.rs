@@ -71,6 +71,9 @@ use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
 };
+use dsh_client_ui_settings_general::units::u158b::views::{
+    SettingsPanelFocus, render_settings_panel,
+};
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
@@ -815,6 +818,10 @@ struct HarnessShell {
     settings_nav_scroll: ScrollHandle,
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
+    settings_panel_focus: SettingsPanelFocus,
+    settings_trigger_focus: FocusHandle,
+    settings_previous_focus: Option<FocusHandle>,
+    settings_focus_pending: bool,
     host_bridge: HostBridge,
     host_events: mpsc::Sender<HostEvent>,
     settings_values: BTreeMap<String, Value>,
@@ -1176,6 +1183,10 @@ impl HarnessShell {
             settings_nav_scroll: ScrollHandle::new(),
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
+            settings_panel_focus: SettingsPanelFocus::new(cx),
+            settings_trigger_focus: cx.focus_handle().tab_index(0).tab_stop(true),
+            settings_previous_focus: None,
+            settings_focus_pending: false,
             host_bridge,
             host_events,
             settings_values: BTreeMap::new(),
@@ -1740,7 +1751,7 @@ impl HarnessShell {
                 );
             }
             AccountCommand::OpenSettings { account } => {
-                self.settings_state.open();
+                self.begin_settings_open();
                 if account {
                     self.settings_state.select("account".to_owned());
                     self.refresh_account_data(cx);
@@ -1756,7 +1767,7 @@ impl HarnessShell {
                 });
             }
             AccountCommand::UseApiKey { .. } => {
-                self.settings_state.open();
+                self.begin_settings_open();
                 self.settings_state.select("models".to_owned());
             }
             AccountCommand::SetLoginVisible(_) => {}
@@ -1872,6 +1883,33 @@ impl HarnessShell {
         });
     }
 
+    fn begin_settings_open(&mut self) {
+        if !self.settings_state.open {
+            self.settings_focus_pending = true;
+        }
+        self.settings_state.open();
+    }
+
+    fn open_settings_modal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.settings_state.open {
+            self.settings_previous_focus = window.focused(cx);
+        }
+        self.begin_settings_open();
+    }
+
+    fn close_settings_modal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_panel_focus.panel.contains_focused(window, cx) {
+            if let Some(previous) = &self.settings_previous_focus {
+                previous.focus(window);
+            } else {
+                window.blur();
+            }
+        }
+        self.settings_previous_focus = None;
+        self.settings_focus_pending = false;
+        self.settings_state.close();
+    }
+
     fn handle_settings_gesture(
         &mut self,
         gesture: settings_shell::Gesture,
@@ -1881,12 +1919,12 @@ impl HarnessShell {
         use settings_shell::Gesture as G;
         match gesture {
             G::Open => {
-                self.settings_state.open();
+                self.open_settings_modal(window, cx);
                 self.request_settings_describe();
             }
             G::Close => {
                 self.unmount_agent_preset_section(window, cx);
-                self.settings_state.close()
+                self.close_settings_modal(window, cx)
             }
             G::SelectSection(id) => {
                 if self.settings_state.active_id.as_deref() == Some("agent-presets")
@@ -1898,7 +1936,7 @@ impl HarnessShell {
                 self.request_section_data(&id, cx);
             }
             G::OpenSection(id) => {
-                self.settings_state.open();
+                self.open_settings_modal(window, cx);
                 self.request_section_data(&id, cx);
                 self.settings_state.select(id);
             }
@@ -1929,8 +1967,8 @@ impl HarnessShell {
         cx.notify();
     }
 
-    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
-        self.settings_state.open();
+    fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_settings_modal(window, cx);
         self.request_settings_describe();
         cx.notify();
     }
@@ -3808,6 +3846,7 @@ impl HarnessShell {
             self.settings_state.open,
             self.connection_indicator,
             &self.settings_desktop_update,
+            &self.settings_trigger_focus,
             cx.global::<Catalog>().locale(),
             &self.settings_dispatch,
             cx,
@@ -5854,22 +5893,35 @@ impl Render for HarnessShell {
         root = root.child(self.open_toast.clone());
         if self.settings_state.open {
             let rows = self.settings_rows(cx);
+            self.settings_panel_focus.sync_rows(&rows, cx);
             let active = self
                 .settings_state
                 .resolved_active(&rows)
                 .map(str::to_owned);
+            let initial_focus = self
+                .settings_panel_focus
+                .initial_focus(active.as_deref())
+                .clone();
             let body = self.settings_section_body(active.as_deref(), window, cx);
-            root = root.child(settings_shell::render_settings_modal(
+            let focus_panel = self.settings_focus_pending;
+            self.settings_focus_pending = false;
+            root = root.child(render_settings_panel(
                 &rows,
                 active.as_deref(),
                 Some(&self.settings_document),
                 &self.settings_nav_scroll,
                 &self.settings_options_scroll,
                 body,
+                f32::from(window.viewport_size().width),
+                f32::from(window.viewport_size().height),
+                &self.settings_panel_focus,
                 cx.global::<Catalog>().locale(),
                 &self.settings_dispatch,
                 cx,
             ));
+            if focus_panel {
+                initial_focus.focus(window);
+            }
         }
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
