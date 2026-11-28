@@ -364,6 +364,67 @@ impl TerminalPresentation {
 mod tests {
     use super::*;
 
+    fn row_text(row: &TerminalRow) -> String {
+        row.cells
+            .iter()
+            .filter(|cell| !cell.continuation)
+            .map(|cell| {
+                if cell.text.is_empty() {
+                    " ".to_owned()
+                } else {
+                    cell.text.clone()
+                }
+            })
+            .collect::<String>()
+            .trim_end()
+            .to_owned()
+    }
+
+    #[test]
+    fn styled_capture_preserves_sgr_cells_scrollback_order_and_absolute_cursor() {
+        let mut emulator = parser(12, 3, 8);
+        emulator.process(b"\x1b[31mred\x1b[0m\r\n");
+        for index in 0..6 {
+            emulator.process(format!("line{index}\r\n").as_bytes());
+        }
+
+        let screen = capture_styled_screen(&mut emulator);
+        assert!(screen.scrollback_len > 0);
+        let texts: Vec<String> = screen.rows.iter().map(row_text).collect();
+        let red = texts.iter().position(|text| text.starts_with("red"));
+        let line_zero = texts.iter().position(|text| text.starts_with("line0"));
+        let line_five = texts.iter().position(|text| text.starts_with("line5"));
+        assert!(red < line_zero && line_zero < line_five, "{texts:?}");
+        let red_row = &screen.rows[red.expect("red scrollback row")];
+        assert!(red_row.cells.iter().any(|cell| {
+            cell.text == "r" && cell.style.foreground == TerminalCellColor::Indexed { index: 1 }
+        }));
+        let red_letters: Vec<_> = red_row
+            .cells
+            .iter()
+            .filter(|cell| !cell.text.is_empty())
+            .take(3)
+            .collect();
+        assert_eq!(
+            red_letters
+                .iter()
+                .map(|cell| cell.text.as_str())
+                .collect::<String>(),
+            "red"
+        );
+        assert!(
+            red_letters
+                .iter()
+                .all(|cell| { cell.style.foreground == TerminalCellColor::Indexed { index: 1 } })
+        );
+
+        let (viewport_cursor_row, _) = emulator.screen().cursor_position();
+        assert_eq!(
+            screen.cursor_row,
+            screen.scrollback_len + usize::from(viewport_cursor_row)
+        );
+    }
+
     #[test]
     fn file_storage_round_trips_shell_preference_records() {
         let directory = std::env::temp_dir().join(format!(

@@ -1936,6 +1936,7 @@ name = "dsh-api-terminal-controller"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]

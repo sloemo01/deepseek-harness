@@ -105,8 +105,9 @@ use dsh_client_ui_sidebar_right::units::u161a::{
     occurrence_key, open_tab,
 };
 use dsh_client_ui_sidebar_terminal::units::u168c::{
-    TerminalPhase, TerminalProcessState, TerminalStatus, fit_grid, status_locale_key,
-    terminal_copy, terminal_status,
+    TerminalPhase, TerminalProcessState, TerminalScrollFollow, TerminalStatus, fit_grid,
+    status_locale_key, terminal_copy, terminal_row_styled_text, terminal_status,
+    terminal_visible_rows,
 };
 use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
@@ -153,6 +154,20 @@ use workspace_files::{
     BINARY_PREVIEW_BYTES, FileOperationKind, WorkspaceBackend, available_open_apps,
     open_target_path,
 };
+
+struct TerminalScrollState {
+    handle: ScrollHandle,
+    follow: TerminalScrollFollow,
+}
+
+impl Default for TerminalScrollState {
+    fn default() -> Self {
+        Self {
+            handle: ScrollHandle::new(),
+            follow: TerminalScrollFollow::default(),
+        }
+    }
+}
 
 actions!(
     dsh,
@@ -867,7 +882,7 @@ struct HarnessShell {
     terminal_shells_requested: bool,
     terminal_selected_shell: Option<String>,
     terminal_error: Option<String>,
-    terminal_scroll: ScrollHandle,
+    terminal_scrolls: HashMap<(String, String), TerminalScrollState>,
     terminal_pump_started: bool,
     runtime: Entity<ChatRuntime>,
     runtime_revision: u64,
@@ -1229,7 +1244,7 @@ impl HarnessShell {
             terminal_shells_requested: false,
             terminal_selected_shell: None,
             terminal_error: None,
-            terminal_scroll: ScrollHandle::new(),
+            terminal_scrolls: HashMap::new(),
             terminal_pump_started: false,
             runtime,
             runtime_revision: 0,
@@ -3200,6 +3215,8 @@ impl HarnessShell {
         }
         self.terminal_presentations
             .remove(&(session.clone(), key.to_owned()));
+        self.terminal_scrolls
+            .remove(&(session.clone(), key.to_owned()));
         self.terminal_views.remove(&(session, key.to_owned()));
         self.terminal_sidebar.close(key);
         self.sync_terminal_retention();
@@ -3359,6 +3376,8 @@ impl HarnessShell {
                 Self::close_key_in_layout(layout, &key);
                 self.terminal_views.remove(&(session.clone(), key.clone()));
                 self.terminal_presentations
+                    .remove(&(session.clone(), key.clone()));
+                self.terminal_scrolls
                     .remove(&(session.clone(), key.clone()));
             }
         }
@@ -3995,7 +4014,11 @@ impl HarnessShell {
                 view.resize(cols as usize, rows as usize);
             }
             let projected = presentation.view_state(&host_state);
-            let cursor = presentation.cursor();
+            let cursor = (
+                projected.styled_screen.cursor_row,
+                projected.styled_screen.cursor_col,
+                projected.styled_screen.cursor_hidden,
+            );
             (key, view, projected, cursor)
         });
 
@@ -4126,7 +4149,7 @@ impl HarnessShell {
         );
 
         let mut body = div().flex().flex_col().flex_1().min_h_0();
-        if let Some((_key, view, state, (cursor_row, cursor_col, cursor_hidden))) = active {
+        if let Some((key, view, state, (cursor_row, cursor_col, cursor_hidden))) = active {
             let status = terminal_status(&state);
             let ended = matches!(
                 status,
@@ -4242,26 +4265,48 @@ impl HarnessShell {
                 }
                 body = body.child(row);
             }
-            let lines: Vec<String> = if state.screen_text.is_empty() {
-                vec![String::new()]
-            } else {
-                state.screen_text.lines().map(str::to_owned).collect()
-            };
+            let scroll_key = (self.terminal_sidebar.session_id.clone(), key.clone());
+            let scroll_state = self.terminal_scrolls.entry(scroll_key).or_default();
+            let scroll_top = -f32::from(scroll_state.handle.offset().y);
+            let scroll_bottom = f32::from(scroll_state.handle.max_offset().height);
+            scroll_state.follow.observe(scroll_top, scroll_bottom);
+            if scroll_state.follow.following {
+                scroll_state.handle.scroll_to_bottom();
+            }
+            let terminal_scroll = scroll_state.handle.clone();
             let focused = self.terminal_focus.is_focused(window);
-            let screen_lines = div()
-                .flex()
-                .flex_col()
-                .min_w_0()
-                .children(lines.into_iter().map(|line| {
+            let cursor_visible = focused
+                && state.process_state == Some(TerminalProcessState::Running)
+                && !cursor_hidden;
+            let mut screen_lines = div().flex().flex_col().min_w_0().relative().children(
+                terminal_visible_rows(&state.styled_screen)
+                    .iter()
+                    .map(|row| {
+                        div()
+                            .h(px(18.0))
+                            .whitespace_nowrap()
+                            .child(terminal_row_styled_text(
+                                row,
+                                &state.theme,
+                                p.alias_label_primary,
+                                p.alias_bg_layer_1,
+                            ))
+                            .into_any_element()
+                    }),
+            );
+            if cursor_visible {
+                screen_lines = screen_lines.child(
                     div()
-                        .h(px(18.0))
-                        .whitespace_nowrap()
-                        .child(if line.is_empty() {
-                            SharedString::from(" ")
-                        } else {
-                            SharedString::from(line)
-                        })
-                }));
+                        .absolute()
+                        .left(px(cursor_col as f32 * 7.8))
+                        .top(px(cursor_row as f32 * 18.0))
+                        .w(px(8.0))
+                        .h(px(17.0))
+                        .rounded(px(1.0))
+                        .bg(p.alias_state_business_primary)
+                        .opacity(0.75),
+                );
+            }
             body = body.child(
                 div()
                     .id("terminal-screen")
@@ -4292,27 +4337,12 @@ impl HarnessShell {
                         }),
                     )
                     .relative()
-                    .when(
-                        focused
-                            && state.process_state == Some(TerminalProcessState::Running)
-                            && !cursor_hidden,
-                        |this| {
-                            this.child(
-                                div()
-                                    .absolute()
-                                    .left(px(8.0 + f32::from(cursor_col) * 7.8))
-                                    .top(px(8.0 + f32::from(cursor_row) * 18.0))
-                                    .w(px(8.0))
-                                    .h(px(17.0))
-                                    .rounded(px(1.0))
-                                    .bg(p.alias_state_business_primary)
-                                    .opacity(0.75),
-                            )
-                        },
-                    )
                     .child(scroll_area(
-                        "terminal-scroll",
-                        &self.terminal_scroll,
+                        SharedString::from(format!(
+                            "terminal-scroll-{}-{key}",
+                            self.terminal_sidebar.session_id
+                        )),
+                        &terminal_scroll,
                         Elevation::L1,
                         screen_lines,
                         cx,
