@@ -26,6 +26,18 @@ use crate::units::u115a::locale::{t, t_with};
 use crate::units::u115a::model::{ChatNode, ChatNodeData, ToolCallBlock, assistant_step_reading};
 use crate::units::u115a::settings::PerformanceUsageMode;
 
+/// Read `sessionStats` out of any keyed projection-value source.
+pub fn session_stats_projection(
+    get: impl Fn(&str) -> Option<Value>,
+) -> Option<SessionStatsProjection> {
+    get(SESSION_STATS_PROJECTION_KEY).and_then(|value| decode_session_stats(&value))
+}
+
+/// Read `tokenUsage` out of any keyed projection-value source.
+pub fn token_usage_projection(get: impl Fn(&str) -> Option<Value>) -> Option<TokenUsageProjection> {
+    get(TokenUsageProjectionDefinition::KEY).and_then(|value| decode_token_usage(&value))
+}
+
 /// Pure derivation used by composer statistics pills. Field names mirror the
 /// durable `sessionStats` projection so projection and fallback swap wholesale.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
