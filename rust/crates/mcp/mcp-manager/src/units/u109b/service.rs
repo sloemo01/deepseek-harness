@@ -9,7 +9,7 @@ use dsh_prelude::serde::de::{MapAccess, Visitor};
 use dsh_prelude::serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
-use tokio::sync::{Mutex as AsyncMutex, watch};
+use tokio::sync::{Mutex as AsyncMutex, broadcast, watch};
 
 /// Insertion-ordered string-keyed map. JSON object order is externally visible
 /// in `list()`, so the migration cannot use a sorted or hash-backed map here.
@@ -332,6 +332,7 @@ pub struct McpServerManager {
     state: Arc<Mutex<State>>,
     lifecycle: Arc<AsyncMutex<()>>,
     views: watch::Sender<Vec<McpManagedServerView>>,
+    status_events: broadcast::Sender<(String, McpManagedServerStatus)>,
 }
 
 impl McpServerManager {
@@ -354,6 +355,7 @@ impl McpServerManager {
             state: Arc::new(Mutex::new(state)),
             lifecycle: Arc::new(AsyncMutex::new(())),
             views: watch::channel(Vec::new()).0,
+            status_events: broadcast::channel(128).0,
         };
         manager.publish();
         Ok(manager)
@@ -381,6 +383,13 @@ impl McpServerManager {
     /// current list and receives one coalesced replacement after each change.
     pub fn watch(&self) -> watch::Receiver<Vec<McpManagedServerView>> {
         self.views.subscribe()
+    }
+
+    /// Subscribe to the source `mcp-manager/status` event payload. Events are
+    /// emitted only while the manager is live; lifecycle operations do not
+    /// wait for subscribers, matching the source parallel-event semantics.
+    pub fn subscribe_status(&self) -> broadcast::Receiver<(String, McpManagedServerStatus)> {
+        self.status_events.subscribe()
     }
 
     /// Replace the volatile configured server map and reconcile its effects.
@@ -678,23 +687,32 @@ impl McpServerManager {
         let mut receiver = created.subscribe();
         let state_weak = Arc::downgrade(&self.state);
         let views = self.views.clone();
+        let status_events = self.status_events.clone();
         let watched = name.to_owned();
         tokio::spawn(async move {
             while receiver.changed().await.is_ok() {
                 let Some(shared) = state_weak.upgrade() else {
                     return;
                 };
-                if shared
-                    .lock()
-                    .expect("MCP manager state")
-                    .records
-                    .get(&watched)
-                    .is_none()
-                {
-                    return;
+                let publish = {
+                    let state = shared.lock().expect("MCP manager state");
+                    if state.records.get(&watched).is_none() {
+                        return;
+                    }
+                    let entries = entries_from(&state);
+                    let status = state.statuses.get(&watched).cloned().unwrap_or_else(|| {
+                        if entries.get(&watched).is_some_and(|entry| entry.enabled) {
+                            McpManagedServerStatus::connecting()
+                        } else {
+                            McpManagedServerStatus::disabled()
+                        }
+                    });
+                    (list_from(&state), status, state.stopped)
+                };
+                let _ = views.send(publish.0);
+                if !publish.2 {
+                    let _ = status_events.send((watched.clone(), publish.1));
                 }
-                let list = list_from(&shared.lock().expect("MCP manager state"));
-                let _ = views.send(list);
             }
         });
         let mut state = self.state.lock().expect("MCP manager state");
@@ -934,8 +952,13 @@ impl McpServerManager {
                     }
                     let managed = if is_unclosed_generation(&status) {
                         if let Some(result) = instance.closure() {
+                            let had_failure = record.failure.is_some();
                             let retained = retain_failure(&mut record.failure, result);
-                            McpManagedServerStatus::cleanup(retained)
+                            if had_failure {
+                                McpManagedServerStatus::cleanup(retained)
+                            } else {
+                                McpManagedServerStatus::Connection(status)
+                            }
                         } else {
                             McpManagedServerStatus::Connection(status)
                         }
@@ -1027,10 +1050,15 @@ impl McpServerManager {
             }
         };
         let ((), closure, oauth_closure) = tokio::join!(probes, instance_close, oauth_close);
-        for closure in [closure, oauth_closure].into_iter().flatten() {
-            if !closure.close_confirmed || closure.cleanup_error.is_some() {
-                self.retain_cleanup_failure(name, closure);
-            }
+        if let Some(closure) = closure
+            && (!closure.close_confirmed || closure.cleanup_error.is_some())
+        {
+            self.retain_cleanup_failure(name, closure);
+        }
+        if let Some(oauth_closure) = oauth_closure
+            && oauth_closure.cleanup_error.is_some()
+        {
+            self.retain_cleanup_failure(name, oauth_closure);
         }
         let failure = self
             .state
@@ -1114,11 +1142,12 @@ impl McpServerManager {
                 return;
             }
             let stopped = state.stopped;
-            state.statuses.insert(name.into(), status);
+            state.statuses.insert(name.into(), status.clone());
             (!stopped).then(|| list_from(&state))
         };
         if let Some(publish) = publish {
             let _ = self.views.send(publish);
+            let _ = self.status_events.send((name.into(), status));
         }
     }
 
@@ -1673,5 +1702,60 @@ mod tests {
             ["mcp-client/oauth"]
         );
         assert_eq!(manager.list()[0].status, McpManagedServerStatus::disabled());
+    }
+
+    #[tokio::test]
+    async fn rejects_oauth_on_stdio_malformed_keys_and_duplicate_keys() {
+        use crate::units::u109b::McpOAuthConfigInput;
+        let oauth = |key: &str| McpOAuthConfigInput {
+            credential_key: key.into(),
+            client_id: None,
+            scope: None,
+            request_timeout_ms: None,
+            authorization_timeout_ms: None,
+            extra: Default::default(),
+        };
+        let mut stdio_oauth = stdio();
+        stdio_oauth.oauth = Some(oauth("mcp-client/a"));
+        let error = match McpServerManager::new(
+            Arc::new(Host),
+            ManagedServerEntries::from(vec![("one".to_string(), stdio_oauth)]),
+        ) {
+            Ok(_) => panic!("stdio OAuth mounted"),
+            Err(error) => error,
+        };
+        assert_eq!(error, "servers.one: OAuth requires streamable-http");
+
+        let mut remote = stdio();
+        remote.transport = McpTransport::StreamableHttp;
+        remote.command.clear();
+        remote.url = "https://example.invalid".into();
+        remote.oauth = Some(oauth("bad key"));
+        let error = match McpServerManager::new(
+            Arc::new(Host),
+            ManagedServerEntries::from(vec![("one".to_string(), remote.clone())]),
+        ) {
+            Ok(_) => panic!("malformed credential key mounted"),
+            Err(error) => error,
+        };
+        assert!(error.starts_with("servers.one.oauth.credentialKey: credential key "));
+
+        let mut second = remote.clone();
+        second.oauth = Some(oauth("mcp-client/a"));
+        remote.oauth = Some(oauth("mcp-client/a"));
+        let error = match McpServerManager::new(
+            Arc::new(Host),
+            ManagedServerEntries::from(vec![
+                ("one".to_string(), remote),
+                ("two".to_string(), second),
+            ]),
+        ) {
+            Ok(_) => panic!("duplicate credential key mounted"),
+            Err(error) => error,
+        };
+        assert_eq!(
+            error,
+            "servers.two: OAuth credentialKey is already assigned to another server"
+        );
     }
 }
