@@ -8,6 +8,7 @@ publish = false
 [dependencies]
 anyhow = { workspace = true }
 dsh-prelude = { path = "../prelude" }
+dsh-client-ui-core = { path = "../client/ui-core" }
 gpui = { workspace = true }
 pulldown-cmark = { version = "0.13", default-features = false }
 unicode-segmentation = "1"

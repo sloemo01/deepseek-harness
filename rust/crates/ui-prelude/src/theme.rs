@@ -7,89 +7,14 @@ use gpui::{
 use crate::generated::tokens;
 pub use crate::generated::tokens::{Palette, TOKEN_NAMES};
 
-/// Resolved light/dark appearance (`body` vs `body[data-ds-dark-theme]`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Appearance {
-    Light,
-    Dark,
-}
+pub use dsh_client_ui_core::theme::{Appearance, Elevation, Platform, ThemePreference, TypographyScale};
 
-impl Appearance {
-    pub fn from_window(appearance: WindowAppearance) -> Self {
-        match appearance {
-            WindowAppearance::Light | WindowAppearance::VibrantLight => Self::Light,
-            WindowAppearance::Dark | WindowAppearance::VibrantDark => Self::Dark,
-        }
+/// Convert a GPUI window appearance to the neutral appearance identity.
+pub fn appearance_from_window(appearance: WindowAppearance) -> Appearance {
+    match appearance {
+        WindowAppearance::Light | WindowAppearance::VibrantLight => Appearance::Light,
+        WindowAppearance::Dark | WindowAppearance::VibrantDark => Appearance::Dark,
     }
-
-    pub fn is_dark(self) -> bool {
-        self == Self::Dark
-    }
-}
-
-/// The user's theme setting: follow the OS or pin one appearance.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum ThemePreference {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
-
-impl ThemePreference {
-    pub fn resolve(self, system: Appearance) -> Appearance {
-        match self {
-            Self::System => system,
-            Self::Light => Appearance::Light,
-            Self::Dark => Appearance::Dark,
-        }
-    }
-
-    /// Settings cycle order: follow system → light → dark.
-    pub fn next(self) -> Self {
-        match self {
-            Self::System => Self::Light,
-            Self::Light => Self::Dark,
-            Self::Dark => Self::System,
-        }
-    }
-}
-
-/// Host platform, mirroring `html[data-platform]` plus the Windows titlebar mode.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Platform {
-    MacOs,
-    Windows,
-    Linux,
-}
-
-impl Platform {
-    pub const fn current() -> Self {
-        if cfg!(target_os = "macos") {
-            Self::MacOs
-        } else if cfg!(target_os = "windows") {
-            Self::Windows
-        } else {
-            Self::Linux
-        }
-    }
-
-    /// macOS draws the sidebar over window vibrancy instead of an opaque fill.
-    pub fn has_vibrancy(self) -> bool {
-        self == Self::MacOs
-    }
-
-    /// Windows hides the system titlebar and draws a 40px custom one.
-    pub fn has_custom_titlebar(self) -> bool {
-        self == Self::Windows
-    }
-}
-
-/// Surface elevation tier selecting the scrollbar thumb pair (`scrollbar.css`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Elevation {
-    L1,
-    L2,
 }
 
 /// Global theme state: resolved palette plus typography.
@@ -295,6 +220,7 @@ pub const CODE_FAMILY_STACK: &[&str] = &[
 /// integer content size setting (10–22px, default 14px) and the code size (10–16px, default 11px).
 #[derive(Clone, Debug)]
 pub struct Typography {
+    scale: TypographyScale,
     pub text_family: SharedString,
     pub brand_family: SharedString,
     pub code_family: SharedString,
@@ -315,6 +241,7 @@ impl Typography {
             Platform::Linux => "Liberation Mono",
         };
         Self {
+            scale: TypographyScale::default(),
             text_family: text.into(),
             brand_family: BRAND_FAMILY.into(),
             code_family: code.into(),
@@ -343,53 +270,54 @@ impl Typography {
     }
 
     pub fn set_content_font_size(&mut self, size: f32) {
-        self.content_font_size = size.round().clamp(10.0, 22.0);
+        self.scale.set_content_font_size(size);
+        self.content_font_size = self.scale.content_font_size;
     }
 
     /// `--dsh-content-font-delta`.
     pub fn delta(&self) -> f32 {
-        self.content_font_size - 14.0
+        self.scale.delta()
     }
 
     /// `--dsh-content-font-size-secondary`: size − 1 through 14px, then size − 2.
     pub fn secondary_size(&self) -> f32 {
-        (self.content_font_size - 1.0).min((self.content_font_size - 2.0).max(13.0))
+        self.scale.secondary_size()
     }
 
-    fn secondary_delta(&self) -> f32 {
-        self.secondary_size() - 13.0
+    fn token(&self, token: dsh_client_ui_core::theme::TextScaleToken) -> TextToken {
+        TextToken::new(token.size, token.line_height, token.weight)
     }
 
     pub fn markdown_h1(&self) -> TextToken {
-        TextToken::new(21.0 + self.delta(), 30.0 + self.delta(), 700.0)
+        self.token(self.scale.markdown_h1())
     }
     pub fn markdown_h2(&self) -> TextToken {
-        TextToken::new(19.0 + self.delta(), 28.0 + self.delta(), 700.0)
+        self.token(self.scale.markdown_h2())
     }
     pub fn markdown_h3(&self) -> TextToken {
-        TextToken::new(18.0 + self.delta(), 26.0 + self.delta(), 700.0)
+        self.token(self.scale.markdown_h3())
     }
     pub fn markdown_h4(&self) -> TextToken {
-        TextToken::new(self.content_font_size, 24.0 + self.delta(), 600.0)
+        self.token(self.scale.markdown_h4())
     }
     pub fn markdown_base(&self) -> TextToken {
-        TextToken::new(self.content_font_size, 24.0 + self.delta(), 400.0)
+        self.token(self.scale.markdown_base())
     }
     pub fn markdown_strong(&self) -> TextToken {
-        TextToken::new(self.content_font_size, 24.0 + self.delta(), 600.0)
+        self.token(self.scale.markdown_strong())
     }
     pub fn markdown_table(&self) -> TextToken {
-        TextToken::new(self.secondary_size(), 22.0 + self.secondary_delta(), 400.0)
+        self.token(self.scale.markdown_table())
     }
     pub fn markdown_table_head(&self) -> TextToken {
-        TextToken::new(self.secondary_size(), 22.0 + self.secondary_delta(), 500.0)
+        self.token(self.scale.markdown_table_head())
     }
     pub fn markdown_small(&self) -> TextToken {
-        TextToken::new(12.0, 20.0, 400.0)
+        self.token(self.scale.markdown_small())
     }
     /// Composer draft (`InputBar.module.css` `.card`).
     pub fn composer(&self) -> TextToken {
-        TextToken::new(self.content_font_size, 24.0 + self.delta(), 400.0)
+        self.token(self.scale.composer())
     }
 }
 

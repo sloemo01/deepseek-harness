@@ -9,7 +9,6 @@
 
 mod generated {
     pub mod icons;
-    pub mod locales;
     pub mod tokens;
 }
 

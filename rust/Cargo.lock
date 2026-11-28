@@ -2177,6 +2177,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "dsh-client-ui-core"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "dsh-client-ui-creation-recommendations"
 version = "0.0.0"
 dependencies = [
@@ -5454,6 +5465,7 @@ name = "dsh-ui-prelude"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "dsh-client-ui-core",
  "dsh-prelude",
  "gpui",
  "pulldown-cmark",

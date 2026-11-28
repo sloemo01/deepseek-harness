@@ -55,7 +55,7 @@ struct HarnessShell {
 impl HarnessShell {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let appearance = cx.observe_window_appearance(window, |_, window, cx| {
-            let system = Appearance::from_window(window.appearance());
+            let system = dsh_ui_prelude::theme::appearance_from_window(window.appearance());
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
             cx.notify();
         });
@@ -868,7 +868,7 @@ fn main() {
         });
     }
     application.run(move |cx: &mut App| {
-        let system = Appearance::from_window(cx.window_appearance());
+        let system = dsh_ui_prelude::theme::appearance_from_window(cx.window_appearance());
         dsh_ui_prelude::init(cx, system, Locale::detect());
         cx.bind_keys([
             KeyBinding::new("secondary-b", ToggleSidebar, None),
