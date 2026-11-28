@@ -8,7 +8,7 @@
 
 use std::any::Any;
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::rc::{Rc, Weak};
 
 use dsh_client_ui_slots::units::u143b::{
@@ -183,15 +183,20 @@ impl BrowserSlotComposition {
         }
     }
 
-    fn store_decl(&self, key: &str) -> core::StoreDecl {
+    fn store_decl(&self, key: &str) -> Result<core::StoreDecl, String> {
         if let Some(id) = self.store_ids.borrow().get(key) {
-            return core::StoreDecl::Shared(*id);
+            return Ok(core::StoreDecl::Shared(*id));
+        }
+        if self.store_ids.borrow().len() >= MAX_SLOT_SHARED_STORES {
+            return Err(format!(
+                "browser slots: shared store budget of {MAX_SLOT_SHARED_STORES} is exhausted"
+            ));
         }
         let mut next = self.next_store_id.borrow_mut();
         let id = *next;
         *next += 1;
         self.store_ids.borrow_mut().insert(key.to_owned(), id);
-        core::StoreDecl::Shared(id)
+        Ok(core::StoreDecl::Shared(id))
     }
 
     fn core_children(
@@ -239,7 +244,11 @@ impl BrowserSlotComposition {
         options.locale = spec.locale;
         options.registrant = spec.registrant;
         options.module = spec.module;
-        options.store = spec.shared_store.as_deref().map(|key| self.store_decl(key));
+        options.store = spec
+            .shared_store
+            .as_deref()
+            .map(|key| self.store_decl(key))
+            .transpose()?;
         let registration = self
             .core
             .borrow_mut()
@@ -269,7 +278,11 @@ impl BrowserSlotComposition {
             .collect();
         options.locale = spec.locale;
         options.registrant = spec.registrant;
-        options.store = spec.shared_store.as_deref().map(|key| self.store_decl(key));
+        options.store = spec
+            .shared_store
+            .as_deref()
+            .map(|key| self.store_decl(key))
+            .transpose()?;
         let registration = self
             .core
             .borrow_mut()
@@ -312,6 +325,12 @@ impl BrowserSlotComposition {
     /// Number of live occupants projected for a slot after shadowing.
     pub fn occupant_count(&self, name: &str) -> usize {
         self.core.borrow().entries_of_slot(name).len()
+    }
+
+    /// Active entries projected for one slot after cardinality shadowing.
+    /// Renderer adapters downcast their component handles at the host edge.
+    pub fn entries_of_slot(&self, name: &str) -> Vec<core::StoredEntry> {
+        self.core.borrow().entries_of_slot(name)
     }
 
     /// Export the executable-free live composition topology for diagnostics.
@@ -375,7 +394,7 @@ impl BrowserSlotComposition {
             target: target.into(),
             callback,
             active: RefCell::new(Vec::new()),
-            errors: RefCell::new(Vec::new()),
+            errors: RefCell::new(VecDeque::new()),
             subscription: RefCell::new(None),
         });
         let weak = Rc::downgrade(&injection);
@@ -456,6 +475,13 @@ impl Drop for BrowserSlotFactoryLease {
 /// Callback producing the entry leases installed for one declaration lifetime.
 pub type BrowserSlotInjectionCallback = Rc<dyn Fn() -> Result<Vec<BrowserSlotLease>, String>>;
 
+/// Maximum retained injection diagnostics. The live composition itself is
+/// declaration-bounded; this cap keeps repeated broken remounts from growing memory.
+pub const MAX_SLOT_INJECTION_ERRORS: usize = 32;
+
+/// Maximum distinct shared-store identities retained by one composition.
+pub const MAX_SLOT_SHARED_STORES: usize = 256;
+
 /// Diagnostic produced while materializing one deferred injection.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BrowserSlotInjectionError {
@@ -469,7 +495,7 @@ pub struct BrowserSlotInjection {
     target: String,
     callback: BrowserSlotInjectionCallback,
     active: RefCell<Vec<BrowserSlotLease>>,
-    errors: RefCell<Vec<BrowserSlotInjectionError>>,
+    errors: RefCell<VecDeque<BrowserSlotInjectionError>>,
     subscription: RefCell<Option<core::Subscription>>,
 }
 
@@ -481,10 +507,16 @@ impl BrowserSlotInjection {
         }
         match (self.callback)() {
             Ok(leases) => *self.active.borrow_mut() = leases,
-            Err(message) => self.errors.borrow_mut().push(BrowserSlotInjectionError {
-                target: self.target.clone(),
-                message,
-            }),
+            Err(message) => {
+                let mut errors = self.errors.borrow_mut();
+                while errors.len() >= MAX_SLOT_INJECTION_ERRORS {
+                    errors.pop_front();
+                }
+                errors.push_back(BrowserSlotInjectionError {
+                    target: self.target.clone(),
+                    message,
+                });
+            }
         }
     }
 
@@ -497,7 +529,7 @@ impl BrowserSlotInjection {
     }
 
     pub fn errors(&self) -> Vec<BrowserSlotInjectionError> {
-        self.errors.borrow().clone()
+        self.errors.borrow().iter().cloned().collect()
     }
 }
 
@@ -574,6 +606,19 @@ mod tests {
                 message: "boom".to_owned(),
             }]
         );
+    }
+
+    #[test]
+    fn repeated_injection_failures_are_bounded_to_the_diagnostic_budget() {
+        let slots = BrowserSlotComposition::new();
+        let injection = slots.inject("test.target", Rc::new(|| Err("boom".to_owned())));
+        for _ in 0..MAX_SLOT_INJECTION_ERRORS + 8 {
+            let parent = slots
+                .register_entry(root_declaring("test.target"), component("parent"))
+                .unwrap();
+            drop(parent);
+        }
+        assert_eq!(injection.errors().len(), MAX_SLOT_INJECTION_ERRORS);
     }
 
     #[test]

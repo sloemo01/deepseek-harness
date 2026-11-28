@@ -20,6 +20,12 @@ use crate::units::u143c::{
     EntriesAudit, FiberProjection, LoaderEntryProjection, LoaderEntryState, audit_entries,
 };
 
+/// Maximum services simultaneously published through one composition.
+pub const MAX_BROWSER_SERVICES: usize = 256;
+
+/// Maximum rows accepted in one static composition manifest.
+pub const MAX_STATIC_PLUGIN_ROWS: usize = 512;
+
 /// Service token proving ownership of one published service generation.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BrowserServiceToken {
@@ -43,6 +49,11 @@ impl BrowserServiceTable {
         if self.values.contains_key(name) {
             return Err(format!(
                 "browser composition: service \"{name}\" is already provided"
+            ));
+        }
+        if self.values.len() >= MAX_BROWSER_SERVICES {
+            return Err(format!(
+                "browser composition: service budget of {MAX_BROWSER_SERVICES} is exhausted"
             ));
         }
         self.next_generation += 1;
@@ -343,7 +354,12 @@ pub fn static_manifest_activation_order(
             .get(id)
             .expect("validate_static_manifest rejects missing rows");
         for dependency in &row.inject {
-            visit(dependency, rows, permanent, temporary, order)?;
+            // Inject names are service keys in the Cordis row contract. When a
+            // service key is also a row in this static graph it is additionally
+            // a plugin-ordering edge; otherwise an outer service may provide it.
+            if rows.contains_key(dependency.as_str()) {
+                visit(dependency, rows, permanent, temporary, order)?;
+            }
         }
         temporary.remove(id);
         permanent.insert(id.to_owned());
@@ -359,6 +375,11 @@ pub fn static_manifest_activation_order(
 
 /// Validate static manifest shape before any module factory runs.
 pub fn validate_static_manifest(manifest: &StaticCompositionManifest) -> Result<(), String> {
+    if manifest.rows.len() > MAX_STATIC_PLUGIN_ROWS {
+        return Err(format!(
+            "browser composition: static manifest exceeds row budget of {MAX_STATIC_PLUGIN_ROWS}"
+        ));
+    }
     let mut seen = BTreeSet::new();
     for row in &manifest.rows {
         if row.id.is_empty() {
@@ -375,17 +396,6 @@ pub fn validate_static_manifest(manifest: &StaticCompositionManifest) -> Result<
                 "browser composition: duplicate plugin row \"{}\"",
                 row.id
             ));
-        }
-    }
-    let ids: BTreeSet<_> = manifest.rows.iter().map(|row| row.id.as_str()).collect();
-    for row in &manifest.rows {
-        for dependency in &row.inject {
-            if !ids.contains(dependency.as_str()) {
-                return Err(format!(
-                    "browser composition: plugin \"{}\" injects missing row \"{dependency}\"",
-                    row.id
-                ));
-            }
         }
     }
     Ok(())
@@ -442,6 +452,19 @@ pub struct BrowserCompositionReport {
     pub pending: Vec<String>,
     pub failed: Vec<String>,
     pub audit: EntriesAudit,
+}
+
+fn module_injected_services(
+    row: &StaticPluginRow,
+    module: &dyn BrowserPluginModule,
+) -> Vec<String> {
+    let mut inject = row.inject.clone();
+    for service in module.injected_services() {
+        if !inject.iter().any(|existing| existing == &service) {
+            inject.push(service);
+        }
+    }
+    inject
 }
 
 /// Explicit browser composition kernel owned by shell boot.
@@ -581,6 +604,10 @@ impl BrowserPluginComposition {
                 .expect("activation order only contains manifest rows")
                 .clone();
             self.activate_row(row, registry).await;
+            // Service injection is data, not a static ordering edge. Rows that
+            // were waiting become ready as soon as a sibling publishes their
+            // service, matching Loader quiescence without a hidden global hook.
+            self.retry_pending().await;
         }
         Ok(self.report())
     }
@@ -637,7 +664,10 @@ impl BrowserPluginComposition {
                 .entries
                 .get(name)
                 .expect("entry exists while activating");
-            (entry.row.clone(), module.injected_services())
+            (
+                entry.row.clone(),
+                module_injected_services(&entry.row, module.as_ref()),
+            )
         };
         let missing: Vec<_> = inject
             .iter()
@@ -714,8 +744,11 @@ impl BrowserPluginComposition {
             .collect();
         let mut retried = 0;
         for (name, module) in pending {
-            let missing = module
-                .injected_services()
+            let missing = self
+                .entries
+                .get(&name)
+                .map(|entry| module_injected_services(&entry.row, module.as_ref()))
+                .unwrap_or_default()
                 .into_iter()
                 .any(|service| !self.has_service(&service));
             if !missing {
@@ -724,6 +757,22 @@ impl BrowserPluginComposition {
             }
         }
         retried
+    }
+
+    /// Names of entries whose module import/create path never produced a fiber.
+    pub fn fiberless_entry_names(&self) -> Vec<String> {
+        self.entries
+            .values()
+            .filter(|entry| entry.fiber.is_none())
+            .map(|entry| entry.row.id.clone())
+            .collect()
+    }
+
+    /// Recorded import/module-construction error for one entry.
+    pub fn import_error(&self, name: &str) -> Option<String> {
+        self.entries
+            .get(name)
+            .and_then(|entry| entry.import_error.clone())
     }
 
     /// Project entries into the exact boot audit contract.
@@ -903,6 +952,15 @@ mod tests {
     }
 
     #[test]
+    fn static_manifest_row_budget_fails_loudly() {
+        let rows = (0..=MAX_STATIC_PLUGIN_ROWS)
+            .map(|index| StaticPluginRow::new(format!("plugin-{index}")))
+            .collect();
+        let error = StaticCompositionManifest::new("test", rows).expect_err("over-budget manifest");
+        assert!(error.contains("row budget"));
+    }
+
+    #[test]
     fn activation_provides_services_and_disposes_reverse_order() {
         block_on(async {
             let events = Arc::new(Mutex::new(Vec::new()));
@@ -915,12 +973,12 @@ mod tests {
                         Rc::new(move || {
                             Ok(Rc::new(ServicePlugin {
                                 service_name: if name == "base" {
-                                    "base-service"
+                                    "base"
                                 } else {
                                     "feature-service"
                                 },
                                 inject: if name == "feature" {
-                                    vec!["base-service".to_owned()]
+                                    vec!["base".to_owned()]
                                 } else {
                                     Vec::new()
                                 },
@@ -945,14 +1003,14 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(report.activated, vec!["base", "feature"]);
-            assert!(composition.has_service("base-service"));
+            assert!(composition.has_service("base"));
             assert!(composition.has_service("feature-service"));
             composition.dispose_all();
-            assert!(!composition.has_service("base-service"));
+            assert!(!composition.has_service("base"));
             assert!(!composition.has_service("feature-service"));
             assert_eq!(
                 events.lock().unwrap().as_slice(),
-                ["dispose:feature-service", "dispose:base-service"]
+                ["dispose:feature-service", "dispose:base"]
             );
         });
     }

@@ -91,6 +91,7 @@ pub struct ChatSlotEntryContribution {
     /// Slot whose declaration lifetime owns this contribution. In the shipped
     /// Chat graph this is also the registration target.
     pub target: &'static str,
+    pub scope: ChatSlotScope,
     pub key: Option<&'static str>,
     pub id: Option<&'static str>,
     pub order: Option<i32>,
@@ -112,6 +113,7 @@ pub struct ChatSlotEntryContribution {
 fn entry(target: &'static str, component: &'static str) -> ChatSlotEntryContribution {
     ChatSlotEntryContribution {
         target,
+        scope: ChatSlotScope::Session,
         key: None,
         id: None,
         order: None,
@@ -147,16 +149,19 @@ pub struct ChatSlotCompositionPlan {
 
 fn core_entries() -> Vec<ChatSlotEntryContribution> {
     let mut transcript = entry("settings.general.item", "TranscriptViewRow");
+    transcript.scope = ChatSlotScope::Root;
     transcript.id = Some(TRANSCRIPT_VIEW_SETTINGS_ID);
     transcript.order = Some(12);
     transcript.inject_face = Some("TranscriptViewRowInjected");
 
     let mut link_opening = entry("settings.general.item", "LinkOpeningRow");
+    link_opening.scope = ChatSlotScope::Root;
     link_opening.id = Some(LINK_OPENING_SETTINGS_ID);
     link_opening.order = Some(17);
     link_opening.inject_face = Some("LinkOpeningRowInjected");
 
     let mut performance = entry("settings.general.item", "PerformanceUsageRow");
+    performance.scope = ChatSlotScope::Root;
     performance.id = Some(PERFORMANCE_USAGE_SETTINGS_ID);
     performance.order = Some(30);
     performance.inject_face = Some("PerformanceUsageRowInjected");
@@ -202,6 +207,7 @@ fn core_entries() -> Vec<ChatSlotEntryContribution> {
     view.shared_store = Some("chat");
 
     let mut quota = entry("shell.overlay", "QuotaNoticeHost");
+    quota.scope = ChatSlotScope::Root;
     quota.id = Some("chat.quota-notice");
     quota.children = vec![child(
         "shell.quota-notice",

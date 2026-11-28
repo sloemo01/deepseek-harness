@@ -1,0 +1,83 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/modules/src/index.ts",
+      "lines": 1322,
+      "bytes": 55792,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/boot-client.ts",
+      "lines": 152,
+      "bytes": 7018,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/mount.ts",
+      "lines": 25,
+      "bytes": 1065,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "WebBootRowFields",
+    "ClientArtifactBaseline",
+    "PkgMeta",
+    "ResolvedPkgMeta",
+    "ClientPackageSource",
+    "WebPluginRecord",
+    "ComboResource",
+    "LazyResponse",
+    "ComboArtifact",
+    "PreparedSource",
+    "ClientBootOptions"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "BatchArtifact",
+    "EntryStateLabel"
+  ],
+  "classes": [
+    "MissingClientBundleError",
+    "ClientPackageCompositionError",
+    "ClientModuleRegistry"
+  ],
+  "functions": [
+    "clientExportOf",
+    "shortHash",
+    "framedHash",
+    "artifactRevision",
+    "transforStreamBody",
+    "heldBody",
+    "comboSearch",
+    "comboUrl",
+    "comboReference",
+    "chunkUrl",
+    "chunkMapReference",
+    "projectedComboUrlBytes",
+    "partitionComboRecords",
+    "prepareSource",
+    "comboScript",
+    "readSourceMap",
+    "newlineCount",
+    "comboSectionMap",
+    "identitySectionMap",
+    "lazyBody",
+    "comboRevision",
+    "buildComboScript",
+    "buildComboSourceMap",
+    "buildCombo",
+    "buildBatch",
+    "graphRow",
+    "orderByModuleGraph",
+    "bootInjections",
+    "bootClient",
+    "assertEntriesActive",
+    "entryNoun",
+    "activationFailure",
+    "mountClient"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 24
+}
