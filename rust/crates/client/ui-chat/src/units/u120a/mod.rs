@@ -43,7 +43,7 @@ pub const PERFORMANCE_USAGE_SETTINGS_ID: &str = "performance-usage";
 /// All Chat-owned locale rows in `(language,key,message)` form, re-exported
 /// from the canonical generated tables in [`crate::units::u115a::locales`].
 pub fn locale_messages() -> &'static [(&'static str, &'static str, &'static str)] {
-    crate::units::u115a::locales::MESSAGES
+    crate::units::u115a::locales::MESSAGES.as_slice()
 }
 
 /// Static declaration of one slot registration. Registrations are effects in

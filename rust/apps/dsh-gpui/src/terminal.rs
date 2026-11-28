@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use dsh_api_terminal_controller::units::u004b::types::{
-    TerminalFrame, TerminalParty, TerminalProcessState as HostProcessState,
-    TerminalSandboxMode as HostSandboxMode,
+    TerminalCell, TerminalCellColor, TerminalCellStyle, TerminalFrame, TerminalParty,
+    TerminalProcessState as HostProcessState, TerminalRow, TerminalSandboxMode as HostSandboxMode,
+    TerminalStyledScreen,
 };
 use dsh_api_terminal_controller::units::u004c::model::{
     TerminalView, TerminalViewIssue as HostIssue, TerminalViewPhase as HostPhase,
@@ -19,7 +20,8 @@ use dsh_api_terminal_controller::units::u004c::model::{
 };
 use dsh_api_terminal_controller::units::u004c::storage::KeyValueStorage;
 use dsh_client_ui_sidebar_terminal::units::u168c::{
-    SandboxMode, TerminalIssue, TerminalPhase, TerminalProcessState, TerminalViewState,
+    SandboxMode, TerminalIssue, TerminalPhase, TerminalProcessState, TerminalTheme,
+    TerminalViewState,
 };
 
 /// Conservative Host-limit fallback used before environment discovery completes.
@@ -111,6 +113,90 @@ fn parser(cols: usize, rows: usize, scrollback: usize) -> vt100::Parser {
         NonZeroU16::new(cols.max(2) as u16).expect("terminal cols"),
         scrollback,
     )
+}
+
+fn convert_color(color: vt100::Color) -> TerminalCellColor {
+    match color {
+        vt100::Color::Default => TerminalCellColor::Default,
+        vt100::Color::Idx(index) => TerminalCellColor::Indexed { index },
+        vt100::Color::Rgb(red, green, blue) => TerminalCellColor::Rgb { red, green, blue },
+    }
+}
+
+fn capture_row(screen: &vt100::Screen, row: u16, cols: u16) -> TerminalRow {
+    let mut cells = Vec::with_capacity(usize::from(cols));
+    for col in 0..cols {
+        let Some(cell) = screen.cell(row, col) else {
+            continue;
+        };
+        cells.push(TerminalCell {
+            text: cell.contents().to_owned(),
+            width: if cell.is_wide() { 2 } else { 1 },
+            continuation: cell.is_wide_continuation(),
+            style: TerminalCellStyle {
+                foreground: convert_color(cell.fgcolor()),
+                background: convert_color(cell.bgcolor()),
+                bold: cell.bold(),
+                dim: cell.dim(),
+                italic: cell.italic(),
+                underline: cell.underline(),
+                inverse: cell.inverse(),
+            },
+        });
+    }
+    while cells.last().is_some_and(|cell| {
+        cell.text.is_empty() && !cell.continuation && cell.style == TerminalCellStyle::default()
+    }) {
+        cells.pop();
+    }
+    TerminalRow {
+        cells,
+        wrapped: screen.row_wrapped(row),
+    }
+}
+
+/// Capture exact physical rows across the bounded retained buffer, restoring
+/// the live viewport before returning.
+fn capture_styled_screen(parser: &mut vt100::Parser) -> TerminalStyledScreen {
+    let (viewport_rows, cols) = parser.screen().size();
+    let viewport_rows = viewport_rows.get();
+    let cols = cols.get();
+    let viewport_rows_usize = usize::from(viewport_rows);
+    let scrollback_len = parser.screen().scrollback_len();
+    let mut rows = Vec::with_capacity(scrollback_len + viewport_rows_usize);
+    if scrollback_len > 0 && viewport_rows_usize > 0 {
+        let chunks = scrollback_len.div_ceil(viewport_rows_usize);
+        for chunk in 0..chunks {
+            let offset = scrollback_len - chunk * viewport_rows_usize;
+            parser.screen_mut().set_scrollback(offset);
+            let visible_scrollback = offset.min(viewport_rows_usize);
+            for row in 0..visible_scrollback {
+                rows.push(capture_row(parser.screen(), row as u16, cols));
+            }
+        }
+    }
+    parser.screen_mut().set_scrollback(0);
+    for row in 0..viewport_rows {
+        rows.push(capture_row(parser.screen(), row, cols));
+    }
+    let (cursor_row, cursor_col) = parser.screen().cursor_position();
+    TerminalStyledScreen {
+        rows,
+        scrollback_len,
+        cursor_row: scrollback_len + usize::from(cursor_row),
+        cursor_col: usize::from(cursor_col),
+        cursor_hidden: parser.screen().hide_cursor(),
+    }
+}
+
+fn capture_encoded_screen(parser: &vt100::Parser) -> String {
+    let mut encoded = String::new();
+    let mut capture = vt100::capture::BasicFormattedCaptureState::new();
+    let _ = parser.screen().write_contents_formatted_basic(
+        &mut encoded,
+        vt100::capture::BasicFormattedCaptureRange::Full(&mut capture),
+    );
+    encoded
 }
 
 /// Per-occurrence emulator and mount ownership for one controller view.
@@ -209,7 +295,7 @@ impl TerminalPresentation {
 
     /// Project the controller model and emulator into the platform-neutral
     /// sidebar view-state contract.
-    pub fn view_state(&self, state: &HostViewState) -> TerminalViewState {
+    pub fn view_state(&mut self, state: &HostViewState) -> TerminalViewState {
         let info = state.info.as_ref();
         let environment = state.environment.as_ref();
         TerminalViewState {
@@ -255,6 +341,9 @@ impl TerminalPresentation {
                 _ => None,
             }),
             screen_text: self.parser.screen().contents(),
+            encoded_output: capture_encoded_screen(&self.parser),
+            styled_screen: capture_styled_screen(&mut self.parser),
+            theme: TerminalTheme::default(),
             render_revision: state.render.as_ref().map_or(0, |render| render.revision),
             acknowledged_revision: self.acknowledged_revision,
             cols: info.map_or(80, |info| info.cols.min(u16::MAX as usize) as u16),

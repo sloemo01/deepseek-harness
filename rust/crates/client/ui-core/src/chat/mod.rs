@@ -3,7 +3,7 @@
 pub mod format;
 pub mod l10n;
 pub mod locale;
-mod locale_data;
+pub mod locale_data;
 pub mod model;
 pub mod process;
 pub mod projection;

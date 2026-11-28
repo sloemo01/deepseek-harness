@@ -19,6 +19,7 @@ use super::compaction::{
     project_automatic_compactions,
 };
 use super::l10n::t;
+use super::model::TurnTailChatData;
 use super::process::{process_title, running_title, summarize};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -59,6 +60,12 @@ pub enum Row {
         seq: u64,
         text: String,
     },
+    /// Completed-turn footer projected by the turn-tail accounting bridge.
+    TurnTail {
+        seq: u64,
+        data: Box<TurnTailChatData>,
+        has_later_chat_node: bool,
+    },
 }
 
 #[derive(Default)]
@@ -91,7 +98,8 @@ pub fn row_seq(row: &Row) -> u64 {
         | Row::Process { seq, .. }
         | Row::Notice { seq, .. }
         | Row::Compaction { seq, .. }
-        | Row::Error { seq, .. } => *seq,
+        | Row::Error { seq, .. }
+        | Row::TurnTail { seq, .. } => *seq,
     }
 }
 
@@ -337,6 +345,11 @@ pub fn render_row_with_action(
                 control
             }
         }
+        Row::TurnTail { data, .. } => div()
+            .text_size(px(13.))
+            .text_color(c.alias_label_secondary)
+            .child(format!("Turn {}", data.turn))
+            .into_any_element(),
         Row::Error { text, .. } => div()
             .text_size(px(13.))
             .text_color(c.alias_state_warn_primary)
