@@ -1,0 +1,142 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:46:07.955Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/host/authentication-desktop/src/index.ts",
+      "bytes": 2034,
+      "lines": 43,
+      "imports": [
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "timingSafeEqual",
+                "local": "timingSafeEqual"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'host-authentication-desktop'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'host-authentication-desktop'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['connection', 'connection.authentication']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['connection', 'connection.authentication']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Read the credential already validated on the private parent IPC channel. */\n  readSecret: () => string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "readSecret",
+              "modifiers": [],
+              "type": "() => string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  const expected = Buffer.from(config.readSecret(), 'ascii')\n  const peer = ctx.connection.createPeer({ principal: { kind: 'owner' } })\n  ctx.connection.authentication.register({\n    authenticate(request) {\n      const cookie = request.headers instanceof Headers ? request.headers.get('cookie') : request.headers.cookie\n      if (typeof cookie !== 'string') return undefined\n      let value: string | undefined\n      for (const part of cookie.split(';')) {\n        const equals = part.indexOf('=')\n        if (equals < 0 || part.slice(0, equals).trim() !== 'dsh-desktop-session') continue\n        if (value !== undefined) return undefined\n        value = part.slice(equals + 1).trim()\n      }\n      if (value === undefined || !/^[A-Za-z0-9_-]{43}$/u.test(value)) return undefined\n      const actual = Buffer.from(value, 'ascii')\n      return actual.length === expected.length && timingSafeEqual(actual, expected) ? peer : undefined\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const expected = Buffer.from(config.readSecret(), 'ascii')\n  const peer = ctx.connection.createPeer({ principal: { kind: 'owner' } })\n  ctx.connection.authentication.register({\n    authenticate(request) {\n      const cookie = request.headers instanceof Headers ? request.headers.get('cookie') : request.headers.cookie\n      if (typeof cookie !== 'string') return undefined\n      let value: string | undefined\n      for (const part of cookie.split(';')) {\n        const equals = part.indexOf('=')\n        if (equals < 0 || part.slice(0, equals).trim() !== 'dsh-desktop-session') continue\n        if (value !== undefined) return undefined\n        value = part.slice(equals + 1).trim()\n      }\n      if (value === undefined || !/^[A-Za-z0-9_-]{43}$/u.test(value)) return undefined\n      const actual = Buffer.from(value, 'ascii')\n      return actual.length === expected.length && timingSafeEqual(actual, expected) ? peer : undefined\n    },\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
