@@ -11,3 +11,4 @@ dsh-ui-prelude = { path = "../../ui-prelude" }
 jiff = { version = "1", features = ["tzdb-bundle-always"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
+dsh-util-text-search = { path = "../../util/text-search" }
