@@ -40,7 +40,11 @@ fn delimiter_line(line: &str, closing: bool) -> bool {
 /// `---` or `...` line ends the block, and an unterminated block is not
 /// frontmatter.
 pub fn split_frontmatter(text: &str) -> Option<FrontmatterSplit> {
-    let bom = text.strip_prefix('\u{feff}').map_or(0, |_| 1);
+    let bom = if text.starts_with('\u{feff}') {
+        '\u{feff}'.len_utf8()
+    } else {
+        0
+    };
     let rest = &text[bom..];
     let first_newline = rest.find('\n')?;
     let first_line = &rest[..=first_newline];
@@ -249,13 +253,14 @@ pub fn markdown_image_url(
     if !windows_drive {
         let bytes = path.as_bytes();
         if bytes.first().is_some_and(|b| b.is_ascii_alphabetic()) {
-            let scheme_end = bytes.iter().position(|&b| b == b':').unwrap_or(usize::MAX);
-            let valid_scheme = scheme_end > 0
-                && bytes[..scheme_end].iter().enumerate().all(|(index, b)| {
-                    b.is_ascii_alphanumeric() || (index > 0 && matches!(b, b'+' | b'-' | b'.'))
-                });
-            if valid_scheme {
-                return None;
+            if let Some(scheme_end) = bytes.iter().position(|&b| b == b':') {
+                let valid_scheme = scheme_end > 0
+                    && bytes[..scheme_end].iter().enumerate().all(|(index, b)| {
+                        b.is_ascii_alphanumeric() || (index > 0 && matches!(b, b'+' | b'-' | b'.'))
+                    });
+                if valid_scheme {
+                    return None;
+                }
             }
         }
     }

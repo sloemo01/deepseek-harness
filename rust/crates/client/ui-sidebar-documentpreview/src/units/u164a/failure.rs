@@ -1,6 +1,6 @@
 //! User-facing failure classification, ported from `client/failure-line.ts`.
 
-use dsh_prelude::serde_json::Value;
+use dsh_prelude::serde_json::{Value, json};
 
 use dsh_ui_prelude::Locale;
 

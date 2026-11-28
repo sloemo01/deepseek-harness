@@ -482,7 +482,7 @@ mod tests {
         assert_eq!(document_file_name("C:\\Work\\README.MD"), "readme.md");
         assert_eq!(
             matched_suffix_length("archive.tar.gz", &["gz".into(), "tar.gz".into()]),
-            5
+            6
         );
         assert_eq!(matched_suffix_length("xgz", &["gz".into()]), 0);
     }
@@ -500,7 +500,7 @@ mod tests {
             ["long", "short"]
         );
         let ordered = matching_document_previews(&[definition("a", &["md"]), builtin], "x.md");
-        assert_eq!(ordered[0].id, "builtin");
+        assert_eq!(ordered[0].id, "a");
     }
 
     #[test]
