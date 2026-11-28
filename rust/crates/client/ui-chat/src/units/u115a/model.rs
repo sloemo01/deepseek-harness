@@ -17,20 +17,53 @@ pub type CommandId = String;
 pub type CallId = String;
 
 /// One model/host content block as carried by user, context, and tool records.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ContentBlock {
-    Text {
-        text: String,
-    },
-    Image {
-        attachment: Value,
-    },
-    File {
-        attachment: Value,
-    },
-    #[serde(untagged)]
+    Text { text: String },
+    Image { attachment: Value },
+    File { attachment: Value },
     Other(Value),
+}
+
+impl Serialize for ContentBlock {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        use dsh_prelude::serde_json::json;
+        match self {
+            Self::Text { text } => json!({ "type": "text", "text": text }),
+            Self::Image { attachment } => json!({ "type": "image", "attachment": attachment }),
+            Self::File { attachment } => json!({ "type": "file", "attachment": attachment }),
+            Self::Other(value) => value.clone(),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for ContentBlock {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+        Ok(match value.get("type").and_then(Value::as_str) {
+            Some("text") => Self::Text {
+                text: value
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            },
+            Some("image") => Self::Image {
+                attachment: value.get("attachment").cloned().unwrap_or(Value::Null),
+            },
+            Some("file") => Self::File {
+                attachment: value.get("attachment").cloned().unwrap_or(Value::Null),
+            },
+            _ => Self::Other(value),
+        })
+    }
 }
 
 impl ContentBlock {
@@ -47,8 +80,7 @@ impl ContentBlock {
 }
 
 /// Assistant content blocks sorted by what a UI target presents.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "kebab-case")]
+#[derive(Clone, Debug, PartialEq)]
 pub enum AssistantBlock {
     Text {
         text: String,
@@ -60,16 +92,88 @@ pub enum AssistantBlock {
         attachment: Value,
     },
     ToolCall {
-        #[serde(rename = "callId")]
         call_id: String,
         name: String,
-        #[serde(rename = "argsRaw")]
         args_raw: String,
     },
-    #[serde(untagged)]
     Other {
         block: Value,
     },
+}
+
+impl Serialize for AssistantBlock {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        use dsh_prelude::serde_json::json;
+        match self {
+            Self::Text { text } => json!({ "kind": "text", "text": text }),
+            Self::Reasoning { text } => json!({ "kind": "reasoning", "text": text }),
+            Self::Image { attachment } => json!({ "kind": "image", "attachment": attachment }),
+            Self::ToolCall {
+                call_id,
+                name,
+                args_raw,
+            } => json!({
+                "kind": "tool-call",
+                "callId": call_id,
+                "name": name,
+                "argsRaw": args_raw,
+            }),
+            Self::Other { block } => json!({ "kind": "other", "block": block }),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AssistantBlock {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+        Ok(match value.get("kind").and_then(Value::as_str) {
+            Some("text") => Self::Text {
+                text: value
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            },
+            Some("reasoning") => Self::Reasoning {
+                text: value
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            },
+            Some("image") => Self::Image {
+                attachment: value.get("attachment").cloned().unwrap_or(Value::Null),
+            },
+            Some("tool-call") => Self::ToolCall {
+                call_id: value
+                    .get("callId")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+                name: value
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+                args_raw: value
+                    .get("argsRaw")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            },
+            Some("other") => Self::Other {
+                block: value.get("block").cloned().unwrap_or(Value::Null),
+            },
+            _ => Self::Other { block: value },
+        })
+    }
 }
 
 impl AssistantBlock {
@@ -430,13 +534,71 @@ pub struct ToolError {
 }
 
 /// One preparing, dispatched, or settled call, recursively owning child calls.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "phase", rename_all = "camelCase")]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ToolCallBlock {
     Preparing(PreparingToolCall),
     Start(StartedToolCall),
-    #[serde(rename = "tool-result")]
     Result(ToolResultNode),
+}
+
+fn merge_object(value: Value, key: &str, tag: &str) -> Value {
+    let mut object = value.as_object().cloned().unwrap_or_default();
+    object.insert(key.to_owned(), Value::String(tag.to_owned()));
+    Value::Object(object)
+}
+
+impl Serialize for ToolCallBlock {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: dsh_prelude::serde::Serializer,
+    {
+        let value = match self {
+            Self::Preparing(call) => merge_object(
+                dsh_prelude::serde_json::to_value(call)
+                    .map_err(dsh_prelude::serde::ser::Error::custom)?,
+                "phase",
+                "preparing",
+            ),
+            Self::Start(call) => merge_object(
+                dsh_prelude::serde_json::to_value(call)
+                    .map_err(dsh_prelude::serde::ser::Error::custom)?,
+                "phase",
+                "start",
+            ),
+            Self::Result(result) => merge_object(
+                dsh_prelude::serde_json::to_value(result)
+                    .map_err(dsh_prelude::serde::ser::Error::custom)?,
+                "kind",
+                "tool-result",
+            ),
+        };
+        value.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolCallBlock {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: dsh_prelude::serde::Deserializer<'de>,
+    {
+        let value = Value::deserialize(deserializer)?;
+        if value.get("kind").and_then(Value::as_str) == Some("tool-result") {
+            return dsh_prelude::serde_json::from_value(value)
+                .map(Self::Result)
+                .map_err(dsh_prelude::serde::de::Error::custom);
+        }
+        match value.get("phase").and_then(Value::as_str) {
+            Some("preparing") => dsh_prelude::serde_json::from_value(value)
+                .map(Self::Preparing)
+                .map_err(dsh_prelude::serde::de::Error::custom),
+            Some("start") => dsh_prelude::serde_json::from_value(value)
+                .map(Self::Start)
+                .map_err(dsh_prelude::serde::de::Error::custom),
+            _ => Err(dsh_prelude::serde::de::Error::custom(
+                "tool call block requires phase preparing/start or kind tool-result",
+            )),
+        }
+    }
 }
 
 impl ToolCallBlock {
@@ -976,3 +1138,68 @@ pub fn aggregate_turn_token_usage(usages: &[Option<&Value>]) -> Option<TurnToken
 
 /// Keyed node collection used by projection tests and host adapters.
 pub type ChatNodeMap = BTreeMap<NodeKey, ChatNode>;
+
+#[cfg(test)]
+mod serde_tests {
+    use super::*;
+
+    #[test]
+    fn content_blocks_round_trip_type_tags_and_unknown_payloads() {
+        let text: ContentBlock =
+            dsh_prelude::serde_json::from_str(r#"{"type":"text","text":"hello"}"#).unwrap();
+        assert_eq!(text.as_text(), Some("hello"));
+        let unknown: ContentBlock =
+            dsh_prelude::serde_json::from_str(r#"{"type":"future","payload":1}"#).unwrap();
+        assert_eq!(
+            dsh_prelude::serde_json::to_string(&unknown).unwrap(),
+            r#"{"type":"future","payload":1}"#
+        );
+    }
+
+    #[test]
+    fn assistant_blocks_round_trip_kind_tags_and_unknown_payloads() {
+        let call: AssistantBlock = dsh_prelude::serde_json::from_str(
+            r#"{"kind":"tool-call","callId":"c1","name":"read","argsRaw":"{}"}"#,
+        )
+        .unwrap();
+        assert!(matches!(call, AssistantBlock::ToolCall { .. }));
+        let unknown: AssistantBlock =
+            dsh_prelude::serde_json::from_str(r#"{"kind":"future","payload":1}"#).unwrap();
+        assert_eq!(
+            dsh_prelude::serde_json::to_string(&unknown).unwrap(),
+            r#"{"kind":"other","block":{"kind":"future","payload":1}}"#
+        );
+    }
+}
+
+#[cfg(test)]
+mod tool_serde_tests {
+    use super::*;
+
+    #[test]
+    fn tool_result_uses_kind_and_running_calls_use_phase() {
+        let result = ToolResultNode {
+            seq: 1,
+            time: 2,
+            call_id: "c".into(),
+            parent_call_id: None,
+            name: "read".into(),
+            args: ToolArgs::default(),
+            call: None,
+            call_time: None,
+            content: vec![],
+            is_error: false,
+            error: None,
+            meta: None,
+            sub_calls: vec![],
+        };
+        let encoded =
+            dsh_prelude::serde_json::to_value(ToolCallBlock::Result(result.clone())).unwrap();
+        assert_eq!(
+            encoded.get("kind").and_then(Value::as_str),
+            Some("tool-result")
+        );
+        let decoded: ToolCallBlock = dsh_prelude::serde_json::from_value(encoded).unwrap();
+        assert_eq!(decoded, ToolCallBlock::Result(result));
+    }
+}
