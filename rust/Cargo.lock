@@ -2733,6 +2733,7 @@ dependencies = [
 name = "dsh-client-ui-subagent"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
