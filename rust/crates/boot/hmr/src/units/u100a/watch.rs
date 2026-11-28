@@ -112,6 +112,10 @@ impl Inputs {
     pub fn exact(&self) -> &BTreeSet<PathBuf> {
         &self.exact
     }
+
+    pub fn config(&self) -> &WatchConfig {
+        &self.config
+    }
 }
 
 pub(super) fn canonical_missing(path: &Path) -> io::Result<PathBuf> {

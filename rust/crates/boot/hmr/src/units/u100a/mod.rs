@@ -135,6 +135,11 @@ impl Hmr {
         ready: Option<Arc<AppReady>>,
     ) -> Result<Watcher> {
         let input = tokio::task::spawn_blocking(move || watch::Inputs::new(config)).await??;
+        tracing::info!(
+            roots = ?input.config().roots,
+            base = %input.config().base.display(),
+            "watching module roots"
+        );
         let registration = self.register_paths(input.exact().clone())?;
         Ok(self.spawn_watcher(move |service, closed, stop| async move {
             let _registration = registration;
