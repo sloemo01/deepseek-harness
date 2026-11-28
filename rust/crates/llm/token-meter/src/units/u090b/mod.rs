@@ -233,3 +233,117 @@ impl MeasurementProjection {
 pub fn derive_event_message(message: &Message) -> RequestMessage {
     RequestMessage::Message(message.clone())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_llm_llm::units::u085a::{Message, MessageSource, ToolSchema};
+
+    fn system_message(text: &str) -> RequestMessage {
+        RequestMessage::Message(Message::System {
+            id: "m1".to_owned(),
+            content: vec![ContentBlock::Text {
+                text: text.to_owned(),
+            }],
+            source: MessageSource::SystemPrompt {
+                complete: None,
+                reset: None,
+                sections: None,
+            },
+        })
+    }
+
+    fn user_message(blocks: Vec<ContentBlock>) -> RequestMessage {
+        RequestMessage::Message(Message::User {
+            id: "m2".to_owned(),
+            content: blocks,
+            source: MessageSource::User,
+        })
+    }
+
+    #[test]
+    fn typed_estimator_matches_oracle_edge_cases() {
+        // Text and reasoning price UTF-16 length plus block overhead.
+        assert_eq!(
+            estimate_content(&ContentBlock::Text {
+                text: "abcd".to_owned()
+            }),
+            5
+        );
+        assert_eq!(
+            estimate_content(&ContentBlock::Reasoning {
+                text: "abcdefgh".to_owned()
+            }),
+            6
+        );
+        // Tool calls price name plus arguments.
+        assert_eq!(
+            estimate_content(&ContentBlock::ToolCall {
+                id: "c".to_owned(),
+                name: "bash".to_owned(),
+                arguments: "{\"a\":1}".to_owned(),
+            }),
+            7
+        );
+        // A user message adds role framing: 1 text + 4 block + 4 role.
+        assert_eq!(
+            estimate_message(&user_message(vec![ContentBlock::Text {
+                text: "abcd".to_owned()
+            }])),
+            9
+        );
+    }
+
+    #[test]
+    fn system_messages_price_oracle_edge_cases() {
+        // An empty or whitespace-only prompt prices to zero, not role overhead.
+        assert_eq!(estimate_message(&system_message("")), 0);
+        assert_eq!(estimate_message(&system_message(" \n ")), 0);
+        // Nonempty prompts price text density plus role framing, no block overhead.
+        assert_eq!(estimate_message(&system_message("abcdefgh")), 6);
+    }
+
+    #[test]
+    fn utf16_density_matches_the_oracle_for_non_ascii() {
+        // 'é' is one UTF-16 code unit but two UTF-8 bytes: 4 units price to 1+4.
+        assert_eq!(
+            estimate_content(&ContentBlock::Text {
+                text: "éééé".to_owned()
+            }),
+            5
+        );
+    }
+
+    #[test]
+    fn image_blocks_strip_the_offloaded_mark() {
+        let attachment = dsh_llm_llm::units::u085a::ImageAttachmentRef {
+            attachment_id: "a".to_owned(),
+            width: 1,
+            height: 1,
+            bytes: 1,
+            media_type: "image/png".to_owned(),
+            name: None,
+        };
+        let plain = estimate_content(&ContentBlock::Image {
+            attachment: attachment.clone(),
+            offloaded: None,
+        });
+        let offloaded = estimate_content(&ContentBlock::Image {
+            attachment,
+            offloaded: Some(true),
+        });
+        assert_eq!(plain, offloaded);
+    }
+
+    #[test]
+    fn empty_tool_lists_price_to_zero() {
+        assert_eq!(estimate_tools(&[]), 0);
+        let tools = vec![ToolSchema {
+            defer_loading: None,
+            name: "bash".to_owned(),
+            description: "run a command".to_owned(),
+            parameters: serde_json::Map::new(),
+        }];
+        assert!(estimate_tools(&tools) > 0);
+    }
+}
