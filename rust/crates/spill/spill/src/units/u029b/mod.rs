@@ -1,83 +1,63 @@
-//! Spill store capability definition (`SpillStore`, `SpillHandle`, `SpillMetadata`).
+//! Spill storage service vocabulary ported from `packages/spill/spill`.
 //!
-//! Ported from `packages/spill/spill/src/index.ts`.
+//! A spill backend persists oversized text verbatim and returns an opaque
+//! model-facing locator plus retrieval guidance. The service definition is
+//! intentionally narrow: retention policy and tool-result replacement live in
+//! sibling crates.
 
-use std::sync::{Arc, RwLock};
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
 
-use dsh_prelude::async_trait;
-use dsh_prelude::serde::{Deserialize, Serialize};
+/// Opaque model-facing handle for one spilled artifact.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct SpillLocator(pub String);
 
-/// Metadata describing a spilled tool output blob.
+/// Save-time storage namespace for one artifact.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct SpillMetadata {
-    pub id: String,
+pub struct SpillOwner {
     pub session_id: String,
-    pub path: String,
-    pub byte_len: usize,
-    pub line_count: usize,
-    pub created_at_ms: i64,
 }
 
-/// Errors from spill storage operations.
+/// Producer of a spilled artifact. Descriptive provenance only, never access control.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum SpillSource {
+    Tool {
+        tool_name: String,
+        call_id: String,
+        label: String,
+    },
+    SessionReference {
+        session_id: String,
+        label: String,
+    },
+}
+
+/// One request to persist text to a spill artifact.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SpillError {
-    NotConfigured,
-    Io(String),
-    NotFound(String),
-    InvalidPath(String),
+pub struct SaveTextSpill {
+    pub owner: SpillOwner,
+    pub source: SpillSource,
+    /// Caller-supplied base-name hint. Backends sanitize it and never treat it as a path.
+    pub suggested_name: String,
+    /// Full UTF-8 text to persist verbatim.
+    pub content: String,
 }
 
-impl std::fmt::Display for SpillError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotConfigured => write!(f, "no spill store registered"),
-            Self::Io(msg) => write!(f, "spill io error: {msg}"),
-            Self::NotFound(id) => write!(f, "spill `{id}` not found"),
-            Self::InvalidPath(msg) => write!(f, "invalid spill path: {msg}"),
-        }
-    }
+/// Saved artifact location, exact byte length, and backend-specific retrieval guidance.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpillRef {
+    pub locator: SpillLocator,
+    pub bytes: usize,
+    pub retrieval_hint: String,
 }
 
-impl std::error::Error for SpillError {}
-
-/// Trait implemented by spill backends (e.g. `dsh-spill-spill-local`).
+/// Abstract spill backend contract.
 #[async_trait]
 pub trait SpillStore: Send + Sync {
-    async fn write_spill(
-        &self,
-        session_id: &str,
-        label: &str,
-        content: &str,
-    ) -> Result<SpillMetadata, SpillError>;
-
-    async fn read_spill(&self, path: &str) -> Result<String, SpillError>;
-    async fn delete_spill(&self, path: &str) -> Result<bool, SpillError>;
-    async fn cleanup_older_than_days(&self, retention_days: u32) -> Result<usize, SpillError>;
-}
-
-/// Registry holding the active spill store.
-#[derive(Clone, Default)]
-pub struct SpillRegistry {
-    store: Arc<RwLock<Option<Arc<dyn SpillStore>>>>,
-}
-
-impl SpillRegistry {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn set_store(&self, store: Arc<dyn SpillStore>) {
-        *self.store.write().expect("spill registry lock poisoned") = Some(store);
-    }
-
-    pub fn store(&self) -> Result<Arc<dyn SpillStore>, SpillError> {
-        self.store
-            .read()
-            .expect("spill registry lock poisoned")
-            .clone()
-            .ok_or(SpillError::NotConfigured)
-    }
+    /// Persist the complete content verbatim. Implementations reject real
+    /// storage failures rather than silently truncating or dropping content.
+    async fn save_text(&self, input: SaveTextSpill) -> std::io::Result<SpillRef>;
 }
 
 #[cfg(test)]
@@ -85,8 +65,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn registry_reports_not_configured_until_set() {
-        let reg = SpillRegistry::new();
-        assert_eq!(reg.store().err(), Some(SpillError::NotConfigured));
+    fn source_json_uses_typescript_discriminators() {
+        let source = SpillSource::Tool {
+            tool_name: "web_fetch".into(),
+            call_id: "call".into(),
+            label: "result".into(),
+        };
+        let json = serde_json::to_value(source).unwrap();
+        assert_eq!(json["kind"], "tool");
     }
 }

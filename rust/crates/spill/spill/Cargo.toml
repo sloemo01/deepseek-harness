@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

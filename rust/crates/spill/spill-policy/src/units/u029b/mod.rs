@@ -1,123 +1,298 @@
-//! Spill policy: decides whether tool output stays inline or spills to disk,
-//! builds head+tail previews, and formats model-visible spill notices.
+//! Tool-output spill policy primitives ported from `packages/spill/spill-policy`.
 //!
-//! Ported from `packages/spill/spill-policy/src/index.ts`.
+//! The plugin integration in TypeScript hooks Cordis tool lifecycle events. In
+//! the Rust migration this unit owns the externally visible retention and
+//! notice behavior as pure, directly testable functions; orchestration crates
+//! can call them without duplicating the subtle head/tail or persistence rules.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
+use dsh_spill_spill::units::u029b::SpillRef;
+use serde::{Deserialize, Serialize};
 
-/// Configurable thresholds for tool output spilling.
+/// Attachment metadata carried by an image block.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct SpillPolicyConfig {
-    pub max_inline_bytes: usize,
-    pub preview_head_bytes: usize,
-    pub preview_tail_bytes: usize,
-    pub retention_days: u32,
+pub struct ImageAttachment {
+    pub attachment_id: String,
+    pub media_type: String,
+    pub width: u32,
+    pub height: u32,
 }
 
-impl Default for SpillPolicyConfig {
-    fn default() -> Self {
-        Self {
-            max_inline_bytes: 32 * 1024,
-            preview_head_bytes: 4 * 1024,
-            preview_tail_bytes: 4 * 1024,
-            retention_days: 7,
+/// Content whose text can be split and whose images must remain whole.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum RetainableBlock {
+    Text { text: String },
+    Image { attachment: ImageAttachment },
+}
+
+/// Retained ends and exact quantities excluded from their original sequence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RetainedContent {
+    pub head: Vec<RetainableBlock>,
+    pub tail: Vec<RetainableBlock>,
+    pub omitted_bytes: usize,
+    pub omitted_images: usize,
+}
+
+fn utf16_len(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+fn utf16_slice(text: &str, length: usize, tail: bool) -> String {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let total = units.len();
+    let mut cut = if tail {
+        total.saturating_sub(length)
+    } else {
+        length.min(total)
+    };
+    if cut > 0 && cut < total {
+        let previous = units[cut - 1];
+        let current = units[cut];
+        if (0xd800..=0xdbff).contains(&previous) && (0xdc00..=0xdfff).contains(&current) {
+            if tail { cut += 1 } else { cut -= 1 }
         }
     }
+    let slice = if tail { &units[cut..] } else { &units[..cut] };
+    String::from_utf16(slice).unwrap_or_default()
 }
 
-/// Decision produced by `evaluate_spill`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SpillDecision {
-    Inline,
-    Spill {
-        total_bytes: usize,
-        head_preview: String,
-        tail_preview: String,
-    },
-}
-
-fn floor_char_boundary(s: &str, mut idx: usize) -> usize {
-    idx = idx.min(s.len());
-    while idx > 0 && !s.is_char_boundary(idx) {
-        idx -= 1;
-    }
-    idx
-}
-
-fn ceil_char_boundary(s: &str, mut idx: usize) -> usize {
-    idx = idx.min(s.len());
-    while idx < s.len() && !s.is_char_boundary(idx) {
-        idx += 1;
-    }
-    idx
-}
-
-/// Evaluate whether `output` exceeds `config.max_inline_bytes` and compute UTF-8-safe previews.
-pub fn evaluate_spill(output: &str, config: &SpillPolicyConfig) -> SpillDecision {
-    if output.len() <= config.max_inline_bytes {
-        return SpillDecision::Inline;
-    }
-    let head_end = floor_char_boundary(output, config.preview_head_bytes);
-    let tail_start = ceil_char_boundary(
-        output,
-        output.len().saturating_sub(config.preview_tail_bytes),
-    );
-    SpillDecision::Spill {
-        total_bytes: output.len(),
-        head_preview: output[..head_end].to_owned(),
-        tail_preview: if tail_start > head_end {
-            output[tail_start..].to_owned()
+fn fit_text<F>(text: &str, budget: usize, tail: bool, price: &F) -> String
+where
+    F: Fn(&RetainableBlock) -> usize,
+{
+    let mut low = 0usize;
+    let mut high = utf16_len(text);
+    while low < high {
+        let middle = (low + high).div_ceil(2);
+        let candidate = utf16_slice(text, middle, tail);
+        let block = RetainableBlock::Text {
+            text: candidate.clone(),
+        };
+        if candidate.is_empty() || price(&block) <= budget {
+            low = middle;
         } else {
-            String::new()
-        },
+            high = middle - 1;
+        }
+    }
+    utf16_slice(text, low, tail)
+}
+
+fn byte_len(blocks: &[RetainableBlock]) -> usize {
+    blocks
+        .iter()
+        .map(|block| match block {
+            RetainableBlock::Text { text } => text.len(),
+            RetainableBlock::Image { .. } => 0,
+        })
+        .sum()
+}
+
+fn image_count(blocks: &[RetainableBlock]) -> usize {
+    blocks
+        .iter()
+        .filter(|block| matches!(block, RetainableBlock::Image { .. }))
+        .count()
+}
+
+/// Retain contiguous head/tail content without moving or partially retaining
+/// an image. Each end receives half the budget; unused space at an indivisible
+/// image remains unused, exactly as in the TypeScript implementation.
+pub fn retain_content<F>(content: &[RetainableBlock], budget: usize, price: F) -> RetainedContent
+where
+    F: Fn(&RetainableBlock) -> usize,
+{
+    let mut head = Vec::new();
+    let mut tail = Vec::new();
+    let mut first = 0usize;
+    let mut last = content.len() as isize - 1;
+    let mut head_characters = 0usize;
+    let mut remaining = budget.div_ceil(2);
+
+    while first as isize <= last {
+        let block = &content[first];
+        let cost = price(block);
+        if cost <= remaining {
+            head.push(block.clone());
+            remaining -= cost;
+            first += 1;
+            continue;
+        }
+        if let RetainableBlock::Text { text } = block {
+            let text = fit_text(text, remaining, false, &price);
+            head_characters = utf16_len(&text);
+            if !text.is_empty() {
+                head.push(RetainableBlock::Text { text });
+            }
+        }
+        break;
+    }
+
+    remaining = budget / 2;
+    while last >= first as isize {
+        let original = &content[last as usize];
+        let block;
+        let candidate = if last == first as isize {
+            match original {
+                RetainableBlock::Text { text } => {
+                    block = RetainableBlock::Text {
+                        text: utf16_slice(
+                            text,
+                            utf16_len(text).saturating_sub(head_characters),
+                            true,
+                        ),
+                    };
+                    &block
+                }
+                RetainableBlock::Image { .. } => original,
+            }
+        } else {
+            original
+        };
+        let cost = price(candidate);
+        if cost <= remaining {
+            tail.push(candidate.clone());
+            remaining -= cost;
+            last -= 1;
+            continue;
+        }
+        if let RetainableBlock::Text { text } = candidate {
+            let text = fit_text(text, remaining, true, &price);
+            if !text.is_empty() {
+                tail.push(RetainableBlock::Text { text });
+            }
+        }
+        break;
+    }
+    tail.reverse();
+    RetainedContent {
+        omitted_bytes: byte_len(content) - byte_len(&head) - byte_len(&tail),
+        omitted_images: image_count(content) - image_count(&head) - image_count(&tail),
+        head,
+        tail,
     }
 }
 
-/// Format the model-visible spilled output preview + file path notice.
-pub fn format_spill_notice(
-    head_preview: &str,
-    tail_preview: &str,
-    spill_path: &str,
-    total_bytes: usize,
-) -> String {
-    let mut out = String::new();
-    out.push_str(head_preview);
-    out.push_str(&format!(
-        "\n\n... [output spilled: {total_bytes} bytes saved to {spill_path}] ...\n\n"
-    ));
-    out.push_str(tail_preview);
-    out
+/// Omission quantities supported by retention notices.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Omitted {
+    None,
+    Exact(usize),
+    Unknown,
+}
+
+/// Standardized omission wording used by the persisted notice format.
+pub fn describe_omitted(omitted: Omitted, unit: &str) -> String {
+    match omitted {
+        Omitted::None => String::new(),
+        Omitted::Exact(count) => format!("Omitted {count} {unit}."),
+        Omitted::Unknown => format!("More {unit} were omitted."),
+    }
+}
+
+/// Format the notice appended to a retained preview, preserving the persisted
+/// spelling byte-for-byte.
+pub fn format_spill_notice(omitted: Omitted, reference: &SpillRef, images: usize) -> String {
+    let image_notice = if images > 0 {
+        format!(" Omitted {images} images.")
+    } else {
+        String::new()
+    };
+    format!(
+        "({}{} Full formatted result stored at: {}. {})",
+        describe_omitted(omitted, "bytes"),
+        image_notice,
+        reference.locator.0,
+        reference.retrieval_hint
+    )
+}
+
+fn is_omission(text: &str) -> bool {
+    let mut text = text;
+    if let Some(position) = text.rfind(" Omitted ") {
+        let suffix = &text[position..];
+        if suffix.ends_with(" images.") {
+            let digits = suffix
+                .strip_prefix(" Omitted ")
+                .and_then(|rest| rest.strip_suffix(" images."))
+                .unwrap_or("");
+            if digits.is_empty()
+                || !digits.chars().all(|ch| ch.is_ascii_digit())
+                || digits.starts_with('0')
+            {
+                return false;
+            }
+            text = &text[..position];
+        }
+    }
+    if text.is_empty() || text == "More bytes were omitted." {
+        return true;
+    }
+    let Some(rest) = text.strip_prefix("Omitted ") else {
+        return false;
+    };
+    let Some(count) = rest.strip_suffix(" bytes.") else {
+        return false;
+    };
+    !count.is_empty() && count.chars().all(|ch| ch.is_ascii_digit()) && count.parse::<u64>().is_ok()
+}
+
+/// Recognize a final spill-policy notice in persisted text, including
+/// notice-only output. This identifies the text convention, not authenticated
+/// tool-output origin.
+pub fn has_spill_notice(text: &str) -> bool {
+    if !text.ends_with(')') {
+        return false;
+    }
+    let body = &text[..text.len() - 1];
+    let mut candidates = Vec::new();
+    if let Some(index) = body.rfind("\n\n(") {
+        candidates.push(&body[index + 2..]);
+    }
+    candidates.push(body);
+    for candidate in candidates {
+        let Some(location) = candidate.find(" Full formatted result stored at: ") else {
+            continue;
+        };
+        if candidate.starts_with('(')
+            && is_omission(&candidate[1..location])
+            && candidate[location + 34..].contains(". ")
+        {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_spill_spill::units::u029b::SpillLocator;
 
     #[test]
-    fn inline_vs_spill_decision_and_utf8_safety() {
-        let cfg = SpillPolicyConfig {
-            max_inline_bytes: 16,
-            preview_head_bytes: 6,
-            preview_tail_bytes: 6,
-            retention_days: 7,
+    fn notice_format_is_stable() {
+        let reference = SpillRef {
+            locator: SpillLocator("/tmp/spill.txt".into()),
+            bytes: 10,
+            retrieval_hint: "Use read with offset/limit, or grep this path to search within it."
+                .into(),
         };
-        assert_eq!(evaluate_spill("short", &cfg), SpillDecision::Inline);
-        let big = "hello-world-0123456789-abcdef";
-        match evaluate_spill(big, &cfg) {
-            SpillDecision::Spill {
-                total_bytes,
-                head_preview,
-                tail_preview,
-            } => {
-                assert_eq!(total_bytes, big.len());
-                assert_eq!(head_preview, "hello-");
-                assert_eq!(tail_preview, "abcdef");
-                let notice =
-                    format_spill_notice(&head_preview, &tail_preview, "/tmp/x.txt", total_bytes);
-                assert!(notice.contains("/tmp/x.txt"));
-            }
-            SpillDecision::Inline => panic!("expected spill"),
-        }
+        assert_eq!(
+            format_spill_notice(Omitted::Exact(12), &reference, 2),
+            "(Omitted 12 bytes. Omitted 2 images. Full formatted result stored at: /tmp/spill.txt. Use read with offset/limit, or grep this path to search within it.)"
+        );
+    }
+
+    #[test]
+    fn unicode_cuts_do_not_split_surrogate_pairs() {
+        let content = vec![RetainableBlock::Text {
+            text: "a😀bcdef".into(),
+        }];
+        let retained = retain_content(&content, 2, |_| 1);
+        let text = match &retained.head[0] {
+            RetainableBlock::Text { text } => text,
+            _ => panic!("expected text"),
+        };
+        assert!(text.is_char_boundary(text.len()));
     }
 }
