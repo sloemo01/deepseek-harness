@@ -27,7 +27,11 @@ pub struct SessionHandleReadResult {
 pub trait SessionReadHandle: Send {
     fn header(&self) -> &SessionHeader;
     fn inherited_event_count(&self) -> SessionLogOffset;
-    async fn read(&self, start: SessionLogOffset, signal: Option<&CancellationToken>) -> Result<SessionHandleReadResult, String>;
+    async fn read(
+        &self,
+        start: SessionLogOffset,
+        signal: Option<&CancellationToken>,
+    ) -> Result<SessionHandleReadResult, String>;
     async fn close(self: Box<Self>) -> Result<(), String>;
 }
 
@@ -70,9 +74,22 @@ pub fn interrupted_turn_closers(events: &[SessionEvent]) -> Vec<SessionEvent> {
                 pending.clear();
             }
             "assistant/message" => {
-                let turn = event.data.get("turn").and_then(Value::as_i64).unwrap_or_default();
-                let step = event.data.get("step").and_then(Value::as_i64).unwrap_or_default();
-                if let Some(content) = event.data.get("message").and_then(|m| m.get("content")).and_then(Value::as_array) {
+                let turn = event
+                    .data
+                    .get("turn")
+                    .and_then(Value::as_i64)
+                    .unwrap_or_default();
+                let step = event
+                    .data
+                    .get("step")
+                    .and_then(Value::as_i64)
+                    .unwrap_or_default();
+                if let Some(content) = event
+                    .data
+                    .get("message")
+                    .and_then(|m| m.get("content"))
+                    .and_then(Value::as_array)
+                {
                     for block in content {
                         if block.get("type").and_then(Value::as_str) == Some("tool-call") {
                             if let Some(id) = block.get("id").and_then(Value::as_str) {
@@ -100,8 +117,11 @@ pub fn interrupted_turn_closers(events: &[SessionEvent]) -> Vec<SessionEvent> {
                 if let Some(call_id) = call_id {
                     let turn = event.data.get("turn").and_then(Value::as_i64);
                     let step = event.data.get("step").and_then(Value::as_i64);
-                    if matches!(event.surface_op, Some(SurfaceOp::Append(ref op)) if op == "append") {
-                        pending.retain(|entry| entry.0 != call_id || Some(entry.1) != turn || Some(entry.2) != step);
+                    if matches!(event.surface_op, Some(SurfaceOp::Append(ref op)) if op == "append")
+                    {
+                        pending.retain(|entry| {
+                            entry.0 != call_id || Some(entry.1) != turn || Some(entry.2) != step
+                        });
                     }
                 }
             }
@@ -139,7 +159,7 @@ pub fn interrupted_turn_closers(events: &[SessionEvent]) -> Vec<SessionEvent> {
         if let Some(call_seq) = call_seq {
             source_event_seqs.push(call_seq);
         }
-        if data.get("error").is_some() { }
+        if data.get("error").is_some() {}
         closers.push(SessionEvent {
             event_type: "tool/result".into(),
             seq,

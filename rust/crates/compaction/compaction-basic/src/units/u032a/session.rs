@@ -232,7 +232,8 @@ impl Session {
         match event.event_type.as_str() {
             "user/message" => serde_json::from_value(event.data.clone()).ok(),
             "system/message" | "developer/message" | "assistant/message" | "tool/result" => {
-                let message: Message = serde_json::from_value(event.data.get("message")?.clone()).ok()?;
+                let message: Message =
+                    serde_json::from_value(event.data.get("message")?.clone()).ok()?;
                 if event.event_type != "tool/result" && message.content.is_empty() {
                     None
                 } else {
@@ -248,7 +249,11 @@ impl Session {
 pub fn is_surface_eligible_type(event_type: &str) -> bool {
     matches!(
         event_type,
-        "system/message" | "developer/message" | "user/message" | "assistant/message" | "tool/result"
+        "system/message"
+            | "developer/message"
+            | "user/message"
+            | "assistant/message"
+            | "tool/result"
     )
 }
 
@@ -317,7 +322,13 @@ impl TokenMeter for HeuristicTokenMeter {
                 let text_len = block
                     .text_value()
                     .map(str::len)
-                    .or_else(|| block.0.get("arguments").and_then(Value::as_str).map(str::len))
+                    .or_else(|| {
+                        block
+                            .0
+                            .get("arguments")
+                            .and_then(Value::as_str)
+                            .map(str::len)
+                    })
                     .unwrap_or_else(|| block.0.to_string().len());
                 (text_len as u64).div_ceil(4).max(1)
             })
@@ -366,9 +377,9 @@ fn cut_balance(session: &Session, seq: SessionSeq, offset: usize) -> Result<bool
         }
         cuts.push(in_progress == 0);
     }
-    cuts.get(index + offset).copied().ok_or_else(|| {
-        format!("tool-pairing balance: surface seq {seq} not found")
-    })
+    cuts.get(index + offset)
+        .copied()
+        .ok_or_else(|| format!("tool-pairing balance: surface seq {seq} not found"))
 }
 
 /// Whether the cut immediately before a current surface sequence is tool-pairing balanced.
@@ -382,10 +393,7 @@ pub fn tool_pairing_balanced_after(session: &Session, seq: SessionSeq) -> Result
 }
 
 /// Construct the checkpoint source object recorded on replacement user messages.
-pub fn compact_checkpoint_source(
-    compaction_id: &str,
-    source_command_id: Option<&str>,
-) -> Value {
+pub fn compact_checkpoint_source(compaction_id: &str, source_command_id: Option<&str>) -> Value {
     let mut source = json!({
         "kind": "compact-checkpoint",
         "compactionId": compaction_id,

@@ -139,16 +139,11 @@ pub fn resolve_config_value(value: &Value) -> ConfigResult<ResolvedConfig> {
         .ok_or_else(|| ConfigError::Invalid("BasicCompactionConfig must be an object".into()))?;
     validate_keys(
         object.keys().map(String::as_str),
-        &[
-            POLICY_CONFIG_KEYS,
-            &["modelPolicies", "auto"],
-        ]
-        .concat(),
+        &[POLICY_CONFIG_KEYS, &["modelPolicies", "auto"]].concat(),
         "BasicCompactionConfig",
     )?;
-    let config: BasicCompactionConfig = serde_json::from_value(value.clone()).map_err(|error| {
-        ConfigError::Invalid(format!("BasicCompactionConfig: {error}"))
-    })?;
+    let config: BasicCompactionConfig = serde_json::from_value(value.clone())
+        .map_err(|error| ConfigError::Invalid(format!("BasicCompactionConfig: {error}")))?;
 
     if let Some(raw_policies) = object.get("modelPolicies") {
         let array = raw_policies.as_array().ok_or_else(|| {
@@ -179,7 +174,9 @@ pub fn resolve_target_policy(
         .iter()
         .find(|policy| policy.provider == target.provider && policy.model == target.model);
     let empty = CompactionPolicyConfig::default();
-    let over = policy_override.map(|policy| &policy.policy).unwrap_or(&empty);
+    let over = policy_override
+        .map(|policy| &policy.policy)
+        .unwrap_or(&empty);
     ResolvedTargetPolicy {
         target: target.clone(),
         threshold_ratio: over.threshold_ratio.unwrap_or(config.threshold_ratio),
@@ -245,8 +242,8 @@ pub fn resolve_compact_spec(
         .min(pressure_budget_tokens);
     let retain_tokens = match policy.retention.retain_tokens {
         Some(tokens) => tokens,
-        None => (message_budget_tokens as f64 * policy.retention.retain_ratio.unwrap_or(0.0)).floor()
-            as u64,
+        None => (message_budget_tokens as f64 * policy.retention.retain_ratio.unwrap_or(0.0))
+            .floor() as u64,
     };
     if retain_tokens >= threshold_tokens {
         return Err(TargetPressureConfigError::new(

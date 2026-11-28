@@ -21,13 +21,23 @@ pub mod surface;
 pub mod tracing;
 pub mod types;
 
-pub use cold_read::{ColdSessionLog, SessionColdPersistence, SessionHandleReadResult, SessionReadHandle, interrupted_turn_closers, read_cold_session_log};
+pub use cold_read::{
+    ColdSessionLog, SessionColdPersistence, SessionHandleReadResult, SessionReadHandle,
+    interrupted_turn_closers, read_cold_session_log,
+};
 pub use config::*;
-pub use corpus::{LiveSessionSnapshot, LiveSessionStore, LogicalSession, MemoryLiveSessionStore, SessionCorpus, SessionPersistenceSnapshot, SessionQueryPersistence};
+pub use corpus::{
+    LiveSessionSnapshot, LiveSessionStore, LogicalSession, MemoryLiveSessionStore, SessionCorpus,
+    SessionPersistenceSnapshot, SessionQueryPersistence,
+};
 pub use cursor::SessionSearchCursor;
 pub use documents::{build_session_event_records, build_session_event_search_documents};
 pub use extraction::extract_session_event_text;
-pub use filters::{compile_session_text_filter, filter_session_event_documents, filter_session_results, materialize_session_event_result_filters, materialize_session_result_filters, text_filter_matches};
+pub use filters::{
+    compile_session_text_filter, filter_session_event_documents, filter_session_results,
+    materialize_session_event_result_filters, materialize_session_result_filters,
+    text_filter_matches,
+};
 pub use index::{SessionQueryEngine, apply_session_list_metadata, fold_session_title};
 pub use observation::{SessionObservation, SessionObservationOptions, SessionObservationReader};
 pub use sources::assert_session_headers_compatible;

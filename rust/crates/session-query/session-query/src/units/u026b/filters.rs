@@ -58,9 +58,11 @@ pub fn text_filter_matches(needle: &str, haystack: &str) -> bool {
 
 fn range(filter: &SessionEventResultFilter) -> Option<SessionResultRange> {
     match filter {
-        SessionEventResultFilter::Seq { from, to } | SessionEventResultFilter::Time { from, to } => {
-            Some(SessionResultRange { from: *from, to: *to })
-        }
+        SessionEventResultFilter::Seq { from, to }
+        | SessionEventResultFilter::Time { from, to } => Some(SessionResultRange {
+            from: *from,
+            to: *to,
+        }),
         _ => None,
     }
 }
@@ -77,10 +79,16 @@ pub fn filter_session_results(
             filters.iter().all(|filter| match filter {
                 SessionResultFilter::Id { values } => values.contains(&record.header.id),
                 SessionResultFilter::Cwd { values } => values.contains(&record.header.cwd),
-                SessionResultFilter::CreatedAt { from, to } => {
-                    matches_range(record.header.created_at as f64, SessionResultRange { from: *from, to: *to })
+                SessionResultFilter::CreatedAt { from, to } => matches_range(
+                    record.header.created_at as f64,
+                    SessionResultRange {
+                        from: *from,
+                        to: *to,
+                    },
+                ),
+                SessionResultFilter::Parent { values } => {
+                    values.contains(&record.header.parent_session)
                 }
-                SessionResultFilter::Parent { values } => values.contains(&record.header.parent_session),
                 SessionResultFilter::Availability { values } => values.iter().any(|value| {
                     matches!(value, SessionAvailability::Live) && record.live
                         || matches!(value, SessionAvailability::Persisted) && record.persisted
@@ -115,8 +123,12 @@ pub fn filter_session_event_documents(
                     let range = range(filter).expect("time range");
                     matches_range(document.record.time as f64, range)
                 }
-                SessionEventResultFilter::Type { values } => values.contains(&document.record.event_type),
-                SessionEventResultFilter::Surface { values } => values.contains(&document.record.surface),
+                SessionEventResultFilter::Type { values } => {
+                    values.contains(&document.record.event_type)
+                }
+                SessionEventResultFilter::Surface { values } => {
+                    values.contains(&document.record.surface)
+                }
                 SessionEventResultFilter::Text { text } => {
                     let needle = compile_session_text_filter(text).expect("validated");
                     text_filter_matches(&needle, &document.text)
@@ -137,7 +149,13 @@ pub fn materialize_session_result_filters(
                 return Err(invalid("id filter values must be an array of strings"));
             }
             SessionResultFilter::CreatedAt { from, to } => {
-                validate_range("created-at", SessionResultRange { from: *from, to: *to })?;
+                validate_range(
+                    "created-at",
+                    SessionResultRange {
+                        from: *from,
+                        to: *to,
+                    },
+                )?;
             }
             SessionResultFilter::Availability { values } if values.is_empty() => {
                 // Empty OR clauses are meaningful false in TS; retain them.
@@ -155,10 +173,22 @@ pub fn materialize_session_event_result_filters(
     for filter in filters {
         match filter {
             SessionEventResultFilter::Seq { from, to } => {
-                validate_range("seq", SessionResultRange { from: *from, to: *to })?;
+                validate_range(
+                    "seq",
+                    SessionResultRange {
+                        from: *from,
+                        to: *to,
+                    },
+                )?;
             }
             SessionEventResultFilter::Time { from, to } => {
-                validate_range("time", SessionResultRange { from: *from, to: *to })?;
+                validate_range(
+                    "time",
+                    SessionResultRange {
+                        from: *from,
+                        to: *to,
+                    },
+                )?;
             }
             SessionEventResultFilter::Text { text } => {
                 compile_session_text_filter(text)?;

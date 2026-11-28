@@ -30,7 +30,9 @@ fn block_text(block: &Value) -> Vec<String> {
         Some("reasoning") => Vec::new(),
         Some("tool-call") => [
             string(block.get("name")).unwrap_or_default().to_owned(),
-            string(block.get("arguments")).unwrap_or_default().to_owned(),
+            string(block.get("arguments"))
+                .unwrap_or_default()
+                .to_owned(),
         ]
         .into_iter()
         .collect(),
@@ -51,9 +53,13 @@ fn turn_end_text(reason: Option<&Value>) -> String {
     match string(reason.and_then(|reason| reason.get("kind"))) {
         Some("error") => join_text([
             "error".to_owned(),
-            string(reason.and_then(|reason| reason.get("error")).and_then(|error| error.get("message")))
-                .unwrap_or_default()
-                .to_owned(),
+            string(
+                reason
+                    .and_then(|reason| reason.get("error"))
+                    .and_then(|error| error.get("message")),
+            )
+            .unwrap_or_default()
+            .to_owned(),
         ]),
         Some("aborted") => "aborted".into(),
         Some(kind @ ("max-tokens" | "interrupted")) => kind.into(),
@@ -77,8 +83,12 @@ pub fn extract_session_event_text(event: &SessionEvent) -> String {
                 .and_then(|message| message.get("content")),
         ),
         "tool/call" => join_text([
-            string(event.data.get("name")).unwrap_or_default().to_owned(),
-            string(event.data.get("arguments")).unwrap_or_default().to_owned(),
+            string(event.data.get("name"))
+                .unwrap_or_default()
+                .to_owned(),
+            string(event.data.get("arguments"))
+                .unwrap_or_default()
+                .to_owned(),
         ]),
         "tool/result" => join_text([
             content_text(

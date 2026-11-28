@@ -16,7 +16,10 @@ struct EventLogAnalysis {
     current_seqs: Vec<SessionSeq>,
 }
 
-fn analyze_event_log(session_id: &str, events: &[SessionEvent]) -> SessionQueryResult<EventLogAnalysis> {
+fn analyze_event_log(
+    session_id: &str,
+    events: &[SessionEvent],
+) -> SessionQueryResult<EventLogAnalysis> {
     let folded = fold_surface(events)?;
     let current: HashSet<_> = folded.nodes.iter().copied().collect();
     let mut replaced_by = BTreeMap::new();
@@ -75,7 +78,9 @@ pub fn current_surface_events(
                 .cloned()
                 .ok_or_else(|| {
                     SessionQueryError::new(
-                        format!("invalid session surface: current node {seq} is not a surface event"),
+                        format!(
+                            "invalid session surface: current node {seq} is not a surface event"
+                        ),
                         SessionQueryErrorCode::InvalidSurface,
                     )
                 })
@@ -211,7 +216,14 @@ pub fn trace_session(
         ancestors: ancestors.clone(),
         descendants,
         complete,
-        root: complete.then(|| Box::new(ancestors.last().cloned().unwrap_or_else(|| clone_record(target)))),
+        root: complete.then(|| {
+            Box::new(
+                ancestors
+                    .last()
+                    .cloned()
+                    .unwrap_or_else(|| clone_record(target)),
+            )
+        }),
         unresolved_parent_id,
     })
 }

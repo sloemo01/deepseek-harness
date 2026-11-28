@@ -10,8 +10,8 @@ use super::config::{
 };
 use super::region::{
     CompactionError, CompactionResult, CompactionSummarizer, CompactionTransactionOptions,
-    CompactionTransactionResult, RegionDependencies, answered_route_apply, assert_no_active_compaction,
-    compact_surface_region, select_compactable_range,
+    CompactionTransactionResult, RegionDependencies, answered_route_apply,
+    assert_no_active_compaction, compact_surface_region, select_compactable_range,
 };
 use super::session::{CommandId, EpochHeader, Session, TokenMeter};
 use super::summarizer::{
@@ -390,14 +390,18 @@ impl BasicCompactionEngine {
         Fut: Future<Output = Result<(), HarnessError>> + Send + 'static,
     {
         signal.throw_if_cancelled()?;
-        let measurement = self.meter.measure(session, session.request_header().as_ref());
+        let measurement = self
+            .meter
+            .measure(session, session.request_header().as_ref());
         let Some(range) = select_compactable_range(session, &measurement, 0)? else {
             return Ok(None);
         };
         let flush = flush.map(|flush| {
-            Arc::new(move || -> Pin<Box<dyn Future<Output = Result<(), HarnessError>> + Send>> {
-                Box::pin(flush())
-            }) as super::region::FlushCallback
+            Arc::new(
+                move || -> Pin<Box<dyn Future<Output = Result<(), HarnessError>> + Send>> {
+                    Box::pin(flush())
+                },
+            ) as super::region::FlushCallback
         });
         compact_surface_region(
             &self.dependencies,

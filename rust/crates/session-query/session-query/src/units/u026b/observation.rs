@@ -1,10 +1,15 @@
 //! Shared live/prepared observations for Session page and lifecycle consumers.
 
-use std::{collections::HashMap, sync::{Arc, Mutex}};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
-use super::config::{CancellationToken, SessionQueryError, SessionQueryErrorCode, SessionQueryResult, optional_throw};
-use super::corpus::{LiveSessionStore, SessionQueryPersistence};
 use super::cold_read::{SessionColdPersistence, read_cold_session_log};
+use super::config::{
+    CancellationToken, SessionQueryError, SessionQueryErrorCode, SessionQueryResult, optional_throw,
+};
+use super::corpus::{LiveSessionStore, SessionQueryPersistence};
 use super::types::{SessionEvent, SessionHeader, SessionId, SessionLogOffset, SessionSeq};
 
 /// One exact immutable Session cut retained for the caller's read lifetime.
@@ -26,13 +31,16 @@ struct ObservationLease {
 
 impl Clone for SessionObservation {
     fn clone(&self) -> Self {
-        self.retain().expect("retain on live observation cannot fail")
+        self.retain()
+            .expect("retain on live observation cannot fail")
     }
 }
 
 impl Drop for SessionObservation {
     fn drop(&mut self) {
-        if self.disposed { return; }
+        if self.disposed {
+            return;
+        }
         self.disposed = true;
         if let Some(lease) = &self.lease {
             let mut refs = lease.refs.lock().expect("observation lease poisoned");
@@ -45,7 +53,10 @@ impl SessionObservation {
     /// Retain the same immutable cut for another Host owner.
     pub fn retain(&self) -> Result<Self, String> {
         if self.disposed {
-            return Err(format!("session observation \"{}\" is disposed", self.header.id));
+            return Err(format!(
+                "session observation \"{}\" is disposed",
+                self.header.id
+            ));
         }
         if let Some(lease) = &self.lease {
             *lease.refs.lock().expect("observation lease poisoned") += 1;
@@ -96,7 +107,12 @@ impl SessionObservationReader {
         persistence: Option<Arc<dyn SessionQueryPersistence>>,
         cache_capacity: usize,
     ) -> Self {
-        Self { live, persistence, cache_capacity, cache: Mutex::new(HashMap::new()) }
+        Self {
+            live,
+            persistence,
+            cache_capacity,
+            cache: Mutex::new(HashMap::new()),
+        }
     }
 
     fn live_observation(&self, snapshot: super::corpus::LiveSessionSnapshot) -> SessionObservation {
@@ -124,13 +140,26 @@ impl SessionObservationReader {
         if let Some(live) = self.live.get(session_id) {
             return Ok(self.live_observation(live));
         }
-        let persistence = self.persistence.clone().ok_or_else(|| SessionQueryError::not_found(session_id))?;
-        let snapshot = persistence.stat(session_id, signal).await
-            .map_err(|error| SessionQueryError::new(format!("failed to observe session \"{session_id}\": {error}"), SessionQueryErrorCode::PersistenceFailed))?
+        let persistence = self
+            .persistence
+            .clone()
+            .ok_or_else(|| SessionQueryError::not_found(session_id))?;
+        let snapshot = persistence
+            .stat(session_id, signal)
+            .await
+            .map_err(|error| {
+                SessionQueryError::new(
+                    format!("failed to observe session \"{session_id}\": {error}"),
+                    SessionQueryErrorCode::PersistenceFailed,
+                )
+            })?
             .ok_or_else(|| SessionQueryError::not_found(session_id))?;
         if snapshot.header.id != *session_id {
             return Err(SessionQueryError::new(
-                format!("session persistence returned \"{}\" for \"{session_id}\"", snapshot.header.id),
+                format!(
+                    "session persistence returned \"{}\" for \"{session_id}\"",
+                    snapshot.header.id
+                ),
                 SessionQueryErrorCode::SourceConflict,
             ));
         }
@@ -138,13 +167,30 @@ impl SessionObservationReader {
             return Ok(self.live_observation(live));
         }
         let identity = persistence.identity();
-        let cached = self.cache.lock().expect("prepared cache poisoned").get(session_id).cloned()
-            .filter(|entry| entry.persistence_identity == identity && entry.revision == snapshot.revision);
+        let cached = self
+            .cache
+            .lock()
+            .expect("prepared cache poisoned")
+            .get(session_id)
+            .cloned()
+            .filter(|entry| {
+                entry.persistence_identity == identity && entry.revision == snapshot.revision
+            });
         let entry = if let Some(entry) = cached {
             entry
         } else {
-            let loaded = read_cold_session_log(persistence.as_ref() as &dyn SessionColdPersistence, session_id, signal).await
-                .map_err(|error| SessionQueryError::new(format!("stored session \"{session_id}\" is corrupt: {error}"), SessionQueryErrorCode::CorruptSession))?;
+            let loaded = read_cold_session_log(
+                persistence.as_ref() as &dyn SessionColdPersistence,
+                session_id,
+                signal,
+            )
+            .await
+            .map_err(|error| {
+                SessionQueryError::new(
+                    format!("stored session \"{session_id}\" is corrupt: {error}"),
+                    SessionQueryErrorCode::CorruptSession,
+                )
+            })?;
             optional_throw(signal)?;
             if let Some(live) = self.live.get(session_id) {
                 return Ok(self.live_observation(live));
@@ -161,9 +207,13 @@ impl SessionObservationReader {
             cache.insert(session_id.clone(), entry.clone());
             while cache.len() > self.cache_capacity {
                 if let Some(oldest) = cache.keys().next().cloned() {
-                    if oldest == *session_id && cache.len() == 1 { break; }
+                    if oldest == *session_id && cache.len() == 1 {
+                        break;
+                    }
                     cache.remove(&oldest);
-                } else { break; }
+                } else {
+                    break;
+                }
             }
             entry
         };
@@ -176,7 +226,9 @@ impl SessionObservationReader {
             events: entry.events,
             cursor,
             revision: Some(entry.revision),
-            lease: Some(Arc::new(ObservationLease { refs: Mutex::new(1) })),
+            lease: Some(Arc::new(ObservationLease {
+                refs: Mutex::new(1),
+            })),
             disposed: false,
         })
     }

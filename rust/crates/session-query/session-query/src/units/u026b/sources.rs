@@ -4,7 +4,10 @@ use super::config::{SessionQueryError, SessionQueryErrorCode, SessionQueryResult
 use super::types::SessionHeader;
 
 /// Reject incompatible observations of one logical session source.
-pub fn assert_session_headers_compatible(a: &SessionHeader, b: &SessionHeader) -> SessionQueryResult<()> {
+pub fn assert_session_headers_compatible(
+    a: &SessionHeader,
+    b: &SessionHeader,
+) -> SessionQueryResult<()> {
     if a.id != b.id
         || a.created_at != b.created_at
         || a.cwd != b.cwd

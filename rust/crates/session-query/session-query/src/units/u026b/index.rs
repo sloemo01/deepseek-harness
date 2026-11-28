@@ -4,11 +4,18 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::config::{CancellationToken, Config, SessionQueryError, SessionQueryErrorCode, SessionQueryResult, validate_config};
-use super::cursor::SessionSearchCursor;
+use super::config::{
+    CancellationToken, Config, SessionQueryError, SessionQueryErrorCode, SessionQueryResult,
+    validate_config,
+};
 use super::corpus::{LiveSessionStore, SessionCorpus, SessionQueryPersistence};
+use super::cursor::SessionSearchCursor;
 use super::documents::{build_session_event_records, build_session_event_search_documents};
-use super::filters::{filter_session_event_documents, filter_session_results, materialize_session_event_result_filters, materialize_session_result_filters, text_filter_matches, compile_session_text_filter};
+use super::filters::{
+    compile_session_text_filter, filter_session_event_documents, filter_session_results,
+    materialize_session_event_result_filters, materialize_session_result_filters,
+    text_filter_matches,
+};
 use super::observation::{SessionObservation, SessionObservationReader};
 use super::tracing as trace;
 use super::types::*;
@@ -20,26 +27,43 @@ pub fn apply_session_list_metadata(
 ) -> SessionListMetadata {
     let blank = state.blank && event.event_type != "turn/start";
     let last_prompt_at = if event.event_type == "user/message"
-        && event.data.get("source").and_then(|source| source.get("kind")).and_then(Value::as_str) == Some("user")
+        && event
+            .data
+            .get("source")
+            .and_then(|source| source.get("kind"))
+            .and_then(Value::as_str)
+            == Some("user")
     {
         Some(event.time)
     } else {
         state.last_prompt_at
     };
-    SessionListMetadata { blank, last_prompt_at }
+    SessionListMetadata {
+        blank,
+        last_prompt_at,
+    }
 }
 
 /// Fold the latest log-backed title, last-wins.
 pub fn fold_session_title(events: &[SessionEvent]) -> Option<SessionTitleSnapshot> {
-    events.iter().filter(|event| event.event_type == "session/title").last().and_then(|event| {
-        Some(SessionTitleSnapshot {
-            title: event.data.get("title").and_then(Value::as_str)?.to_owned(),
-            message_seqs: event.data.get("messageSeqs").and_then(Value::as_array).map(|seqs| seqs.iter().filter_map(Value::as_i64).collect()).unwrap_or_default(),
-            source: serde_json::from_value(event.data.get("source")?.clone()).ok()?,
-            event_seq: event.seq,
-            updated_at: event.time,
+    events
+        .iter()
+        .filter(|event| event.event_type == "session/title")
+        .last()
+        .and_then(|event| {
+            Some(SessionTitleSnapshot {
+                title: event.data.get("title").and_then(Value::as_str)?.to_owned(),
+                message_seqs: event
+                    .data
+                    .get("messageSeqs")
+                    .and_then(Value::as_array)
+                    .map(|seqs| seqs.iter().filter_map(Value::as_i64).collect())
+                    .unwrap_or_default(),
+                source: serde_json::from_value(event.data.get("source")?.clone()).ok()?,
+                event_seq: event.seq,
+                updated_at: event.time,
+            })
         })
-    })
 }
 
 fn invalid_query(message: impl Into<String>, code: SessionQueryErrorCode) -> SessionQueryError {
@@ -48,7 +72,10 @@ fn invalid_query(message: impl Into<String>, code: SessionQueryErrorCode) -> Ses
 
 fn validate_query(query: &str) -> SessionQueryResult<String> {
     let needle = compile_session_text_filter(query).map_err(|_| {
-        invalid_query("session search query must contain non-whitespace text", SessionQueryErrorCode::InvalidQuery)
+        invalid_query(
+            "session search query must contain non-whitespace text",
+            SessionQueryErrorCode::InvalidQuery,
+        )
     })?;
     Ok(needle)
 }
@@ -61,13 +88,20 @@ fn cursor_offset(cursor: Option<&SessionSearchCursor>) -> SessionQueryResult<usi
     match cursor {
         None => Ok(0),
         Some(cursor) => cursor.as_str().parse::<usize>().map_err(|_| {
-            invalid_query("session search cursor is invalid", SessionQueryErrorCode::InvalidCursor)
+            invalid_query(
+                "session search cursor is invalid",
+                SessionQueryErrorCode::InvalidCursor,
+            )
         }),
     }
 }
 
 fn snippet(text: &str, needle: &str) -> String {
-    let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+    let normalized = text
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
     let hay = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let Some(pos) = normalized.find(needle) else {
         return hay.chars().take(240).collect();
@@ -75,9 +109,13 @@ fn snippet(text: &str, needle: &str) -> String {
     let start = pos.saturating_sub(80);
     let end = (pos + needle.len() + 160).min(hay.len());
     let mut out = String::new();
-    if start > 0 { out.push('…'); }
+    if start > 0 {
+        out.push('…');
+    }
     out.push_str(&hay[start..end]);
-    if end < hay.len() { out.push('…'); }
+    if end < hay.len() {
+        out.push('…');
+    }
     out.chars().take(240).collect()
 }
 
@@ -89,7 +127,9 @@ fn page_hits(
 ) -> (Vec<SessionEventSearchHit>, Option<SessionSearchCursor>) {
     let mut hits = Vec::new();
     for document in documents.into_iter().skip(offset) {
-        if hits.len() >= limit { break; }
+        if hits.len() >= limit {
+            break;
+        }
         if text_filter_matches(needle, &document.text) {
             hits.push(SessionEventSearchHit {
                 snippet: snippet(&document.text, needle),
@@ -97,7 +137,11 @@ fn page_hits(
             });
         }
     }
-    let next = if hits.len() == limit { Some(SessionSearchCursor::new((offset + hits.len()).to_string())) } else { None };
+    let next = if hits.len() == limit {
+        Some(SessionSearchCursor::new((offset + hits.len()).to_string()))
+    } else {
+        None
+    };
     (hits, next)
 }
 
@@ -124,15 +168,26 @@ impl SessionQueryEngine {
         })
     }
 
-    pub async fn observe_session(&self, session_id: &SessionId, signal: Option<&CancellationToken>) -> SessionQueryResult<SessionObservation> {
+    pub async fn observe_session(
+        &self,
+        session_id: &SessionId,
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<SessionObservation> {
         self.observations.read(session_id, signal).await
     }
 
-    pub async fn list_sessions(&self, signal: Option<&CancellationToken>) -> SessionQueryResult<Vec<SessionRecord>> {
+    pub async fn list_sessions(
+        &self,
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<Vec<SessionRecord>> {
         self.corpus.list_sessions(signal).await
     }
 
-    pub async fn read_session(&self, session_id: &SessionId, signal: Option<&CancellationToken>) -> SessionQueryResult<SessionLogSnapshot> {
+    pub async fn read_session(
+        &self,
+        session_id: &SessionId,
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<SessionLogSnapshot> {
         let loaded = self.corpus.load(session_id, signal).await?;
         Ok(SessionLogSnapshot {
             session: loaded.header,
@@ -141,12 +196,20 @@ impl SessionQueryEngine {
         })
     }
 
-    pub async fn filter_sessions(&self, filters: &[SessionResultFilter], signal: Option<&CancellationToken>) -> SessionQueryResult<Vec<SessionRecord>> {
+    pub async fn filter_sessions(
+        &self,
+        filters: &[SessionResultFilter],
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<Vec<SessionRecord>> {
         let filters = materialize_session_result_filters(filters)?;
         filter_session_results(&self.corpus.list_sessions(signal).await?, &filters)
     }
 
-    pub async fn read_title_snapshot(&self, session_id: &SessionId, signal: Option<&CancellationToken>) -> SessionQueryResult<SessionTitleObservation> {
+    pub async fn read_title_snapshot(
+        &self,
+        session_id: &SessionId,
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<SessionTitleObservation> {
         let loaded = self.corpus.load(session_id, signal).await?;
         Ok(SessionTitleObservation {
             session: loaded.header,
@@ -154,19 +217,29 @@ impl SessionQueryEngine {
         })
     }
 
-    pub async fn list_events(&self, session_id: &SessionId) -> SessionQueryResult<Vec<SessionEventRecord>> {
+    pub async fn list_events(
+        &self,
+        session_id: &SessionId,
+    ) -> SessionQueryResult<Vec<SessionEventRecord>> {
         let loaded = self.corpus.load(session_id, None).await?;
         build_session_event_records(session_id, &loaded.events)
     }
 
-    pub async fn filter_events(&self, session_id: &SessionId, filters: &[SessionEventResultFilter]) -> SessionQueryResult<Vec<SessionEventSearchDocument>> {
+    pub async fn filter_events(
+        &self,
+        session_id: &SessionId,
+        filters: &[SessionEventResultFilter],
+    ) -> SessionQueryResult<Vec<SessionEventSearchDocument>> {
         let filters = materialize_session_event_result_filters(filters)?;
         let loaded = self.corpus.load(session_id, None).await?;
         let documents = build_session_event_search_documents(session_id, &loaded.events)?;
         filter_session_event_documents(&documents, &filters)
     }
 
-    pub async fn read_surface(&self, session_id: &SessionId) -> SessionQueryResult<SessionSurfaceSnapshot> {
+    pub async fn read_surface(
+        &self,
+        session_id: &SessionId,
+    ) -> SessionQueryResult<SessionSurfaceSnapshot> {
         let loaded = self.corpus.load(session_id, None).await?;
         Ok(SessionSurfaceSnapshot {
             captured_through_seq: loaded.events.last().map(|event| event.seq),
@@ -176,12 +249,20 @@ impl SessionQueryEngine {
         })
     }
 
-    pub async fn trace_session(&self, session_id: &SessionId, signal: Option<&CancellationToken>) -> SessionQueryResult<SessionLineageTrace> {
+    pub async fn trace_session(
+        &self,
+        session_id: &SessionId,
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<SessionLineageTrace> {
         let records = self.corpus.list_sessions(signal).await?;
         trace::trace_session(&records, session_id)
     }
 
-    pub async fn trace_event(&self, request: &SessionEventTraceRequest, signal: Option<&CancellationToken>) -> SessionQueryResult<SessionEventTraceObservation> {
+    pub async fn trace_event(
+        &self,
+        request: &SessionEventTraceRequest,
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<SessionEventTraceObservation> {
         let loaded = self.corpus.load(&request.session_id, signal).await?;
         Ok(SessionEventTraceObservation {
             session: loaded.header,
@@ -193,25 +274,41 @@ impl SessionQueryEngine {
         let value = value.unwrap_or(0);
         if value > self.read_window_max {
             return Err(SessionQueryError::new(
-                format!("{name} must be an integer between 0 and {}", self.read_window_max),
+                format!(
+                    "{name} must be an integer between 0 and {}",
+                    self.read_window_max
+                ),
                 SessionQueryErrorCode::InvalidWindow,
             ));
         }
         Ok(value)
     }
 
-    pub async fn read_event(&self, request: &SessionEventReadRequest, signal: Option<&CancellationToken>) -> SessionQueryResult<SessionEventWindow> {
+    pub async fn read_event(
+        &self,
+        request: &SessionEventReadRequest,
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<SessionEventWindow> {
         let before = self.read_window("before", request.before)?;
         let after = self.read_window("after", request.after)?;
         let loaded = self.corpus.load(&request.session_id, signal).await?;
-        let target = loaded.events.get(request.seq as usize).filter(|event| event.seq == request.seq).cloned().ok_or_else(|| {
-            SessionQueryError::new(
-                format!("session \"{}\" has no event at seq {}", request.session_id, request.seq),
-                SessionQueryErrorCode::EventNotFound,
-            )
-        })?;
+        let target = loaded
+            .events
+            .get(request.seq as usize)
+            .filter(|event| event.seq == request.seq)
+            .cloned()
+            .ok_or_else(|| {
+                SessionQueryError::new(
+                    format!(
+                        "session \"{}\" has no event at seq {}",
+                        request.session_id, request.seq
+                    ),
+                    SessionQueryErrorCode::EventNotFound,
+                )
+            })?;
         let start = (request.seq - before as i64).max(0) as usize;
-        let end = ((request.seq + after as i64) as usize).min(loaded.events.len().saturating_sub(1));
+        let end =
+            ((request.seq + after as i64) as usize).min(loaded.events.len().saturating_sub(1));
         Ok(SessionEventWindow {
             session: loaded.header,
             inherited_event_count: loaded.inherited_event_count,
@@ -224,7 +321,11 @@ impl SessionQueryEngine {
 
     /// Scan events within one logical session using the same literal semantics
     /// as metadata filters.  Results retain ascending seq order.
-    pub async fn search_events(&self, request: &SessionEventSearchRequest, _signal: Option<&CancellationToken>) -> SessionQueryResult<SessionEventSearchPage> {
+    pub async fn search_events(
+        &self,
+        request: &SessionEventSearchRequest,
+        _signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<SessionEventSearchPage> {
         let needle = validate_query(&request.query)?;
         let offset = cursor_offset(request.cursor.as_ref())?;
         let limit = validate_limit(request.limit);
@@ -232,24 +333,41 @@ impl SessionQueryEngine {
         let documents = build_session_event_search_documents(&request.session_id, &loaded.events)?;
         let filtered = filter_session_event_documents(&documents, &request.filters)?;
         let (items, next_cursor) = page_hits(filtered, &needle, limit, offset);
-        Ok(SessionEventSearchPage { session: loaded.header, items, next_cursor })
+        Ok(SessionEventSearchPage {
+            session: loaded.header,
+            items,
+            next_cursor,
+        })
     }
 
     /// Search the live-preferred logical corpus and group by session.  The scan
     /// ranks sessions deterministically by their first strongest matching event;
     /// backend implementations may substitute FTS relevance without changing
     /// request validation, filtering, snippets, or pagination semantics.
-    pub async fn search_sessions(&self, request: &SessionSearchRequest, signal: Option<&CancellationToken>) -> SessionQueryResult<SessionSearchPage<SessionSearchHit>> {
+    pub async fn search_sessions(
+        &self,
+        request: &SessionSearchRequest,
+        signal: Option<&CancellationToken>,
+    ) -> SessionQueryResult<SessionSearchPage<SessionSearchHit>> {
         let needle = validate_query(&request.query)?;
         let offset = cursor_offset(request.cursor.as_ref())?;
         let limit = validate_limit(request.limit);
-        let sessions = filter_session_results(&self.corpus.list_sessions(signal).await?, &request.session_filters)?;
+        let sessions = filter_session_results(
+            &self.corpus.list_sessions(signal).await?,
+            &request.session_filters,
+        )?;
         let mut hits = Vec::new();
         for record in sessions {
-            let Ok(loaded) = self.corpus.load(&record.header.id, signal).await else { continue };
-            let documents = build_session_event_search_documents(&record.header.id, &loaded.events)?;
+            let Ok(loaded) = self.corpus.load(&record.header.id, signal).await else {
+                continue;
+            };
+            let documents =
+                build_session_event_search_documents(&record.header.id, &loaded.events)?;
             let filtered = filter_session_event_documents(&documents, &request.event_filters)?;
-            if let Some(best) = filtered.into_iter().find(|document| text_filter_matches(&needle, &document.text)) {
+            if let Some(best) = filtered
+                .into_iter()
+                .find(|document| text_filter_matches(&needle, &document.text))
+            {
                 hits.push(SessionSearchHit {
                     record,
                     best_match: SessionEventSearchHit {
@@ -260,7 +378,8 @@ impl SessionQueryEngine {
             }
         }
         let items: Vec<_> = hits.iter().skip(offset).take(limit).cloned().collect();
-        let next_cursor = (offset + items.len() < hits.len()).then(|| SessionSearchCursor::new((offset + items.len()).to_string()));
+        let next_cursor = (offset + items.len() < hits.len())
+            .then(|| SessionSearchCursor::new((offset + items.len()).to_string()));
         Ok(SessionSearchPage { items, next_cursor })
     }
 }

@@ -24,7 +24,11 @@ pub struct SurfaceFoldResult {
 fn surface_eligible(event_type: &str) -> bool {
     matches!(
         event_type,
-        "system/message" | "developer/message" | "user/message" | "assistant/message" | "tool/result"
+        "system/message"
+            | "developer/message"
+            | "user/message"
+            | "assistant/message"
+            | "tool/result"
     )
 }
 
@@ -40,14 +44,16 @@ fn replacement_range(
     start: SessionSeq,
     end: SessionSeq,
 ) -> Result<(usize, usize, Vec<SessionSeq>), SessionQueryError> {
-    let start_idx = nodes
-        .iter()
-        .position(|seq| *seq == start)
-        .ok_or_else(|| invalid(format!("surface replace: start seq {start} not found in surface")))?;
-    let end_idx = nodes
-        .iter()
-        .position(|seq| *seq == end)
-        .ok_or_else(|| invalid(format!("surface replace: end seq {end} not found in surface")))?;
+    let start_idx = nodes.iter().position(|seq| *seq == start).ok_or_else(|| {
+        invalid(format!(
+            "surface replace: start seq {start} not found in surface"
+        ))
+    })?;
+    let end_idx = nodes.iter().position(|seq| *seq == end).ok_or_else(|| {
+        invalid(format!(
+            "surface replace: end seq {end} not found in surface"
+        ))
+    })?;
     if start_idx > end_idx {
         return Err(invalid(format!(
             "surface replace: start seq {start} (index {start_idx}) is after end seq {end} (index {end_idx})"
@@ -79,7 +85,9 @@ fn assert_tool_result_rewrite(
     let original = events
         .get(shadowed[0] as usize)
         .filter(|candidate| candidate.seq == shadowed[0])
-        .ok_or_else(|| invalid("tool/result surface replacement must target a current tool/result"))?;
+        .ok_or_else(|| {
+            invalid("tool/result surface replacement must target a current tool/result")
+        })?;
     if original.event_type != "tool/result" {
         return Err(invalid(
             "tool/result surface replacement must target a current tool/result",
@@ -142,14 +150,19 @@ pub fn fold_surface(events: &[SessionEvent]) -> SessionQueryResult<SurfaceFoldRe
                     event.seq
                 )));
             }
-            SurfaceOp::Replace { op, start_seq, end_seq } => {
+            SurfaceOp::Replace {
+                op,
+                start_seq,
+                end_seq,
+            } => {
                 if op != "replace" {
                     return Err(invalid(format!(
                         "surface event at seq {} has unknown surfaceOp \"{op}\"",
                         event.seq
                     )));
                 }
-                let (start_idx, end_idx, shadowed) = replacement_range(&nodes, *start_seq, *end_seq)?;
+                let (start_idx, end_idx, shadowed) =
+                    replacement_range(&nodes, *start_seq, *end_seq)?;
                 assert_source_event_references(event, &shadowed)?;
                 assert_tool_result_rewrite(event, &shadowed, events)?;
                 if start_idx == 0 {
@@ -173,7 +186,10 @@ pub fn fold_surface(events: &[SessionEvent]) -> SessionQueryResult<SurfaceFoldRe
             }
         }
     }
-    Ok(SurfaceFoldResult { nodes, replacements })
+    Ok(SurfaceFoldResult {
+        nodes,
+        replacements,
+    })
 }
 
 pub type SurfaceClassifications = BTreeMap<SessionSeq, super::types::SessionEventSurface>;

@@ -9,9 +9,9 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use super::session::{
-    CommandId, CompactionId, EpochHeader, Session, SessionEvent, SessionSeq, SurfaceOp, TokenMeasurement,
-    TokenMeter, compact_checkpoint_source, create_user_message, tool_pairing_balanced_after,
-    tool_pairing_balanced_before,
+    CommandId, CompactionId, EpochHeader, Session, SessionEvent, SessionSeq, SurfaceOp,
+    TokenMeasurement, TokenMeter, compact_checkpoint_source, create_user_message,
+    tool_pairing_balanced_after, tool_pairing_balanced_before,
 };
 use super::summarizer::{
     CancellationToken, ContentBlock, HarnessError, Message, SummarizationInput, SummaryResult,
@@ -142,10 +142,7 @@ pub struct RegionDependencies {
 }
 
 impl RegionDependencies {
-    pub fn new(
-        meter: Arc<dyn TokenMeter>,
-        summarizer: Arc<dyn CompactionSummarizer>,
-    ) -> Self {
+    pub fn new(meter: Arc<dyn TokenMeter>, summarizer: Arc<dyn CompactionSummarizer>) -> Self {
         Self {
             meter,
             summarizer,
@@ -400,12 +397,13 @@ pub async fn compact_surface_region(
     if let Err(error) = transaction {
         failure = Some((error, if closing { "commit" } else { stage }));
         if !closing {
-            closing = true;
             let mut close_payload = lifecycle.clone();
-            close_payload["error"] = json!(failure
-                .as_ref()
-                .map(|(error, _)| error.to_string())
-                .unwrap_or_else(|| "unknown compaction failure".into()));
+            close_payload["error"] = json!(
+                failure
+                    .as_ref()
+                    .map(|(error, _)| error.to_string())
+                    .unwrap_or_else(|| "unknown compaction failure".into())
+            );
             session.append("compaction/end", close_payload, None, Vec::new());
             closed = true;
         }
@@ -474,7 +472,9 @@ fn assert_compaction_inactive(
 ) -> CompactionResult<()> {
     if unmatched_compaction_start.is_none()
         || latest_end_seed_seq.is_some_and(|seed| {
-            seed > unmatched_compaction_start.map(|event| event.seq).unwrap_or(SessionSeq::MAX)
+            seed > unmatched_compaction_start
+                .map(|event| event.seq)
+                .unwrap_or(SessionSeq::MAX)
         })
     {
         return Ok(());
@@ -505,9 +505,14 @@ fn validate_surface_region(
     end: SessionSeq,
 ) -> CompactionResult<SurfaceSelection> {
     let nodes = session.surface_nodes();
-    let start_idx = nodes.iter().position(|node| *node == start).ok_or_else(|| {
-        CompactionError::invariant(format!("compactRegion: start seq {start} not found in surface"))
-    })?;
+    let start_idx = nodes
+        .iter()
+        .position(|node| *node == start)
+        .ok_or_else(|| {
+            CompactionError::invariant(format!(
+                "compactRegion: start seq {start} not found in surface"
+            ))
+        })?;
     let end_idx = nodes.iter().position(|node| *node == end).ok_or_else(|| {
         CompactionError::invariant(format!("compactRegion: end seq {end} not found in surface"))
     })?;
@@ -526,7 +531,9 @@ fn validate_surface_region(
             "compactRegion: the selected range includes the protected initial system message",
         ));
     }
-    if !tool_pairing_balanced_before(session, nodes[start_idx]).map_err(CompactionError::Invariant)? {
+    if !tool_pairing_balanced_before(session, nodes[start_idx])
+        .map_err(CompactionError::Invariant)?
+    {
         return Err(CompactionError::invariant(format!(
             "compactRegion: start seq {start} is not a balanced boundary (would split a step's tool-call/result pair)"
         )));
@@ -552,7 +559,9 @@ fn prepare_compaction(
     session: &Session,
     selection: SurfaceSelection,
 ) -> CompactionResult<PreparedCompaction> {
-    let measurement = dependencies.meter.measure(session, session.request_header().as_ref());
+    let measurement = dependencies
+        .meter
+        .measure(session, session.request_header().as_ref());
     let selected_nodes = measurement.nodes[selection.start_idx..=selection.end_idx].to_vec();
     if selected_nodes.len() != selection.shadowed_seqs.len()
         || selected_nodes
@@ -564,7 +573,10 @@ fn prepare_compaction(
             "compaction: selected surface changed before summarization began",
         ));
     }
-    let shadowed_token_count = selected_nodes.iter().map(|node| node.heuristic_tokens).sum();
+    let shadowed_token_count = selected_nodes
+        .iter()
+        .map(|node| node.heuristic_tokens)
+        .sum();
     let shadowed_route_token_count = selected_nodes.iter().map(|node| node.tokens).sum();
     let input = build_summarization_input(session, &selection.shadowed_seqs);
     Ok(PreparedCompaction {
@@ -651,7 +663,9 @@ fn assert_stable(
 ) -> CompactionResult<()> {
     match stability {
         CompactionStability::WholeSurface => {
-            let current = dependencies.meter.measure(session, session.request_header().as_ref());
+            let current = dependencies
+                .meter
+                .measure(session, session.request_header().as_ref());
             if current.nodes != prepared.measurement.nodes {
                 return Err(surface_changed(
                     "compaction: session surface changed during summarization",
@@ -795,7 +809,10 @@ fn complete_compaction(
 /// Reconstruct the last routed request's cacheable prefix for the shadowed region:
 /// the system prompt held by surface node 0, the header's tool schemas, then the
 /// region's own derived messages in surface order.
-fn build_summarization_input(session: &Session, shadowed_seqs: &[SessionSeq]) -> SummarizationInput {
+fn build_summarization_input(
+    session: &Session,
+    shadowed_seqs: &[SessionSeq],
+) -> SummarizationInput {
     let header: Option<EpochHeader> = session.request_header();
     let system = session
         .surface_nodes()
@@ -866,7 +883,10 @@ pub fn answered_route_apply(
     if event.event_type != "assistant/message" {
         return state;
     }
-    let source = event.data.get("message").and_then(|message| message.get("source"))?;
+    let source = event
+        .data
+        .get("message")
+        .and_then(|message| message.get("source"))?;
     let provider = source.get("provider").and_then(Value::as_str)?.to_owned();
     let model = source.get("model").and_then(Value::as_str)?.to_owned();
     let next = super::types::RouteTarget { provider, model };
@@ -886,13 +906,27 @@ mod tests {
     #[test]
     fn range_excludes_system_head_and_retains_tail() {
         let session = Session::new("s");
-        session.append_message("system/message", &Message::system(vec![ContentBlock::text("system")]));
-        session.append_message("user/message", &Message::user(vec![ContentBlock::text("a".repeat(400))]));
-        session.append_message("assistant/message", &Message::assistant(vec![ContentBlock::text("b".repeat(400))]));
-        session.append_message("user/message", &Message::user(vec![ContentBlock::text("c".repeat(400))]));
+        session.append_message(
+            "system/message",
+            &Message::system(vec![ContentBlock::text("system")]),
+        );
+        session.append_message(
+            "user/message",
+            &Message::user(vec![ContentBlock::text("a".repeat(400))]),
+        );
+        session.append_message(
+            "assistant/message",
+            &Message::assistant(vec![ContentBlock::text("b".repeat(400))]),
+        );
+        session.append_message(
+            "user/message",
+            &Message::user(vec![ContentBlock::text("c".repeat(400))]),
+        );
         let meter = HeuristicTokenMeter;
         let measurement = meter.measure(&session, None);
-        let range = select_compactable_range(&session, &measurement, 100).unwrap().unwrap();
+        let range = select_compactable_range(&session, &measurement, 100)
+            .unwrap()
+            .unwrap();
         assert_eq!(range.start, 1);
         assert!(range.end >= 1);
     }

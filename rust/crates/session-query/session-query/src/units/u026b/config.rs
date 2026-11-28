@@ -1,6 +1,9 @@
 //! Public configuration and typed failures for the combined session-query service.
 
-use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -132,7 +135,9 @@ pub fn optional_throw(signal: Option<&CancellationToken>) -> SessionQueryResult<
 
 /// Validate backend-independent configuration.
 pub fn validate_config(config: Config) -> SessionQueryResult<(u64, usize, usize)> {
-    let read_window_max = config.read_window_max.unwrap_or(SESSION_QUERY_READ_WINDOW_MAX);
+    let read_window_max = config
+        .read_window_max
+        .unwrap_or(SESSION_QUERY_READ_WINDOW_MAX);
     let persisted = config
         .persisted_read_concurrency
         .unwrap_or(SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY);

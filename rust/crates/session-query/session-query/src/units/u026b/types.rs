@@ -53,7 +53,9 @@ pub enum SurfaceOp {
 impl SurfaceOp {
     pub fn replacement(&self) -> Option<(SessionSeq, SessionSeq)> {
         match self {
-            Self::Replace { start_seq, end_seq, .. } => Some((*start_seq, *end_seq)),
+            Self::Replace {
+                start_seq, end_seq, ..
+            } => Some((*start_seq, *end_seq)),
             _ => None,
         }
     }
@@ -285,16 +287,24 @@ pub enum SessionAvailability {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum SessionResultFilter {
-    Id { values: Vec<SessionId> },
-    Cwd { values: Vec<Option<String>> },
+    Id {
+        values: Vec<SessionId>,
+    },
+    Cwd {
+        values: Vec<Option<String>>,
+    },
     CreatedAt {
         #[serde(skip_serializing_if = "Option::is_none")]
         from: Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         to: Option<f64>,
     },
-    Parent { values: Vec<Option<SessionId>> },
-    Availability { values: Vec<SessionAvailability> },
+    Parent {
+        values: Vec<Option<SessionId>>,
+    },
+    Availability {
+        values: Vec<SessionAvailability>,
+    },
 }
 
 /// One event predicate. A filter array is ANDed; list-valued clauses are ORed.
@@ -313,9 +323,15 @@ pub enum SessionEventResultFilter {
         #[serde(skip_serializing_if = "Option::is_none")]
         to: Option<f64>,
     },
-    Type { values: Vec<SessionEventType> },
-    Surface { values: Vec<SessionEventSurface> },
-    Text { text: String },
+    Type {
+        values: Vec<SessionEventType>,
+    },
+    Surface {
+        values: Vec<SessionEventSurface>,
+    },
+    Text {
+        text: String,
+    },
 }
 
 /// Searchable semantic document derived from one session event.

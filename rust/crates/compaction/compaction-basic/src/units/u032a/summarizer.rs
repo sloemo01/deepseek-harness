@@ -1,6 +1,13 @@
 //! Default one-shot summarization, stream assembly, and durable checkpoint framing.
 
-use std::{collections::BTreeMap, fmt, sync::{Arc, atomic::{AtomicBool, Ordering}}};
+use std::{
+    collections::BTreeMap,
+    fmt,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use futures::{StreamExt, stream::BoxStream};
 use serde::{Deserialize, Serialize};
@@ -81,7 +88,11 @@ impl ContentBlock {
         Self(json!({ "type": "reasoning", "text": text.into() }))
     }
 
-    pub fn tool_call(id: impl Into<String>, name: impl Into<String>, arguments: impl Into<String>) -> Self {
+    pub fn tool_call(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        arguments: impl Into<String>,
+    ) -> Self {
         Self(json!({
             "type": "tool-call",
             "id": id.into(),
@@ -172,7 +183,8 @@ pub struct CancellationToken {
 
 impl PartialEq for CancellationToken {
     fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.cancelled, &other.cancelled) || self.is_cancelled() == other.is_cancelled()
+        Arc::ptr_eq(&self.cancelled, &other.cancelled)
+            || self.is_cancelled() == other.is_cancelled()
     }
 }
 
@@ -294,9 +306,18 @@ impl Default for FinishReason {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum StreamChunk {
-    BlockStart { index: usize, block_type: String },
-    TextDelta { index: usize, text: String },
-    ReasoningDelta { index: usize, text: String },
+    BlockStart {
+        index: usize,
+        block_type: String,
+    },
+    TextDelta {
+        index: usize,
+        text: String,
+    },
+    ReasoningDelta {
+        index: usize,
+        text: String,
+    },
     ToolCallDelta {
         index: usize,
         id: String,
@@ -304,8 +325,13 @@ pub enum StreamChunk {
         name: Option<String>,
         arguments_delta: String,
     },
-    BlockEnd { index: usize, block: ContentBlock },
-    Usage { usage: TokenUsage },
+    BlockEnd {
+        index: usize,
+        block: ContentBlock,
+    },
+    Usage {
+        usage: TokenUsage,
+    },
     Finish {
         reason: FinishReason,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -341,14 +367,17 @@ impl BlockAssembler {
             StreamChunk::BlockStart { index, block_type } => {
                 if !self.partials.contains_key(&index) {
                     self.order.push(index);
-                    self.partials.insert(index, PartialBlock {
-                        block_type,
-                        text: String::new(),
-                        tool_call_id: None,
-                        tool_call_name: None,
-                        tool_call_arguments: String::new(),
-                        block: None,
-                    });
+                    self.partials.insert(
+                        index,
+                        PartialBlock {
+                            block_type,
+                            text: String::new(),
+                            tool_call_id: None,
+                            tool_call_name: None,
+                            tool_call_arguments: String::new(),
+                            block: None,
+                        },
+                    );
                 }
             }
             StreamChunk::TextDelta { index, text } => {
@@ -363,7 +392,12 @@ impl BlockAssembler {
                     partial.text.push_str(&text);
                 }
             }
-            StreamChunk::ToolCallDelta { index, id, name, arguments_delta } => {
+            StreamChunk::ToolCallDelta {
+                index,
+                id,
+                name,
+                arguments_delta,
+            } => {
                 let partial = self.ensure(index, "tool-call");
                 if partial.block.is_none() {
                     partial.tool_call_id = Some(id);
@@ -380,7 +414,10 @@ impl BlockAssembler {
                 }
             }
             StreamChunk::Usage { usage } => self.usage = Some(usage),
-            StreamChunk::Finish { reason, replay_state } => {
+            StreamChunk::Finish {
+                reason,
+                replay_state,
+            } => {
                 self.finish = Some(reason);
                 self.replay_state = replay_state;
             }
@@ -390,14 +427,17 @@ impl BlockAssembler {
     fn ensure(&mut self, index: usize, block_type: &str) -> &mut PartialBlock {
         if !self.partials.contains_key(&index) {
             self.order.push(index);
-            self.partials.insert(index, PartialBlock {
-                block_type: block_type.to_owned(),
-                text: String::new(),
-                tool_call_id: None,
-                tool_call_name: None,
-                tool_call_arguments: String::new(),
-                block: None,
-            });
+            self.partials.insert(
+                index,
+                PartialBlock {
+                    block_type: block_type.to_owned(),
+                    text: String::new(),
+                    tool_call_id: None,
+                    tool_call_name: None,
+                    tool_call_arguments: String::new(),
+                    block: None,
+                },
+            );
         }
         self.partials.get_mut(&index).expect("inserted partial")
     }
@@ -531,7 +571,9 @@ pub async fn summarize_with_llm(
     }
 
     let mut messages = input.messages.clone();
-    messages.push(Message::user(vec![ContentBlock::text(COMPACTION_INSTRUCTION)]));
+    messages.push(Message::user(vec![ContentBlock::text(
+        COMPACTION_INSTRUCTION,
+    )]));
     let options = GenerateOptions {
         provider: target.provider.clone(),
         model: target.model.clone(),
@@ -558,10 +600,11 @@ pub async fn summarize_with_llm(
 
     let raw_output = assembler.blocks()?;
     let summary = summary_text(&raw_output)?;
-    if !summary
-        .iter()
-        .any(|block| block.text_value().is_some_and(|text| !text.trim().is_empty()))
-    {
+    if !summary.iter().any(|block| {
+        block
+            .text_value()
+            .is_some_and(|text| !text.trim().is_empty())
+    }) {
         return Err(HarnessError::plain(
             "summarization produced no text summary content",
         ));
@@ -641,11 +684,26 @@ mod tests {
     #[test]
     fn assembler_concatenates_stream_order() {
         let mut assembler = BlockAssembler::default();
-        assembler.push(StreamChunk::BlockStart { index: 2, block_type: "text".into() });
-        assembler.push(StreamChunk::TextDelta { index: 2, text: "a".into() });
-        assembler.push(StreamChunk::TextDelta { index: 2, text: "b".into() });
-        assembler.push(StreamChunk::BlockStart { index: 1, block_type: "text".into() });
-        assembler.push(StreamChunk::TextDelta { index: 1, text: "c".into() });
+        assembler.push(StreamChunk::BlockStart {
+            index: 2,
+            block_type: "text".into(),
+        });
+        assembler.push(StreamChunk::TextDelta {
+            index: 2,
+            text: "a".into(),
+        });
+        assembler.push(StreamChunk::TextDelta {
+            index: 2,
+            text: "b".into(),
+        });
+        assembler.push(StreamChunk::BlockStart {
+            index: 1,
+            block_type: "text".into(),
+        });
+        assembler.push(StreamChunk::TextDelta {
+            index: 1,
+            text: "c".into(),
+        });
         let blocks = assembler.blocks().unwrap();
         assert_eq!(blocks[0].text_value(), Some("ab"));
         assert_eq!(blocks[1].text_value(), Some("c"));
