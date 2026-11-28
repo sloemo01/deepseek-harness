@@ -1,0 +1,30 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/shell/pwsh-sandbox/src/helpers.ts",
+      "lines": 121,
+      "bytes": 5393
+    },
+    {
+      "path": "packages/shell/pwsh-sandbox/src/index.ts",
+      "lines": 201,
+      "bytes": 8854
+    }
+  ],
+  "interfaces": [
+    "RunnerFailureMatch"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Config"
+  ],
+  "functions": [
+    "isUsableWorkdir",
+    "isRunnerSpawnFailure",
+    "classifyDenial",
+    "classifyRunnerFailure",
+    "matchesSignature"
+  ],
+  "jsxRoots": 0
+}
