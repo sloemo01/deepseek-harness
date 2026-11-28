@@ -4,14 +4,15 @@ use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
 };
+use std::time::Duration;
 
 use async_trait::async_trait;
 use dsh_ui_prelude::{
     ActiveTheme, FluentBuilder, Locale, div,
     gpui::{
-        self, AnyElement, AppContext, Context, Entity, EventEmitter, FocusHandle,
-        InteractiveElement, IntoElement, MouseButton, ParentElement, Render, SharedString, Styled,
-        Subscription, Window,
+        self, Animation, AnimationExt, AnyElement, AppContext, Context, Entity, EventEmitter,
+        FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ParentElement,
+        Render, SharedString, Styled, Subscription, Window,
     },
     px,
 };
@@ -26,7 +27,7 @@ use crate::units::u049d::{
 
 use super::{
     OfferedPlugin, PluginAccess, ShareCapabilitiesPickerEvent, ShareCapabilitiesPickerView,
-    selection_for_offered,
+    selection_for_offered, walk_segment_index,
 };
 
 /// What the connectivity step established for the address in force.
@@ -320,6 +321,27 @@ impl ShareCreateFormController {
     }
 }
 
+/// CSS `ease` (`cubic-bezier(0.25, 0.1, 0.25, 1)`), solved from time to progress.
+fn css_ease(time: f32) -> f32 {
+    fn cubic(t: f32, a: f32, b: f32) -> f32 {
+        let inverse = 1.0 - t;
+        3.0 * inverse * inverse * t * a + 3.0 * inverse * t * t * b + t * t * t
+    }
+    let time = time.clamp(0.0, 1.0);
+    let mut low = 0.0;
+    let mut high = 1.0;
+    let mut t = time;
+    for _ in 0..24 {
+        t = (low + high) * 0.5;
+        if cubic(t, 0.25, 0.25) < time {
+            low = t;
+        } else {
+            high = t;
+        }
+    }
+    cubic(t, 0.1, 1.0)
+}
+
 /// User intent emitted by the native create form. `CreateRequested` is emitted only by the
 /// footer/action owner; this field view owns the permission values themselves.
 #[derive(Clone, Debug, PartialEq)]
@@ -336,6 +358,11 @@ impl EventEmitter<ShareCreateFormEvent> for ShareCreateFormView {}
 /// mirror them into the platform-neutral [`ShareCreateFormController`] through the events.
 pub struct ShareCreateFormView {
     pub focus_handle: FocusHandle,
+    pub session_mode_focus: FocusHandle,
+    pub fork_focus: FocusHandle,
+    /// Whether the platform requests reduced motion; the shell binds the OS/browser setting.
+    pub reduced_motion: bool,
+    allows_fork_interacted: bool,
     pub form: ShareCreateFormState,
     pub disabled: bool,
     pub locale: Locale,
@@ -369,6 +396,10 @@ impl ShareCreateFormView {
         });
         Self {
             focus_handle: cx.focus_handle(),
+            session_mode_focus: cx.focus_handle(),
+            fork_focus: cx.focus_handle(),
+            reduced_motion: false,
+            allows_fork_interacted: false,
             form,
             disabled: false,
             locale: Locale::detect(),
@@ -429,6 +460,7 @@ impl ShareCreateFormView {
             return;
         }
         self.form.allows_fork = value;
+        self.allows_fork_interacted = true;
         cx.emit(ShareCreateFormEvent::AllowsForkChanged(value));
         cx.notify();
     }
@@ -437,6 +469,42 @@ impl ShareCreateFormView {
         let palette = cx.theme().palette;
         let entity = cx.entity();
         let mut options = div()
+            .id(SharedString::from(format!(
+                "{}-tablist",
+                self.form.session_mode_control_id
+            )))
+            .track_focus(&self.session_mode_focus)
+            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
+                let unavailable = view.disabled || view.form.busy;
+                let selected = if view.form.session_mode == ViewerSessionMode::View {
+                    0
+                } else {
+                    1
+                };
+                if let Some(target) =
+                    walk_segment_index(2, |_| !unavailable, selected, event.keystroke.key.as_str())
+                    && target != selected
+                {
+                    let mode = if target == 0 {
+                        ViewerSessionMode::View
+                    } else {
+                        ViewerSessionMode::Write
+                    };
+                    view.set_session_mode(mode, cx);
+                    window.prevent_default();
+                    cx.stop_propagation();
+                } else if walk_segment_index(
+                    2,
+                    |_| !unavailable,
+                    selected,
+                    event.keystroke.key.as_str(),
+                )
+                .is_some()
+                {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                }
+            }))
             .flex()
             .items_center()
             .gap(px(2.0))
@@ -503,6 +571,15 @@ impl ShareCreateFormView {
         let checked = self.form.allows_fork;
         div()
             .id("liveshare-create-allows-fork")
+            .track_focus(&self.fork_focus)
+            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
+                if matches!(event.keystroke.key.as_str(), "enter" | " ") {
+                    let checked = view.form.allows_fork;
+                    view.set_allows_fork(!checked, cx);
+                    window.prevent_default();
+                    cx.stop_propagation();
+                }
+            }))
             .flex_none()
             .w(px(36.0))
             .h(px(20.0))
@@ -523,17 +600,34 @@ impl ShareCreateFormView {
                         let _ = entity.update(cx, |view, cx| view.set_allows_fork(!checked, cx));
                     })
             })
-            .child(
-                div()
-                    .size(px(16.0))
-                    .rounded_full()
-                    .bg(if checked {
-                        palette.alias_label_primary_foreground
-                    } else {
-                        palette.alias_switch_thumb
-                    })
-                    .ml(if checked { px(16.0) } else { px(0.0) }),
-            )
+            .child({
+                let thumb = div().size(px(16.0)).rounded_full().bg(if checked {
+                    palette.alias_label_primary_foreground
+                } else {
+                    palette.alias_switch_thumb
+                });
+                if self.allows_fork_interacted && !self.reduced_motion {
+                    let id = SharedString::from(format!("liveshare-create-fork-thumb-{checked}"));
+                    thumb
+                        .with_animation(
+                            id,
+                            Animation::new(Duration::from_millis(120)).with_easing(css_ease),
+                            move |thumb, progress| {
+                                let offset = if checked {
+                                    16.0 * progress
+                                } else {
+                                    16.0 * (1.0 - progress)
+                                };
+                                thumb.ml(px(offset))
+                            },
+                        )
+                        .into_any_element()
+                } else {
+                    thumb
+                        .ml(if checked { px(16.0) } else { px(0.0) })
+                        .into_any_element()
+                }
+            })
             .into_any_element()
     }
 }

@@ -5,7 +5,7 @@ use std::{cmp::Ordering, rc::Rc};
 use dsh_ui_prelude::{
     ActiveTheme, FluentBuilder, Locale, div,
     gpui::{
-        self, AnyElement, App, Context, EventEmitter, FocusHandle, InteractiveElement, IntoElement,
+        self, AnyElement, Context, EventEmitter, FocusHandle, InteractiveElement, IntoElement,
         KeyDownEvent, MouseButton, ParentElement, Render, SharedString, StatefulInteractiveElement,
         Styled, Window,
     },
@@ -486,7 +486,6 @@ impl ShareCapabilitiesPickerView {
     }
 
     fn segmented_access(&self, cx: &mut Context<Self>) -> AnyElement {
-        let entity = cx.entity();
         let selected = self.access;
         let options = [
             (
@@ -513,9 +512,9 @@ impl ShareCapabilitiesPickerView {
             |index| options[index].1,
             |index| options[index].2.clone(),
             |index| options[index].0 == selected,
-            Rc::new(move |index, cx| {
+            Rc::new(move |view, index, cx| {
                 let next = choose_options[index].0;
-                let _ = entity.update(cx, |view, cx| view.pick_access(next, cx));
+                view.pick_access(next, cx);
             }),
         )
     }
@@ -527,7 +526,6 @@ impl ShareCapabilitiesPickerView {
         exposure: PluginExposure,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let entity = cx.entity();
         let plugin = plugin.to_owned();
         let options = [
             (
@@ -554,10 +552,10 @@ impl ShareCapabilitiesPickerView {
             |option| options[option].1,
             |option| options[option].2.clone(),
             |option| options[option].0 == exposure,
-            Rc::new(move |option, cx| {
+            Rc::new(move |view, option, cx| {
                 let next = choose_values[option];
                 let plugin = plugin.clone();
-                let _ = entity.update(cx, |view, cx| view.pick_plugin(&plugin, next, cx));
+                view.pick_plugin(&plugin, next, cx);
             }),
         )
     }
@@ -571,14 +569,16 @@ impl ShareCapabilitiesPickerView {
         value_at: impl Fn(usize) -> &'static str,
         label_at: impl Fn(usize) -> String,
         selected_at: impl Fn(usize) -> bool,
-        choose: Rc<dyn Fn(usize, &mut App) + 'static>,
+        choose: Rc<dyn Fn(&mut Self, usize, &mut Context<Self>) + 'static>,
     ) -> AnyElement {
         let palette = cx.theme().palette;
+        let entity = cx.entity();
         let selected = (0..count).find(|index| selected_at(*index)).unwrap_or(0);
         let mut tabs = Vec::with_capacity(count);
         for index in 0..count {
             let active = selected_at(index);
             let choose = choose.clone();
+            let entity = entity.clone();
             let tab_id = SharedString::from(format!("{id}-{}", value_at(index)));
             tabs.push(
                 div()
@@ -620,7 +620,8 @@ impl ShareCapabilitiesPickerView {
                     .when(!self.disabled, |tab| {
                         tab.cursor_pointer()
                             .on_mouse_down(MouseButton::Left, move |_, _, cx| {
-                                choose(index, cx);
+                                let choose = choose.clone();
+                                let _ = entity.update(cx, |view, cx| choose(view, index, cx));
                             })
                     })
                     .child(label_at(index))
@@ -638,7 +639,7 @@ impl ShareCapabilitiesPickerView {
                     walk_segment_index(count, |_| !view.disabled, selected_index, key)
                 {
                     if target != selected_index {
-                        choose(target, cx);
+                        choose(view, target, cx);
                     }
                     selected_index = target;
                     let _ = selected_index;
