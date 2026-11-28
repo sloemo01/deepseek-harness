@@ -1,5 +1,8 @@
 //! Streaming transcript rendering.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use dsh_client_ui_core::conversation::{TranscriptRow, TranscriptRowKind};
 use leptos::prelude::*;
 
@@ -148,27 +151,68 @@ fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
     }
 }
 
-/// Incremental transcript with bottom-follow restoration. The adapter keeps
-/// the DOM as the only rendered copy; row identity comes from neutral keys.
+/// Incremental transcript with bounded rendering and bottom-follow restoration.
+/// Row identity comes from neutral keys. Long reconnect baselines render their
+/// tail first; older rows page in without growing the DOM to the full history.
 #[component]
 pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl IntoView {
+    const INITIAL_ROWS: usize = 200;
+    const PAGE_ROWS: usize = 200;
+    const FOLLOW_BOTTOM_PX: i32 = 64;
+
     let scroll_ref = NodeRef::<leptos::html::Div>::new();
+    let follow_bottom = Rc::new(Cell::new(true));
+    let older_pages = RwSignal::new(0usize);
+
+    let effect_follow = follow_bottom.clone();
     Effect::new(move |_| {
         let count = rows.with(Vec::len);
         if count > 0
+            && effect_follow.get()
             && let Some(element) = scroll_ref.get()
         {
             element.set_scroll_top(element.scroll_height());
         }
     });
+
+    let scroll_follow = follow_bottom.clone();
+    let visible_rows = move || {
+        let all = rows.get();
+        let budget = INITIAL_ROWS + older_pages.get() * PAGE_ROWS;
+        let start = all.len().saturating_sub(budget);
+        all[start..].to_vec()
+    };
+    let hidden_count = move || {
+        let len = rows.with(Vec::len);
+        let budget = INITIAL_ROWS + older_pages.get() * PAGE_ROWS;
+        len.saturating_sub(budget)
+    };
+    let has_hidden_rows = move || hidden_count() > 0;
+
     view! {
-        <div class="dsh-transcript" aria-label="Conversation transcript" node_ref=scroll_ref>
+        <div
+            class="dsh-transcript"
+            aria-label="Conversation transcript"
+            node_ref=scroll_ref
+            on:scroll=move |event| {
+                let element = event_target::<web_sys::HtmlDivElement>(&event);
+                let distance = element.scroll_height() - element.scroll_top() - element.client_height();
+                scroll_follow.set(distance <= FOLLOW_BOTTOM_PX);
+            }
+        >
+            <Show when=has_hidden_rows>
+                <div class="dsh-transcript-window-control">
+                    <button type="button" on:click=move |_| older_pages.update(|pages| *pages += 1)>
+                        {move || format!("Show {} earlier rows", hidden_count().min(PAGE_ROWS))}
+                    </button>
+                </div>
+            </Show>
             <Show
                 when=move || !rows.with(Vec::is_empty)
                 fallback=|| view! { <div class="dsh-empty-transcript">"Start a conversation below."</div> }
             >
                 <For
-                    each=move || rows.get()
+                    each=visible_rows
                     key=|row| row.key.clone()
                     children=|row| view! { <TranscriptRowView row=row/> }
                 />
