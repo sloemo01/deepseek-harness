@@ -70,7 +70,6 @@ pub struct DirectoryFlowState {
     pub busy: bool,
 }
 
-
 /// What the Host reported running when it refused a plain archive, in family
 /// order. Mirrors `SessionActivity` of the workspace controller.
 #[derive(Clone, Debug, PartialEq)]
