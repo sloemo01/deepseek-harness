@@ -2,16 +2,19 @@
 
 use crate::{HostState, Phase};
 use axum::{
-    Json,
     body::Bytes,
     extract::{DefaultBodyLimit, FromRequest, Request, State},
     http::{HeaderMap, Method, StatusCode, Uri, header},
     response::{IntoResponse, Response},
 };
+use dsh_api_gateway::unary::{
+    API_PATH, RpcResult as WireRpcResult, ServerResponse, ServerResponseBody, check_unary_http,
+    parse_body, parse_client_request,
+};
 use dsh_core::{PeerId, RpcId};
 use dsh_prelude::{
     async_trait,
-    serde_json::{Map, Value, from_slice, json},
+    serde_json::{Map, Value},
 };
 use std::{collections::HashMap, sync::Arc};
 use tokio::sync::watch;
@@ -143,12 +146,17 @@ fn valid_endpoint(endpoint: &str) -> bool {
 pub(crate) async fn handle(State(state): State<Arc<HostState>>, request: Request) -> Response {
     let (parts, body) = request.into_parts();
     let uri = parts.uri.clone();
-    let Some(endpoint) = uri
-        .path()
-        .strip_prefix("/api/")
-        .filter(|value| valid_endpoint(value))
-    else {
-        return (StatusCode::NOT_FOUND, "not found").into_response();
+    let content_type = parts
+        .headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok());
+    let endpoint = match check_unary_http(API_PATH, parts.method.as_str(), uri.path(), content_type)
+    {
+        Ok(endpoint) => endpoint,
+        Err(rejection) => {
+            let status = StatusCode::from_u16(rejection.status()).unwrap();
+            return (status, rejection.body()).into_response();
+        }
     };
     let peer = match &state.remote.admission {
         Some(admission) => admission.admit(&parts.headers, &parts.method, &parts.uri),
@@ -172,19 +180,6 @@ pub(crate) async fn handle(State(state): State<Arc<HostState>>, request: Request
     else {
         return (StatusCode::NOT_FOUND, "not found").into_response();
     };
-    let media_type = parts
-        .headers
-        .get(header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(';').next())
-        .map(str::trim);
-    if !media_type.is_some_and(|value| value.eq_ignore_ascii_case("application/json")) {
-        return (
-            StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            "content type must be application/json",
-        )
-            .into_response();
-    }
     let mut request = Request::from_parts(parts, body);
     DefaultBodyLimit::max(MAX_REQUEST_BODY_BYTES).apply(&mut request);
     let bytes = match Bytes::from_request(request, &()).await {
@@ -198,34 +193,23 @@ pub(crate) async fn handle(State(state): State<Arc<HostState>>, request: Request
         }
         Err(_) => return (StatusCode::BAD_REQUEST, "body is not JSON").into_response(),
     };
-    let Ok(mut message) = from_slice::<Value>(&bytes) else {
-        return (StatusCode::BAD_REQUEST, "body is not JSON").into_response();
+    let message = match parse_body(&bytes) {
+        Ok(message) => message,
+        Err(rejection) => {
+            let status = StatusCode::from_u16(rejection.status()).unwrap();
+            return (status, rejection.body()).into_response();
+        }
     };
-    let rpc_id = message.get("rpcId").and_then(Value::as_str);
-    let issues = envelope_issues(&message);
-    let id = RpcId::from(rpc_id.unwrap_or("invalid-request"));
-    if !issues.is_empty() {
-        return bad_request(id, "invalid client-request message".into(), issues);
-    }
-    let method = message["method"].as_str().expect("method checked");
-    if method != endpoint {
-        return bad_request(
-            id,
-            format!(
-                "method {} does not match endpoint {}",
-                json!(method),
-                json!(endpoint)
-            ),
-            vec![],
-        );
-    }
+    let client_request = match parse_client_request(&message, endpoint) {
+        Ok(request) => request,
+        Err(response) => return wire_response(response),
+    };
+    let id = RpcId::from(client_request.rpc_id.as_str());
     let host = state.lifecycle.subscribe();
     if host.borrow().is_ending() {
         return (StatusCode::SERVICE_UNAVAILABLE, "service unavailable").into_response();
     }
-    let payload = message
-        .as_object_mut()
-        .and_then(|object| object.remove("payload"));
+    let payload = Some(client_request.payload);
     let (_request_lifetime, request) = watch::channel(());
     let result = handler
         .call(
@@ -240,74 +224,46 @@ pub(crate) async fn handle(State(state): State<Arc<HostState>>, request: Request
     response(id, result)
 }
 
-fn input_type(value: Option<&Value>) -> &'static str {
-    match value {
-        None => "undefined",
-        Some(Value::Null) => "null",
-        Some(Value::Bool(_)) => "boolean",
-        Some(Value::Number(_)) => "number",
-        Some(Value::String(_)) => "string",
-        Some(Value::Array(_)) => "array",
-        Some(Value::Object(_)) => "object",
-    }
-}
-
-fn envelope_issues(message: &Value) -> Vec<Value> {
-    if !message.is_object() {
-        let received = input_type(Some(message));
-        return vec![json!({
-            "code":"invalid_type", "expected":"object", "path":[],
-            "message":format!("Invalid input: expected object, received {received}"),
-        })];
-    }
-    let mut issues = Vec::new();
-    if message.get("type").and_then(Value::as_str) != Some("client-request") {
-        issues.push(json!({
-            "code":"invalid_value", "values":["client-request"], "path":["type"],
-            "message":"Invalid input: expected \"client-request\"",
-        }));
-    }
-    for key in ["rpcId", "method"] {
-        let value = message.get(key);
-        if !value.is_some_and(Value::is_string) {
-            let received = input_type(value);
-            issues.push(json!({
-                "code":"invalid_type", "expected":"string", "path":[key],
-                "message":format!("Invalid input: expected string, received {received}"),
-            }));
-        }
-    }
-    issues
-}
-
-fn bad_request(id: RpcId, message: String, issues: Vec<Value>) -> Response {
-    response(
-        id,
-        Err(RemoteFailure {
-            code: "gateway/bad-request".into(),
-            message,
-            details: Map::from_iter([("issues".into(), Value::Array(issues))]),
-        }),
-    )
-}
-
 fn response(id: RpcId, result: RemoteResult) -> Response {
     let result = match result {
-        Ok(Some(value)) => json!({"ok":true,"value":value}),
-        Ok(None) => json!({"ok":true}),
+        Ok(value) => WireRpcResult::Ok {
+            value,
+            attachments: Vec::new(),
+        },
         Err(RemoteFailure {
             code,
             message,
             details,
-        }) => json!({"ok":false,"error":{"code":code,"message":message,"details":details}}),
+        }) => WireRpcResult::Err(dsh_api_gateway::error::RemoteFailure {
+            code,
+            message,
+            details,
+        }),
     };
-    Json(json!({ "type": "server-response", "rpcId": id, "result": result })).into_response()
+    wire_response(ServerResponse {
+        rpc_id: dsh_api_gateway::ids::RpcId::new_unchecked(id.as_str()),
+        result,
+    })
+}
+
+fn wire_response(response: ServerResponse) -> Response {
+    match response.encode() {
+        ServerResponseBody::Json(text) => {
+            ([(header::CONTENT_TYPE, "application/json")], text).into_response()
+        }
+        // The legacy in-process endpoint facade cannot produce detached bytes;
+        // canonical browser composition owns multipart when a byte facade exists.
+        ServerResponseBody::Multipart { metadata, .. } => {
+            ([(header::CONTENT_TYPE, "application/json")], metadata).into_response()
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use axum::body::{Body, to_bytes};
+    use dsh_prelude::serde_json::{from_slice, json};
     use tower::Service;
 
     struct Admit;

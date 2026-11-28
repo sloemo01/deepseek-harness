@@ -327,10 +327,14 @@ pub async fn serve_until(
     let _bound = BoundLifecycle(&state.lifecycle);
     tracing::info!(bind = %address, "dsh web host ready");
     let stopping = state.clone();
+    let stopping_admission = state.admission().cloned();
     let result = axum::serve(listener, router(state.clone()))
         .with_graceful_shutdown(async move {
             shutdown.await;
             stopping.lifecycle.mark_stopping();
+            if let Some(admission) = stopping_admission {
+                admission.shutdown().await;
+            }
         })
         .await;
     if let Some(admission) = state.admission() {

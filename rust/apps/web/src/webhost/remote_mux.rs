@@ -131,7 +131,16 @@ pub async fn handle(
     // of silently claiming extension support. Canonical mux behavior itself is
     // independent of that extension and remains in the Gateway owner.
     let api = peer.api.clone();
+    let failed_api = api.clone();
+    let failed_admission = admission.clone();
     let gateway_peer = peer.gateway.clone();
+    let ws = ws.on_failed_upgrade(move |_| {
+        if let Some(api) = failed_api {
+            tokio::spawn(async move {
+                failed_admission.release_api_socket(&api).await;
+            });
+        }
+    });
     ws.write_buffer_size(128 * 1024)
         .max_write_buffer_size(options.stream_outbox_bytes + 128 * 1024)
         .on_upgrade(move |socket| {
@@ -178,5 +187,152 @@ mod tests {
         };
         assert_eq!(frame.code, 1008);
         assert_eq!(frame.reason.as_str(), "invalid Remote stream request");
+    }
+}
+
+#[cfg(test)]
+mod integration_tests {
+    use crate::webhost::admission::AdmissionController;
+    use crate::webhost::{WebHostConfig, WebHostState, serve_until};
+    use dsh_api_gateway::units::u001::gateway::TypertGatewayDispatcher;
+    use dsh_api_gateway::units::u001::host_api::TypertGatewayRuntime;
+    use dsh_api_gateway::units::u001::host_events::RemoteEventBroker;
+    use dsh_host_authentication_token::units::u010c::{
+        AuthenticationTokenRuntime, Config as AuthConfig, CredentialProviderFacade,
+        InMemoryCredentialProvider, ProcessOwner,
+    };
+    use futures::{SinkExt, StreamExt};
+    use std::sync::Arc;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpStream;
+    use tokio_tungstenite::tungstenite;
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+    use url::Url;
+
+    async fn running_host() -> (
+        std::net::SocketAddr,
+        String,
+        tokio::sync::oneshot::Sender<()>,
+        tokio::task::JoinHandle<std::io::Result<()>>,
+    ) {
+        let config = WebHostConfig::ephemeral();
+        let credentials = InMemoryCredentialProvider::default();
+        let auth = AuthenticationTokenRuntime::create(
+            &ProcessOwner::new(),
+            &credentials as &dyn CredentialProviderFacade,
+            AuthConfig::default(),
+        )
+        .await
+        .unwrap();
+        let launch = auth.entry_url("http://127.0.0.1").unwrap().url;
+        let launch = Url::parse(&launch).unwrap();
+        let token = launch
+            .query_pairs()
+            .find(|(name, _)| name == "token")
+            .map(|(_, value)| value.into_owned())
+            .unwrap();
+        let admission = AdmissionController::from_runtime(&config, auth);
+        let gateway = Arc::new(TypertGatewayRuntime::new(
+            TypertGatewayDispatcher::new(),
+            RemoteEventBroker::new(None),
+        ));
+        let state = WebHostState::with_admission(config, Some(gateway), Some(admission)).unwrap();
+        let server_state = state.clone();
+        let (stop, stopped) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(serve_until(server_state, async move {
+            let _ = stopped.await;
+        }));
+        let address = state.lifecycle().ready().await.unwrap();
+        (address, token, stop, server)
+    }
+
+    async fn connect_cookie(address: std::net::SocketAddr, token: &str) -> String {
+        let mut socket = TcpStream::connect(address).await.unwrap();
+        socket
+            .write_all(
+                format!(
+                    "GET /connect?token={token} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
+                )
+                .as_bytes(),
+            )
+            .await
+            .unwrap();
+        let mut response = Vec::new();
+        socket.read_to_end(&mut response).await.unwrap();
+        let response = String::from_utf8(response).unwrap();
+        assert!(response.starts_with("HTTP/1.1 302"), "{response}");
+        response
+            .split("\r\n")
+            .find_map(|line| line.strip_prefix("set-cookie: "))
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_owned()
+    }
+
+    fn websocket_request(
+        address: std::net::SocketAddr,
+        cookie: &str,
+    ) -> tungstenite::handshake::client::Request {
+        let mut request = format!("ws://{address}/api/remote.mux")
+            .into_client_request()
+            .unwrap();
+        request
+            .headers_mut()
+            .insert("cookie", cookie.parse().unwrap());
+        request
+            .headers_mut()
+            .insert("origin", format!("http://{address}").parse().unwrap());
+        request
+    }
+
+    #[tokio::test]
+    async fn axum_upgrade_carries_canonical_binary_close() {
+        let (address, token, stop, server) = running_host().await;
+        let cookie = connect_cookie(address, &token).await;
+        let (mut socket, _) = tokio_tungstenite::connect_async(websocket_request(address, &cookie))
+            .await
+            .unwrap();
+        socket
+            .send(tungstenite::Message::Binary(bytes::Bytes::from_static(
+                b"x",
+            )))
+            .await
+            .unwrap();
+        let close = tokio::time::timeout(std::time::Duration::from_secs(1), async {
+            loop {
+                match socket.next().await {
+                    Some(Ok(tungstenite::Message::Close(frame))) => break frame,
+                    Some(Ok(_)) => {}
+                    other => panic!("unexpected websocket item: {other:?}"),
+                }
+            }
+        })
+        .await
+        .unwrap();
+        let frame = close.expect("close frame");
+        assert_eq!(
+            frame.code,
+            tungstenite::protocol::frame::coding::CloseCode::Unsupported
+        );
+        assert_eq!(frame.reason.as_str(), "text messages required");
+        let _ = stop.send(());
+        server.await.unwrap().unwrap();
+    }
+
+    #[tokio::test]
+    async fn wrong_origin_upgrade_is_denied_before_websocket_open() {
+        let (address, token, stop, server) = running_host().await;
+        let cookie = connect_cookie(address, &token).await;
+        let mut request = websocket_request(address, &cookie);
+        request
+            .headers_mut()
+            .insert("origin", "http://evil.example".parse().unwrap());
+        let error = tokio_tungstenite::connect_async(request).await.unwrap_err();
+        let text = error.to_string();
+        assert!(text.contains("403"), "{text}");
+        let _ = stop.send(());
+        server.await.unwrap().unwrap();
     }
 }
