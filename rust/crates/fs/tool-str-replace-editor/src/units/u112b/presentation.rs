@@ -53,9 +53,14 @@ pub(super) fn card(input: &Value) -> Option<Value> {
         }
         "view" | "insert" | "undo_edit" => {
             if command == "insert"
-                && let Some(line) = input.get("insert_line").and_then(Value::as_i64)
+                && let Some(line) = input.get("insert_line").and_then(Value::as_f64)
             {
-                location["line"] = json!(line.saturating_add(1).max(1));
+                let shifted = (line + 1.0).max(1.0);
+                location["line"] = if shifted.fract() == 0.0 && shifted.abs() < 9.0e15 {
+                    json!(shifted as i64)
+                } else {
+                    json!(shifted)
+                };
             }
             let kind = if command == "view" { "read" } else { "edit" };
             Some(json!({"card":"generic","title":title,"kind":kind,"locations":[location]}))

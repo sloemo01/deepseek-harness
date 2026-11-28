@@ -3,7 +3,7 @@ mod presentation;
 mod tests;
 
 use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
-use dsh_fs_fs::{EntryKind, FileSystem, FsErrorCode, FsTarget, FsVersion, WriteIntent};
+use dsh_fs_fs::{EntryKind, FileSystem, FsErrorCode, FsInfo, FsTarget, FsVersion, WriteIntent};
 use dsh_prelude::async_trait;
 use serde_json::{Value, json};
 use std::{
@@ -123,143 +123,148 @@ impl Call<'_> {
         self.context.check_cancelled()?;
         let command = input.get("command").and_then(Value::as_str).filter(|command| COMMANDS.contains(command))
             .ok_or_else(|| args("Invalid command. Allowed options are: `view`, `create`, `str_replace`, `insert`, `undo_edit`."))?;
+        match command {
+            "create" => self.create(input),
+            "str_replace" => self.replace_in(input),
+            "insert" => self.insert_in(input),
+            "undo_edit" => {
+                let (target, _) = self.resolve_target(input)?;
+                self.undo(&target)
+            }
+            _ => self.view(input),
+        }
+    }
+
+    fn resolve_target(&self, input: &Value) -> Result<(FsTarget, String), ToolError> {
         let path = input
             .get("path")
             .and_then(Value::as_str)
             .filter(|path| !path.trim().is_empty())
             .ok_or_else(|| args("path must be a non-empty string"))?;
-        if command == "str_replace" && input.get("new_str").is_some_and(Value::is_null) {
-            return Err(args(
-                "Parameter `new_str` must be omitted or contain a string for command: str_replace",
-            ));
-        }
-        let create = (command == "create")
-            .then(|| required(input, "file_text", command))
-            .transpose()?;
-        let insert = if command == "insert" {
-            let line =
-                optional(input, "insert_line").ok_or_else(|| missing("insert_line", command))?;
-            Some((line, required(input, "new_str", command)?))
-        } else {
-            None
-        };
         if !Path::new(path).is_absolute() {
             return Err(args(format!(
                 "The path {path} is not an absolute path, it should start with `/`. Maybe you meant /{path}?"
             )));
         }
         let target = self.fs.resolve(Path::new(path))?;
+        let display = target.display_path.display().to_string();
+        Ok((target, display))
+    }
+
+    fn stat_existing(&self, target: &FsTarget, command: &str) -> Result<FsInfo, ToolError> {
         let path = target.display_path.display();
-        if let Some(contents) = create {
-            let exists = || {
-                fs_error(
-                    "FS_ALREADY_EXISTS",
-                    format!(
-                        "File already exists at: {path}. Cannot overwrite files using command `create`."
-                    ),
-                )
-            };
-            if self.fs.stat(&target)?.is_some() {
-                return Err(exists());
-            }
-            self.context.check_cancelled()?;
-            let result = self
-                .fs
-                .write_text(&target, contents, Some(WriteIntent::CreateIfAbsent))
-                .map_err(|error| {
-                    if error.code == FsErrorCode::NotObserved {
-                        exists()
-                    } else {
-                        self.policy.map_write_error(error.into())
-                    }
-                })?;
-            self.policy.observe(&target, Some(&result.version));
-            return Ok(format!("New file created successfully at: {path}"));
-        }
-        if command == "undo_edit" {
-            return self.undo(&target);
-        }
-        let is_edit = command != "view";
-        let expected = if is_edit {
-            self.policy.edit_intent(&target)?
-        } else {
-            None
-        };
-        let old = if command == "str_replace" {
-            let old = required(input, "old_str", command)?;
-            if old.is_empty() {
-                return Err(args(
-                    "Parameter `old_str` is empty for command: str_replace",
-                ));
-            }
-            Some(old)
-        } else {
-            None
-        };
-        let Some(info) = self.fs.stat(&target)? else {
-            self.policy.observe(&target, None);
+        let Some(info) = self.fs.stat(target)? else {
+            self.policy.observe(target, None);
             return Err(fs_error(
                 "FS_NOT_FOUND",
                 format!("The path {path} does not exist. Please provide a valid path."),
             ));
         };
-        let range = optional(input, "view_range");
-        if info.kind == EntryKind::Directory {
-            if is_edit {
-                return Err(fs_error(
-                    "FS_NOT_REGULAR_FILE",
-                    format!(
-                        "The path {path} is a directory and only the `view` command can be used on directories"
-                    ),
-                ));
-            }
-            if range.is_some() {
-                return Err(args(
-                    "The `view_range` parameter is not allowed when `path` points to a directory.",
-                ));
-            }
-            return self.list(&target);
-        }
-        if info.kind != EntryKind::File {
-            let (verb, detail) = match command {
-                "str_replace" => ("edit", "not a regular file"),
-                "insert" => ("insert into", "not a regular file"),
-                _ => ("view", "not a regular file or directory"),
-            };
+        if info.kind == EntryKind::Directory && command != "view" {
             return Err(fs_error(
                 "FS_NOT_REGULAR_FILE",
-                format!("cannot {verb} \"{path}\": {detail}"),
+                format!(
+                    "The path {path} is a directory and only the `view` command can be used on directories"
+                ),
+            ));
+        }
+        Ok(info)
+    }
+
+    fn create(&self, input: &Value) -> Result<String, ToolError> {
+        let contents = required(input, "file_text", "create")?;
+        let (target, path) = self.resolve_target(input)?;
+        let exists = || {
+            fs_error(
+                "FS_ALREADY_EXISTS",
+                format!(
+                    "File already exists at: {path}. Cannot overwrite files using command `create`."
+                ),
+            )
+        };
+        if self.fs.stat(&target)?.is_some() {
+            return Err(exists());
+        }
+        self.context.check_cancelled()?;
+        let result = self
+            .fs
+            .write_text(&target, contents, Some(WriteIntent::CreateIfAbsent))
+            .map_err(|error| {
+                if error.code == FsErrorCode::NotObserved {
+                    exists()
+                } else {
+                    self.policy.map_write_error(error.into())
+                }
+            })?;
+        self.policy.observe(&target, Some(&result.version));
+        Ok(format!("New file created successfully at: {path}"))
+    }
+
+    fn replace_in(&self, input: &Value) -> Result<String, ToolError> {
+        if input.get("new_str").is_some_and(Value::is_null) {
+            return Err(args(
+                "Parameter `new_str` must be omitted or contain a string for command: str_replace",
+            ));
+        }
+        let (target, path) = self.resolve_target(input)?;
+        let intent = self.policy.edit_intent(&target)?;
+        let old = required(input, "old_str", "str_replace")?;
+        if old.is_empty() {
+            return Err(args(
+                "Parameter `old_str` is empty for command: str_replace",
+            ));
+        }
+        let info = self.stat_existing(&target, "str_replace")?;
+        if info.kind != EntryKind::File {
+            return Err(fs_error(
+                "FS_NOT_REGULAR_FILE",
+                format!("cannot edit \"{path}\": not a regular file"),
             ));
         }
         let before = self.fs.read_text(&target)?;
-        if !is_edit {
-            self.policy.observe(&target, Some(&info.version));
-            return presentation::file_view(&path.to_string(), &before, range, self.limit);
-        }
-        let after = if let Some(old) = old {
-            replace(
-                &before,
-                old,
-                input.get("new_str").and_then(Value::as_str).unwrap_or(""),
-                &path.to_string(),
-            )?
-        } else {
-            let (line, text) = insert.expect("validated insert");
-            let mut lines = before.split('\n').collect::<Vec<_>>();
-            let index = line.as_f64().filter(|line| line.fract() == 0.0 && *line >= 0.0 && *line <= lines.len() as f64)
-                .ok_or_else(|| args(format!("Invalid `insert_line` parameter: {line}. It should be within the range of lines of the file: [0, {}]", lines.len())))? as usize;
-            lines.insert(index, text);
-            lines.join("\n")
-        };
-        let expected = expected.as_ref().unwrap_or(&info.version);
-        let mut history = self.history.lock().expect("editor history");
-        if expected != &info.version {
+        let after = replace(
+            &before,
+            old,
+            input.get("new_str").and_then(Value::as_str).unwrap_or(""),
+            &path,
+        )?;
+        self.commit(&target, &path, before, &after, intent, &info)
+    }
+
+    fn insert_in(&self, input: &Value) -> Result<String, ToolError> {
+        let line =
+            optional(input, "insert_line").ok_or_else(|| missing("insert_line", "insert"))?;
+        let text = required(input, "new_str", "insert")?;
+        let (target, path) = self.resolve_target(input)?;
+        let intent = self.policy.edit_intent(&target)?;
+        let info = self.stat_existing(&target, "insert")?;
+        if info.kind != EntryKind::File {
             return Err(fs_error(
-                "FS_STALE_VERSION",
-                format!("cannot edit \"{path}\": file changed since it was observed"),
+                "FS_NOT_REGULAR_FILE",
+                format!("cannot insert into \"{path}\": not a regular file"),
             ));
         }
-        let version = self.write(&target, &after, expected)?;
+        let before = self.fs.read_text(&target)?;
+        let mut lines = before.split('\n').collect::<Vec<_>>();
+        let index = line.as_f64().filter(|line| line.fract() == 0.0 && *line >= 0.0 && *line <= lines.len() as f64)
+            .ok_or_else(|| args(format!("Invalid `insert_line` parameter: {line}. It should be within the range of lines of the file: [0, {}]", lines.len())))? as usize;
+        lines.insert(index, text);
+        let after = lines.join("\n");
+        self.commit(&target, &path, before, &after, intent, &info)
+    }
+
+    fn commit(
+        &self,
+        target: &FsTarget,
+        path: &str,
+        before: String,
+        after: &str,
+        intent: Option<FsVersion>,
+        info: &FsInfo,
+    ) -> Result<String, ToolError> {
+        let expected = intent.as_ref().unwrap_or(&info.version);
+        let mut history = self.history.lock().expect("editor history");
+        let version = self.write(target, after, expected)?;
         let entries = history.entry(target.key.clone()).or_default();
         if entries
             .last()
@@ -271,8 +276,32 @@ impl Call<'_> {
             before,
             expected: version.clone(),
         });
-        self.policy.observe(&target, Some(&version));
+        drop(history);
+        self.policy.observe(target, Some(&version));
         Ok(format!("The file {path} has been edited successfully."))
+    }
+
+    fn view(&self, input: &Value) -> Result<String, ToolError> {
+        let (target, path) = self.resolve_target(input)?;
+        let info = self.stat_existing(&target, "view")?;
+        let range = optional(input, "view_range");
+        if info.kind == EntryKind::Directory {
+            if range.is_some() {
+                return Err(args(
+                    "The `view_range` parameter is not allowed when `path` points to a directory.",
+                ));
+            }
+            return self.list(&target);
+        }
+        if info.kind != EntryKind::File {
+            return Err(fs_error(
+                "FS_NOT_REGULAR_FILE",
+                format!("cannot view \"{path}\": not a regular file or directory"),
+            ));
+        }
+        let content = self.fs.read_text(&target)?;
+        self.policy.observe(&target, Some(&info.version));
+        presentation::file_view(&path, &content, range, self.limit)
     }
 
     fn undo(&self, target: &FsTarget) -> Result<String, ToolError> {
@@ -303,6 +332,7 @@ impl Call<'_> {
         if entries.is_empty() {
             history.remove(&target.key);
         }
+        drop(history);
         self.policy.observe(target, Some(&version));
         Ok(format!("Last edit to {path} undone successfully."))
     }
